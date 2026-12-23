@@ -43,7 +43,7 @@ def commands(monkeypatch, tmp_path):
 
     def command_for(verb, options):
         asked.append((verb, options))
-        return kit.argv(tmp_path, script["steps"])
+        return kit.argv(tmp_path, script["steps"], lock=verb != "draft book assemble")
 
     spawn = asyncio.create_subprocess_exec
 
@@ -392,12 +392,13 @@ def test_an_assembly_and_a_sync_run_side_by_side_and_each_lane_has_its_own_confl
     app, commands, tmp_path
 ):
     gate = tmp_path / "go"
-    commands[1]["steps"] = [{"wait": str(gate)}]
+    commands[1]["steps"] = [{"raw": "running\n"}, {"wait": str(gate)}]
     body = {"book": BOOK, "confirmed": True}
 
     async def work(client):
         first = await client.post(ASSEMBLE, json=body)
         sync = await client.post("/api/corpus/sync", json={})
+        await kit.under_way(*app.app.state.jobs.slots.values())
         again = await client.post(ASSEMBLE, json=body)
         sync_again = await client.post("/api/corpus/sync", json={})
         lanes = [

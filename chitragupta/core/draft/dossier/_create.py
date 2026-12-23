@@ -174,10 +174,11 @@ _RETRIEVAL_TEMPLATE = """# Retrieval calls
      a corpus-wide one write byte-identical rows, and `dossier status`
      re-asks a scoped draft's queries against the whole corpus.
 
-     `origin` is `declared` or `extended` (#455) -- whether the query came
-     verbatim from outline.md or was added with `--origin extended`
-     because a declared section came up thin. Empty for a call that named
-     neither, padded in the same way for a row written before this column
+     `origin` is `declared`, `extended` or `reground` (#455) -- whether the
+     query came verbatim from outline.md, was added with `--origin
+     extended` because a declared section came up thin, or re-ran a
+     section's query with `--y-prev` after a hand edit. Empty for a call
+     that named none, padded in the same way for a row written before this column
      existed -- but unlike `collection`'s empty reading, that is not read
      as "declared": a pre-outline.md call was neither. Without this
      column, "did this draft follow the outline it declared?" has no

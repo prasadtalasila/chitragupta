@@ -424,14 +424,15 @@ def test_pipes_a_leftover_process_holds_are_let_go_after_the_drain(project, tmp_
 
 def test_a_sync_and_an_assembly_run_at_once_each_in_its_own_lane(project, tmp_path):
     gate = tmp_path / "go"
-    wait = [{"wait": str(gate)}]
+    wait = [{"raw": "running\n"}, {"wait": str(gate)}]
 
     async def go():
         runner = JobRunner()
         sync = await runner.start("corpus sync", argv(tmp_path, wait))
         assembly = await runner.start(
-            "draft book assemble", argv(tmp_path, wait), subject="content/drafts/b"
+            "draft book assemble", argv(tmp_path, wait, lock=False), subject="content/drafts/b"
         )
+        await kit.under_way(sync, assembly)
         refused = []
         for verb, expected in (
             ("draft book assemble", "An assembly is already running"),
@@ -480,8 +481,10 @@ async def _whole_in(runner, verb, directory):
 def test_stopping_the_server_stops_the_job_of_every_lane_and_kill_all_kills_them(project, tmp_path):
     async def go():
         runner = JobRunner(graces=FAST)
-        sync = await runner.start("corpus sync", argv(tmp_path, [{"spin": 60}]))
-        assembly = await runner.start("draft book assemble", argv(tmp_path, [{"spin": 60}]))
+        steps = [{"raw": "running\n"}, {"spin": 60}]
+        sync = await runner.start("corpus sync", argv(tmp_path, steps))
+        assembly = await runner.start("draft book assemble", argv(tmp_path, steps, lock=False))
+        await kit.under_way(sync, assembly)
         await runner.stop_all()
         return sync, assembly
 

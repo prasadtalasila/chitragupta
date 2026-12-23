@@ -12,9 +12,9 @@ WAIT = 30
 FAKE = ("-P", "-m", "tests.fake_pipeline")
 
 
-def argv(directory, steps):
+def argv(directory, steps, *, lock=True):
     script = directory / f"script-{len(list(directory.glob('script-*')))}.json"
-    script.write_text(json.dumps(steps), encoding="utf-8")
+    script.write_text(json.dumps({"lock": lock, "steps": steps}), encoding="utf-8")
     return [sys.executable, *FAKE, str(script)]
 
 
@@ -53,6 +53,15 @@ async def until(reader, predicate):
         found.append(parse(data))
         if predicate(found[-1]):
             return found
+
+
+async def under_way(*jobs):
+    async def seen():
+        while any(job.last_id < 2 for job in jobs):
+            await asyncio.sleep(0.02)
+
+    await asyncio.wait_for(seen(), WAIT)
+    assert [job.outcome for job in jobs] == [None] * len(jobs)
 
 
 def kinds(found):
