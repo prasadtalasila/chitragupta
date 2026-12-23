@@ -18,6 +18,10 @@ const other = computed(() => card.value.support!.passage);
     <p class="text-muted-foreground">{{ sources.says(card) }}</p>
     <Button size="xs" variant="outline" class="self-start" disabled>See source</Button>
   </div>
+  <div v-else-if="row.state === 'unchecked'" class="flex flex-col gap-1.5">
+    <p data-unchecked class="text-muted-foreground">{{ sources.checking ? "Checking sources…" : "Not checked yet: no passage until provenance runs." }}</p>
+    <Button size="xs" class="self-start" @click="sources.seeSource(card)">See source</Button>
+  </div>
   <div v-else class="flex flex-col gap-1.5">
     <p v-if="passageSays(card)" data-passage-says>{{ passageSays(card) }}</p>
     <blockquote v-else data-passage class="border-primary/50 border-s-2 ps-2 italic">{{ quoted(card.passage!) }}</blockquote>

@@ -9,9 +9,12 @@ export const TONES: Record<SourceState, string> = {
   check: "bg-rejected text-rejected-foreground",
   weak: "bg-rejected text-rejected-foreground",
   edited: "bg-muted text-muted-foreground",
+  unchecked: "bg-muted text-muted-foreground",
   supported: "bg-kept text-kept-foreground",
   accepted: "bg-muted text-muted-foreground",
 };
+
+export const stateText = (state: SourceState) => (state === "unchecked" ? "not checked yet" : state);
 
 export const FLAGGED: readonly SourceState[] = ["weak", "no support", "check"];
 

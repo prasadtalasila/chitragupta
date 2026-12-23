@@ -17,13 +17,13 @@ def test_sources_is_a_verb_not_an_aid():
     assert "sources" in review_main.VERBS
 
 
-def test_an_unchecked_draft_says_so_and_has_no_cards(isolated_config, capsys):
+def test_an_unchecked_draft_says_so_and_has_a_card_for_each_citation(isolated_config, capsys):
     _draft()
     assert review_main.main(["sources", str(config.DRAFTS_DIR / "dt" / "survey.md")]) == 0
     out = capsys.readouterr().out
     assert out.startswith(f"Sources for {config.DRAFTS_DIR / 'dt' / 'survey.md'}: 3 citations\n")
     assert "provenance report: missing\nsupport report: none filed\n" in out
-    assert "line " not in out
+    assert out.count("not checked yet\n") == 3
 
 
 def test_the_text_is_the_json_document_rendered(isolated_config, capsys):

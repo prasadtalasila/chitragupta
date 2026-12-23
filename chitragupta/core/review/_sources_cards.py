@@ -18,7 +18,7 @@ from chitragupta.core.review._filed_reports import by_id, filed
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
-SourceState = Literal["supported", "weak", "no support", "check", "edited", "accepted"]
+SourceState = Literal["supported", "weak", "no support", "check", "edited", "accepted", "unchecked"]
 
 BANDS: dict[str, SourceState] = {
     "supported": "supported",
@@ -113,16 +113,18 @@ class Evidence:
     provenance: dict[str, list[dict]]
     support: dict[str, list[dict]] | None
     accepted: set[str]
+    unchecked: bool = False
     papers: Papers = field(default_factory=Papers)
 
 
-def evidence(draft: Path, text: str, provenance: list[dict]) -> Evidence:
+def evidence(draft: Path, text: str, provenance: list[dict] | None) -> Evidence:
     support = filed(draft, "support")
     return Evidence(
         sections=dossier.sections(text),
         provenance=by_id(provenance),
         support=None if support is None else by_id(support.get("findings", [])),
         accepted=_accept.accepted_ids(_accept.load(draft)),
+        unchecked=provenance is None,
     )
 
 
@@ -194,6 +196,8 @@ def build(cited: Citing, ev: Evidence) -> Built:
         accepted_ids=[],
     )
     if found is None:
+        if ev.unchecked:
+            card.update(state="unchecked", span=cited.span)
         return Built(card)
     shown = _passage(citekey, found.get("passage"), ev.papers)
     unsupported, support_id = _ids(citekey, claim, found, scored, ev)
@@ -227,12 +231,12 @@ def check_ids(cards: list[SourceCard], count: int) -> set[str]:
 
 
 def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
-    """edited > accepted > check > band. An accepted card comes back only when it is "check" and
-    that check's `claim-support` id is unrecorded.
+    """unchecked > edited > accepted > check > band. An accepted card comes back only when it is
+    "check" and that check's `claim-support` id is unrecorded.
     """
     card = built.card
-    if card["state"] == "edited":
-        return "edited"
+    if card["state"] in ("edited", "unchecked"):
+        return card["state"]
     in_check = card["id"] in checked
     if built.unsupported_id in accepted or built.support_id in accepted:
         if not (in_check and built.support_id not in accepted):
@@ -243,7 +247,7 @@ def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
 def cards(
     draft: Path,
     claims: list[Citing],
-    provenance: list[dict],
+    provenance: list[dict] | None,
     count: int,
     text: str | None = None,
 ) -> tuple[list[SourceCard], Evidence]:

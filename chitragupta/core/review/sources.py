@@ -77,8 +77,8 @@ INVOCATION = Invocation("review sources", Positional("draft", kind="path"))
 
 @results.command(INVOCATION)
 def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
-    """With no provenance report filed there are no cards and `provenance_report` says "missing", so
-    an unchecked draft never reads as one citing nothing.
+    """With no provenance report filed every citation is an "unchecked" card and `provenance_report`
+    says "missing".
     """
     draft = review.reviewable(draft)
     data = draft.read_bytes()
@@ -86,11 +86,13 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     text = _as_read_text(data)
     claims = citing(text, latex=citation_gate.is_latex(draft))
     filed = _filed_reports.filed(draft, "provenance")
-    found: list[SourceCard] = []
-    if filed is not None:
-        found, _ = _sources_cards.cards(
-            draft, claims, filed.get("findings", []), config.REVIEW_CHECK_COUNT, text
-        )
+    found, _ = _sources_cards.cards(
+        draft,
+        claims,
+        None if filed is None else filed.get("findings") or [],
+        config.REVIEW_CHECK_COUNT,
+        text,
+    )
     changed, support = _support_state(draft, claims)
     return SourcesPayload(
         **review.placed(envelope, review.envelope(draft, "provenance", envelope["command"])),

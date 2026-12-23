@@ -9,6 +9,8 @@ def _passage(card) -> list[str]:
     passage = card["passage"]
     if card["note"]:
         return [f"  source unavailable: {card['note']}"]
+    if card["state"] == "unchecked":
+        return ["  no passage until provenance runs"]
     if card["state"] == "edited":
         return ["  edited since the last check: no passage until provenance runs again"]
     if passage is None:
@@ -48,7 +50,8 @@ def _see(card) -> str:
 
 
 def card_lines(card) -> list[str]:
-    lines = [f"line {card['line']}: [@{card['citekey']}]  {card['state']}", f"  > {card['claim']}"]
+    state = "not checked yet" if card["state"] == "unchecked" else card["state"]
+    lines = [f"line {card['line']}: [@{card['citekey']}]  {state}", f"  > {card['claim']}"]
     lines += _passage(card)
     lines.append(f"  wording: {card['band'] or 'not checked since this sentence changed'}")
     lines.append(f"  entailment: {_entailment(card)}")

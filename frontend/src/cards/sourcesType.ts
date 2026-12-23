@@ -10,7 +10,7 @@ import { keyOf, SOURCES, SOURCES_NAME, sourcesContext, type SourceRow, type Sour
 import type { CardType, Status } from "./types";
 
 // On the scale Style's levels share: an error 3, a warning 2, a suggestion 1.
-const WORST: Record<SourceState, number> = { "no support": 2.8, check: 2.7, weak: 2.5, edited: 1.5, supported: 0.5, accepted: 0 };
+const WORST: Record<SourceState, number> = { "no support": 2.8, check: 2.7, weak: 2.5, edited: 1.5, unchecked: 1.4, supported: 0.5, accepted: 0 };
 
 const being = (state: SourceState) => (row: SourceRow) => row.state === state;
 
