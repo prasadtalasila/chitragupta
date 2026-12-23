@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { ArrowLeft } from "lucide-vue-next";
 import { computed, onBeforeUnmount, watch } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { useExplorer } from "@/composables/useExplorer";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { statusWord } from "@/corpus/labels";
+import { draftUrl } from "@/lib/draftUrls";
 import IconButton from "@/shell/IconButton.vue";
 import { useDetailStore } from "@/stores/detail";
 import { usePaperStore } from "@/stores/paper";
 import { useShellStore } from "@/stores/shell";
 
-import { figuresLine, NOT_YET, parseLine, REST, summaryOf } from "./lines";
+import { citedIn, figuresLine, parseLine, REST, summaryOf } from "./lines";
 
 defineProps<{ back?: boolean }>();
 const { explorer, open } = useExplorer();
@@ -24,6 +25,7 @@ const fill = useFillPrompt();
 const row = computed(() => explorer.selected);
 // Read only while a row is shown.
 const summary = computed(() => summaryOf(detail.tldr[row.value!.citekey]));
+const cited = computed(() => citedIn(detail.usage[row.value!.citekey]));
 
 // Each line loads once the selection has rested, so a held arrow key asks for one paper, not thirty.
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -36,6 +38,7 @@ watch(
       if (row.value?.status === "parsed") void paper.prefetch(citekey);
       void detail.read("figures", citekey);
       void detail.read("tldr", citekey);
+      void detail.read("usage", citekey);
     }, REST);
   },
   { immediate: true },
@@ -75,7 +78,12 @@ async function copy(): Promise<void> {
         <dt class="text-muted-foreground">Figures</dt>
         <dd data-detail-figures>{{ figuresLine(detail.figures[row.citekey]) }}</dd>
         <dt class="text-muted-foreground">Cited in</dt>
-        <dd>{{ NOT_YET }}</dd>
+        <dd data-detail-cited>
+          <ul v-if="cited.drafts.length">
+            <li v-for="draft in cited.drafts" :key="draft"><RouterLink :to="draftUrl(draft)" class="break-words underline underline-offset-4">{{ draft }}</RouterLink></li>
+          </ul>
+          <template v-if="cited.text">{{ cited.text }}</template>
+        </dd>
       </dl>
       <section aria-label="Summary" data-detail-summary>
         <h4 v-if="summary.heading" class="font-semibold">{{ summary.heading }}</h4>

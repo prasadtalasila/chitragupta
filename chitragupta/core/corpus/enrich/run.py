@@ -8,7 +8,7 @@ import logging
 from types import SimpleNamespace
 from typing import Literal, TypedDict
 
-from chitragupta.core import config, events, results, runlock
+from chitragupta.core import config, events, install, results, runlock
 from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import corpus
 from chitragupta.core.corpus.enrich._stage_details import StageDetail
@@ -34,6 +34,12 @@ STAGE_ORDER = [
 ]
 
 ERROR = "error"
+
+# What the stages import from the `enrich` extra. Any other missing module
+# is a broken install, which stays an `error`.
+_EXTRA_MODULES = frozenset(
+    "bertopic chromadb hdbscan networkx numpy scipy sentence_transformers sklearn umap".split()
+)
 
 
 class StageStarted(TypedDict):
@@ -146,12 +152,21 @@ def _run_stage(name: str, docs: list, options: SimpleNamespace) -> StageOutcome:
     logging_setup.log_only(logger, f"\n=== {name} ===")
     try:
         result = STAGE_FUNCS[name](docs, options)
+    except ModuleNotFoundError as exc:
+        result = _without_module(exc)
     except Exception as exc:  # noqa: BLE001 -- a stage failing must not abort the run
         result = {"status": ERROR, "detail": f"{type(exc).__name__}: {exc}"}
     outcome = StageOutcome(name=name, status=result["status"], detail=_jsonable(result["detail"]))
     events.emit(StageResult(kind="stage_result", **outcome))
     _log_result(outcome)
     return outcome
+
+
+def _without_module(exc: ModuleNotFoundError) -> dict:
+    if (exc.name or "").partition(".")[0] not in _EXTRA_MODULES:
+        return {"status": ERROR, "detail": f"{type(exc).__name__}: {exc}"}
+    reason = f"{exc.name} is not installed, so this stage cannot run -- {install.enrich_remedy()}"
+    return {"status": "skipped", "detail": {"reason": reason}}
 
 
 def _jsonable(detail: object) -> StageDetail:

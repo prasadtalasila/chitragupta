@@ -33,8 +33,8 @@ path = "papers/bibliography.bib"
 # topics.json.
 # This is also what every tier-1 command that takes a path will accept
 # as an input: citation_gate, references and render_output refuse a
-# draft that resolves outside it, and so do all eleven of chitragupta.review's
-# aids. ledger takes no path argument at all, so the rule applies to it
+# draft that resolves outside it, and so does every chitragupta.review
+# aid. ledger takes no path argument at all, so the rule applies to it
 # vacuously.
 # That one directory is then the whole record of the work, and a copy of
 # it is complete.
@@ -153,7 +153,8 @@ acronyms = "content/acronyms.toml"
 #                pages).
 #   "docling"    best structural fidelity (reading order, sections,
 #                tables), needs the "enrich" dependency group. Its own
-#                output has no page boundaries, but chitragupta/pdf_text.py
+#                output has no page boundaries, but
+#                chitragupta/core/corpus/pdf_text/
 #                inserts the same form feeds explicitly, so
 #                chitragupta/core/review/verbatim_check.py's page locating and sync's
 #                pages/s summary line both work the same way regardless

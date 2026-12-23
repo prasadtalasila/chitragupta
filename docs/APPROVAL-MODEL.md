@@ -926,13 +926,15 @@ project; write outside the bound draft without a card; or record a
 sign-off without a person answering one. The terminal's limits are in
 [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#prompt-injection-in-the-webapp-and-the-terminal).
 
-## 🔭 Later: a chitragupta-only tool
+## 🔭 Not planned: a chitragupta-only tool
 
-With [issue 901](https://github.com/prasadtalasila/chitragupta/issues/901)'s
-MCP server, the next step is an agent with no shell and no file tools,
-only chitragupta's own: `run(verb, args)`, `write_draft(path, text)`.
-Its arguments arrive structured, so nothing is parsed. Three rules keep
-that to one new adapter, with `core/` unchanged:
+An MCP server would allow an agent with no shell and no file tools, only
+chitragupta's own: `run(verb, args)`, `write_draft(path, text)`. Its
+arguments arrive structured, so nothing is parsed.
+[Issue 901](https://github.com/prasadtalasila/chitragupta/issues/901),
+which proposed the server, was closed as not planned. Three rules would
+keep it to one new adapter, with `core/` unchanged, and hold for the
+adapters there are:
 
 1. `decide` and the guard work on chitragupta's own command and scope,
    not on a harness's payload.

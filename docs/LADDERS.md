@@ -32,8 +32,8 @@ and each reports one of four words. They set the run's exit code:
 | --- | --- |
 | `ok` | It did its work |
 | `partial` | Some documents failed. The steady state of a corpus with two PDFs that will never parse, so a nightly job must not fail on it |
-| `skipped` | It had nothing to work from: an earlier stage's artefact or the seed list is missing, or, for `docling` alone, the package is not installed |
-| `error` | The stage raised, or abandoned work it never attempted: `docling` reports it when a repeatedly dying worker pool made it give up on documents. Without the `enrich` extra, `embed` and the topic stages report `error`, not `skipped` |
+| `skipped` | It had nothing to work from: an earlier stage's artefact or the seed list is missing, or a package of the `enrich` extra is not installed. The run exits 0 |
+| `error` | The stage raised, or abandoned work it never attempted: `docling` reports it when it gave up on documents, because its worker pool kept dying or went silent for `[parser].stall_timeout` |
 
 **Ladder.** An ordered chain the code walks *automatically*: it tries the
 first rung, and falls to the next when that one cannot answer. Nobody is
@@ -222,11 +222,9 @@ the scope.
 The `docling` stage also adopts the corpus layer's parse where it can: when
 `[parser].backend = "docling"` has already parsed a citekey, its text and
 sidecar are copied instead. It parses again when there is no parsed text,
-when figures are on (the corpus layer writes no bitmaps), when either file
-is older than the PDF, and when the sidecar does not read. It does not
-compare the two layers' formula settings: with `[enrich].docling_formulas`
-on and `[parser].formulas` off, a copied parse keeps its undecoded
-formulas, so set both.
+when figures are on (the corpus layer writes no bitmaps), when
+`[enrich].docling_formulas` is on and `[parser].formulas` is off, when
+either file is older than the PDF, and when the sidecar does not read.
 
 ## 🪜 The three ladders
 

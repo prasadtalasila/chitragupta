@@ -6,7 +6,7 @@ one-tuple function.
 
 import logging
 import os
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from typing import Any, Literal, TypedDict
 
@@ -37,17 +37,20 @@ def progress(done: int, total: int, citekey: str) -> None:
 class _LazyConverter:
     """One converter for the whole corpus, built on first actual use, so a fully-cached re-run never
     loads the models. Keep the reuse even where a build looks cheap: that cost belongs to the
-    installed docling.
+    installed docling. Rebuilt when the process falls back to the CPU: the device is fixed at build.
     """
 
     def __init__(self) -> None:
         self._converter = None
+        self._device = None
 
     def convert(self, pdf_path) -> Any:
-        if self._converter is None:
+        device = pdf_text.worker_device()
+        if self._converter is None or self._device != device:
             from chitragupta.core.corpus.enrich.docling_parse import _build_converter
 
             self._converter = _build_converter()
+            self._device = device
         return self._converter.convert(pdf_path)
 
 
@@ -76,6 +79,17 @@ def _worker_converter(threads: int | None) -> Any:
     return _WORKER_CONVERTER
 
 
+class _WorkerConverter:
+    """`_worker_converter`, asked per call so a retry after the worker falls
+    back to the CPU gets the rebuilt one."""
+
+    def __init__(self, threads: int | None) -> None:
+        self._threads = threads
+
+    def convert(self, pdf_path) -> Any:
+        return _worker_converter(self._threads).convert(pdf_path)
+
+
 def _reset_worker_converter() -> None:
     global _WORKER_CONVERTER, _WORKER_CONVERTER_KEY
     _WORKER_CONVERTER = None
@@ -92,17 +106,19 @@ def parse_one(job: tuple) -> tuple:
     doc, threads = job
     cache: dict = {}
     try:
-        out_path = parse_doc(doc, cache=cache, converter=_worker_converter(threads))
+        out_path = parse_doc(doc, cache=cache, converter=_WorkerConverter(threads))
         return doc.citekey, f"ok: {out_path}", cache
     except Exception as exc:  # noqa: BLE001  # report per-doc, don't abort the batch
         return doc.citekey, f"error: {exc}", cache
 
 
+def _warn(message: str) -> None:
+    logging_setup.say(logger, message, level=logging.WARNING)
+
+
 def _executor_for(workers: int) -> ProcessPoolExecutor:
     """Kept as the seam the docling-parse tests monkeypatch."""
-    return pdf_text.docling_process_pool(
-        workers, lambda msg: logging_setup.say(logger, msg, level=logging.WARNING)
-    )
+    return pdf_text.docling_process_pool(workers, _warn)
 
 
 def _pdf_size(path: str | None) -> int:
@@ -147,10 +163,13 @@ def _submit_jobs(executor, jobs: list[tuple]) -> tuple[list, Exception | None]:
     return futures, broken
 
 
-def _drain(executor, jobs: list[tuple], cache: dict, status: dict[str, str]) -> Exception | None:
-    """Returns the pool's break (if any); mutates `status` and `cache` in place.
+def _drain(
+    executor, jobs: list[tuple], cache: dict, status: dict[str, str], stalled: list
+) -> Exception | None:
+    """Returns the pool's break (if any); mutates `status` and `cache` in place, and `stalled` when
+    the pool went silent.
 
-    as_completed(), not map(), which yields in input order and so prints nothing until the largest
+    As they land, not map(), which yields in input order and so prints nothing until the largest
     lands (#50). Each fingerprint is saved immediately, since interrupt_guard's os._exit skips any
     `finally`. Not `with executor`: it would drain the whole corpus on Ctrl+C.
     """
@@ -159,7 +178,7 @@ def _drain(executor, jobs: list[tuple], cache: dict, status: dict[str, str]) -> 
     try:
         with pdf_text.interrupt_guard(executor, lambda: f"{done}/{len(jobs)} document(s) parsed"):
             futures, broken = _submit_jobs(executor, jobs)
-            for future in as_completed(futures):
+            for future in pdf_text.as_they_land(futures, executor, stalled, _warn):
                 try:
                     citekey, doc_status, worker_cache = future.result()
                 except BrokenProcessPool as pool_exc:
@@ -193,11 +212,13 @@ def _drain(executor, jobs: list[tuple], cache: dict, status: dict[str, str]) -> 
 _MAX_POOL_REBUILDS = 2
 
 
-def _account_for_unfinished(jobs: list[tuple], status: dict[str, str], broken) -> None:
+def _account_for_unfinished(
+    jobs: list[tuple], status: dict[str, str], broken, stalled: list
+) -> None:
     """A killed worker (realistically the OOM killer) takes the pool down; its unparsed documents
     must not vanish from `status` (#509).
     """
-    from chitragupta.core.corpus.enrich.docling_parse import POOL_DEATH_ERROR
+    from chitragupta.core.corpus.enrich.docling_parse import POOL_DEATH_ERROR, STALL_ERROR
 
     if broken is not None:
         # States the policy, not a count of attempts this run spent.
@@ -209,7 +230,9 @@ def _account_for_unfinished(jobs: list[tuple], status: dict[str, str], broken) -
             level=logging.WARNING,
         )
     for doc, _threads in jobs:
-        status[doc.citekey] = POOL_DEATH_ERROR
+        status[doc.citekey] = (
+            f"{STALL_ERROR}{pdf_text.stall_reason()}" if stalled else POOL_DEATH_ERROR
+        )
 
 
 def _parse_with_pool(
@@ -225,17 +248,19 @@ def _parse_with_pool(
     jobs = [(d, threads) for d in sorted(pending, key=lambda d: -_pdf_size(d.pdf_path))]
     _adopt_cached(docs, pending, cache, status)
     remaining = jobs
+    stalled: list = []
     for attempt in range(_MAX_POOL_REBUILDS + 1):
         landed_before = len(status)
-        broken = _drain(_executor_for(workers), remaining, cache, status)
+        broken = _drain(_executor_for(workers), remaining, cache, status, stalled)
         remaining = [job for job in remaining if job[0].citekey not in status]
         # `attempt and` exempts the first round, which legitimately lands nothing if the largest
-        # document kills it; a *rebuilt* pool that lands nothing will do so again.
-        if broken is None or not remaining or (attempt and len(status) == landed_before):
+        # document kills it; a *rebuilt* pool that lands nothing will do so again. A stall is not
+        # rebuilt: it already cost a whole stall_timeout.
+        if stalled or broken is None or not remaining or (attempt and len(status) == landed_before):
             break
         # Smallest-first from here: the likely killer was submitted first (the largest), so the
         # rebuilt pool banks everything else first.
         remaining.reverse()
         # Narrower too, since memory pressure is the realistic cause; bottoms out at 1.
         workers = max(1, workers // 2)
-    _account_for_unfinished(remaining, status, broken)
+    _account_for_unfinished(remaining, status, broken, stalled)

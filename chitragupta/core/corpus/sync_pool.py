@@ -5,13 +5,7 @@ No ledger or bib awareness.
 import logging
 import os
 from collections.abc import Callable, Iterator
-from concurrent.futures import (
-    FIRST_COMPLETED,
-    Future,
-    ProcessPoolExecutor,
-    ThreadPoolExecutor,
-    wait,
-)
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from typing import Literal, TypedDict
 
@@ -72,52 +66,6 @@ def _pdf_size(path: str) -> int:
         return 0
 
 
-def _as_they_land(futures, executor, stalled) -> Iterator[Future]:
-    """Gives up if the whole pool goes silent for config.PARSER_STALL_TIMEOUT.
-    `wait(FIRST_COMPLETED)`, not `as_completed(timeout=)`, which measures total time. Workers are
-    terminated on the way out, or they would write parses for documents already reported failed and
-    hold GPU memory. The unfinished are retried next run.
-    """
-    # A warning at half the budget, then the kill: biggest-first scheduling makes a long first gap
-    # normal on a slow host, and an unwarned kill would repeat every run.
-    pending = set(futures)
-    half = config.PARSER_STALL_TIMEOUT / 2 if config.PARSER_STALL_TIMEOUT else None
-    warned = False
-    while pending:
-        done, pending = wait(pending, timeout=half, return_when=FIRST_COMPLETED)
-        if not done and not warned and half is not None:
-            warned = True
-            logger.warning(
-                "WARNING no completions in %.0fs; giving up at %.0fs "
-                "([parser].stall_timeout). %d document(s) still running -- if "
-                "this host is simply slow (CPU-only, OCR on, large scans), "
-                "raise or disable that setting rather than letting the run be "
-                "abandoned.",
-                half,
-                config.PARSER_STALL_TIMEOUT,
-                len(pending),
-            )
-            continue
-        if done:
-            warned = False
-        if not done:
-            stalled.append(True)
-            # terminate_workers before shutdown, which nulls executor._processes even with
-            # wait=False: the wedged worker would then hang the atexit join (#698). cancel_futures
-            # stops the thread pool's queue, which terminate_workers cannot reach.
-            pdf_text.terminate_workers(executor)
-            executor.shutdown(wait=False, cancel_futures=True)
-            logger.warning(
-                "WARNING no document finished in %ss ([parser].stall_timeout) -- "
-                "giving up on the %d still outstanding. They are reported as "
-                "failures below and retried on the next run.",
-                config.PARSER_STALL_TIMEOUT,
-                len(pending),
-            )
-            return
-        yield from done
-
-
 def _parse_serial(refs, on_landed: OnLanded) -> Iterator[_ParseResult]:
     """No executor and no pickling."""
     for ref in refs:
@@ -143,7 +91,7 @@ def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exc
     try:
         with pdf_text.interrupt_guard(executor, lambda: f"{done}/{len(jobs)} document(s) parsed"):
             futures = {executor.submit(pdf_text.extract_one, job): job[1] for job in jobs}
-            for future in _as_they_land(futures, executor, stalled):
+            for future in pdf_text.as_they_land(futures, executor, stalled, logger.warning):
                 try:
                     citekey, out_path, exc = future.result()
                 except BrokenProcessPool as pool_exc:
@@ -160,7 +108,7 @@ def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exc
         # submit() itself raises once the pool is already known-broken.
         broken = pool_exc
     except KeyboardInterrupt:
-        # terminate_workers before shutdown (see _as_they_land, #698).
+        # terminate_workers before shutdown (see pdf_text.as_they_land, #698).
         pdf_text.terminate_workers(executor)
         executor.shutdown(wait=False, cancel_futures=True)
         logger.warning(
@@ -186,10 +134,7 @@ def _account_for_unfinished(refs, results: dict, broken, stalled, on_landed: OnL
             broken,
         )
     unfinished = (
-        "gave up waiting: no document finished within "
-        f"{config.PARSER_STALL_TIMEOUT}s ([parser].stall_timeout)"
-        if stalled
-        else "parse worker died before this document was parsed"
+        pdf_text.stall_reason() if stalled else "parse worker died before this document was parsed"
     )
     for ref in refs:
         if ref.citekey not in results:

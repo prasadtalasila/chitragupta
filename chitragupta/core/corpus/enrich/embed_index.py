@@ -184,10 +184,7 @@ def search(query: str, k: "int | None" = None, snippet_chars: int = 500) -> list
     paper's excess promotes another paper's chunk. The cross-encoder reorders before that cap, never
     after (#380): only then can reranking change which document survives.
     """
-    opened = _index_reader.open_for_search()
-    if opened is None:
-        return []
-    collection, model = opened
+    collection, model = _index_reader.open_for_search()
     k = config.EMBED_TOP_K if k is None else k
     query_embedding = model.encode([query], show_progress_bar=False).tolist()
     raw = collection.query(

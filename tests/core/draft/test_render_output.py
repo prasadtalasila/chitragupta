@@ -55,6 +55,23 @@ class TestRunPandoc:
         render_output._run_pandoc(["pandoc"], {})
         assert reported(emitted, "note") == ""
 
+    def test_a_format_pandoc_does_not_know_is_refused_and_leaves_no_file(
+        self, monkeypatch, tmp_path
+    ):
+        out = tmp_path / "survey.xyz"
+
+        def fake_run(*a, **k):
+            out.write_text("<p>html</p>", encoding="utf-8")
+            return self._fake_completed(
+                stderr="[WARNING] Could not deduce format from file extension .xyz\n"
+                "  Defaulting to html\n"
+            )
+
+        monkeypatch.setattr(subprocess, "run", fake_run)
+        with pytest.raises(render_output._pandoc.ConversionError, match="'xyz'"):
+            render_output._run_pandoc(["pandoc", "in.md", "-o", str(out)], {})
+        assert not out.exists()
+
     def test_a_nonzero_exit_still_raises(self, monkeypatch):
         def fake_run(*a, **k):
             raise subprocess.CalledProcessError(1, ["pandoc"], stderr="fatal error")

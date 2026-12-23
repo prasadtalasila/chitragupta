@@ -118,7 +118,7 @@ def build_markdown(data: dict, quoted: "list | None") -> str:
         lines.append("No member paper has parsed text to quote from.")
     else:
         for snippet in quoted:
-            lines.append(f"> {snippet['sentence']}")
+            lines += [f"> {line}".rstrip() for line in snippet["sentence"].splitlines()]
             lines.append(f">   -- `{snippet['citekey']}`")
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"

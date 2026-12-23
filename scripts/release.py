@@ -114,12 +114,10 @@ EXCLUDE_TOP_LEVEL = {
     # code against prasadtalasila_chitragupta.
     "sonar-project.properties",
     # Same category, and the one root-level CI file that is worse than
-    # inert in an unzipped release. It holds `after_n_builds: 2`, which is
-    # a fact about *this* repository's two-leg test matrix; carried into a
-    # repository whose CI makes one upload, it leaves every Codecov status
-    # waiting for a second that never comes. The file's own comment names
-    # that failure mode as the accepted cost here -- exporting it to
-    # someone who never chose it is a different thing.
+    # inert in an unzipped release. Its `after_n_builds: 1` is a fact about
+    # *this* repository's one coverage upload; carried into a repository
+    # whose CI makes several, it lets Codecov report a status before the
+    # last one lands.
     "codecov.yml",
     # Same category again: the coverage config CI's Windows leg uses to
     # exclude the pandoc/pdflatex/pdftotext call sites its ~30

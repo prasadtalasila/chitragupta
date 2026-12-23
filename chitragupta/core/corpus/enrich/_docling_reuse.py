@@ -26,10 +26,13 @@ def _outputs_present(stem: str) -> bool:
 
 def _corpus_parse_available(doc: CorpusDoc) -> bool:
     """Signalled by its passage sidecar, which only a Docling parse writes. Refused with
-    `config.DOCLING_IMAGES` (the corpus layer writes no figures) or when artefacts are older than
-    the PDF. Cannot tell which `[parser].ocr` produced it; `sync --reparse` fixes that.
+    `config.DOCLING_IMAGES` (the corpus layer writes no figures), with formulas wanted here and off
+    there, or when artefacts are older than the PDF. Cannot tell which `[parser].ocr` produced it;
+    `sync --reparse` fixes that.
     """
     if config.DOCLING_IMAGES or not doc.text_path:
+        return False
+    if config.DOCLING_FORMULAS and not config.PARSER_FORMULAS:
         return False
     parsed = Path(doc.text_path)
     sidecar = passages.sidecar_path(doc.citekey)
@@ -41,8 +44,9 @@ def _corpus_parse_available(doc: CorpusDoc) -> bool:
 
 
 def _reuse_corpus_parse(doc: CorpusDoc, out_path: Path, stem: str) -> bool:
-    """Enrichment reads corpus artefacts, never the reverse. Both converters use the same settings,
-    so the sidecar is the same records and the Markdown differs only by form feeds, removed here.
+    """Enrichment reads corpus artefacts, never the reverse. A usable parse has the settings this
+    stage wants, so the sidecar is the same records and the Markdown differs only by form feeds,
+    removed here.
     """
     if not _corpus_parse_available(doc):
         return False
