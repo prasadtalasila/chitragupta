@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/trust-chapter.tex`
-- Command: `python -m chitragupta.review support content/drafts/dt-overview/trust-chapter.tex --write`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review support content/drafts/dt-overview/trust-chapter.tex --write --json`
+- chitragupta 9.40.1
 
 ## How to read this
 
@@ -45,8 +45,8 @@ and found wanting".
   > In comparative trials, explicit staleness marking -- returning every value with its age, so a twin that has stopped tracking reality says so -- roughly halved operator mistrust incidents without any change to the underlying model.
 - **line 31** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`09e4f12bb314`)
   > The packaging line twin of [...] gained scheduling authority station by station, and each extension was argued from a published override log -- supervisors observed agreeing with the twin in over ninety-five percent of cases -- not from validation statistics.
-- **line 38** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`09e4f12bb314`)
-  > The packaging line twin of [...] gained scheduling authority station by station, and each extension was argued from a published override log -- supervisors observed agreeing with the twin in over ninety-five percent of cases -- not from validation statistics.
+- **line 38** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`24c91b165c50`)
+  > The two failures that record contains were both \emph{silent} divergences between plant and model, and the study's operational recommendation is to treat any such divergence as a severity-one defect.
 - **line 45** `[@sample_ml_anomaly_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`b615334a17de`)
   > Comparing anomaly detectors over twin state streams, the learned model with the best mean precision was also the one whose failure was invisible: it absorbed a slow drift into its own retraining baseline and missed it entirely, while an incorruptible statistical baseline flagged it.
 - **line 55** `[@sample_dt_overview_2024]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`cf88efe5d1c6`)

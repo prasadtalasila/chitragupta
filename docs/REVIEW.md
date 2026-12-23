@@ -234,7 +234,7 @@ filters; `--json` prints what the webapp's Activity screen shows.
 
 `python -m chitragupta.review sources <draft>` puts the findings of
 `provenance` and `support` back beside the sentences: one **Source card**
-per citation, which the webapp draws in the margin
+per cited paper per sentence, which the webapp draws in the margin
 ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#sources) has what you
 can do there). It is not an aid: it reads the two filed reports and the
 agenda's acceptance record, scores nothing and files nothing. With no

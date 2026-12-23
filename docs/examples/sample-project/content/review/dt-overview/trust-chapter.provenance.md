@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/trust-chapter.tex`
-- Command: `python -m chitragupta.review provenance content/drafts/dt-overview/trust-chapter.tex`
-- chitragupta 7.3.40
+- Command: `python -m chitragupta.review provenance content/drafts/dt-overview/trust-chapter.tex --json`
+- chitragupta 9.40.1
 
 ## How to read this
 
@@ -53,6 +53,12 @@ Best match is on **page 2** of the source. The text for this citekey has no read
 
 ### Supported
 
+#### Line 38 -- `[@sample_dt_factory_2022]` (55% match)
+
+> The two failures that record contains were both \emph{silent} divergences between plant and model, and the study's operational recommendation is to treat any such divergence as a severity-one defect.
+
+Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
+
 #### Line 45 -- `[@sample_ml_anomaly_2023]` (66% match)
 
 > Comparing anomaly detectors over twin state streams, the learned model with the best mean precision was also the one whose failure was invisible: it absorbed a slow drift into its own retraining baseline and missed it entirely, while an incorruptible statistical baseline flagged it.
@@ -60,12 +66,6 @@ Best match is on **page 2** of the source. The text for this citekey has no read
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
 #### Line 31 -- `[@sample_dt_factory_2022]` (74% match)
-
-> The packaging line twin of [...] gained scheduling authority station by station, and each extension was argued from a published override log -- supervisors observed agreeing with the twin in over ninety-five percent of cases -- not from validation statistics.
-
-Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
-
-#### Line 38 -- `[@sample_dt_factory_2022]` (74% match)
 
 > The packaging line twin of [...] gained scheduling authority station by station, and each extension was argued from a published override log -- supervisors observed agreeing with the twin in over ninety-five percent of cases -- not from validation statistics.
 

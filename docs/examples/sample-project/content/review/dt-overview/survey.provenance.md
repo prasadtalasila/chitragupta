@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/survey.md`
-- Command: `python -m chitragupta.review provenance content/drafts/dt-overview/survey.md`
-- chitragupta 7.3.40
+- Command: `python -m chitragupta.review provenance content/drafts/dt-overview/survey.md --json`
+- chitragupta 9.40.1
 
 ## How to read this
 
@@ -92,11 +92,23 @@ Best match is on **page 1** of the source. The text for this citekey has no read
 
 ### Supported
 
+#### Line 68 -- `[@sample_std_interop_2021]` (56% match)
+
+> Versioning discipline follows the same logic; the corpus recommends append-only models, where a field is deprecated and replaced but never repurposed.
+
+Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
+
 #### Line 34 -- `[@sample_dt_sync_2023]` (59% match)
 
 > Marking staleness explicitly -- a twin that knows it is stale must say so on every read -- roughly halved operator mistrust incidents in the same trials.
 
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
+
+#### Line 54 -- `[@sample_ml_anomaly_2023]` (59% match)
+
+> The cost asymmetry is stark: constant memory per signal for the baseline against a weekly GPU hour and a human retraining decision for the learned model.
+
+Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
 #### Line 52 -- `[@sample_ml_anomaly_2023]` (66% match)
 
@@ -104,11 +116,17 @@ Best match is on **page 1** of the source. The text for this citekey has no read
 
 Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
-#### Line 54 -- `[@sample_ml_anomaly_2023]` (66% match)
+#### Line 42 -- `[@sample_dt_factory_2022]` (67% match)
 
-> For anomaly detection, a layered configuration -- a rolling z-score everywhere, with a learned detector added only where the false-positive cost justifies its upkeep -- matched an autoencoder's precision on point faults while remaining immune to the baseline corruption that made the autoencoder miss the slowest drift entirely.
+> Both failures it records were silent divergences between plant and model, and its recommendation is to treat any such divergence as a severity-one defect.
 
 Best match is on **page 2** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
+
+#### Line 14 -- `[@sample_dt_overview_2024]` (70% match)
+
+> The distinction is one of data flow rather than model sophistication, and holding it strictly keeps expectations honest: in one synthetic survey of forty deployments, twenty-eight systems described as twins were, by this definition, shadows.
+
+Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
 #### Line 39 -- `[@sample_dt_factory_2022]` (78% match)
 
@@ -116,19 +134,13 @@ Best match is on **page 2** of the source. The text for this citekey has no read
 
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
-#### Line 42 -- `[@sample_dt_factory_2022]` (78% match)
+#### Line 65 -- `[@sample_std_interop_2021]` (84% match)
 
-> The eighteen-month factory case study reaches the same conclusion from the organisational side: its twin earned scheduling authority station by station, and the deciding argument was never abstract model accuracy but a published override log showing supervisors agreeing with the twin in over ninety-five percent of cases.
+> The practical instrument for the third is a shared asset-model registry with named owners: sites that maintained one integrated a new asset in a median of six days, against seven weeks where semantics were negotiated per project.
 
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
 #### Line 26 -- `[@sample_dt_sync_2023]` (90% match)
-
-> Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against one-second polling while holding worst-case staleness under two seconds.
-
-Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
-
-#### Line 29 -- `[@sample_dt_sync_2023]` (90% match)
 
 > Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against one-second polling while holding worst-case staleness under two seconds.
 
@@ -140,26 +152,14 @@ Best match is on **page 1** of the source. The text for this citekey has no read
 
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
-#### Line 14 -- `[@sample_dt_overview_2024]` (91% match)
-
-> A digital model exchanges data with its physical counterpart only through manual steps; a digital shadow adds an automatic flow in one direction; a digital twin closes the loop, with data flowing automatically both ways.
-
-Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
-
 #### Line 61 -- `[@sample_std_interop_2021]` (93% match)
 
 > Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards.
 
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
 
-#### Line 65 -- `[@sample_std_interop_2021]` (93% match)
+#### Line 29 -- `[@sample_dt_sync_2023]` (95% match)
 
-> Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards.
-
-Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.
-
-#### Line 68 -- `[@sample_std_interop_2021]` (93% match)
-
-> Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards.
+> Threshold push matched that volume but produced the study's two worst staleness excursions, both during slow thermal drift that never crossed its configured delta.
 
 Best match is on **page 1** of the source. The text for this citekey has no reading order (see chitragupta/core/draft/passages.py), so the page is reported without quoting from it.

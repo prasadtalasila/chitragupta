@@ -3,8 +3,8 @@
 > **Review aid, not a gate.** This report is evidence for a human judgement, never a verdict. A driver may read it back; no draft is blocked by what it says. See SOUL.md, and docs/ARCHITECTURE.md's "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt-overview/survey.md`
-- Command: `python -m chitragupta.review support content/drafts/dt-overview/survey.md --write`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review support content/drafts/dt-overview/survey.md --write --json`
+- chitragupta 9.40.1
 
 ## How to read this
 
@@ -44,28 +44,28 @@ and found wanting".
 
 - **line 10** `[@sample_dt_overview_2024]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`442ec3a62d99`)
   > A digital model exchanges data with its physical counterpart only through manual steps; a digital shadow adds an automatic flow in one direction; a digital twin closes the loop, with data flowing automatically both ways.
-- **line 14** `[@sample_dt_overview_2024]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`442ec3a62d99`)
-  > A digital model exchanges data with its physical counterpart only through manual steps; a digital shadow adds an automatic flow in one direction; a digital twin closes the loop, with data flowing automatically both ways.
+- **line 14** `[@sample_dt_overview_2024]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`ace299ece36e`)
+  > The distinction is one of data flow rather than model sophistication, and holding it strictly keeps expectations honest: in one synthetic survey of forty deployments, twenty-eight systems described as twins were, by this definition, shadows.
 - **line 26** `[@sample_dt_sync_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`7ecdeb125fc6`)
   > Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against one-second polling while holding worst-case staleness under two seconds.
-- **line 29** `[@sample_dt_sync_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`7ecdeb125fc6`)
-  > Comparing periodic pull, threshold push and event-driven flows across nine simulated production cells, event-driven synchronisation reduced transmitted volume by 71 percent against one-second polling while holding worst-case staleness under two seconds.
+- **line 29** `[@sample_dt_sync_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`20b0cdd90f83`)
+  > Threshold push matched that volume but produced the study's two worst staleness excursions, both during slow thermal drift that never crossed its configured delta.
 - **line 34** `[@sample_dt_sync_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`d4b32047f5f5`)
   > Marking staleness explicitly -- a twin that knows it is stale must say so on every read -- roughly halved operator mistrust incidents in the same trials.
 - **line 39** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`ec7a70a7c9ee`)
   > The eighteen-month factory case study reaches the same conclusion from the organisational side: its twin earned scheduling authority station by station, and the deciding argument was never abstract model accuracy but a published override log showing supervisors agreeing with the twin in over ninety-five percent of cases.
-- **line 42** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`ec7a70a7c9ee`)
-  > The eighteen-month factory case study reaches the same conclusion from the organisational side: its twin earned scheduling authority station by station, and the deciding argument was never abstract model accuracy but a published override log showing supervisors agreeing with the twin in over ninety-five percent of cases.
+- **line 42** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`00fb59c7fe9f`)
+  > Both failures it records were silent divergences between plant and model, and its recommendation is to treat any such divergence as a severity-one defect.
 - **line 52** `[@sample_ml_anomaly_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`e9b8d6700614`)
   > For anomaly detection, a layered configuration -- a rolling z-score everywhere, with a learned detector added only where the false-positive cost justifies its upkeep -- matched an autoencoder's precision on point faults while remaining immune to the baseline corruption that made the autoencoder miss the slowest drift entirely.
-- **line 54** `[@sample_ml_anomaly_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`e9b8d6700614`)
-  > For anomaly detection, a layered configuration -- a rolling z-score everywhere, with a learned detector added only where the false-positive cost justifies its upkeep -- matched an autoencoder's precision on point faults while remaining immune to the baseline corruption that made the autoencoder miss the slowest drift entirely.
+- **line 54** `[@sample_ml_anomaly_2023]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`f1ac8b4edb8b`)
+  > The cost asymmetry is stark: constant memory per signal for the baseline against a weekly GPU hour and a human retraining decision for the learned model.
 - **line 61** `[@sample_std_interop_2021]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`63128f93cc87`)
   > Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards.
-- **line 65** `[@sample_std_interop_2021]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`63128f93cc87`)
-  > Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards.
-- **line 68** `[@sample_std_interop_2021]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`63128f93cc87`)
-  > Interoperability requires agreement at three layers -- transport, syntax and semantics -- and only the first two can be bought as mature standards.
+- **line 65** `[@sample_std_interop_2021]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`7654be225c78`)
+  > The practical instrument for the third is a shared asset-model registry with named owners: sites that maintained one integrated a new asset in a median of six days, against seven weeks where semantics were negotiated per project.
+- **line 68** `[@sample_std_interop_2021]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`cb9aaf94b8d9`)
+  > Versioning discipline follows the same logic; the corpus recommends append-only models, where a field is deprecated and replaced but never repurposed.
 - **line 76** `[@sample_dt_overview_2024]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`c56f48901ff3`)
   > Fidelity is argued to be purchased "decision by decision", yet no paper offers a costing method for that purchase.
 - **line 78** `[@sample_dt_factory_2022]` (not scored -- the source's passages carry no readable text to score against (page-level only)) (`71b53d3718e0`)
