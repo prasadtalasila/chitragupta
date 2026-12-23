@@ -368,6 +368,11 @@ class TestQuoteCharSpans:
         spans = vc._quote_char_spans(text)
         assert [text[start:end] for start, end in spans] == ['"a real quotation"']
 
+    def test_a_latex_umlaut_does_not_open_a_span(self):
+        text = r'M\"uller builds a twin of the asset. He says "no".'
+        spans = vc._quote_char_spans(text, latex=True)
+        assert [text[start:end] for start, end in spans] == ['"no"']
+
     def test_a_one_character_quotation_is_its_own_span(self):
         text = 'The "A" variant was built to scale, unlike the "B" variant.'
         spans = vc._quote_char_spans(text)

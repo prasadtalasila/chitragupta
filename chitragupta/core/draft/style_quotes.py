@@ -29,21 +29,21 @@ def spans(text: str, *, latex: bool) -> list[tuple[int, int]]:
     if not latex:
         patterns.append(_MARKDOWN_BLOCK)
     found = [match.span() for pattern in patterns for match in pattern.finditer(text)]
-    return found + quote_spans.double_quoted(text)
+    return found + quote_spans.double_quoted(text, latex=latex)
 
 
 def inside(offset: int, quotes: list[tuple[int, int]]) -> bool:
     return any(start <= offset < end for start, end in quotes)
 
 
-def drop_quoted(findings: list[dict], text: str) -> list[dict]:
+def drop_quoted(findings: list[dict], text: str, *, latex: bool) -> list[dict]:
     """Only those lying wholly inside a quotation. Vale's `Span` columns are 1-based and
     inclusive.
     """
     starts = [0]
     for line in text.split("\n"):
         starts.append(starts[-1] + len(line) + 1)
-    quotes = quote_spans.double_quoted(text)
+    quotes = quote_spans.double_quoted(text, latex=latex)
     # Narrowed by one each side, so a finding must start after both backticks.
     quotes += [(m.start() + 1, m.end() - 1) for m in LATEX_QUOTED.finditer(text)]
     quotes += [m.span() for m in _LATEX_BLOCK.finditer(text)]

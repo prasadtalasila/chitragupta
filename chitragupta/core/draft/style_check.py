@@ -117,7 +117,10 @@ def _vale_findings(
             f"Check {vale_config or config.VALE_CONFIG_PATH}.\n{result.stderr}"
         ) from exc
     flattened = [finding for findings in payload.values() for finding in findings]
-    kept = style_quotes.drop_quoted(style_exceptions.drop_exempt(flattened, text), text)
+    latex = draft is not None and citation_gate.is_latex(draft)
+    kept = style_quotes.drop_quoted(
+        style_exceptions.drop_exempt(flattened, text), text, latex=latex
+    )
     return style_vendored.reconcile(kept)
 
 

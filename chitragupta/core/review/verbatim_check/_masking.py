@@ -28,7 +28,7 @@ def _veiled(m: re.Match) -> str:
 
 
 def _quote_char_spans(text: str, *, latex: bool = False) -> list[tuple[int, int]]:
-    spans = quote_spans.double_quoted(text)
+    spans = quote_spans.double_quoted(text, latex=latex)
     if latex:
         prose = _LATEX_MATHS.sub(_veiled, text)
         spans += [(m.start(), m.end()) for m in _LATEX_QUOTED.finditer(prose)]
