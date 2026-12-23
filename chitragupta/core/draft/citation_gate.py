@@ -10,6 +10,7 @@ Everything pandoc does not read as prose, and LaTeX's inert regions, are blanked
 
 import re
 import sqlite3
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
@@ -131,17 +132,8 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
     return [(place.line, place.citekey) for place in citation_places(text, latex=latex)]
 
 
-def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
-    """In `extract_citekeys`' order. `text[start:end]` is the key as written: `@key` or `-@key`
-    in Markdown, the bare key inside a LaTeX command. Blanking keeps offsets.
-    """
-    source = text
-    if latex:
-        text, labels = _blank_code(text, latex=True, prose_only=True), set()
-    else:
-        text, labels = markdown_prose(text)
-
-    matches: list[tuple[int, int, int, str]] = []
+def _latex_places(text: str) -> Iterator[tuple[int, int, int, str]]:
+    """(reported offset, start, end, key) for each key in each LaTeX cite command."""
     for match in _LATEX_CITE_RE.finditer(text):
         # The first group reports the command's own line; later groups take their own offset.
         for group in _CITE_KEYS_RE.finditer(match.group(1)):
@@ -153,8 +145,21 @@ def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
                 key = part.strip()
                 if key:
                     start = cursor + len(part) - len(part.lstrip())
-                    matches.append((reported, start, start + len(key), key))
+                    yield reported, start, start + len(key), key
                 cursor += len(part) + 1
+
+
+def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
+    """In `extract_citekeys`' order. `text[start:end]` is the key as written: `@key` or `-@key`
+    in Markdown, the bare key inside a LaTeX command. Blanking keeps offsets.
+    """
+    source = text
+    if latex:
+        text, labels = _blank_code(text, latex=True, prose_only=True), set()
+    else:
+        text, labels = markdown_prose(text)
+
+    matches = list(_latex_places(text))
     matches.extend(
         (start, start, end, key)
         for start, end, key in _pandoc_cites.citations(text, labels, latex=latex, source=source)
