@@ -292,6 +292,9 @@
         },
         "changed": {
           "type": "integer"
+        },
+        "capped": {
+          "type": "integer"
         }
       },
       "required": [

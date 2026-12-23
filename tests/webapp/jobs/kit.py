@@ -82,8 +82,8 @@ def alive(pid):
     return not stat.exists() or stat.read_text(encoding="utf-8").rsplit(")", 1)[1].split()[0] != "Z"
 
 
-def pids(path):
-    return [int(each) for each in path.read_text(encoding="utf-8").split()]
+def pids(folder):
+    return [int(each.name) for each in folder.iterdir()]
 
 
 def run(coro):

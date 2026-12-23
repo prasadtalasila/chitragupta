@@ -64,6 +64,15 @@ def stamped(*, draft, write_scope=None):
     return {"pid": os.getpid(), "checked_in": int(_seen_by(draft).read_text(encoding="utf-8"))}
 
 
+def _pondered(arguments):
+    gate = os.environ.get("PONDER_GATE")
+    if gate is not None:
+        with open(f"{gate}.ran", "a", encoding="utf-8") as ran:
+            ran.write(f"{os.getpid()}\n")
+        held(gate=gate)
+    return Confirmation("Stamp", f"Stamp {Path(arguments['draft']).name}.")
+
+
 PONDER = "/api/test/ponder"
 _ROUTES = (
     AuthoredRoute(
@@ -76,4 +85,7 @@ _ROUTES = (
         watch=_watch,
     ),
 )
-ROUTES = (*_ROUTES, dataclasses.replace(_ROUTES[0], path=PONDER, slow_confirm=True))
+ROUTES = (
+    *_ROUTES,
+    dataclasses.replace(_ROUTES[0], path=PONDER, slow_confirm=True, confirm=_pondered),
+)

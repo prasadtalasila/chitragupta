@@ -27,7 +27,7 @@ SAMPLE = kit.REPO_ROOT / "docs" / "examples" / "sample-project"
 SAMPLE_FILES = SAMPLE / "papers" / "files"
 DRAFT = "content/drafts/dt-overview/survey.md"
 READ_PDF = "#!/bin/sh\nprintf 'Page one of the stand-in.\\fPage two.\\n'\n"
-SLOW_PDF = '#!/bin/sh\necho $$ >> "{pids}"\nexec sleep 30\n'
+SLOW_PDF = '#!/bin/sh\nmkdir -p "{pids}"\n: > "{pids}/$$"\nexec sleep 30\n'
 
 
 def _papers(root, pdftotext):

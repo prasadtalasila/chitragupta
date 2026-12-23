@@ -14,7 +14,12 @@ const OFFLINE = "The server is not answering.";
 // The server dropped this request because the same one is still running: it is running, not failed.
 const BUSY = /already (being produced|running)/;
 
-export const busy = (error: unknown) => error instanceof Refusal && BUSY.test(error.refusal?.message ?? "");
+// Every slot was taken by other commands: this one never ran, and may be sent again.
+const FULL = /^The queue of slow commands is full/;
+
+const says = (error: unknown, words: RegExp) => error instanceof Refusal && words.test(error.refusal?.message ?? "");
+export const busy = (error: unknown) => says(error, BUSY);
+export const full = (error: unknown) => says(error, FULL);
 export const later = () => new Promise((done) => setTimeout(done, POLL));
 
 // Per draft, so a re-check or a support run outlives the editor that started it, and a page that comes back finds
@@ -64,8 +69,8 @@ export const useSourceRuns = defineStore("source-runs", {
         try {
           return await recheckSources(draft);
         } catch (error) {
-          if (!busy(error)) throw error;
-          if (tries >= TRIES) throw new Error(WAITED, { cause: error });
+          if (!busy(error) && !full(error)) throw error;
+          if (tries >= TRIES) throw full(error) ? error : new Error(WAITED, { cause: error });
         }
         await later();
       }
@@ -89,6 +94,10 @@ export const useSourceRuns = defineStore("source-runs", {
       if (!this.again[draft]) return;
       this.again[draft] = false;
       await this.recheck(draft);
+    },
+    dismiss(draft: string): void {
+      this.problems[draft] = null;
+      this.checkProblems[draft] = null;
     },
     async support(draft: string, filed: string | null, formats: readonly string[]): Promise<void> {
       this.running[draft] = true;

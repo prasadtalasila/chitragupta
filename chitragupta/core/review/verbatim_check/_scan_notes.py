@@ -66,8 +66,12 @@ def _not_run_line(entry: dict) -> str:
     if entry.get("earlier"):
         changed = entry.get("changed")
         left_out = "; restatements left out, their words changed since that run: "
-        return f"tier {entry['tier']} did not run on this text: {entry['reason']}" + (
-            f"{left_out}{changed}" if changed else ""
+        capped = entry.get("capped")
+        cut = f"; that run was capped at --limit {capped}, so it may have cut others"
+        return (
+            f"tier {entry['tier']} did not run on this text: {entry['reason']}"
+            + (f"{left_out}{changed}" if changed else "")
+            + (cut if capped else "")
         )
     if not entry.get("partial"):
         return f"tier {entry['tier']} did not run: {entry['reason']}"

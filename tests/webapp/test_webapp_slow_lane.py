@@ -1,4 +1,5 @@
 import threading
+from concurrent.futures import Future
 
 import pytest
 
@@ -104,3 +105,88 @@ def test_the_key_names_the_mode_the_builder_and_the_arguments():
     assert first != _spare.key("write", builders.where, {"draft": "a", "n": 1})
     assert first != _spare.key("read", builders.missing, {"draft": "a", "n": 1})
     assert first != _spare.key("read", builders.where, {"draft": "b", "n": 1})
+
+
+def test_a_shared_call_is_joined_while_it_runs_and_both_get_its_answer(gated):
+    spares, run = gated
+    first = spares.share("k", builders.where, {"a": 1})
+    _running(run, 1)
+    second = spares.share("k", builders.where, {"a": 1})
+    run.release.set()
+    assert first.result(WAIT) == second.result(WAIT) == {"a": 1}
+    assert run.ran == [{"a": 1}]
+    assert spares.share("k", builders.where, {"a": 2}).result(WAIT) == {"a": 2}
+
+
+def test_a_started_shared_call_that_everyone_left_is_still_joined(gated):
+    spares, run = gated
+    first = spares.share("k", builders.where, {"a": 1})
+    _running(run, 1)
+    assert first.cancel()
+    again = spares.share("k", builders.where, {"a": 1})
+    run.release.set()
+    assert again.result(WAIT) == {"a": 1}
+    assert run.ran == [{"a": 1}]
+
+
+def test_a_waiting_shared_call_is_dropped_only_when_everyone_has_left(gated):
+    spares, run = gated
+    busy = [spares.share(slot, builders.where, {"s": slot}) for slot in range(_spare.CONFIRMING)]
+    _running(run, _spare.CONFIRMING)
+    kept = [spares.share("kept", builders.where, {"k": 1}) for _ in range(2)]
+    left = spares.share("left", builders.where, {"l": 1})
+    assert kept[0].cancel() and left.cancel()
+    assert set(spares._shared) == {*range(_spare.CONFIRMING), "kept"}
+    run.release.set()
+    assert kept[1].result(WAIT) == {"k": 1}
+    assert [each.result(WAIT) for each in busy] == [{"s": 0}, {"s": 1}]
+    assert {"l": 1} not in run.ran
+
+
+def test_a_shared_call_that_fails_tells_everyone_who_asked():
+    spares = _spare.Spares(WARM, spawn=lambda warm, env: pytest.fail("spawned"))
+    started, release = threading.Event(), threading.Event()
+
+    def refuse(_fn, _kwargs):
+        started.set()
+        assert release.wait(WAIT)
+        raise Conflict("no")
+
+    spares.run = refuse
+    asked = [spares.share("k", builders.where, {}) for _ in range(2)]
+    assert started.wait(WAIT)
+    release.set()
+    assert [str(each.exception(WAIT)) for each in asked] == ["no", "no"]
+    spares.close()
+
+
+def test_shared_calls_are_bounded_and_refused_once_closed(gated, monkeypatch):
+    spares, run = gated
+    monkeypatch.setattr(_spare, "QUEUED", 0)
+    for slot in range(_spare.CONFIRMING):
+        spares.share(slot, builders.where, {})
+    with pytest.raises(Conflict) as full:
+        spares.share("past", builders.where, {})
+    assert str(full.value) == _spare.FULL.format(count=_spare.CONFIRMING)
+    run.release.set()
+    spares.close()
+    with pytest.raises(Conflict, match="stopping"):
+        spares.share("late", builders.where, {})
+
+
+def test_closing_ends_what_a_waiting_shared_call_was_asked_for(gated):
+    spares, run = gated
+    for slot in range(_spare.CONFIRMING):
+        spares.share(slot, builders.where, {})
+    _running(run, _spare.CONFIRMING)
+    waiting = spares.share("w", builders.where, {})
+    spares.close()
+    assert waiting.cancelled()
+
+
+def test_an_answer_for_someone_who_left_is_dropped():
+    mine, work = Future(), Future()
+    work.set_result(1)
+    assert mine.cancel()
+    _spare._pass_on(mine, work)
+    assert mine.cancelled()

@@ -16,7 +16,10 @@ const found = computed(() => sources.payload);
 
 <template>
   <div v-if="sources.problem || sources.accepted" data-sources-messages class="flex flex-col gap-1">
-    <p v-if="sources.problem" role="alert" class="text-destructive">{{ sources.problem }}</p>
+    <p v-if="sources.problem" class="text-destructive">
+      <span role="alert">{{ sources.problem }}</span> ·
+      <button type="button" class="underline underline-offset-2" @click="sources.dismiss()">Dismiss</button>
+    </p>
     <p v-if="sources.accepted" role="status" data-accepted-toast class="bg-accent rounded px-2 py-1">
       Accepted {{ sources.accepted.citekey }} · line {{ sources.accepted.line }} ·
       <button type="button" class="underline underline-offset-2" :disabled="sources.busy" @click="sources.undo()">Undo</button>

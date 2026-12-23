@@ -1,7 +1,7 @@
 import { Refusal } from "@/api/client";
 import type { VerbatimCard, VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { writeProblem } from "@/api/problems";
-import { busy, later, TRIES } from "@/cards/sources/runs";
+import { busy, full, later, TRIES } from "@/cards/sources/runs";
 import type { SourcesSource } from "@/cards/sources/shared";
 
 import { useVerbatimRuns, WAITED } from "./runs";
@@ -39,13 +39,13 @@ export function verbatimReads(draft: string, views: ReadonlySet<VerbatimSource>,
   let latest: Promise<VerbatimCardsPayload | null>;
 
   // Another page's read of the same draft, or this one's from before a reload, is refused beside: asked again until
-  // it answers.
+  // it answers. So is one the full queue of slow commands refused.
   async function read(mine: number): Promise<VerbatimCardsPayload | null> {
     for (let tries = 0; mine === asked; tries++) {
       try {
         return await runs.read(draft, () => mine === asked);
       } catch (error) {
-        if (!busy(error)) throw error;
+        if (!busy(error) && (!full(error) || tries >= TRIES)) throw error;
         if (tries >= TRIES) throw new Refusal("conflict", "", { reason: "conflict", message: WAITED, exit_code: 1 });
       }
       await later();

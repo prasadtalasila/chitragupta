@@ -152,9 +152,13 @@ function createShared(draft: string, enabled: boolean) {
   }
 
   async function undo(): Promise<void> {
-    const { ids } = state.accepted!;
-    state.accepted = null;
-    await unaccept(ids);
+    await unaccept(state.accepted!.ids);
+  }
+
+  function dismiss(): void {
+    state.trouble = null;
+    state.unread = null;
+    runs.problems[draft] = null;
   }
 
   function saved(text: string): void {
@@ -181,7 +185,7 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     quiet();
   }
-  return { state, views, running, problem, join, accept, unaccept, undo, saved, run, stop };
+  return { state, views, running, problem, join, accept, unaccept, undo, dismiss, saved, run, stop };
 }
 
 export const useSharedVerbatim = perDraft<VerbatimSource, ReturnType<typeof createShared>>(createShared);

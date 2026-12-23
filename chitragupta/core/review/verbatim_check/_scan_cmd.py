@@ -136,7 +136,9 @@ def _not_run(filed: dict | None, changed: int) -> list[dict]:
     entries = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
     if any(not e["partial"] for e in entries):
         return entries
-    return entries + [_EARLIER | {"changed": _lexical.filed_changed(filed) + changed}]
+    cap = _lexical.filed_cap(filed)
+    earlier = _EARLIER | {"changed": _lexical.filed_changed(filed) + changed}
+    return entries + [earlier if cap is None else earlier | {"capped": cap}]
 
 
 # Findings, `min_run`, `gap`, suppressed, `not_run` and formats.
@@ -158,10 +160,11 @@ def _refiled(path: str) -> _Ran:
     scanned = _lexical.scan(Path(path), min_run, gap)
     before = (filed or {}).get("findings")
     kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
+    kept, allowed = _lexical.not_allowlisted(kept, scanned)
     findings = scanned.findings + kept
     findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
     formats = review.filed_formats(Path(path), "verbatim")
-    return findings, min_run, gap, scanned.suppressed, _not_run(filed, changed), formats
+    return findings, min_run, gap, scanned.suppressed + allowed, _not_run(filed, changed), formats
 
 
 def _shown_at(

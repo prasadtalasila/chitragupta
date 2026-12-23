@@ -157,15 +157,19 @@ with no exception but three modules that may write a standard stream:
 - A shim does nothing but delegate to `cli/`.
 
 **The webapp runs the core in its own process**, on one thread
-(`_executor.py`), because core reads assume one caller at a time. Two
+(`_executor.py`), because core reads assume one caller at a time. Three
 kinds of work go elsewhere, so that no quick call waits behind them:
 
 - **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
   `review agenda`, `review support`, `draft render`, `draft dossier
-  declare-author` with its confirmation, and `dossier status` over every
-  draft) each run in a fresh process that serves one call
-  (`_spare.py`). Two run at once and eight wait; an identical request is
-  dropped with `503`, and one past the queue is refused with `409`.
+  declare-author`, and `dossier status` over every draft) each run in a
+  fresh process that serves one call (`_spare.py`). Two run at once and
+  eight wait; an identical request is dropped with `503`, and one past
+  the queue is refused with `409`.
+- **Slow confirmations** (that of `declare-author`) run in the same kind
+  of process, in two slots of their own, so a dialog never waits behind a
+  slow verb. One asked for again while it runs, on files that have not
+  changed, is joined and gets the same answer.
 - **Jobs** (`corpus sync`, `enrich`, `draft book assemble`) run as a child
   command the server starts and can stop (`_jobs.py`): one at a time for
   a sync or enrich, and one for an assembly.

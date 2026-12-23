@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from chitragupta.core import review
+from chitragupta.core.review.verbatim_check._lexical import filed_cap
 
 # What `recheck` reads off a baseline's findings, which it prints for resolved findings it never
 # rescanned: a missing one would crash rather than refuse.
@@ -66,9 +67,12 @@ def load_baseline(path: str | Path) -> dict:
             "`verbatim scan <draft> --write`, which files it as the "
             "report's .json sibling."
         )
-    if payload.get("limit") is not None:
+    cap = payload.get("limit")
+    if cap is None:
+        cap = filed_cap(payload)
+    if cap is not None:
         raise ValueError(
-            f"{path} was written with --limit {payload['limit']}, so it lists "
+            f"{path} was written with --limit {cap}, so it lists "
             "only the longest findings and cannot say what was absent. "
             "Re-scan without --limit to take a baseline."
         )

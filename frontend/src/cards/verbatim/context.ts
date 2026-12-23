@@ -70,8 +70,8 @@ export function verbatimContext(source: VerbatimSource) {
     },
     { flush: "post" },
   );
-  const { running, problem, accept, unaccept, undo } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), running, problem, rows, quotes, quote, says, accept, unaccept, undo, run, rephrase });
+  const { running, problem, accept, unaccept, undo, dismiss } = shared;
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), running, problem, rows, quotes, quote, says, accept, unaccept, undo, dismiss, run, rephrase });
 }
 
 export type VerbatimContext = ReturnType<typeof verbatimContext>;
