@@ -8,7 +8,6 @@ from typing import NotRequired
 from chitragupta.core import config
 from chitragupta.core import overlap_chroma, overlap_index
 from chitragupta.core import results, review
-from chitragupta.core.corpus import ledger
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
@@ -18,6 +17,7 @@ from chitragupta.core.review.verbatim_check._scan import (
     TierNotRun,
     VerbatimFinding,
     published,
+    require_ledger,
     scan_findings,
 )
 from chitragupta.core.review.verbatim_check._scan_render import render_scan_markdown
@@ -199,8 +199,7 @@ def build_verbatim_scan(
     path = str(review.reviewable(draft))
     if lexical:
         _check_lexical(write, min_run=min_run, gap=gap, limit=limit, formats=formats)
-    # With no ledger every tier compares nothing, and an empty scan reads as a checked draft.
-    ledger.read_connection().close()
+    require_ledger()
     started = time.monotonic()
     try:
         ran = _refiled(path) if lexical else _full(path, min_run, gap, formats)

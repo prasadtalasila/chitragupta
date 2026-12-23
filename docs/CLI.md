@@ -2269,9 +2269,9 @@ the embedding tier runs only where the enrichment layer, the Docling
 sidecars and the draft's dossier are all present. Read a clean run as
 "nothing found by the tiers that ran"; every form of the output names
 any tier that did not run or skipped a cited source, and why
-(`tiers_not_run` in `--json`). With no ledger `scan` refuses and exits 1.
-Both paraphrase tiers are advisory only; treat skip-gram findings with
-*more* scrutiny than exact ones.
+(`tiers_not_run` in `--json`). With no ledger `scan` and `recheck`
+refuse and exit 1. Both paraphrase tiers are advisory only; treat
+skip-gram findings with *more* scrutiny than exact ones.
 
 **Editing from the JSON.** `line`, `char_start`, `char_end` and
 `draft_text` index the draft as written, from the first matched word to

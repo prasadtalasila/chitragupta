@@ -1076,7 +1076,7 @@ class TestMainInProcess:
         assert verbatim_cli.main(["locate", "nonexistent_key_2024", "a phrase"]) == 0
         assert "nonexistent_key_2024" in capsys.readouterr().out
 
-    def test_dispatches_recheck(self, isolated_config, tmp_path, capsys):
+    def test_dispatches_recheck(self, ledger_con, tmp_path, capsys):
         draft = _content_draft(tmp_path, "Nothing to see here at all.\n")
         baseline = tmp_path / "baseline.json"
         baseline.write_text(
@@ -1440,3 +1440,30 @@ def test_a_scan_with_no_ledger_refuses_instead_of_reporting_a_clean_draft(
 
     assert review_main.main(["verbatim", "scan", str(draft), *flags, "--json"]) == 1
     refusal_in(capsys.readouterr().out, "review verbatim scan", "no_ledger", 1)
+
+
+@pytest.mark.parametrize("flags", [[], ["--json"]])
+def test_a_recheck_with_no_ledger_refuses_instead_of_resolving_every_finding(
+    ledger_con, tmp_path, capsys, flags
+):
+    phrase = "shared phrase appears in both the source paper and here"
+    add_parsed_item(ledger_con, tmp_path, "smith_2024", phrase)
+    draft = content_draft(config, "drafts/n.md")
+    draft.write_text(f"The {phrase}.\n", encoding="utf-8")
+    baseline = tmp_path / "baseline.json"
+    scanned = vc.build_verbatim_scan(draft)
+    assert scanned["findings"]
+    baseline.write_text(json.dumps(scanned), encoding="utf-8")
+    before = baseline.read_bytes()
+    ledger_con.close()
+    config.LEDGER_PATH.unlink()
+
+    argv = ["verbatim", "recheck", str(draft), "--baseline", str(baseline), *flags]
+    assert review_main.main(argv) == 1
+    captured = capsys.readouterr()
+    if flags:
+        refusal_in(captured.out, "review verbatim recheck", "no_ledger", 1)
+    else:
+        assert captured.out == ""
+        assert captured.err.startswith("[error] No ledger at ")
+    assert baseline.read_bytes() == before
