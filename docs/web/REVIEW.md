@@ -116,6 +116,47 @@ To hand the `[unattended]` findings over, ask the agent in the Agent
 pane to "work the review agenda". `agenda-reviser` repairs them one at a
 time and gates after each.
 
+## 🔖 From a citekey to its paper
+
+While you check a sentence, its citekey takes you to the place in the
+paper that was matched to that sentence. It works in Read and in Edit,
+on Markdown and LaTeX drafts, with the cards shown or hidden.
+
+| Do this on a citekey | You get |
+| --- | --- |
+| Point at it, or in Read move the focus to it | a preview: the paper's title, the page, the wording band and the first lines of the passage |
+| `Shift`+click, or in Read `Enter` | the paper, open at that place |
+| Tap it on a touch screen | the preview, whose **Open paper** opens the paper |
+
+![Read view with the pointer on the second citekey of a paragraph: a box
+under it holds the paper's title, "p. 1 · wording: weak", the matched
+passage and an Open paper button](../images/web/citekey-preview-desktop.png)
+
+`Esc` closes the preview, and closes the paper, which gives the focus
+back to where it was. In Edit, `Shift`+click elsewhere still extends a
+selection. The paper opens as **See source** on the sentence's [Source
+card](DRAFT-ITERATION.md#sources) opens it, with **Accept** and
+**Rephrase** when that card is flagged. What it opens at depends on the
+evidence:
+
+| The sentence's evidence | The preview says | The paper opens at |
+| --- | --- | --- |
+| a matched passage | the passage | the passage |
+| a whole page only | that it is a whole page, not a passage | that page |
+| none, as no words matched | that no passage shares the sentence's key words | its start, with the reason |
+| not checked yet, or the sentence changed since | "Not checked yet", or that it changed | its start, with the reason |
+| the paper has no readable text, or is not in the ledger | the reason | nowhere |
+
+A citekey typed since the last save is not checked until you save. The
+reference list and a key in backticks are not citations, so they get no
+preview.
+
+While the cards are shown, the sources are [checked again for
+you](DRAFT-ITERATION.md#sources). With the cards hidden, the check
+starts when you point at a citekey that has not been checked, or whose
+sentence changed. It runs in the background, once for each saved text,
+and a preview still open fills in when it ends.
+
 ## 📖 Provenance and verbatim reuse
 
 **Review › Provenance** gives, for each citation, the passage in the
