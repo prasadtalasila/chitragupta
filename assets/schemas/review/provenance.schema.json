@@ -190,6 +190,9 @@
         "id": {
           "type": "string"
         },
+        "key": {
+          "type": "string"
+        },
         "line": {
           "type": "integer"
         },
@@ -275,6 +278,7 @@
       },
       "required": [
         "id",
+        "key",
         "line",
         "citekey",
         "claim",

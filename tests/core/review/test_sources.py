@@ -1,3 +1,4 @@
+import json
 import os
 from types import SimpleNamespace
 
@@ -567,3 +568,56 @@ class TestRepeatedCitations:
         assert [c["line"] for c in found] == [1, 3, 5]
         assert found[0]["id"] == found[1]["id"]
         assert [c["state"] for c in found] == ["check", "check", "check"]
+
+    def test_two_sentences_on_one_line_are_two_cards_with_their_own_passages(self):
+        draft = _draft(f"{MIRROR[:-1]} [@{OVERVIEW}]. {WEATHER[:-1]} [@{OVERVIEW}].\n")
+        _provenance(draft)
+        first, second = sources.build_sources(draft)["cards"]
+        assert (first["passage"]["text"], second["passage"]["text"]) == (MATCHED, WEATHER)
+        assert first["key"] != second["key"]
+
+    def test_identical_sentences_share_an_id_and_not_a_key(self):
+        draft = _draft(f"Twins drift [@{SYNC}]. Twins drift [@{SYNC}].\n")
+        _provenance(draft)
+        first, second = sources.build_sources(draft)["cards"]
+        assert first["id"] == second["id"]
+        assert first["key"] != second["key"]
+
+    def test_an_edited_card_keeps_a_key_of_its_own_sentence(self):
+        draft = _draft(f"Lines run. Twins drift [@{SYNC}].\n")
+        _provenance(draft)
+        _edit(draft, "drift", "wander")
+        [card] = sources.build_sources(draft)["cards"]
+        assert (card["state"], card["span"]) == ("edited", None)
+        assert card["key"] == f"{card['id']}:1:11"
+
+    def test_a_report_newer_than_the_draft_that_lacks_a_sentence_is_stale(self):
+        draft = _draft()
+        _provenance(draft)
+        path = review.report_path(draft, "provenance", "json")
+        filed = json.loads(path.read_text(encoding="utf-8"))
+        filed["findings"].pop()
+        path.write_text(json.dumps(filed), encoding="utf-8")
+        later = draft.stat().st_mtime + 10
+        os.utime(path, (later, later))
+        assert sources.build_sources(draft)["provenance_report"] == "stale"
+        cp.recheck(draft)
+        os.utime(path, (later, later))
+        assert sources.build_sources(draft)["provenance_report"] == "current"
+
+    @pytest.mark.parametrize("findings", [None, 7, {}, ["x"], [{}], [{"id": []}]])
+    def test_a_report_with_malformed_findings_is_stale(self, findings):
+        draft = _draft()
+        _provenance(draft)
+        path = review.report_path(draft, "provenance", "json")
+        path.write_text(json.dumps({"findings": findings}), encoding="utf-8")
+        later = draft.stat().st_mtime + 10
+        os.utime(path, (later, later))
+        payload = sources.build_sources(draft)
+        assert payload["provenance_report"] == "stale"
+        assert {card["state"] for card in payload["cards"]} == {"edited"}
+
+    def test_line_cards_count_lines_as_the_cards_do(self):
+        draft = _draft(f"Lines\u2028run.\n\nTwins\ndrift [@{SYNC}].\n")
+        found = cp.build_provenance(draft, formats=["md"], line=3)["cards"]
+        assert [(card["line"], card["claim"]) for card in found] == [(4, "Twins drift.")]

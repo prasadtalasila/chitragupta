@@ -12,7 +12,8 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
-from chitragupta.core.review import _sources_cards, _support_run, citation_provenance
+from chitragupta.core.review import _sources_cards, _support_run
+from chitragupta.core.review._citing import Citing, citing
 from chitragupta.core.review._sources_cards import (
     ReportState,
     SourceCard,
@@ -52,14 +53,17 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
     support_running: bool
 
 
-def _support_state(draft: Path, claims: list) -> tuple[int, ReportState]:
+def _ids(claims: list[Citing]) -> set[str]:
+    return {_sources_cards.finding_id(each.citekey, each.claim) for each in claims}
+
+
+def _support_state(draft: Path, claims: list[Citing]) -> tuple[int, ReportState]:
     """Independent of whether provenance has been filed."""
     support = _sources_cards.filed(draft, "support")
     if support is None:
         return 0, "missing"
     scored = _sources_cards.by_id(support.get("findings", []))
-    ids = {_sources_cards.finding_id(citekey, claim) for _, citekey, claim in claims}
-    changed = len(ids - set(scored))
+    changed = len(_ids(claims) - set(scored))
     return changed, "stale" if changed else "current"
 
 
@@ -78,7 +82,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     draft = review.reviewable(draft)
     data = draft.read_bytes()
     text = data.decode("utf-8")
-    claims = citation_provenance.claims(text, latex=citation_gate.is_latex(draft))
+    claims = citing(text, latex=citation_gate.is_latex(draft))
     filed = _sources_cards.filed(draft, "provenance")
     found: list[SourceCard] = []
     if filed is not None:
@@ -88,7 +92,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
     changed, support = _support_state(draft, claims)
     return SourcesPayload(
         **review.placed(envelope, review.envelope(draft, "provenance", envelope["command"])),
-        provenance_report=_sources_cards.report_state(draft, "provenance", filed),
+        provenance_report=_sources_cards.report_state(draft, "provenance", filed, _ids(claims)),
         support_report=support,
         changed_since_support=changed,
         support_modified=_support_modified(draft, support),
