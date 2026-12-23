@@ -2,35 +2,22 @@
 
 Status: **how-to.**
 
-**Written for** an author who wants a picture that is not a figure: a
-book cover, title artwork, or an illustration for a slide. **Assumed:**
-a project with `.venv-full` and an NVIDIA GPU with about 18 GB free, or
-Apple silicon. **Not covered here:** a diagram inside a draft, which is
-a TikZ figure drawn by the `figure-drawer` skill
-([FIGURE-DRAWER.md](FIGURE-DRAWER.md)), or a figure you sketched by hand
-([MANUAL-FIGURE.md](MANUAL-FIGURE.md)).
-
-## 🧭 Table of contents
-
-- [What it is, and what it is not](#-what-it-is-and-what-it-is-not)
-- [Making a first picture](#-making-a-first-picture)
-- [Repeating a picture exactly](#-repeating-a-picture-exactly)
-- [Starting from reference images](#-starting-from-reference-images)
-- [Refining a picture in rounds](#-refining-a-picture-in-rounds)
-- [A worked example: a book cover](#-a-worked-example-a-book-cover)
-- [What it never does](#-what-it-never-does)
-- [When something goes wrong](#-when-something-goes-wrong)
+For a book cover, title artwork or an illustration for a slide. You need a
+project with `.venv-full` and an NVIDIA GPU with about 18 GB free, or
+Apple silicon. A diagram inside a draft is a TikZ figure instead
+([FIGURE-DRAWER.md](FIGURE-DRAWER.md)).
 
 ## ⚖ What it is, and what it is not
 
 The `ai-images` skill makes one PNG on your own GPU with FLUX.2 klein 4B,
-an Apache-2.0 model that needs no token. Ask your agent for a cover, an
-illustration or title artwork, and the skill runs its script for you.
-The commands below are what it runs, so you can also run them yourself.
+an Apache-2.0 model that needs no token. Ask your agent for a picture and
+it installs what is missing and runs the commands below; you can also run
+them yourself.
 
 A generated picture is decoration. It is never evidence for a claim,
-it carries no citekey, and no gate checks it. Keep it out of
-`content/` and `papers/` unless you mean to commit it.
+it carries no citekey, and no gate checks it. Keep it out of `content/`
+and `papers/`, which hold drafts and sources, and out of any tracked
+folder unless you mean to commit it.
 
 ## 🖼 Making a first picture
 
@@ -45,13 +32,20 @@ The last line names the file, the model and the seed:
 saved /home/you/art/lighthouse.png (model black-forest-labs/FLUX.2-klein-4B, seed 2207391584)
 ```
 
-Without `--seed N` the seed is random. Below, `gen.py` is short for
+Below, `gen.py` is short for
 `.venv-full/bin/python .claude/skills/ai-images/scripts/gen.py`.
 
-`--width` and `--height` set the size (1024 by default). For an A4
-page, 1648 by 2336 is about 200 dpi. The first run downloads about
-15 GB of weights into the Hugging Face cache. After that, a picture
-takes about 10 to 20 seconds on one A40, model load included.
+| Option | Default | Sets |
+| --- | --- | --- |
+| `--out` | `ai-image.png` in the current folder | the file; an existing one is overwritten |
+| `--seed` | random | the seed |
+| `--width`, `--height` | 1024 | the size in pixels; 1648 by 2336 is about 200 dpi on A4 |
+| `--steps` | 4 for klein, else the model's own | the sampler's steps |
+| `--model` | `$AI_IMAGES_MODEL`, else FLUX.2 klein 4B | another diffusers model from the Hugging Face Hub |
+
+The first run downloads about 15 GB of weights into the Hugging Face
+cache. After that, a picture takes about 10 to 20 seconds on one A40,
+model load included.
 
 ## 🔁 Repeating a picture exactly
 
@@ -69,8 +63,8 @@ for pixel, on another GPU of the same kind and weeks later. Two things
 break that:
 
 - **A changed prompt, even in its whitespace.** Rejoining one wrapped
-  line of a prompt gives a different picture. `--from` reads the prompt
-  back exactly, so let it, rather than retyping a prompt from notes.
+  line gives a different picture, so let `--from` read the prompt back
+  rather than retype it.
 - **Other library versions.** The script warns when diffusers or torch
   differs from the recorded run. The picture may then differ slightly.
 
@@ -90,9 +84,8 @@ gen.py "the same lighthouse at night under a starry sky" \
   --ref ~/art/lighthouse.png --out ~/art/lighthouse-night.png
 ```
 
-This is reference conditioning: the model looks at the references
-while it draws, so it is not limited to small changes to one picture.
-Some things to know:
+The model looks at the references while it draws, so it is not limited to
+small changes to one picture.
 
 - **References outweigh the prompt.** With four references, two of them
   a night scene, a prompt asking for winter snow reached only the rocks.
@@ -125,39 +118,33 @@ That is how a picture is refined:
 4. Repeat from the round you like best. Each round's PNG records its own
    settings, so any round can be made again later.
 
-If a reference file changes after a run, `--from` stops rather than
-make a picture that silently differs. A `--ref` given beside `--from`
-replaces the recorded references.
+If a reference file changes after a run, or is gone, `--from` stops
+rather than make a picture that silently differs. A `--ref` given beside
+`--from` replaces the recorded references.
 
 ## 🌱 A worked example: a book cover
 
 A cover with a photographed basil plant on the left and the same plant
-as a green wireframe on the right was made with a 10-line prompt, seed
-3572145247, at 1648 by 2336. The prompt was kept in a `prompt.md`
-beside the picture.
+as a green wireframe on the right was made from a 10-line prompt kept in
+`prompt.md`, seed 3572145247, at 1648 by 2336.
 
-1. **Repeat it.** The prompt taken verbatim from `prompt.md` with the
-   same seed and size made the cover again, identical pixel for pixel,
-   nine days later. The same prompt with one wrapped line rejoined made
-   a different cover.
-2. **Change it.** A sentence was added to the prompt asking for two
-   curved arrows that close a loop between the physical plant and its
-   virtual twin, and the cover was passed as a reference:
+1. **Repeat it.** The prompt taken verbatim from `prompt.md`, with the
+   same seed and size, made the cover again, identical pixel for pixel,
+   nine days later.
+2. **Change it.** One added sentence asked for two curved arrows that
+   close a loop between the physical plant and its virtual twin, and the
+   cover was passed as a reference:
 
    ```bash
    gen.py "$(cat cycle.txt)" --from cover.png --ref cover.png --out round2.png
    ```
 
-   The plant, pot, wireframe and layout came through unchanged, and
-   arrows appeared. Both arrows pointed from the photograph to the
-   wireframe, though, so the loop was not closed: that wants another
-   round with clearer wording.
-3. **Repeat the change.** `gen.py --from round2.png` made round 2 again,
-   identical pixel for pixel.
+   The plant, pot, wireframe and layout came through unchanged. Both
+   arrows pointed from the photograph to the wireframe, though, so the
+   loop was not closed: that wants another round with clearer wording.
 
 ## 🚫 What it never does
 
-- It never writes into a draft or cites anything.
 - It never runs on a CPU: with no CUDA or Metal device it stops, since
   one picture would take hours.
 - It never accepts a model licence or stores a token for you. A gated

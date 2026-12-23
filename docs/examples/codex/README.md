@@ -22,7 +22,7 @@ different path, and one did (see "An earlier run" below).
 | --- | --- |
 | [`prompt.txt`](prompt.txt) | the one message the run sent, answering the skill's scoping questions up front, since `codex exec` cannot stop to ask |
 | [`run.sh`](run.sh) | the script that produced everything under `content/` |
-| [`config.toml`](config.toml), [`papers/`](papers/bibliography.bib) | the inputs, the same as [`sample-project/`](../sample-project/)'s |
+| [`config.toml`](config.toml), [`papers/`](papers/bibliography.bib) | the inputs, the same as [`sample-project/`][sample-project]'s |
 | [`content/drafts/dt-survey.md`](content/drafts/dt-survey.md) | the draft, gate-passed |
 | `content/dossiers/dt-survey/` | the dossier files the model wrote |
 | [`content/rendered/dt-survey.pdf`](content/rendered/dt-survey.pdf), [`dt-survey.markdown`](content/rendered/dt-survey.markdown) | the renders |
@@ -117,3 +117,5 @@ citations and the same liveness warning. The model server ran out of
 memory during its final style fixes, so it never finished, and its
 output is not committed. Taken together, the two runs show how far one
 model's runs of the same prompt can differ.
+
+[sample-project]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/examples/sample-project

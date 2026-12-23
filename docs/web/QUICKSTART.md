@@ -4,15 +4,10 @@
 
 Status: **how-to.**
 
-**Written for** someone with a project directory who would rather click
-than type once chitragupta is installed. **Assumed:** `chitragupta
-init` has made the project, as the terminal twin's first block does.
-The webapp comes with `pip install chitragupta-cli`; a git checkout
-needs a build
+This page assumes a project directory that `chitragupta init` made, as
+the terminal twin's first block does. The webapp comes with `pip install
+chitragupta-cli`; a git checkout needs a build
 ([PACKAGING.md](../PACKAGING.md#-what-carries-the-webapp)).
-**Not covered here:** installing, and exporting the library from
-Zotero. The terminal twin and [ZOTERO.md](../ZOTERO.md) cover both; the
-webapp reads `papers/` as it finds it.
 
 ## 🔧 0. Start the webapp
 
@@ -21,26 +16,17 @@ chitragupta webapp --agent claude
 ```
 
 It serves on `127.0.0.1` only and opens your browser at a link that
-carries a one-run token. Its options:
-
-- `--no-browser` prints the link instead of opening it.
-- `--port` picks the port; without it, the system picks a free one.
-- `--agent claude|codex|opencode` picks the agent harness. A project
-  `chitragupta init` made is set up for all three, so it needs
-  `--agent`; one set up for a single harness uses that one without it.
-  Codex needs 0.173.0 or later, and OpenCode 1.19.6 or later with
-  ripgrep.
-- `--json` prints the paths of this project's private runtime folder
-  and its files, and exits without serving.
-
-There is no way to bind another address. From another machine, use an
-SSH tunnel.
+carries a one-run token. `--agent` takes `claude`, `codex` or
+`opencode`; a project set up for a single harness does not need it.
+`--no-browser` prints the link instead, and `--port` picks the port.
+[CLI.md](../CLI.md#-chitragupta-webapp) has the versions each harness
+needs, and how to reach the webapp from another machine.
 
 ## 📥 1. Put the library in `papers/`
 
 The webapp cannot do this step. Fill `papers/` with
-`chitragupta-importer` or Zotero's own BibTeX export, as the terminal
-twin's step 1 and [ZOTERO.md](../ZOTERO.md) say.
+`chitragupta-importer` or Zotero's own BibTeX export
+([ZOTERO.md](../ZOTERO.md)).
 
 ## 🔄 2. Sync the corpus
 
@@ -53,38 +39,33 @@ twin's step 1 and [ZOTERO.md](../ZOTERO.md) say.
 The console shows `chitragupta corpus sync`, and the status bar shows
 the progress. [Import your library](IMPORT-LIBRARY.md) has the rest.
 
-![Corpus › Maintain › Sync while a re-parse runs: the progress bar
-reads 2 of 5, a Stop button below it, the console shows chitragupta
-corpus sync --reparse, and the status bar repeats the
-progress](../images/web/sync-desktop.png)
-
 ## 🔍 3. Look at what it found
 
 **Corpus › Papers › Ledger** lists every paper, one row each. Choose a
-row to see its details beside the table. It is the same read as
-`chitragupta corpus ledger`.
+row to see its details beside the table.
 
 ## 🧠 4. Optional: enrich
 
-**Corpus › Maintain › Enrich** runs the enrichment stages, each named
-by what it does. Skip it on a first run, as the terminal twin says.
+**Corpus › Maintain › Enrich** runs the enrichment stages, each named by
+what it does. Skip it on a first run.
 
 ## ✍ 5. Start a draft
 
 1. Go Home: the name in the top bar, or `Ctrl+Shift+0`.
 2. Under **Start a draft**, choose a card: Survey, Thesis chapter,
-   Textbook chapter, Tutorial, Deep research, Digest or Book.
-3. A genre card's dialog asks for a title, what the draft is about
-   and where its file goes (**Simple**), or the reader, the argument and
-   an outline too (**Advanced**). **Create draft** makes the draft and
-   its dossier after a confirmation and opens the draft's page. (Book
-   asks for a folder and starts the book after a confirmation.)
-4. On the draft's page, press **Hand to agent**. The Agent pane's
-   prompt box now holds the request. Read it, and send it with
-   `Ctrl+Enter`. Nothing is sent before that.
+   Textbook chapter, Tutorial, Deep research, Digest or Book. Below
+   1200px the cards are behind **+ New**.
+3. Give the title, what the draft is about and its file, and press
+   **Create draft**. After a confirmation the draft and its dossier
+   exist, and the draft's page opens. (Book asks for a folder and starts
+   the book.)
+4. Press **Hand to agent**. The Agent pane's prompt box now holds the
+   request. Read it, and send it with `Ctrl+Enter`. Nothing is sent
+   before that.
 
 [Write a draft](WRITING-A-DRAFT.md) follows it from there.
 
 ![Home: the paper search on top, the Start a draft cards on the left,
-the Continue list of drafts on the right, and a draft's Open dialog
-offering Agent, Read and Edit](../images/web/home-desktop.png)
+and the Continue tree on the right, each draft with its Draft, Dossier
+and Reviews chips and whether its reviews are
+current](../images/web/home-desktop.png)

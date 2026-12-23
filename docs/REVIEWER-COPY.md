@@ -4,23 +4,16 @@
 
 Status: **reference.**
 
-**Written for** an author who wants to keep earlier versions of a draft
-and see what changed between them, for example before sending a draft
-to a supervisor and again when it comes back. **Assumed:** you have a
-draft under `content/drafts/` and its dossier under `content/dossiers/`
-([WRITING-PROCESS.md](WRITING-PROCESS.md#-phase-2-write-a-first-draft)
-if you don't yet). **Not covered here:** every flag and exit code
-([CLI.md](CLI.md#-chitragupta-draft-diff)), or how a reviser uses the
-diff at the end of a pass
-([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
+How to keep earlier versions of a draft and see what changed between
+them, for example before sending it to a supervisor and again when it
+comes back. This page assumes a draft with a dossier
+([WRITING-PROCESS.md](WRITING-PROCESS.md#-phase-2-write-a-first-draft)).
+Every flag and exit code is in [CLI.md](CLI.md#-chitragupta-draft-diff).
 
 ## 🎯 Why keep snapshots at all
 
-`content/` is outside git on purpose, so nothing else keeps a draft's
-earlier text. If you hand-edit a draft
-([USER-EDITS.md](USER-EDITS.md)) or ask a skill to revise it, the old
-wording is gone unless a snapshot holds it. A snapshot is that copy,
-and `draft diff` is what reads it back.
+`content/` is outside git on purpose, so once you or a skill edits a
+draft, the old wording is gone unless a snapshot holds it.
 
 ## 📸 Take a snapshot
 
@@ -37,18 +30,18 @@ top-level files to
 `draft dossier rollback` can put all of it back
 ([Rolling back to any version](DRAFT-ITERATION.md#-rolling-back-to-any-version)).
 
-- **Snapshots are numbered** `001`, `002`, and so on, in the order they
-  are taken. A named snapshot is always taken, even when the draft has
-  not changed since the last one.
-- **The label is required** and names a milestone. It must contain a
-  letter or digit, must not be all digits (so `--against 3` always
-  means version 3), and must not repeat an earlier label.
-- **Skills take snapshots too.** Every `dossier mark-revision` takes an
-  unlabelled one when the draft or its dossier changed since the latest
-  snapshot, so a revised draft always has a version to compare against
-  and roll back to.
+- **Snapshots are numbered** `001`, `002`, and so on. A named one is
+  always taken, even when the draft has not changed since the last.
+- **The label is required.** It must contain an unaccented letter or a
+  digit, must not be all digits (so `--against 3` always means version
+  3), and must not repeat an earlier label.
+- **Others are taken for you**: an unlabelled one by every
+  `dossier mark-revision` when the draft or its dossier changed, and
+  others by the webapp, carries and agent runs
+  ([which, and when](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)).
 
-List what you have:
+List what you have, newest first. Agent-run checkpoints are counted but
+hidden without `--all`:
 
 ```bash
 chitragupta draft dossier versions content/drafts/dt-overview/survey.md
@@ -59,20 +52,14 @@ chitragupta draft dossier versions content/drafts/dt-overview/survey.md
 001  2026-11-14 10:05  manual         sent to supervisor
 ```
 
-The newest is listed first. Add `--json` for a machine-readable list.
-
-Snapshots live in the dossier, so `chitragupta draft dossier export`
-carries them with everything else
-([MIGRATION.md](MIGRATION.md)). They do not back up the rest of
-`content/`.
+Snapshots live in the dossier, inside the project. To keep a copy outside
+it, use `chitragupta draft dossier export` ([MIGRATION.md](MIGRATION.md)).
 
 ## 🔍 Compare two versions
 
 ```bash
 chitragupta draft diff content/drafts/dt-overview/survey.md
 chitragupta draft diff content/drafts/dt-overview/survey.md --against "sent to supervisor" --format pdf
-chitragupta draft diff content/drafts/dt-overview/survey.md --against 1 --format pdf
-chitragupta draft diff content/drafts/dt-overview/survey.md --against old/survey.md
 ```
 
 `diff` compares the draft as it is now with a baseline:
@@ -83,16 +70,15 @@ chitragupta draft diff content/drafts/dt-overview/survey.md --against old/survey
 | a number (`1`, `001`) | that snapshot |
 | a label (`"sent to supervisor"`) | the snapshot with that label |
 | a directory name (`002-sent-to-supervisor`) | that snapshot |
-| a path to a file | that file; a file wins over a label with the same text |
+| a path to a file (`old/survey.md`) | that file; a file wins over a label with the same text |
 
 Everything is written to `content/review/<topic>/`:
 
 - `<stem>.diff.md` and `<stem>.diff.json`: the change report. It is
   also printed, as Markdown or, with `--json`, as JSON.
 - `<stem>.diff.pdf`: the redline, with `--format pdf` only. It needs
-  latexdiff, LuaLaTeX and bibtexu; `chitragupta doctor`
-  checks them. Without them the report is still written and the
-  command exits 1.
+  pandoc, latexdiff, LuaLaTeX and bibtexu; `chitragupta doctor` checks
+  them. Without them the report is still written and the command exits 1.
 
 When nothing changed, the report says `No changes.` and no PDF is made.
 
@@ -155,16 +141,15 @@ No citekeys added or dropped.
 Read the report alongside the redline for two things the PDF cannot
 show:
 
-- **Citations.** The report lists citekeys added and dropped. A
-  baseline citation that is no longer citable prints as
-  `(citation withdrawn)` in the redline.
+- **Citations.** The report lists citekeys added and dropped. In the
+  redline, a baseline citation that is no longer citable prints as
+  `(citation withdrawn)`.
 - **Unexplained changes.** `## Needs a log entry` names every changed
-  section that no `revisions.md` entry since the baseline explains.
-  [DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision) shows
-  the entry format.
+  section that no `revisions.md` entry since the baseline explains
+  ([the entry format](DRAFT-ITERATION.md#-reviewing-a-revision)).
 
 ## 🚫 What a reviewer copy is not
 
-The report and the redline are for reading. They are never gated, never
-submitted, and never used as a source for another draft. Send the
-rendered draft, not the redline, as the deliverable.
+The report and the redline are for reading: never gated, never submitted,
+and never a source for another draft. The deliverable is the rendered
+draft, not the redline.

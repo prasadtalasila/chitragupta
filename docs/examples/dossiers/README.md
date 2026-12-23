@@ -8,7 +8,7 @@ the two files you write by hand, `scope.md` and `outline.md`, filled
 in the way that genre wants them.
 
 **These are hand-written illustrations, not pipeline output.** In
-[`../sample-project/`](../sample-project/), by contrast, every file is a
+[`../sample-project/`][sample-project], by contrast, every file is a
 real artefact of a real run over the five committed sample papers. Nothing
 here was produced by a `corpus sync` or a genre skill; the citekeys in
 the `queries:` blocks are search *terms*, not citekeys, and no citekey
@@ -18,7 +18,7 @@ evidence of anything.
 The other six files in a dossier (`evidence.md`, `rejected.md`,
 `sections.md`, `retrieval.md`, `steering.md`, `revisions.md`) are
 written for you as the draft is produced, so they are not here. See
-[`../sample-project/content/dossiers/`](../sample-project/content/dossiers/)
+[`../sample-project/content/dossiers/`][sample-dossiers]
 for real ones.
 
 | Genre | Files | The tutorial that walks through it |
@@ -75,3 +75,6 @@ chitragupta draft dossier outline content/drafts/<slug>.md --check
 
 It exits 1 if a section declares nothing (no `brief:`, `claim:`, `queries:` or
 `picks:`).
+
+[sample-project]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/examples/sample-project
+[sample-dossiers]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/examples/sample-project/content/dossiers

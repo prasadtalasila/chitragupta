@@ -3,22 +3,19 @@
 Status: **reference.**
 
 The rules about the boxes themselves. [README.md](README.md) explains
-how to read a report and record an exception. Each rule shows a faulty
-figure, its report line and the fixed figure, all real files in
-[examples/](examples/) that `tests/core/figure/test_figure_check_examples.py`
-compiles. Listings show the picture only.
+how to read a report and record an exception. The figures are files in
+[examples/][examples]; listings show the picture only.
 
 ## 🧭 Rules on this page
-
-Each rule below says what it catches and how to fix it.
 
 ### `node-overlap`
 
 **Catches.** Two nodes whose boxes intersect. Target: the pair,
 `a+b`. A zone containing its nodes is not an overlap, nor is a tag on a
-line (that is [`c6-tag-covered`](CONNECTORS.md#c6-tag-covered)) or a
-round node under 7mm, such as a step badge. Every node TikZ drew is
-measured; an unnamed one is named by its centre, `(x,y)` in mm.
+line (that is [`c6-tag-covered`](CONNECTORS.md#c6-tag-covered)), a round
+node under 7mm, such as a step badge, or an undrawn node that is empty or
+only groups others. Every other node TikZ drew is measured; an unnamed one
+is named by its centre, `(x,y)` in mm.
 
 Faulty: a negative gap puts `index` on top of `parse`.
 
@@ -185,3 +182,5 @@ The pictures look alike, but the check can now measure the icon.
 
 **Fix.** Draw the pic into a named well: `\node[cgwell, above=2.5mm of
 a] (ia) {};` then `\pic at (ia) {cgstore};`.
+
+[examples]: https://github.com/prasadtalasila/chitragupta/tree/main/docs/figure-checks/examples

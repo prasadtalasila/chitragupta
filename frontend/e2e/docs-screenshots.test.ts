@@ -1,42 +1,33 @@
-import { rmSync, utimesSync } from "node:fs";
+import { utimesSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import {
-  BOOK, CHAPTER, chooseOverview, clearConsole, clickIn, confirmWrite, DESKTOP, dismissToast, foldConsole, go, logged, MENU, NARROW,
-  OVERVIEW, PANE, PAPERS, READ, SECOND, selectLong, shot, SHOTS, size, SLOW, SURVEY, TOOLBAR, VIEW, WEB, WIDTHS,
+  BOOK, CHAPTER, chooseOverview, clearConsole, clickIn, confirmWrite, dismissToast, go, launchSample, logged, MENU, NARROW,
+  openWide, OVERVIEW, PAPERS, READ, scrollToTop, SECOND, selectLong, shot, SHOTS, size, SLOW, SURVEY, TOOLBAR, VIEW, WEB,
 } from "./docs-shots";
-import { type App, launch, textOf } from "./harness";
+import { type App, textOf } from "./harness";
+import { plantCopiedSentencesAndAFiledRestatement } from "./verbatim-plant";
 
 describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample project", () => {
   let app: App;
   let page: Page;
 
   beforeAll(async () => {
-    app = await launch({ sample: true, papers: ["--paragraphs", OVERVIEW, ...PAPERS], start: "" });
+    app = await launchSample({ papers: ["--paragraphs", OVERVIEW, ...PAPERS] });
     page = app.page;
-    rmSync(join(app.project, "content", "drafts", "notes.md"), { force: true });
-    rmSync(join(app.project, "content", "dossiers", "notes"), { recursive: true, force: true });
-    await page.evaluate((widths) => {
-      for (const [key, px] of Object.entries(widths)) localStorage.setItem(key, px);
-    }, WIDTHS);
-    await size(page, DESKTOP, "wide");
-    await page.reload();
-    await textOf(page, PANE, "asks you before");
+    await openWide(app);
   }, SLOW);
 
   afterAll(() => app?.close());
 
-  it("home, with a draft's Agent | Read | Edit dialog open", { timeout: SLOW }, async () => {
-    await page.waitForSelector('[aria-label="Drafts"] [role="treeitem"]');
+  it("home, with the drafts and whether their reviews are current", { timeout: SLOW }, async () => {
+    await page.waitForSelector('[aria-label="Drafts"] [role="treeitem"] [data-stale-mark]');
     await page.waitForFunction(() => document.querySelector("[data-status-bar] [data-last-sync]")?.textContent?.startsWith("Last sync"));
-    await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[aria-label="Drafts"] [role="treeitem"]')].find((item) => item.textContent?.includes("Staleness, and Why"))!.click());
-    await page.waitForSelector('[role="dialog"] button');
     await shot(page, WEB, "home-desktop");
-    await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
   });
 
   it("the draft workspace in Read, with a Gate run in the console", { timeout: SLOW }, async () => {
@@ -65,6 +56,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.waitForSelector("[data-step-palette]");
     await page.click('[data-step-palette] [data-tick="status"]');
     await page.waitForFunction((where) => [...document.querySelectorAll(`${where} [data-group] h3`)].some((found) => found.textContent === "Dossier"), {}, MENU);
+    await scrollToTop(page, "[data-step-palette]");
     await shot(page, WEB, "steps-palette-desktop");
     await page.click("[data-step-palette] [data-reset-guided]");
     await page.click("[data-step-palette] [data-palette-done]");
@@ -136,6 +128,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await clearConsole(page);
     await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);
     await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
+    await scrollToTop(page, VIEW);
     await shot(page, WEB, "report-desktop");
   });
 
@@ -187,6 +180,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await go(page, "#/corpus/search", 'input[aria-label="Find papers"]');
     await page.type('input[aria-label="Find papers"]', "digital twin");
     await page.keyboard.press("Enter");
+    await logged(page, "Find: digital twin");
     await page.waitForSelector(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);
     await page.click(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);
     await page.waitForSelector("[data-split-second]");
@@ -203,53 +197,44 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "reader-desktop");
   });
 
-  it("Corpus › Topics: Table, Graph, Path with an answer, and Disagreements", { timeout: SLOW }, async () => {
-    await go(page, "#/corpus/topics/table", "[data-topic-row]");
-    await clearConsole(page);
-    await shot(page, WEB, "topics-table-desktop");
-    await go(page, "#/corpus/topics/graph?pin=digital%20twin&sel=digital%20twin", "[data-topic-canvas] canvas");
-    await clearConsole(page);
-    await shot(page, WEB, "topics-graph-desktop");
-    await go(page, "#/corpus/topics/path?pin=digital%20twin&pin=interoperability%20standards&ask=path-semantic", "[data-split-first] [data-answer-card]");
-    await shot(page, WEB, "topics-path-desktop");
-    await go(page, "#/corpus/topics/disagreements", "[data-answer-card] [data-semantic-only]");
-    await shot(page, WEB, "topics-disagreements-desktop");
-  });
-
-  it("Health › Doctor", { timeout: SLOW }, async () => {
-    await go(page, "#/corpus/doctor", '[data-run-form][data-for="GET /api/doctor"]');
-    await clearConsole(page);
-    await shot(page, WEB, "doctor-desktop");
-  });
-
   it("the book's pipeline and command rows", { timeout: SLOW }, async () => {
     await go(page, `#/book/${BOOK}`, 'nav[aria-label="Book pipeline"] a');
     await clearConsole(page);
     await shot(page, WEB, "book-desktop");
   });
 
-  it("the narrow layout: home, the draft's Steps and Draft tabs, the console, the Corpus menu", { timeout: SLOW }, async () => {
+  it("the narrow layout, its console open on a gate run", { timeout: SLOW }, async () => {
     await size(page, NARROW, "narrow");
-    await go(page, "#/", '[data-screen="landing"] [data-screen-heading]');
-    await shot(page, WEB, "home-narrow");
     await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]');
-    await page.locator('[role="tab"]::-p-text(Steps)').click();
-    await page.waitForSelector(MENU, { visible: true });
-    await shot(page, WEB, "draft-steps-narrow");
     await page.locator('[role="tab"]::-p-text(Draft)').click();
     await page.waitForSelector(`${READ} h1`, { visible: true });
     await page.locator(`${TOOLBAR} [data-gate]`).click();
     await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
-    await foldConsole(page);
-    await shot(page, WEB, "draft-read-narrow");
-    await page.click("[data-console-toggle]");
+    if (await page.$('[data-console-toggle][aria-expanded="false"]')) await page.click("[data-console-toggle]");
     await page.waitForSelector('[data-console-toggle][aria-expanded="true"]');
     await shot(page, WEB, "console-narrow");
-    await foldConsole(page);
-    await go(page, "#/corpus/search", 'input[aria-label="Find papers"]');
-    await page.locator('[aria-label="Screens"] [role="tab"]::-p-text(Corpus)').click();
-    await page.waitForSelector('[data-corpus-menu] [data-view-id="doctor"]', { visible: true });
-    await shot(page, WEB, "corpus-narrow");
-    await size(page, DESKTOP, "wide");
+  });
+});
+
+describe.skipIf(!SHOTS)("the docs' Verbatim cards screenshot, on a copy of the sample project with copied sentences planted", () => {
+  let app: App;
+
+  beforeAll(async () => {
+    app = await launchSample({ papers: PAPERS });
+    plantCopiedSentencesAndAFiledRestatement(app.project);
+    await openWide(app);
+  }, SLOW);
+
+  afterAll(() => app?.close());
+
+  it("Edit view with copied and near-copied passages beside their lines", { timeout: SLOW }, async () => {
+    const { page } = app;
+    const edit = "[data-edit-side]";
+    await go(page, "#/drafts/dt-overview/survey?mode=edit", `${edit} [data-verbatim-card]`);
+    for (const type of ["Sources", "Style", "Coverage", "Uncited"]) await page.click(`${edit} [data-cards-head] [data-type-chip="${type}"]`);
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, edit);
+    await page.$eval(`${edit} .cm-scroller`, (scroller) => (scroller.scrollTop = 535));
+    await waitUntilUnpushedCardsAreLevel(page, edit);
+    await shot(page, WEB, "verbatim-cards-desktop");
   });
 });

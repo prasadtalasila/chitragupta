@@ -128,6 +128,7 @@ content/drafts/twins/<chapter-id>.md  the book's chapters land here
 content/drafts/twins/preface.md       your preface, from a template -- step 1
 content/specs/twins/spec.md           the outline -- step 1
 content/specs/twins/copyright.tex     your copyright page, from a template -- step 1
+content/specs/twins/index.toml        your index's exceptions, from a template -- step 1
 content/specs/twins/signoff.md        your approval -- step 2
 content/specs/twins/units/*.json      one acceptance record -- step 4
 content/specs/twins/registries/*.md   terminology, claims, xrefs -- step 5

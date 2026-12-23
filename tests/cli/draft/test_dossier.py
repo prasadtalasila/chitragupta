@@ -1,4 +1,5 @@
 import json
+import shlex
 import tarfile
 
 import pytest
@@ -1029,7 +1030,7 @@ class TestDeclareAuthor:
         assert dossier_cli.main(argv) == 0
         document = json.loads(capsys.readouterr().out)
         assert document["command"] == (
-            f"python -m chitragupta.draft dossier declare-author {quoted(str(old))} "
+            f"python -m chitragupta.draft dossier declare-author {shlex.quote(str(old))} "
             f"--author ben {' '.join(flags)} --json"
         )
         assert document["author"] == "ben"

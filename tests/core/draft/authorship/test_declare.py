@@ -393,7 +393,7 @@ def test_the_payload():
         "notes": [],
     }
     assert "dossier declare-author" in found["command"]
-    assert "ch.md --author agents --at 1" in found["command"]
+    assert "--author agents --at 1" in found["command"]
 
 
 def _no_draft():

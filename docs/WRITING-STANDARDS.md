@@ -4,8 +4,8 @@ Status: **reference.**
 
 **Written for** anyone drafting with this pipeline, and for the skills
 that draft on their behalf. **Assumed:** [GENRE.md](GENRE.md) for which
-skill does what. **Not covered here:** the prose standard this
-repository's *own* documentation is held to, which is
+skill does what. **Not covered here:** how far a tool may repair prose
+unattended, and which preferences outlive a draft, which is
 [HOUSE-STYLE.md](HOUSE-STYLE.md).
 
 Shared prose standards for every skill in `.claude/skills/`. Each
@@ -283,6 +283,9 @@ Record a venue's house style (serial comma, "Section 3" or "§3",
 caption form) beside the dialect, rather than re-deciding it section by
 section.
 
+`draft style` has dialect rules for en-GB, en-US and en-IN. Under any
+other tag it checks no spelling, and says so.
+
 §2's defect markers and §4's voice rules are English conventions; a
 draft in another language needs them adapted, not transliterated.
 
@@ -306,7 +309,7 @@ four is `review`.
 | No defect markers: "obviously", "simply", "of course", "clearly", "easy", "undoubtedly", "there is no question that" | §2 | yes | `DefectMarkers`: yes |
 | "just", specifically | §2 | no: the adverb ("just add the flag") and the adjective ("a just outcome") are not separable by string match | `Just`: no (`review`). The finding asks which one it is; only the adverb is a defect, so a person decides |
 | Each term defined once, then used consistently | §2 | yes, given the dossier's glossary | not checked for a plain term; only acronyms are (next two rows) |
-| Acronym expanded at first use, then not re-expanded | §2 | yes: first occurrence is computable | `Acronyms`: yes |
+| Acronym expanded at first use, then not re-expanded | §2 | first use: yes, since it is computable; re-expansion: **no** | `Acronyms`: yes, for the first use |
 | An acronym's expansion is written in the case the vocabulary gives it | §2 | yes, given `[style].acronyms` | `AcronymCase`: no (`review`). Whether the vocabulary or the draft has the wrong case is a person's call |
 | A glossary's acronym expansion still matches the current acronym vocabulary | §2 | yes, given the dossier's glossary and `[style].acronyms`; only the glossary is compared, not the draft's prose | `AcronymDrift`: yes |
 | Active voice by default, the passive for topic continuity or a repeatable method | §4 | detectable | not checked: whether a passive is justified is a judgement |
@@ -380,8 +383,8 @@ as `<package>.<name>` for a rule vendored from a third-party Vale package
 value. `edit`, the default for the house rules, lets the review agenda
 mark it `unattended`, so `agenda-reviser` may repair it without asking;
 `review` puts it in front of a person. A vendored rule is always
-`review`, and words two rules both report are reported once
-(`assets/vale/README.md` has which rule wins).
+`review`, and where two rules make the same check on the same words, one
+finding is kept (`assets/vale/README.md` has which rule wins).
 `review synthesis` and `review uncited` are review aids: they report,
 and no unattended repair acts on them.
 
@@ -394,7 +397,10 @@ be reported but never optimised ([HOUSE-STYLE.md](HOUSE-STYLE.md)).
 abstract and an `-ize` inside a cited title are correct. That holds for a
 block quotation and for a quotation inside a sentence (`"..."`, curly
 quotes, or LaTeX's ``` ``...'' ```), except for the acronym rule, since an
-expansion the reader saw inside a quotation still counts. No rule here
+expansion the reader saw inside a quotation still counts. Three rules
+report inside quotations all the same: `BareUrl` (inside a sentence's
+quotation, not a block one), `BareCitekey` and `AcronymCase`. Such a
+finding is not a reason to change quoted words. No rule here
 has a zero-exception form, which is also why none may become a gate
 ([ARCHITECTURE.md](ARCHITECTURE.md)'s "Layer 4";
 [SOUL.md](../SOUL.md)).
@@ -536,9 +542,10 @@ Chapter 1: Why Anyone Pays
 and its table of contents reads `1 Chapter 1: Why Anyone Pays` to match.
 
 **For a Markdown unit this is handled for you.** `python -m
-chitragupta.draft render --fragment` drops a `Chapter N:` prefix from
-the `\chapter{}` it emits; the authored heading is untouched, because a
-unit rendered alone needs the prefix as its title. Nothing is reported.
+chitragupta.draft render --fragment` drops a `Chapter N:` or `Appendix
+A:` prefix from the `\chapter{}` it emits; the authored heading is
+untouched, because a unit rendered alone needs the prefix as its title.
+Nothing is reported.
 
 **For a `.tex` unit it is yours to fix**, and it is the one heading
 `python -m chitragupta.draft style` reports

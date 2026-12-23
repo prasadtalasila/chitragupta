@@ -5,14 +5,12 @@ terminal page it mirrors, and the
 [documentation index](../INDEX.md#-terminal-and-webapp-side-by-side)
 lists each pair.
 
-Status: **implemented in 9.2.0.**
+Status: **reference.**
 
-**Written for** anyone drafting through the browser instead of the
-terminal. **Assumed:** a project with a synced corpus
-([Import your library](IMPORT-LIBRARY.md)) and a draft or two started.
-**Not covered here:** what the agent may do, which is
-[APPROVAL-MODEL.md](../APPROVAL-MODEL.md), and each task, which has its
-own page:
+This page describes what every screen shares, and assumes a project with
+a synced corpus ([Import your library](IMPORT-LIBRARY.md)).
+[APPROVAL-MODEL.md](../APPROVAL-MODEL.md) says what the agent may do,
+and each task has its own page:
 
 | Task | Page |
 | --- | --- |
@@ -35,11 +33,10 @@ Open the link it prints. The server listens on the loopback interface
 only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
 
-Each button runs one of the CLI's commands, and the console shows the
-command a terminal would run. Two actions have no CLI command: handing
-a draft to the agent, and saving a file you edited. The census in
-[CLI.md](../CLI.md#-where-each-command-lives-in-the-webapp) says where
-each command lives.
+Each button runs one of the CLI's commands ([where each
+lives](../CLI.md#-where-each-command-lives-in-the-webapp)), except
+handing a draft to the agent and saving a file you edited, which have
+none.
 
 ## 🧭 The shape of every screen
 
@@ -48,64 +45,48 @@ draft in Read with its toolbar in the middle, the console under both
 showing a gate run, the Agent pane on the right and the status bar at
 the bottom](../images/web/draft-read-desktop.png)
 
-- **The top bar**: the name, which goes Home, and the version (the
-  project folder's name is in the name's tooltip); the place switcher,
-  **Home | Corpus | Activity**, with the current place filled (below
-  1200px it is one button naming the place, which opens the three);
-  Activity carries how many drafts have a review older than the draft;
-  then the breadcrumb within the place, whose every crumb but the last is
-  a link; the search box (`Ctrl+K`), which
-  marks the words in the open paper and in the conversation and offers
-  citekeys, authors and titles as you type; Help (`F1`), the shortcut
-  list (`Ctrl+/`), the theme and the menu.
-- **Corpus**, the button at the search box's end, opens Corpus › Papers
-  › Ledger, or Corpus › Search for the words in the box. Home's Find a
-  paper box has the same button.
-- **The work column**: a side pane (a draft's steps, the Corpus menu or
-  a paper's results) beside the main pane, with the console under both.
-- **The Agent pane**, at full height on the right. Its header names the
-  draft the agent may write, or says *Reads only*. The control beside
-  **Send** chooses the [model and effort](#-the-agents-model-and-effort).
-- **The status bar**: the last sync, how many dossiers have drifted,
-  **Health** and **Sync**.
+- **The top bar** holds the name, which goes Home, and the version; the
+  place switcher, **Home | Corpus | Activity**; the breadcrumb, whose
+  earlier crumbs are links; the search box (`Ctrl+K`); whether the
+  server is **Connected**; the theme; and Help (`F1`). The number beside
+  Activity counts the drafts with a review older than the draft.
+- **The search box** marks the words in the open paper and in the
+  conversation, and offers citekeys, authors and titles as you type.
+  **Corpus**, at its end, opens Corpus › Search for the words in the
+  box, or the Ledger when it is empty.
+- **The side pane** (a draft's steps, the Corpus menu, a paper's
+  results) and **the main pane** share the middle, with the console
+  under both.
+- **The Agent pane** is on the right. Its header names the draft the
+  agent may write, or says *Reads only*. The control beside **Send**
+  chooses the [model and effort](#-the-agents-model-and-effort).
+- **The status bar** gives the last sync, how many dossiers have
+  drifted, **Health** and **Sync**. **Health** opens what the ledger
+  holds, what drifted in each dossier, and a link to Doctor.
 
-Drag a pane's handle to resize the pane, or focus the handle and press
-`←` or `→`. `Enter` on a handle collapses or restores the pane. The
-browser keeps the widths.
+To resize a pane, drag its handle, or focus the handle and press `←` or
+`→`. `Enter` collapses or restores the pane, and a double-click sets the
+default width. The browser keeps the widths. The cards beside a draft
+have [a handle of their
+own](DRAFT-ITERATION.md#-the-cards-beside-the-text).
 
-The cards beside a draft in Edit or Read have a handle of their own,
-between the text and the cards. Drag it to widen or narrow the cards,
-which stay at least 320 px wide while the text keeps at least 320 px.
-Focused, it takes `←` and `→` (2 % of the view's width a press, all the
-way with `Shift`), `Home` for as wide as the window allows, `End` for
-as narrow as they go, and `Enter` to hide the cards. Double-click it to
-set the width back to the minimum. Edit and Read each keep their own
-width in the browser. Under 640 px there is no handle: the cards sit
-under the text. [Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)
-describes the cards.
-
-Each side pane's header has a button that hides it: at its right end on
-the left pane, at its left end on the Agent pane. A hidden results list,
-file list or Agent pane leaves a strip with its name written down it,
-which brings it back; the step menu, the Corpus menu and the book's
-subway fold to their icon strip. `Ctrl+Shift+8` hides or shows the side
-pane and `Ctrl+Shift+9` the Agent pane. The conversation keeps running
-while its pane is hidden, and an approval card brings the pane back.
+The button in a side pane's header hides it, as `Ctrl+Shift+8` does;
+`Ctrl+Shift+9` hides the Agent pane. A hidden pane leaves a strip that
+brings it back: its name, or for the steps, the Corpus menu and a book's
+pipeline, one icon per group. The conversation keeps running while its
+pane is hidden, and a card that waits for your answer opens the pane.
 
 On narrower windows the layout folds:
 
-- **900 to 1199px:** a draft's steps, the Corpus menu and the book's
-  subway become an icon strip, one icon per group. An icon opens its
-  group in a sheet. A paper's results open in a sheet from a button.
-- **Below 900px:** each screen becomes a row of tabs, and the console a
-  bar above them. A draft's tabs are Steps, Draft and Agent; its
-  dossier's Files, File and Agent; its reviews' Reviews, Report and
-  Agent; the Corpus screen's Corpus, View and Agent.
+- **900 to 1199px:** the steps, the Corpus menu and a book's pipeline
+  become the icon strip, and an icon opens its group in a drawer. The
+  place switcher becomes one button that names the place.
+- **Below 900px:** each screen becomes a row of tabs, the Agent always
+  last, and the console a bar above them.
 
 ## 🧠 The agent's model and effort
 
-The control beside **Send** in the Agent pane shows the model and effort
-the agent runs with. Click it before the first message to choose:
+Click the control beside **Send** before the first message to choose:
 
 - **Model** lists what the running agent offers. *Agent's own setting*
   leaves the choice to that agent's own config, as in a terminal.
@@ -113,125 +94,97 @@ the agent runs with. Click it before the first message to choose:
   for a model with none.
 
 The first message fixes both for the conversation. To change them, start
-a new conversation, which begins with your last choice selected. The
-webapp sends the choice again when the agent restarts and when a reload
-resumes the conversation.
+a new conversation, which begins with your last choice selected.
 
 If the agent reports a different model from the one you chose, the
-conversation says so. Codex names a model only when it starts a thread
-or reroutes a turn, so a chosen Codex model is shown as chosen. Without
-a list from the agent there is no control, and the agent uses its own
-setting.
+conversation says so; Codex reports one only when it starts a thread or
+reroutes a turn. An agent that lists no models has no control, and uses
+its own setting.
 
-A model the agent does not list cannot be chosen here. Set it in the
-agent's own config: `~/.claude/settings.json`, `~/.codex/config.toml` or
+To run a model the agent does not list, set it in the agent's own
+config: `~/.claude/settings.json`, `~/.codex/config.toml` or
 `~/.config/opencode/opencode.json`.
 
 ## 📝 A draft and its steps
 
-A draft opens at `#/drafts/<key>?step=&mode=&section=`, in **Read** on
-its **Content** step. The key is its dossier's path under
-`content/dossiers/`, such as `dt-overview/survey`. Its dossier is at
-`#/drafts/<key>/-/dossier` ([Iterating on a draft](DRAFT-ITERATION.md))
-and its review reports at `#/drafts/<key>/-/reviews`
-([Review a draft](REVIEW.md)). An older `#/draft/<path>` link still
-opens the draft.
+Home's **Continue** tree lists each draft once, by genre and folder, and
+each book. A draft's row opens a dialog with [**Agent**, **Read** and
+**Edit**](WRITING-A-DRAFT.md#-step-5-while-it-works); a book's row opens
+the [Book screen](WRITING-A-BOOK.md). The row's chips open the
+**Draft**, its
+[**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and
+its [**Reviews**](REVIEW.md#-the-review-page), and say *drift* for a
+drifted dossier, *N stale* or *current* for the reviews, and *No
+reviews* where none is filed. On narrower windows the chips are a ⋯
+menu, then a sheet that a tap on the row opens. A dossier folder whose
+draft is not on disk is under **Show folders without a draft**.
 
-Home's Continue tree lists each draft once, by genre. Its row opens the
-draft; its **Draft**, **Dossier** and **Reviews** chips open the draft,
-the dossier and the reviews (a ⋯ menu from 900 to 1199px, a sheet on a
-tap below 900px). A drifted dossier's chip says so, and a draft with no
-review reports reads "No reviews". A dossier folder whose draft is not
-on disk is listed under **Show folders without a draft**. A document
-with no dossier goes back Home with a notice, since a dossier is made
-from New draft. The webapp remembers the last draft
-opened, and the reader's draft selector starts on it.
-[Iterating on a draft](DRAFT-ITERATION.md) covers Read, Edit and the
-toolbar.
+| Address | Opens |
+| --- | --- |
+| `#/drafts/<key>?step=&mode=&section=` | the draft, in **Read** on its **Content** step unless the link names others |
+| `#/drafts/<key>/-/dossier` | its dossier |
+| `#/drafts/<key>/-/reviews` | its review reports |
+
+The key is the dossier's path under `content/dossiers/`, such as
+`dt-overview/survey`. A document with no dossier goes back Home: start
+it from a card to make one.
 
 The side pane is the step menu. It lists the steps ticked for this
 draft, and a draft starts with the guided ones:
 
-| Group | Guided steps |
-| --- | --- |
-| Prepare | Scope, Outline |
-| Draft | Content, References, Render |
-| Review | Style, Text overlap, Report |
-| Cost | Tokens |
-| Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy |
+| Group | Guided steps | Further steps |
+| --- | --- | --- |
+| Prepare | Scope, Outline | Sections, Retrieval, Skeleton, Language |
+| Draft | Content, References, Render | Carries, Evidence sidecar, Figures, Redline, TL;DR |
+| Review | Style, Text overlap, Report | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Authorship, Digest |
+| Cost | Tokens | none |
+| Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy | Declare author, Mark revision, Export |
+| Dossier | none | Status, Brief, Check evidence, Acronyms, Prune, Style sample, Steering, Figure conventions |
 
-To change which steps show:
+To change which steps show, press **Advanced**, then **+ Add a step**.
+Tick a step to show it and untick it to hide it, a guided one included;
+the search finds a step by its name or its command, and **Reset to
+guided** puts the list back. This browser keeps the ticks, per draft. A
+link can name a step that is not ticked; it then shows marked *Not in
+your steps*, with **Add**.
 
-- **Guided** and **Advanced** list the same steps. Advanced adds
-  **+ Add a step**, which opens every step in the catalogue with a box
-  to tick, and a search that finds a step by its name or its command.
-- Ticking a step shows it; unticking hides it, a guided one included.
-  **Reset to guided** puts the list back.
-- This browser keeps the ticks, per draft.
-- The sixth group, **Dossier** (Status, Brief, Check evidence, Acronyms,
-  Prune, Style sample, Steering, Figure conventions), shows only once
-  one of its steps is ticked.
-- A link can name a step that is not ticked. The step then shows,
-  marked "Not in your steps", with **Add**.
+![+ Add a step open under Advanced: a search box above the steps, listed
+by group, each with a box to tick, the guided ones ticked and marked
+"guided"](../images/web/steps-palette-desktop.png)
 
-![+ Add a step open under Advanced: every step in the catalogue by
-group, each with a box to tick, the guided ones ticked and marked
-"guided", with Reset to guided and Done at the
-foot](../images/web/steps-palette-desktop.png)
-
-The steps beyond the guided ones, by group:
-
-| Group | Further steps |
-| --- | --- |
-| Prepare | Sections, Retrieval, Skeleton, Language |
-| Draft | Carries, Evidence sidecar, Figures, Redline, TL;DR |
-| Review | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Authorship, Digest |
-| Backup | Declare author, Mark revision, Export |
-
-Each step's mark comes from `draft dossier status --steps`: ✓ done,
-▸ current, ○ pending, ◐ filled in but not run yet (Scope, Outline and
-Retrieval only, and Pick evidence on a new draft's strip), – not
-used, ◌ not recorded by any file, and
-? unknown. A screen reader hears the word. A step the status does not
-report has no mark.
+Each step's mark comes from `draft dossier status --steps`: ✓ done, ▸
+current, ○ pending, – not used, ◌ not recorded by any file and ?
+unknown. ◐ is filled in, not run yet, for Scope, Outline and Retrieval.
+**!** on Render means its files are out of date. A step without a mark
+is one the status does not report.
 
 What a step shows:
 
-- **A file**: Content is the draft; Scope, Sections and Steering are
-  the dossier's own files. Each has the toolbar.
-- **A row of commands**, one button each, with its options as words in
-  a form below. A read prints its answer to the console. A write that
-  names a file opens it read-only below the row and offers Download, or
-  Open for a PDF. A write to what you authored asks first, in a dialog
-  whose focus starts on Cancel.
-- **Report**: the filed review agenda ([Review a draft](REVIEW.md)).
-- **Render** and **Reviewer copy**: the rendered files.
-- **Outline** and **Retrieval**: the outline beside a paper or a search
-  ([Outline and retrieval](OUTLINE-AND-RETRIEVAL.md)).
+- **A file**: Content is the draft; Scope, Sections and Steering are the
+  dossier's own files. Each has the
+  [toolbar](DRAFT-ITERATION.md#-the-toolbar).
+- **A row of commands**, one button each, with its options as words in a
+  form below. A read prints its answer to the console. A write that
+  names a file opens it read-only below the row and offers **Download**,
+  or **Open** for a PDF. A write to what you authored asks first, in a
+  dialog whose focus starts on Cancel.
+- **A view of its own**: [Outline and
+  Retrieval](OUTLINE-AND-RETRIEVAL.md),
+  [Render](WRITING-A-DRAFT.md#-step-6-gate-references-render),
+  [Report](REVIEW.md#-the-agenda-as-one-worklist),
+  [Versions](BACKUP.md#-compare-two-versions) and
+  [Carries](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft).
 - **Tokens**: what the harness sessions spent on this draft, as `draft
-  tokens show --draft <draft> --by session` reports it
-  ([CLI.md](../CLI.md#-chitragupta-draft-tokens)). The step menu shows
-  the draft's total beside the step's name. The panel gives the total,
-  the sessions and harnesses, and the output tokens, then one row per
-  session: when it ended, its harness, model, effort and skill, and its
-  input, output and total. An effort the harness did not log says *not
-  recorded*. A total marked `≥` is a lower bound: no end-of-turn
-  hook closed that session, so its last call or two are missing. A turn
-  in the agent pane that ends with this draft bound is marked to it by
-  the webapp, with no skill, unless a skill marked it during the turn. No
-  money amounts are shown. A draft no skill has marked says so, and
-  names the command that records it.
-- **Carries**: every carry into this draft, newest first, with Undo
-  while each still holds, and the files it wrote, the rows it took out
-  of `rejected.md`, the choices it took and its snapshots, and a line
-  for a carry left unfinished, which the next carry or Undo, or the
-  next webapp start, finishes
-  ([Carrying a section](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft)).
+  tokens show --draft <draft> --by session` reports it, with one row per
+  session. The step menu shows the total beside the step's name. A total
+  marked `≥` is a lower bound: the session's last call or two are
+  missing. No money amounts are shown
+  ([CLI.md](../CLI.md#-chitragupta-draft-tokens)).
 
 ## 📚 The Corpus screen
 
-The Corpus screen, `#/corpus/<view>`, gathers every corpus command
-under a menu of six groups:
+The Corpus screen, `#/corpus/<view>`, gathers every corpus command under
+a menu of six groups:
 
 | Group | View | What it is |
 | --- | --- | --- |
@@ -240,80 +193,50 @@ under a menu of six groups:
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
 | Citations | Table, Graph | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
-| Cost | Tokens | what the harness sessions spent, grouped by draft, skill, harness or session (below) |
-| Maintain | Sync | `corpus sync`, with its options as words; re-parse and remove stale ask first |
-| Maintain | Enrich | the enrichment stages, chosen by what each does |
+| Cost | Tokens | what the harness sessions spent (below) |
+| Maintain | Sync, Enrich | the two jobs ([Import your library](IMPORT-LIBRARY.md)) |
 | Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
 | Health | Doctor | `chitragupta doctor` |
 
 ![Corpus › Search: the Corpus menu on the left, a search for "digital
-twin" listing four papers, the chosen paper's details beside the table
-with Open paper, Ask agent and Copy citekey, and the ledger's rows in
-the console](../images/web/corpus-search-desktop.png)
+twin" listing four papers, and the chosen paper's details beside the
+table with Open paper, Ask agent and Copy
+citekey](../images/web/corpus-search-desktop.png)
 
-Search and Ledger filter by **Status** and by **Collection**, each on
-its own line. A long collection name is cut short to the table's width,
-with the whole name in its tooltip.
+Search and Ledger filter by **Status** and by **Collection**. Choosing a
+row shows its details beside the table. **Open paper**, or a
+double-click on the row, opens the reader, `#/paper/<citekey>`: the
+results on the left, the paper's passages, and an outline to [pick
+into](OUTLINE-AND-RETRIEVAL.md#-picking-from-the-reader). **← Results**
+or `Esc` goes back to the table as you left it.
 
-Choosing a row shows its details beside the table. **Open paper** goes
-to the reader, `#/paper/<citekey>`:
-
-- the results list on the left;
-- the paper's passages beside an outline;
-- a draft selector in the paper's header, which starts on the last
-  draft opened, or on "Choose a draft". Pick waits until a draft and a
-  section are chosen.
-
-The breadcrumb's Search, the ← Results button and `Esc` go back to the
-table as you left it.
-
-**Cost › Tokens**, `#/corpus/tokens`, runs `draft tokens show`. The
-menu shows the corpus-wide total beside it. The **Group by** buttons
-(Draft, Skill, Harness, Session) and the **Draft** list, which narrows
-the table to one draft, are kept in the address (`?by=&draft=`). Each
-row gives its sessions, input, output and total, with a bar for its
-share, and the last row adds them up. Under Draft, a draft's name opens
-its Tokens step, and sessions that were never marked (a terminal
-session that ran no skill, or an agent-pane conversation that never
-had a draft bound) are **unattributed**. The line above the table
-names the log and how many lines it holds.
-
-Old addresses still work: `#/corpus` opens Search, `#/topics` and
-`#/topics/graph` open Table and Graph, and `#/commands/doctor` opens
-Doctor, each keeping its query.
+**Cost › Tokens**, `#/corpus/tokens`, runs `draft tokens show`. **Group
+by** takes Draft, Skill, Harness or Session, and the **Draft** list
+narrows the table to one draft. A draft's name opens its Tokens step.
+Sessions that no skill or bound draft marked are **unattributed**.
 
 ## 🧾 The console
 
 Every command you start adds one entry to the console: the command as
 `chitragupta …` with its flags, then the answer as plain text built from
-its JSON. For example, Gate adds `$ chitragupta draft gate
-content/drafts/…` followed by the gate's files and citations.
+its JSON. A refusal names the command and gives the core's words. Hand
+to agent, Take back and the agent menu's Roll back have no CLI command,
+so their entries read "webapp: …".
 
-- A refusal names the command and gives the core's words.
-- Hand to agent, Take back and the agent menu's Roll back have no CLI
-  command, so their entries read "webapp: …".
-- A sync or enrich is one entry that grows as the job runs.
-- **Copy** copies every entry and **Clear** empties the console. A
-  reload empties it too.
+**Copy** copies every entry and **Clear** empties the console, as a
+reload does. The bar folds it to one line showing the last command. A
+run opens the console, except below 900px, where the bar marks new
+output instead.
 
-The console's bar folds it to one line showing the last command. The
-browser keeps its height and the fold with the pane widths. A run opens
-the console, except below 900px, where the bar marks new output
-instead.
-
-The console is the one place the webapp shows flags. Every form names
-its options in words.
-
-![A phone-width draft: the toolbar with Side by side disabled and
-"Needs more width" beside it, the draft in Read, the console showing a
-gate run, and the Steps, Draft and Agent tabs at the
+![A narrow window: the toolbar with Side by side disabled and "Needs
+more width" beside it, the draft in Read, the console showing a gate
+run, and the Steps, Draft and Agent tabs at the
 bottom](../images/web/console-narrow.png)
 
 ## ⌨ Keyboard shortcuts
 
-On macOS, `Ctrl` becomes `Cmd` in the rows marked *primary*. The pane
-keys, the console, the mode switch and the cards use `Ctrl` everywhere,
-since macOS takes `Cmd+Shift+3` for a screenshot.
+On macOS, `Ctrl` becomes `Cmd` in the rows marked *primary*, and stays
+`Ctrl` in the rest.
 
 | Keys | What they do |
 | --- | --- |
@@ -341,5 +264,4 @@ since macOS takes `Cmd+Shift+3` for a screenshot.
 | `↑ ↓` | Make the console taller or shorter, on its resize handle |
 
 Below 900px the pane keys switch the tab instead. `Ctrl+/` shows this
-list in the webapp, drawn from the same table the keys are matched
-against.
+list in the webapp.

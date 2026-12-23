@@ -4,15 +4,15 @@
 
 Status: **tutorial**, step 2 of [Write a book](../WRITE-A-BOOK.md).
 
-**Written for** the person who decides what the book is. **Assumed:**
-an outline that parses ([step 1](OUTLINE.md)). **Not covered here:**
-changing an outline someone already signed; that is
+You need an outline that parses ([step 1](OUTLINE.md)). An outline
+someone already signed has
 [its own workflow](CHANGING-THE-OUTLINE.md).
 
 ## ▶ Step 2: sign the outline off
 
-The first of the two human gates. Nothing generates prose from an
-unsigned outline, and no command can do this for you:
+This is the first of the two human gates. `spec seed` and `unit accept`
+refuse an unsigned outline, and an agent has to ask you before it can
+run this:
 
 ```bash
 chitragupta draft spec sign content/drafts/twins --by "Your Name"
@@ -22,27 +22,25 @@ chitragupta draft spec status content/drafts/twins
 ```text
 content/specs/twins/spec.md: Composable Twins
   2 parts, 4 chapters, 4 sections
-  signed off at digest 7cfc6678f261.
+  signed off at digest f4e651439a8d.
 ```
 
-**The first `sign` also dates your copyright page.** If
-`content/specs/twins/copyright.tex` still holds the `<year>`
-placeholder `spec init` put there, `sign` writes the current year over
-it and says so, once:
+**The first `sign` also dates your copyright page.** It writes the
+current year over the `<year>` placeholder in
+`content/specs/twins/copyright.tex`, and says so:
 
 ```text
 Wrote the year 2026 into content/specs/twins/copyright.tex; change it there by hand from now on.
 ```
 
-Every later `sign` leaves the file alone: a copyright year is the year
-the book was first published, not the year it was last rebuilt. Which
-year to print after that is your edit to make
-([front matter](FRONT-MATTER.md#-the-copyright-page)).
+Later signings leave that file alone
+([why](FRONT-MATTER.md#-the-copyright-page)).
 
-`sign` records a twelve-hex digest of `spec.md` in a sibling file
-([why a sibling](DESIGN-NOTES.md#-why-sign-off-is-a-sibling-file)), so
-`status` can tell
-three states apart:
+`sign` writes two files beside `spec.md`. `signoff.md` holds a
+twelve-hex digest of the outline
+([why a separate file](DESIGN-NOTES.md#-why-sign-off-is-a-sibling-file))
+and one digest per chapter. `spec.signed.md` keeps the text you signed.
+`status` tells three states apart:
 
 | State | Exit | Means |
 | --- | --- | --- |
@@ -50,40 +48,38 @@ three states apart:
 | not signed off | 1 | nobody has approved this outline yet |
 | changed since sign-off | 1 | approved at one digest, now another |
 
-That non-zero exit is not a new gate
-([what it is](DESIGN-NOTES.md#-what-statuss-exit-code-is-and-is-not)).
+That exit code is [not a gate](DESIGN-NOTES.md#-what-statuss-exit-code-is-and-is-not).
 
-`sign` also keeps the text it signed, as `spec.signed.md` beside
-`signoff.md`. `spec show --text` prints `spec.md` and, below it, what
-changed since that text; the webapp's Outline stage draws the same
-diff. `spec write` replaces `spec.md` from stdin without signing it:
+After a change, `status` names the chapters that moved. Here is a reword
+of `ch-cost`'s brief:
+
+```text
+content/specs/twins/spec.md: Composable Twins
+  2 parts, 4 chapters, 4 sections
+  changed since sign-off: approved at f4e651439a8d, now 90aec8eb1351.
+  chapters changed: ch-cost
+```
+
+The other chapters keep their approval, so revising one does not freeze
+the rest ([why](DESIGN-NOTES.md#-why-sign-off-is-recorded-per-chapter)).
+
+`spec show --text` prints `spec.md` and, below it, what changed since
+the text you signed; the webapp's Outline stage draws the same diff.
+`spec write` replaces `spec.md` from stdin and never signs it:
 
 ```bash
 chitragupta draft spec write content/drafts/twins < spec-edited.md
 ```
 
 `status --pipeline` prints the whole book as five stops: the outline,
-this sign-off, the chapters, assembly, and your final read of the
-assembled book. That last one always reads `unrecorded`: reading the
-book is your own judgement, and no command records it. The webapp draws
-them as four stages, Outline, Chapters, Assemble and Read, where Read
-stands in for the last stop and records nothing.
+this sign-off, the chapters, assembly, and your final read. The last one
+always says `unrecorded`, because no command records that you read the
+book.
 
 ```bash
 chitragupta draft spec status content/drafts/twins --pipeline
 ```
 
-It records **one digest per chapter as well**, and `status` names the
-chapters that moved. After a reword of `ch-cost`'s brief:
-
-```text
-content/specs/twins/spec.md: Composable Twins
-  2 parts, 4 chapters, 4 sections
-  changed since sign-off: approved at 7cfc6678f261, now 6246a85473b1.
-  chapters changed: ch-cost
-```
-
-Recording per chapter keeps a revision to one chapter from freezing the
-other fourteen ([why](DESIGN-NOTES.md#-why-sign-off-is-recorded-per-chapter)).
+The webapp draws four stages: Outline, Chapters, Assemble and Read.
 
 Next: [write and accept the chapters](CHAPTERS.md).
