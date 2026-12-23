@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SURVEY } from "./docs-shots";
 import { type App, atWidth, launch, pythonPath, sendSteps, seriousViolations, textOf } from "./harness";
 
-const WAIT = { timeout: 60_000 };
+const WAIT = { timeout: 30_000 };
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const ROOT = join(import.meta.dirname, "..", "..");
 const HANDOFF = "content/dossiers/dt-overview/survey/feedback.json";
@@ -24,7 +24,21 @@ const CARD = '[role="alertdialog"]';
 const CARDS = "[data-edit-side] [data-feedback-card]";
 
 const kinds = (page: Page) => page.$$eval(CARDS, (found) => found.map((each) => each.getAttribute("data-kind")));
-const press = (page: Page, within: string, name: string) => page.locator(`${within} ::-p-xpath(.//button[normalize-space(.)="${name}"])`).setTimeout(WAIT.timeout).click();
+
+// On the elements and until it lands: cards still arriving move a row and can fold one the panel opened by itself.
+const press = (page: Page, within: string, name: string) =>
+  page.waitForFunction(
+    (where, label) => {
+      const card = document.querySelector(where);
+      const found = [...(card?.querySelectorAll("button") ?? [])].find((each) => each.textContent!.trim() === label && !each.disabled);
+      if (found) found.click();
+      else card?.querySelector<HTMLElement>('[data-row-toggle][aria-expanded="false"]')?.click();
+      return Boolean(found);
+    },
+    { ...WAIT, polling: 200 },
+    within,
+    name,
+  );
 
 function authorship(app: App): string {
   const env = { ...process.env, PYTHONPATH: ROOT, CHITRAGUPTA_PROJECT: app.project };
@@ -72,7 +86,6 @@ describe("feedback on one section, from a stand-in agent that runs the real comm
 
   it("accepts a rewrite into the unsaved text, and the Save credits the agent's run", async () => {
     const rewrite = `${CARDS}[data-kind="rewrite"]`;
-    if (await page.$(`${rewrite} [data-row-toggle][aria-expanded="false"]`)) await page.click(`${rewrite} [data-row-toggle]`);
     await press(page, rewrite, "Accept");
     await page.waitForSelector(`${rewrite} [data-accepted]`, WAIT);
     expect(readFileSync(join(app.project, SURVEY), "utf8")).toContain(QUOTE);
