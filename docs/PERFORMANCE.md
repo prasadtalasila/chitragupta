@@ -208,7 +208,32 @@ The value has to clear the slowest document you legitimately have. In
 this corpus that is a 675-page book taking **246s** on its own, so
 measure yours before setting it. `[parser].stall_timeout`'s 1800s default
 is 7x that figure, loose on purpose: it catches a run that will never
-finish, not a slow one.
+finish, not a slow one. A split PDF gives each piece
+[a quarter of the smaller one](#-a-long-pdf-split-across-workers).
+
+## 📖 A long PDF, split across workers
+
+`python -m chitragupta.corpus sync`, 2026-12-23, on 96 CPUs and 6 A40s
+with docling 2.152.0, OCR and formulas on, one run each. `"auto"` gave the
+split runs 24 workers, and the whole one 2, a worker for each document:
+
+| Documents | Whole | Split |
+| --- | --- | --- |
+| Edited volume, 403 pages, with a 15-page paper | 442 s | 181 s |
+| Mathematics text, 440 page images dense with equations | not measured | failed after 46 min |
+
+Three of the volume's 403 pages differed from the whole parse: two either
+side of a cut, and one equation the model read differently. The paper was
+identical.
+
+The gain is bounded by the slowest piece. Ten equation-dense pages of the
+volume took 96 s alone on an idle GPU and 155 s in the run.
+
+The mathematics text failed because one page passed the 450 s piece limit,
+with 237 pages parsed. The same page took 130 s alone on an idle GPU: 24
+workers share 6 cards. For such a book, raise `[parser].stall_timeout`, of
+which the limit is a quarter, and re-run with `--reparse`. In an earlier
+trial with 5-page pieces and no limit it completed in 42 minutes.
 
 ## 💾 `[enrich].docling_images` -- disk, and a full re-parse
 

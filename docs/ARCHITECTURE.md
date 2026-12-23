@@ -128,7 +128,7 @@ A module's own docstring says what it does. This table says where to look:
 | `cli/main.py`, `cli/entry.py`, `cli/_run.py` | The command tree; the guard that turns a missing project into one line and an exit code; and the end every command shares: call the builder, print text or JSON, exit with the verdict |
 | `cli/corpus/`, `cli/draft/`, `cli/review/`, `cli/figure/` | One dispatcher per layer (`__init__.py`) and one module per verb. `cli/review/_registry.py` maps each aid to its module |
 | `cli/enrich.py`, `cli/webapp.py`, `cli/doctor.py`, `cli/init.py`, `cli/install.py` | The parsers and printers of the commands outside the four layers, over `core/corpus/enrich/`, `webapp/`, `core/doctor.py`, `core/init.py` and `core/install.py` |
-| `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
+| `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), the splitting of long PDFs (`pdf_split/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
 | `core/draft/` | The drafting layer: the gate, retrieval, passages, the prose check, and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/`, and the book track's `spec/`, `unit/`, `registry/` and `book/` |
 | `core/review/` | The review layer, with a package each for the agenda, the verbatim scan and the figure layout check |
 | `core/figure/` | The `figure` commands and every figure rule |

@@ -337,7 +337,9 @@ Two checks run *before* the ladder, for both layers:
 **What the bottom rung costs you.** Time, and nothing else. A demotion
 prints one warning on stderr, which does not reach `logs/pipeline.log`. It
 is permanent for the run, not retried per document: a card that just ran
-out is likely to again. [PERFORMANCE.md](PERFORMANCE.md#-gpu-vs-cpu----it-depends-entirely-on-ocr)
+out is likely to again. One exception: a page of a split PDF that passes the
+[piece limit](PARALLELISM.md#-splitting-a-long-pdf) there fails its PDF until
+the next run. [PERFORMANCE.md](PERFORMANCE.md#-gpu-vs-cpu----it-depends-entirely-on-ocr)
 has the cost.
 
 ## 🎚 The three tiers

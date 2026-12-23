@@ -533,6 +533,13 @@ must guard its top level with `if __name__ == "__main__":`.
   at half the budget, and casualties are recorded as transient failures
   and **retried** next run, so a false positive is cheap.
 
+With docling and `workers > 1`, a PDF over 40 pages is parsed in pieces
+([PARALLELISM.md](PARALLELISM.md#-splitting-a-long-pdf)), and both settings
+then act on a piece. Each may run for a quarter of the smaller of the two:
+450 s by default. A single page that takes longer fails the PDF, is named in
+the summary, and is not retried until `--reparse`. `document_timeout` does
+not bound the split PDF as a whole.
+
 Either way a timed-out document is reported as a failure, never silently
 truncated. Choosing a safe value means knowing your slowest legitimate
 document; see

@@ -38,9 +38,10 @@ class interrupt_guard:
     document lands.
     """
 
-    def __init__(self, executor, describe) -> None:
+    def __init__(self, executor, describe, cleanup=None) -> None:
         self._executor = executor
         self._describe = describe
+        self._cleanup = cleanup
         self._previous = None
         self._break = None
 
@@ -70,4 +71,7 @@ class interrupt_guard:
             events.emit({"kind": "interrupted", "detail": self._describe()})
         finally:
             terminate_workers(self._executor)
+            # os._exit skips the caller's `finally`.
+            if self._cleanup is not None:
+                self._cleanup()
             os._exit(130)

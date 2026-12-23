@@ -16,11 +16,18 @@ def stall_reason() -> str:
     )
 
 
-def as_they_land(futures, executor, stalled, warn: Callable[[str], None]) -> Iterator[Future]:
+def as_they_land(
+    futures,
+    executor,
+    stalled,
+    warn: Callable[[str], None],
+    top_up: Callable[[], list[Future]] = list,
+) -> Iterator[Future]:
     """Gives up if the whole pool goes silent for config.PARSER_STALL_TIMEOUT.
     `wait(FIRST_COMPLETED)`, not `as_completed(timeout=)`, which measures total time. Workers are
     terminated on the way out, or they would write parses for documents already reported failed and
-    hold GPU memory. The unfinished are retried next run.
+    hold GPU memory. The unfinished are retried next run. `top_up` is asked for more work after each
+    landing has been handled.
     """
     # A warning at half the budget, then the kill: biggest-first scheduling makes a long first gap
     # normal on a slow host, and an unwarned kill would repeat every run.
@@ -55,4 +62,6 @@ def as_they_land(futures, executor, stalled, warn: Callable[[str], None]) -> Ite
                 "the next run."
             )
             return
-        yield from done
+        for future in done:
+            yield future
+            pending.update(top_up())

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core.corpus import logging_setup, pdf_text
+from chitragupta.core.corpus import logging_setup, pdf_split, pdf_text
 from chitragupta.core.draft import passages
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.corpus.enrich._docling_cache import _load_cache, _save_cache
@@ -168,6 +168,16 @@ def parse_doc(doc: CorpusDoc, cache: dict | None = None, converter=None) -> Path
     return out_path
 
 
+def _workers_for(pending: list[CorpusDoc]) -> tuple[int, dict[str, pdf_split.LongPdf]]:
+    long = pdf_split.long_pdfs((d.citekey, d.pdf_path) for d in pending)
+    workers, complaint = pdf_text.resolve_workers(
+        pdf_split.job_count(len(pending), long), docling=True
+    )
+    if complaint:
+        logging_setup.say(logger, complaint, level=logging.WARNING)
+    return workers, long
+
+
 def parse_corpus(docs: list[CorpusDoc]) -> dict[str, str]:
     """Returns {citekey: 'ok' | 'error: ...'}; never raises for a single doc failure. A calling
     script must guard its top level with `if __name__ == "__main__":` or the pool dies with
@@ -204,12 +214,10 @@ def parse_corpus(docs: list[CorpusDoc]) -> dict[str, str]:
     pending = [
         d for d in docs if d.pdf_path and not _is_cached(d, cache) and d.citekey not in reusable
     ]
-    workers, complaint = pdf_text.resolve_workers(len(pending), docling=True)
-    if complaint:
-        logging_setup.say(logger, complaint, level=logging.WARNING)
+    workers, long = _workers_for(pending)
 
     if workers > 1:
-        _parse_with_pool(docs, pending, cache, status, workers)
+        _parse_with_pool(docs, pending, cache, status, workers, long)
     else:
         converter = _LazyConverter()
         for i, doc in enumerate(docs, 1):

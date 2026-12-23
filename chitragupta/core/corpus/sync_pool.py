@@ -6,11 +6,11 @@ import logging
 import os
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
-from concurrent.futures.process import BrokenProcessPool
 from typing import Literal, TypedDict
 
 from chitragupta.core import config, events
-from chitragupta.core.corpus import pdf_text
+from chitragupta.core.corpus import pdf_split, pdf_text
+from chitragupta.core.draft import passages
 
 logger = logging.getLogger("chitragupta.sync")
 
@@ -79,34 +79,53 @@ def _parse_serial(refs, on_landed: OnLanded) -> Iterator[_ParseResult]:
         yield result
 
 
-def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exception | None]:
+def _extract_joined(work: tuple) -> _ParseResult:
+    job, joined = work
+    return pdf_text.extract_one(job, converter=joined)
+
+
+def _failed(citekey: str, exc: Exception) -> _ParseResult:
+    return citekey, None, exc
+
+
+def _layer() -> pdf_split.Layer:
+    return pdf_split.Layer(
+        whole=pdf_text.extract_one,
+        finish=_extract_joined,
+        converter_for=pdf_text._docling_converter,
+        key=lambda job: job[1],
+        failed=_failed,
+        say=logger.info,
+    )
+
+
+def _drain_pool(
+    executor, jobs, stalled, on_landed: OnLanded, *, workers: int = 1, books=()
+) -> tuple[dict, Exception | None]:
     """Returns what was collected plus the pool's break, if any. Not `map()`, which yields in input
     order and would lose finished work to a break. Not `with executor`, whose shutdown(wait=True)
-    makes Ctrl+C drain the whole queue. A future raising something other than a broken pool is that
-    document's failure, not the batch's.
+    makes Ctrl+C drain the whole queue.
     """
     results = {}
-    broken = None
     done = 0
+    total = len(jobs) + len(books)
+    dispatch = pdf_split.Dispatch(executor, workers, jobs, list(books), _layer())
     try:
-        with pdf_text.interrupt_guard(executor, lambda: f"{done}/{len(jobs)} document(s) parsed"):
-            futures = {executor.submit(pdf_text.extract_one, job): job[1] for job in jobs}
-            for future in pdf_text.as_they_land(futures, executor, stalled, logger.warning):
-                try:
-                    citekey, out_path, exc = future.result()
-                except BrokenProcessPool as pool_exc:
-                    broken = pool_exc
+        with pdf_text.interrupt_guard(
+            executor, lambda: f"{done}/{total} document(s) parsed", dispatch.close
+        ):
+            futures = dispatch.top_up()
+            for future in pdf_text.as_they_land(
+                futures, executor, stalled, logger.warning, dispatch.top_up
+            ):
+                landed = dispatch.land(future)
+                if landed is None:
                     continue
-                except Exception as unexpected:  # noqa: BLE001 -- see the docstring
-                    citekey, out_path = futures[future], None
-                    exc = pdf_text.document_failure(unexpected)
+                citekey, out_path, exc = landed
                 results[citekey] = (out_path, exc)
                 on_landed(citekey, out_path, exc)
                 done += 1
-                _progress(done, len(jobs), citekey, exc)
-    except BrokenProcessPool as pool_exc:
-        # submit() itself raises once the pool is already known-broken.
-        broken = pool_exc
+                _progress(done, total, citekey, exc)
     except KeyboardInterrupt:
         # terminate_workers before shutdown (see pdf_text.as_they_land, #698).
         pdf_text.terminate_workers(executor)
@@ -115,12 +134,13 @@ def _drain_pool(executor, jobs, stalled, on_landed: OnLanded) -> tuple[dict, Exc
             "interrupted after %d/%d document(s) -- work already finished "
             "is kept; re-run to continue.",
             done,
-            len(jobs),
+            total,
         )
         raise
     finally:
+        dispatch.close()
         executor.shutdown(wait=False)
-    return results, broken
+    return results, dispatch.broken
 
 
 def _account_for_unfinished(refs, results: dict, broken, stalled, on_landed: OnLanded) -> None:
@@ -144,17 +164,42 @@ def _account_for_unfinished(refs, results: dict, broken, stalled, on_landed: OnL
             on_landed(ref.citekey, None, error)
 
 
+def _books(refs, threads: int | None, long: dict[str, pdf_split.LongPdf]) -> list[pdf_split.Book]:
+    books = []
+    for ref in refs:
+        if ref.citekey not in long:
+            continue
+        try:
+            # As `extract_text` does, before the parse and not after it, so a book that fails keeps
+            # no stale sentences.
+            passages.clear_sidecar(ref.citekey)
+        except OSError:
+            # Parsed whole instead, which meets the same fault and reports it.
+            continue
+        job = (ref.pdf_path, ref.citekey, threads)
+        books.append(pdf_split.new_book(ref.citekey, job, ref.pdf_path, threads, long[ref.citekey]))
+    return books
+
+
 def _parse_parallel(
-    refs, workers: int, threads: int | None, on_landed: OnLanded
+    refs,
+    workers: int,
+    threads: int | None,
+    on_landed: OnLanded,
+    long: dict[str, pdf_split.LongPdf] | None = None,
 ) -> Iterator[_ParseResult]:
-    """Submitted biggest-file-first, so the largest document does not start last. File size, as
-    counting pages needs a PDF library.
+    """Submitted biggest-file-first, so the largest document does not start last; `long` ones, which
+    are split, go before those.
     """
+    books = _books(refs, threads, long or {})
+    split = {book.key for book in books}
     jobs = [
-        (r.pdf_path, r.citekey, threads) for r in sorted(refs, key=lambda r: -_pdf_size(r.pdf_path))
+        (r.pdf_path, r.citekey, threads)
+        for r in sorted(refs, key=lambda r: -_pdf_size(r.pdf_path))
+        if r.citekey not in split
     ]
     stalled = []
     executor = _executor_for(workers)
-    results, broken = _drain_pool(executor, jobs, stalled, on_landed)
+    results, broken = _drain_pool(executor, jobs, stalled, on_landed, workers=workers, books=books)
     _account_for_unfinished(refs, results, broken, stalled, on_landed)
     return ((ref.citekey, *results[ref.citekey]) for ref in refs)

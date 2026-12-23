@@ -4,6 +4,7 @@ safe: the names are defined there before the import that reaches this module.
 
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core import programs
@@ -52,12 +53,15 @@ def _extract_pdftotext(pdf_path: str, out_path: Path, threads: int | None = None
     _write_parsed(out_path, completed.stdout)
 
 
-def _extract_docling(pdf_path: str, out_path: Path, threads: int | None = None) -> list[dict]:
+def _extract_docling(
+    pdf_path: str, out_path: Path, threads: int | None = None, converter: Any = None
+) -> list[dict]:
     """Writes Markdown, and returns the passages (pages, boxes, labels) that Markdown can't carry. A
     form-feed page break gives the same shape as pdftotext. Docling breaks only *between* pages with
-    items, so an item-less page shifts later page numbers; the sidecar is unaffected.
+    items, so an item-less page shifts later page numbers; the sidecar is unaffected. `converter`
+    stands in for docling's when a split PDF's pieces are already parsed.
     """
-    converter = _docling_converter(threads)
+    converter = converter or _docling_converter(threads)
     try:
         result = converter.convert(pdf_path)
         check_docling_status(result)

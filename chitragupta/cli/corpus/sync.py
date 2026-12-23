@@ -73,8 +73,7 @@ def _parse_warnings(payload: SyncPayload) -> str:
         if len(timed_out) > _MAX_NAMED_TIMEOUTS:
             named += f", (+{len(timed_out) - _MAX_NAMED_TIMEOUTS} more)"
         text += (
-            f"  WARNING: {len(timed_out)} document(s) hit the "
-            f"{payload['document_timeout']}s [parser].document_timeout and were "
+            f"  WARNING: {len(timed_out)} document(s) hit {_limit(payload)} and were "
             f"not parsed: {named}. Raise that setting (or switch it "
             "off) and re-run with --reparse -- a timeout is recorded as a "
             "deterministic failure, so it is not retried on its own.\n"
@@ -87,6 +86,16 @@ def _parse_warnings(payload: SyncPayload) -> str:
             f"[parser] quality-guard settings and docs/PDF-PARSER.md.\n"
         )
     return text + _no_pdf_breakdown(payload["no_pdf_reasons"])
+
+
+def _limit(payload: SyncPayload) -> str:
+    if payload["document_timeout"] is None:
+        # The only limit left is the one on a split PDF's page.
+        return "the page limit for a long PDF, a quarter of [parser].stall_timeout,"
+    limit = f"the {payload['document_timeout']}s [parser].document_timeout"
+    if payload["parser"] == "docling" and payload["workers"] > 1:
+        limit += " (for a page of a long PDF, a quarter of the smaller of it and stall_timeout)"
+    return limit
 
 
 def _no_pdf_breakdown(reasons: dict[str, int]) -> str:

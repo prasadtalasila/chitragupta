@@ -6,6 +6,7 @@ backend-agnostic (docs/PDF-PARSER.md).
 import importlib.util
 import re
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core import install, programs
@@ -119,6 +120,7 @@ def page_count(text: str) -> int:
 from chitragupta.core.corpus.pdf_text._annotate import annotated_output
 from chitragupta.core.corpus.pdf_text._backends import _extract_docling, _extract_pdftotext
 from chitragupta.core.corpus.pdf_text._converter import (
+    _docling_converter,
     _reset_docling_converter,
     check_docling_status,
 )
@@ -167,7 +169,9 @@ _EXTRACTORS = {
 }
 
 
-def extract_text(pdf_path: str, citekey: str, threads: int | None = None) -> Path:
+def extract_text(
+    pdf_path: str, citekey: str, threads: int | None = None, converter: Any = None
+) -> Path:
     """Raises MissingBinary/MissingDependency if the backend isn't usable here, or ExtractionError
     if it fails on this PDF. The old passage sidecar is dropped *before* the parse, so a backend
     change, a failed parse or an edited PDF all end at "no sidecar" rather than stale sentences.
@@ -184,10 +188,12 @@ def extract_text(pdf_path: str, citekey: str, threads: int | None = None) -> Pat
         passages.clear_sidecar(citekey)
     except OSError as exc:
         raise write_failed(config.PARSED_DIR, exc) from exc
+    # Only docling's extractor takes one.
+    stand_in = {} if converter is None else {"converter": converter}
     # Annotated here so the serial path, which never reaches a pool worker, is covered too.
     with annotated_output(citekey):
         # pylint: disable=assignment-from-no-return
-        records = _EXTRACTORS[config.PARSER](pdf_path, out_path, threads)
+        records = _EXTRACTORS[config.PARSER](pdf_path, out_path, threads, **stand_in)
         # pylint: enable=assignment-from-no-return
     # `is not None`, so a reading-order backend that found no prose still writes an empty sidecar:
     # its presence is checked before a document is skipped as already parsed.
@@ -199,13 +205,15 @@ def extract_text(pdf_path: str, citekey: str, threads: int | None = None) -> Pat
     return out_path
 
 
-def extract_one(job: tuple[str, str, int | None]) -> tuple[str, str | None, Exception | None]:
+def extract_one(
+    job: tuple[str, str, int | None], **stand_in: Any
+) -> tuple[str, str | None, Exception | None]:
     """Entry point for one pool worker. Module-level and returning the exception, because both must
     survive pickling; returning keeps its *type*, which the caller reports differently.
     """
     pdf_path, citekey, threads = job
     try:
-        return citekey, str(extract_text(pdf_path, citekey, threads)), None
+        return citekey, str(extract_text(pdf_path, citekey, threads, **stand_in)), None
     except (ExtractionError, BackendUnavailable) as exc:
         return citekey, None, exc
     except Exception as exc:  # noqa: BLE001 -- the per-document boundary, see document_failure

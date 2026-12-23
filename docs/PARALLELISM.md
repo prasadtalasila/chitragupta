@@ -11,7 +11,7 @@ changing it. Which worker count to choose on your own machine is in
 
 | Term | What it means here | Where it lives |
 | --- | --- | --- |
-| **Parallelism** | Several documents parsed at once across several CPUs and GPUs, to cut the wall clock of **one** run. Opt-in, off by default | `chitragupta/core/corpus/sync_pool.py`, `chitragupta/core/corpus/pdf_text/` |
+| **Parallelism** | Several documents, or pieces of a long PDF, parsed at once across several CPUs and GPUs, to cut the wall clock of **one** run. Opt-in, off by default | `chitragupta/core/corpus/sync_pool.py`, `chitragupta/core/corpus/pdf_text/`, `chitragupta/core/corpus/pdf_split/` |
 | **Concurrency control** | Stopping two **separate** runs from corrupting `content/` when they overlap. Always on | `chitragupta/core/runlock.py` |
 
 ## 📍 Where parallelism lives
@@ -61,8 +61,9 @@ In `sync`, the main process holds the run lock and the ledger, and:
 2. reads the bibliography (~2.5 s) and asks the ledger which documents
    need a parse;
 3. resolves the worker count and submits the documents
-   biggest-file-first, because one 675-page book picked up last would set
-   the wall clock by itself;
+   biggest-file-first, because a large one picked up last would set the
+   wall clock by itself. With docling, a PDF over 40 pages is
+   [split](#-splitting-a-long-pdf) and goes before those;
 4. each worker claims a GPU, builds one converter, and returns
    `(citekey, out_path, exception)` for each document;
 5. as each result lands, writes its ledger row; at the end, reports the
@@ -172,6 +173,36 @@ separates a hung worker from a slow document (the slowest legitimate one
 takes 246s) better than any per-document number. `sync` and the enrichment
 stage's pool both use it.
 
+A piece of a split PDF counts as a completion, and so does one that ran
+past its own limit.
+
+## 📖 Splitting a long PDF
+
+In `chitragupta/core/corpus/pdf_split/`, for docling with more than one
+worker, in `sync` and in the enrichment stage. A PDF over 40 pages is
+parsed in pieces by several workers, then joined into the outputs a whole
+parse writes. There is no setting.
+
+- **Piece size.** The first pieces are 10 pages. Once one lands, the next
+  are sized from that PDF's own seconds per page to take half the piece
+  limit, between 2 and 20 pages. So that a piece can be sized when it is
+  cut, a run with a long PDF submits only as much work as it has workers.
+- **Piece limit.** A quarter of `stall_timeout`, or of `document_timeout`
+  if that is set and smaller: 450 s by default. The worker enforces it
+  itself (`_deadline.py`), because docling does not check its own timeout
+  during formula recognition, usually the slowest step. A piece that runs
+  over is halved and both halves are queued. A single page that runs over
+  fails the PDF.
+- **Joining.** Every page must be present once under its own number, or the
+  PDF fails. A paragraph that a cut left in two is rejoined by docling's own
+  rule for a paragraph that crosses a page. A list or table is not.
+- **Failure.** One failed piece fails the whole PDF, and the error names its
+  pages. A partial parse is never written.
+
+The slowest piece sets the time, so a book full of equations is still slow.
+[PERFORMANCE.md](PERFORMANCE.md#-a-long-pdf-split-across-workers) has the
+timings.
+
 ## ♻ Worker lifecycle
 
 A cold worker imports torch and docling (~3.2 s), builds a converter
@@ -191,7 +222,8 @@ converter per document could reload every model per document.
   pool of one": no pool, no subprocess, no pickling. A routine sync
   re-parses few documents, so pool setup would cost more than it saves.
 - `<int>` or `"auto"` resolves to
-  `min(requested, worker_ceiling(docling), n_docs)`.
+  `min(requested, worker_ceiling(docling), n_docs)`, where a PDF that will
+  be split counts as its 10-page pieces.
 
 | Backend | Executor | Why |
 | --- | --- | --- |
@@ -224,7 +256,7 @@ In `sync`:
 | Event | Behaviour |
 | --- | --- |
 | One document fails | `parse_failed`, **deterministic**: **not** retried until the file changes or `--reparse`. The batch continues |
-| One document runs out of time | The same, and **named in the summary on its own line**, since the fix is `[parser].document_timeout`: raise it, then `--reparse` |
+| One document runs out of time | The same, and **named in the summary on its own line**, since the fix is `[parser].document_timeout`: raise it, then `--reparse`. A page of a split PDF that passes the piece limit counts too; there the fix is `stall_timeout` |
 | The machine fails a document (`OSError`, `MemoryError`: disk full, permissions) | A **transient** failure, retried next run. The batch continues |
 | A worker dies (OOM killer) | `BrokenProcessPool` takes the whole pool, so **every document without a result yet** is a transient failure. The run still writes its ledger, prints its summary, and exits nonzero |
 | The pool goes silent | The watchdog abandons the outstanding documents as **transient** failures |
@@ -285,9 +317,6 @@ docling exposes no batch API, so this is upstream work.
 
 ### 🚫 Not planned
 
-- **Intra-document splitting.** The 675-page outlier's floor binds only
-  beyond ~35x parallelism, and longest-first scheduling already handles
-  it.
 - **Threads for docling.** It holds the GIL.
 - **Bit-reproducible output under load.** docling exposes no determinism
   setting, and torch's *raises* on ops with no deterministic

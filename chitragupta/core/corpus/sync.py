@@ -14,6 +14,7 @@ from chitragupta.core.corpus import (
     bib_reader,
     ledger,
     logging_setup,
+    pdf_split,
     pdf_text,
     sync_decide,
     sync_pool,
@@ -208,8 +209,10 @@ def _log_summary(payload: SyncPayload) -> None:
 
 def _dispatch_and_apply(con, to_parse, tally) -> None:
     """`tally.workers` keeps the *resolved* count for the pages/s figure."""
+    docling = config.PARSER == "docling"
+    long = pdf_split.long_pdfs((r.citekey, r.pdf_path) for r in to_parse) if docling else {}
     workers, complaint = pdf_text.resolve_workers(
-        len(to_parse), docling=(config.PARSER == "docling")
+        pdf_split.job_count(len(to_parse), long), docling=docling
     )
     if complaint:
         logger.warning(complaint)
@@ -222,7 +225,7 @@ def _dispatch_and_apply(con, to_parse, tally) -> None:
     if workers > 1:
         events.emit(DocParsing(kind="parsing", count=len(to_parse), workers=workers))
         threads = pdf_text.docling_threads(workers)
-        results = sync_pool._parse_parallel(to_parse, workers, threads, commit)
+        results = sync_pool._parse_parallel(to_parse, workers, threads, commit, long)
     else:
         results = sync_pool._parse_serial(to_parse, commit)
 
