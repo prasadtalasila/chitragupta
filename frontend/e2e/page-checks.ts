@@ -1,15 +1,15 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
 
-// The server still runs a read the page before a reload asked for, refuses the new page's beside it, and the page
-// asks again.
-const VERBATIM_READ = "/api/review/verbatim-cards";
+// The server still runs what the page before a reload asked for, refuses the new page's beside it, and the page asks
+// again.
+const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/provenance/recheck"];
 const LEAVING = "chitragupta-e2e: leaving";
 
 // Whether a test said it expects this status from this path and query.
 export function asked(expected: readonly string[], status: string | number | undefined, at: string | undefined): boolean {
   const url = at ? new URL(at) : null;
-  if (url?.pathname === VERBATIM_READ && String(status) === "503") return true;
   if (url === null) return false;
+  if (ASKED_AGAIN.includes(url.pathname) && String(status) === "503") return true;
   // The core's answer for a paper no dossier or draft mentions, which the details and Usage panes draw as "none".
   if (String(status) === "404" && url.pathname === "/api/draft/dossier/discover" && url.searchParams.has("paper")) return true;
   return expected.includes(`${status} ${url.pathname}${url.search}`);
