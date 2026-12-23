@@ -25,12 +25,12 @@ export const useRewriteStore = defineStore("rewrite", () => {
   let turn = 0;
   let answered = 0;
 
-  // An answer older than one already shown is dropped.
-  async function shown(request: Promise<ActionRow[]>): Promise<string | null> {
+  // A read older than an answer already shown is dropped; a write's own list never is.
+  async function shown(request: Promise<ActionRow[]>, wrote: boolean): Promise<string | null> {
     const mine = ++turn;
     try {
       const found = await request;
-      if (mine > answered) [answered, rows.value, problem.value] = [mine, found, null];
+      if (wrote || mine > answered) [answered, rows.value, problem.value] = [mine, found, null];
       return null;
     } catch (error) {
       return writeProblem(error);
@@ -38,7 +38,7 @@ export const useRewriteStore = defineStore("rewrite", () => {
   }
 
   async function load(): Promise<void> {
-    problem.value = await shown(listActions());
+    problem.value = await shown(listActions(), false);
   }
 
   // The core folds a name's case and spaces, and knows a built-in action by its id too.
@@ -55,7 +55,7 @@ export const useRewriteStore = defineStore("rewrite", () => {
     load,
     named,
     // Each answers why it was refused, or null.
-    save: (name: string, instruction: string) => shown(saveAction(name.trim(), instruction.trim())),
-    remove: (id: string) => shown(deleteAction(id)),
+    save: (name: string, instruction: string) => shown(saveAction(name.trim(), instruction.trim()), true),
+    remove: (id: string) => shown(deleteAction(id), true),
   };
 });

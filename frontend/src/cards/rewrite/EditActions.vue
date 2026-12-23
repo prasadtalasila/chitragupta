@@ -35,23 +35,31 @@ function pick(id: string | null): void {
   said.value = "";
 }
 
-// `next`: the action to show once the list has changed. A button that goes or is disabled would drop the focus.
+// `next`: the action to show once the list has changed. Words typed since the press stay. A button that goes or is
+// disabled would drop the focus.
 async function change(request: Promise<string | null>, done: string, next: () => string | null): Promise<void> {
+  const [called, words] = [name.value, instruction.value];
   busy.value = true;
-  refused.value = await request;
-  busy.value = false;
-  if (refused.value === null) {
-    pick(next());
+  try {
+    refused.value = await request;
+    if (refused.value !== null) return;
+    if (name.value === called && instruction.value === words) pick(next());
+    else chosen.value = next();
     said.value = done;
+  } finally {
+    busy.value = false;
+    await nextTick();
+    list.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
   }
-  await nextTick();
-  list.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
 }
 
-const added = () => store.named(name.value)!.id;
+function add(): void {
+  const called = name.value;
+  void change(store.save(called, instruction.value), "Saved.", () => store.named(called)!.id);
+}
 
 function save(): void {
-  if (canSave.value) void change(store.save(name.value, instruction.value), "Saved.", added);
+  if (canSave.value) add();
 }
 
 pick(props.start ?? store.rows[0]?.id ?? null);
@@ -66,29 +74,30 @@ pick(props.start ?? store.rows[0]?.id ?? null);
           v-for="one in store.rows"
           :key="one.id"
           type="button"
+          :disabled="busy"
           :aria-pressed="one.id === chosen"
           :class="['hover:bg-accent max-w-full truncate rounded-md px-2 py-1.5 text-start sm:w-full', one.id === chosen && 'bg-accent']"
           @click="pick(one.id)"
         >
           {{ one.label }}
         </button>
-        <Button type="button" size="xs" variant="outline" class="sm:mx-2 sm:mt-1" :aria-pressed="chosen === null" @click="pick(null)">+ New action</Button>
+        <Button type="button" size="xs" variant="outline" class="sm:mx-2 sm:mt-1" :disabled="busy" :aria-pressed="chosen === null" @click="pick(null)">+ New action</Button>
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <label class="flex flex-col gap-1 text-xs">
           Name
-          <input v-model="name" :maxlength="MAX_NAME" data-action-name autocomplete="off" class="border-input bg-background rounded-md border px-2 py-1 text-sm">
+          <input v-model="name" :maxlength="MAX_NAME" :disabled="busy" data-action-name autocomplete="off" class="border-input bg-background rounded-md border px-2 py-1 text-sm">
         </label>
         <label class="flex flex-col gap-1 text-xs">
           Instruction
-          <textarea v-model="instruction" rows="4" :maxlength="MAX_INSTRUCTION" data-action-instruction class="border-input bg-background resize-y rounded-md border p-2 text-sm" />
+          <textarea v-model="instruction" rows="4" :maxlength="MAX_INSTRUCTION" :disabled="busy" data-action-instruction class="border-input bg-background resize-y rounded-md border p-2 text-sm" />
         </label>
         <p class="text-muted-foreground text-xs">{{ row?.changed ? "Changed from the built-in. " : "" }}The agent still keeps every citation, whatever the instruction says.</p>
         <p v-if="problem" role="alert" class="text-destructive text-xs">{{ problem }}</p>
         <p role="status" class="text-muted-foreground text-xs empty:hidden">{{ said }}</p>
         <div class="flex flex-wrap gap-2">
           <Button type="submit" size="sm" :disabled="!canSave">Save</Button>
-          <Button v-if="row" type="button" size="sm" variant="outline" :disabled="!canAdd" title="Saves the instruction under the new name" @click="change(store.save(name, instruction), 'Saved.', added)">Save as new</Button>
+          <Button v-if="row" type="button" size="sm" variant="outline" :disabled="!canAdd" title="Saves the instruction under the new name" @click="add">Save as new</Button>
           <Button v-if="row?.changed" type="button" size="sm" variant="outline" :disabled="busy" @click="change(store.remove(row.id), 'Restored.', () => chosen)">Restore built-in</Button>
           <Button v-if="row && !row.built_in" type="button" size="sm" variant="outline" :disabled="busy" @click="change(store.remove(row.id), 'Deleted.', () => store.rows[0]!.id)">Delete</Button>
         </div>

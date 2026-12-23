@@ -222,6 +222,7 @@ defineExpose({
   selected: () => editor?.selected() ?? null,
   selection: () => editor!.selection(),
   text: () => editor!.text(),
+  unsaved: () => dirty.value,
   fingerprint: () => expect.value,
   deselect: () => editor!.deselect(),
   focus: () => editor!.focus(),

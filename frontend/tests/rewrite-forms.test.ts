@@ -99,6 +99,14 @@ describe("Ask for…", () => {
     expect(sentTo(ASK).map(({ action, instruction }) => action ?? instruction)).toEqual(["Result first", "Result first", "Lead with the lag."]);
   });
 
+  it("keeps words of its own when their request is refused", async () => {
+    await open("Ask for…");
+    await write(WORDS, "Lead with the result.");
+    world.replies[ASK] = [() => refusal(REFUSED)];
+    await press(form(), "Send to agent");
+    expect([alertOf(), value(WORDS)]).toEqual([REFUSED, "Lead with the result."]);
+  });
+
   it("holds to the server's limits, and sends once however often it is pressed", async () => {
     await open("Ask for…");
     await write(WORDS, "Lead.");

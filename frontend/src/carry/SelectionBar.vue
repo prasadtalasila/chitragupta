@@ -9,7 +9,7 @@ import { blocksOf, type Lines, type Picked, readLines, splitLines, touched } fro
 // again when a button is clicked, and pressing one keeps the selection and the focus where they were. The slot stands
 // first for a selection in the editor. `alone`: nothing else is offered, as for a LaTeX draft.
 const props = defineProps<{ root: HTMLElement | null; text: string; editLines: Lines | null; pickEdit: () => Lines | null; blocked: string | null; moveBlocked: string | null; narrow: boolean; alone?: boolean }>();
-const emit = defineEmits<{ carry: [picked: Picked, move: boolean] }>();
+const emit = defineEmits<{ carry: [picked: Picked, move: boolean]; leave: [] }>();
 const read = ref<{ lines: Lines; top: number } | null>(null);
 
 const count = computed(() => splitLines(props.text).length);
@@ -43,6 +43,15 @@ function carry(move: boolean): void {
   const found = readSelection()?.lines ?? props.pickEdit();
   if (found) emit("carry", blocksOf(found), move);
 }
+
+// Back to the editor, whose selection opened the bar: Shift+Tab alone would go through every card between them.
+function onKeydown(event: KeyboardEvent): void {
+  if (read.value) return;
+  const first = (event.currentTarget as Element).querySelector("button:enabled");
+  if (event.key !== "Escape" && !(event.key === "Tab" && event.shiftKey && event.target === first)) return;
+  event.preventDefault();
+  emit("leave");
+}
 </script>
 
 <template>
@@ -54,6 +63,7 @@ function carry(move: boolean): void {
     :class="['bg-foreground text-background absolute z-10 flex flex-wrap items-center gap-2 rounded-md px-3 py-1.5 text-sm shadow-md [&_button]:focus-visible:outline-background!', pinned ? 'inset-x-2 bottom-2 justify-center' : 'left-4']"
     :style="pinned ? undefined : { top: `${read!.top}px` }"
     @mousedown.prevent
+    @keydown="onKeydown"
   >
     <template v-if="!read">
       <slot />
