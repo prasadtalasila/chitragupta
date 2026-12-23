@@ -1,32 +1,6 @@
 """`chitragupta doctor`: probe the environment, report, never install.
 
-An aid, not a gate (SOUL.md, docs/HOOKS.md): always exits 0, with a
-status word and a detail per line; only a `PATH` probe can say
-`missing-binary`. Checks, none fatal:
-
-1. OS binaries pip cannot supply, once up front rather than at the first
-   render; pdflatex is listed as `[optional]` for thesis templates (#1037),
-   and `rg` for OpenCode in the webapp (#1341).
-2. Is every module of the `enrich` extra importable, without importing
-   `chitragupta.enrich`?
-3. Does torch see this host's GPU? `pip install` on CUDA lands a CPU
-   wheel silently (#265); `chitragupta install enrich` fixes it.
-4. Does another distribution provide `chitragupta`/`cg`? (#269, an
-   unrelated PyPI package)
-5. Can each harness's hook launcher start? (#812,
-   `chitragupta/core/launcher_configs.py`)
-6. Does OpenCode see only its own skill copies? (#900)
-7. Can LuaLaTeX find every pdf font? (#996) Looked up with
-   `luaotfload-tool`, the render's own database; `dpkg` once reported an
-   empty font package as installed.
-8. Is the webapp built, and in a checkout, is the build older than
-   `frontend/src/`? (#1283)
-9. Does each harness's settings file carry the terminal policy, can its
-   recorded interpreter import `chitragupta`, and has Codex trusted the
-   hooks? (#1332)
-
-With no project (no `config.toml`), the log check is one `[project]` line
-saying so; nothing else here reads a project.
+An aid, not a gate: it always exits 0, and it must work with no project (no `config.toml`).
 """
 
 import importlib.metadata
@@ -48,8 +22,6 @@ from chitragupta.core import (
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation
 
-# The binaries render, style, figure and a book build run (#1052, #1168),
-# probed once, up front.
 BINARIES = (
     "pandoc",
     "lualatex",
@@ -78,9 +50,7 @@ def _check_binaries() -> list[str]:
 
 
 def _check_optional_pdflatex() -> str:
-    """pdflatex, which the pipeline no longer runs (#1037) but a thesis
-    author whose template forces it does, with chitragupta-unicode.sty
-    beside the fragment. Absent is said plainly and is not a problem."""
+    """The pipeline no longer runs it; a thesis template may. Absent is not a problem."""
     path = programs.resolve_program("pdflatex")
     if path:
         return f"[ok] pdflatex found: {path} (optional: only a pdflatex thesis template uses it)"
@@ -102,8 +72,7 @@ def _check_optional_ripgrep() -> str:
     )
 
 
-# Import names, not distribution names: what a stage imports is what a
-# partial install breaks.
+# Import names, not distribution names: what a stage imports is what a partial install breaks.
 ENRICH_MODULES = (
     "torch",
     "torchvision",
@@ -119,10 +88,7 @@ ENRICH_MODULES = (
 
 
 def _check_enrich_extra() -> str:
-    """Every module the extra installs, not one of them (#509): a partial
-    or interrupted install is the likely state, and probing one module
-    passed hosts that then failed at `docling`.
-    """
+    """Every module the extra installs, not one of them: a partial install is the likely fault."""
     missing = [module for module in ENRICH_MODULES if importlib.util.find_spec(module) is None]
     if not missing:
         return "[ok] the enrich extra is importable"
@@ -150,9 +116,7 @@ def _check_gpu_torch() -> str:
 
 
 def _competing_distributions() -> set[str]:
-    """Every distribution besides this one that declares a `chitragupta`
-    or `cg` console script -- the collision #269 accepts on the condition
-    that it stops being silent."""
+    """Every other distribution that declares a `chitragupta` or `cg` console script."""
     found = set()
     for dist in importlib.metadata.distributions():
         name = dist.name
@@ -180,7 +144,6 @@ OPENCODE_SUFFIX = "-opencode"
 
 
 def _check_launchers(root: Path) -> list[str]:
-    """Each harness launcher's faults, or one ok line when there are none."""
     found = [f"[launcher] {fault}" for fault in launcher_configs.faults(root)]
     plugin = launcher_configs.OPENCODE_PLUGIN
     if (root / ".opencode").is_dir() and not (root / plugin).is_file():
@@ -192,12 +155,9 @@ def _check_launchers(root: Path) -> list[str]:
 
 
 def _check_opencode_skills(root: Path) -> list[str]:
-    """Does OpenCode see only its own skill copies?
-
-    OpenCode also reads `.claude/skills/` and `.agents/skills/`, and keys
-    skills by name, so without `.opencode/opencode.json` denying the
-    unsuffixed names it would load the other harnesses' wording
-    (docs/HARNESS.md). Silent on a project with no OpenCode skills.
+    """OpenCode also reads `.claude/skills/` and `.agents/skills/`, and keys skills by name, so
+    without `.opencode/opencode.json` denying the unsuffixed names it loads the other harnesses'
+    wording.
     """
     skills = root / OPENCODE_SKILLS
     if not skills.is_dir():
@@ -219,8 +179,7 @@ def _check_opencode_skills(root: Path) -> list[str]:
 
 
 def _check_pdf_fonts() -> list[str]:
-    """One line per font family a pdf render names (#996)."""
-    if programs.resolve_program("luaotfload-tool") is None:  # one line, not one per font
+    if programs.resolve_program("luaotfload-tool") is None:
         return [
             "[missing-binary] luaotfload-tool not found on PATH: LuaLaTeX's font "
             "loader (texlive-luatex) is not installed, so no pdf renders; "
@@ -231,8 +190,8 @@ def _check_pdf_fonts() -> list[str]:
         if pdf_fonts.font_installed(name):
             lines.append(f"[ok] pdf font found: {name}")
             continue
-        # A required font stops every render; a fallback only a draft
-        # holding a character no earlier font in the chain has (#1022).
+        # A required font stops every render; a fallback only a draft holding a character no
+        # earlier font has.
         effect = (
             "no pdf renders without it"
             if name in pdf_fonts.REQUIRED_FONTS
@@ -268,7 +227,7 @@ class DoctorPayload(Envelope, results.Noted):
 
 
 def _split(line: str) -> DoctorCheck:
-    """Every check's line is `[tag] message`; the tag holds no `]`."""
+    """The tag holds no `]`."""
     tag, _, message = line.removeprefix("[").partition("] ")
     return DoctorCheck(tag=tag, message=message)
 

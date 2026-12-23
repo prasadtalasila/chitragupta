@@ -1,4 +1,4 @@
-"""Turns one harness call into the terminal policy's answer, in that harness's shape (#1332)."""
+"""Turns one harness call into the terminal policy's answer, in that harness's shape."""
 
 import contextlib
 import json

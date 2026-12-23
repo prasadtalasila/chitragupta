@@ -1,12 +1,7 @@
-"""`node-overlap` over every node TikZ drew (#1054).
+"""`node-overlap` over every node TikZ drew, macro-drawn and unnamed ones included.
 
-`review figure` only measures nodes the source names, missing macro-drawn or
-unnamed text; the probe logs every node, so `overlaps()` runs over all. An
-unnamed node is named by its centre in mm.
-
-Left out, since a reader sees no collision: a tag on a line (`c6-tag-covered`'s),
-a node turned other than a quarter (#1064), a round node under 7mm (a
-`\\cgstep` badge or a dot), and an unframed empty or grouping node.
+Left out, since a reader sees no collision: a tag on a line (`c6-tag-covered`'s), a node turned
+other than a quarter, a round node under 7mm, and an unframed empty or grouping node.
 """
 
 from chitragupta.core.figure._connectors import MM, shown_as, zones
@@ -39,6 +34,5 @@ def _is_ink(name: str, node: DrawnNode, groups: set[str]) -> bool:
 
 
 def is_badge(node: DrawnNode) -> bool:
-    """A round node under 7mm: a step badge, or a dot on a line."""
     width, height = node.box[2] - node.box[0], node.box[3] - node.box[1]
     return node.shape in ROUND and max(width, height) < _BADGE_MM * MM

@@ -1,4 +1,4 @@
-"""`dossier init --title`: the draft and a prepared dossier, all or nothing (#1469)."""
+"""`dossier init --title`: the draft and a prepared dossier, all or nothing."""
 
 import shutil
 from contextlib import suppress
@@ -136,7 +136,7 @@ def create(
     scope: NewScope | None = None,
     sections: list[NewSection] | None = None,
 ) -> tuple[list[Path], str | None, str | None]:
-    """The files written, the style source text and the dialect filled in."""
+    """Returns the files written, the style source text and the dialect filled in."""
     scope = scope or NewScope()
     dossier = dossier_dir(draft)
     if figure_conventions:

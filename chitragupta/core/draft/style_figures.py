@@ -1,14 +1,5 @@
-"""The `python -m chitragupta.draft style` findings about figures.
-
-Plain Python, like `style_tables.py`: a figure's relationship to the
-prose is not a Vale pattern (issue 411). `FigureNoCaption` exists since
-issue 421 amended WRITING-STANDARDS.md §10, and adding a caption clears
-it on re-run, which is what lets `prose` be an unattended class. There is
-no `FigureNoId`: a marker's id is its base name, so it always has one.
-
-A `.tex` fragment is out of scope, as for tables. The marker syntax lives
-only in `core/draft/render_output/_figure_captions.py`, and id and reference checks
-are `style_elements.py`'s.
+"""The `draft style` findings about figures. A `.tex` fragment is out of scope. There is no id
+finding: a marker's id is its base name, so it always has one.
 """
 
 from pathlib import Path
@@ -28,15 +19,12 @@ RULES = {
 
 
 def _finding(rule: str, match: str, line: int, message: str) -> dict:
-    """One finding in the shape `style_occurrences.group` merges, bound to `RULES`."""
     return style_elements.finding(RULES, rule, match, line, message)
 
 
 def _uncaptioned(text: str, figures: "list[_figure_captions.Figure]") -> "list[dict]":
-    """A figure marker with no caption line under it.
-
-    Computed by subtraction from `_figure_captions.figures()`'s pairs, so
-    the marker syntax is read from `_FIGURE_MARKER_MD_RE`, never copied.
+    """Computed by subtraction from `_figure_captions.figures()`'s pairs, so the marker syntax is
+    never copied.
     """
     captioned = {figure.line for figure in figures}
     found = []
@@ -59,13 +47,11 @@ def _uncaptioned(text: str, figures: "list[_figure_captions.Figure]") -> "list[d
 
 
 def findings(draft: Path) -> "list[dict]":
-    """Every figure finding for `draft`, ordered by where it is."""
-    # `render`'s own Markdown test, so a draft is checked and rendered
-    # under the same contract.
+    # `render`'s own Markdown test, so a draft is checked and rendered under the same contract.
     if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
         return []
-    # Fenced code blanked in place, so a tutorial's example figure markup is
-    # not read as a real figure and line numbers stay true.
+    # Blanked in place, so a tutorial's example figure markup is not read as a real figure and line
+    # numbers stay true.
     text = citation_gate._blank_code(draft.read_text(encoding="utf-8"))
     figures = _figure_captions.figures(text)
     found = (

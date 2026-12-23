@@ -45,8 +45,6 @@ class Labels:
 
 @dataclass(frozen=True)
 class Branch:
-    """What one entry left: a head's when the journal has several."""
-
     entry: str
     fingerprint: str
     authors: list[str]
@@ -85,8 +83,7 @@ def _runs(op: Op) -> list[Run]:
 
 
 def names_in(entry: dict[str, Any]) -> tuple[set, set]:
-    """Whom `entry` credits, and which of its names are agent runs, exactly as
-    `applied` reads them: a `restore` credits no one."""
+    """Exactly as `applied` reads them: a `restore` credits no one."""
     if entry["kind"] == RESTORE:
         return set(), set()
     names = {credited(entry)}
@@ -132,7 +129,7 @@ def _agents(before: Labels, entry: dict[str, Any], authors: list[str]) -> dict[s
 
 
 def applied(before: Labels, entry: dict[str, Any], then: list[str] | None = None) -> Labels:
-    """The labels after `entry`; `then` are the ones a `restore` goes back to."""
+    """`then` are the labels a `restore` goes back to."""
     if entry["kind"] == RESTORE:
         return replace(before, authors=then or [])
     who = credited(entry)
@@ -149,8 +146,6 @@ def applied(before: Labels, entry: dict[str, Any], then: list[str] | None = None
 
 
 def _marked(entry: dict, before: list[bool]) -> list[bool]:
-    """For each unit after `entry`, whether its author was worked out."""
-
     def made(op: Op) -> list[bool]:
         if op[0] in (CARRIED, CARRIED_UNIT):
             return [len(run) > 2 for run in _runs(op) for _ in range(run[1])]
@@ -160,7 +155,7 @@ def _marked(entry: dict, before: list[bool]) -> list[bool]:
 
 
 def _needed(entries: list[dict]) -> set[str]:
-    """The entries a later one goes back to, other than the one just before it."""
+    """Other than the one just before it."""
     names = {entry["labels_of"] for entry in entries if entry["kind"] == RESTORE}
     last = None
     for entry in entries:
@@ -185,8 +180,9 @@ def _followed(totals: Labels, base: Branch, entry: dict, recount: bool) -> tuple
 def _replay(
     entries: list[dict], wanted: set[str], upto: str | None = None
 ) -> tuple[Labels, Branch, dict[str, Branch]]:
-    """Every entry's totals, the last entry, and those in `wanted`. Each entry
-    starts from the text of the first one it follows."""
+    """Every entry's totals, the last entry, and those in `wanted`. Each entry starts from the text
+    of the first one it follows.
+    """
     read = overlaid(entries)
     recount = read is not entries
     if upto is not None:
@@ -211,7 +207,6 @@ def _replay(
 
 
 def replayed(entries: list[dict], upto: str | None = None) -> tuple[Labels, list[Unit]]:
-    """The labels and units after the entry `upto`, or after the last."""
     totals, last, _ = _replay(entries, set(), upto)
     return totals, last.units
 
@@ -222,5 +217,4 @@ def branches(entries: list[dict], ids: list[str]) -> list[Branch]:
 
 
 def inferred(entries: list[dict]) -> list[bool]:
-    """For each unit after the last entry, whether its author was worked out."""
     return _replay(entries, set())[1].marks

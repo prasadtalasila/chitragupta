@@ -1,19 +1,8 @@
-"""The wording rules, `w1` to `w4`, read from a figure's source (#1055),
-since TikZ keeps no label tokens, only typeset boxes.
+"""The wording rules, `w1` to `w4`, read from a figure's source, since TikZ keeps no label tokens.
 
-- **`w1-case`** (advisory): `\\cglab` names in sentence case; flags a lower-case
-  start or Title Case (every later 4+ letter word capitalised), so a proper
-  noun passes. Acronyms are never capitalised words; `_LOWER_BY_CONVENTION`
-  allows some lower-case starts.
-- **`w2-tag`** (advisory): an edge tag (a `node` in a path joining two points)
-  is lower-case and at most three words.
-- **`w3-gloss`** (advisory): a gloss is at most six words (not #1016's eight).
-- **`w4-pictograph`** (objective): no emoji or pictograph in a label. It prints
-  in a mismatched fallback font, and a thesis without that chain drops it with
-  only a log warning. Arrows, `©`, `™` and maths pass; icon commands are not read.
-
-Only `\\cglab` gives certain names and glosses; a hand `\\\\` break may wrap
-one phrase. A formula counts as one word; `\\texttt{}` is left as written.
+Only w4 (no emoji or pictograph) is objective: a thesis without the render's font chain drops the
+glyph with only a log warning. Only a `cglab` call gives certain names and glosses; a hand line
+break may wrap one phrase. A formula counts as one word.
 """
 
 import re
@@ -28,31 +17,25 @@ TAG_WORDS = 3
 GLOSS_WORDS = 6
 _TITLE_LETTERS = 4
 
-# First words that are lower-case by convention: program names.
 _LOWER_BY_CONVENTION = frozenset(
     {"tikz", "pgf", "pdflatex", "lualatex", "xelatex", "latexmk", "git", "pip", "npm", "make"}
 )
 
-# Emoji blocks, misc symbols and dingbats (`✓`, `★`), the misc symbols and arrows
-# pictographs, and the emoji-presentation variation selector.
 _PICTOGRAPHS = ((0x1F000, 0x1FAFF), (0x2600, 0x27BF), (0x2B00, 0x2BFF), (0xFE0F, 0xFE0F))
 
 _CGLAB_RE = re.compile(r"\\cglab\s*(?=\{)")
-# `node` as TikZ's keyword, not `node distance=` or another key starting with it.
+# Not `node distance=` or another key starting with it.
 _NODE_RE = re.compile(r"(?:\\|(?<![\w\\]))node\b(?![\w\s]*=)")
 _JOINS_RE = re.compile(r"--|-\||\|-|\bto\b|\bedge\b|\.\.")
-# Arguments that are not visible text (colour, length, key), dropped before a
-# label is read: `\textcolor{cgAccent}` is not the word `cgAccent`.
+# `\textcolor{cgAccent}` is not the word `cgAccent`.
 _NOT_TEXT_RE = re.compile(
     r"\\fontsize\s*\{[^{}]*\}\s*\{[^{}]*\}"
     r"|\\(?:textcolor|color|colorbox|hspace|vspace|cite[pt]?|ref|label)\*?"
     r"\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}"
 )
-# Brace groups and points blanked before asking whether a path joins two points,
-# so `to` in a label or `|-` in a coordinate does not count.
+# Blanked before asking whether a path joins two points, so `to` in a label or `|-` in a coordinate
+# does not count.
 _GROUP_RE = re.compile(r"\{[^{}]*\}|\([^()]*\)")
-# One piece of a label: a formula, `\texttt{}`, a line break with its
-# optional skip, any other control sequence, a brace or space, or text.
 _TOKEN_RE = re.compile(
     r"(?P<math>\$[^$]*\$)|\\texttt\s*\{(?P<tt>[^{}]*)\}|\\\\(?:\[[^\]]*\])?"
     r"|\\[a-zA-Z@]+\*?|\\.|[{}~\s]+|(?P<text>[^\\{}~\s$]+)"
@@ -70,14 +53,13 @@ class _Word:
 
     @property
     def capitalised(self) -> bool:
-        """Starts with a capital and is neither an acronym nor a single
-        letter, which is a symbol or a unit (`12 V`, `A+`)."""
+        """Neither an acronym nor a single letter, which is a symbol or a unit."""
         letters = self.letters
         return len(letters) > 1 and letters[0].isupper() and sum(map(str.isupper, letters)) < 2
 
 
 def wording_rules(source: str) -> tuple[list[Finding], list[Finding]]:
-    """`(objective findings, advisory reports)`: w4, then w1 to w3."""
+    """`(objective findings, advisory reports)`."""
     text = strip_comments(source)
     advisory: list[Finding] = []
     for name, gloss in _cglabs(text):
@@ -87,10 +69,7 @@ def wording_rules(source: str) -> tuple[list[Finding], list[Finding]]:
 
 
 def words(label: str) -> list[_Word]:
-    """What a reader sees in `label`, one entry per word.
-
-    Not `_source._label_words`, which only counts: the case rules need each word
-    and its kind, and that one counts `$x + 1$` as three words."""
+    """Not `_source._label_words`, which counts `$x + 1$` as three words."""
     found = []
     for match in _TOKEN_RE.finditer(_NOT_TEXT_RE.sub(" ", label)):
         if match.group("math"):
@@ -107,7 +86,6 @@ def _shown(label: str) -> str:
 
 
 def _case(name: str) -> list[Finding]:
-    """w1: lower-case at the start, or Title Case after it."""
     found = words(name)
     if not found:
         return []
@@ -151,7 +129,6 @@ def _tag(tag: str) -> list[Finding]:
 
 
 def _pictographs(text: str) -> list[Finding]:
-    """w4, per node whose label holds one, then the rest of the figure."""
     found, seen = [], set()
     for name, label, span in _labels(text):
         hits = _hits(label)
@@ -173,8 +150,7 @@ def _hits(text: str) -> str:
 
 
 def _cglabs(text: str) -> list[tuple[str, str]]:
-    """`(name, gloss)` of every `\\cglab` call, none from a definition
-    (a body holding `#1`)."""
+    """None from a definition (a body holding `#1`)."""
     found = []
     for match in _CGLAB_RE.finditer(text):
         name, end = _group(text, match.end())
@@ -194,7 +170,6 @@ def _tags(text: str) -> list[str]:
 
 
 def _blanked(body: str) -> str:
-    """`body` with brace groups and points emptied, innermost first."""
     while True:
         emptied = _GROUP_RE.sub(" ", body)
         if emptied == body:
@@ -203,8 +178,7 @@ def _blanked(body: str) -> str:
 
 
 def _labels(text: str) -> list[tuple[str, str, tuple[int, int]]]:
-    """`(name, label, (start, end))` of every node in `text`. The word
-    `node` inside a label already read is text, not a node."""
+    """The word `node` inside a label already read is text, not a node."""
     found, close = [], 0
     for match in _NODE_RE.finditer(text):
         if match.start() < close:
@@ -217,8 +191,7 @@ def _labels(text: str) -> list[tuple[str, str, tuple[int, int]]]:
 
 
 def _group(text: str, start: int) -> tuple[str, int]:
-    """The brace group opening at `start` (after any space), and the
-    index just past its close; `("", start)` where none opens there."""
+    """`("", start)` where none opens there."""
     i = start
     while i < len(text) and text[i].isspace():
         i += 1

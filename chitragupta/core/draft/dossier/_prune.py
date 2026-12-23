@@ -1,13 +1,8 @@
-"""Remove an `evidence.md` block for a citekey the draft no longer
-cites (#701): a re-runnable, verifiable command instead of a free-form edit.
+"""Remove an `evidence.md` block for a citekey the draft no longer cites.
 
-**Dry run by default.** `recorded - cited` cannot tell a cut citation
-from a never-cited candidate that should stay, so `--apply` is opt-in
-after a person reads the report, with no force flag.
-
-**`evidence.md` only.** `sections.md` self-heals via its own derived
-writer. `rejected.md` can never be touched: `recorded_but_uncited`
-does not read it, an invariant by construction.
+Dry run by default: nothing here can tell a cut citation from a never-cited candidate that should
+stay, so `--apply` is opt-in after a person reads the report, with no force flag. `evidence.md`
+only: `rejected.md` can never be touched, as `recorded_but_uncited` does not read it.
 """
 
 from pathlib import Path
@@ -34,12 +29,8 @@ def _verdict(
     recorded: "set[str]",
     duplicates: "dict[str, int]",
 ) -> "tuple[bool, str]":
-    """Whether `key` may be pruned, and why not when it may not.
-
-    The caller branches on the bool, never on message text, so rewording
-    cannot silently break deletion. Each refusal says why. `recorded`
-    separates "still cited" from "not recorded": inferring it from a
-    missing `evidence.md` span would misreport a `sections.md`-only key.
+    """The caller branches on the bool, never on message text, so rewording cannot silently break
+    deletion. `recorded` separates "still cited" from "not recorded".
     """
     if key not in orphaned:
         if key in recorded:
@@ -59,11 +50,8 @@ def _within(index: int, spans: "list[tuple[int, int]]") -> bool:
 
 
 def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dict[str, str]:
-    """Prune the named citekeys' `evidence.md` blocks, or every orphan
-    when `citekeys` is None. Returns citekey -> what happened.
-
-    Deletes by **line span**, never by matching reconstructed text (see
-    `evidence_block_spans`).
+    """Every orphan when `citekeys` is None. Returns citekey -> what happened. Deletes by **line
+    span**, never by matching reconstructed text.
     """
     target = dossier_dir(draft)
     orphaned = recorded_but_uncited(draft)
@@ -82,10 +70,8 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
 
     if apply and doomed:
         path = target / EVIDENCE_MD
-        # `newline=""` on both halves preserves line endings: universal
-        # newlines silently converted a CRLF dossier to LF. Via `open()`
-        # because `Path.read_text(newline=)` is 3.13+ and we support 3.12.
-        # Line counts agree in both modes, so the spans still index.
+        # `newline=""` on both halves preserves line endings. Via `open()` because
+        # `Path.read_text(newline=)` is 3.13+ and we support 3.12.
         with path.open(encoding="utf-8", newline="") as handle:
             lines = handle.read().splitlines(keepends=True)
         kept = [line for index, line in enumerate(lines) if not _within(index, doomed)]
@@ -120,8 +106,7 @@ def build_dossier_prune(
 
 
 def dossier_prune_verdict(payload: DossierPrunePayload) -> int:
-    """1 only when a *named* citekey was refused; a bare run with nothing
-    to do is clean."""
+    """1 only when a *named* citekey was refused; a bare run with nothing to do is clean."""
     refused = [
         key for key, outcome in payload["results"].items() if outcome not in (REMOVED, WOULD_REMOVE)
     ]

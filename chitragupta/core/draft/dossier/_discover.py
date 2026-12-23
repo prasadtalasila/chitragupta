@@ -1,6 +1,7 @@
-"""Cross-draft questions answered from the dossiers: read-only, over a per-call
-index, and no citekey is ever produced that a dossier or draft did not already
-carry. Filters combine; a blank call answers every (draft, citekey) pair."""
+"""Cross-draft questions answered from the dossiers, over a per-call index. No citekey is ever
+produced that a dossier or draft did not already carry. Filters combine; a blank call answers every
+(draft, citekey) pair.
+"""
 
 import sqlite3
 from contextlib import closing
@@ -113,7 +114,7 @@ def build_dossier_discover(
     group_by: str | None = None,
     limit: int = 20,
 ) -> DossierDiscoverPayload:
-    """Read-only; a missing ledger leaves `in_ledger` None, never an error."""
+    """A missing ledger leaves `in_ledger` None, never an error."""
     if limit < 1:
         raise UsageRefused("--limit must be at least 1.")
     collected = collect()

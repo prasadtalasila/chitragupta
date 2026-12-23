@@ -1,6 +1,7 @@
-"""The figures, tables and equations the selected blocks cite from outside
-the selection, brought along after their first citer, and on a move the
-selected blocks that text staying in the source still cites."""
+"""The figures, tables and equations the selected blocks cite from outside the selection, brought
+along after their first citer, and on a move the selected blocks that text staying in the source
+still cites.
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -28,7 +29,7 @@ class Carried:
     warnings: list[str] = field(default_factory=list)
     checklist: list[str] = field(default_factory=list)
     brought: list[Ref] = field(default_factory=list)
-    # Every stretch of the source in `text`, in the order `text` has them.
+    # In the order `text` has them.
     pieces: list[Span] = field(default_factory=list)
 
 
@@ -50,7 +51,6 @@ def _text(lines: list[str], span: Span) -> str:
 
 
 def inside(lines: list[str], span: Span) -> list[Span]:
-    """The blocks of `span`, clipped to it."""
     return [
         Span(max(found.start, span.start), min(found.end, span.end))
         for found in blocks(lines)
@@ -128,8 +128,7 @@ def _brought(walk: _Walk, text: str) -> list[str]:
 def _citable(
     lines: list[str], outside: list[Span], selected: list[Span], seen: set[Ref]
 ) -> set[str]:
-    """Every block the selection cites from outside it, directly or through
-    another such block: what a `--ref` may answer, whatever the answers."""
+    """Directly or through another such block: what a `--ref` may answer, whatever the answers."""
     found: set[str] = set()
     texts = [_text(lines, block) for block in selected]
     while texts:
@@ -230,9 +229,9 @@ def _without(lines: list[str], span: Span, kept: list[Span]) -> str:
 def source_after_move(
     source: str, span: Span, answer: str, choices: list[Choice], held: Callable[[str], bool]
 ) -> str:
-    """The source without the selection, but for the blocks `held` keeps
-    (not carried) and those staying text still cites (`keep`); `cut`
-    takes those references out instead."""
+    """The blocks `held` keeps (not carried) and those staying text still cites (`keep`) stay; `cut`
+    takes those references out instead.
+    """
     lines = lines_of(source)
     kept = [block for block in inside(lines, span) if held(_text(lines, block))]
     if answer != "cut":

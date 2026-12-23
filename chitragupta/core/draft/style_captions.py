@@ -1,8 +1,5 @@
-"""The caption check `style_tables.py` and `style_figures.py` share.
-
-A caption says what the reader is looking at; what it means belongs in the
-sentence that introduces it (WRITING-STANDARDS.md §10 and §13). Whether a
-caption interprets is a judgement, so a hit is a `review` finding.
+"""The caption check tables and figures share. Whether a caption interprets is a judgement, so a hit
+is a `review` finding.
 """
 
 import re
@@ -18,7 +15,6 @@ _EVALUATIVE_RE = re.compile(
 
 
 def interprets(caption: str) -> "str | None":
-    """The first evaluative phrase in `caption`, or None."""
     match = _EVALUATIVE_RE.search(caption)
     return match.group(0) if match else None
 
@@ -26,7 +22,6 @@ def interprets(caption: str) -> "str | None":
 def caption_problems(
     rules: "dict[str, str]", elements: list, noun: str, standards_anchor: str
 ) -> "list[dict]":
-    """One finding per caption that interprets instead of describing."""
     found = []
     for element in elements:
         phrase = interprets(element.caption)

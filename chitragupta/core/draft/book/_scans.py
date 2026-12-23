@@ -1,5 +1,6 @@
-"""Step 10: the style check and the verbatim scan over each chapter, when
-asked for. Review aids: they report and never stop the assembly."""
+"""Step 10: the style check and the verbatim scan over each chapter. They report and never stop the
+assembly.
+"""
 
 from pathlib import Path
 

@@ -1,6 +1,6 @@
-"""`dossier discover`'s filters: the question resolved once, then one INSERT
-that keeps the (draft, citekey) pairs every given filter allows. Blank means
-all; no filter ever adds a citekey the dossiers or drafts did not carry."""
+"""`dossier discover`'s filters: one INSERT that keeps the (draft, citekey) pairs every given filter
+allows. Blank means all; no filter ever adds a citekey the dossiers or drafts did not carry.
+"""
 
 import json
 import sqlite3
@@ -155,8 +155,9 @@ def ask_of(
 
 
 def view_of(ask: Ask, given: dict[str, bool]) -> str:
-    """`given` names which filters the caller passed; with no grouping, one
-    alone keeps the view 9.10.0 gave it (Ruling 2)."""
+    """`given` names which filters the caller passed; with no grouping, one alone selects its own
+    view.
+    """
     if ask.group_by == "topic":
         return "topic" if ask.topic else "topics"
     if ask.verdict == "contested":

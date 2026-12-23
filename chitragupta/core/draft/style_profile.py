@@ -1,16 +1,11 @@
-"""Five style features measured from heading and paragraph blocks, the
-same way for an example paper and for a draft (#1181).
-
-A paper's blocks come from its passage sidecar, a draft's from its text.
-Vale, with the `profile.*` rules, counts "we", passive voice and heading
-case; everything else is plain Python. A heading on which both case
-rules fire counts as neither and never votes.
+"""Five style features measured from heading and paragraph blocks, the same way for an example paper
+and for a draft. A heading on which both case rules fire counts as neither and never votes.
 """
 
 import json
 import re
 
-# The one patch point for this module's launches, as in `style_check`.
+# The one patch point for this module's launches.
 from subprocess import run as _run
 from dataclasses import dataclass
 from pathlib import Path
@@ -49,7 +44,7 @@ _REFERENCES = re.compile(
 
 
 class ProfileValeMissing(ToolMissing, RuntimeError):
-    """Vale is absent or failed, so no profile measure could be made."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -71,10 +66,8 @@ class Measures:
 
 
 def paper_blocks(con, citekey: str) -> list[Block]:
-    """The headings and paragraphs of a parsed paper, references cut.
-
-    With no structural sidecar the parsed text is split on blank lines
-    and every piece is a paragraph.
+    """With no structural sidecar the parsed text is split on blank lines and every piece is a
+    paragraph.
     """
     row = con.execute(
         "SELECT status, parsed_path FROM items WHERE citekey = ?", (citekey,)
@@ -99,10 +92,8 @@ def paper_blocks(con, citekey: str) -> list[Block]:
 
 
 def _scan(entries: list[tuple[str | None, str]]) -> list[Block]:
-    """Blocks from `(heading title, body line)` pairs, one per source line.
-
-    The references heading ends the text, and a block quote is dropped to
-    its blank line: what `vale.ini`'s `BlockIgnores` skips.
+    """The references heading ends the text, and a block quote is dropped to its blank line, as
+    `vale.ini`'s `BlockIgnores` skips.
     """
     blocks: list[Block] = []
     pending: list[str] = []
@@ -130,10 +121,9 @@ def _scan(entries: list[tuple[str | None, str]]) -> list[Block]:
 
 
 def draft_blocks(draft: Path) -> list[Block]:
-    """The headings and paragraphs of a `.md` or `.tex` draft, each at its
-    own line. A heading is what a repair edits unattended, so a commented
-    `\\section`, a `#` with no space and anything in a code fence are
-    never one."""
+    """A heading is what a repair edits unattended, so a commented one, a `#` with no space and
+    anything in a code fence are never one.
+    """
     text = Path(draft).read_text(encoding="utf-8")
     lines = text.splitlines()
     if not citation_gate.is_latex(draft):
@@ -149,10 +139,9 @@ def draft_blocks(draft: Path) -> list[Block]:
 
 
 def run_profile_vale(blocks: list[Block]) -> list[dict]:
-    """Vale's `profile.*` findings for `blocks`, each with a `"block"`
-    index. Blocks are flattened to one line each, so block `i` sits on
-    line `2 * i + 1`. Always the shipped `vale.ini`: a house `vale_config`
-    would make a measured table differ by machine."""
+    """Blocks are flattened to one line each, so block `i` sits on line `2 * i + 1`. Always the
+    shipped `vale.ini`: a house `vale_config` would make a measured table differ by machine.
+    """
     vale = programs.resolve_program("vale")
     if vale is None:
         raise ProfileValeMissing(
@@ -217,8 +206,7 @@ def _majority(case_by_block: dict[int, str]) -> Literal["sentence", "title"] | N
 
 
 def measure(blocks: list[Block]) -> Measures:
-    """The five features of `blocks`; every number is None with no
-    paragraph."""
+    """Every number is None with no paragraph."""
     paragraphs = [i for i, b in enumerate(blocks) if b.kind == "paragraph"]
     sentence_words = [
         len(_WORD.findall(s))
@@ -257,7 +245,6 @@ def measure(blocks: list[Block]) -> Measures:
 
 
 def value(measures: Measures, feature: str) -> float | int | str | None:
-    """The measured `feature` (a name from `FEATURES`)."""
     if feature not in FEATURES:
         raise ValueError(f"unknown style feature: {feature}")
     return getattr(measures, feature.replace("-", "_"))

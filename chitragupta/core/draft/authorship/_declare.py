@@ -63,8 +63,9 @@ def run_open(draft: Path) -> bool:
 
 
 def decided_by(draft: Path) -> list[Path]:
-    """Every file on disk that decides what a declaration does: a reader who
-    was told its outcome holds good only while none of them has changed."""
+    """A reader who was told the declaration's outcome holds good only while none of these has
+    changed.
+    """
     return [
         draft,
         *journal_files(draft),
@@ -108,9 +109,9 @@ def _record_disk(recorder: _Recorder) -> None:
 
 
 def _upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
-    """Every entry `snap` and the snapshots before it hold. Each one's text
-    counts from the first entry that ended at it: a later return to the same
-    text follows steps the snapshot never saw."""
+    """Each entry's text counts from the first entry that ended at it: a later return to the same
+    text follows steps the snapshot never saw.
+    """
     first: dict[str, str] = {}
     for entry in entries:
         first.setdefault(entry["to"], entry["id"])
@@ -136,7 +137,7 @@ def _upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
 
 
 def _covering(recorder: _Recorder, claim: Claim, covers: list[str]) -> int:
-    """Adds the declaration; the count of units whose label it changes."""
+    """Returns the count of units whose label it changes."""
     state = recorder.state
     entry = opened(state, state.fingerprint, DECLARE)
     entry |= {"by": _by(claim), "declared_by": config.AUTHOR_ID, "covers": covers}
@@ -205,7 +206,7 @@ def _unrecorded(recorder: _Recorder, claim: Claim) -> Declared:
 
 
 def _built(draft: Path, claim: Claim, announces: bool) -> tuple[_Recorder, Declared]:
-    """The declaration in memory; nothing is written until the recorder commits."""
+    """Nothing is written until the recorder commits."""
     snap = None if claim.at is None else resolve(draft, claim.at)
     recorder = _Recorder(draft, announces)
     if claim.unrecorded:
@@ -214,7 +215,7 @@ def _built(draft: Path, claim: Claim, announces: bool) -> tuple[_Recorder, Decla
 
 
 def planned(draft: Path, claim: Claim) -> Declared:
-    """What `declare` would do now. Writes nothing, a lock file included."""
+    """Writes nothing, a lock file included."""
     _check(draft, claim)
     with reading(draft):
         return _built(draft, claim, False)[1]

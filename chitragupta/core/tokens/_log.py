@@ -1,4 +1,4 @@
-"""The token log: one JSON line per write, appended in a single os.write."""
+"""The token log: one JSON line per write."""
 
 import json
 import os
@@ -41,8 +41,7 @@ def _is_mark(raw: bytes, harness: str, session: str) -> bool:
 
 
 def marked_since(harness: str, session: str, after: int, target: Path | None = None) -> bool:
-    """Whether a mark for this session starts at or after byte `after`; a log shorter than
-    `after` was replaced, so it is read whole."""
+    """A log shorter than `after` was replaced, so it is read whole."""
     target = target or path()
     try:
         handle = target.open("rb")
@@ -60,8 +59,7 @@ def append(line: dict, target: Path | None = None) -> None:
 
 
 def append_rows(rows: list[dict], target: Path | None = None) -> None:
-    """Each row as it is, in one os.write on an O_APPEND descriptor, so concurrent
-    writers never interleave."""
+    """One os.write on an O_APPEND descriptor, so concurrent writers never interleave."""
     target = target or path()
     data = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in rows).encode()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +72,7 @@ def append_rows(rows: list[dict], target: Path | None = None) -> None:
 
 
 def rows(target: Path | None = None) -> list[dict]:
-    """Every line that parses as a JSON object; a torn or foreign line is skipped."""
+    """A torn or foreign line is skipped."""
     try:
         raw = (target or path()).read_bytes()
     except FileNotFoundError:

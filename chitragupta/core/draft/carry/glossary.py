@@ -1,7 +1,6 @@
-"""Glossary terms a carry copies: each source term the carried text uses,
-by whole word or bracketed abbreviation, or that a carried `## Symbols` row
-links, appended to the target's `## Glossary` byte for byte. A term the
-target has stays as the target wrote it; the source is never pruned."""
+"""Glossary terms a carry copies, appended to the target's `## Glossary` byte for byte. A term the
+target has stays as the target wrote it; the source is never pruned.
+"""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -53,8 +52,7 @@ def _raw_bullets(draft: Path, terms: list[str]) -> list[str]:
 
 
 def _with_bullets(draft: Path, text: str, bare: list[str]) -> str:
-    """`text` with the `bare` bullet lines appended, each ending as the
-    file's lines do, or as the draft's for a file with none."""
+    """Each ends as the file's lines do, or as the draft's for a file with none."""
     lines = lines_of(text)
     ending = newline(text, newline(_read(draft)))
     raw = [line + ending for line in bare]

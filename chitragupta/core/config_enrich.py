@@ -1,9 +1,7 @@
-"""The enrichment and discovery layers' own settings: `[enrich]` and
-`[discover]`.
+"""The `[enrich]` and `[discover]` settings, re-exported by `config.py`.
 
-`chitragupta/core/config.py` re-exports every name here, so each is read as
-`config.NAME` (#848). Imports only `config_load`, never `config`, so
-there is no cycle. Nothing here needs the `enrich` extra installed.
+Imports only `config_load`, never `config`, so there is no cycle. Nothing here needs the `enrich`
+extra.
 """
 
 from chitragupta.core.config_load import (
@@ -15,27 +13,19 @@ from chitragupta.core.config_load import (
     _get_positive_int,
 )
 
-# Also extract figure bitmaps and a <doc>.figures.json index. Changing it
-# invalidates the whole Docling cache (DEVELOPER.md, "Figures").
+# Changing it invalidates the whole Docling cache.
 DOCLING_IMAGES = _get_bool("DOCLING_IMAGES", "enrich", "docling_images", default=False)
 
-# 2.0 is ~144 DPI. Not clamped: since #600 crops render one at a time, so
-# a high scale costs CPU, not RAM (docs/PERFORMANCE.md).
+# Not clamped: crops render one at a time, so a high scale costs CPU, not RAM.
 DOCLING_IMAGE_SCALE = _get_float(
     "DOCLING_IMAGE_SCALE", "enrich", "docling_image_scale", default=2.0
 )
 
-# Decode equations to LaTeX instead of `formula-not-decoded` (#627). Off
-# for the same economics as OCR; changing it invalidates the Docling cache.
+# Changing it invalidates the Docling cache.
 DOCLING_FORMULAS = _get_bool("DOCLING_FORMULAS", "enrich", "docling_formulas", default=False)
 
-# Cosine floor for listing a document under a seed phrase. Not a gate
-# (docs/HOUSE-STYLE.md R3): it only discards matches too weak to rank;
-# selection is per-phrase ranking (SEED_TOPIC_MAX_PAPERS), because every
-# phrase has its own score scale and no absolute cutoff serves them all.
-# 0.15 keeps meaningless seeds ("Others", a person's name: peaks 0.143,
-# 0.112) returning nothing; it cannot tell a shelf label that also
-# describes papers from a topic, and does not try to.
+# Not a gate: it only discards matches too weak to rank. Selection is SEED_TOPIC_MAX_PAPERS,
+# because every phrase has its own score scale and no absolute cutoff serves them all.
 SEED_TOPIC_MIN_SIMILARITY = _get_float(
     "SEED_TOPIC_MIN_SIMILARITY",
     "enrich",
@@ -43,8 +33,7 @@ SEED_TOPIC_MIN_SIMILARITY = _get_float(
     default=0.15,
 )
 
-# The actual selection rule, ranked per phrase. 25 is a reading length, not
-# an accuracy claim.
+# The actual selection rule, ranked per phrase.
 SEED_TOPIC_MAX_PAPERS = _get_int(
     "SEED_TOPIC_MAX_PAPERS",
     "enrich",
@@ -52,18 +41,12 @@ SEED_TOPIC_MAX_PAPERS = _get_int(
     default=25,
 )
 
-# 40 is what the exploratory run read by hand and judged useful
-# (bench/RESULTS.md 2026-09-03c).
 KEYWORD_TOP_N = _get_int("KEYWORD_TOP_N", "enrich", "keyword_top_n", default=40)
 
-# 2 drops one author's idiosyncratic term.
 KEYWORD_MIN_DF = _get_int("KEYWORD_MIN_DF", "enrich", "keyword_min_df", default=2)
 
-# Exclude the corpus's own authors from topic *names* (never from
-# clustering). On because one author-and-affiliation string was a
-# top-three topic, and dropping bibliographies does not fix it; the cost
-# is five surnames that are also English words (black, brown, can, park,
-# wood). Turn off where that trade is wrong.
+# From topic *names* only, never from clustering. It also drops surnames that are English words
+# (black, brown, park, wood).
 TOPIC_EXCLUDE_AUTHOR_NAMES = _get_bool(
     "TOPIC_EXCLUDE_AUTHOR_NAMES",
     "enrich",
@@ -71,11 +54,7 @@ TOPIC_EXCLUDE_AUTHOR_NAMES = _get_bool(
     default=True,
 )
 
-# Granularity, in config because the right depth is the corpus owner's.
-# Defaults from sweeping a 497-document corpus; finer settings also cut
-# the outlier rate (27% at 10, 12% at 3), so coarse was a defect, not a
-# preference. Still clamped for a small corpus at the point of use: UMAP
-# fails when n_neighbors >= n_samples.
+# Clamped for a small corpus at the point of use: UMAP fails when n_neighbors >= n_samples.
 TOPIC_MIN_CLUSTER_SIZE = _get_int(
     "TOPIC_MIN_CLUSTER_SIZE",
     "enrich",
@@ -91,9 +70,6 @@ TOPIC_MIN_SAMPLES = _get_int(
     default=2,
 )
 
-# UMAP neighbourhood size. 5 beats 10 and 15 on topics, outliers and
-# reproducibility under resampling (ARI 0.80 vs 0.14 for the old 15/10;
-# `bench/bench_topic_depth.py --repeats`).
 TOPIC_NEIGHBORS = _get_int(
     "TOPIC_NEIGHBORS",
     "enrich",
@@ -101,10 +77,8 @@ TOPIC_NEIGHBORS = _get_int(
     default=5,
 )
 
-# Record every topic a document belongs to, not only fit_transform's one
-# id: 140 of 497 documents belong to more than one. Measured as cosine to
-# each topic's centroid; HDBSCAN soft clustering was rejected as nearly
-# binary (`MEMBERSHIP_MECHANISM` in core/corpus/enrich/topic_model.py, docs/CONFIG.md).
+# Cosine to each topic's centroid; HDBSCAN soft clustering is nearly binary (`MEMBERSHIP_MECHANISM`
+# in core/corpus/enrich/topic_model.py).
 TOPIC_DISTRIBUTION = _get_bool(
     "TOPIC_DISTRIBUTION",
     "enrich",
@@ -112,10 +86,8 @@ TOPIC_DISTRIBUTION = _get_bool(
     default=True,
 )
 
-# Relative to the document's own strongest topic, not absolute: weights
-# sum to ~1 across however many topics exist, so an absolute 0.05 floor
-# kept nearly every paper under every topic. 0.5 keeps a genuine second
-# topic (0.319 against 0.570 in a planted test).
+# Relative to the document's own strongest topic: weights sum to about 1 over all topics, so an
+# absolute floor would keep nearly everything.
 TOPIC_MEMBERSHIP_RATIO = _get_float(
     "TOPIC_MEMBERSHIP_RATIO",
     "enrich",
@@ -123,8 +95,7 @@ TOPIC_MEMBERSHIP_RATIO = _get_float(
     default=0.5,
 )
 
-# 8, not 3: at 76 topics, 387 of 497 documents sat at a cap of 3, so the
-# cap rather than the ratio decided membership.
+# High enough that the ratio, not the cap, decides membership.
 TOPIC_MEMBERSHIP_MAX = _get_int(
     "TOPIC_MEMBERSHIP_MAX",
     "enrich",
@@ -132,8 +103,7 @@ TOPIC_MEMBERSHIP_MAX = _get_int(
     default=8,
 )
 
-# Higher than the seed report's floor on purpose: being wrong here merges
-# topics a reader expected apart. 0.45 measured on this corpus.
+# Higher than the seed report's floor: being wrong here merges topics a reader expected apart.
 TOPIC_CONVERGE_SIMILARITY = _get_float(
     "TOPIC_CONVERGE_SIMILARITY",
     "enrich",
@@ -141,8 +111,8 @@ TOPIC_CONVERGE_SIMILARITY = _get_float(
     default=0.45,
 )
 
-# A significance level, not a Jaccard cutoff: needs no per-corpus tuning
-# and refuses edges two large topics would get merely for being large.
+# A significance level, not a Jaccard cutoff: it refuses edges two large topics would get merely
+# for being large.
 TOPIC_GRAPH_P_VALUE = _get_float(
     "TOPIC_GRAPH_P_VALUE",
     "enrich",
@@ -158,8 +128,7 @@ TOPIC_GRAPH_NEIGHBORS = _get_int(
     default=5,
 )
 
-# Gates only semantic evidence for the discover ladder's hybrid rung. 0.35
-# is a starting point, not a measurement; the G8 gold set will tune it.
+# Gates only semantic evidence, on the discover ladder's hybrid rung. Not measured.
 DISCOVER_MIN_SIMILARITY = _get_float(
     "DISCOVER_MIN_SIMILARITY",
     "discover",
@@ -174,15 +143,12 @@ EMBEDDING_MODEL = _get(
     default="sentence-transformers/all-MiniLM-L6-v2",
 )
 
-# Search pipeline sizes (docs/CORPUS-SEARCH.md):
-#   over-fetch k * MULTIPLIER  ->  [rerank]  ->  cap per citekey  ->  keep k
-# A multiplier of 1 leaves the cap nothing to promote from (#305).
+# Over-fetch k * MULTIPLIER -> [rerank] -> cap per citekey -> keep k. A multiplier of 1 leaves the
+# cap nothing to promote from.
 
 # A default, not a ceiling: callers and --k may pass `k`.
 EMBED_TOP_K = _get_positive_int("EMBED_TOP_K", "enrich", "embed_top_k", default=5)
 
-# 3 lets one paper still dominate a small k while giving a second source a
-# chance; 1 forces maximal diversity.
 EMBED_MAX_PASSAGES_PER_SOURCE = _get_positive_int(
     "EMBED_MAX_PASSAGES_PER_SOURCE",
     "enrich",
@@ -190,9 +156,7 @@ EMBED_MAX_PASSAGES_PER_SOURCE = _get_positive_int(
     default=3,
 )
 
-# A multiple of k, not of collection size, so the fetch stays bounded;
-# Chroma clamps n_results itself (chromadb 1.5.9). The lever for a paper
-# that never enters the pool, and costly when reranking scores the pool.
+# A multiple of k, not of collection size, so the fetch stays bounded.
 EMBED_OVERFETCH_MULTIPLIER = _get_positive_int(
     "EMBED_OVERFETCH_MULTIPLIER",
     "enrich",
@@ -200,13 +164,10 @@ EMBED_OVERFETCH_MULTIPLIER = _get_positive_int(
     default=4,
 )
 
-# Off by measurement (#380): recall@5 unchanged (156/256) at 2.5x GPU and
-# 5.75x CPU cost; it only improves ordering (recall@3 129 -> 139).
+# Off by measurement: recall@5 is unchanged at several times the cost.
 RERANK = _get_bool("RERANK", "enrich", "rerank", default=False)
 
-# A cross-encoder, so the bi-encoder prefix warning on EMBEDDING_MODEL does
-# not apply. Cheapest of three measured and best on nDCG@5
-# (docs/CORPUS-SEARCH.md, "Choosing a reranker").
+# A cross-encoder, so the bi-encoder prefix warning on EMBEDDING_MODEL does not apply.
 RERANK_MODEL = _get(
     "RERANK_MODEL",
     "enrich",
@@ -221,10 +182,8 @@ ENTAILMENT_MODEL = _get(
     default="cross-encoder/nli-deberta-v3-small",
 )
 
-# None means every premise, which every recorded score was measured under.
-# Uncapped because a cap was measured harmful: it turns well-supported
-# claims into false alarms at every k from 8 to 128 (#693;
-# bench/RESULTS.md 2026-09-09, `claim_support._ranked`). No recommended value.
+# None means every premise. A cap was measured harmful: it turns well-supported claims into false
+# alarms (`claim_support._ranked`).
 SUPPORT_PREMISE_TOPK = _get_optional_positive_int(
     "SUPPORT_PREMISE_TOPK", "enrich", "support_premise_topk"
 )

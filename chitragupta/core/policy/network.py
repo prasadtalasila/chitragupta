@@ -21,7 +21,6 @@ def _git_subcommand(args: list[str]) -> str | None:
 
 
 def reaches(line: str) -> bool:
-    """Whether a program of the line reaches the network."""
     return any(
         program in NETWORK or (program == "git" and _git_subcommand(args) in GIT_NETWORK)
         for program, args in lines.programs(line)

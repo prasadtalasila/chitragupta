@@ -1,9 +1,8 @@
-"""Style findings a person dismissed, kept in the dossier's
-`style-dismissed.md` as a Markdown table, one row per occurrence id
-(#1479).
+"""Style findings a person dismissed, kept in the dossier's `style-dismissed.md`, one row per
+occurrence id.
 
-An id hashes its sentence, so a dismissal follows the sentence through
-edits elsewhere and lapses when the sentence changes; the row stays.
+An id hashes its sentence, so a dismissal follows the sentence through edits elsewhere and lapses
+when the sentence changes; the row stays.
 """
 
 import datetime
@@ -125,8 +124,7 @@ def restore(draft: Path, occurrence_id: str) -> DismissedRow:
 
 
 def find(findings: "list[StyleFinding]", occurrence_id: str) -> "tuple[StyleFinding, Occurrence]":
-    """The one occurrence `occurrence_id` names; refuses an unknown id and
-    an id two occurrences share, never acting on the first."""
+    """Refuses an unknown id and an id two occurrences share, never acting on the first."""
     found = [
         (finding, occurrence)
         for finding in findings

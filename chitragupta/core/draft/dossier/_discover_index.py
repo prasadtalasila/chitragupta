@@ -1,5 +1,6 @@
-"""In-memory index over collected dossier rows, built per call and never stored;
-user text is quoted before it reaches MATCH."""
+"""In-memory index over collected dossier rows, built per call and never stored. User text is quoted
+before it reaches MATCH.
+"""
 
 import sqlite3
 

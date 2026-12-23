@@ -1,13 +1,9 @@
-"""`% cg-allow: <rule-id> [<target>] -- <reason>`: a figure's own record
-that it breaks a rule on purpose (#1053), and what each one set aside (#1058).
+"""`% cg-allow: <rule-id> [<target>] -- <reason>`: a figure's own record that it breaks a rule on
+purpose.
 
-In the figure file because the file is what travels. The reason is required,
-so an exception is a readable claim, never a rule silently switched off.
-Only full-line comments count: a trailing one dies with its line.
-
-An element-scope allow covers only the target it names, so later defects of
-the same kind are still found. An allow that set nothing aside on a rule
-that ran is stale; one whose rule did not run is unchecked, never stale.
+The reason is required, so a rule is never silently switched off. Only full-line comments count: a
+trailing one dies with its line. An allow that set nothing aside on a rule that ran is stale; one
+whose rule did not run is unchecked, never stale.
 """
 
 import re
@@ -17,14 +13,12 @@ from chitragupta.core.figure._rules import RULES, Finding
 
 _ALLOW_RE = re.compile(r"^[ \t]*%+[ \t]*cg-allow:(?P<body>.*)$", re.MULTILINE)
 
-# The head before `--`: a rule id, then nothing, one bare word or one
-# double-quoted target, then whatever is left over.
 _HEAD_RE = re.compile(
     r'\s*(?P<rule>\S*)\s*(?:"(?P<quoted>[^"]*)"|(?P<bare>[^\s"]+))?\s*(?P<rest>.*)'
 )
 
-# Rules naming an unnamed node by its label text, never among the drawn names,
-# so a missing name says nothing about them.
+# These name an unnamed node by its label text, never among the drawn names, so a missing name says
+# nothing about them.
 _LABEL_TARGETS = frozenset({"t1-labels", "t2-tags", "w4-pictograph"})
 
 
@@ -45,8 +39,7 @@ class Malformed:
 
 @dataclass
 class Allows:
-    """Every allow in one file: well-formed ones for `settle`, and malformed
-    ones, which allow nothing."""
+    """Malformed ones allow nothing."""
 
     wellformed: list[Allow] = field(default_factory=list)
     malformed: list[Malformed] = field(default_factory=list)
@@ -54,8 +47,9 @@ class Allows:
 
 @dataclass
 class Settled:
-    """What the allows did to what fired. `allowed` pairs an allow with
-    the measurements it set aside, `stale` and `unchecked` with why."""
+    """`allowed` pairs an allow with the measurements it set aside, `stale` and `unchecked` with
+    why.
+    """
 
     findings: list[Finding] = field(default_factory=list)
     allowed: list[tuple[Allow, str]] = field(default_factory=list)
@@ -76,8 +70,9 @@ def parse_allows(source: str) -> Allows:
 
 
 def _parse(body: str) -> tuple[str, str, str, str]:
-    """`(rule, target, reason, problem)`; `problem` is empty when well formed.
-    The first `--` ends the head, so a reason may contain one."""
+    """`problem` is empty when well formed. The first `--` ends the head, so a reason may contain
+    one.
+    """
     head, _, reason = body.partition("--")
     parts = _HEAD_RE.fullmatch(head)
     rule, rest = parts.group("rule"), parts.group("rest")
@@ -93,7 +88,6 @@ def _parse(body: str) -> tuple[str, str, str, str]:
 
 
 def _scope_problem(rule: str, target: str, rest: str) -> str:
-    """What is wrong with `rule`'s target, or `""`."""
     if not RULES[rule].allowable:
         return "cannot be allowed"
     if '"' in rest:
@@ -114,8 +108,7 @@ def settle(
     layout: str,
     names: set[str] | None,
 ) -> Settled:
-    """Sort each allow into allowed, unchecked or stale (that precedence), and
-    keep the uncovered findings. `names` is `None` where the probe drew nothing."""
+    """Precedence: allowed, unchecked, stale. `names` is `None` where the probe drew nothing."""
     settled, covered = Settled(), set()
     skipped = dict(reversed(not_measured))
     for allow in allows:
@@ -139,8 +132,7 @@ def _covers(allow: Allow, finding: Finding) -> bool:
 
 
 def _key(target: str) -> tuple[str, ...]:
-    """A target as matched: one pair of surrounding quotes dropped, and a pair
-    (`a+b`) in either order, since print order follows drawing order."""
+    """A pair (`a+b`) matches in either order, since print order follows drawing order."""
     if len(target) > 1 and target[0] == target[-1] == '"':
         target = target[1:-1]
     return (target,) if " " in target else tuple(sorted(target.split("+")))
@@ -150,8 +142,7 @@ def _stale(allow: Allow, names: set[str] | None) -> str:
     if not allow.target:
         return "no longer fires"
     if names is not None and _named(allow):
-        # A point (an unnamed node's centre) is not a name, on either
-        # side of a pair.
+        # A point (an unnamed node's centre) is not a name.
         ends = [end for end in re.split(r"->|\+", allow.target) if not end.startswith("(")]
         missing = [node for node in (end.split(".")[0] for end in ends) if node not in names]
         if missing:
@@ -160,5 +151,4 @@ def _stale(allow: Allow, names: set[str] | None) -> str:
 
 
 def _named(allow: Allow) -> bool:
-    """Whether `allow`'s target is spelt in node names, not label text."""
     return allow.rule not in _LABEL_TARGETS and " " not in allow.target

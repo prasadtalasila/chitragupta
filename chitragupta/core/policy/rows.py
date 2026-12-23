@@ -1,5 +1,6 @@
-"""The tier table of plans/1269-tier-table.md as data: one row per command,
-and one per mode a flag selects that changes what the command writes."""
+"""The tier table as data: one row per command, and one per mode a flag selects that changes what
+the command writes.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -160,9 +161,8 @@ ROWS = (
     Row(95, "figure look", 2, _when(draft=True), flags=("--draft",), **_DF),
     Row(96, "figure check", 1, **_RD),
     Row(97, "webapp", "X"),
-    # The `outline.md` generator (#1272): the outline holds the person's picks.
+    # The outline holds the person's picks.
     Row(98, "draft dossier skeleton", 4, refused=True),
-    # `--check` is a read, as outline's is: `--from` is the write.
     Row(99, "draft dossier style", 1, **_RD),
     Row(100, "draft dossier style", 4, _when(from_spec=True), flags=("--from",), **_DD),
     Row(101, "draft style-notes write", 4),
@@ -170,7 +170,7 @@ ROWS = (
     # `--style-from` can fill `scope.md`'s `language:`, which set-language asks for every time.
     Row(103, "draft dossier init", 4, _when(style_from=True), flags=("--style-from",), **_HUMAN),
     Row(104, "draft paper", 1, **_RD),
-    # A person approves each pick, and an agent's pick where no outline exists is refused.
+    # A person approves each pick.
     Row(105, "draft dossier pick", 1, **_RD),
     Row(106, "draft dossier pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
     Row(107, "draft dossier discover", 1, **_RD),
@@ -207,11 +207,11 @@ ROWS = (
         flags=("--apply", "--add-to-spec"),
         **_HUMAN,
     ),
-    # The outline is what a person signs: an agent's rewrite of it is asked about every time.
+    # The outline is what a person signs.
     Row(130, "draft spec write", 4, **_HUMAN),
-    # A person's one click accepts several units; an agent accepts one at a time, with its own card.
+    # An agent accepts one unit at a time, with its own card.
     Row(131, "draft unit accept-many", 4, refused=True),
-    # Regenerable outputs only, but minutes of toolchain: a click starts it, an agent is asked.
+    # Regenerable outputs only, but minutes of toolchain, so an agent is asked.
     Row(132, "draft book assemble", 2, **_HUMAN),
     Row(133, "draft book status", 1, **_RD),
     Row(134, "corpus citations", 1, **_RD),
@@ -222,8 +222,7 @@ ROWS = (
     Row(137, "draft dossier declare-author", 4, refused=True),
 )
 
-# Rows 8 and 9 (`corpus discover --html` and `--app`) were removed with
-# their flags, and the numbers are not reused.
+# Rows 8 and 9 were removed; the numbers are not reused.
 BY_NUMBER: Mapping[int, Row] = MappingProxyType({row.number: row for row in ROWS})
 
 ENTRIES: dict[tuple[str, ...], str] = {
@@ -240,7 +239,6 @@ def base_row(verb: str) -> Row:
 
 
 def holds(row: Row, arguments: Mapping[str, object]) -> bool:
-    """Whether `row` applies to a builder bound with `arguments`."""
     for name, wanted in row.when.items():
         value = arguments.get(name)
         if (bool(value) != wanted) if isinstance(wanted, bool) else (value != wanted):

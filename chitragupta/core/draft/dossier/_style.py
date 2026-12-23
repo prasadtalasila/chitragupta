@@ -1,10 +1,9 @@
-"""`dossier style --from`: the writing style measured from example papers,
-written to the dossier's `style.md` (#1181).
+"""`dossier style --from`: the writing style measured from example papers, written to the dossier's
+`style.md`.
 
-Measured numbers and `found-by: table` conflicts are rewritten on every
-run; the `## Observed` section and `found-by: skill` conflicts belong to
-the drafting skill and are kept. A `low`/`high` the author edited is
-reported, never overwritten.
+Measured numbers and `found-by: table` conflicts are rewritten on every run; `## Observed` and
+`found-by: skill` conflicts belong to the drafting skill and are kept. A `low`/`high` the author
+edited is reported, never overwritten.
 """
 
 import re
@@ -57,8 +56,7 @@ _VERSION = re.compile(r"(\d+\.\d+\.\d+)")
 
 
 def resolve_papers(con, spec: str) -> tuple[str, list[str]]:
-    """`(source label, sorted citekeys)` for `spec`, every key checked
-    before anything is measured."""
+    """`(source label, sorted citekeys)`, every key checked before anything is measured."""
     collection = _COLLECTION.match(spec.strip())
     if collection:
         name = collection.group(1)
@@ -106,8 +104,9 @@ def _measured(con, keys: list[str]) -> dict[str, Measures]:
 def _carried_over(
     rows: list[Row], old: StyleDoc | None
 ) -> tuple[str, list[dict[str, str]], list[str]]:
-    """What a re-measure keeps of `old`: `## Observed`, the skill's
-    conflicts, and any `low`/`high` the author edited (written into `rows`)."""
+    """`## Observed`, the skill's conflicts, and any `low`/`high` the author edited (written into
+    `rows`).
+    """
     if old is None:
         return OBSERVED_TEMPLATE, [], []
     kept = [c for c in old.conflicts if c.get("found-by") == "skill"]
@@ -125,8 +124,7 @@ def _carried_over(
 
 
 def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
-    """Write `style.md` for `draft`; returns it and one notice per feature
-    whose `low`/`high` the author had edited."""
+    """Also returns one notice per feature whose `low`/`high` the author had edited."""
     folder = dossier_dir(draft)
     if not (folder / SCOPE_MD).is_file():
         raise StyleError(
@@ -149,8 +147,9 @@ def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
 
 
 def learnt_from(spec: str) -> tuple[str, str | None]:
-    """The `scope.md` source text for `spec` and the dialect its papers'
-    paragraphs are written in, None when too close to call."""
+    """The `scope.md` source text for `spec` and its papers' dialect, None when too close to
+    call.
+    """
     with ledger.reading() as con:
         source, keys = resolve_papers(con, spec)
         text = "\n\n".join(
@@ -193,8 +192,9 @@ class StyleCheckResult(TypedDict):
 
 
 def check(draft: Path) -> StyleCheckResult:
-    """Wording of a listed paper found in `style.md`, and each paper's
-    note as fresh, stale or missing. Reads only."""
+    """Wording of a listed paper found in `style.md`, and each paper's note as fresh, stale or
+    missing.
+    """
     target = dossier_dir(draft) / STYLE_MD
     if not target.is_file():
         raise StyleError(f"{target} does not exist -- run `dossier style --from` first.")

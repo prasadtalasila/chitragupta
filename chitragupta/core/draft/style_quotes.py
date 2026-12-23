@@ -1,33 +1,22 @@
-"""Inline quotations are exempt from the prose rules.
+"""Inline quotations are exempt from the prose rules; `vale.ini` can exempt only block quotations.
 
-WRITING-STANDARDS.md §9 exempts quoted spans; `vale.ini` can exempt only
-block quotations, and in the 2026-11-20 bench (bench/RESULTS.md) 9 of 17
-wrong findings sat inside an inline one.
-
-Done here on Vale's findings, not as a `TokenIgnores` pattern: measured,
-a multi-line pattern lost real findings, and `TokenIgnores` applies to
-every rule, so `Acronyms` reported 14 expanded acronyms as unexpanded.
-`chitragupta.Acronyms` is never dropped, as in `style_exceptions`.
-
-A quotation is a double-quoted span as `quote_spans.py` finds it, or
-LaTeX's ``` ``...'' ```, never across a blank line, so an unclosed mark
-cannot silence the next paragraph. Only findings wholly inside one drop.
+Done on Vale's findings, not as a `TokenIgnores` pattern, which applies to every rule and loses real
+findings. `chitragupta.Acronyms` is never dropped. A quotation never crosses a blank line, so an
+unclosed mark cannot silence the next paragraph.
 """
 
 import re
 
 from chitragupta.core import quote_spans
 
-# LaTeX's own quotation marks, which the verbatim scan does not read: an
-# apostrophe inside ("it's") does not close it, and a blank line does.
+# The verbatim scan does not read these. An apostrophe inside ("it's") does not close it, and a
+# blank line does.
 LATEX_QUOTED = re.compile(r"``(?:[^'\n]|'(?!')|\n(?![ \t]*\n))+''")
 
 
 def drop_quoted(findings: list[dict], text: str) -> list[dict]:
-    """`findings` minus those lying wholly inside an inline quotation.
-
-    Vale's `Line` is 1-based and counts "\\n" only, and its `Span`
-    columns are 1-based and inclusive (see `style_exceptions`).
+    """Only those lying wholly inside a quotation. Vale's `Span` columns are 1-based and
+    inclusive.
     """
     starts = [0]
     for line in text.split("\n"):

@@ -1,5 +1,6 @@
-"""Step 5: `book.tex` and `book.md`, composed from the outline. Writes no
-prose: every sentence in the book belongs to a unit."""
+"""Step 5: `book.tex` and `book.md`, composed from the outline. Writes no prose: every sentence
+belongs to a unit.
+"""
 
 import shutil
 from datetime import date

@@ -1,12 +1,10 @@
-"""Which options leave a recursive search a read: an allowlist per program,
-since `find -delete`, `fd -x`, `rg --pre` and `ack --pager` run a program
-or write a file, and an option not listed may too. A long option must be
-named in full: an abbreviation is not matched, so it is not a read.
+"""Which options leave a recursive search a read: an allowlist, since `find -delete`, `fd -x` and
+`rg --pre` run a program or write a file, and an unlisted option may too. An abbreviated long option
+is not matched, so it is not a read.
 
-`git grep` and `ack` are never reads: a repository's `.git/config` and an
-`.ackrc` can set a pager or options the line does not show. Nor is a search
-on a line with an environment assignment or naming a variable a search
-program reads its options or a pager from."""
+`git grep` and `ack` are never reads: a repository's `.git/config` and an `.ackrc` can set a pager
+or options the line does not show.
+"""
 
 import re
 from dataclasses import dataclass
@@ -100,7 +98,8 @@ PROGRAMS = {
     "ls": _LS,
 }
 
-# Read only from the line's own words: none of these may be steered.
+# `UNREAD` programs are never reads, and neither is a line naming a `_STEERING` variable: both take
+# options or a pager the line does not show.
 UNREAD = frozenset({"git", "ack"})
 _SHORT = re.compile(r"-[A-Za-z0-9]+")
 _STEERING = re.compile(
@@ -153,9 +152,9 @@ def _outside(word: str, root: Path, home: Path | None, base: Path) -> bool:
 
 
 def judged(line: str, searches, layout) -> str:
-    """`read` when every option of every recursive search on the line is a
-    listed read and nothing steers it, `outside` when one that is not also
-    names a path outside the project root, else `other`."""
+    """`outside` when an unlisted option's search also names a path outside the project root, else
+    `other`.
+    """
     found = [(program, args) for program, args in lines.programs(line) if searches(program, args)]
     if not _steered(line) and not any(_unread(program, args) for program, args in found):
         return "read"

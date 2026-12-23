@@ -1,6 +1,3 @@
-"""The outline as the assembly places it: parts, entries in order, and the
-file each acceptance unit lives in."""
-
 from dataclasses import dataclass, field
 from pathlib import Path
 

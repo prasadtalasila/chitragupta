@@ -1,9 +1,5 @@
-"""`dossier brief`: the kept evidence for one section.
-
-Reads the dossier on behalf of a *subagent*. Handing a fan-out writer a
-command instead of pasting evidence into its prompt avoids re-emitting
-it in the expensive output pool once per subagent (docs/TOKENS.md), and
-the dossier survives compaction.
+"""`dossier brief`: the kept evidence for one section, read by a subagent itself so a dispatch
+prompt need not re-emit it.
 """
 
 from dataclasses import dataclass, field
@@ -26,11 +22,10 @@ from chitragupta.core.refusals import NotFound, UsageRefused
 
 @dataclass
 class Brief:
-    """The evidence a dispatched subagent was asked for, and what of it
-    the dossier could not supply."""
+    """`missing` is what the dossier could not supply."""
 
     dossier: Path
-    section: str | None = None  # the sections.md row this matched, if asked by section
+    section: str | None = None  # set only when asked by section
     blocks: list[tuple[str, str]] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
     known_sections: list[str] = field(default_factory=list)
@@ -41,13 +36,9 @@ def _normalised(title: str) -> str:
 
 
 def _match_section(wanted: str, known: dict[str, list[str]]) -> str | None:
-    """The `sections.md` row `wanted` names, or None if it names no single
-    one.
-
-    Exact first (case and whitespace aside), then a unique substring, so
-    "Failure modes" matches "2. Failure modes". An ambiguous name matches
-    *nothing*: a guess hands a writer another section's evidence, which
-    returns as a fluent, correctly cited section about the wrong thing.
+    """Exact first (case and whitespace aside), then a unique substring. An ambiguous name matches
+    *nothing*: a guess hands a writer another section's evidence, which returns as a correctly cited
+    section about the wrong thing.
     """
     target = _normalised(wanted)
     for title in known:
@@ -64,12 +55,8 @@ def brief(
     citekeys: "list[str] | tuple[str, ...]" = (),
     section: str | None = None,
 ) -> Brief:
-    """The kept-evidence blocks for `citekeys`, for `section`, or for both.
-
-    Reports rather than raises, distinguishing `blocks`, `missing`, and an
-    unmatched section (None, with `known_sections`). `missing` is the
-    load-bearing one: a kept but never transcribed citekey is otherwise
-    lost silently once the run ends.
+    """Reports rather than raises. `missing` is load-bearing: a kept but never transcribed citekey
+    is otherwise lost silently once the run ends.
     """
     known = citekeys_by_section(dossier)
     matched = _match_section(section, known) if section else None
@@ -122,9 +109,9 @@ def build_dossier_brief(
     section: str | None = None,
     check: bool = False,
 ) -> DossierBriefPayload:
-    """The caller is a dispatch prompt, so "nothing here" must be a refusal
-    or a verdict (`dossier_brief_verdict`), or a subagent writes
-    ungrounded prose."""
+    """A result of nothing must be a refusal or a verdict (`dossier_brief_verdict`), or a subagent
+    writes ungrounded prose.
+    """
     if not citekeys and not section:
         raise UsageRefused(
             "Name at least one citekey, or a section with --section. "

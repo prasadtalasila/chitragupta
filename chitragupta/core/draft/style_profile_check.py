@@ -1,5 +1,6 @@
-"""A draft's headings and "we" against the style learnt from example
-papers (#1181), measured by the code that measured the papers."""
+"""A draft's headings and "we" against the style learnt from example papers, measured by the code
+that measured the papers.
+"""
 
 import math
 from pathlib import Path
@@ -26,10 +27,9 @@ def _maximum(row: Row) -> float | None:
 
 
 def profile_findings(draft: Path) -> tuple[list[dict], list[str]]:
-    """`(findings, warnings)` for `draft` against its dossier's
-    `style.md`; `([], [])` with none. Raises `ProfileValeMissing` when
-    Vale cannot measure, for `style_check.check` to report as a profile
-    warning beside the house findings."""
+    """`(findings, warnings)`; `([], [])` with no `style.md`. Raises `ProfileValeMissing` when Vale
+    cannot measure.
+    """
     try:
         target = dossier_dir(draft) / STYLE_MD
     except DossierError:

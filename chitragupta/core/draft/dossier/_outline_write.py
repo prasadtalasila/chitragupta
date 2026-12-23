@@ -1,5 +1,3 @@
-"""`outline.md` written from sections a person declared in a form."""
-
 from typing import TypedDict
 
 from chitragupta.core.draft.dossier import DossierError
@@ -33,7 +31,7 @@ def outline_text(sections: list[NewSection]) -> str:
 
 
 def checked_outline(sections: list[NewSection]) -> str:
-    """The outline text, or a `DossierError` naming what is wrong with it."""
+    """Raises `DossierError` naming what is wrong with it."""
     text = outline_text(sections)
     outline = parse(text)
     problems = [f"{item.heading}: {item.problem}" for item in outline.problems]

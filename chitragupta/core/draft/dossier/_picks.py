@@ -1,10 +1,8 @@
-"""A pick: a passage a person chose in the webapp, recorded under the
-section of `outline.md` it was chosen for. The citekey is the ledger's and
-the span the core's own passage text, never text the browser sent.
+"""A pick: a passage a person chose in the webapp, recorded under a section of `outline.md`.
 
-Adding never rewrites: the outline after a pick is the outline before it
-with lines inserted, and an absent outline is first written as the
-draft's skeleton."""
+The citekey is the ledger's and the span the core's own passage text, never text the browser sent.
+Adding never rewrites: the outline after a pick is the outline before it with lines inserted.
+"""
 
 import re
 from dataclasses import dataclass
@@ -40,7 +38,6 @@ def no_dossier(draft: Path) -> NotFound:
 
 
 def chosen(citekey: str, passage: int, digest: str) -> Pick:
-    """The pick for passage `passage` of `citekey`, read from the ledger now."""
     found = paper_passages(citekey)["passages"]
     if not 0 <= passage < len(found):
         raise NotFound(f"{citekey} has no passage {passage}.")
@@ -53,8 +50,7 @@ def chosen(citekey: str, passage: int, digest: str) -> Pick:
 
 
 def chosen_by_prefix(citekey: str, passage: int, digest: str) -> Pick:
-    """`chosen`, naming the text by a prefix of its digest: one that the
-    passage's own digest does not start with is the changed-paper conflict."""
+    """A prefix the passage's own digest does not start with is the changed-paper conflict."""
     if not PREFIX.match(digest):
         raise UsageRefused(NOT_A_DIGEST)
     found = paper_passages(citekey)["passages"]
@@ -63,7 +59,7 @@ def chosen_by_prefix(citekey: str, passage: int, digest: str) -> Pick:
 
 
 def _headings(lines: list[str]) -> list[tuple[int, str]]:
-    """(index, heading) for each `##`-or-deeper heading outside a comment."""
+    """(index, heading), outside a comment."""
     found, commented = [], False
     for index, line in enumerate(lines):
         stripped = line.strip()
@@ -167,8 +163,7 @@ def _draft_titles(draft: Path) -> list[str]:
 
 
 def pick_targets(draft: Path) -> PickTargets:
-    """Where a pick on `draft` can go: the outline's sections, or, with no
-    outline yet, the sections its skeleton would hold."""
+    """With no outline yet, the sections its skeleton would hold."""
     outline = outline_of(draft)
     exists, titles = outline.is_file(), _draft_titles(draft)
     if exists:
@@ -197,7 +192,6 @@ def pick_targets(draft: Path) -> PickTargets:
 
 
 def undossiered() -> list[str]:
-    """Every draft-shaped file under `content/drafts/` with no dossier."""
     root = config.DRAFTS_DIR
     found = sorted(p for p in root.rglob("*") if p.suffix in DRAFT_SUFFIXES and p.is_file())
     named = [(path, draft_relpath(path)) for path in found]
@@ -213,8 +207,9 @@ class PicksReport:
 
 
 def picks_entry(report: PicksReport, known: set[str] | None) -> PicksEntry:
-    """`orphaned`: picks under a heading the draft no longer has; `absent`:
-    picked citekeys the ledger no longer holds. Neither is ever dropped."""
+    """`orphaned`: picks under a heading the draft no longer has; `absent`: picked citekeys the
+    ledger no longer holds. Neither is ever dropped.
+    """
     held = {h: s.picks for h, s in report.outline.sections.items() if s.picks}
     keys = {pick.citekey for picks in held.values() for pick in picks}
     orphaned = [

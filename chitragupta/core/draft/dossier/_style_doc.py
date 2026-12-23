@@ -1,6 +1,4 @@
-"""The shape of `style.md`: its rows, its text and the numbers that fill
-them (#1181). Pure functions; `_style.py` reads the ledger and writes the file.
-"""
+"""The shape of `style.md`: its rows, its text and the numbers that fill them. Pure functions."""
 
 import re
 import tomllib
@@ -27,8 +25,7 @@ _HEADINGS = ("## Measured", "## Observed", "## Conflicts with the writing standa
 
 
 class StyleError(DossierError):
-    """A paper that cannot be measured, a missing Vale, or a `style.md`
-    that no longer parses."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -78,7 +75,7 @@ def _row(feature: str, per_paper: dict[str, Measures]) -> Row:
 
 
 def aggregate(per_paper: dict[str, Measures]) -> list[Row]:
-    """One row per feature, in `FEATURES` order."""
+    """In `FEATURES` order."""
     return [_row(feature, per_paper) for feature in FEATURES]
 
 
@@ -97,7 +94,6 @@ def derived_bounds(row: Row) -> tuple[str, str]:
 
 
 def table_conflicts(rows: list[Row]) -> list[dict[str, str]]:
-    """The measured features the writing standards cannot check."""
     with config.STYLE_CONFLICTS_PATH.open("rb") as handle:
         standards = tomllib.load(handle)
     return [
@@ -231,8 +227,7 @@ def parse(text: str) -> StyleDoc:
 
 
 def read_doc(target: Path) -> tuple[str, StyleDoc]:
-    """`style.md`'s text and parsed form; a file that cannot be read says
-    how to recover."""
+    """A file that cannot be read says how to recover."""
     try:
         text = target.read_text(encoding="utf-8")
         return text, parse(text)

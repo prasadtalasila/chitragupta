@@ -1,8 +1,5 @@
-"""The five argument fields in `scope.md`'s header block.
-
-Written only by the author: `init` ships them empty, no skill fills
-them, and an empty or absent field means the checks that read it are
-skipped (docs/DOSSIER.md).
+"""The five argument fields in `scope.md`'s header block. Written only by the author: no skill fills
+them, and an empty or absent field means the checks that read it are skipped.
 """
 
 import re
@@ -67,8 +64,9 @@ def _objection(item: str) -> Objection:
 
 
 def argument_fields(draft: Path) -> ArgumentFields:
-    """The draft's argument fields; every one empty for no dossier, no
-    `scope.md` or an unfilled bullet. Never raises on a malformed value."""
+    """Every one empty for no dossier, no `scope.md` or an unfilled bullet. Never raises on a
+    malformed value.
+    """
     try:
         scope = dossier_dir(draft) / SCOPE_MD
     except DossierError:

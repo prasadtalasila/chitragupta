@@ -1,7 +1,5 @@
-"""What `_markdown_inert`'s block scan records, and where it records it.
-
-The "marking" half of `_markdown_inert` (#1021): container offsets back
-to document offsets. Standard library only.
+"""What `_markdown_inert`'s block scan records, container offsets mapped back to document
+offsets.
 """
 
 import bisect
@@ -12,13 +10,8 @@ from chitragupta.core.draft._markdown_lines import Line
 
 @dataclass
 class Found:
-    """What one scan of a document found, shared by every container in it.
-
-    `spans` are (start, end, code) document offsets pandoc does not read
-    as prose, `code` saying whether code-only callers blank them too.
-    `labels` are the example-list labels the document defines.
-    `raw_tex` are (start, end, block) offsets of each raw LaTeX block or
-    inline span, which none of `spans` covers.
+    """`spans` are (start, end, code), `code` saying whether code-only callers blank them too.
+    `raw_tex` are (start, end, block), which none of `spans` covers.
     """
 
     spans: list = field(default_factory=list)
@@ -27,8 +20,6 @@ class Found:
 
 
 class ContainerText:
-    """One container's lines, joined, and the marking done in its offsets."""
-
     def __init__(self, lines: list[Line], found: Found) -> None:
         self.lines = lines
         self.found = found
@@ -46,8 +37,7 @@ class ContainerText:
         return self.offsets[row] + len(self.lines[row].text)
 
     def mark(self, start: int, end: int, *, code: bool) -> None:
-        """Blank container text [start, end), line by line; `code` says
-        whether `_blank_code`'s code-only callers blank it too."""
+        """Line by line; `code` says whether code-only callers blank it too."""
         row = self.row_of(start)
         while start < end:
             stop = min(end, self.line_end(row))
@@ -60,7 +50,6 @@ class ContainerText:
             start = self.offsets[row]
 
     def mark_raw_tex(self, start: int, end: int, *, block: bool) -> None:
-        """Record container text [start, end) as raw LaTeX, whole."""
         first, last = self.row_of(start), self.row_of(end - 1)
         self.found.raw_tex.append(
             (

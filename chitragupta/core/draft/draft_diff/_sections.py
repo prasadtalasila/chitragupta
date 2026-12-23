@@ -1,8 +1,7 @@
-"""A draft cut into the sections `draft diff` compares, each with its body.
+"""A draft cut into the sections `draft diff` compares.
 
-Reuses `dossier._sections.sections()` for fence handling. A Markdown `#`
-title is not a section; in LaTeX only `\\chapter`, `\\section` and
-`\\subsection` cut, so one edit is not scattered across `\\paragraph`s.
+A Markdown `#` title is not a section; in LaTeX nothing below a subsection cuts, so one edit is not
+scattered across paragraphs.
 """
 
 from dataclasses import dataclass, field
@@ -22,13 +21,12 @@ _TEX_DEEPEST = 3
 
 @dataclass(frozen=True)
 class Section:
-    """One section of a version, keyed by (title, occurrence)."""
+    """Keyed by (title, occurrence)."""
 
     title: str
     occurrence: int  # 0 for the first section with this title
     body: str
-    # 1-indexed lines the section covers, its heading included, so a
-    # citekey's line can be placed. Not part of a section's identity.
+    # 1-indexed, the heading included. Not part of a section's identity.
     first_line: int = field(default=1, compare=False)
     last_line: int = field(default=1, compare=False)
 
@@ -41,7 +39,6 @@ class Cut:
 
 
 def cuts(text: str, suffix: str) -> list[Cut]:
-    """Each heading that starts a section, in order."""
     text = text.translate(OTHER_BREAKS)
     lines = text.split("\n")
     markdown = suffix in _MARKDOWN_SUFFIXES
@@ -56,8 +53,9 @@ def cuts(text: str, suffix: str) -> list[Cut]:
 
 
 def split(text: str, suffix: str) -> list[Section]:
-    """`text` as its sections, in order, with the text above the first one
-    as a section of its own when it holds anything but whitespace."""
+    """The text above the first heading is a section of its own when it holds anything but
+    whitespace.
+    """
     lines = text.split("\n")
     headings = cuts(text, suffix)
     starts = [heading.line for heading in headings]
@@ -77,9 +75,7 @@ def split(text: str, suffix: str) -> list[Section]:
 
 
 def title_at(split_sections: list[Section], line: int) -> str:
-    """The title of the section holding 1-indexed `line`.
-
-    Only blank lines above the first heading are unsplit; such a line is
+    """`line` is 1-indexed. Only blank lines above the first heading are unsplit; such a line is
     named as above the first heading.
     """
     held = (s.title for s in split_sections if s.first_line <= line <= s.last_line)

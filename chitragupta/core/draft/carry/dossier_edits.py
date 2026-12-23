@@ -1,7 +1,6 @@
-"""The dossier edits a carry makes: evidence blocks copied byte for byte,
-a reopened paper's key taken out of the target's `rejected.md`, the
-source's orphaned blocks pruned on a move, the derived `sections.md`, and
-one `revisions.md` entry per draft written."""
+"""The dossier edits a carry makes. Evidence blocks are copied byte for byte; on a move the source's
+orphaned blocks are pruned.
+"""
 
 import re
 from dataclasses import dataclass, field
@@ -72,13 +71,13 @@ def read(path: Path) -> str:
 
 
 def _raw_lines(path: Path) -> list[str]:
-    # The split `_parse_evidence` counts its spans in, kept with line endings.
     return read(path).splitlines(keepends=True)
 
 
 def appended(text: str, block: str) -> str:
-    """`text` with `block` after one blank line, every byte of `text` and
-    of `block` kept; a line ending added takes `text`'s own."""
+    """After one blank line, every byte of `text` and of `block` kept; a line ending added takes
+    `text`'s own.
+    """
     ending = newline(text, newline(block))
     body = block if block.endswith("\n") else block + ending
     if not text.strip():
@@ -107,9 +106,8 @@ def _claim(block: str) -> str | None:
 
 
 def _tokens(row: str, known: "set[str] | None" = None) -> list[str]:
-    # Every backticked token of the citekey cell, separator-free keys too,
-    # and every key `rejected_rows` reads there, `@key` and bare keys too:
-    # either reader alone would drop a row still naming a paper the other sees.
+    # Every backticked token and every key `rejected_rows` reads there: either reader alone would
+    # drop a row still naming a paper the other sees.
     cell = _ROW_SPLIT.split(row.strip().strip("|"))[0]
     ticked = _TOKEN.findall(cell)
     return ticked + [key for key in rejected_cell_citekeys(cell, known) if key not in ticked]
@@ -169,8 +167,6 @@ def _key(key: str, sides: _Sides, edits: Edits, evidence: str) -> tuple[Evidence
 
 
 def target_edits(keys: list[str], source: Path, target: Path) -> Edits:
-    """Evidence for each carried key the target lacks, and each reopened
-    paper's key out of the target's `rejected.md`."""
     folder = dossier_dir(target)
     sides = _Sides(_source_blocks(dossier_dir(source)), evidence_blocks(folder), source.name)
     evidence, rejected = read(folder / EVIDENCE_MD), read(folder / REJECTED_MD)
@@ -216,7 +212,7 @@ def source_edits(keys: list[str], source: Path, new_text: str) -> Edits:
 
 
 def sections_file(draft: Path, old_text: str, new_text: str, warnings: list[str]) -> tuple:
-    """`sections.md` derived from the new text; a hand-edited one is overwritten, and said so."""
+    """Derived from the new text; a hand-edited one is overwritten, and said so."""
     path = dossier_dir(draft) / SECTIONS_MD
     held = read(path)
     if path.is_file() and lf(held) != sections_markdown(lf(old_text)):
@@ -225,12 +221,11 @@ def sections_file(draft: Path, old_text: str, new_text: str, warnings: list[str]
 
 
 def entry(title: str, lines: list[str], ending: str = "\n") -> str:
-    """One `revisions.md` entry, in the shape `dossier apply-renames` writes."""
+    """In the shape `dossier apply-renames` writes."""
     return ending.join([f"## {date.today().isoformat()} -- {title}", "", *lines]) + ending * 2
 
 
 def logged(draft: Path, title: str, lines: list[str]) -> tuple[Path, str]:
-    """`draft`'s `revisions.md` and its entry, in the log's line ending, or
-    the draft's for a log with none."""
+    """In the log's line ending, or the draft's for a log with none."""
     path = unlinked(dossier_dir(draft) / REVISIONS_MD)
     return path, entry(title, lines, newline(read(path), newline(read(draft))))

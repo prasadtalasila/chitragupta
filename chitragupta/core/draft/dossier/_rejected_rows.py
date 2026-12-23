@@ -1,5 +1,6 @@
-"""Removing a renamed duplicate's row from `rejected.md` once the draft
-keeps the key it was renamed to (#1449), for `_renames.apply_renames`."""
+"""Removing a renamed duplicate's row from `rejected.md` once the draft keeps the key it was renamed
+to.
+"""
 
 import re
 from collections.abc import Callable
@@ -22,7 +23,7 @@ def kept(texts: dict[Path, str], draft: Path, key: str) -> bool:
 
 
 def _bare(old: str) -> str:
-    # A bare key with any `(…)` annotation after it, never inside a longer key.
+    # Never inside a longer key.
     return rf"(?<![\w-]){re.escape(old)}(?![\w-]|[:.#$%&+?<>~/]\w)(?:\s*\([^)]*\))?"
 
 
@@ -33,11 +34,10 @@ def _without(
     at_form: bool,
     known: "set[str] | None" = None,
 ) -> str | None:
-    """`line` with the `old` token and one separator gone from its citekey
-    cell, the rest kept as written; None drops a row in which `left` finds
-    nothing left. With `at_form`, an `@old` token goes too, but only where
-    `rejected_rows` reads the row as naming `old`. With `known`, a bare
-    `old` (and its annotation) goes too, where `rejected_rows` reads it."""
+    """One separator goes too, the rest kept as written; None drops a row in which `left` finds
+    nothing left. An `@old` token (`at_form`) or a bare one (`known`) goes only where
+    `rejected_rows` reads the row as naming `old`.
+    """
     cells = _ROW_SPLIT.split(line.strip().strip("|"))
     if not line.lstrip().startswith("|") or len(cells) != 3:
         return line

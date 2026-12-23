@@ -1,9 +1,7 @@
 """A draft as a sequence of units: words, equations, code blocks, figures.
 
-Citekeys, comments, inline code and LaTeX commands are no unit. Offsets are
-the source's, so a tint lands on the characters the reader sees. Changing
-what a unit is shifts every position a journal holds: raise the journal's
-`v` with it.
+Offsets are the source's, so a tint lands on the characters the reader sees. Changing what a unit is
+shifts every position a journal holds: raise the journal's `v` with it.
 """
 
 import re
@@ -56,7 +54,7 @@ class Unit:
 
 
 def key_of(kind: str, text: str) -> str | None:
-    """What names a unit across an edit: a figure's name, an equation's label."""
+    """A figure's name or an equation's label, which hold across an edit."""
     if kind == FIGURE:
         return text
     if kind != EQUATION:
@@ -80,8 +78,9 @@ def _closes(row: str, mark: str) -> bool:
 
 
 def _fences(text: str) -> Iterator[tuple[Span, bool]]:
-    """Each complete fence's span, and whether its opener is bare. Read from
-    the code pandoc sees, so a fence in a comment or a raw LaTeX one is none."""
+    """Also whether the opener is bare. Read from the code pandoc sees, so a fence in a comment or a
+    raw LaTeX one is none.
+    """
     rows = non_prose_spans(text, code_only=True)
     index = 0
     while index < len(rows):
@@ -97,7 +96,7 @@ def _fences(text: str) -> Iterator[tuple[Span, bool]]:
 
 
 def _marked(text: str, start: int) -> int | None:
-    """Where the math markers above the fence at `start` begin, if any do."""
+    """None when it has none."""
     line = text.rfind("\n", 0, start)
     above = text.rfind("\n", 0, max(line, 0)) + 1
     if line < 0 or not _MATH_MARKER.match(text[above:line]):

@@ -1,9 +1,5 @@
-"""The `python -m chitragupta.draft style` finding about a textbook
-section that introduces a glossary term and closes with no Check yourself
-block (`::: {.check}`).
-
-A person decides: a section may rightly need no check. Apparatus sections
-neither need a block nor count as introducing a term.
+"""The `draft style` finding for a textbook section that introduces a glossary term and closes with
+no Check yourself block. A person decides: a section may rightly need no check.
 """
 
 import re
@@ -36,8 +32,9 @@ def _plural(word: str) -> str:
 
 
 def _pattern(term: str) -> "re.Pattern[str]":
-    """A qualifier in brackets is dropped; an acronym in brackets is a
-    second, case-sensitive spelling."""
+    """A qualifier in brackets is dropped; an acronym in brackets is a second, case-sensitive
+    spelling.
+    """
     found = _PARENTHETICAL.match(term)
     name = found["name"] if found else term
     acronym = found["inside"] if found and _ACRONYM.fullmatch(found["inside"]) else None
@@ -50,8 +47,7 @@ def _pattern(term: str) -> "re.Pattern[str]":
 
 
 def _sections(text: str) -> "list[tuple[str, int, str]]":
-    """`(title, heading offset, body)` for each `##` section; deeper
-    headings stay inside the section above them."""
+    """`(title, heading offset, body)`; deeper headings stay inside the section above them."""
     scannable = citation_gate._blank_code(text, latex=False)
     headings = list(_SECTION.finditer(scannable))
     found = []
@@ -62,8 +58,6 @@ def _sections(text: str) -> "list[tuple[str, int, str]]":
 
 
 def findings(draft: Path) -> "list[dict]":
-    """One finding per body section that first uses a glossary term and
-    has no check block."""
     if not apparatus.is_textbook(draft):
         return []
     terms = {term: _pattern(term) for term in dossier.glossary_terms(draft)}

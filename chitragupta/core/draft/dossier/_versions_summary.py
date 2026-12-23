@@ -1,5 +1,3 @@
-"""What `dossier status` says of a draft's snapshots."""
-
 from pathlib import Path
 from typing import TypedDict
 

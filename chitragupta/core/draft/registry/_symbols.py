@@ -1,11 +1,9 @@
-"""The notation half of the terminology registry: each accepted unit's
-`math.md` `## Symbols`, resolved across the book (#1143).
+"""The notation half of the terminology registry: each accepted unit's `math.md` `## Symbols`,
+resolved across the book.
 
-Resolves glossary links and `see <unit>` pointers into a *meaning key*,
-which both `[notation]` findings and the List of Symbols group by, so
-they cannot disagree. Also the glossary-maths finding (an unmapped
-glossary span that would print as code); rows are never borrowed from
-another unit.
+Links and `see <unit>` pointers resolve into a *meaning key*, which both the `[notation]` findings
+and the List of Symbols group by, so they cannot disagree. Rows are never borrowed from another
+unit.
 """
 
 from pathlib import Path
@@ -14,14 +12,12 @@ from chitragupta.core.draft.registry._terms import _grouped, term_key, units_cou
 from chitragupta.core.draft.render_output import _math, _math_symbols
 from chitragupta.core.draft.render_output._math_shapes import rule_for
 
-# The `render` findings that also stop `registry build --notation`: a
-# symbol that would print as code, and a row whose meaning is undefined.
+# A symbol that would print as code, and a row whose meaning is undefined, also stop `registry
+# build --notation`.
 _BLOCKING_KINDS = frozenset({"unmapped", "malformed"})
 
 
 def read_unit(unit_id: str, draft: Path, built: dict) -> None:
-    """Fold one accepted unit's `## Symbols`, its `math.md` findings and
-    its glossary's unmapped maths into `built`."""
     text = _math.mapping_text(draft)
     rows = _math.mapping_rows(text)
     mapping = dict(rows)
@@ -50,7 +46,7 @@ def _row(
         "note": meaning.note,
         "line": meaning.line,
         "typeset": mapping.get(symbol),
-        # Converted per unit, as `_terms` does, so pages convert in one call.
+        # Converted per unit, so pages convert in one call.
         "symbol_markdown": _math.substitute(f"`{symbol}`", mapping),
         "note_markdown": _math.substitute(meaning.note, mapping),
         "text_markdown": _math.substitute(meaning.text, mapping),
@@ -65,10 +61,9 @@ def _defined_terms(built: dict) -> "dict[str, str]":
 
 
 def resolve(built: dict) -> "list[tuple[str, str]]":
-    """Give every resolvable `## Symbols` row its `key` and `label`, and
-    return a `[notation]` finding for each one that does not resolve.
-
-    Run once after every unit is read: a link may name a later term."""
+    """Returns a `[notation]` finding for each row that does not resolve. Run once after every unit
+    is read: a link may name a later term.
+    """
     spelled = _defined_terms(built)
     problems = []
     for row in built["symbols"]:
@@ -161,7 +156,5 @@ def findings(built: dict) -> "list[tuple[str, str]]":
 
 
 def blocking(built: dict) -> "list[tuple[str, str]]":
-    """What stops `registry build --glossary/--notation`: a link or
-    pointer that does not resolve, a symbol that would print as code,
-    and a row whose meaning is undefined."""
+    """What stops `registry build --glossary/--notation`."""
     return built["unresolved_symbols"] + _unit_findings(built, _BLOCKING_KINDS)

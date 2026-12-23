@@ -85,8 +85,7 @@ def _plain(words: list[str]) -> bool:
 # A `GIT_*` variable set anywhere (`GIT_PAGER=`, `export`, `env`) can run a
 # program from git, so it is refused even on a line that does not run git.
 def refusal(line: str, parts: list[list[str]]) -> str | None:
-    """Why a line that runs git or sets git's environment is refused, or
-    None when it does neither or runs only plain listed git commands."""
+    """None when it does neither, or runs only plain listed git commands."""
     words = [word.casefold() for part in parts for word in part]
     if any(word.startswith("git_") for word in words):
         return GIT_UNREAD

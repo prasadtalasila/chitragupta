@@ -1,14 +1,7 @@
-"""The `python -m chitragupta.draft style` finding for a citekey printed raw.
+"""The `draft style` finding for a citekey printed raw: without its `@` or in a code span it is not
+a citation, so the gate passes it and the PDF prints the key.
 
-A ledger citekey written without its `@` or in a code span is not a
-citation, so the gate passes it and the PDF prints the key (#1119).
-Advisory like every style rule (DEVELOPER-AGENTS.md bars a second gate),
-with no silencer: a reader-facing draft has no legitimate bare key
-(docs/WRITING-STANDARDS.md §16).
-
-Only what a reader sees is scanned: measured over 77 drafts, 785 of 786
-plain-token hits were the References labels or `single-source` comments.
-Every ledger row counts, parsed or not, but only keys with a digit, `_`
+Advisory, with no silencer. Every ledger row counts, parsed or not, but only keys with a digit, `_`
 or `:`, so a pure-letter key never matches an ordinary word.
 """
 
@@ -26,26 +19,27 @@ from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"bare-citekey": "chitragupta.BareCitekey"}
 
-# A whole key-shaped token, never found inside `doe_2024-1` or
-# `x.doe_2024`. In `.tex` an underscore is `\_`, which the lookup strips.
+# A whole key-shaped token, never found inside a longer one. In `.tex` an underscore is `\_`, which
+# the lookup strips.
 _BEFORE = r"(?<![\w@\-:.#$%&+?<>~/\\])"
 _MD_TOKEN_RE = re.compile(_BEFORE + _pandoc_cites.PANDOC_KEY)
 _TEX_TOKEN_RE = re.compile(_BEFORE + r"[A-Za-z0-9](?:\w|\\_|-+(?=\w)|[:.](?=\w))*")
 _LOOKED_FOR_RE = re.compile(r"[\d_:]")
 
-# A code span whose whole content is one token, and LaTeX's own form.
+# A code span whose whole content is one token.
 _CODE_SPAN_RE = re.compile(r"(`+)\s*([^`\s]+)\s*\1")
 _TEXTTT_RE = re.compile(r"\\texttt\{([^{}\s]+)\}")
 
 
 def _blank(text: str, start: int, end: int) -> str:
-    """`text` with [start, end) blanked to spaces, newlines kept."""
+    """Newlines are kept."""
     return text[:start] + re.sub(r"[^\n]", " ", text[start:end]) + text[end:]
 
 
 def _ledger_keys() -> "tuple[set[str], dict[str, str]] | None":
-    """(every ledger key worth looking for, the unparsed ones' statuses),
-    or None when there is no ledger."""
+    """(every ledger key worth looking for, the unparsed ones' statuses), or None when there is no
+    ledger.
+    """
     try:
         with ledger.reading() as con:
             known, unparsed = ledger.known_citekeys(con), unparsed_citekeys(con)
@@ -103,8 +97,8 @@ def _finding(key: str, line: int, where: str, unparsed: dict, latex: bool) -> di
 def _tokens(scan: str, pattern: "re.Pattern", keys: set) -> "list[tuple[int, str]]":
     found = []
     for match in pattern.finditer(scan):
-        # PANDOC_KEY may open with `*`, so `*doe_2024*` (emphasis) matches
-        # as `*doe_2024`; the key itself starts after the asterisks.
+        # PANDOC_KEY may open with `*`, so emphasis matches too; the key itself starts after the
+        # asterisks.
         token = match.group(0)
         key = token.lstrip("*").replace("\\_", "_")
         if key in keys:
@@ -113,8 +107,9 @@ def _tokens(scan: str, pattern: "re.Pattern", keys: set) -> "list[tuple[int, str
 
 
 def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
-    """(offset, key, "prose" | "code") for a `.tex` unit: comments and
-    verbatim blanked, then every `\\cite`-family command."""
+    """(offset, key, "prose" | "code"): comments, verbatim and every citation command are
+    blanked.
+    """
     prose = citation_gate._blank_code(text, latex=True, prose_only=True)
     prose = _without_citations(prose, set(), text, latex=True)
     hits = []
@@ -127,7 +122,7 @@ def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
 
 
 def _markdown_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
-    """The same for Markdown, whose `text` has its References blanked."""
+    """`text` has its References blanked."""
     prose, labels = citation_gate.markdown_prose(text)
     prose = _without_citations(prose, labels, text, latex=False)
     hits = [(at, key, "prose") for at, key in _tokens(prose, _MD_TOKEN_RE, keys)]
@@ -139,7 +134,6 @@ def _markdown_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
 
 
 def findings(draft: Path) -> "list[dict]":
-    """One finding per ledger citekey a reader would see printed raw."""
     ledger_keys = _ledger_keys()
     if ledger_keys is None:
         return []

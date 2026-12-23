@@ -1,10 +1,8 @@
 """The two sides a redline compares, written out where `render()` reads them.
 
-The old side's only rewrite (plans/1194-draft-diff.md, decision 11): a
-citation of a key no longer citable becomes `(citation withdrawn)`, so
-the unchanged gate passes a baseline citing a dropped paper. The new
-side is as it stands. Citations are found by the gate's own grammar over
-its offset-preserving blanking, so exactly what it reads is removed.
+The old side's only rewrite: a citation of a key no longer citable becomes `(citation withdrawn)`,
+so the unchanged gate passes a baseline citing a dropped paper. Citations are found by the gate's
+own grammar over its offset-preserving blanking, so exactly what it reads is removed.
 """
 
 import shutil
@@ -39,8 +37,7 @@ def key_status(con) -> Callable[[str], str]:
 
 
 def _bracket_pairs(prose: str, source: str) -> list[tuple[int, int]]:
-    """(open, close) offsets of every matched `[...]`, by `_pandoc_cites`'s
-    own bracket rule: escapes skipped, a blank line closing all."""
+    """By `_pandoc_cites`'s own bracket rule: escapes skipped, a blank line closing all."""
     pairs, stack = [], []
     for match in _pandoc_cites._BRACKET_RE.finditer(prose):
         token = match.group()
@@ -56,8 +53,7 @@ def _bracket_pairs(prose: str, source: str) -> list[tuple[int, int]]:
 def _group_of(
     cite_start: int, pairs: list[tuple[int, int]], source: str
 ) -> "tuple[int, int] | None":
-    """The bracketed citation group a citation sits in, or None if it is
-    narrative: outside every bracket, or inside a link's text."""
+    """None if it is narrative: outside every bracket, or inside a link's text."""
     inside = [(o, c) for o, c in pairs if o < cite_start < c]
     if not inside:
         return None
@@ -85,8 +81,7 @@ def _joined(pieces: list[str], separator: str) -> str:
 
 
 def _latex_keys(prose: str) -> "list[tuple[int, str]]":
-    """(command offset, key) for every key of every `\\cite*{...}`: what a
-    group item cites in raw LaTeX, beside its Pandoc citations."""
+    """(command offset, key): what a group item cites in raw LaTeX, beside its Pandoc citations."""
     return [
         (match.start(), key.strip())
         for match in citation_gate._LATEX_CITE_RE.finditer(prose)
@@ -109,8 +104,8 @@ def _group_edits(
     edits, kept, dropped = [], [], False
     for item_start, item_end in _items(prose, opened, closed):
         here = [cite for cite in cites if item_start <= cite[0] < item_end]
-        # A raw `\\citep{}` in the item cites too: an item whose only
-        # kept key is one is not citation-free, and must stay.
+        # A raw LaTeX citation in the item cites too: an item whose only kept key is one is not
+        # citation-free, and must stay.
         keys = [key for _, _, key in here] + [
             key for start, key in raw if item_start <= start < item_end
         ]
@@ -200,13 +195,9 @@ def _withdraw_once(text: str, latex: bool, gone: Callable[[str], bool]) -> str:
 
 
 def withdraw(text: str, suffix: str, citable: Callable[[str], bool]) -> str:
-    """`text` with every citation of a key `citable` rejects taken out.
-
-    A group, narrative `@key` or `\\cite*{...}` citing only withdrawn keys
-    becomes `WITHDRAWN`; one also citing a kept key loses only the
-    withdrawn keys (with separators and, in Markdown, prefix and
-    locator). Repeated until stable; each pass only removes text and
-    inserts `WITHDRAWN` (no `@` or backslash), so it terminates.
+    """A citation of only withdrawn keys becomes `WITHDRAWN`; one also citing a kept key loses only
+    the withdrawn keys. Repeated until stable; each pass only removes text and inserts `WITHDRAWN`
+    (no `@` or backslash), so it terminates.
     """
     latex = citation_gate.is_latex(f"x{suffix}")
 
@@ -248,10 +239,7 @@ def prepare(
     citable: Callable[[str], bool],
     stem: str,
 ) -> tuple[Path, Path]:
-    """Writes `work/old/<stem><suffix>` and `work/new/<stem><suffix>`, each
-    with its `figures/`, the old side with withdrawn citations taken out;
-    returns the two source paths. `work` must be under `content/`.
-    """
+    """The old side has withdrawn citations taken out. `work` must be under `content/`."""
     work = config.require_inside_content(Path(work), "diff's work directory")
     old_text = withdraw(old.text, old.suffix, citable)
     return (

@@ -1,6 +1,3 @@
-"""`unit contract`, `accept` and `status`: each builds its payload here;
-`cli/draft/unit.py` prints it."""
-
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -102,10 +99,8 @@ def build_unit_contract(book: str, unit: str, *, sources: list[str]) -> UnitCont
 
 
 def _misalignment(book, chapter: str) -> str:
-    """How this unit's chapter disagrees with the outline, or "".
-
-    Only chapters described at section level are held to it. An unwritten
-    chapter is not a refusal, or the first unit could never be accepted.
+    """Empty when it does not disagree. Only chapters described at section level are held to the
+    outline. An unwritten chapter is not a refusal, or the first unit could never be accepted.
     """
     parsed = spec.parse(spec.spec_path(book).read_text(encoding="utf-8"))
     for report in align(book, parsed)["chapters"]:
@@ -124,8 +119,7 @@ def _misalignment(book, chapter: str) -> str:
 
 
 def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) -> None:
-    """Answerable without the ledger, so an unsigned book refuses with that
-    reason even where no ledger has been built."""
+    """So an unsigned book refuses with that reason even where no ledger has been built."""
     if not built["signed_off"]:
         raise UnitError(
             f"{book}'s outline is not signed off, so there is nothing to "
@@ -145,13 +139,14 @@ def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) ->
 
 
 def _refuse_unknown_sources(built: dict, known: "set[str]", unparsed: "dict[str, str]") -> None:
-    """An unchecked `--source` put citekeys no real parse produced into the
-    permanent record (#506/m-69), which CLAUDE.md's one rule forbids."""
+    """An unchecked `--source` would put citekeys no real parse produced into the permanent
+    record.
+    """
     unknown = [source for source in built["sources"] if source not in known]
     if not unknown:
         return
-    # A .bib entry whose PDF never parsed is refused too, and said so
-    # (#1118), so nobody re-exports a bib that already holds it.
+    # A .bib entry whose PDF never parsed is refused too, and said so, so nobody re-exports a bib
+    # that already holds it.
     reasons = [f"{s} has no parsed PDF (status {unparsed[s]})" for s in unknown if s in unparsed]
     absent = [source for source in unknown if source not in unparsed]
     if absent:
@@ -176,8 +171,8 @@ def accept_unit(
     with ledger.reading() as con:
         known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
     _refuse_unknown_sources(built, known, unparsed)
-    # Read once and gate *that* string: re-reading after gating let a
-    # concurrent write get a record for ungated prose (#506/m-69).
+    # Read once and gate *that* string: re-reading after gating lets a concurrent write get a
+    # record for ungated prose.
     text = draft.read_text(encoding="utf-8")
     result = citation_gate.check_text(draft, text, known, unparsed)
     checked = citation_gate.file_result(str(draft), result)
@@ -188,8 +183,8 @@ def accept_unit(
             f"the citation gate refuses {draft}, so it cannot be "
             "accepted. Fix the citekeys it named."
         )
-    # The gate's LaTeX-aware blanking, or a citation between LaTeX
-    # quotes would drop from the record.
+    # The gate's LaTeX-aware blanking, or a citation between LaTeX quotes would drop from the
+    # record.
     citekeys = sorted({key for _, key in citation_gate.extract_citekeys_for(draft, text)})
     path = record_path(book, unit)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -200,10 +195,8 @@ def accept_unit(
 
 
 def _fingerprint(book, unit_id: str) -> str:
-    """What the *dossier* says about this unit's prose.
-
-    `output_digest` (changed since accepted) and the dossier fingerprint
-    (changed since stamped) can disagree; reported, never enforced.
+    """`output_digest` (changed since accepted) and the dossier fingerprint (changed since stamped)
+    can disagree; reported, never enforced.
     """
     draft = draft_path(book, unit_id)
     target = dossier_dir(draft)
@@ -218,11 +211,7 @@ def _fingerprint(book, unit_id: str) -> str:
 
 
 def _orphaned(book, found: list[dict]) -> list[str]:
-    """Acceptance records whose unit the outline no longer holds.
-
-    Listed, never deleted (#1137): the record is evidence a person
-    approved the prose.
-    """
+    """Listed, never deleted: the record is evidence a person approved the prose."""
     units = spec.spec_dir(book) / UNITS_DIRNAME
     held = {entry["id"] for entry in found}
     return sorted(path.stem for path in units.glob("*.json") if path.stem not in held)

@@ -1,11 +1,8 @@
-"""The book's Glossary and List of Symbols, written as LaTeX from the
-terminology registry (#1138): `registry build --glossary/--notation`.
+"""The book's Glossary and List of Symbols, written as LaTeX from the terminology registry.
 
-Composition, not prose: every word comes from a unit's glossary or
-`math.md` `## Symbols` (#1143); layout is in plans/tb-10-book-glossary.md.
-A symbol naming different things gets a row per meaning, so the clash
-shows on the page as well as in `registry check`. No timestamp, so
-rebuilds over unchanged units are byte-identical.
+Every word comes from a unit's glossary or `math.md` `## Symbols`. A symbol naming different things
+gets a row per meaning, so the clash shows on the page. No timestamp, so rebuilds over unchanged
+units are byte-identical.
 """
 
 import os
@@ -34,8 +31,7 @@ def _grouped(rows, key) -> "dict[str, list[dict]]":
 
 
 def _in_order(built: dict, rows: "list[dict]") -> "list[dict]":
-    """`rows` in outline order, then by their line in `scope.md` or
-    `math.md`."""
+    """In outline order, then by their line in the source file."""
     position = {unit_id: i for i, unit_id in enumerate(built["accepted"])}
     return sorted(rows, key=lambda row: (position[row["unit"]], row["line"]))
 
@@ -49,8 +45,9 @@ def _with_symbols(text: str, symbols: "list[str]") -> str:
 
 
 def _linked(built: dict) -> "dict[tuple[str, str], list[str]]":
-    """`(unit, term key)` -> the symbols that unit's `## Symbols` links to
-    the term, as Markdown, in file order."""
+    """`(unit, term key)` -> the symbols that unit's `## Symbols` links to the term, in file
+    order.
+    """
     linked: dict[tuple[str, str], list[str]] = {}
     for row in _in_order(built, _symbols.resolved(built)):
         if row["kind"] == "link":
@@ -61,8 +58,7 @@ def _linked(built: dict) -> "dict[tuple[str, str], list[str]]":
 
 
 def glossary_entries(built: dict) -> "list[tuple[str, list[tuple[str, list[str]]]]]":
-    """`(heading, [(definition, unit ids)])` per term, alphabetical, as
-    Markdown."""
+    """`(heading, [(definition, unit ids)])` per term, alphabetical, as Markdown."""
     linked = _linked(built)
     entries = []
     for key, rows in sorted(_grouped(_in_order(built, built["terms"]), _term_of).items()):
@@ -99,8 +95,8 @@ def notation_rows(built: dict) -> "list[tuple[str, str, list[str]]]":
         _grouped(_in_order(built, _symbols.resolved(built)), lambda row: row["symbol"]).items(),
         key=lambda item: _symbol_order(item[0]),
     ):
-        # `registry check`'s `[notation]` meaning key, so page and check
-        # agree on what one meaning is.
+        # `registry check`'s `[notation]` meaning key, so page and check agree on what one meaning
+        # is.
         for same in _grouped(found, lambda row: row["key"]).values():
             # Typeset as the defining unit does; a mismatch is a finding.
             source = next((row for row in same if row["kind"] != "see"), same[0])
@@ -109,16 +105,14 @@ def notation_rows(built: dict) -> "list[tuple[str, str, list[str]]]":
 
 
 def _cref(units: "list[str]") -> str:
-    """One `\\Cref` per unit, in outline order: a grouped `\\Cref{a,b}`
-    counts an appendix as a chapter ("Chapters A and 7", measured on the
-    real book)."""
+    """One reference per unit: a grouped one counts an appendix as a chapter."""
     return "(" + ", ".join(f"\\Cref{{{unit}}}" for unit in units) + ")"
 
 
 def _opening(flag: str, title: str) -> "list[str]":
-    """The page's unnumbered chapter, its contents line and its running
-    head. `\\chapter*` sets no mark, so without `\\markboth` pages carried
-    the last appendix's heads (#1182)."""
+    """A starred chapter sets no mark, so without an explicit one pages carry the last appendix's
+    running heads.
+    """
     return [
         _BANNER.format(flag=flag) + f"\\chapter*{{{title}}}",
         f"\\addcontentsline{{toc}}{{chapter}}{{{title}}}",
@@ -148,10 +142,8 @@ def _notation_tex(rows, latex) -> str:
 
 
 def render(built: dict, convert) -> "tuple[str | None, str | None]":
-    """The two pages as LaTeX, or `None` for one with nothing on it.
-
-    `convert` (`markdown_to_latex`) is passed in so the layout is
-    testable without pandoc; it is called once for all text.
+    """`None` for a page with nothing on it. `convert` (`markdown_to_latex`) is called once for all
+    text.
     """
     entries, rows = glossary_entries(built), notation_rows(built)
     texts = [heading for heading, _ in entries]
@@ -176,12 +168,10 @@ _SOLUTIONS_BANNER = (
 
 
 def solutions_page(built: dict, convert) -> "str | None":
-    """The back-matter Solutions page (#1139): one section per textbook
-    chapter with solutions, in outline order, under its number and title,
-    each `\\input`-ing the `<unit>.solutions.tex` that `render --fragment
-    --omit-solutions` writes beside the chapter, where every figure, table
-    and equation reference is already resolved. `None` when no chapter has
-    solutions. The page's title is the outline's `{#solutions}` heading."""
+    """One section per textbook chapter with solutions, each reading in the `<unit>.solutions.tex`
+    that `render --fragment --omit-solutions` writes, where every reference is already resolved.
+    `None` when no chapter has solutions.
+    """
     rows = [row for row in built["apparatus"] if row["has_solutions"]]
     if not rows:
         return None
@@ -202,8 +192,9 @@ def solutions_page(built: dict, convert) -> "str | None":
 
 
 def write_or_remove(path: Path, text: "str | None") -> None:
-    """`text` to `path`, or, with nothing to print, last run's file removed,
-    so the book never inputs a stale page."""
+    """With nothing to print, last run's file is removed, so the book never reads in a stale
+    page.
+    """
     if text is None:
         path.unlink(missing_ok=True)
         return
@@ -211,8 +202,7 @@ def write_or_remove(path: Path, text: "str | None") -> None:
 
 
 def write(path: Path, text: str) -> None:
-    """`text` to `path` via a same-directory temp file, so a failure never
-    leaves a half-written page."""
+    """Via a same-directory temp file, so a failure never leaves a half-written page."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
     try:

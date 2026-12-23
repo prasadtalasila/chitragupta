@@ -1,7 +1,5 @@
-"""`draft render`'s builder: one draft rendered, its figures' looks refreshed.
-
-Every failure `render_output.render` reports that is not a `Refusal` of its
-own leaves as `RenderRefused`, carrying the line skills react to.
+"""`draft render`'s builder: one draft rendered, its figures' looks refreshed. A failure that is not
+a `Refusal` of its own leaves as `RenderRefused`.
 """
 
 import re
@@ -29,10 +27,10 @@ from chitragupta.core.refusals import Refusal
 
 
 class RenderRefused(Refusal):
-    """The gate, a math mapping, pandoc or a key gone mid-render refused the draft."""
+    pass
 
 
-# What `draft render` prints as a line and `figure look --draft` carries on past.
+# What `figure look --draft` carries on past.
 REFUSED = (MissingBinary, ConversionError, OutsideContentDir, NoLedger, RenderRefused)
 
 
@@ -43,12 +41,8 @@ class RenderPayload(Envelope, results.Noted):
 
 
 def _figure_repair_hint(input_arg: str) -> str:
-    r"""The `draft-reviser` pointer to append to a failed render, or "".
-
-    A bad TikZ figure fails the whole pdf, and TeX names a file, not a fix.
-    Only for a draft with a figure. No repair here: redrawing is a drafting
-    judgement, and a silent ASCII fallback would hide the breakage in the
-    artifact a thesis `\input`s.
+    r"""`""` for a draft with no figure. No repair here: redrawing is a drafting judgement, and a
+    silent ASCII fallback would hide the breakage in the artifact a thesis reads in.
     """
     try:
         refs = _figure_refs(Path(input_arg).read_text(encoding="utf-8"))
@@ -65,18 +59,14 @@ def _figure_repair_hint(input_arg: str) -> str:
     )
 
 
-# The message assets/latex/chitragupta-lualatex.tex raises for a character no
-# fallback font has, worded like TeX's own so either source matches.
+# The message assets/latex/chitragupta-lualatex.tex raises, worded like TeX's own so either source
+# matches.
 _UNICODE_ERROR_RE = re.compile(r"Missing character: There is no (.) \(U\+([0-9A-F]{4,6})\)")
 
 
 def _unicode_repair_hint(stderr: str | None) -> str:
-    r"""The fix for a character no font in the render's chain has, or "".
-
-    Failing the build is deliberate: the alternative is a silent gap in the PDF
-    (#996). The build stops at the first such character, so the hint names that
-    one. `content/unicode-extra.tex` works under LuaLaTeX too, via the
-    `_unicode._overlay_header` shim.
+    r"""Failing the build is deliberate: the alternative is a silent gap in the PDF. The build stops
+    at the first such character, so the hint names that one.
     """
     match = _UNICODE_ERROR_RE.search(stderr or "")
     if match is None:
@@ -107,8 +97,7 @@ def render_draft(
     index_terms: str | None = None,
     omit_solutions: bool = False,
 ) -> Path:
-    """`render_output.render`, its failures raised as refusals. Shared by
-    `figure look --draft` (#1052)."""
+    """Shared by `figure look --draft`."""
     try:
         return render_output.render(
             input_path,
@@ -125,8 +114,7 @@ def render_draft(
             omit_solutions=omit_solutions,
         )
     except (MathMappingError, UngatedDraft) as exc:
-        # Non-zero, deliberately: rendering a marked equation as verbatim is the
-        # defect §12 exists to prevent, and the gate refuses before any format.
+        # Non-zero, deliberately: a marked equation must never render as verbatim.
         raise RenderRefused(str(exc)) from exc
     except subprocess.CalledProcessError as exc:  # pragma: no cover-windows
         raise RenderRefused(
@@ -135,14 +123,13 @@ def render_draft(
             f"{undefined_command_hint(exc.stderr, input_path)}"
         ) from exc
     except reference_entries.MissingCitekey as exc:
-        # Reached only if the ledger changes between the gate and the reference
-        # list (a sync mid-render); a bare KeyError still surfaces as itself.
+        # Reached only if the ledger changes between the gate and the reference list; a bare
+        # KeyError still surfaces as itself.
         raise RenderRefused(f"{exc.args[0] if exc.args else exc}") from exc
 
 
 def _looks(draft: Path, pdf: Path, output_dir: str | None) -> list[str]:
-    """Refresh the looks and page pictures of `draft`'s figures (#1052) under
-    `output_dir` when given (#1114). Never a reason the render fails."""
+    """Never a reason the render fails."""
     # Deferred: `draft --help` imports this module and need not load `core/figure/`.
     from chitragupta.core.figure._look_draft import notes, refresh
 
@@ -186,9 +173,7 @@ def build_render(
     index_terms: str | None = None,
     omit_solutions: bool = False,
 ) -> RenderPayload:
-    """Raises `NotFound` with exit code 2 when `input_path` names no file,
-    then `RenderRefused`, render's `MissingBinary`, `ConversionError`,
-    `OutsideContentDir` and `NoLedger`."""
+    """Raises `NotFound` with exit code 2 when `input_path` names no file."""
     require_files("render", [input_path])
     output = render_draft(
         input_path,

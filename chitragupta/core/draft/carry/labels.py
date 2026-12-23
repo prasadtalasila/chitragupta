@@ -1,6 +1,7 @@
-"""In-text labels (`{#id}`, `\\label{id}`) a carried text defines that its
-target, or the target's book, already defines: each is renamed `-2`, `-3`, ...
-and the references inside the carried text follow. The source keeps its own."""
+"""In-text labels a carried text defines that its target, or the target's book, already defines:
+each is renamed `-2`, `-3`, ... and the references inside the carried text follow. The source keeps
+its own.
+"""
 
 import re
 from collections.abc import Callable
@@ -47,8 +48,6 @@ def _renamed(text: str, old: str, new: str) -> str:
 
 
 def unique(text: str, held: set[str]) -> tuple[str, list[str]]:
-    """`text` with each label it defines that `held` has, renamed to the first
-    free `-N`, and the references inside it following."""
     mine = [found for pattern in _DEFINES for found in _ids(pattern, text)]
     seen = set(mine)
     notes = []

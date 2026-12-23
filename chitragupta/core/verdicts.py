@@ -1,14 +1,12 @@
-"""The exit code a command's payload earns: one function, one table.
-
-A refusal raises (`core/refusals.py`); a verdict is a value the payload
-carries, read by the function its row names. Standard library only.
+"""The exit code a command's payload earns, one table. A refusal raises; a verdict is a value the
+payload carries.
 """
 
 import importlib
 from collections.abc import Mapping
 
-# The help-tree path -> "module:function". A row's module is imported only
-# when its verb exits, so `draft gate` never pays for another verb's imports.
+# The help-tree path -> "module:function". A row's module is imported only when its verb exits, so
+# `draft gate` never pays for another verb's imports.
 VERDICTS: dict[str, str] = {
     "corpus discover": "chitragupta.core.corpus.discover:discover_verdict",
     "corpus ledger": "chitragupta.core.corpus.ledger_view:ledger_verdict",
@@ -36,7 +34,7 @@ VERDICTS: dict[str, str] = {
 
 
 def exit_code(verb: str, payload: Mapping[str, object]) -> int:
-    """The code `cli/` exits with and the webapp shows; 0 without a row."""
+    """0 without a row."""
     row = VERDICTS.get(verb)
     if row is None:
         return 0

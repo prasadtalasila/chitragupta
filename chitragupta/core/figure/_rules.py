@@ -1,16 +1,9 @@
-"""Every rule `chitragupta figure check` reports, by the id a finding, a
-`% cg-allow:` line, docs/figure-checks/README.md and the figure-drawer skill all
-quote (#1053).
+"""Every rule `chitragupta figure check` reports, by id; a test cross-checks the ids against the
+docs and the figure-drawer skill.
 
-One registry, cross-checked by a test against those places: a rule only in
-prose ships broken, one only here cannot be looked up.
-
-**Scope**: a figure-scope rule takes no target; an element-scope rule requires
-one, so "allow every overlap" cannot be written. **Class**: objective findings
-are resolved or allowed; advisory reports are only read, never allowable, and
-listed apart (#1057). Exit is 0 regardless: SOUL.md allows one gate and this
-is not it. The seven `review figure` ids keep its `--json` `kind` names.
-Order here is report order.
+An element-scope rule requires a target, so "allow every overlap" cannot be written. Objective
+findings are resolved or allowed; advisory reports are only read. Exit is 0 regardless: the citation
+gate is the only gate. Order here is report order.
 """
 
 from dataclasses import dataclass
@@ -21,33 +14,28 @@ class Rule:
     id: str
     scope: str  # "figure" or "element"
     cls: str  # "objective" or "advisory"
-    # False for a compile failure (not a deliberate property; nothing else can be
-    # checked until fixed) and for every advisory report, which is read, not resolved.
+    # False for a compile failure, since nothing else can be checked until it is fixed, and for
+    # every advisory report.
     allowable: bool = True
-    # The layouts (`% cg-layout:`) the rule is not evaluated for (#1054).
+    # The layouts (`% cg-layout:`) the rule is not evaluated for.
     exempt: frozenset[str] = frozenset()
 
 
-# A figure-scope finding's target: the rule is about the whole picture.
+# A figure-scope finding's target.
 FIGURE = "figure"
 
 
 @dataclass(frozen=True)
 class Finding:
-    """One rule's report on one target. Here rather than in `_check.py`
-    so `_advisory.py` builds the same thing without importing it."""
-
     rule: str
     target: str
     measurement: str
 
 
-# Diagonal spokes are a radial network's grammar and curved transitions an
-# automaton's; everyone else routes orthogonally, trees included (#1083).
+# Diagonal spokes are a radial network's grammar and curved transitions an automaton's.
 _NOT_ORTHOGONAL = frozenset({"state-machine", "hub-and-spoke-network"})
 
-# A sequence's messages meet lifelines at heights time sets, and skipping
-# lifelines between ends is its grammar, not a line through a box (#1063).
+# A sequence's messages skip lifelines between their ends by its grammar.
 _LIFELINES = frozenset({"sequence"})
 
 RULES: dict[str, Rule] = {
@@ -63,7 +51,6 @@ RULES: dict[str, Rule] = {
         Rule("node-overlap", "element", "objective"),
         Rule("node-text-overload", "element", "objective"),
         Rule("stranded-arrowhead", "element", "objective"),
-        # The connector rules (#1054), measured from the lines TikZ drew.
         Rule("c1-orthogonal", "element", "objective", exempt=_NOT_ORTHOGONAL),
         Rule("c2-tag-clearance", "element", "objective"),
         Rule("c3-coincident", "element", "objective"),
@@ -71,18 +58,14 @@ RULES: dict[str, Rule] = {
         Rule("c5-transit", "element", "objective", exempt=_LIFELINES),
         Rule("c6-tag-covered", "element", "objective"),
         Rule("c7-dangling-tip", "element", "objective"),
-        # Contrast and wording (#1055): k1 and k2 from the probe's
-        # colours, w4 from the source.
         Rule("k1-stroke", "element", "objective"),
         Rule("k2-text", "element", "objective"),
         Rule("w4-pictograph", "element", "objective"),
-        # The house vocabulary (#1016): type, palette, tint from the
-        # probe, an unplaced pic from the source.
         Rule("type-below-floor", "element", "objective"),
         Rule("colour-off-palette", "element", "objective"),
         Rule("tint-outside-band", "element", "objective"),
         Rule("unnamed-pic", "element", "objective"),
-        # A figure without its twin is fixed, never excused (#1056).
+        # A figure without its twin is fixed, never excused.
         Rule("twin-missing", "figure", "objective", allowable=False),
         Rule("t1-labels", "element", "objective"),
         Rule("t2-tags", "element", "objective"),

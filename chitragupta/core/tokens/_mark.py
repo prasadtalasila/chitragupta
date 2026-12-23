@@ -1,5 +1,3 @@
-"""`draft tokens mark`: append the running session's total, naming a draft."""
-
 import os
 import sqlite3
 from pathlib import Path

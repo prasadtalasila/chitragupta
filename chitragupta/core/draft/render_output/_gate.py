@@ -1,8 +1,5 @@
-"""The citation gate, run on the text `draft render` is about to render (#812).
-
-Runs on every draft before any format is chosen, so nothing can render
-around it; pandoc's citeproc only warns. Deliberately no flag to skip it
-(docs/HOOKS.md, "Deliberately not done").
+"""The citation gate, run on the text `draft render` is about to render, before any format is
+chosen, so nothing can render around it. Deliberately no flag to skip it.
 """
 
 from pathlib import Path
@@ -15,14 +12,12 @@ from chitragupta.core.draft.render_output._substitution import _draft_warnings
 
 
 class UngatedDraft(ValueError):
-    """The draft cites a key the ledger does not hold; str() is the gate's report."""
+    """str() is the gate's report."""
 
 
 def gated_warnings(draft_text: str, input_path: Path) -> "list[tuple[str, str]]":
-    """`_draft_warnings(draft_text, input_path)`, once the gate has passed the draft.
-
-    A citation-free draft never opens the ledger, so it renders pre-sync. A
-    citing draft with no ledger raises `ledger.NoLedger`, which says to sync.
+    """A citation-free draft never opens the ledger, so it renders pre-sync. A citing draft with no
+    ledger raises `ledger.NoLedger`.
     """
     if citation_gate.extract_citekeys_for(input_path, draft_text):
         with ledger.reading() as con:
@@ -34,7 +29,6 @@ def gated_warnings(draft_text: str, input_path: Path) -> "list[tuple[str, str]]"
 
 
 def _report(input_path: Path, result: citation_gate.GateResult) -> str:
-    # The gate's own wording, so skills react the same way, and the refusal
-    # names each bad key and line, never a "closest" one.
+    # The gate's own wording: the refusal names each bad key and line, never a "closest" one.
     checked = citation_gate.file_result(str(input_path), result)
     return "the citation gate refuses this draft, so it was not rendered.\n" + format_file(checked)

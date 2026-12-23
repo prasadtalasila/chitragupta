@@ -1,5 +1,6 @@
-"""Markdown/LaTeX heading parsing and the `Section` shape everything
-else in this package attributes citekeys against."""
+"""Markdown/LaTeX heading parsing and the `Section` shape everything else in this package attributes
+citekeys against.
+"""
 
 import re
 from collections.abc import Iterator
@@ -19,42 +20,29 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 
-# A citekey as the dossier templates write one: backticked or `@`-prefixed
-# (files settled on different habits, and reading only one form lost
-# every section mapping in the shipped example), starting with a letter,
-# with at least one run of `_`/`:`/`-` separators. The run is `+` because
-# BibTeX can collapse a hyphenated word into a doubled hyphen. No trailing
-# year is required (keys can end in `_nodate`).
-#
-# A false *negative* is the worse failure (a cited key reported "never
-# considered"). But this set is also differenced the other way to find
-# keys that *left* the ledger, where an invented key becomes a false
-# broken citation; the separator requirement is the only thing holding
-# that line.
+# Backticked or `@`-prefixed, starting with a letter, with at least one run of `_`/`:`/`-`
+# separators. The run is `+` because BibTeX can collapse a hyphenated word into a doubled hyphen.
+# No trailing year is required.
+# This set is also differenced to find keys that *left* the ledger, where an invented key becomes a
+# false broken citation; the separator requirement is the only thing holding that line.
 _KEY = r"[A-Za-z][A-Za-z0-9]*(?:[_:-]+[A-Za-z0-9]+)+"
 
 
 _CITEKEY_TOKEN = re.compile(rf"`({_KEY})`|@({_KEY})")
 
 
-# The same delimiters without the separator requirement (#506/M-28), for
-# separator-free reference-manager keys `_KEY` cannot see. Safe only
-# because it is read alongside a *known* set of ledger citekeys, and only
-# as an addition to the strict scan: a token equal to a real ledger key
-# cannot be invented. Charset is the gate's own `PANDOC_KEY`.
+# Without the separator requirement, for reference-manager keys `_KEY` cannot see. Safe only
+# because it is read alongside a *known* set of ledger citekeys, and only as an addition to the
+# strict scan.
 _LOOSE_KEY = _pandoc_cites.PANDOC_KEY
 
 _LOOSE_CITEKEY_TOKEN = re.compile(rf"`({_LOOSE_KEY})`|@({_LOOSE_KEY})")
 
 
 def _citekeys(text: str, known: "set[str] | None" = None) -> list[str]:
-    """Every citekey token in `text`, in either delimiter, in order.
-
-    Pass `known` (the ledger's citekeys) on any path that differences
-    against that ledger, so separator-free keys are read too. A union of
-    both scans, never a filtered loose scan: the loose grammar reads a key
-    followed by `.v2` as one token, which would lose the strict match
-    inside it.
+    """In order. Pass `known` (the ledger's citekeys) on any path that differences against that
+    ledger. A union of both scans, never a filtered loose scan: the loose grammar reads a key
+    followed by `.v2` as one token, which would lose the strict match inside it.
     """
     strict = [backticked or at_form for backticked, at_form in _CITEKEY_TOKEN.findall(text)]
     if known is None:
@@ -81,10 +69,8 @@ class Section:
         return self.end - self.start + 1
 
 
-# Headings for outline extraction, deliberately not shared with
-# citation_provenance.py's block regexes (it needs list items and table
-# rows as blocks). The ATX closing `##` is stripped in `sections()`, not
-# by a `\s*#*\s*$` tail, which backtracks super-linearly (Sonar S8786).
+# Not shared with citation_provenance.py's block regexes. The ATX closing `##` is stripped in
+# `sections()`, not by a regex tail, which backtracks super-linearly.
 _MD_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 
 
@@ -110,11 +96,9 @@ _VERBATIM_END = re.compile(r"\\end\{(verbatim|lstlisting|minted|Verbatim)\*?\}")
 
 
 def _braced(text: str) -> str:
-    """The contents of a `{...}` group, given everything after the `{`.
-
-    Brace-balanced, not a regex: lazy matching truncates at a nested
-    `}`, greedy runs into a trailing label. Escapes are consumed as a
-    pair so an escaped brace doesn't open a group.
+    """Given everything after the `{`. Brace-balanced, not a regex: lazy matching truncates at a
+    nested `}`, greedy runs into a trailing label. Escapes are consumed as a pair so an escaped
+    brace doesn't open a group.
     """
     depth, out, index = 1, [], 0
     while index < len(text):
@@ -135,8 +119,7 @@ def _braced(text: str) -> str:
 
 
 def _prose_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
-    """(line number, line) for every line outside fenced code blocks and
-    LaTeX verbatim environments, shared so no caller re-derives it."""
+    """(line number, line), outside fenced code blocks and LaTeX verbatim environments."""
     in_fence = False
     in_verbatim = False
     for number, line in enumerate(lines, 1):
@@ -153,11 +136,8 @@ def _prose_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
 
 
 def sections(text: str) -> list[Section]:
-    """The draft's outline: one `Section` per heading, with line ranges.
-
-    Code is skipped first: a `# Step 1` comment inside a fenced block
-    would otherwise be a heading and cut a code block in half. Markdown
-    and LaTeX are both recognised.
+    """Code is skipped first: a `# Step 1` comment inside a fenced block would otherwise be a
+    heading.
     """
     lines = text.splitlines()
     found: list[Section] = []
@@ -165,8 +145,7 @@ def sections(text: str) -> list[Section]:
     for number, line in _prose_lines(lines):
         md = _MD_HEADING.match(line)
         if md:
-            # Same shape as the old `\s*#*\s*$` tail: `## Title ##` and
-            # `## Title` both yield "Title"; an interior `#` survives.
+            # `## Title ##` and `## Title` both yield "Title"; an interior `#` survives.
             title = md.group(2).strip().rstrip("#").rstrip()
             found.append(Section(title, len(md.group(1)), number, number))
             continue
@@ -191,17 +170,13 @@ def sections(text: str) -> list[Section]:
 def attribute_citekeys(
     text: str, *, latex: bool = False
 ) -> tuple[list[tuple[Section, list[str]]], list[str]]:
-    """(section, its citekeys) for every heading, plus the unattributed ones.
-
-    Joined on line number. Duplicates collapse in first-cited order. A key
-    cited before the first heading is returned separately: attributing it
-    to a section that does not contain it would mislead a reviser.
+    """Also returns the keys cited before the first heading: attributing one to a section that does
+    not contain it would mislead a reviser.
     """
     outline = sections(text)
     per_section: list[tuple[Section, list[str]]] = [(section, []) for section in outline]
     unattributed: list[str] = []
-    # LaTeX-aware blanking (backtick is a quote there), or a citation
-    # between LaTeX quotes silently vanished.
+    # LaTeX-aware blanking, or a citation between LaTeX quotes silently vanishes.
     for line, citekey in citation_gate.extract_citekeys(text, latex=latex):
         for section, keys in per_section:
             if section.start <= line <= section.end:
@@ -215,10 +190,8 @@ def attribute_citekeys(
 
 
 def sections_markdown(text: str, *, latex: bool = False) -> str:
-    """The finished `sections.md` for a draft, header and all.
-
-    Deterministic, so it is regenerated rather than maintained. A pipe in
-    a heading is escaped so the round trip returns the heading as written.
+    """Deterministic, so it is regenerated rather than maintained. A pipe in a heading is escaped so
+    the round trip returns the heading as written.
     """
     per_section, _ = attribute_citekeys(text, latex=latex)
     rows = "".join(
@@ -261,8 +234,8 @@ def build_dossier_sections(
     if not path.is_file():
         raise NotFound(f"No such draft: {path}")
     if write and not citekeys:
-        # Refused: writing the bare outline into sections.md would replace
-        # the citekey relation with a heading list.
+        # Writing the bare outline into sections.md would replace the citekey relation with a
+        # heading list.
         raise UsageRefused("--write needs --citekeys.", exit_code=1)
     text = path.read_text(encoding="utf-8")
     if citekeys:
@@ -288,10 +261,8 @@ def _sections_payload(
 
 
 def _sections_citekeys(draft: Path, text: str, write: bool) -> DossierSectionsPayload:
-    """`sections --citekeys`: the derived table, and with `write` the file.
-
-    Refuses with no headings, so a piping caller hears about it rather
-    than writing an empty file.
+    """Refuses with no headings, so a piping caller hears about it rather than writing an empty
+    file.
     """
     latex = citation_gate.is_latex(draft)
     per_section, unattributed = attribute_citekeys(text, latex=latex)

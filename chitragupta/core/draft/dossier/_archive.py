@@ -1,5 +1,5 @@
-"""`dossier export`/`restore`: bundling a set of dossiers (and
-optionally their renders) into one tar.gz, and unpacking one back.
+"""`dossier export`/`restore`: bundling a set of dossiers into one tar.gz, and unpacking one
+back.
 """
 
 import tarfile
@@ -34,11 +34,8 @@ def _matches(relative: PurePosixPath, names: list[str]) -> bool:
 
 
 def _strip_aid_suffix(relative: PurePosixPath) -> PurePosixPath:
-    """`survey.provenance.md` -> `survey`, for matching a review report
-    against the draft it belongs to.
-
-    Strips the aid suffix only if it is in `review.AIDS`, so a draft
-    named `survey.v2.md` keeps its `.v2`.
+    """`survey.provenance.md` -> `survey`. Only if the suffix is in `review.AIDS`, so a draft named
+    `survey.v2.md` keeps its `.v2`.
     """
     stem = relative.with_suffix("")
     if stem.suffix.lstrip(".") in review.AIDS:
@@ -47,15 +44,11 @@ def _strip_aid_suffix(relative: PurePosixPath) -> PurePosixPath:
 
 
 def _strip_sidecar_suffix(relative: PurePosixPath) -> PurePosixPath:
-    """`survey.evidence.pdf` -> `survey`, for matching a draft's evidence
-    sidecar against the draft it belongs to.
-
-    Without it an export silently left out the draft's evidence. Exactly
-    `.evidence`, for the `survey.v2` reason `_strip_aid_suffix` gives.
+    """`survey.evidence.pdf` -> `survey`. Exactly `.evidence`, for the reason `_strip_aid_suffix`
+    gives.
     """
-    # Deferred: `chitragupta/core/evidence_appendix.py` imports this package,
-    # so a module-level import is circular. Spelling "evidence" here
-    # instead would let the writer, this matcher and .gitignore drift.
+    # Deferred: `chitragupta/core/evidence_appendix.py` imports this package. Spelling "evidence"
+    # here instead would let the writer, this matcher and .gitignore drift.
     from chitragupta.core import evidence_appendix
 
     stem = relative.with_suffix("")
@@ -65,13 +58,9 @@ def _strip_sidecar_suffix(relative: PurePosixPath) -> PurePosixPath:
 
 
 def bundle_members(names: list[str], with_rendered: bool) -> list[tuple[Path, str]]:
-    """(file on disk, name inside the archive) for everything to back up.
-
-    Names are relative to `content/`, so a bundle restores into a
-    differently configured `[content].dir`. Review `.md` reports and
-    `.json` payloads are included by default: a draft's evidence must be
-    findable from it, by people and tools (#127); only heavy renders
-    need `--with-rendered`.
+    """(file on disk, name inside the archive). Names are relative to `content/`, so a bundle
+    restores into a differently configured `[content].dir`. Review reports are included by default;
+    only heavy renders need `--with-rendered`.
     """
     roots = [
         ("drafts", config.DRAFTS_DIR),
@@ -118,12 +107,9 @@ def _figures_of(draft: Path) -> list[Path]:
 
 
 def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
-    """What one archive member's path is matched against a draft name as.
-
-    A dossier is one directory deeper than its draft, so match its
-    parent. Reports and the evidence sidecar carry an extra suffix, so
-    strip exactly that one (not "two suffixes", which breaks
-    `survey.v2.md`). Other renders need no adjustment.
+    """A dossier is one directory deeper than its draft, so match its parent. Reports and the
+    evidence sidecar carry an extra suffix, so strip exactly that one, not "two suffixes", which
+    breaks `survey.v2.md`.
     """
     if label == "dossiers":
         return relative.parent
@@ -135,8 +121,7 @@ def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
 
 
 def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Path, int]:
-    """Write a gzipped tar of the named drafts, their dossiers and their
-    review reports (`.md`; the renders need `--with-rendered`)."""
+    """The renders need `with_rendered`."""
     _archive_authorship.record_authors(bundle_members(names, False))
     members = bundle_members(names, with_rendered)
     if not members:
@@ -172,11 +157,7 @@ class RestorePlan:
 
 
 def restore(archive: Path, force: bool = False) -> RestorePlan:
-    """Unpack a bundle under `content/`. A dry run unless `force`.
-
-    Restoring is this module's one destructive act, and its use case is
-    where the working copy may be worth keeping.
-    """
+    """A dry run unless `force`: restoring overwrites the working copy."""
     plan = RestorePlan(archive=archive)
     with tarfile.open(archive, "r:gz") as tar:
         checked = checked_members(tar)

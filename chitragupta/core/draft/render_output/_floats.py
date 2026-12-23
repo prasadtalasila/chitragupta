@@ -1,10 +1,5 @@
-"""Where a rendered figure may float, and which still land on a float-only page (#1065).
-
-Settings and measurements live in `assets/latex/chitragupta-floats.tex`. A
-standalone render gets it via `--include-in-header`; a fragment with a figure
-gets it copied beside it plus a stderr line naming the `\\input` needed.
-The report is advisory only. It travels in the pdf's Info dictionary because
-pandoc deletes LuaLaTeX's log and kpathsea blocks files outside pandoc's temp dir.
+"""Where a rendered figure may float, and which still land on a float-only page. Advisory. The
+report travels in the pdf's Info dictionary because pandoc deletes LuaLaTeX's log.
 """
 
 import re
@@ -15,8 +10,8 @@ from chitragupta.core import config, events
 from chitragupta.core.draft.render_output._tables import _LATEX_BOUND
 
 NAME = "chitragupta-floats"
-# Hex, so a figure number can never end the PDF string early; LuaTeX
-# writes the Info dictionary uncompressed, so the bytes are readable as is.
+# Hex, so a figure number can never end the PDF string early; LuaTeX writes the Info dictionary
+# uncompressed, so the bytes are readable as is.
 _INFO_RE = re.compile(rb"/ChitraguptaFloatPages\s*<([0-9A-Fa-f]*)>")
 
 
@@ -46,8 +41,7 @@ def _join(items: list[str]) -> str:
 
 
 def _figures(numbers: list[str]) -> str:
-    """`Figure 2.5`, `Figures 3.1 and 3.2`. An empty number is an uncaptioned
-    figure, which has no number of its own."""
+    """An empty number is an uncaptioned figure."""
     named = [number for number in numbers if number]
     uncaptioned = len(numbers) - len(named)
     parts = [f"Figure{'s' if len(named) > 1 else ''} {_join(named)}"] if named else []
@@ -59,7 +53,6 @@ def _figures(numbers: list[str]) -> str:
 
 
 def note_float_pages(pdf: Path) -> None:
-    """One `[float-page]` line per float-only page `pdf` records."""
     found = _INFO_RE.search(pdf.read_bytes())
     if found is None:
         return

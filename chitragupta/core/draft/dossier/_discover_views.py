@@ -1,5 +1,6 @@
-"""`dossier discover`'s per-paper, per-draft, contested and text views over the
-pairs `choose` kept in the per-call index's `chosen` table."""
+"""`dossier discover`'s other views, over the pairs `choose` kept in the per-call index's `chosen`
+table.
+"""
 
 import sqlite3
 

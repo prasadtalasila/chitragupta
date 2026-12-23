@@ -1,8 +1,5 @@
-"""Routing rules over a figure's connectors (#1054): `c1-orthogonal`,
-`c3-coincident`, `c4-attach` and `c7-dangling-tip`.
-
-Each reports a measurement in mm, never a verdict. Thresholds are
-`plans/fig-xii-figure-drawer-v3.md`'s, held or moved by `bench/RESULTS.md`.
+"""Routing rules over a figure's connectors: `c1-orthogonal`, `c3-coincident`, `c4-attach` and
+`c7-dangling-tip`. Each reports a measurement in mm, never a verdict.
 """
 
 import math
@@ -23,14 +20,12 @@ from chitragupta.core.figure._connectors import (
 from chitragupta.core.figure._rules import RULES, Finding
 from chitragupta.core.review.figure_layout import Box, Drawn, DrawnLine, DrawnNode, Point
 
-# c3: how far apart two parallel segments may be and still be one line,
-# and how long they may run together.
+# How far apart two parallel segments may be and still be one line, and how long they may run
+# together.
 _COLLINEAR_PT = 0.5
 _SHARED_MM = 2.0
 
 # c4: lone-end offset from the midpoint, offset from even spacing, minimum gap.
-# The lone end's 1mm (not the plan's 0.5mm) matches c1's level tolerance
-# (bench/RESULTS.md).
 _MIDPOINT_MM = 1.0
 _SPACING_MM = 1.0
 _APART_MM = 2.0
@@ -38,15 +33,14 @@ _APART_MM = 2.0
 # c7: how close a tip must come to land; arrows at a line often stop short on purpose.
 _LANDS_MM = 1.0
 
-# Shapes with no flat sides, which c4 cannot measure.
+# No flat sides, so c4 cannot measure them.
 ROUND = frozenset(
     {"circle", "ellipse", "circle split", "diamond", "regular polygon", "star", "cloud"}
 )
 
 
 def orthogonal(cons: list[Connector], layout: str | None) -> list[Finding]:
-    """`c1-orthogonal`: a connector off by more than 1mm in both x and y is an
-    elbow; straight diagonals and curves are not. Exempt layouts are skipped."""
+    """Off by more than 1mm in both x and y is an elbow; straight diagonals and curves are not."""
     if layout in RULES["c1-orthogonal"].exempt:
         return []
     found = []
@@ -69,10 +63,7 @@ def _has_diagonal(line: DrawnLine) -> bool:
 
 
 def coincident(cons: list[Connector]) -> list[Finding]:
-    """`c3-coincident`: two connectors running together over 2mm, one hiding
-    the other. A shared-end pair is excused only when both leave the shared
-    stretch (a fork or merge); one lying on the other end to end is
-    reported (#1163)."""
+    """A shared-end pair is excused only when both leave the shared stretch (a fork or merge)."""
     found = []
     for one, other in combinations(cons, 2):
         shared = sum(
@@ -111,9 +102,9 @@ def _length(line: DrawnLine) -> float:
 
 
 def _overlap(s: tuple[Point, Point], t: tuple[Point, Point]) -> float:
-    """How long two segments lie along one another: 0 unless both ends of `t`
-    are within `_COLLINEAR_PT` of the *line* through `s` (so order does not
-    matter, #1163), then the length of `t`'s projection onto `s`."""
+    """0 unless both ends of `t` are within `_COLLINEAR_PT` of the *line* through `s`, so order does
+    not matter.
+    """
     (p, q), (r, u) = s, t
     length = math.dist(p, q)
     if length == 0 or math.dist(r, u) == 0:
@@ -133,12 +124,10 @@ def _overlap(s: tuple[Point, Point], t: tuple[Point, Point]) -> float:
 def attach_points(
     cons: list[Connector], nodes: dict[str, DrawnNode], layout: str | None = None
 ) -> tuple[list[Finding], list[str]]:
-    """`c4-attach`: `(findings, round nodes not measured)`.
-
-    A lone end sits at its side's midpoint; N ends at `L*k/(N+1)`, at least 2mm
-    apart. Only straight ends meeting their side square on are measured: an
-    angled or bent arrival is c1's finding or a `bend`'s geometry. Trunk ends
-    count once; zone ends and c1-exempt layouts are skipped."""
+    """Also returns the round nodes not measured. A lone end sits at its side's midpoint; N ends at
+    `L*k/(N+1)`, at least 2mm apart. Only straight ends meeting their side square on are measured.
+    Trunk ends count once; zone ends are skipped.
+    """
     if layout in RULES["c4-attach"].exempt:
         return [], []
     sides: dict[tuple[str, str], tuple[float, list[float]]] = {}
@@ -165,8 +154,7 @@ def attach_points(
 
 
 def _distinct(positions: list[float]) -> list[float]:
-    """Sorted positions with those within `ATTACH_PT` of the last kept
-    one dropped: ends at one point are a trunk, and count once."""
+    """Ends at one point are a trunk, and count once."""
     kept = positions[:1]
     for position in positions[1:]:
         if position - kept[-1] > ATTACH_PT:
@@ -183,15 +171,14 @@ def _ends(con: Connector) -> list[tuple[str, Point, Point]]:
 
 
 def _square_end(box: Box, at: Point, near: Point) -> tuple[str, float, float] | None:
-    """The end's side, position and side length, or `None` where the
-    piece meeting it is not square to it within 1mm."""
+    """`None` where the piece meeting it is not square to it within 1mm."""
     side, position, length = _side(box, at)
     off = abs(near[1] - at[1]) if side in ("west", "east") else abs(near[0] - at[0])
     return (side, position, length) if off <= MM else None
 
 
 def _side(box: Box, point: Point) -> tuple[str, float, float]:
-    """`(side, position along it, its length)` for the side `point` is nearest."""
+    """`(side, position along it, its length)`."""
     w, s, e, n = box
     x, y = point
     distances = {"west": abs(x - w), "east": abs(x - e), "south": abs(y - s), "north": abs(y - n)}
@@ -202,7 +189,6 @@ def _side(box: Box, point: Point) -> tuple[str, float, float]:
 
 
 def _spacing(positions: list[float], length: float) -> str:
-    """What is wrong with these ends' spacing along a side, or `""`."""
     count = len(positions)
     if count == 1:
         off = abs(positions[0] - length / 2)
@@ -218,9 +204,9 @@ def _spacing(positions: list[float], length: float) -> str:
 
 
 def dangling(drawn: Drawn) -> list[Finding]:
-    """`c7-dangling-tip`: an arrow leaving a node whose tip lands within 1mm of
-    no node (labels count, coordinates do not) and no other line. Only arrows
-    leaving a node: axes and dimension lines point at nothing."""
+    """A label counts as something to land on, a coordinate does not. Only arrows leaving a node:
+    axes and dimension lines point at nothing.
+    """
     boxes = [node.box for node in drawn.nodes.values() if node.shape != "coordinate"]
     nodes = solid(drawn)
     found = []

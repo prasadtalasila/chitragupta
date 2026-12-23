@@ -1,7 +1,5 @@
-"""What a prose-conformance report looks like: the lines, not the findings.
-
-Every header line names what was checked and on whose authority, because
-a report that omits findings nobody enabled looks like a clean draft.
+"""What a prose-conformance report looks like. Every header line names what was checked and on whose
+authority, because a report that omits findings nobody enabled looks like a clean draft.
 """
 
 from pathlib import Path
@@ -10,7 +8,6 @@ from chitragupta.core.draft.style_rules import DIALECT_RULES
 
 
 def _dialect_lines(payload: dict) -> list[str]:
-    """The header's dialect lines, and how to record a dialect if none was."""
     language, source = payload["language"], payload["language_source"]
     if language and language in DIALECT_RULES:
         return [f"  dialect: {language} (from {source})"]
@@ -77,12 +74,10 @@ def _dismissed(findings: list[dict], lapsed: list[dict]) -> list[str]:
 
 
 def report(draft: Path, payload: dict, view: str = "live") -> list[str]:
-    """The human-readable lines, including what was *not* checked. The
-    `dismissed` view lists only what a person dismissed."""
+    """Includes what was *not* checked. The `dismissed` view lists only what a person dismissed."""
     lines = [f"{draft}"] + _dialect_lines(payload)
     if payload.get("vale_error"):
-        # An unexplained short report reads as a clean draft, so say why
-        # findings are missing and name what still ran.
+        # An unexplained short report reads as a clean draft, so say why findings are missing.
         lines.append(
             "  prose rules: not checked -- vale is not installed. The "
             "glossary and table findings below still ran."

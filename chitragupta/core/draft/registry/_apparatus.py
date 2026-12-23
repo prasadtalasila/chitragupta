@@ -1,6 +1,4 @@
-"""The chapter-apparatus half of `registry build`/`check` (#1139): each
-accepted textbook chapter's objectives, summary, exercises and solutions,
-read against the book's one solutions policy."""
+"""Each accepted textbook chapter's apparatus, read against the book's one solutions policy."""
 
 from pathlib import Path
 
@@ -32,8 +30,9 @@ def read_unit(unit_id: str, draft: Path, built: dict) -> None:
 
 
 def problems(built: dict) -> list[tuple[str, str]]:
-    """What stops `registry build --solutions` writing its page: the gate
-    reads `book.tex`, not the pages it inputs, so moved text must not cite."""
+    """What stops `registry build --solutions`: the gate reads `book.tex`, not the pages it reads
+    in, so moved text must not cite.
+    """
     policy = built["solutions_policy"]
     if policy != spec.BACK_MATTER:
         return [

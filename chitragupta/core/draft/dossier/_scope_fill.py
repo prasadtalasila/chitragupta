@@ -1,5 +1,3 @@
-"""Fill the blanks `init` leaves in `scope.md` with what a person declared."""
-
 import re
 from pathlib import Path
 from typing import TypedDict

@@ -1,14 +1,8 @@
-"""The one `python -m chitragupta.draft style` finding about a heading.
+"""The `draft style` finding for a LaTeX chapter heading that states its own number, so the document
+it is read into numbers it twice.
 
-A `\\chapter{}` that states its own number, so the document it is
-`\\input` into numbers it twice (docs/WRITING-STANDARDS.md §15). Plain
-Python, since a `\\chapter{}` is markup Vale does not see.
-
-A Markdown draft is deliberately silent: `core/draft/render_output/_chapter_number.py`
-drops the prefix on a `--fragment` render, and a `prose` finding is
-unattended on the agenda, so reporting it would authorise
-`agenda-reviser` to edit a heading doing its job. A `.tex` unit is
-`\\input` as written by book-assembler, so there only the author can fix it.
+A Markdown draft is deliberately silent: the `--fragment` render drops the prefix, and reporting it
+would authorise `agenda-reviser` to edit a heading doing its job.
 """
 
 import re
@@ -26,18 +20,15 @@ RULES = {
     "chapter-self-numbered": "chitragupta.ChapterSelfNumbered",
 }
 
-# The chapter command and `SELF_NUMBERED_TITLE` are `_chapter_number`'s,
-# imported so this check and the repair cannot drift apart.
+# Both are `_chapter_number`'s, imported so this check and the repair cannot drift apart.
 _CHAPTER_RE = re.compile(rf"{CHAPTER_COMMAND}([^}}]*)\}}")
 
 
 def findings(draft: Path) -> "list[dict]":
-    """Every self-numbered chapter heading in `draft`, ordered by line."""
     if draft.suffix.lower() in _paths._MARKDOWN_SUFFIXES:
         return []
     text = draft.read_text(encoding="utf-8")
-    # Scanned code-blanked (`latex=True`): a `\chapter{}` in `verbatim`
-    # is a sample. Offsets are preserved, so the title is read back
+    # A chapter command in `verbatim` is a sample. Offsets are preserved, so the title is read back
     # from the original text.
     scannable = citation_gate._blank_code(text, latex=True)
     found = []
@@ -45,8 +36,7 @@ def findings(draft: Path) -> "list[dict]":
         title = text[match.start(1) : match.end(1)]
         if not SELF_NUMBERED_TITLE.match(title):
             continue
-        # A title can wrap over lines, which would break the report's
-        # one-line shape; collapsed and clipped as `style_typeset` does.
+        # A title can wrap over lines, which would break the report's one-line shape.
         quoted = " ".join(title.split())[:60]
         found.append(
             style_elements.finding(

@@ -13,7 +13,6 @@ PREFIX = "declared:"
 
 
 def credited(entry: Entry) -> str:
-    """The label `entry` gives to what it adds."""
     by = entry["by"]
     if "declared_by" not in entry:
         return by["agent"] if "agent" in by else by["person"]
@@ -63,8 +62,9 @@ def _covered(entry: Entry, claim: Entry, runs: set[str]) -> Entry:
 
 
 def in_question(entries: list[Entry]) -> set[str]:
-    """The entries a baseline declaration may cover: those that credit a person
-    nobody observed, and never one a person declared as it was recorded."""
+    """Those that credit a person nobody observed, and never one a person declared as it was
+    recorded.
+    """
     runs = set().union(*(runs_in(entry) for entry in entries))
 
     def carries(entry: Entry) -> bool:
@@ -83,15 +83,13 @@ def in_question(entries: list[Entry]) -> set[str]:
 
 
 def latest(entries: list[Entry]) -> dict[str, Entry]:
-    """The last declaration over each entry that has one."""
     return {
         name: entry for entry in entries if entry["kind"] == DECLARE for name in entry["covers"]
     }
 
 
 def overlaid(entries: list[Entry]) -> list[Entry]:
-    """`entries`, in their order, as the last declaration over each one says.
-    The same list when nothing is declared."""
+    """The same list when nothing is declared."""
     claims = latest(entries)
     if not claims:
         return entries

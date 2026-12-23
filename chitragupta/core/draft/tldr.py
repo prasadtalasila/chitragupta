@@ -1,23 +1,8 @@
-"""Per-citekey TL;DR: a one-paragraph summary, so skimming a large corpus
-does not mean opening every PDF. Written by a person, or -- for the
-citekeys nobody has got to -- standing in as the authors' own abstract,
-extracted verbatim.
+"""Per-citekey TL;DR, written by a person, or the authors' own abstract extracted verbatim.
 
-Nothing here composes prose: `write` persists text someone else wrote,
-and the fallback `_abstract.py` extracts the authors' words. Sending an
-abstract-less paper's text to a model (#401) was declined. A written
-summary may be LLM output, so it belongs to the drafting layer (SOUL.md),
-in `content/tldr/`, per citekey rather than per draft.
-
-For the written sidecar only: the fingerprint is a hash of the parsed
-text, not a PDF stat, since a reparse can change the text without
-touching the PDF. Staleness is re-derived on every read, never stored,
-and an uncomputable fingerprint counts as stale. Extracted abstracts are
-never stored (see `resolve`).
-
-Usage:
-    echo "<summary text>" | python -m chitragupta.draft tldr write <citekey>
-    python -m chitragupta.draft tldr show <citekey> [--json]
+Nothing here composes prose. The written sidecar's fingerprint is a hash of the parsed text, not a
+PDF stat, since a reparse can change the text without touching the PDF. Staleness is re-derived on
+every read, never stored.
 """
 
 import json
@@ -34,14 +19,12 @@ from chitragupta.core.refusals import Refusal
 
 
 class TldrError(Refusal):
-    """A citekey the ledger doesn't hold, one with no parsed text yet, or
-    an empty summary."""
+    pass
 
 
 def sidecar_path(citekey: str) -> Path:
-    """Where `citekey`'s TL;DR lives, one JSON file named as passages.py
-    names its sidecar. Raises TldrError for a citekey that cannot name a
-    file, as `show` reads this before any ledger lookup (#975).
+    """Raises TldrError for a citekey that cannot name a file, as `show` reads this before any
+    ledger lookup.
     """
     try:
         return citekey_path(config.TLDR_DIR, citekey, ".json")
@@ -54,8 +37,7 @@ def _fingerprint(con, citekey: str) -> str:
 
 
 def write(con, citekey: str, summary: str) -> Path:
-    """Persist `summary` for `citekey`, keyed to its current parsed-text
-    fingerprint. Overwrites whatever was recorded before."""
+    """Overwrites whatever was recorded before."""
     summary = summary.strip()
     if not summary:
         raise TldrError("a TL;DR cannot be empty")
@@ -68,8 +50,7 @@ def write(con, citekey: str, summary: str) -> Path:
 
 
 def _read_sidecar(citekey: str) -> dict | None:
-    """The raw payload `write` stored, or None for absent or unreadable:
-    a missing summary is not an error."""
+    """None for absent or unreadable: a missing summary is not an error."""
     try:
         payload = json.loads(sidecar_path(citekey).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError, UnicodeDecodeError):
@@ -80,16 +61,14 @@ def _read_sidecar(citekey: str) -> dict | None:
 
 
 def read(con, citekey: str) -> dict | None:
-    """{"citekey", "summary", "fingerprint", "stale"} for `citekey`, or
-    None if no summary has been written yet."""
+    """None if no summary has been written yet."""
     payload = _read_sidecar(citekey)
     if payload is None:
         return None
     try:
         current = _fingerprint(con, citekey)
     except TldrError:
-        # Uncomputable is stale (#509/m-41): `None == None` once reported a
-        # summary of an unseen parse as fresh.
+        # Uncomputable is stale: `None == None` would report a summary of an unseen parse as fresh.
         payload["stale"] = True
         return payload
     payload["stale"] = current != payload.get("fingerprint")
@@ -97,20 +76,9 @@ def read(con, citekey: str) -> dict | None:
 
 
 def resolve(con, citekey: str) -> dict:
-    """What `show` should report for `citekey`: one of four answers, in a
-    dict that always carries `source`.
-
-    | `source` | Meaning |
-    | --- | --- |
-    | `human` | Somebody wrote a TL;DR. `summary`, `fingerprint`, `stale` as `read` returns them |
-    | `abstract` | Nobody did, so the authors' own abstract stands in |
-    | `none` | Nobody did, and the paper has no abstract to fall back on |
-    | `unknown` | Nobody did, and there is no structural sidecar, so nothing here can tell |
-
-    A hand-written summary wins, and is the cheap path. `none` and
-    `unknown` stay apart: one is about the paper, the other about how it
-    was parsed (`_abstract.UNKNOWN`). An extracted abstract is never
-    `stale`, being re-derived every call, which is why it is not stored.
+    """`source` is `human`, `abstract`, `none` or `unknown`. A hand-written summary wins. `none`
+    (the paper has no abstract) and `unknown` (no structural sidecar to look in) stay apart. An
+    extracted abstract is never `stale`, being re-derived every call, and is never stored.
     """
     payload = read(con, citekey)
     if payload is not None:
@@ -137,12 +105,11 @@ class TldrShowPayload(Envelope, results.Noted, total=False):
     requested: str  # the citekey asked for, which the text names
 
 
-# Kept off --json's stdout, which is the stored summary's record; the
-# argument as typed is the text's (#1280's J left it out).
+# Kept off --json's stdout, which is the stored summary's record.
 NOT_YET_PRINTED = ("requested",)
 
 
-# The summary arrives on stdin and is no argument (#1275 C3).
+# The summary arrives on stdin and is no argument.
 WRITE = Invocation("draft tldr write", Positional("citekey"))
 
 

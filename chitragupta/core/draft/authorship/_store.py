@@ -1,7 +1,5 @@
-"""The authorship journal on disk, and the sidecar and head beside it.
-
-The entry is always written first: `head` and `labels.json` are caches of
-the last one, and either is worked out again when it is missing or behind.
+"""The authorship journal on disk. The entry is always written first: `head` and `labels.json` are
+caches of the last one, worked out again when missing or behind.
 """
 
 import contextlib
@@ -175,9 +173,9 @@ def settled(state: State, by: dict[str, Any]) -> State:
 def step(
     state: State, text: str, tex: bool, by: dict[str, Any], told: dict[str, Any] | None = None
 ) -> tuple[State, dict[str, Any] | None]:
-    """The state after `by` made the draft read `text`, and the entry that
-    says so; none when nothing changed. `told` is what the entry
-    says besides: `inferred` or `declared_by` for a step nobody observed."""
+    """None when nothing changed. `told` is what the entry says besides: `inferred` or `declared_by`
+    for a step nobody observed.
+    """
     told = told or {}
     fingerprint = digest(text)
     if fingerprint == state.fingerprint and _agree(state):
@@ -207,7 +205,6 @@ def _runs(labels: Labels) -> tuple[list[str], list[list[int]]]:
 
 
 def cached(draft: Path, state: State) -> bool:
-    """Whether `head` and `labels.json` are there for the state's text."""
     with contextlib.suppress(UnicodeDecodeError):
         known = digest(text_of(_head(draft))) == state.fingerprint
         return known and _sidecar(draft, state.entries[-1]["id"]) is not None

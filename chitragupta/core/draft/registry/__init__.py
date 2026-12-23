@@ -1,17 +1,9 @@
-"""The three consistency registries a book is checked against.
+"""The three consistency registries a book is checked against: terminology and notation, claims, and
+cross-references.
 
-Derived by a deterministic post-pass over **accepted units only**
-(#138): terminology and notation (each unit's glossary since #1138 and
-`math.md` `## Symbols` since #1143), the claim register, and the
-cross-reference graph. **Nothing here is written by an LLM**, which is
-what makes them trustworthy; extraction reuses the repository's
-existing parsers.
-
-**A cross-reference is never spelled `@id`**: that is a citekey
-position. They are `[text](#id)` and `\\ref{id}`/`\\cref{id}`, and
-`tests/core/draft/test_registry.py` pins that the gate reads neither. Contradiction
-is not deterministically decidable; the second human sign-off covers
-it, and `check` exits 0 (docs/WRITE-A-BOOK.md).
+Derived by a deterministic pass over accepted units only; nothing here is written by an LLM. A
+cross-reference is never spelled `@id`: that is a citekey position. `check` exits 0: contradiction
+is not decidable, and the second human sign-off covers it.
 """
 
 import re
@@ -20,8 +12,7 @@ from pathlib import Path
 from chitragupta.core import overlay
 from chitragupta.core.draft import spec, unit
 
-# Borrowed private conventions rather than a second regex for the same
-# shape (docs/CODE-STANDARDS.md's highest-value review finding).
+# Borrowed private conventions rather than a second regex for the same shape.
 from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line, is_latex
@@ -34,22 +25,17 @@ _MD_REFERENCE = re.compile(r"\]\(#([A-Za-z0-9][A-Za-z0-9._:-]*)\)")
 
 _TEX_REFERENCE = re.compile(r"\\(?:auto|[cC])?ref\{([^}]+)\}")
 
-# A Pandoc `{#id}` or LaTeX `\label{id}`; outline unit ids are added by
-# `build`.
+# A Pandoc `{#id}` or LaTeX label.
 _MD_LABEL = re.compile(r"\{#([A-Za-z0-9][A-Za-z0-9._:-]*)\}")
 
 
 _TEX_LABEL = re.compile(r"\\label\{([^}]+)\}")
 
-# Case, punctuation and wrapping are ignored, so the same claim with
-# different spacing is the duplicate finding.
+# Case, punctuation and wrapping are ignored.
 _NOT_WORD = re.compile(r"[^a-z0-9]+")
 
 
 class RegistryProblems(Conflict):
-    """A page or index that would have to leave something out: every
-    problem, then what was not written."""
-
     def __init__(self, problems: "list[tuple[str, str]]", outcome: str) -> None:
         lines = [f"  [{kind}] {message}" for kind, message in problems]
         super().__init__("\n".join(lines) + f"\n\n  {outcome}")
@@ -61,22 +47,15 @@ def registry_dir(book) -> Path:
 
 
 def _prose(text: str) -> str:
-    """`text` with the parts no claim is made in removed.
-
-    Drops the reference list (as `chitragupta/core/draft/acronyms.py` does) and
-    definition-shaped bullets, whose home is the glossary.
-    """
+    """Drops the reference list and definition-shaped bullets, whose home is the glossary."""
     cut = _REFERENCES_HEADING.search(text)
     body = text[: cut.start()] if cut else text
     return "\n".join(line for line in body.splitlines() if not _GLOSSARY_TERM.match(line))
 
 
 def claims(text: str, *, latex: bool = False) -> list[tuple[str, list[str]]]:
-    """`(sentence, citekeys)` for every sentence in `text` that cites.
-
-    `latex` keeps a `.tex` citation between quotes from dropping out
-    (#957). Split per paragraph, so a sentence cannot swallow the
-    heading above it and make one claim look like two.
+    """`latex` keeps a `.tex` citation between quotes from dropping out. Split per paragraph, so a
+    sentence cannot swallow the heading above it and make one claim look like two.
     """
     found = []
     for paragraph in re.split(r"\n\s*\n", _prose(text)):
@@ -88,13 +67,10 @@ def claims(text: str, *, latex: bool = False) -> list[tuple[str, list[str]]]:
 
 
 def claim_key(claim: str) -> str:
-    """What makes two claims the same claim: the words, lowercased."""
     return _NOT_WORD.sub(" ", claim.lower()).strip()
 
 
 def _unique(values: list[str]) -> list[str]:
-    """`values` in first-seen order, without repeats: one edge, not two
-    findings."""
     seen: dict[str, None] = {}
     for value in values:
         seen.setdefault(value, None)
@@ -124,11 +100,8 @@ def _read_unit(book, unit_id: str, built: dict, anchors: dict[str, list[str]]) -
 
 
 def build(book, assume_accepted: frozenset[str] = frozenset()) -> dict:
-    """The three registries, plus the full anchor set, over the units a
-    human has accepted.
-
-    Unaccepted units are named in `skipped`, so a reader can tell a
-    half-book registry from a whole one.
+    """Unaccepted units are named in `skipped`, so a reader can tell a half-book registry from a
+    whole one.
     """
     outline = unit.outline(book)
     built = {
@@ -151,16 +124,14 @@ def build(book, assume_accepted: frozenset[str] = frozenset()) -> dict:
         ),
         "solutions_policy": unit.solutions_policy(book),
     }
-    # Every outline id, so "see Chapter 1" resolves, less the generated
-    # pages (#1137), which have no label.
+    # Every outline id, so "see Chapter 1" resolves, less the generated pages, which have no label.
     anchors: dict[str, list[str]] = {
         entry["id"]: [] for entry in outline if entry["id"] not in spec.GENERATED
     }
-    # Only *accepted* units: since #472 a section may be a heading inside
-    # a chapter file, and only files are accepted.
+    # Only files are accepted; a section may be a heading inside a chapter file.
     for entry in unit.acceptance_units(book):
-        # A front- or back-matter chapter prints no number (#1137), which
-        # the glossary's `\Cref` to its defining unit depends on.
+        # A front- or back-matter chapter prints no number, which the glossary's reference to its
+        # defining unit depends on.
         if spec.matter(entry) in (spec.FRONT, spec.BACK):
             built["unnumbered"].append(entry["id"])
         built["titles"][entry["id"]] = entry["title"]
@@ -179,8 +150,7 @@ def build(book, assume_accepted: frozenset[str] = frozenset()) -> dict:
 
 
 def _repeats(rows: list[dict], key: str) -> dict[str, list[dict]]:
-    """Rows grouped by `key`, keeping only the keys more than one unit
-    contributed to."""
+    """Only the keys more than one unit contributed to."""
     grouped: dict[str, list[dict]] = {}
     for row in rows:
         grouped.setdefault(row[key], []).append(row)
@@ -202,10 +172,7 @@ def label_findings(built: dict) -> list[tuple[str, str]]:
 
 
 def findings(built: dict) -> list[tuple[str, str]]:
-    """`(kind, message)` for everything the three registries disagree on.
-
-    Evidence for a human, never a verdict, so the caller exits 0.
-    """
+    """Evidence for a human, never a verdict, so the caller exits 0."""
     found = _terms.findings(built) + _symbols.findings(built) + _apparatus.findings(built)
     found += label_findings(built)
     for rows in _repeats(
@@ -226,11 +193,8 @@ def findings(built: dict) -> list[tuple[str, str]]:
 
 
 def excerpt(book, unit_id: str) -> dict:
-    """What a unit's generation should be told about the rest of the book.
-
-    What the *other* accepted units settled, and the ids to point at.
-    Deliberately **not** in `unit.contract`'s digest: it grows with every
-    acceptance and would mark later units stale (#137).
+    """What the *other* accepted units settled, and the ids to point at. Deliberately not in
+    `unit.contract`'s digest: it grows with every acceptance and would mark later units stale.
     """
     built = build(book)
     return {

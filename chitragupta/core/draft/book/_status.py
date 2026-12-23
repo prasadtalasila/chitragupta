@@ -48,8 +48,7 @@ def _pending() -> list[AssembleStep]:
 
 
 class Status:
-    """The document and the file it is kept in; every change is flushed and
-    announced as an event."""
+    """Every change is flushed and announced as an event."""
 
     def __init__(
         self,

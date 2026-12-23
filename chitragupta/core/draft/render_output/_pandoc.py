@@ -1,6 +1,4 @@
-"""Building the pandoc invocation itself: the CSL style a render actually
-uses, the argv/environment pandoc runs under, and running it (#441).
-"""
+"""Building and running the pandoc invocation."""
 
 import os
 import re
@@ -23,31 +21,20 @@ from chitragupta.core.draft.render_output._tables import _LATEX_BOUND
 from chitragupta.core.draft.render_output._tikz_libraries import header_include, preamble_libraries
 from chitragupta.core.draft.render_output._unicode import font_header_path
 
-# A table caption's width. pandoc writes tables as `longtable`, whose captions
-# use `\LTcapwidth`, hardcoded to 4in, not `\textwidth`, so captions wrapped in
-# the middle of the line (measured). Guarded with `\ifdefined` because the
-# template loads `longtable` only when there is a table, and an unguarded
-# `\setlength` would be an `Undefined control sequence`. LaTeX-bound only:
-# HTML's template puts `header-includes` in `<head>`. A fragment's book sets it
-# in its own preamble (book-assembler's SKILL.md).
+# `longtable` captions use a width hardcoded to 4in. Guarded because the template loads `longtable`
+# only when there is a table. LaTeX-bound only: HTML's template puts `header-includes` in its head.
 _LONGTABLE_CAPTION_WIDTH = (
     r"header-includes=\ifdefined\LTcapwidth\setlength{\LTcapwidth}{\textwidth}\fi"
 )
 
-# chitragupta's pdf engine (#996): LuaLaTeX prints any character some font has.
-# Over XeLaTeX for luaotfload's fallback chains; XeLaTeX's per-script switching
-# still dropped Devanagari and symbols (plans/996-unicode-pdf-engine.md).
+# LuaLaTeX for luaotfload's fallback chains: it prints any character some font has.
 PDF_ENGINE = "lualatex"
 
 
 def _render_csl(  # pragma: no cover-windows
     csl: str | Path | None, collapse_citations: bool | None, tmp_dir: Path
 ) -> Path:
-    """The CSL style this render actually hands pandoc.
-
-    `MissingBinary`, not a new type: the same class of failure (a missing
-    render input), which every genre skill already warns-and-continues on.
-    """
+    """`MissingBinary`, not a new type: every genre skill already warns-and-continues on it."""
     csl_path = _resolve_csl(csl) if csl is not None else config.CSL_STYLE_PATH
     if not csl_path.is_file():
         raise MissingBinary(
@@ -62,11 +49,8 @@ def _render_csl(  # pragma: no cover-windows
 
 
 def _has_code_block(text: str) -> bool:
-    """Whether a draft has anything that renders as a LaTeX `verbatim`.
-
-    Both the Markdown fence and the `.tex` environment. Not `citation_gate`'s
-    matchers: those need a complete block, but an unterminated fence should
-    still load `fvextra`.
+    """Both the Markdown fence and the `.tex` environment. Not `citation_gate`'s matchers, which
+    need a complete block: an unterminated fence should still load `fvextra`.
     """
     return bool(re.search(r"^[ \t]*(`{3,}|~{3,})", text, re.MULTILINE)) or bool(
         re.search(r"\\begin\{(verbatim|lstlisting|minted)\*?\}", text)
@@ -92,21 +76,14 @@ def _pandoc_command(
     defer_citations: bool = False,
     has_check_block: bool = False,
 ) -> tuple[list[str], dict[str, str] | None]:
-    """The pandoc argv and the environment to run it in.
-
-    `defer_citations` takes a fragment's `--natbib` citations but none of its
-    shape. `draft diff` renders both versions this way so latexdiff compares
-    `\\citep{key}` with `\\citep{key}`; resolved numbers would shift and every
-    renumbering would read as a change (plans/1194-draft-diff.md).
+    """`defer_citations` takes a fragment's `--natbib` citations but none of its shape. `draft diff`
+    renders both versions this way so a renumbered citation does not read as a change.
     """
     deferred = fragment or defer_citations
-    # A fragment is `\input` into a larger document: no preamble, its `#` is a
-    # chapter. Citations are deferred (`--natbib`) to one bibtex pass over the
-    # whole book: per-unit citeproc gave two chapters the same `[2]` for different
-    # sources (measured). The book supplies the style and `\bibliography{...}`.
-    # `--no-highlight` too: `Shaded`/`Highlighting` exist only in the standalone
-    # template, so a highlighted fragment fails in the book (see book-assembler's
-    # references/latex-conventions.md).
+    # A fragment is read into a larger document: no preamble, its `#` is a chapter. Citations are
+    # deferred to one bibtex pass over the whole book, or two chapters get the same `[2]` for
+    # different sources. `--no-highlight` too: the highlighting environments exist only in the
+    # standalone template.
     shape = ["--top-level-division=chapter", "--no-highlight"] if fragment else ["--standalone"]
     cmd = [
         "pandoc",
@@ -114,25 +91,23 @@ def _pandoc_command(
         *shape,
         *_unit_labels.pandoc_args(input_path, fragment),
         *_index_terms.pandoc_args(input_path, index_terms, out_path.parent),
-        # Images are relative to the draft's directory. Without this, pandoc's
-        # PDF/DOCX writers silently replace a missing image with its alt text.
+        # Relative to the draft's directory. Without this, pandoc's PDF/DOCX writers silently
+        # replace a missing image with its alt text.
         "--resource-path",
         str(input_path.resolve().parent),
         "--variable",
         f"documentclass={documentclass}",
         "--variable",
         f"fontsize={fontsize}",
-        # The template appends "paper" itself; "a4paper" here would become
-        # "a4paperpaper" (pandoc 3.1.3). Don't "fix" this back to "a4paper".
+        # The template appends "paper" itself: "a4paper" here would become "a4paperpaper". Don't
+        # "fix" this back.
         "--variable",
         f"papersize={papersize}",
         "--variable",
         f"geometry:margin={margin}",
-        # Straight before `--citeproc` (filters run in argv order): a `.bib`
-        # field's raw TeX (`\directlua{...}`) then prints as text, leaving the
-        # author's prefix/suffix untouched (#1022). Before breakable_inline_code.lua
-        # too, or a `\texttt` in a `.bib` title shows its `\penalty0` breaks. A
-        # fragment has no reference list here to rewrite.
+        # Straight before `--citeproc` (filters run in argv order), so a `.bib` field's raw TeX
+        # (`\directlua{...}`) prints as text. Before breakable_inline_code.lua too. A fragment has
+        # no reference list here to rewrite.
         *(
             []
             if deferred
@@ -141,10 +116,8 @@ def _pandoc_command(
                 str(config.shipped("assets", "pandoc", "bib_raw_tex_as_text.lua")),
             ]
         ),
-        # `--natbib` and `--citeproc` are alternatives, not additions:
-        # one defers every citation to LaTeX, the other resolves it here.
-        # drop_csl_path.lua after citeproc: a Markdown output printed the
-        # style's (temporary) path.
+        # `--natbib` and `--citeproc` are alternatives, not additions. drop_csl_path.lua goes after
+        # citeproc: a Markdown output prints the style's (temporary) path.
         *(
             ["--natbib"]
             if deferred
@@ -158,14 +131,12 @@ def _pandoc_command(
         ),
         "--bibliography",
         str(safe_bib),
-        # Lets a long inline code span break in LaTeX (see the filter's header);
-        # a no-op for other writers, so safe unconditionally.
+        # A no-op for non-LaTeX writers, so safe unconditionally.
         "--lua-filter",
         str(config.shipped("assets", "pandoc", "breakable_inline_code.lua")),
     ]
-    # A deferred standalone render names its own style (the template default
-    # is author-year `plainnat`): IEEEtran with compressed numeric natbib,
-    # matching the IEEE CSL of a plain render.
+    # A deferred standalone render names its own style: the template default is author-year
+    # `plainnat`. It must match the IEEE CSL of a plain render.
     if defer_citations:
         cmd += [
             "--variable",
@@ -173,10 +144,8 @@ def _pandoc_command(
             "--variable",
             "natbiboptions=numbers,sort&compress",
         ]
-    # `tikz` only for a draft with a figure (#222); the template lacks it. The
-    # libraries ride in the same string (#781; see `_tikz_libraries.py`). Not
-    # gated on `_LATEX_BOUND`, matching the tikz load: html already gets this in
-    # `<head>`, and changing that would be a second, unrelated fix.
+    # Only for a draft with a figure; the template lacks `tikz`. The libraries ride in the same
+    # string (see `_tikz_libraries.py`).
     if figure_refs:  # pragma: no cover-windows
         cmd += [
             "--variable",
@@ -185,12 +154,9 @@ def _pandoc_command(
                 preamble_libraries(figure_refs, input_path.parent, fragment, output_format)
             ),
         ]
-    # A fenced code block: `verbatim` lines are unbreakable boxes that overrun the
-    # margin, so `fvextra`'s `breaklines` wraps them with a `,→` marker. Both
-    # `verbatim` and `Highlighting` are redefined (the latter keeping its
-    # `commandchars`, or highlight macros print literally). No `breakanywhere`,
-    # so breaks fall at spaces. Conditional, like tikz, because `fvextra` is
-    # texlive-latex-extra; a fragment's book supplies it itself.
+    # `verbatim` lines are unbreakable boxes that overrun the margin, so `fvextra` wraps them.
+    # `Highlighting` keeps its `commandchars`, or highlight macros print literally. Conditional
+    # because `fvextra` is texlive-latex-extra; a fragment's book supplies it itself.
     if has_code_block:  # pragma: no cover-windows
         cmd += [
             "--variable",
@@ -199,17 +165,13 @@ def _pandoc_command(
             r"\DefineVerbatimEnvironment{verbatim}{Verbatim}{breaklines}"
             r"\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},breaklines}",
         ]
-    # `_unicode.preamble_files`: the `.sty` for a `.tex` (#948) and the project's
-    # unicode-extra.tex. A file per -H, which pandoc emits after header-includes,
-    # the order the .sty needs (after amssymb).
+    # A file per -H, which pandoc emits after header-includes, the order the .sty needs (after
+    # amssymb).
     for path in preamble_files or []:
         cmd += ["--include-in-header", str(path)]
-    # A `.tex` draft's preview setup (#1164, #1120); before the font header,
-    # which stays last. `_tex_preview` has why.
+    # Before the font header, which stays last.
     cmd += _tex_preview.pandoc_args(input_path, output_format, fragment)
-    # Where a figure may float (#1065): every standalone LaTeX-bound render,
-    # and a copy beside a fragment that draws one. `_floats` has why. The
-    # Check yourself box rides the same way, only for a draft with a block.
+    # A standalone render gets each by header; a fragment gets a copy beside it.
     cmd += _floats.preamble_args(
         output_format, fragment, figure_refs, out_path.parent
     ) + _check_blocks.pandoc_args(output_format, fragment, has_check_block, out_path.parent)
@@ -219,54 +181,39 @@ def _pandoc_command(
     if output_format == "pdf":  # pragma: no cover-windows
         _require_tex_readable_tmpdir()
         cmd += ["--pdf-engine", PDF_ENGINE]
-        # Last in the preamble: sets the fonts and fallback chain itself, since
-        # apt's pandoc 3.1.3 template lacks `mainfontfallback`.
+        # Last in the preamble: sets the fonts and fallback chain itself, since pandoc 3.1.3's
+        # template lacks `mainfontfallback`.
         cmd += [
             "--include-in-header",
             str(font_header_path()),
         ]
-        # No `\write18` at all, not even TeX Live's restricted allow-list: that is
-        # still document-chosen code execution (#823). Casualty: `.eps` conversion
-        # (docs/SECURITY.md says use PDF/PNG). The read fence rides along
-        # (`tex_engine`, #1037).
+        # No `\write18` at all, not even TeX Live's restricted allow-list: that is still
+        # document-chosen code execution. The read fence rides along (`tex_engine`).
         cmd += [f"--pdf-engine-opt={opt}" for opt in tex_engine.engine_opts()]
-        # LaTeX's own \input search path, separate from --resource-path, so
-        # figures/x.tex resolves from the draft's directory. The trailing separator
-        # keeps the default path for style files; it is os.pathsep because TeX on
-        # Windows uses ';' and ':' would split the drive letter (#950). Merged with
-        # os.environ, or PATH is lost and pandoc is not found.
+        # LaTeX's own search path, separate from --resource-path. The trailing separator keeps the
+        # default path for style files; it is os.pathsep because TeX on Windows uses ';'. Merged
+        # with os.environ, or PATH is lost and pandoc is not found.
         env = tex_engine.engine_env({"TEXINPUTS": f"{input_path.resolve().parent}{os.pathsep}"})
-        # Reads outside the draft are refused (#823), or a `.bib` title of
-        # `\input{<some private file>}` would typeset it. pandoc's `--sandbox`
-        # confines pandoc, not the engine, and drops docx images
-        # (plans/823-tex-read-hardening.md). The fence checks names as TeX spells
-        # them, so symlinks are invisible to it: hence `_refuse_escaping_refs`
-        # and `_require_tex_readable_tmpdir`. Rules are set after the host env, so
-        # a host cannot loosen them.
-        #
-        # It fences TeX's reads, not Lua's: `\directlua` in a draft or figure can
-        # reach any user file (an accepted residual, docs/SECURITY.md). A `.bib`
-        # field cannot: bib_raw_tex_as_text.lua prints its raw TeX as text.
+        # Reads outside the draft are refused, or a `.bib` title including a private file would
+        # typeset it. The fence checks names as TeX spells them, so symlinks are invisible to it:
+        # hence `_refuse_escaping_refs` and `_require_tex_readable_tmpdir`. Rules are set after the
+        # host env, so a host cannot loosen them.
+        # It fences TeX's reads, not Lua's: `\directlua` in a draft or figure can reach any user
+        # file (an accepted residual, docs/SECURITY.md).
     cmd += ["-o", str(out_path)]
     return cmd, env
 
 
 def _require_toolchain(output_format: str) -> None:  # pragma: no cover-windows
-    """Raises `MissingBinary` unless this host has pandoc and, for a pdf,
-    the LuaLaTeX toolchain `_require_pdf_toolchain` checks."""
     _require("pandoc")
     if output_format == "pdf":
         _require_pdf_toolchain()
 
 
 def _require_pdf_toolchain() -> None:
-    """Raises `MissingBinary` unless this host can render a pdf: `lualatex`,
-    its font loader, and the fonts the header sets.
-
-    `lualatex` can be on PATH without `luaotfload` (`texlive-luatex`), whose
-    absence gives a misleading "font not loadable" error (plans/996, Q0).
-    Missing `pdf_fonts.REQUIRED_FONTS` gave a fontspec error naming no remedy
-    (#1022); ~0.2 s a font. No `kpsewhich` or `luaotfload-tool` means no probe.
+    """`lualatex` can be on PATH without its font loader, or without `pdf_fonts.REQUIRED_FONTS`,
+    whose absence gives an error naming no remedy. No `kpsewhich` or `luaotfload-tool` means no
+    probe.
     """
     _require(PDF_ENGINE)
     kpsewhich = programs.resolve_program("kpsewhich")
@@ -290,12 +237,8 @@ def _require_pdf_toolchain() -> None:
 
 
 def _require_tex_readable_tmpdir() -> None:
-    """Raises `MissingBinary` when the TeX engine could not read pandoc's
-    own temp copy of the draft.
-
-    kpathsea's `openin_any=r` (#823) refuses a path with a dotted directory,
-    so `TMPDIR=~/.cache/tmp` (common on HPC) failed every pdf with exit 43.
-    `MissingBinary` for `_render_csl`'s reason.
+    """kpathsea's `openin_any=r` refuses a path with a dotted directory, so `TMPDIR=~/.cache/tmp`
+    would fail every pdf with an error naming no remedy.
     """
     tmp = Path(tempfile.gettempdir())
     dotted = [part for part in tmp.parts if part.startswith(".")]
@@ -309,12 +252,12 @@ def _require_tex_readable_tmpdir() -> None:
 
 
 def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
-    """Runs pandoc, then forwards any stderr it printed even though it
-    exited 0: citeproc's "citation not found" and missing images exit 0 (M-7).
+    """Forwards any stderr pandoc printed even though it exited 0: citeproc's "citation not found"
+    and missing images exit 0.
     """
-    # Both programs by absolute path (#974): on Windows the engine named by
-    # `--pdf-engine` is looked up in cwd before PATH. Resolved here, not where
-    # `cmd` is built, because tests build it on hosts with no TeX.
+    # Both programs by absolute path: on Windows the engine named by `--pdf-engine` is looked up in
+    # cwd before PATH. Resolved here, not where `cmd` is built, because tests build it on hosts
+    # with no TeX.
     argv = [programs.require_program(cmd[0]), *cmd[1:]]
     if "--pdf-engine" in argv:
         engine = argv.index("--pdf-engine") + 1
@@ -323,7 +266,6 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
     if result.stderr.strip():
         for line in result.stderr.splitlines():
             events.note(f"[pandoc] {line}")
-    # A figure alone on a float-only page, recorded in the pdf since its log is
-    # gone (#1065). Advisory: printed, never raised.
+    # Advisory: printed, never raised.
     if "--pdf-engine" in argv:
         _floats.note_float_pages(Path(argv[argv.index("-o") + 1]))

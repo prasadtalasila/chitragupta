@@ -1,5 +1,4 @@
-"""The assembly's documents: `assemble-status.json`, the events its steps
-emit and the payload `draft book assemble` returns. Standard library only."""
+"""The assembly's documents and events."""
 
 from typing import Annotated, Literal, TypedDict
 

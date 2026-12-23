@@ -1,15 +1,9 @@
-"""Does the authored chapter still match the outline a human approved?
+"""Does the authored chapter still match the outline a human approved? A chapter is one authored
+document, and the spec's `####` sections are headings inside it.
 
-The join between the book track's *structure* and the genre skills'
-*content* (#472): a chapter is one authored document and the spec's
-`####` sections are headings inside it
-(plans/472-book-spec-drives-chapter-outlines.md).
-
-**Scoped to chapters the spec describes at section level**: a
-retrofitted book declares one section per chapter over dozens of
-authored headings, and reporting each (~225 findings on the measured
-book) would get the check turned off. Refuses nothing about content;
-whether a misalignment withholds acceptance is `unit accept`'s question.
+Only chapters the spec describes at section level are compared: a book declared one section per
+chapter would report every authored heading. Whether a misalignment withholds acceptance is `unit
+accept`'s question.
 """
 
 import difflib
@@ -24,16 +18,14 @@ from chitragupta.core.draft.spec._read import read_parsed
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 
-# A leading `3.1` is numbering, not structure: genre skills number
-# headings and the outline does not.
+# Genre skills number headings and the outline does not.
 _NUMBERING = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
 
-# Below this, two headings are different sections. Unmeasured and loose
-# on purpose: a false rename is the cheaper error.
+# Below this, two headings are different sections. Loose on purpose: a false rename is the cheaper
+# error.
 _RENAME_RATIO = 0.6
 
-# Spec sections map to level 2 (level 1 is the chapter title, level 3 is
-# below the spec, #472). `_TEX_LEVELS` puts `\section` at 2 as well.
+# Level 1 is the chapter title, level 3 is below the spec.
 SECTION_LEVEL = 2
 
 
@@ -42,12 +34,9 @@ def normalise(title: str) -> str:
 
 
 def chapter_draft(book: Path, chapter_id: str) -> Path:
-    """Where a chapter's prose lives -- `<book>/<chapter-id>.md`.
-
-    `unit.draft_path`'s suffix order; the `.md` name when neither exists.
-    Every candidate is confined to the book here (#875), not trusted to
-    one id source's guard, which also catches a chapter file symlinked
-    out of the book. Raises `SpecError` naming the path.
+    """`unit.draft_path`'s suffix order; the `.md` name when neither exists. Every candidate is
+    confined to the book here, which also catches a chapter file symlinked out of it. Raises
+    `SpecError` naming the path.
     """
     for suffix in (".md", ".tex"):
         candidate = _inside_book(Path(book) / f"{chapter_id}{suffix}", book)
@@ -57,11 +46,7 @@ def chapter_draft(book: Path, chapter_id: str) -> Path:
 
 
 def _inside_book(path: Path, book: Path) -> Path:
-    """`path`, once it is certain it lands under `book`.
-
-    Unresolvable paths (NUL byte, rejected name, symlink loop) are
-    refused too, rather than raising a traceback that names nothing.
-    """
+    """Unresolvable paths (NUL byte, rejected name, symlink loop) are refused too."""
     try:
         if config.resolves_inside(path, book):
             return path
@@ -85,20 +70,14 @@ def chapters(parsed: dict) -> list[tuple[dict, list[dict]]]:
 
 
 def section_described(chapter: dict, declared: list[dict]) -> bool:
-    """Whether the spec says anything about this chapter a draft could
-    contradict.
-
-    Two or more sections do; exactly one carrying the chapter's own title
-    is the retrofitted shape and says nothing.
-    """
+    """Two or more sections do; exactly one carrying the chapter's own title says nothing."""
     if len(declared) >= 2:
         return True
     return len(declared) == 1 and normalise(declared[0]["title"]) != normalise(chapter["title"])
 
 
 def _pair_renames(missing: list[str], extra: list[str]) -> list[tuple[str, str]]:
-    """Reworded headings, removed from `missing` and `extra` in place:
-    one "renamed" finding, not a deletion plus an addition."""
+    """Both lists are changed in place: one "renamed" finding, not a deletion plus an addition."""
     renamed: list[tuple[str, str]] = []
     for declared in list(missing):
         close = difflib.get_close_matches(
@@ -191,7 +170,7 @@ def align_chapter(book: Path, chapter: dict, declared: list[dict]) -> ChapterAli
 
 
 def align(book: Path, parsed: dict) -> dict:
-    # A generated page (#1137) has no draft, so there is nothing to align.
+    # A generated page has no draft, so there is nothing to align.
     reports = [
         align_chapter(book, chapter, declared)
         for chapter, declared in chapters(parsed)

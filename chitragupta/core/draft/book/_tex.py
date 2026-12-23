@@ -1,5 +1,6 @@
-r"""`book.tex`'s text, from the outline and what the earlier steps found.
-Pure: nothing here reads or writes a file."""
+r"""`book.tex`'s text, from the outline and what the earlier steps found. Nothing here reads or
+writes a file.
+"""
 
 import re
 from dataclasses import dataclass, field
@@ -19,8 +20,6 @@ _LIST = (
 
 @dataclass
 class Found:
-    """What the earlier steps left on disk and in the fragments."""
-
     libraries: set[str] = field(default_factory=set)
     includes: set[str] = field(default_factory=set)
     index: bool = False

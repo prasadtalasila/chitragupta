@@ -1,6 +1,6 @@
-"""`draft book assemble`: the ten steps in order, each reported as it
-finishes. A step marked "stops" ends the run when it fails; the rest
-report and go on. Writes no prose and edits no chapter."""
+"""`draft book assemble`: the ten steps in order. A step marked "stops" ends the run when it fails;
+the rest report and go on. Writes no prose and edits no chapter.
+"""
 
 import contextlib
 import signal

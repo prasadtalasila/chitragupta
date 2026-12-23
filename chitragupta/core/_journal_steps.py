@@ -92,7 +92,7 @@ def journal_dir() -> Path:
 def _relative(path: Path) -> str:
     try:
         return Path(os.path.relpath(path, config.PROJECT_ROOT)).as_posix()
-    except ValueError:  # content on another Windows drive than the project
+    except ValueError:  # another Windows drive
         return Path(os.path.abspath(path)).as_posix()
 
 

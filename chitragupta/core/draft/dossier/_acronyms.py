@@ -1,6 +1,5 @@
-"""The user-facing half of this pipeline's acronym vocabulary: proposing
-new entries from a draft's glossary and its own prose, and -- on
-request -- writing them.
+"""Proposing new acronym vocabulary entries from a draft's glossary and its own prose, and, on
+request, writing them.
 """
 
 import tomllib
@@ -14,14 +13,8 @@ from chitragupta.core.invocation import Flag, Invocation, Positional
 
 
 def suggest_acronyms(draft: Path) -> dict[str, str]:
-    """Acronyms that look like a candidate and aren't in the vocabulary
-    yet -- from two sources, merged.
-
-    The glossary wins on a shared acronym; the draft's prose is the
-    fallback, since terms expanded inline but never glossaried are the
-    lapse this exists to catch (three of seven in the 15-chapter book).
-    Never writes: #190's rule is that this proposes and a human accepts
-    with an explicit `--apply`, never inside an unattended pass.
+    """The glossary wins on a shared acronym. Never writes: this proposes and a human accepts with
+    an explicit `--apply`, never inside an unattended pass.
     """
     body = draft.read_text(encoding="utf-8") if draft.is_file() else ""
     merged = {**acronyms.body_candidates(body), **glossary_terms(draft)}
@@ -29,26 +22,18 @@ def suggest_acronyms(draft: Path) -> dict[str, str]:
 
 
 class NoUserAcronymsFile(RuntimeError):
-    """`[style].acronyms` is unset, so the target would be the vendored,
-    git-tracked `assets/style/acronyms.toml`, committing one user's
-    vocabulary for every clone (#190). Raised instead of writing."""
+    """Raised instead of writing: with `[style].acronyms` unset the target would be the vendored,
+    git-tracked file, committing one user's vocabulary for every clone.
+    """
 
 
 def _toml_escape(value: str) -> str:
-    """`value` as a TOML basic-string body -- the two characters a basic
-    string cannot contain unescaped."""
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def apply_suggestions(draft: Path) -> dict[str, str]:
-    """Write `suggest_acronyms(draft)`'s candidates into
-    `config.ACRONYMS_PATH`, creating it if needed; return what was
-    written (`{}` if nothing new).
-
-    Recomputes the candidates, so re-running is idempotent. Raises
-    `NoUserAcronymsFile` if `[style].acronyms` is unset. No TOML writer:
-    entries are flat pairs, hand-formatted and validated with `tomllib`
-    before touching disk.
+    """Returns what was written (`{}` if nothing new). Raises `NoUserAcronymsFile` if
+    `[style].acronyms` is unset. Validated with `tomllib` before touching disk.
     """
     if config.ACRONYMS_PATH == config.ACRONYMS_DEFAULT_PATH:
         raise NoUserAcronymsFile(
@@ -73,7 +58,7 @@ def apply_suggestions(draft: Path) -> dict[str, str]:
     for acronym, expansion in sorted(candidates.items()):
         lines.append(f'{acronym} = "{_toml_escape(expansion)}"\n')
     existing = "" if is_new else path.read_text(encoding="utf-8")
-    # Validate before touching disk: nothing here could undo a bad write.
+    # Nothing here could undo a bad write.
     tomllib.loads(existing + "".join(lines))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:

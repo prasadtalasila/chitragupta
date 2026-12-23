@@ -1,7 +1,6 @@
-"""`math.md` rows a carry copies: the mapping rows, "Not mathematics" spans
-and `## Symbols` rows of the mapped spans in the carried text, appended to
-the target's tables byte for byte and never over a row the target holds.
-On a move, the source's rows for spans it no longer uses go."""
+"""`math.md` rows a carry copies, appended to the target's tables byte for byte and never over a row
+the target holds. On a move, the source's rows for spans it no longer uses go.
+"""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -74,7 +73,6 @@ def of(draft: Path) -> Table:
 
 
 def bodies(text: str) -> set[str]:
-    """Every backtick span outside a fence and every `<!-- math -->` body."""
     text = lf(text)
     masked = _BLOCK_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     masked = _FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), masked)
@@ -83,7 +81,7 @@ def bodies(text: str) -> set[str]:
 
 
 def used(text: str, source: Table) -> list[str]:
-    """The source rows `text` uses, mapped and listed as code, in file order."""
+    """Mapped and listed as code, in file order."""
     found = bodies(text)
     mapped = _used(found, source.latex)
     keys = [key for key in source.rows if key in mapped]
@@ -103,8 +101,7 @@ def _conflicts(keys: list[str], source: Table, target: Table) -> list[str]:
 def skipped(
     text: str, drafts: tuple[Path, Path], answers: Answers
 ) -> tuple[str, list[Choice], set[str]]:
-    """`text` without the blocks whose mapping the target holds differently,
-    when `--on-math-conflict skip`; the target's row stays either way."""
+    """The target's row stays either way."""
     source, target = of(drafts[0]), of(drafts[1])
     clashing = _conflicts(used(text, source), source, target)
     answer = answers.on_math_conflict
@@ -133,9 +130,9 @@ def _heading_at(lines: list[str], title: str, start: int = 0) -> int | None:
 
 
 def _anchor(table: Table, group: str) -> int:
-    """Where a new `group` table goes: rows ahead of the first `## `
-    section, so `## Symbols` never swallows them; code ahead of
-    `## Symbols`; symbols at the end of their section or of the file."""
+    """Ahead of the first `## ` section, so `## Symbols` never swallows mapping rows; symbols at the
+    end of their section or of the file.
+    """
     end = len(table.lines)
     if group == "rows":
         found = _heading_at(table.lines, "## ")
@@ -148,8 +145,7 @@ def _anchor(table: Table, group: str) -> int:
 
 
 def with_rows(text: str, group: str, rows: list[str], fallback: str = "\n") -> str:
-    """`text` with `rows` after its `group` rows, each ending as the file's
-    lines do, or as `fallback` for a file with none."""
+    """Each row ends as the file's lines do, or as `fallback` for a file with none."""
     table = parsed(text)
     held = list(getattr(table, group).values())
     lines = list(table.lines)
@@ -173,12 +169,10 @@ def dropped(text: str, keys: list[str]) -> str:
 
 
 def links(text: str, keys: list[str]) -> list[str]:
-    """The glossary terms the `## Symbols` rows of `keys` link to."""
     return [m.text for symbol, m in load_symbols(lf(text)) if symbol in keys and m.kind == "link"]
 
 
 def source_gone(carried: str, source: Path, new_source: str) -> list[str]:
-    """The carried keys a moved-out source no longer uses anywhere."""
     table = of(source)
     still = set(used(new_source, table)) | set(_used(set(glossary_spans(source)), table.latex))
     return [key for key in used(carried, table) if key not in still]

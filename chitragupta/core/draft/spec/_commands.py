@@ -1,6 +1,3 @@
-"""`spec init`, `show`, `sign` and `status`: each builds its payload here;
-`cli/draft/spec.py` prints it."""
-
 from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
@@ -31,8 +28,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
-# Each leaves before the next write, so a write that fails still has the
-# lines before it printed.
+# Emitted before the next write, so a write that fails still has the lines before it printed.
 WRITTEN = "spec_written"
 SIGNED = "spec_signed"
 
@@ -165,11 +161,7 @@ def build_spec_show(book: str, *, unit: str | None = None, text: bool = False) -
 
 
 def _signoff_text(text: str, parsed: dict, by: str) -> str:
-    """What `sign` writes.
-
-    No timestamp: an unchanged outline signs byte-identically, so "did
-    this change?" is a diff. *What* was approved matters, not when.
-    """
+    """No timestamp: an unchanged outline signs byte-identically."""
     lines = [
         "# Sign-off",
         "",
@@ -181,8 +173,7 @@ def _signoff_text(text: str, parsed: dict, by: str) -> str:
     ]
     if by:
         lines.append(f"- signed by: {by}")
-    # One line per chapter, so one chapter's edit does not freeze
-    # acceptance everywhere (#465).
+    # One line per chapter, so one chapter's edit does not freeze acceptance everywhere.
     lines.append("")
     lines += [
         f"- chapter `{chapter}`: `{value}`"
@@ -192,8 +183,7 @@ def _signoff_text(text: str, parsed: dict, by: str) -> str:
 
 
 def breakdown(parsed: dict) -> dict[str, int]:
-    """The outline by kind, in `_KINDS` order; a generated page is counted
-    as one, and named only when there is one."""
+    """In `_KINDS` order; a generated page is counted as one, and named only when there is one."""
     counts = Counter(
         "generated page" if unit["id"] in GENERATED else unit["kind"] for unit in parsed["units"]
     )
@@ -218,9 +208,9 @@ def build_spec_sign(book: str, *, by: str = "") -> SpecSignPayload:
 
 
 def _moved_chapters(book: str, text: str) -> MovedChapters | None:
-    """The chapters that actually moved; None for an older signoff.md,
-    where a per-chapter answer from a whole-book digest would be a guess
-    about what a person approved."""
+    """None for an older signoff.md, where a per-chapter answer from a whole-book digest would be a
+    guess about what a person approved.
+    """
     recorded = recorded_chapter_digests(book)
     if not recorded:
         return None

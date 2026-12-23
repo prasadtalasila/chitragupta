@@ -1,7 +1,5 @@
-"""`dossier status`: what a dossier holds, and whether the corpus has
-moved since -- the report a person runs to find out what they have.
-
-Depends on `_drift` for the `--json` path, never the reverse.
+"""`dossier status`: what a dossier holds, and whether the corpus has moved since. Depends on
+`_drift`, never the reverse.
 """
 
 import os
@@ -69,8 +67,7 @@ class Status:
     retrieval_chars: int = 0
     revisions: list[RevisionCost] = field(default_factory=list)
     fingerprint: Staleness | None = None
-    # Not "outline_drift": too close to the `outline` field (derived
-    # headings), when this is about the human-authored outline.md.
+    # About the human-authored outline.md; the `outline` field is the derived headings.
     declared_vs_actual: OutlineDrift | None = None
     picks: PicksEntry | None = None
     declared: Outline | None = None
@@ -85,7 +82,7 @@ _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 def _count(text: str, shape: str) -> int:
-    """How many entries a dossier file holds. Advisory, not exact."""
+    """Advisory, not exact."""
     body = _COMMENT.sub("", text)
     if shape == "blocks":
         return sum(1 for line in body.splitlines() if line.startswith("## "))
@@ -108,17 +105,14 @@ def _in_flight(dossier: Path, draft: Path | None) -> list[str]:
 
 
 def unfinished_carries(draft: Path) -> list[str]:
-    """The journals a carry or Undo left on `draft` or its dossier. Only
-    reports: recovery runs at webapp start-up and inside carry and Undo."""
+    """Only reports: recovery runs at webapp start-up and inside carry and Undo."""
     draft = Path(os.path.abspath(draft))
     return _in_flight(dossier_dir(draft), draft)
 
 
 def status(draft_or_dossier: Path) -> Status:
-    """What this dossier holds, and whether the corpus has moved since.
-
-    Never raises on a missing ledger or dossier: it must work on a
-    machine holding only a restored backup.
+    """Never raises on a missing ledger or dossier: it must work on a machine holding only a
+    restored backup.
     """
     path = Path(draft_or_dossier)
     if path.is_dir():
@@ -138,8 +132,7 @@ def status(draft_or_dossier: Path) -> Status:
     if draft is not None:
         report.outline = sections(draft.read_text(encoding="utf-8"))
         report.fingerprint = staleness(draft)
-    # One parse: the segments already exclude boundary rows, so lifetime
-    # totals are their sum (#515).
+    # Boundary rows are already excluded, so lifetime totals are the sum of the segments.
     report.revisions = retrieval_cost_by_revision(dossier)
     report.retrieval_calls = sum(segment.calls for segment in report.revisions)
     report.retrieval_chars = sum(segment.chars for segment in report.revisions)
@@ -199,12 +192,11 @@ class DossierStatusPayload(Envelope, results.Noted):
     dossiers: list[DriftEntry | DriftStatusEntry | StatusEntry | StepsEntry]
 
 
-# `--json` prints `{"dossiers": [...]}` alone: the rest is the text's.
+# `--json` prints `{"dossiers": [...]}` alone.
 NOT_YET_PRINTED = ("view", "requested", "ledger", "dossiers_dir")
 
-# The `StatusEntry` keys one draft's `--json` entry appends to its drift
-# report; the others are already there under the same names, and the
-# drift's values win (`unconsidered` is its count, not the text's list).
+# The `StatusEntry` keys one draft's `--json` entry appends to its drift report; on a shared name
+# the drift's value wins.
 STATUS_FIELDS = (
     "sections",
     "files",
@@ -235,8 +227,9 @@ def build_dossier_status(
     steps: bool = False,
     as_json: bool = False,
 ) -> DossierStatusPayload:
-    """`as_json` prints the drift report, then `status()`'s fields the
-    drift lacks; text reads `status()` alone. `steps` is one view for both."""
+    """`as_json` prints the drift report, then `status()`'s fields the drift lacks; text reads
+    `status()` alone. `steps` is one view for both.
+    """
     if all_dossiers and steps:
         raise UsageRefused("--steps reads one draft, not --all.")
     if all_dossiers and draft:

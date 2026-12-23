@@ -35,7 +35,6 @@ def _identified(raw: bytes) -> dict[str, bytes]:
 
 
 def join_lines(path: Path, incoming: bytes) -> int:
-    """Adds the entries of another copy of this journal file that it lacks."""
     with _file_lock.held(path.parent.parent / ".lock"):
         held = path.read_bytes()
         known = _identified(held)

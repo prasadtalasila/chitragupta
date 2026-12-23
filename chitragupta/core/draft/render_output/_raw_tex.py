@@ -1,23 +1,18 @@
-"""A Markdown render's raw LaTeX, dropped the way pandoc's other writers drop it (#1144).
-
-`--format md` never reaches pandoc, so `{=latex}`/`{=tex}` blocks and spans
-reached the `.md` verbatim. The draft keeps them (they are PDF layout tweaks).
-Locations come from `_markdown_inert.raw_tex_spans`, the citation gate's scan,
-so fence rules follow pandoc. `{=html}` is left alone: Markdown viewers render it.
+"""A Markdown render's raw LaTeX, dropped the way pandoc's other writers drop it. Locations come
+from `_markdown_inert.raw_tex_spans`, the citation gate's scan. Raw HTML is left alone: Markdown
+viewers render it.
 """
 
 from chitragupta.core.draft._markdown_inert import raw_tex_spans
 
-# Indentation and blockquote markers may precede a block's opener and the whole
-# line still goes. A list marker may not -- cutting that line would cut the item.
+# A list marker may not precede a block's opener: cutting that line would cut the item.
 _LINE_PREFIX = " \t>"
-# After a dropped inline span, these take the space before it with it:
-# "wide `\\hfill`{=latex}, then" reads "wide, then", not "wide , then".
+# After a dropped inline span, these take the space before it with it.
 _CLOSING = " \t\r\n.,;:!?)]}"
 
 
 def _is_blank(line: str) -> bool:
-    """Blank, or a blockquote's empty `>` line."""
+    """Includes a blockquote's empty `>` line."""
     return not line.strip(" \t\r\n>")
 
 
@@ -27,8 +22,9 @@ def _line_end(text: str, pos: int) -> int:
 
 
 def _line_cut(text: str, start: int, end: int, taken: int) -> "tuple[int, int]":
-    """The whole lines holding [start, end), plus one adjacent blank line where
-    removing them would leave two blanks in a row (unless `taken` already took it)."""
+    """Plus one adjacent blank line where removing them would leave two in a row (unless `taken`
+    already took it).
+    """
     first = text.rfind("\n", 0, start) + 1
     last = _line_end(text, end)
     before = text.rfind("\n", 0, max(first - 1, 0)) + 1
@@ -41,7 +37,7 @@ def _line_cut(text: str, start: int, end: int, taken: int) -> "tuple[int, int]":
 
 
 def _span_cut(text: str, start: int, end: int) -> "tuple[int, int]":
-    """An inline span, and the one space its removal would leave doubled or stranded."""
+    """Plus the one space its removal would leave doubled or stranded."""
     if start and text[start - 1] in " \t" and (end == len(text) or text[end] in _CLOSING):
         return start - 1, end
     if (start == 0 or text[start - 1] == "\n") and text[end : end + 1] in (" ", "\t"):

@@ -1,17 +1,9 @@
-"""Is the automatic gate actually running? -- asked by the gate a person or skill runs (#812).
+"""Is the automatic gate actually running? Asked by the gate a person or skill runs, since an
+unfired hook looks exactly like a pass.
 
-Two silent ways a PostToolUse gate is off: a launcher that cannot start
-(neither the hook nor the preflight can report it, #197; this runs on an
-interpreter that demonstrably started), and a hook that never fires
-(Codex skips untrusted project hooks; shell-written drafts bypass file
-hooks). An unfired gate looks exactly like a pass.
-
-For the second, a hook-invoked gate (`CHITRAGUPTA_GATE_CALLER=hook`)
-records each draft's text hash under `content/.gate-seen/`, one file per
-draft so parallel hooks cannot lose each other's record; a hand run warns
-about a draft no hook has seen since it changed. Only where a harness is
-configured. Detection, never enforcement: nothing here changes the
-verdict. Standard library only.
+A hook-invoked gate (`CHITRAGUPTA_GATE_CALLER=hook`) records each draft's text hash under
+`content/.gate-seen/`, one file per draft so parallel hooks cannot lose each other's record; a hand
+run warns about a draft no hook has seen since it changed. Nothing here changes the verdict.
 """
 
 import hashlib
@@ -38,7 +30,6 @@ UNSEEN = (
 
 
 def observe(paths: list[str]) -> None:
-    """Record `paths` when a hook is the caller; otherwise warn about what it missed."""
     current = {_key(p): _digest(p) for p in paths}
     records = config.CONTENT_DIR / RECORD_DIR
     if os.environ.get(GATE_CALLER_ENV) == "hook":
@@ -46,7 +37,6 @@ def observe(paths: list[str]) -> None:
             if digest is not None:
                 _write(records / _record_name(key), digest)
         return
-    # Found as hook_launchers finds it, so a dead launcher is reported there.
     for fault in launcher_configs.faults(hook_launchers.SETTINGS.parent.parent):
         events.note(DEAD_LAUNCHER.format(fault=fault))
     if not _harness_configured(config.CONTENT_DIR.parent):

@@ -1,9 +1,5 @@
-"""The line model `chitragupta/core/draft/_markdown_inert.py` parses block structure with.
-
-A container's lines keep where they sit in the document, so a blockquote
-or list item can be stripped of its prefix and parsed again without any
-offset moving. Split out of `_markdown_inert` for size; nothing else
-uses it. Standard library only, like `citation_gate`.
+"""The line model `_markdown_inert.py` parses block structure with: a container can be stripped of
+its prefix and parsed again without any offset moving.
 """
 
 import bisect
@@ -11,16 +7,14 @@ import re
 from dataclasses import dataclass
 
 TAB_STOP = 4
-# The line that closes a fence: three or more of one character, alone.
 _CLOSER_RE = re.compile(r"(`{3,}|~{3,})[ \t]*\r?$")
-# A dashed table border, `-----` or `---  ------`, which is also a rule.
+# A dashed table border, which is also a rule.
 _BORDER_RE = re.compile(r" {0,3}-+(?:[ \t]+-+)*[ \t]*\r?$")
 
 
 @dataclass(frozen=True)
 class Line:
-    """One line of a container: where its text starts in the document,
-    the column it starts at (for tab stops), and the text itself."""
+    """`col` is the column the text starts at, for tab stops."""
 
     start: int
     col: int
@@ -28,7 +22,6 @@ class Line:
 
 
 def document_lines(text: str) -> list[Line]:
-    """`text`'s lines, each knowing its offset, with no prefix stripped."""
     lines = []
     pos = 0
     for raw in text.split("\n"):
@@ -38,7 +31,7 @@ def document_lines(text: str) -> list[Line]:
 
 
 def indent(line: Line) -> tuple[int, int]:
-    """(columns, characters) of `line`'s leading whitespace."""
+    """(columns, characters)."""
     col = line.col
     count = 0
     for char in line.text:
@@ -53,7 +46,6 @@ def indent(line: Line) -> tuple[int, int]:
 
 
 def drop(line: Line, chars: int) -> Line:
-    """`line` less its first `chars` characters, columns kept honest."""
     col = line.col
     for char in line.text[:chars]:
         col += TAB_STOP - col % TAB_STOP if char == "\t" else 1
@@ -61,11 +53,9 @@ def drop(line: Line, chars: int) -> Line:
 
 
 def dedent(line: Line, columns: int) -> Line:
-    """`line` less `columns` columns of leading whitespace.
-
-    A tab straddling the cut is consumed whole, which leaves the rest
-    less indented than pandoc sees it: never enough to make a paragraph
-    read as code, only the reverse."""
+    """A tab straddling the cut is consumed whole, leaving the rest less indented than pandoc sees
+    it: never enough to make a paragraph read as code.
+    """
     col = line.col
     count = 0
     for char in line.text:
@@ -81,15 +71,15 @@ def is_blank(line: Line) -> bool:
 
 
 def unquote(line: Line) -> Line:
-    """`line` less its `>` marker and the one space that may follow it."""
     _, chars = indent(line)
     inner = drop(line, chars + 1)
     return drop(inner, 1) if inner.text[:1] in (" ", "\t") else inner
 
 
 class Finder:
-    """`pattern.search(text, pos)` with its answer remembered, so a run
-    of openers with no closer costs one scan rather than one each."""
+    """The answer is remembered, so a run of openers with no closer costs one scan rather than one
+    each.
+    """
 
     def __init__(self, text: str, pattern: "re.Pattern") -> None:
         self._text = text
@@ -107,8 +97,9 @@ class Finder:
 
 
 def matching_parens(text: str) -> "dict[int, int]":
-    """Each `(`'s matching `)` on its own line, backslash escapes
-    honoured: one pass, so a line of unclosed `[a](` stays linear."""
+    """On its own line, backslash escapes honoured. One pass, so a line of unclosed `[a](` stays
+    linear.
+    """
     found: dict[int, int] = {}
     stack: list[int] = []
     for match in re.finditer(r"\\.|[()\n]", text):
@@ -124,8 +115,7 @@ def matching_parens(text: str) -> "dict[int, int]":
 
 
 def matching_environments(text: str) -> "dict[int, int]":
-    """Each `\\begin{env}`'s offset mapped to the end of its matching
-    `\\end{env}`, nesting honoured: one pass over every begin and end."""
+    """Offset of the begin -> end of its matching end, nesting honoured, in one pass."""
     found: dict[int, int] = {}
     stack: list[tuple[str, int]] = []
     for match in re.finditer(r"\\(begin|end)\{([A-Za-z*]+)\}", text):
@@ -142,9 +132,7 @@ def matching_environments(text: str) -> "dict[int, int]":
 
 
 class FenceClosers:
-    """Every line that could close a fence, indexed so an opener finds
-    its closer by lookup: per character, the closers' rows and lengths
-    and the longest closer at or after each, for an O(1) "none"."""
+    """Indexed so an opener finds its closer by lookup."""
 
     def __init__(self, lines: list[Line]) -> None:
         found: dict = {"`": ([], []), "~": ([], [])}
@@ -163,10 +151,9 @@ class FenceClosers:
             self._index[char] = (rows, lengths, longest)
 
     def after(self, row: int, char: str, length: int) -> "int | None":
-        """The row closing a fence of `length` `char`s opened at `row`.
-
-        The closers skipped on the way are inside the fence, which the
-        caller then consumes, so the walk is paid for once."""
+        """The closers skipped on the way are inside the fence, which the caller then consumes, so
+        the walk is paid for once.
+        """
         rows, lengths, longest = self._index[char]
         k = bisect.bisect_right(rows, row)
         if k == len(rows) or longest[k] < length:
@@ -177,13 +164,10 @@ class FenceClosers:
 
 
 class TableBorders:
-    """Where a table ruled by dashed lines ends, so its rows stay prose.
-
-    Pandoc reads a dashed line followed straight away by a row as the top
-    of a multiline or headerless table, closed by a dashed line before a
-    blank one; its rows are cells, and a row indented four spaces after a
-    blank line is not indented code there. A dashed line with a blank
-    line after it is a rule. Closing borders are indexed once."""
+    """Pandoc reads a dashed line followed straight away by a row as the top of a table, closed by a
+    dashed line before a blank one; its rows are cells, never indented code. A dashed line with a
+    blank line after it is a rule.
+    """
 
     def __init__(self, lines: list[Line]) -> None:
         self._lines = lines
@@ -194,7 +178,7 @@ class TableBorders:
         return bool(_BORDER_RE.match(text)) and text.count("-") >= 3
 
     def after(self, row: int) -> "int | None":
-        """The row after the table whose top border is `row`, or None."""
+        """None when no table starts there."""
         lines = self._lines
         if not self._is_border(row) or row + 1 == len(lines) or is_blank(lines[row + 1]):
             return None

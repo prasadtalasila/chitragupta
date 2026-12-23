@@ -31,9 +31,7 @@ def _placed(part: str) -> bool:
 
 
 def split(line: str) -> tuple[str, ...] | None:
-    """Each command of a line of two or more plain commands joined by `;` or
-    `&&`, each with or without one trailer, or None: any other operator, or
-    an empty or unplain command."""
+    """None for any other operator, or an empty or unplain command."""
     if lines.LINE_BREAKS & set(line):
         return None
     parts = tuple(part.strip() for part in _split(line))

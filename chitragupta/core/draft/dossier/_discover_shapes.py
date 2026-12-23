@@ -1,5 +1,6 @@
-"""The rows `dossier discover` prints, one shape per view, so the schema
-names every key. `path` is filled in once the rows are built."""
+"""The rows `dossier discover` prints, one shape per view. `path` is filled in once the rows are
+built.
+"""
 
 from typing import NotRequired, TypedDict
 

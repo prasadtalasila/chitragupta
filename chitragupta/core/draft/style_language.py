@@ -1,6 +1,4 @@
-"""Which dialect a draft's prose is checked against (§8 of
-docs/WRITING-STANDARDS.md), for `chitragupta.core.draft.style_check` (#1022).
-"""
+"""Which dialect a draft's prose is checked against."""
 
 from pathlib import Path
 
@@ -13,11 +11,8 @@ PROFILE_FILTER = '.Name startsWith "profile."'
 
 
 def language_of(draft: Path) -> str | None:
-    """The BCP-47 tag in this draft's dossier `scope.md`, or None.
-
-    None covers no dossier, no `language:` line, and `init`'s "not
-    settled" placeholder: each means nobody chose a dialect, so the
-    dialect rules are skipped and the report says so.
+    """None covers no dossier, no `language:` line, and `init`'s "not settled" placeholder: each
+    means nobody chose a dialect.
     """
     try:
         scope = dossier.dossier_dir(draft) / dossier.SCOPE_MD
@@ -30,23 +25,20 @@ def language_of(draft: Path) -> str | None:
         if not stripped.startswith("- language:"):
             continue
         value = stripped.split(":", 1)[1].strip()
-        # The shipped placeholder contains real tags, so it is matched by
-        # prefix: "not" itself passes for a BCP-47 primary subtag.
+        # Matched by prefix, as the placeholder contains real tags and "not" itself passes for a
+        # BCP-47 subtag.
         if value.lower().startswith("not settled"):
             return None
         tag = value.split()[0] if value else ""
-        # Returned even with no rules for it: "recorded, nothing to check
-        # it with" differs from "nobody chose one".
+        # Returned even with no rules for it: "recorded, nothing to check it with" differs from
+        # "nobody chose one".
         return tag or None
     return None
 
 
 def resolve_language(draft: Path, override: str | None = None) -> tuple[str | None, str]:
-    """The dialect to check `draft` against, and where it came from.
-
-    Flag, then the draft's recorded property, then the host default. The
-    source travels with the tag so a host-wide default never looks like a
-    dialect the draft declared.
+    """Flag, then the draft's recorded property, then the host default. The source travels with the
+    tag so a host-wide default never looks like a dialect the draft declared.
     """
     if override:
         return override, "--language"
@@ -59,11 +51,8 @@ def resolve_language(draft: Path, override: str | None = None) -> tuple[str | No
 
 
 def rule_filter(language: str | None) -> str:
-    """A Vale `--filter` expression keeping every rule except the dialect
-    rules that do not apply to `language`.
-
-    Written as exclusions so a rule added to assets/vale/ later is on by
-    default; an inclusion list would silently disable a forgotten one.
+    """Written as exclusions so a rule added later is on by default; an inclusion list would
+    silently disable a forgotten one.
     """
     wanted = DIALECT_RULES.get(language or "", ())
     if isinstance(wanted, str):

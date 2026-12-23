@@ -1,6 +1,3 @@
-"""`dossier discover`'s topic views: the topic sets joined to the verdicts of
-the chosen pairs."""
-
 import difflib
 import sqlite3
 

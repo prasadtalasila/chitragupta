@@ -1,17 +1,7 @@
-"""`math.md`'s `## Symbols`: what each mapped symbol means (#1143).
+"""`math.md`'s `## Symbols`: what each mapped symbol means. The mapping table stays the only source
+of a symbol's LaTeX.
 
-The mapping table stays the only source of a symbol's LaTeX; this table only
-gives a mapped key a meaning:
-
-    | Symbol | Meaning |
-    | --- | --- |
-    | `m_t`  | **Target moisture** |
-    | `T_c`  | see 02-plant-demonstrator |
-    | `e_q`  | quantisation error |
-
-A bold term links to a glossary entry; `see <unit>` points to another unit's
-row. Resolving those is `chitragupta/core/draft/registry/_symbols.py`'s job. Also owns the
-reader of `scope.md`'s `## Glossary`, since this package may not import
+Also owns the reader of `scope.md`'s `## Glossary`, since this package may not import
 `chitragupta/core/draft/dossier/` but the reverse is allowed.
 """
 
@@ -29,24 +19,23 @@ from chitragupta.core.draft.render_output._math import (
 )
 from chitragupta.core.draft.render_output._math_findings import MathFinding
 
-# A row: | `<symbol>` | <meaning> |. The meaning may hold `\|`.
+# The meaning may hold `\|`.
 _ROW_RE = re.compile(r"^\|\s*`(?P<symbol>[^`]+)`\s*\|(?P<meaning>(?:[^|\\\n]|\\.)*)\|\s*$", re.M)
 _SEE_RE = re.compile(r"^see\s+(?P<unit>\S+)$")
 _LINK_RE = re.compile(r"^\*\*(?P<term>[^*]+)\*\*(?:\s*,\s*(?P<note>.+))?$")
-# A table line that is a separator, `|---|---|`, or the header above one.
 _SEPARATOR_RE = re.compile(r"^\|[\s:|-]+\|\s*$")
 
 _GLOSSARY_HEADING = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
 _NEXT_HEADING = re.compile(r"^## ", re.MULTILINE)
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-# `dossier stamp`'s line inside `## Glossary`, owned by
-# `core/draft/dossier/_draft_fingerprint._DRAFT_DIGEST_LINE`, which this package may not import.
+# Owned by `core/draft/dossier/_draft_fingerprint._DRAFT_DIGEST_LINE`, which this package may not
+# import.
 _DIGEST_LINE = re.compile(r"^-\s*draft digest:.*$", re.MULTILINE)
 SCOPE_FILENAME = "scope.md"
 
 
 class Meaning(NamedTuple):
-    """One `## Symbols` row's meaning: `kind` is `link`, `see`, `text` or `malformed`."""
+    """`kind` is `link`, `see`, `text` or `malformed`."""
 
     kind: str
     text: str
@@ -71,7 +60,7 @@ def _meaning(cell: str, line: int) -> Meaning:
 
 
 def load_symbols(text: str) -> "list[tuple[str, Meaning]]":
-    """Every `## Symbols` row in file order; a list so a duplicate is seen."""
+    """In file order; a list so a duplicate is seen."""
     section = SYMBOLS_SECTION_RE.search(text)
     if section is None:
         return []
@@ -86,8 +75,6 @@ def load_symbols(text: str) -> "list[tuple[str, Meaning]]":
 
 
 def findings(rows: "list[tuple[str, str]]", text: str) -> "list[MathFinding]":
-    """Missing meanings, meanings without a mapping row, and empty, half-bold
-    or repeated rows."""
     symbols = load_symbols(text)
     mapped = dict(rows)
     found = _missing(mapped, {symbol for symbol, _ in symbols}, has_symbols_section(text))
@@ -104,7 +91,7 @@ def findings(rows: "list[tuple[str, str]]", text: str) -> "list[MathFinding]":
 
 
 def _stray(text: str) -> "list[MathFinding]":
-    """A non-row line under `## Symbols`, which would otherwise drop its meaning silently."""
+    """A non-row line would otherwise drop its meaning silently."""
     section = SYMBOLS_SECTION_RE.search(text)
     lines = section.group(0).splitlines() if section else []
     found = []
@@ -168,10 +155,7 @@ def _malformed(symbols: "list[tuple[str, Meaning]]") -> "list[MathFinding]":
 
 
 def glossary_section(text: str) -> "tuple[int, str] | None":
-    """`(line of the heading, body)` of a `scope.md`'s `## Glossary`, or `None`.
-
-    HTML comments are blanked, not removed, so line numbers stay the file's own.
-    """
+    """HTML comments are blanked, not removed, so line numbers stay the file's own."""
     text = _HTML_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     heading = _GLOSSARY_HEADING.search(text)
     if not heading:
@@ -182,7 +166,6 @@ def glossary_section(text: str) -> "tuple[int, str] | None":
 
 
 def glossary_spans(draft: Path) -> "frozenset[str]":
-    """Every backticked span in `draft`'s glossary; empty without one."""
     path = mapping_path(draft)
     scope = path.parent / SCOPE_FILENAME if path is not None else None
     if scope is None or not overlay.is_file(scope):

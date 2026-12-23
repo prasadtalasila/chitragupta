@@ -1,10 +1,4 @@
-"""The corpus layer's passage sidecar on disk: where it lives, how it is
-written, and whether what is there can be read at all.
-
-About the file, never `Passage` (issue 844); re-exported from
-`chitragupta/core/draft/passages.py`, so tests' monkeypatches are unchanged.
-Stdlib-only.
-"""
+"""The corpus layer's passage sidecar on disk."""
 
 import json
 from pathlib import Path
@@ -15,19 +9,15 @@ from chitragupta.core.citekey_safety import citekey_path
 
 
 def sidecar_path(citekey: str) -> Path:
-    """The corpus layer's passage sidecar for `citekey` (rung 2).
-
-    Not the enrichment layer's rung-1 sidecar under `config.DOCLING_DIR`,
-    whose OCR and figure settings differ.
+    """Not the enrichment layer's sidecar under `config.DOCLING_DIR`, whose OCR and figure settings
+    differ.
     """
     return citekey_path(config.PARSED_DIR, citekey, ".passages.json")
 
 
 def write_sidecar(citekey: str, records: list[dict]) -> Path:
-    """Write `records` whole or not at all (#894): a torn file read as "no
-    passages" (issue 844). The temp name never ends in `.passages.json`.
-    An `OSError` reaches `pdf_text.extract_text` as a transient failure
-    (#842).
+    """Whole or not at all: a torn file reads as "no passages". The temp name never ends in
+    `.passages.json`. An `OSError` reaches `pdf_text.extract_text` as a transient failure.
     """
     path = sidecar_path(citekey)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -36,24 +26,18 @@ def write_sidecar(citekey: str, records: list[dict]) -> Path:
 
 
 def clear_sidecar(citekey: str) -> None:
-    """Drop any corpus-layer sidecar for `citekey`.
-
-    Before every re-parse, not after a failed one: otherwise a changed
-    backend, a failed parse or new text leaves last week's sentences
-    attributed to today's document.
+    """Before every re-parse, not after a failed one: otherwise a changed backend or a failed parse
+    leaves old sentences attributed to today's document.
     """
     sidecar_path(citekey).unlink(missing_ok=True)
 
 
 class SidecarUnreadable(Exception):
-    """A sidecar is there, but is not the JSON list a writer produces."""
+    """It is there, but is not the JSON list a writer produces."""
 
 
 def read_records(path: Path) -> list | None:
-    """The records at `path`, or None when there is no file.
-
-    Raises `SidecarUnreadable` for a file that is there and cannot be
-    read; `UnicodeDecodeError` covers truncation mid-character. An empty
+    """None when there is no file. `UnicodeDecodeError` covers truncation mid-character. An empty
     list is readable: it means "parsed, no prose".
     """
     try:
@@ -68,8 +52,8 @@ def read_records(path: Path) -> list | None:
 
 
 def sidecar_state(path: Path) -> str:
-    """`"absent"`, `"unreadable"` or `"ok"` -- what `sync` needs to know:
-    only a torn file needs a re-parse, never an empty one.
+    """`"absent"`, `"unreadable"` or `"ok"`: only a torn file needs a re-parse, never an empty
+    one.
     """
     try:
         records = read_records(path)

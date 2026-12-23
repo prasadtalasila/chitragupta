@@ -1,9 +1,7 @@
 """Why a section changed: `revisions.md` entries linked to a change report.
 
-An entry runs from one dated line to the next; its `Sections:` line
-ties it to sections by title or number. Entries dated on the baseline's
-day count as after it: a spurious entry costs a glance, a missing one
-leaves a change unexplained. Hand edits use `dossier stamp`'s own digest.
+Entries dated on the baseline's day count as after it: a spurious entry costs a glance, a missing
+one leaves a change unexplained.
 """
 
 import re
@@ -24,15 +22,14 @@ _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 _HEADING_NUMBER = re.compile(r"^\d+[a-z]?(\.\d+)*", re.IGNORECASE)
 
-# The kinds an entry attaches to; a named removed section matches without
-# attaching anywhere.
+# A named removed section matches without an entry attaching anywhere.
 _UNATTACHED_KINDS = ("unchanged", "removed")
 
 
 @dataclass(frozen=True)
 class LogEntry:
     date: str  # "YYYY-MM-DD"
-    title: str  # the rest of the entry's first line
+    title: str
     sections: list[str]  # from its "Sections:" line; [] when absent
 
 
@@ -70,10 +67,7 @@ def _names(name: str, title: str) -> bool:
 
 
 def attach(report: ChangeReport, log: list[LogEntry], since: str) -> None:
-    """Link the entries dated on or after `since` to the sections they name.
-
-    A file baseline has no date (""), so nothing is attached.
-    """
+    """A file baseline has no date (""), so nothing is attached."""
     if not since:
         return
     for entry in log:
@@ -91,9 +85,6 @@ def attach(report: ChangeReport, log: list[LogEntry], since: str) -> None:
 
 
 def hand_edited(draft: Path) -> bool:
-    """Whether `draft` moved since `dossier stamp` last recorded it.
-
-    False when never stamped: no baseline to tell edits apart.
-    """
+    """False when never stamped: no baseline to tell edits apart."""
     recorded = recorded_draft_digest(dossier_dir(draft))
     return recorded is not None and recorded != digest(draft.read_text(encoding="utf-8"))

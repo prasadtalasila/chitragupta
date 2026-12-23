@@ -1,10 +1,5 @@
-"""The terminology registry's half of `registry build`/`check`: each
-accepted unit's `scope.md` glossary, read into rows, and the two kinds
-of finding those rows make possible (#1138).
-
-The source is the dossier's `## Glossary`, not the prose: matching
-definition lines in drafts found none in the real book. Parsing is
-`core/draft/dossier/_glossary.py`'s; symbols live in `core/draft/registry/_symbols.py` (#1143).
+"""The terminology registry's glossary half: each accepted unit's `scope.md` `## Glossary`, read
+into rows, and their findings.
 """
 
 import re
@@ -13,14 +8,12 @@ from pathlib import Path
 from chitragupta.core.draft.dossier import DossierError, _glossary
 from chitragupta.core.draft.render_output import _math
 
-# One trailing parenthetical that is not a symbol: `Digital twin (DT)`
-# and `digital twin` name one term.
+# Not a symbol: `Digital twin (DT)` and `digital twin` name one term.
 _TRAILING_ABBREVIATION = re.compile(r"\s*\([^`()]*\)$")
 
 
 def term_key(term: str) -> str:
-    """What makes two glossary terms one term: lowercased, spacing
-    collapsed, one trailing abbreviation dropped."""
+    """Lowercased, spacing collapsed, one trailing abbreviation dropped."""
     return " ".join(_TRAILING_ABBREVIATION.sub("", term).lower().split())
 
 
@@ -73,8 +66,7 @@ def _term_findings(built: dict) -> "list[tuple[str, str]]":
 
 
 def problem_findings(built: dict) -> "list[tuple[str, str]]":
-    """One `[glossary]` finding per bullet the pages cannot print: what
-    `registry build --glossary`/`--notation` refuses on."""
+    """What `registry build --glossary`/`--notation` refuses on."""
     return [
         (
             "glossary",
@@ -86,9 +78,8 @@ def problem_findings(built: dict) -> "list[tuple[str, str]]":
 
 
 def _glossary_findings(built: dict) -> "list[tuple[str, str]]":
-    # A hand-written preface has no dossier, so its missing glossary is no
-    # finding; a term it *does* define is one, since its `\Cref` has no
-    # chapter number to print (#1137).
+    # A hand-written preface has no dossier, so its missing glossary is no finding; a term it
+    # *does* define is one, since its reference has no chapter number to print.
     unnumbered = set(built.get("unnumbered", ()))
     missing = [
         ("glossary", f"{unit} has no ## Glossary in scope.md")

@@ -1,25 +1,14 @@
-"""Prose conformance for a draft, checked against docs/WRITING-STANDARDS.md.
+"""Prose conformance for a draft, checked against docs/WRITING-STANDARDS.md by Vale and the
+Python-side checks.
 
-`python -m chitragupta.draft style <draft>` reports the rules §9 marks
-decidable; Vale does the matching against assets/vale/, and this module
-picks which rules apply and builds the report. Python-side checks (such
-as `style_acronym_drift`) cover what Vale cannot read.
-
-Advisory, exiting 0 whatever it finds, never a gate: it measures against
-a typed `language:` line that can be wrong (docs/ARCHITECTURE.md "Layer
-4"), and DEVELOPER-AGENTS.md bars a gate beside citation_gate.py. Tier 1
-with an optional `vale` binary, reported missing rather than assumed.
-
-Learned on a 178,000-word book: dialect rules are exclusive and picked
-by `--filter` (a second config section makes Vale drop
-`BasedOnStyles`); findings group per (rule, match) with a count
-(`style_occurrences`); and an unrecorded dialect gets no dialect rules, and is told so.
+Advisory, exiting 0 whatever it finds, never a gate beside citation_gate.py. Dialect rules are
+exclusive and picked by `--filter`: a second config section makes Vale drop `BasedOnStyles`. An
+unrecorded dialect gets no dialect rules, and is told so.
 """
 
 import json
 
-# The one patch point for this module's launches (#854), so a test fakes
-# only this module's subprocess.
+# The one patch point for this module's launches.
 from subprocess import run as _run
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
@@ -47,8 +36,7 @@ _DIALECTS = ("en-GB", "en-US")
 
 
 class MissingBinary(ToolMissing, RuntimeError):
-    """Vale is not on PATH. Reported to the caller as a warning, as
-    render_output does, never raised past the CLI."""
+    """Reported to the caller as a warning, never raised past the CLI."""
 
 
 def _vale_argv(
@@ -59,12 +47,11 @@ def _vale_argv(
         vale,
         f"--config={vale_config or config.VALE_CONFIG_PATH}",
         "--output=JSON",
-        "--no-exit",  # findings are not this command's exit code; see the docstring
+        "--no-exit",  # findings are not this command's exit code
         f"--filter={rule_filter(language)}",
-        # Resolved: vale runs with cwd=config.PROJECT_ROOT to find its
-        # config, so a caller-relative path would fail there while the
-        # Python checks passed (#495). A `.tex` draft goes on stdin,
-        # blanked, with its extension so `tex = md` still applies.
+        # Resolved: vale runs with cwd=config.PROJECT_ROOT to find its config, so a caller-relative
+        # path would fail there. A `.tex` draft goes on stdin, blanked, with its extension so `tex
+        # = md` still applies.
         "--ext=.md"
         if draft is None
         else "--ext=.tex"
@@ -74,17 +61,16 @@ def _vale_argv(
 
 
 def run_vale(draft: Path, language: str | None) -> list[dict]:
-    """Vale's findings for `draft`, flattened out of its per-file JSON.
-    A `.tex` draft goes on stdin blanked by `style_latex.for_vale`."""
+    """A `.tex` draft goes on stdin blanked by `style_latex.for_vale`."""
     text = Path(draft).read_text(encoding="utf-8")
     latex = citation_gate.is_latex(draft)
     return _vale_findings(draft, language, style_latex.for_vale(text) if latex else None, text)
 
 
 def run_vale_text(text: str, language: str | None) -> list[dict]:
-    """Vale's findings for prose that is not a draft file, passed on
-    stdin as Markdown, under the shipped `vale.ini` so a dialect measured
-    from papers never depends on a house `vale_config`."""
+    """Under the shipped `vale.ini`, so a dialect measured from papers never depends on a house
+    `vale_config`.
+    """
     return _vale_findings(None, language, text, text, config.SHIPPED_VALE_CONFIG_PATH)
 
 
@@ -113,16 +99,16 @@ def _vale_findings(
         check=False,
         cwd=config.PROJECT_ROOT,
     )
-    # `--no-exit` reserves a nonzero exit for vale failing to run, whose
-    # empty stdout would otherwise parse as a clean "{}" (#495).
+    # `--no-exit` reserves a nonzero exit for vale failing to run, whose empty stdout would
+    # otherwise parse as a clean "{}".
     if result.returncode != 0 and not result.stdout.strip():
         raise MissingBinary(
             f"vale exited {result.returncode} without checking the draft "
             f"({result.stderr.strip() or 'no stderr output'}). The draft is "
             "unaffected -- this check is advisory."
         )
-    # A parse failure is a broken vendored config, raised rather than
-    # turned into a reassuringly empty list.
+    # A parse failure is a broken vendored config, raised rather than turned into a reassuringly
+    # empty list.
     try:
         payload = json.loads(result.stdout or "{}")
     except json.JSONDecodeError as exc:
@@ -140,12 +126,11 @@ def _dialect_total(findings: list[dict]) -> int:
 
 
 def dialect_counts(text: str) -> dict[str, int]:
-    """Dialect findings in `text` under each dialect's rules."""
     return {tag: _dialect_total(run_vale_text(text, tag)) for tag in _DIALECTS}
 
 
 def dialect_of(counts: dict[str, int]) -> tuple[str, dict[str, int]] | None:
-    """The dialect with fewer findings and the counts; None on a tie."""
+    """None on a tie."""
     best, worst = sorted(counts, key=lambda tag: counts[tag])
     if counts[best] == counts[worst]:
         return None
@@ -153,13 +138,8 @@ def dialect_of(counts: dict[str, int]) -> tuple[str, dict[str, int]] | None:
 
 
 def propose_language(draft: Path) -> tuple[str, dict[str, int]] | None:
-    """Which dialect `draft` reads as, measured by checking it both ways.
-
-    Only a suggestion when nobody declared one: it prints a command and
-    writes nothing (docs/HOUSE-STYLE.md). None when too close to call.
-    """
-    # Dialect findings only: the rest fire identically either way and
-    # would bury the signal.
+    """Only a suggestion: it writes nothing. None when too close to call."""
+    # Dialect findings only: the rest fire identically either way and would bury the signal.
     return dialect_of({tag: _dialect_total(run_vale(draft, tag)) for tag in _DIALECTS})
 
 
@@ -192,17 +172,14 @@ class StyleReport(TypedDict):
     proposed_language: LanguageProposal | None
     vale_error: str | None
     profile_warnings: list[str]
-    # Dismissals whose occurrence id no longer occurs: its sentence changed.
+    # Dismissals whose sentence changed, so the occurrence id no longer occurs.
     lapsed: list[style_dismissed.DismissedRow]
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
-    """Everything one draft's report is built from, as data.
-
-    `propose=False` skips `propose_language`'s two extra Vale runs, for a
-    caller such as the agenda's `_read_style` (#495)."""
-    # Python-side findings first, so they survive a missing Vale, which is
-    # reported as `vale_error` rather than raised.
+    """`propose=False` skips `propose_language`'s two extra Vale runs."""
+    # Python-side findings first, so they survive a missing Vale, which is reported as `vale_error`
+    # rather than raised.
     language, source = resolve_language(draft, override)
     text = Path(draft).read_text(encoding="utf-8")
     findings = group([found for rule in PYTHON_CHECKS for found in rule(draft)], text)
@@ -257,10 +234,9 @@ INVOCATION = Invocation(
 def build_style(
     drafts: list[str], language: str | None = None, dismissed: bool = False
 ) -> StylePayload:
-    """Any finding, with or without Vale, is a result. Raises `UsageRefused`
-    for a `ValueError`, including a broken `style_exceptions.toml` (#1187):
-    loading it as empty would silently re-raise every declared term.
-    `dismissed` sets only the `view` the text renders."""
+    """Any finding, with or without Vale, is a result. A broken `style_exceptions.toml` raises
+    `UsageRefused`: loading it as empty would silently re-raise every declared term.
+    """
     payloads, warnings = [], []
     for name in drafts:
         draft = Path(name)
@@ -270,7 +246,6 @@ def build_style(
             warnings.append(f"{draft}: {exc}")
         except ValueError as exc:
             raise UsageRefused(str(exc)) from exc
-    # Warned once, not per draft; every draft is still checked.
     warnings += sorted({payload["vale_error"] for payload in payloads} - {None})
     return StylePayload(
         notice="Review aid, not a gate.",

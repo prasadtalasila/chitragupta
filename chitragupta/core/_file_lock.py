@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 class Busy(Exception):
-    """Another open file description already holds the lock."""
+    pass
 
 
 def _take_windows(fd: int) -> None:

@@ -1,5 +1,4 @@
-"""Every kept/rejected judgement and every in-draft citation across all
-dossiers: the data `draft dossier discover` ranks, read-only."""
+"""Every kept/rejected judgement and every in-draft citation across all dossiers."""
 
 import re
 from dataclasses import dataclass

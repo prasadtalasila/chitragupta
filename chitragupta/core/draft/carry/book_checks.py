@@ -1,7 +1,6 @@
-"""What a planned carry does to the books its drafts belong to: the chapters'
-states, the `registry check` and `spec align` findings it adds, the outline
-sections it could declare, and what is left for the author. Read-only: the
-checks run on the plan's files through `core/overlay.py`."""
+"""What a planned carry does to the books its drafts belong to. Read-only: the checks run on the
+plan's files through `core/overlay.py`.
+"""
 
 from collections import Counter
 from pathlib import Path

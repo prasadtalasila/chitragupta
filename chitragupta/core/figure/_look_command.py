@@ -1,9 +1,8 @@
-"""`figure look`'s builder: one figure's look, or with `--draft`, the draft
-rendered to pdf as `draft render` renders it and the page the figure
-printed on (#1052).
+"""`figure look`'s builder: one figure's look, or with `--draft`, the rendered draft and the page
+the figure printed on.
 
-The render's refusal line and `wrote <pdf>` leave as events before the look
-is built, since building it can still refuse.
+The render's refusal line and `wrote <pdf>` leave as events before the look is built, since building
+it can still refuse.
 """
 
 from dataclasses import dataclass
@@ -150,8 +149,7 @@ LOOK = Invocation(
 def build_figure_look(
     figure: Path, *, draft: Path | None = None, output_dir: Path | None = None
 ) -> FigureLookPayload:
-    """Raises `FigureUnreadable`, `FigureHomeless`, `FigureToolMissing` and
-    `LookUnwritable`. A failed compile or draft render is a result, not one."""
+    """A failed compile or draft render is a result, not a refusal."""
     require_readable(figure)
     try:
         require_home(figure, output_dir)

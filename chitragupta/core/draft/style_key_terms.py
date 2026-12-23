@@ -1,8 +1,5 @@
-"""The `python -m chitragupta.draft style` finding about a body section
-that uses none of the author's key terms (WRITING-STANDARDS.md §3).
-
-The terms are `scope.md`'s `key_terms` field; none recorded means no
-findings. A person decides: a section may rightly stand apart.
+"""The `draft style` finding for a body section that uses none of `scope.md`'s `key_terms`; none
+recorded means no findings. A person decides: a section may rightly stand apart.
 """
 
 import re
@@ -31,7 +28,6 @@ def _uses(body: str, terms: "tuple[str, ...]") -> bool:
 
 
 def findings(draft: Path) -> "list[dict]":
-    """One finding per body section with none of `key_terms`."""
     terms = argument_fields(draft).key_terms
     if not terms:
         return []

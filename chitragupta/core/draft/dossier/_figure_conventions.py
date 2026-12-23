@@ -1,8 +1,5 @@
-"""`dossier init --figure-conventions`: the per-draft opt-in to figure
-conventions learnt from the source figures its kept passages reference.
-
-The file's existence is the switch, as `style.md`'s is for a learnt
-style; the skill writes its blocks.
+"""`dossier init --figure-conventions`: the per-draft opt-in to figure conventions learnt from
+source figures. The file's existence is the switch; the skill writes its blocks.
 """
 
 import re
@@ -36,8 +33,7 @@ def is_on(dossier: Path) -> bool:
 
 
 def check_genre(draft: Path, genre: str) -> None:
-    """Refuses, before anything is written, a genre that draws no figure
-    from source conventions; a recorded genre wins over the argument."""
+    """Before anything is written; a recorded genre wins over the argument."""
     recorded = recorded_genre(dossier_dir(draft))
     if (recorded or genre) not in GENRES:
         raise DossierError(
@@ -47,8 +43,7 @@ def check_genre(draft: Path, genre: str) -> None:
 
 
 def switch_on(draft: Path, genre: str) -> list[Path]:
-    """Write the skeleton unless present, and set `scope.md`'s line.
-    Returns what it created."""
+    """Returns what it created."""
     check_genre(draft, genre)
     target = dossier_dir(draft)
     created = []

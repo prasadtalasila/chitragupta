@@ -1,16 +1,14 @@
 """Where a draft's code regions are, found in time linear in its length.
 
-Lazy DOTALL regexes cost O(N x L) on N unclosed openers, enough to push
-the citation gate hook past its 30 s kill, and a killed hook blocks
-nothing (#824). These functions reproduce those regexes' matches
-exactly, malformed input included, with closers indexed once;
-`tests/core/test_code_regions.py` keeps the regexes as oracles. Stdlib only.
+Linear on purpose: lazy DOTALL regexes went quadratic on unclosed openers and pushed the citation
+gate hook past its timeout, and a killed hook blocks nothing. The results must match those regexes
+exactly; `tests/core/test_code_regions.py` keeps them as oracles.
 """
 
 import bisect
 import re
 
-# The one list both callers use, so gate blanking and typesetting agree.
+# Shared so gate blanking and typesetting agree.
 _ENVS = r"(verbatim|lstlisting|minted)"
 _BEGIN_RE = re.compile(rf"\\begin\{{{_ENVS}\*?\}}")
 # The gate's closer may sit anywhere; typesetting's must start a line.
@@ -19,7 +17,6 @@ _LINE_END_RE = re.compile(rf"^[ \t]*\\end\{{{_ENVS}\*?\}}", re.MULTILINE)
 
 
 def _closers(pattern: "re.Pattern", text: str) -> dict:
-    """`{env: (starts, ends)}` for every closer `pattern` finds, in order."""
     found: dict = {}
     for match in pattern.finditer(text):
         starts, ends = found.setdefault(match.group(1), ([], []))
@@ -29,19 +26,15 @@ def _closers(pattern: "re.Pattern", text: str) -> dict:
 
 
 def _next_closer(closers: dict, env: str, after: int) -> "tuple[int, int] | None":
-    """The first of `env`'s closers starting at or after `after`."""
     starts, ends = closers.get(env, ((), ()))
     index = bisect.bisect_left(starts, after)
     return (starts[index], ends[index]) if index < len(starts) else None
 
 
 def _pairs(text: str, closers: dict) -> list:
-    """Each `(begin match, (closer start, closer end))` a lazy
-    `\\begin{env}...closer` regex would match, scanning left to right.
-
-    A begin inside a pair already found is consumed by it, and one with
-    no closer after it is skipped -- the two things a regex search does
-    that decide which later begins get a turn."""
+    """Each `(begin match, (closer start, closer end))`, left to right. A begin inside a found pair
+    is consumed by it, and one with no closer after it is skipped, as a regex search does.
+    """
     pairs = []
     resume = 0
     for begin in _BEGIN_RE.finditer(text):
@@ -55,17 +48,14 @@ def _pairs(text: str, closers: dict) -> list:
 
 
 def latex_verbatim_spans(text: str) -> "list[tuple[int, int]]":
-    """Each verbatim-style environment, `\\begin` through `\\end`."""
     pairs = _pairs(text, _closers(_END_RE, text))
     return [(begin.start(), end) for begin, (_, end) in pairs]
 
 
 def blank_latex_verbatim(text: str) -> str:
-    """`text` with each verbatim-style environment blanked to spaces,
-    `\\begin` through `\\end`, newlines kept so no offset moves.
-
-    Mid-line on both ends, as the gate's regex was: a citation sharing a
-    line with `\\end{verbatim}` stays visible to the gate."""
+    """Blanked to spaces with newlines kept, so no offset moves. A citation sharing a line with the
+    closer stays visible to the gate.
+    """
     out = []
     last = 0
     for start, end in latex_verbatim_spans(text):
@@ -77,11 +67,7 @@ def blank_latex_verbatim(text: str) -> str:
 
 
 def latex_verbatim_bodies(text: str) -> "list[tuple[int, str]]":
-    """`(first line number, body)` of each verbatim-style environment.
-
-    The body runs from the line after `\\begin{...}` to the start of the
-    first later line that opens with `\\end{...}` of the same name; the
-    delimiter lines are not part of it."""
+    """`(first line number, body)` of each environment, delimiter lines excluded."""
     line_starts = [0] + [match.end() for match in re.finditer("\n", text)]
     bodies = []
     for begin, (close_start, _) in _pairs(text, _closers(_LINE_END_RE, text)):
@@ -91,8 +77,6 @@ def latex_verbatim_bodies(text: str) -> "list[tuple[int, str]]":
 
 
 def _fence(line: str) -> "tuple[str, int] | None":
-    """`(character, run length)` of the fence a line opens with, after
-    any spaces and tabs, or None when it opens with no fence at all."""
     body = line.lstrip(" \t")
     char = body[:1]
     if char not in ("`", "~"):
@@ -102,13 +86,10 @@ def _fence(line: str) -> "tuple[str, int] | None":
 
 
 def _closes(mark: "tuple[str, int] | None", char: str, length: int) -> bool:
-    """Would a line marked `mark` close a fence of `length` `char`s?"""
     return mark is not None and mark[0] == char and mark[1] >= length
 
 
 def _longest_after(marks: list) -> dict:
-    """`{char: runs}`, where `runs[i]` is the longest fence of that
-    character on any line from `i` on -- what a closer there can match."""
     longest = {"`": [0] * (len(marks) + 1), "~": [0] * (len(marks) + 1)}
     for index in range(len(marks) - 1, -1, -1):
         for runs in longest.values():
@@ -121,12 +102,10 @@ def _longest_after(marks: list) -> dict:
 
 def fenced_bodies(text: str) -> "list[tuple[int, str]]":
     """`(first line number, body)` of each fenced block, delimiters excluded.
-
-    A fence may be indented by any spaces and tabs, and is closed by the
-    first later line opening with at least as many of the same character.
-    An opener's length is the longest that some later line can close, as
-    when the regex backtracked: ````` closed only by ``` pairs as ```.
-    The last line cannot open a fence, having no newline after it."""
+    A fence closes at the first later line opening with at least as many of the same character. An
+    opener counts as the longest run some later line can close, and the last line cannot open a
+    fence: both match the regex this replaced.
+    """
     lines = text.split("\n")
     marks = [_fence(line) for line in lines]
     longest = _longest_after(marks)

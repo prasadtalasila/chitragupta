@@ -1,17 +1,9 @@
 """Can the hooks this repository registers actually start?
 
-A hook whose launcher does not resolve fails **silently** (measured
-2026-08-15), and the citation gate is the only automatic enforcement of
-the citekey rule, so drafts would land ungated with every test passing.
-`session_start_hook.py` cannot check this alone (#197): it is launched
-by the interpreter name it vets. So the check lives here, where
-`draft gate` can also make it.
-
-docs/HOOKS.md's one named exception: layer 1 may read the *launcher
-config*, never a payload. `faults()` also probes that an interpreter on
-PATH can import the package. Imports only `programs` and
-`import_probe`: `chitragupta.core.config` raises without a `config.toml`,
-which would break the tier-1 promise and the preflight in a fresh clone.
+A hook whose launcher does not resolve fails silently, and the citation gate is the only automatic
+enforcement of the citekey rule, so drafts would land ungated.
+Reads the launcher config, never a payload. Imports only `programs` and `import_probe`: `config`
+raises without a `config.toml`, which would break the preflight in a fresh clone.
 """
 
 import json
@@ -26,10 +18,8 @@ from chitragupta.core import import_probe, programs
 
 
 def _project_root() -> Path:
-    """Where `.claude/settings.json` lives, found without importing config.
-
-    A deliberate copy of config.py's marker walk (see the module
-    docstring). Not from `__file__`: installed, that is site-packages.
+    """A deliberate copy of config.py's marker walk, since config cannot be imported here. Not from
+    `__file__`: installed, that is site-packages.
     """
     for candidate in (Path.cwd().resolve(), *Path.cwd().resolve().parents):
         if (candidate / "config.toml").is_file():
@@ -41,14 +31,8 @@ SETTINGS = _project_root() / ".claude" / "settings.json"
 
 
 def faults(settings_path: Path = SETTINGS) -> list[str]:
-    """Registered hook commands that cannot start, read from a settings file.
-
-    Static: no test or CI run executes a launcher. Absent or unreadable
-    settings mean nothing to check. A clean result says each launcher
-    *can* start, never that the harness spawned one. Deduplicated, since
-    one missing interpreter is one problem however many entries name it.
-    A launcher that resolves is also probed once per program with
-    `-c "import chitragupta"`, as it may not be the venv's interpreter.
+    """Registered hook commands that cannot start. Absent or unreadable settings mean nothing to
+    check. A clean result says each launcher *can* start, never that the harness spawned one.
     """
     try:
         events = json.loads(Path(settings_path).read_text(encoding="utf-8"))["hooks"]
@@ -65,8 +49,8 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
                 if program and program not in launchers:
                     launchers.append(program)
     env = import_probe.probe_env(settings_path)
-    # Only a checkout's own root, which a hook there appends: an installed
-    # project's root was found by walking cwd (#637) and is not trusted.
+    # Only a checkout's own root: an installed project's root was found by walking cwd and is not
+    # trusted.
     root = Path(settings_path).resolve().parent.parent if env is None else None
     for program in launchers:
         if import_probe.is_python_interpreter(program) and import_probe.is_bare_command(program):
@@ -81,10 +65,7 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
 
 
 def _items(value) -> list:
-    """Whatever `value` holds, as a list -- and nothing at all if it is the
-    wrong shape.
-
-    Each level's shape is the harness's to define; raising here used to
+    """Empty when it is the wrong shape: each level is the harness's to define, and raising would
     silence the whole preflight report.
     """
     if isinstance(value, dict):
@@ -93,18 +74,14 @@ def _items(value) -> list:
 
 
 def _launcher_fault(hook: dict) -> list[str]:
-    """One hook entry's launcher problems, in both of the two forms.
-
-    An unbraced `$CLAUDE_PROJECT_DIR` is expanded by the shell, which on
-    Windows without Git Bash is PowerShell, where it expands to nothing.
-    A bare name is looked up on PATH's absolute entries, as
-    `import_probe.import_fault` does (#1025); `shutil.which` passed a
-    relative-entry launcher the probe then skipped.
+    """An unbraced `$CLAUDE_PROJECT_DIR` expands to nothing in PowerShell, which runs hooks on
+    Windows without Git Bash. A bare name is looked up on PATH's absolute entries only, as
+    `import_probe.import_fault` does.
     """
     command = hook.get("command")
     program = _program_name(hook)
     if program is None:
-        return []  # nothing names a program here, so nothing can fail to start
+        return []
     args = [a for a in _items(hook.get("args")) if isinstance(a, str)]
     text = " ".join([command, *args])
     found = []
@@ -122,8 +99,7 @@ def _launcher_fault(hook: dict) -> list[str]:
 
 
 def _program_name(hook: dict) -> str | None:
-    """The program a hook entry names, or None if it names nothing:
-    `command` in exec form (`args` present), else its first word."""
+    """Exec form when `args` is present, else the command's first word. None if it names nothing."""
     command = hook.get("command")
     if not isinstance(command, str) or not command.split():
         return None

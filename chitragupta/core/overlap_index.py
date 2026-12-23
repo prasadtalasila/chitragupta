@@ -1,26 +1,12 @@
-"""Corpus-wide n-gram fingerprint index, cached on disk under content/overlap/.
+"""Corpus-wide n-gram fingerprint index, cached under content/overlap/. The one import site callers
+and tests use.
 
-Each ledger item is fingerprinted once, cached by its own change state,
-and merged into one index a scan can binary-search. Tier 2
-(`overlap_skipgram.py`, #133) keeps its own cache and reuses only the
-tier-agnostic parsers.
-
-- `docs/<citekey>.fpr`: each gram's hash, its global token position (a
-  per-page reset broke runs across page breaks, #131) and its page.
-  Keyed by `(pdf_hash, parsed size, mtime_ns)`, not `pdf_hash` alone:
-  `sync --reparse` and a backend switch rewrite the text, not the PDF.
-- `index.bin` + `index.json`: the merged postings, keyed by a sha256 over
-  every document key; a rebuild re-merges cached fingerprints and only
-  re-fingerprints documents whose key changed.
-
-No writer lock (`runlock.py`): this must work during a `sync`, and the
-keys handle staleness. Tokenization duplicates `verbatim_check`'s
-`WORD`/`norm` on purpose (the corpus layer does not import upward). Gram
-hashes are 64-bit over `blake2b` digests, stable across processes unlike
-`hash()`; at ~7,000,000 grams a collision is ~1e-6 likely, but possible.
-
-Split into `overlap_index_doc`, `_ledger`, `_corpus` and `_query` (#441);
-every name is re-exported here, the one import site callers and tests use.
+Fingerprints are keyed by `(pdf_hash, parsed size, mtime_ns)`, not `pdf_hash` alone: `sync
+--reparse` rewrites the text, not the PDF. Token positions are global, since a per-page reset breaks
+runs across page breaks.
+No writer lock: this must work during a `sync`, and the keys handle staleness. Gram hashes use
+`blake2b`, stable across processes unlike `hash()`. Tokenization duplicates `verbatim_check`'s on
+purpose: this layer does not import upward.
 """
 
 from __future__ import annotations

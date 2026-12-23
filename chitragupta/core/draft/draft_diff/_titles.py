@@ -1,8 +1,6 @@
-"""Heading titles in one plain form, from LaTeX or from Markdown.
-
-Margin notes match a report title to latexdiff's heading argument, which
-pandoc has rewritten (`\\texorpdfstring`, dashes, `{#id}` as a label);
-both are reduced to the same plain text here (#1194).
+"""Heading titles in one plain form, from LaTeX or from Markdown. Margin notes match a report title
+to latexdiff's heading argument, which pandoc has rewritten; both are reduced to the same plain text
+here.
 """
 
 import re
@@ -37,16 +35,13 @@ _ESCAPED = re.compile(r"\\([^A-Za-z])")
 _CONTROL_WORD = re.compile(r"\\[A-Za-z@]+\*?")
 _TEXORPDFSTRING = re.compile(r"\\texorpdfstring\s*\{")
 
-# Markdown heading markup pandoc hides: code backticks, `*`/`_` emphasis
-# (an in-word `_` is a character) and a trailing `{#id}`/`{.class}`/`{-}`.
+# Markdown heading markup pandoc hides; an in-word `_` is a character.
 _MD_ATTRIBUTES = re.compile(r"\s*\{[#.-][^{}]*\}\s*$")
 _MD_MARKUP = re.compile(r"`+|\*+|(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])")
 
 
 def _first_arguments(text: str) -> str:
-    """`text` with each `\\texorpdfstring{tex}{plain}` reduced to `tex`,
-    or the title reads twice over.
-    """
+    """Only the first argument is kept, or the title reads twice over."""
     while match := _TEXORPDFSTRING.search(text):
         first_end = group_end(text, match.end() - 1)
         rest = first_end
@@ -57,14 +52,13 @@ def _first_arguments(text: str) -> str:
 
 
 def _plain(text: str) -> str:
-    """Dashes as one character each, whitespace normalised: the form both
-    sides of a title comparison end in. pandoc spells `—` as `---`."""
+    """The form both sides of a title comparison end in. pandoc spells an em dash as three
+    hyphens.
+    """
     return " ".join(text.replace("---", "—").replace("--", "–").split())
 
 
 def plain_title(argument: str) -> str:
-    """A heading's argument as the change report titles it: deleted text,
-    labels, comments and markup gone, whitespace normalised."""
     text = _COMMENT.sub("", _without_groups(argument, _DELETED))
     text = _CONTROL_WORD.sub("", _first_arguments(text))
     text = _ESCAPED.sub(r"\1", text).replace("~", " ")
@@ -72,11 +66,6 @@ def plain_title(argument: str) -> str:
 
 
 def report_title(title: str, suffix: str) -> str:
-    """A change report's section title in `plain_title`'s form.
-
-    A `.tex` draft's title is LaTeX, read as a heading's argument is; a
-    Markdown one loses its markup and attribute, as pandoc's output does.
-    """
     if suffix not in _MARKDOWN_SUFFIXES:
         return plain_title(title)
     return _plain(_MD_MARKUP.sub("", _MD_ATTRIBUTES.sub("", title)))

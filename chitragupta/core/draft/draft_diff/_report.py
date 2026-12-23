@@ -1,7 +1,5 @@
-"""A change report written out: Markdown for a person, JSON for a reviser.
-
-No timestamp of its own (only the baseline's date), so the same
-comparison gives the same bytes. The header is shared with the redline.
+"""A change report written out. No timestamp of its own, so the same comparison gives the same
+bytes. The header is shared with the redline.
 """
 
 from dataclasses import asdict
@@ -64,7 +62,6 @@ class DiffReport(TypedDict):
 
 
 def header(report: ChangeReport) -> str:
-    """`Changes since <ref> · <label> · <date> — review copy`, empty parts left out."""
     old = report.old
     since = _SEPARATOR.join(part for part in (old.ref, old.label, old.date) if part)
     return f"Changes since {since} — review copy"
@@ -84,8 +81,8 @@ def _figures_summary(figures: list[FigureRow] | None) -> str:
 
 
 def _summary(report: DiffReport) -> str:
-    # Counts are of the new draft's sections, so removed ones are counted
-    # apart; a regenerated References section is named, never counted.
+    # Counts are of the new draft's sections; a regenerated References section is named, never
+    # counted.
     kinds = [c["kind"] for c in report["sections"]]
     in_new = [kind for kind in kinds if kind not in ("removed", "regenerated")]
     touched = sum(kind != "unchanged" for kind in in_new)
@@ -97,8 +94,6 @@ def _summary(report: DiffReport) -> str:
         f"citekeys +{len(report['citekeys_added'])} {_MINUS}{len(report['citekeys_dropped'])}",
         _figures_summary(report["figures"]),
     )
-    # One part per line for markdownlint's 80 columns; soft breaks render
-    # as one line.
     return (_SEPARATOR.rstrip() + "\n").join(parts)
 
 
@@ -109,8 +104,8 @@ def _revision_log(report: DiffReport) -> list[str]:
     return lines
 
 
-# The kind leads each row: a title such as "3. Results" at the start of a
-# list item would open a nested numbered list.
+# The kind leads each row: a title such as "3. Results" at the start of a list item would open a
+# nested numbered list.
 def _section_row(change: SectionRow) -> list[str]:
     # A moved section's words are unchanged, so a count of 0 says nothing.
     words = f" ({_words(change['words_changed'])})" if change["words_changed"] else ""
@@ -156,7 +151,7 @@ def _unlogged(report: DiffReport) -> list[SectionRow]:
 
 
 def markdown(report: DiffReport) -> str:
-    """The Markdown report from its JSON document alone."""
+    """From its JSON document alone."""
     blocks = [[f"# {report['header']}"]]
     if not report["has_changes"]:
         blocks.append(["No changes."])
@@ -189,7 +184,7 @@ def _side(view: VersionView) -> Side:
 
 
 def to_json(report: ChangeReport) -> DiffReport:
-    """The report as plain JSON-ready values; neither side's text is included."""
+    """Neither side's text is included."""
     figures = None if report.figures is None else [asdict(f) for f in report.figures]
     return {
         "header": header(report),

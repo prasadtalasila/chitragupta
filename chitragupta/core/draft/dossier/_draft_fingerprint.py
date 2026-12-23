@@ -1,21 +1,10 @@
-"""Notice that the draft moved (#454, FEATURE-ROADMAP.md's E3): a text
-fingerprint for the draft, beside `scope.md`'s corpus one, plus the five
-staleness classes a changed fingerprint can mean: a citekey cited with no
-`evidence.md` block, an `evidence.md` block no longer cited, a heading
-with no `sections.md` row, a `sections.md` row with no heading, and a
-`math.md` row whose span is gone from the draft.
+"""Notice that the draft moved: a text fingerprint beside `scope.md`'s corpus one, and the staleness
+classes a changed one can mean.
 
-Headings compare as a set of titles (row order carries nothing). Uses
-`chitragupta.core.draft.spec.digest` (text), not `dossier.digest` (an unordered
-citekey set that a rewording would not move), as `unit.state()` does.
-
-**Who stamps.** There is no Python chokepoint on a skill's edits, so
-`draft-reviser` calls `dossier stamp` after the gate passes. A forgotten
-stamp reads as a human edit, the safe direction to fail.
-
-**The five classes are gated on `changed`**: unconditionally they would
-fire on nearly every legacy or hand-edited dossier, and nobody reads a
-permanent wall of findings.
+Uses `chitragupta.core.draft.spec.digest` (text), not `dossier.digest` (an unordered citekey set
+that a rewording would not move). Nothing in Python sees a skill's edits, so `draft-reviser` calls
+`dossier stamp` after the gate passes; a forgotten stamp reads as a human edit, the safe direction.
+The classes are gated on `changed`, or they would fire on nearly every legacy dossier.
 """
 
 import re
@@ -32,19 +21,14 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
-# The draft-digest line in scope.md, read like the corpus line: any other
-# shape (or absence) means "no baseline", never an error.
+# Any other shape, or absence, means "no baseline", never an error.
 _DRAFT_DIGEST_LINE = re.compile(r"^-\s*draft digest:.*$", re.MULTILINE)
 
 _DRAFT_DIGEST_VALUE = re.compile(r"`([0-9a-f]{12})`")
 
 
 def recorded_draft_digest(dossier: Path) -> "str | None":
-    """The digest `stamp` last recorded for this dossier's draft.
-
-    `None` for never stamped, no scope.md, or a hand-mangled line: all
-    mean there is no baseline.
-    """
+    """`None` when there is no baseline."""
     scope = dossier / SCOPE_MD
     if not scope.is_file():
         return None
@@ -56,15 +40,10 @@ def recorded_draft_digest(dossier: Path) -> "str | None":
 
 
 def stamp(draft: Path) -> Path:
-    """Record `draft`'s current digest into its dossier's `scope.md`.
-
-    Rewrites the line in place, or appends it once for an older dossier;
-    nothing else changes. Raises with no dossier rather than writing a
-    fingerprint nothing else describes.
+    """Rewrites the line in place, or appends it for an older dossier; nothing else changes. Raises
+    with no dossier rather than writing a fingerprint nothing else describes.
     """
-    # Deferred: `chitragupta.core.draft.spec` imports `chitragupta.core.draft.dossier._sections`,
-    # so a module-level import would hit a partially imported spec
-    # (`_archive.py` defers likewise).
+    # Deferred: `chitragupta.core.draft.spec` imports `chitragupta.core.draft.dossier._sections`.
     from chitragupta.core.draft.spec import digest as text_digest
 
     if not draft.is_file():
@@ -84,10 +63,7 @@ def stamp(draft: Path) -> Path:
 
 @dataclass
 class Staleness:
-    """What moved in a draft since its dossier's last `stamp`.
-
-    The five list fields stay empty until `changed` (module docstring).
-    """
+    """The five list fields stay empty until `changed`."""
 
     recorded_digest: "str | None"
     current_digest: str
@@ -103,11 +79,8 @@ class Staleness:
 
 
 def _math_desync(draft: Path, text: str) -> "list[str]":
-    """The `math.md` orphans among `_math_findings.findings()`'s results.
-
-    Orphans only: gaps are a hygiene finding, not evidence the draft
-    moved. Selected on `MathFinding.kind`, not message wording, so a
-    reworded warning cannot empty the check (#506/m-66).
+    """Orphans only: gaps are a hygiene finding, not evidence the draft moved. Selected on
+    `MathFinding.kind`, not message wording.
     """
     mapping = _math.load_mapping(draft)
     mapping_file = _math.mapping_path(draft)
@@ -145,14 +118,9 @@ def staleness(draft: Path) -> Staleness:
 
 
 def recorded_but_uncited(draft: Path) -> "dict[str, list[str]]":
-    """citekey -> which dossier files still record it, for the citekeys
-    the draft's text no longer cites (#701).
-
-    Deliberately ungated, unlike `Staleness.orphaned_evidence`: that needs
-    a stamp, which no dossier before stamping has, and reads only
-    `evidence.md`. `rejected.md` is **not** read: a recorded rejection is
-    not a defect. Reads the two `CITED_FILES` separately to name *which*
-    file still records the key.
+    """citekey -> which dossier files still record it. Deliberately ungated, unlike
+    `Staleness.orphaned_evidence`, which needs a stamp. `rejected.md` is **not** read: a recorded
+    rejection is not a defect.
     """
     target = dossier_dir(draft)
     text = draft.read_text(encoding="utf-8")

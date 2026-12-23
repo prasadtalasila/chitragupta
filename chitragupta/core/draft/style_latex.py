@@ -1,16 +1,8 @@
-"""What Vale is handed for a `.tex` draft: the draft with its LaTeX
-markup blanked to spaces of the same width.
+"""What Vale is handed for a `.tex` draft: LaTeX markup blanked to spaces of the same width, so
+every finding's line and column are the draft's own.
 
-Vale reads `.tex` as Markdown (`vale.ini`'s `tex = md`). Measured on a
-real thesis chapter, two ``...'' in a paragraph became one code span, and
-`TokenIgnores` for LaTeX lost findings in long paragraphs (636 of 839
-planted defects reported; all 839 with this blanking; cf. #1187).
-
-`style_check.run_vale` hands Vale this text on stdin. Blanked spans keep
-their newlines, so every finding's line and column are the draft's own.
-The patterns are `vale.ini`'s LaTeX ignores. Each `` becomes `""`: Vale
-lost findings on multi-byte curly quotes. `style_quotes.drop_quoted`
-reads the original text, so quotations stay exempt.
+Vale reads `.tex` as Markdown, where LaTeX quotes become a code span and hide findings. Quotes
+become straight ones: Vale loses findings on multi-byte curly quotes.
 """
 
 import re
@@ -20,16 +12,16 @@ VERBATIM = re.compile(
     r"(?s)\\begin\{(verbatim|lstlisting|minted|Verbatim|lstinputlisting)\}.*?\\end\{\1\}"
 )
 CITATION = re.compile(r"\\cite[a-zA-Z]*\s*(\[[^\]]*\])*\{[^}]*\}")
-# Applied to the whole draft, so it must neither open on an escaped `\$`
-# nor cross a blank line: either would turn the math after it into prose.
+# Applied to the whole draft, so it must neither open on an escaped `\$` nor cross a blank line:
+# either would turn the math after it into prose.
 MATH = re.compile(r"(?<!\\)\$(?:(?!\n[ \t]*\n)[^$])*\$")
 COMMAND = re.compile(r"\\(?:(?:begin|end)\{[^}]*\}|[A-Za-z]+\*?)")
 
 
 def _blank_in(text: str) -> Callable[[re.Match], str]:
-    """A `re.sub` replacement that blanks a match within `text`. A match
-    that opens its line keeps its first column as `.`: four leading spaces
-    would be a Markdown code block, hiding the line from Vale."""
+    """A match that opens its line keeps its first column as `.`: four leading spaces would be a
+    Markdown code block, hiding the line from Vale.
+    """
 
     def blank(match: re.Match) -> str:
         spaces = re.sub(r"[^\n]", " ", match.group(0))
@@ -42,7 +34,6 @@ def _blank_in(text: str) -> Callable[[re.Match], str]:
 
 
 def for_vale(text: str) -> str:
-    """`text` as Vale should read it, column for column."""
     text = text.replace("``", '""')
     for pattern in (VERBATIM, CITATION, MATH, COMMAND):
         text = pattern.sub(_blank_in(text), text)

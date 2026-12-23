@@ -1,8 +1,6 @@
-"""`dossier status --steps`: a draft's genre steps, each task's state read
-from the dossier, the draft, the gate and the filed agenda.
-
-Never imports `core/review/`: the agenda path lives in `_steps_facts.py`
-as the review mirror's arithmetic, pinned to `review.report_path` by a test.
+"""`dossier status --steps`: a draft's genre steps, each task's state read from the dossier, the
+draft, the gate and the filed agenda. Never imports `core/review/`: `_steps_facts.py` restates the
+agenda path, pinned to `review.report_path` by a test.
 """
 
 from collections.abc import Callable

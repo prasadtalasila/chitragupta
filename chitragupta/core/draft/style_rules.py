@@ -1,7 +1,4 @@
-"""Which rules `draft style` runs: the Python-side checks, which Vale
-rule implements which dialect, and how a dialect finding may be
-repaired. Shared by `style_check` and `style_report`.
-"""
+"""Which rules `draft style` runs, and how a finding may be repaired."""
 
 from chitragupta.core.draft.style_acronym_case import findings as acronym_case_findings
 from chitragupta.core.draft.style_acronym_drift import findings as acronym_drift_findings
@@ -16,10 +13,8 @@ from chitragupta.core.draft.style_tables import findings as table_findings
 from chitragupta.core.draft.style_typeset import findings as typeset_findings
 from chitragupta.core.draft.style_vendored import SECTIONS
 
-# Every Python-side rule, in report order: a module with
-# `findings(draft) -> list[dict]`, each finding carrying its own `repair`
-# mode (#836, #852). tests/core/draft/test_style_check.py fails on a `style_*.py`
-# defining `findings` that is missing here, as it would run nowhere.
+# Every Python-side rule, in report order. tests/core/draft/test_style_check.py fails on a
+# `style_*.py` defining `findings` that is missing here, as it would run nowhere.
 PYTHON_CHECKS = (
     acronym_drift_findings,
     acronym_case_findings,
@@ -34,9 +29,8 @@ PYTHON_CHECKS = (
     check_block_findings,
 )
 
-# Which rule to keep for a BCP-47 tag. An unknown tag disables dialect
-# checking rather than guessing. en-IN is not en-GB: British English
-# accepts Oxford -ize, while Indian English prefers -ise (DialectIN).
+# An unknown tag disables dialect checking rather than guessing. en-IN is not en-GB: British
+# English accepts Oxford -ize, Indian English prefers -ise.
 _DIALECT_GB = "chitragupta.DialectGB"
 _DIALECT_US = "chitragupta.DialectUS"
 _DIALECT_IN = "chitragupta.DialectIN"
@@ -49,15 +43,11 @@ DIALECT_RULES = {
 
 _ALL_DIALECT_RULES = (_DIALECT_GB, _DIALECT_US, _DIALECT_IN)
 
-# Where a dialect is the author's own statement; `config.toml` is a host
-# preference (see `style_check`'s docstring).
+# Where a dialect is the author's own statement; `config.toml` is a host preference.
 _AUTHOR_SOURCES = ("scope.md", "--language")
 
-# Rules whose every finding needs a reader: `Just` cannot tell the filler
-# adverb from the adjective, `EmptyAmplifiers` the emphatic "really" from
-# "in fact", `InlineListColon` a list from a clause, and the others'
-# repairs rewrite a sentence around its claim or need the evidence
-# (WRITING-STANDARDS.md §4, §7).
+# Rules whose every finding needs a reader: the match may be a legitimate use, or the repair
+# rewrites a sentence around its claim.
 _ALWAYS_REVIEW = (
     "chitragupta.Just",
     "chitragupta.BorrowedAuthority",
@@ -92,13 +82,9 @@ _ALWAYS_REVIEW = (
 
 
 def with_repair(findings: "list[dict]", language_source: str) -> "list[dict]":
-    """Vale's grouped `findings`, each stamped with a `repair` mode
-    (issue 836).
-
-    `"review"` for: a dialect finding when the dialect did not come from
-    the author; one whose match starts with a capital, as it may be a
-    proper name (only the mode is downgraded, #1187); `_ALWAYS_REVIEW`;
-    and every vendored rule (#1186). Every other Vale rule is `"edit"`.
+    """`"review"` for: a dialect finding when the dialect did not come from the author; one whose
+    match starts with a capital, as it may be a proper name; `_ALWAYS_REVIEW`; and every vendored
+    rule. Every other Vale rule is `"edit"`.
     """
     for finding in findings:
         dialect = finding["rule"] in _ALL_DIALECT_RULES

@@ -1,8 +1,6 @@
-"""A bundle's `authorship/` folders: recorded before they leave this machine,
-and joined, never overwritten, where they arrive.
-
-`chitragupta.core.draft.authorship` imports this package, so it is imported
-inside each function.
+"""A bundle's `authorship/` folders: recorded before they leave this machine, and joined, never
+overwritten, where they arrive. `chitragupta.core.draft.authorship` imports this package, so it is
+imported inside each function.
 """
 
 import tarfile
@@ -24,8 +22,7 @@ def of_this_machine(path: Path) -> bool:
 
 
 def record_authors(members: list[tuple[Path, str]]) -> None:
-    """What is on disk and not yet recorded, before it leaves this machine:
-    elsewhere it would be credited to whoever records next."""
+    """Unrecorded text would elsewhere be credited to whoever records next."""
     from chitragupta.core.draft import authorship
     from chitragupta.core.draft.dossier import _checkpoints
 

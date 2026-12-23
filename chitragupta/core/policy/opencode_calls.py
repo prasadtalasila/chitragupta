@@ -1,6 +1,6 @@
-"""An OpenCode tool call's arguments into the actions `decide_all` judges,
-shared by the server, which answers the channel, and the webapp plugin's
-hook. Pure; imports only `core/policy/`."""
+"""An OpenCode tool call's arguments into the actions `decide_all` judges, shared by the server,
+which answers the channel, and the webapp plugin's hook.
+"""
 
 import os
 import re
@@ -24,7 +24,7 @@ from chitragupta.core.policy.actions import (
 
 @dataclass(frozen=True)
 class Refused:
-    """A call refused before `decide`, with the message the model reads."""
+    """Refused before `decide`, with the message the model reads."""
 
     message: str
 
@@ -65,7 +65,7 @@ def headers(text: str) -> list[tuple[str, str]] | None:
 
 
 def deleted_paths(text: str) -> list[str]:
-    """The paths a patch deletes, in order, once each."""
+    """In order, once each."""
     return list(dict.fromkeys(path for kind, path in headers(text) or [] if kind == "Delete File"))
 
 
@@ -152,9 +152,9 @@ def actions(
     patterns: Sequence[str] = (),
     layout: Layout | None = None,
 ) -> tuple[Action, ...] | Refused:
-    """The call's actions; for a write, the request's `patterns` the input
-    did not name are added. With `layout`, a search at, above or through a
-    private directory is refused."""
+    """For a write, the request's `patterns` the input did not name are added. With `layout`, a
+    search at, above or through a private directory is refused.
+    """
     found = _from_input(tool, args, root)
     if layout is not None and tool in ("glob", "grep") and isinstance(found, tuple):
         if _search_reaches(tool, args, found, layout):

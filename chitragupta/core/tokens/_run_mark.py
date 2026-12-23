@@ -23,8 +23,7 @@ def mark_run(
     root: Path,
     after: int,
 ) -> int | None:
-    """Marks `draft` unless this session was marked at or after byte `after` of the log;
-    returns the log's size once written."""
+    """Marks `draft` unless this session was marked at or after byte `after` of the log."""
     if _log.marked_since(harness, session_id, after):
         return None
     found = _session.named(harness, session_id, None, root, environ)

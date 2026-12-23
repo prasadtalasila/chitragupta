@@ -1,5 +1,6 @@
-"""Step 1: the outline is signed, every chapter is accepted and the book
-has an author. The assembly stops here for anything a person must decide."""
+"""Step 1: the outline is signed, every chapter is accepted and the book has an author. The assembly
+stops here for anything a person must decide.
+"""
 
 from chitragupta.core.draft.book._context import Context, Outcome, Stop
 from chitragupta.core.draft.spec._commands import build_spec_status

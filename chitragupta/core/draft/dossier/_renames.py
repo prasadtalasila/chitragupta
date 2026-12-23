@@ -1,17 +1,10 @@
-"""Citekeys the corpus layer recorded as renamed, found in a draft and
-swapped for their replacement (plans/1211-cg-collections-and-renames.md).
+"""Citekeys the corpus layer recorded as renamed, swapped in a draft and its dossier for their
+replacement.
 
-`chitragupta/core/corpus/sync_renames.py` records `old -> new` and edits nothing;
-this swaps them in the draft, `evidence.md`, `sections.md` and
-`rejected.md` (so a declined paper stays declined). A rejected key
-whose new key the draft cites or `evidence.md` keeps leaves its row
-instead (#1449): it rejected a duplicate that no longer exists, and
-swapping it would list a cited paper as turned down.
-
-**Nothing is invented.** The new key is the ledger's, followed to the
-end of its chain, and must be citable now. A cycle or uncitable target
-refuses that key alone. A rename whose PDFs differ is named for
-`review quotation` to re-check.
+Nothing is invented: the new key is the ledger's, followed to the end of its chain, and must be
+citable now. A cycle or uncitable target refuses that key alone. A rejected key whose new key the
+draft keeps leaves its row instead: swapping it would list a cited paper as turned down. A rename
+whose PDFs differ is named for `review quotation` to re-check.
 """
 
 from __future__ import annotations
@@ -45,8 +38,7 @@ SWAPPED_FILES = (EVIDENCE_MD, SECTIONS_MD, REJECTED_MD)
 
 
 class RenamesRefused(DossierError):
-    """Some renames could not be applied; `applied` were, `refused` maps
-    each old key to why not."""
+    """`applied` were made; `refused` maps each old key to why not."""
 
     def __init__(self, applied: Applied, refused: dict[str, str]) -> None:
         self.applied, self.refused = applied, refused
@@ -62,8 +54,9 @@ class AppliedRename:
 
 
 def final(renames: dict[str, tuple[str, str, bool]], old: str) -> tuple[str, bool] | None:
-    """`(the last key in old's chain, whether every step kept the same
-    PDF)`, or None when `old` has no rename or its chain is a cycle."""
+    """The last key in old's chain, and whether every step kept the same PDF. None when `old` has no
+    rename or its chain is a cycle.
+    """
     if old not in renames:
         return None
     seen, key, same = {old}, old, True
@@ -77,8 +70,7 @@ def final(renames: dict[str, tuple[str, str, bool]], old: str) -> tuple[str, boo
 
 
 def cited(texts, renames) -> list[str]:
-    # The pattern is the literal key, so a text without it cannot match:
-    # most keys skip the regex scan of every text (#1467).
+    # A text without the literal key cannot match, so most keys skip the regex scan.
     return sorted(
         old for old in renames if any(old in t and citekey_pattern(old).search(t) for t in texts)
     )
@@ -93,8 +85,7 @@ class RenamedEntry(TypedDict):
 def renamed_in(
     texts, renames, citekeys: set[str], sections: dict[str, list[str]]
 ) -> dict[str, RenamedEntry]:
-    """`dossier status`'s `renamed`: each cited old key whose chain ends
-    at a key in `citekeys`, with its sections."""
+    """Each cited old key whose chain ends at a key in `citekeys`, with its sections."""
     found = {}
     for old in cited(texts, renames):
         resolved = final(renames, old)
@@ -107,8 +98,7 @@ def renamed_in(
 def _texts(draft: Path) -> dict[Path, str]:
     if not draft.is_file():
         raise DossierError(f"no draft at {draft}")
-    # Checked before the ledger is read or anything is written:
-    # revisions.md is the only record of a swap.
+    # Before the ledger is read or anything is written: revisions.md is the only record of a swap.
     if not dossier_dir(draft).is_dir():
         raise DossierError(f"no dossier for {draft}; run `dossier init` first; nothing was changed")
     paths = [draft, *(dossier_dir(draft) / name for name in SWAPPED_FILES)]
@@ -122,9 +112,9 @@ def _texts(draft: Path) -> dict[Path, str]:
 
 
 def _write_all(texts: dict[Path, str]) -> None:
-    """Write every file or none: each goes to a temp sibling first, and
-    only then are all moved into place, so a midway failure changes
-    nothing."""
+    """Each goes to a temp sibling first, and only then are all moved into place, so a midway
+    failure changes nothing.
+    """
     temps: dict[Path, Path] = {}
     try:
         for path, text in texts.items():
@@ -190,9 +180,9 @@ class Applied(NamedTuple):
 def _swap(
     texts: dict[Path, str], draft: Path, plan: list[tuple[str, str, bool]]
 ) -> tuple[list[AppliedRename], set[Path], list[str]]:
-    """Apply `plan` to `texts` in place: the renames made, the files they
-    changed, and the old keys dropped from `rejected.md`. `rejected.md`
-    goes last, so its check sees the swapped draft and evidence."""
+    """Changes `texts` in place. `rejected.md` goes last, so its check sees the swapped draft and
+    evidence.
+    """
     rejected = dossier_dir(draft) / REJECTED_MD
     known = (known_citekeys() or set()) | {old for old, _, _ in plan}
     applied, changed, dropped = [], set(), []
@@ -213,8 +203,7 @@ def _swap(
 
 
 def apply_renames(draft: Path) -> Applied:
-    """Swap every recorded rename `draft` and its dossier cite. Raises
-    `RenamesRefused`, after applying the rest, when any was refused."""
+    """Raises `RenamesRefused`, after applying the rest, when any was refused."""
     draft = Path(draft)
     texts = _texts(draft)
     plan, refused = _plan(texts)

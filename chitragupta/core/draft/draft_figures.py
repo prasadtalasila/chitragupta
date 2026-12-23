@@ -1,15 +1,8 @@
-"""What a paper's figures are, for a drafting session that wants to
-consider one -- `python -m chitragupta.draft figures <citekey>`.
+"""A paper's figures as a reading aid: `python -m chitragupta.draft figures <citekey>`. A source
+figure is never put in a draft.
 
-Retrieval reads only parsed text, and a bitmap cannot be text, so figure
-indexes had no reader. **Consider, never replicate:** this returns a
-caption, page, citation string and path as a reading aid; a source
-figure is never put in a draft (docs/CONFIG.md, `docling_images`).
-#627's rejection of vision captioning bound the corpus layer, not this.
-
-`content/docling/` is read as a path, never through `chitragupta.enrich`,
-which would drag the optional stack into drafting; a test asserts the
-import stays absent.
+`content/docling/` is read as a path, never through `chitragupta.enrich`, which would drag the
+optional stack into drafting.
 """
 
 import json
@@ -24,8 +17,6 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 
-# Names the stage: a full `python -m chitragupta.enrich` is a much longer
-# answer to "why can't I see the figures".
 _NOT_ENRICHED = (
     "no figure index for {citekey} -- the enrichment layer's docling stage "
     "has not run for it. `python -m chitragupta.enrich --stages docling` "
@@ -34,20 +25,12 @@ _NOT_ENRICHED = (
 
 
 class FigureIndexError(OutsideProject, ValueError):
-    """A figure index names an image outside `content/docling/`.
-
-    Raised, not skipped or rewritten (issue 875): a tampered index once
-    offered any host file as a figure. Refusing says the index is not
-    what enrich wrote; the remedy is re-running the docling stage.
-    """
+    """Raised, not skipped or rewritten: a tampered index could offer any host file as a figure."""
 
 
 def _image_path(name: str, citekey: str) -> str:
-    """`name` joined under `content/docling/`, once it is certain it
-    lands there.
-
-    Where it lands is the rule, not its shape (real names have two
-    components). Resolution errors and symlink loops are refusals.
+    """Where it lands is the rule, not its shape. Resolution errors and symlink loops are
+    refusals.
     """
     path = config.DOCLING_DIR / name
     try:
@@ -69,22 +52,16 @@ class FigureRecord(TypedDict):
     caption: str | None
     cite: str
     image: str | None
-    # An index the docling stage wrote before #657 has no `bbox`.
+    # An index written by an older docling stage has no `bbox`.
     bbox: NotRequired[list[float] | None]
     image_path: str | None
-    # Set in the section mode, which gathers figures across papers.
     citekey: NotRequired[str]
 
 
 def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
-    """`(records, None)` for a citekey whose figure index exists, or
-    `(None, reason)` for one whose does not.
-
-    "No figures" (`[]`) and "not enriched yet" ask different things of
-    the reader, so they stay distinct. Raises `KeyError` for a citekey not
-    in the ledger, and `FigureIndexError` for an untrustworthy index.
-    Each record gains `image_path`, since the stored name is relative to
-    the `.md`'s directory.
+    """`(records, None)`, or `(None, reason)` when no index exists: "no figures" (`[]`) and "not
+    enriched yet" stay distinct. Raises `KeyError` for a citekey not in the ledger,
+    `FigureIndexError` for an untrustworthy index.
     """
     with ledger.reading() as con:
         row = con.execute("SELECT title FROM items WHERE citekey = ?", (citekey,)).fetchone()
@@ -124,8 +101,7 @@ def _collapsed(text: str) -> str:
 
 
 def _section_figures(draft: str, section: str) -> tuple[list[FigureRecord], list[str]]:
-    """The figures `draft`'s kept evidence names under `section`, and the
-    cites no indexed record carries."""
+    """Also returns the cites no indexed record carries."""
     from chitragupta.core.draft.dossier import dossier_dir
     from chitragupta.core.draft.dossier._citekeys import evidence_blocks
     from chitragupta.core.draft.dossier._evidence_check import figure_fields
@@ -153,11 +129,7 @@ def _section_figures(draft: str, section: str) -> tuple[list[FigureRecord], list
 def build_figures(
     citekey: str | None = None, *, draft: str | None = None, section: str | None = None
 ) -> FiguresPayload:
-    """One paper's figures by `citekey`, or by `draft` and `section` the
-    figures that section's kept evidence names. No index and no figures
-    are answers, never refusals; a citekey the ledger lacks raises
-    `NotFound`, an untrustworthy index `FigureIndexError`, and anything
-    but exactly one mode `UsageRefused`."""
+    """No index and no figures are answers, never refusals."""
     if (citekey is None) == (draft is None and section is None) or (draft is None) != (
         section is None
     ):
@@ -179,7 +151,3 @@ def build_figures(
     return FiguresPayload(
         citekey=citekey, figures=records, reason=reason, draft=None, section=None, unmatched=[]
     )
-
-
-# No `__main__` block: `python -m chitragupta.draft figures` is the entry
-# (docs/ARCHITECTURE.md; tests/cli/draft/test_draft_entrypoint.py).

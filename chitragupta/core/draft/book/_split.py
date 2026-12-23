@@ -1,5 +1,6 @@
-"""Step 8: one PDF per chapter, preface and appendix, cut from `book.pdf`
-by the page range its markers recorded, so the numbering is the book's."""
+"""Step 8: one PDF per chapter, cut from `book.pdf` by the page range its markers recorded, so the
+numbering is the book's.
+"""
 
 import re
 import shutil

@@ -1,10 +1,8 @@
 """The words a query is ranked on beyond those typed, and how they are shown.
 
-Acronym expansion (#789) and spelling correction (#1232) both add words.
-`retrieval.query_terms` calls `added_terms` once and every ranking path,
-the CLI note and the `--log` record read that result, so none can
-describe an addition that was not ranked (#953). Each reads the typed
-terms only, and a word both would add is added once, by the acronym.
+`added_terms` is called once, and every ranking path, the CLI note and the `--log` record read that
+result, so none can describe an addition that was not ranked. A word both sources would add is added
+once, by the acronym.
 """
 
 from typing import NamedTuple
@@ -17,22 +15,16 @@ SPELLING = "spelling"
 
 
 class Added(NamedTuple):
-    """One word a query is ranked on beyond those typed."""
-
-    typed: str  # the typed term that caused it
-    term: str  # the word added
-    source: str  # ACRONYM or SPELLING
+    typed: str
+    term: str
+    source: str
 
 
 def added_terms(
     typed: list[str], context: list[str], tokenize, tokenize_item, excluded
 ) -> list[Added]:
-    """What to rank `typed` and `context` with beyond themselves: acronym
-    expansions of both, then spelling corrections of `typed` alone.
-
-    `context` (`--y-prev`'s prose) is never corrected: that would guess at
-    a word nobody searched for. The tokenizers and `excluded` are passed in
-    because `chitragupta.core.draft.retrieval` imports this module.
+    """`context` (`--y-prev`'s prose) is never corrected: that would guess at a word nobody searched
+    for. The tokenizers and `excluded` are passed in because `retrieval` imports this module.
     """
     words = typed + context
     if not words:
@@ -46,9 +38,8 @@ def added_terms(
 
 
 def describe(added: list[Added]) -> str:
-    """`added` as one line, shared by `retrieval.md`'s `expanded` column
-    and the CLI note so they cannot drift: `dt -> digital twin` (as pre-
-    #1232 logs read), `strucutral ~> structural`, `;` between entries.
+    """Shared by `retrieval.md`'s `expanded` column and the CLI note so they cannot drift: `dt ->
+    digital twin`, `strucutral ~> structural`, `;` between entries.
     """
     grouped: dict[tuple[str, str], list[str]] = {}
     for entry in added:
@@ -60,11 +51,8 @@ def describe(added: list[Added]) -> str:
 
 
 def announce(added: list[Added]) -> str:
-    """Emit the CLI's notes for `added`, and return `describe(added)`.
-
-    Notes, for stderr: a genre skill parses `retrieve`'s stdout as a
-    contract. `added` is what `retrieval.query_terms` returned, never
-    recomputed (#953); `search()` never calls this.
+    """Notes, for stderr: a genre skill parses `retrieve`'s stdout as a contract. `added` is what
+    `retrieval.query_terms` returned, never recomputed.
     """
     acronyms = [entry for entry in added if entry.source == ACRONYM]
     if acronyms:

@@ -1,10 +1,6 @@
-"""Path identity, the corpus fingerprint, and the constants every other
-submodule in this package needs -- the shared plumbing, not a layer.
-
-Every submodule imports from here and this imports none of them, which
-keeps the package a DAG (#219). Shared constants such as `_ROW_SPLIT`
-and `_SECTIONS_TEMPLATE` live here so no module reaches into another's
-private name.
+"""Path identity, the corpus fingerprint, and the constants every other submodule in this package
+needs. Every submodule imports from here and this imports none of them before its last lines, which
+keeps the package a DAG.
 """
 
 import hashlib
@@ -17,15 +13,13 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.refusals import Refusal
 
-# One constant per dossier filename: a filename spelled at every use
-# site is a rename that misses one.
+# One constant per dossier filename.
 SCOPE_MD = "scope.md"
 
 
-# The genres `dossier init --genre` names, one per genre skill. Not
-# validated (a refusal would block a draft over a label), but named so
-# `core/review/_units.py`'s genre-to-unit table can be checked against it;
-# otherwise a new genre is silently measured at the fallback.
+# One per genre skill. Not validated: a refusal would block a draft over a label.
+# `core/review/_units.py`'s genre-to-unit table is checked against it; otherwise a new genre is
+# silently measured at the fallback.
 GENRES = (
     "survey",
     "thesis-chapter",
@@ -55,36 +49,28 @@ REVISIONS_MD = "revisions.md"
 RETRIEVAL_MD = "retrieval.md"
 
 
-# A `retrieval.md` `mode` that can't collide with a real logged call
-# ("search"/"evidence"). Lives here so neither `_retrieval.py` (writer)
-# nor `_retrieval_queries.py` (reader) reaches across a private name.
+# A `retrieval.md` `mode` that can't collide with a real logged call.
 _REVISION_MARKER_MODE = "revision"
 
 
-# `outline.md` (#455), opt-in via `dossier init --outline`. Outside
-# `FILES`, or `status` would report it as a gap in every dossier.
+# Opt-in. Outside `FILES`, or `status` would report it as a gap in every dossier.
 OUTLINE_MD = "outline.md"
 
-# `paper.md`: a research paper's paper-level inputs. Written only for
-# that genre; outside `FILES` for the reason above. See `_paper.py`.
+# Written only for a research paper; outside `FILES` for the reason above.
 PAPER_MD = "paper.md"
 
-# `style.md`: what `dossier style --from` measured. Outside `FILES`, as
-# `paper.md` is. See `_style.py`.
+# Outside `FILES`, as `paper.md` is.
 STYLE_MD = "style.md"
 
-# `style-dismissed.md`: the style findings a person dismissed (#1479).
-# Outside `FILES`, as `style.md` is. See `style_dismissed.py`.
+# Outside `FILES`, as `style.md` is.
 STYLE_DISMISSED_MD = "style-dismissed.md"
-# An agent's comments on their way into `review feedback`, which deletes it (#1483):
-# never in a snapshot or an export, since a comment is kept nowhere.
+# `review feedback` deletes it: never in a snapshot or an export, since a comment is kept nowhere.
 FEEDBACK_JSON = "feedback.json"
 
 FIGURE_CONVENTIONS_MD = "figure-conventions.md"
 
 
-# The files `init` writes, in `status` order; the value is how `status`
-# counts entries (advisory; see `_count`).
+# In `status` order; the value is how `status` counts entries.
 FILES: dict[str, str] = {
     SCOPE_MD: "prose",
     EVIDENCE_MD: "blocks",
@@ -97,15 +83,12 @@ FILES: dict[str, str] = {
 
 
 class DossierError(Refusal):
-    """A path that isn't a draft, or an archive that isn't safe to unpack."""
+    pass
 
 
 def dossier_dir(draft: Path) -> Path:
-    """Where `draft`'s dossier lives.
-
-    Raises rather than guessing for a draft outside `content/drafts/`:
-    an unmirrored dossier would be found by nothing later. One directory
-    per *draft* (name appended), so two drafts in a topic keep separate
+    """Raises for a draft outside `content/drafts/`: an unmirrored dossier would be found by nothing
+    later. One directory per *draft* (name appended), so two drafts in a topic keep separate
     dossiers.
     """
     mirrored = config.mirrored_dir(draft, config.DRAFTS_DIR, config.DOSSIERS_DIR)
@@ -116,9 +99,8 @@ def dossier_dir(draft: Path) -> Path:
             "save it."
         )
     target = mirrored / Path(draft).stem
-    # `mirrored_dir` keeps the draft side in; the target side can still
-    # escape via a symlinked topic directory, which is checked here as
-    # `render_output` and `citation_provenance` check theirs.
+    # `mirrored_dir` keeps the draft side in; the target side can still escape via a symlinked
+    # topic directory.
     if not config.resolves_inside(target, config.DOSSIERS_DIR):
         raise DossierError(
             f"{target} resolves to {target.resolve()}, outside "
@@ -132,8 +114,6 @@ def dossier_dir(draft: Path) -> Path:
 
 
 def draft_name(draft: Path) -> str:
-    """The draft's path relative to `content/drafts/`, suffix dropped --
-    the name `export` matches against and `list` prints."""
     resolved = Path(draft).resolve()
     try:
         relative = resolved.relative_to(config.DRAFTS_DIR.resolve())
@@ -143,11 +123,7 @@ def draft_name(draft: Path) -> str:
 
 
 def find_draft(dossier: Path) -> Path | None:
-    """The draft a dossier belongs to, if it is still on disk.
-
-    Tries every suffix a genre skill emits (`.md`, or `.tex` from
-    thesis-chapter-writer).
-    """
+    """None when it is no longer on disk. Tries every suffix a genre skill emits."""
     try:
         relative = dossier.resolve().relative_to(config.DOSSIERS_DIR.resolve())
     except ValueError:
@@ -160,7 +136,7 @@ def find_draft(dossier: Path) -> Path | None:
 
 
 def all_dossiers() -> list[Path]:
-    """Every dossier directory, nearest-first by name."""
+    """Nearest-first by name."""
     if not config.DOSSIERS_DIR.is_dir():
         return []
     found = {path.parent for path in config.DOSSIERS_DIR.rglob("*.md") if path.name in FILES}
@@ -169,17 +145,9 @@ def all_dossiers() -> list[Path]:
 
 
 def _corpus_rows() -> list[sqlite3.Row] | None:
-    """Every parsed ledger item, or None if there is no readable ledger.
-
-    Parsed only (#1118): an unparsed row is not citable. Opened with
-    `ledger.read_connection`: an inspection must not lock or migrate.
-
-    `timeout` is sqlite's default, not 0 (#552): with no WAL, `timeout=0`
-    made a reader overlapping a commit fail, which read as "no ledger"
-    and ran drift against no corpus. A busy ledger past the timeout still
-    returns None rather than adding a third state for every caller.
-    `status` and `parsed_path` keep a superseded parse out (#490);
-    `collections` filters scoped candidates (#254).
+    """Parsed only: an unparsed row is not citable. None if there is no readable ledger, or it stays
+    busy past sqlite's default timeout, which must not be 0: a reader overlapping a commit would
+    read as "no ledger". `ledger.read_connection`: an inspection must not lock or migrate.
     """
     try:
         con = ledger.read_connection()
@@ -198,25 +166,17 @@ def _corpus_rows() -> list[sqlite3.Row] | None:
 
 
 def known_citekeys() -> set[str] | None:
-    """Every parsed citekey in the ledger, or None if there is no readable one.
-
-    None distinguishes "no corpus" from "an empty corpus" for `status`.
-    """
+    """None distinguishes "no corpus" from "an empty corpus"."""
     rows = _corpus_rows()
     return None if rows is None else {row["citekey"] for row in rows}
 
 
 def digest(citekeys: set[str]) -> str:
-    """A short, order-independent fingerprint of a set of citekeys.
-
-    Twelve hex characters: enough to tell corpora apart, short enough
-    for one line of `scope.md`.
-    """
+    """Order-independent."""
     joined = "\n".join(sorted(citekeys))
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 
 
-# The corpus line in scope.md, written by `init` and read by `status`.
 # Absent in a hand-written dossier, which just loses the drift check.
 _CORPUS_LINE = re.compile(
     r"^-\s*corpus:\s*(\d+)\s+citekeys?,\s*digest\s*`?([0-9a-f]+)`?", re.MULTILINE
@@ -224,7 +184,7 @@ _CORPUS_LINE = re.compile(
 
 
 def recorded_genre(dossier: Path) -> str | None:
-    """The `- genre:` line of `scope.md`; None for no file, no line or no value."""
+    """None for no file, no line or no value."""
     scope = dossier / SCOPE_MD
     if not scope.is_file():
         return None
@@ -236,7 +196,7 @@ def recorded_genre(dossier: Path) -> str | None:
 
 
 def recorded_style(dossier: Path) -> str | None:
-    """The `- style:` line of `scope.md`; None for no file, line or value."""
+    """None for no file, line or value."""
     scope = dossier / SCOPE_MD
     if not scope.is_file():
         return None
@@ -248,7 +208,7 @@ def recorded_style(dossier: Path) -> str | None:
 
 
 def recorded_corpus(dossier: Path) -> tuple[int, str] | None:
-    """(citekey count, digest) as recorded in `scope.md` at draft time."""
+    """(citekey count, digest) as recorded at draft time."""
     scope = dossier / SCOPE_MD
     if not scope.is_file():
         return None
@@ -284,17 +244,14 @@ def _resolve_dossier(draft_or_dossier: Path) -> Path:
 
 
 def dossier_name(dossier: Path) -> str:
-    """A dossier's path under `content/dossiers/` -- what `list` prints."""
     try:
         return dossier.resolve().relative_to(config.DOSSIERS_DIR.resolve()).as_posix()
     except ValueError:
         return dossier.name
 
 
-# Re-exported so `from chitragupta import dossier` keeps reaching these
-# names (#219); the list is an AST scan's result, not everything
-# exportable. Position is load-bearing: each submodule imports the core
-# names above from this module, so importing them earlier would fail.
+# Re-exported. Position is load-bearing: each submodule imports the core names above from this
+# module, so importing them earlier would fail.
 # pylint: disable=wrong-import-position
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
 from chitragupta.core.draft.dossier._archive import export, restore

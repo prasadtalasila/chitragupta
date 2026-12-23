@@ -1,10 +1,7 @@
-"""What `chitragupta figure check` finds in one figure file (#1053).
+"""What `chitragupta figure check` finds in one figure file.
 
-One compile through `review figure`'s boxed probe, then every rule in
-`_rules.RULES`, then the figure's `% cg-allow:` lines settled (`_allow.py`).
-**It measures; it never places** (see `core/review/figure_layout/__init__.py`).
-Thresholds: TeX's `\\hfuzz` for width, and half a point for stray space
-(rounding; an interword space at 12pt is ~4pt).
+One compile through `review figure`'s boxed probe, then every rule in `_rules.RULES`, then the
+figure's `% cg-allow:` lines settled. It measures; it never places.
 """
 
 import re
@@ -35,8 +32,7 @@ from chitragupta.core.review.figure_layout import (
 _HFUZZ_PT = 0.1
 _STRAY_PT = 0.5
 
-# Rules needing compiled geometry, listed as not measured when it is missing so
-# their silence is never read as a pass.
+# Listed as not measured when the geometry is missing, so their silence is never read as a pass.
 GEOMETRY = (
     "nothing-measurable",
     "size-width",
@@ -48,10 +44,8 @@ GEOMETRY = (
     *HOUSE,
 )
 
-# Why the geometry is missing. The probe sits in the last `tikzpicture`, so a
-# file with none (a bare `\tikz`) is not compiled at all, rather than blaming the
-# figure for the probe's failure. An `\end{tikzpicture}` only in an unrun macro
-# compiles but prints no extent.
+# The probe sits in the last `tikzpicture`, so a file with none is not compiled at all, rather than
+# blaming the figure for the probe's failure.
 NO_PICTURE = "the file has no tikzpicture environment to measure"
 NO_EXTENT = "the picture's extent was not printed (is its last tikzpicture inside a macro?)"
 _NOT_COMPILED = "the figure does not compile"
@@ -61,16 +55,14 @@ _PICTURE_RE = re.compile(r"\\begin\s*\{tikzpicture\}")
 
 @dataclass
 class CheckResult:
-    """One file's report. `allowed`, `stale`, `unchecked` and `not_measured`
-    pair allows or rules with what they set aside or why (#1058). `advisory`
-    holds #1057's size reports, kept out of `findings` as nothing about them
-    is resolved or allowed; `layout` is what they were read against."""
+    """`advisory` is kept out of `findings`: nothing about it is resolved or allowed. `layout` is
+    what those reports were read against.
+    """
 
     path: Path
     width_pt: float
     figure: FigureResult
-    # Stroked lines the connector rules did not check, because they do
-    # not run between two nodes; `None` where nothing was drawn.
+    # Stroked lines not between two nodes, so unchecked; `None` where nothing was drawn.
     loose_lines: int | None = None
     findings: list[Finding] = field(default_factory=list)
     allowed: list[tuple[Allow, str]] = field(default_factory=list)
@@ -85,9 +77,7 @@ class CheckResult:
 def check(
     path: Path, width_pt: float, layout: str = "", height_pt: float = ARTICLE.text_height_pt
 ) -> CheckResult:
-    """Compile `path` once, unless it has no picture, and report every rule on
-    a `width_pt` by `height_pt` page (#1140). The caller has checked that
-    `lualatex`, `tikz.sty` and a UTF-8 `path` exist."""
+    """The caller has checked that `lualatex`, `tikz.sty` and a UTF-8 `path` exist."""
     source = path.read_text(encoding="utf-8")  # pragma: no cover-windows
     skipped = "" if _pictures(source) else NO_PICTURE  # pragma: no cover-windows
     figure = check_figure(path, skipped, boxed=True)  # pragma: no cover-windows
@@ -98,8 +88,7 @@ def check(
 
 
 def _twin_text(path: Path) -> str | None:
-    """The ASCII twin beside `path`, or `None`. Undecodable bytes are replaced:
-    the twin's alphabet is §10's to police, and a check must not crash on it."""
+    """Undecodable bytes are replaced: a check must not crash on the twin."""
     twin = path.with_suffix(".txt")
     return twin.read_text(encoding="utf-8", errors="replace") if twin.is_file() else None
 
@@ -113,11 +102,9 @@ def apply(
     twin: str | None = None,
     height_pt: float = ARTICLE.text_height_pt,
 ) -> CheckResult:
-    """Every rule over an already-checked figure, with its allows applied.
-
-    Each allow is matched against everything that fired, so two allows for one
-    target both report. `layout` overrides the figure's `% cg-layout:` line;
-    `twin` is `None` without one (#1056)."""
+    """Each allow is matched against everything that fired, so two allows for one target both
+    report. `layout` overrides the figure's `% cg-layout:` line.
+    """
     layout = layout or declared_layout(source)
     fired, not_measured = evaluate(source, figure, width_pt, layout)
     paired, unpaired = agree(source, twin, path.with_suffix(".txt").name)
@@ -147,8 +134,9 @@ def apply(
 def evaluate(
     source: str, figure: FigureResult, width_pt: float, layout: str = ""
 ) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """`(findings, not_measured)` in `RULES` order. `layout` feeds the connector
-    exemptions; `""` reads the figure's own `% cg-layout:` line."""
+    """`(findings, not_measured)` in `RULES` order. `layout` feeds the connector exemptions; `""`
+    reads the figure's own line.
+    """
     findings: list[Finding] = []
     if figure.failed:
         findings.append(Finding("does-not-compile", FIGURE, figure.failed))
@@ -186,16 +174,16 @@ def _missing(figure: FigureResult) -> str:
 
 
 def _names(figure: FigureResult) -> set[str] | None:
-    """Every node the probe measured, by name, for a stale allow to be
-    looked up in; `None` where the geometry is missing."""
+    """`None` where the geometry is missing."""
     if _missing(figure):
         return None
     return set(figure.boxes) | set(figure.drawn.nodes if figure.drawn else ())
 
 
 def _unmeasurable(source: str, figure: FigureResult) -> str:
-    """Why #1057's size reports cannot read the boxes, or `""`: an earlier
-    picture's nodes sit in another frame, so several pictures are not measured."""
+    """`""` when they can. An earlier picture's nodes sit in another frame, so several pictures are
+    not measured.
+    """
     pictures = _pictures(source)
     if pictures > 1 and not _missing(figure):
         return f"{pictures} tikzpictures; only the last one's extent is read"
@@ -209,10 +197,8 @@ def _pictures(source: str) -> int:
 def _size(
     source: str, figure: FigureResult, width_pt: float
 ) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """`size-width` and `size-stray`.
-
-    Several pictures are seen side by side, so their width is the whole box
-    and its extra width is spacing, not stray space.
+    """Several pictures are seen side by side, so their width is the whole box and its extra width
+    is spacing, not stray space.
     """
     pictures = _pictures(source)
     x1, _, x2, _ = figure.boxes[BBOX_NAME]
@@ -251,16 +237,15 @@ def _geometry(figure: FigureResult) -> list[Finding]:
         )
     if figure.protruding:
         found.append(Finding("content-protrusion", FIGURE, "content protrudes past the main block"))
-    # Every drawn node where the probe logged them (#1054), so unnamed
-    # text such as a zone title is measured; the named ones otherwise.
+    # Every drawn node where the probe logged them, so unnamed text such as a zone title is
+    # measured.
     pairs = drawn_overlaps(figure.drawn) if figure.drawn else figure.overlapping
     found += [Finding("node-overlap", f"{one}+{other}", "boxes intersect") for one, other in pairs]
     return found
 
 
 def _static(figure: FigureResult) -> list[Finding]:
-    """`review figure`'s source-read findings, under its JSON ids; they hold
-    whether or not the figure compiled."""
+    """These hold whether or not the figure compiled."""
     found = []
     if figure.by_hand:
         found.append(Finding("loads-library-by-hand", FIGURE, ", ".join(figure.by_hand)))

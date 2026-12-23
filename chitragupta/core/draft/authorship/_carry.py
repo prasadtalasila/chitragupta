@@ -1,7 +1,7 @@
 """The authorship files of a carry and its Undo, as bytes for their redo journal.
 
-The authorship locks are held until the caller's writes are placed, so no
-other recording lands between reading a journal here and replacing it.
+The authorship locks are held until the caller's writes are placed, so no other recording lands
+between reading a journal here and replacing it.
 """
 
 import contextlib
@@ -52,9 +52,9 @@ _MARKER = re.compile(r"[ \t>]*<!--[ \t]*equation:[^\n]*\n")
 
 @dataclass(frozen=True)
 class Carried:
-    """`pieces` are the parts of the source in the order the carried text has
-    them; `span` is that text in `after`, and `chosen` the selection in the
-    source. All offsets are into LF text."""
+    """`pieces` are in the order the carried text has them; `span` is that text in `after`, and
+    `chosen` the selection in the source. All offsets are into LF text.
+    """
 
     source: Path
     target: Path
@@ -67,7 +67,6 @@ class Carried:
 
 
 def _comparable(unit: Unit, figures: dict[str, str]) -> Unit:
-    """`unit` without the names a carry may change to keep them unique."""
     if unit.kind == FIGURE:
         return replace(unit, text=figures.get(unit.text, unit.text), key=None)
     if unit.kind == EQUATION:
@@ -76,8 +75,7 @@ def _comparable(unit: Unit, figures: dict[str, str]) -> Unit:
 
 
 def _owners(carry: Carried, origin: Origin, brought: list[Unit]) -> dict[int, Run]:
-    """The source's run for each carried unit it can be found in; the carry
-    itself wrote the rest."""
+    """The carry itself wrote every carried unit not in the result."""
     held = [
         at
         for start, end in carry.pieces
@@ -105,7 +103,7 @@ def _words(words: list[str], at: int, owners: dict[int, Run]) -> list[Op]:
 
 
 def _attributed(ops: list[Op], owners: dict[int, Run]) -> list[Op]:
-    """`ops` with each inserted unit in `owners`, by its new position, carried."""
+    """By each unit's new position."""
     out: list[Op] = []
     at = 0
     for op in ops:
@@ -123,7 +121,7 @@ def _attributed(ops: list[Op], owners: dict[int, Run]) -> list[Op]:
 
 
 def _within(old: list[Unit], new: list[Unit], at: int) -> list[Op]:
-    """The operations of one stretch, which begins at unit `at` of the old text."""
+    """`at` is where the stretch begins in the old text."""
     if [(unit.kind, unit.text) for unit in old] == [(unit.kind, unit.text) for unit in new]:
         return [[KEEP, len(old)]] if old else []
     return [[MOVE, op[1] + at] if op[0] == MOVE else op for op in operations(old, new)]
@@ -174,8 +172,7 @@ def _into(carry: Carried) -> Change:
 
 
 def _stayed(source: str, left: str, chosen: Span, after: list[Unit], sides: Span) -> Span:
-    """Where in `after` the text before the selection ends and the text behind
-    it begins; `sides` is how many units each had."""
+    """`sides` is how many units each side of the selection had."""
     before, behind = source[: chosen[0]].rstrip(), source[chosen[1] :].lstrip()
     if left.startswith(before) and left.endswith(behind):
         ends = len(before), len(left) - len(behind)
@@ -207,8 +204,7 @@ def _out_of(carry: Carried, left: str) -> Change:
 
 
 def _refuse_unplaceable(draft: Path) -> None:
-    """A folder the redo journal could not write in, found before it is a step:
-    there it would refuse the whole carry."""
+    """Found before it is a step: there it would refuse the whole carry."""
     for place in (folder(draft), journal_path(draft).parent):
         if place.is_symlink():
             raise OSError(f"{place.name}/ is a symbolic link")
@@ -217,7 +213,6 @@ def _refuse_unplaceable(draft: Path) -> None:
 
 
 def _files(draft: Path, state: State, made: list[dict[str, Any]], text: str) -> dict[Path, bytes]:
-    """What `commit` would leave on disk, whole, for a caller that places it."""
     path = journal_path(draft)
     held = path.read_bytes() if path.is_file() else b""
     return {path: held + appended(path, made), **caches(draft, state, text)}
@@ -250,8 +245,7 @@ def _placing(changes: dict[Path, tuple[str, Change]]) -> Iterator[dict[Path, byt
 
 @contextlib.contextmanager
 def carrying(carry: Carried) -> Iterator[dict[Path, bytes]]:
-    """The authorship files that say what the carry did, to place with it. One
-    that could not be worked out is a note, and is left out."""
+    """To place with the carry. One that could not be worked out is a note, and is left out."""
     changes = {carry.target: (carry.after, _into(carry))}
     if carry.left is not None:
         changes[carry.source] = (carry.left, _out_of(carry, carry.left))
@@ -261,8 +255,6 @@ def carrying(carry: Carried) -> Iterator[dict[Path, bytes]]:
 
 @contextlib.contextmanager
 def undoing(restored: dict[Path, str]) -> Iterator[dict[Path, bytes]]:
-    """As `carrying`, for each draft an Undo puts back to a text it had."""
-
     def back(draft: Path, text: str) -> Change:
         return lambda state: step(state, text, is_latex(draft), me())
 

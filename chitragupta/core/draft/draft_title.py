@@ -1,4 +1,4 @@
-"""A draft's title as the webapp names it: its first heading, else its file stem."""
+"""A draft's title: its first heading, else its file stem."""
 
 import re
 from itertools import islice

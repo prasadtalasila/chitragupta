@@ -1,5 +1,6 @@
-"""Carrying a section or a run of blocks from one Markdown draft to
-another, with what it depends on (plans/carry-between-drafts.md)."""
+"""Carrying a section or a run of blocks from one Markdown draft to another, with what it depends
+on.
+"""
 
 from dataclasses import dataclass, fields
 from typing import TypedDict
@@ -8,8 +9,7 @@ from chitragupta.core.refusals import Refusal, UsageRefused
 
 CARRIES_DIR = "carries"
 
-# Each choice's flag and its answers, the first the default: every default
-# is the one that neither overwrites nor deletes.
+# The first answer is the default: every default is the one that neither overwrites nor deletes.
 ANSWERS: dict[str, tuple[str, ...]] = {
     "on_clash": ("rename", "reuse", "omit"),
     "on_ref": ("bring", "cut", "leave"),
@@ -20,7 +20,7 @@ ANSWERS: dict[str, tuple[str, ...]] = {
 
 
 class CarryRefused(Refusal):
-    """A carry that cannot be made as asked; nothing was written."""
+    """Nothing was written."""
 
 
 class Choice(TypedDict):

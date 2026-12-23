@@ -1,11 +1,5 @@
-"""`paper.md`: the human's own paper-level inputs for a research paper.
-
-The one genre whose evidence is partly the author's own software and
-results (`sources/<software>/code/` and `.../results/`). Per-section
-intent stays in `outline.md`; the software, venue, message and
-contributions are here. Headings follow the Researchers' Bible's
-message (section 8) and the Stanford InfoLab introduction questions
-(plans/1179-research-paper-genre.md).
+"""`paper.md`: the human's own paper-level inputs for a research paper, the one genre whose evidence
+is partly the author's own software and results. Per-section intent stays in `outline.md`.
 """
 
 GENRE = "research-paper"

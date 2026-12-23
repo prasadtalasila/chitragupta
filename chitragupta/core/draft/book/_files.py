@@ -1,5 +1,3 @@
-"""What the assembly left in the rendered folder, by name relative to it."""
-
 from pathlib import Path
 
 from chitragupta.core.draft.book._context import Context

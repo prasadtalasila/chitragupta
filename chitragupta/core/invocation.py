@@ -1,5 +1,6 @@
-"""A command's arguments as its parser declares them, which the canonical
-`command` is built from (#1275 C1). Standard library only."""
+"""A command's arguments as its parser declares them, which the canonical `command` is built
+from.
+"""
 
 import shlex
 from collections.abc import Callable, Mapping
@@ -31,7 +32,7 @@ class Option:
     # The parser leaves it None and the builder resolves `default`, a
     # constant of this version: left out at that value, like a literal.
     resolved: bool = False
-    # False for a one-time write the document does not reproduce (C1.6).
+    # False for a one-time write the document does not reproduce.
     recorded: bool = True
 
 
@@ -89,16 +90,16 @@ def _words(argument: Argument, value: object) -> list[str]:
 
 
 class Invocation:
-    # `slow` (#1420): every webapp route of the verb runs off the core thread.
+    # `slow`: every webapp route of the verb runs off the core thread.
     def __init__(self, verb: str, *arguments: Argument, slow: bool = False) -> None:
         self.verb = verb
         self.arguments = arguments
         self.slow = slow
 
     def command(self, arguments: Mapping[str, object]) -> str:
-        """C1's rule: the layer's module, the verb, the positionals and the
-        options in declaration order, a literal default left out, `--json` last.
-        An argument a builder does not take is unset."""
+        """The verb, the positionals and the options in declaration order, a literal default left
+        out, `--json` last. An argument a builder does not take is unset.
+        """
         group, *rest = self.verb.split()
         words = ["python", "-m", f"chitragupta.{group}", *rest]
         for argument in self.arguments:

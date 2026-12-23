@@ -1,7 +1,8 @@
 """`decide`: allow, deny or ask, for one tool call the agent is about to make.
 
-The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag
-only to ask more; the scope guard inside each command stays the last line."""
+The rules are docs/APPROVAL-MODEL.md's, first match wins. It reads a flag only to ask more; the
+scope guard inside each command stays the last line.
+"""
 
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -213,8 +214,7 @@ def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     return first.is_relative_to(draft.parent / "figures")
 
 
-# The draft a row's first word names, which *for this draft* would bind,
-# offered only when the call, judged under it, writes nowhere else.
+# Offered only when the call, judged under that draft, writes nowhere else.
 def _named(row: rows.Row, call: _Call) -> str | None:
     if row.draft_arg != rows.DRAFT or not call.rest or call.scope.terminal:
         return None

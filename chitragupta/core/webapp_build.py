@@ -1,6 +1,5 @@
-"""Where the built webapp lives, and what to say when it is missing or stale.
-
-Path logic only: doctor and the webapp both read it, and no web import may.
+"""Where the built webapp lives, and what to say when it is missing or stale. No web import: doctor
+reads it too.
 """
 
 from pathlib import Path

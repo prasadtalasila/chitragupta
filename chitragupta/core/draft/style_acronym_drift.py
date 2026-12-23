@@ -1,10 +1,5 @@
-"""The one `python -m chitragupta.draft style` finding this repository doesn't
-hand to Vale.
-
-Vale never reads the per-host acronym vocabulary, so this checks a
-draft's recorded glossary (`scope.md`'s `## Glossary`) against it in
-plain Python. It does not scan the draft body for differing expansions;
-see docs/WRITING-STANDARDS.md §9 and #190.
+"""The `draft style` finding for a draft's recorded glossary disagreeing with the acronym
+vocabulary, which Vale never reads. It does not scan the draft body.
 """
 
 from pathlib import Path
@@ -16,11 +11,8 @@ RULE = "chitragupta.AcronymDrift"
 
 
 def findings(draft: Path) -> list[dict]:
-    """One finding per acronym whose glossary expansion disagrees with the
-    vocabulary, in the shape `style_occurrences.group` merges.
-
-    `line` is always 0 (the mismatch is between two files, and the message
-    says so). `[]` for a draft outside content/, which has no dossier.
+    """`line` is always 0: the mismatch is between two files. `[]` for a draft outside content/,
+    which has no dossier.
     """
     try:
         glossary = dossier.glossary_terms(draft)

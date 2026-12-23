@@ -1,6 +1,3 @@
-"""`figure sync`, `new` and `check`'s builders, and the refusals every
-figure verb raises: each exits 2, since nothing useful was done."""
-
 from pathlib import Path
 from typing import TypedDict
 
@@ -74,13 +71,12 @@ SYNC = Invocation("figure sync", Positional("paths", kind="path"), Flag("check",
 
 @results.command(SYNC)
 def build_figure_sync(paths: list[Path], *, check: bool = False) -> FigureSyncPayload:
-    """Raises `BrokenInstall` when the house block cannot be read."""
     outcomes = run(paths, _house(), check=check)
     return FigureSyncPayload(check=check, outcomes=[outcome_entry(o) for o in outcomes])
 
 
 def figure_sync_verdict(payload: FigureSyncPayload) -> int:
-    """`--check` fails on any file that is not current, for `git-hooks/pre-commit`."""
+    """`--check` fails on any file that is not current."""
     stale = any(outcome["action"] != "current" for outcome in payload["outcomes"])
     return 1 if payload["check"] and stale else 0
 
@@ -103,7 +99,7 @@ NEW = Invocation(
 
 @results.command(NEW)
 def build_figure_new(figures_dir: Path, name: str, layout: str) -> FigureNewPayload:
-    """Raises `_new.Refused` and `BrokenInstall`; writes nothing on either."""
+    """Writes nothing when it raises."""
     house = _house()
     try:
         created = new_figure(figures_dir, name, layout, house)
@@ -135,7 +131,6 @@ CHECK = Invocation(
 def build_figure_check(
     figure: Path, *, page: str | None = None, width: float | None = None, layout: str = ""
 ) -> FigureCheckPayload:
-    """Raises `FigureUnreadable` and `FigureToolMissing`; checks nothing on either."""
     require_readable(figure)
     try:
         _require("lualatex")

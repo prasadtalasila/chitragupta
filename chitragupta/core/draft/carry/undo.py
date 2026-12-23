@@ -1,15 +1,12 @@
-"""Undoing one carry from its record. Never `rollback()`, which writes back
-every file a snapshot holds: Undo touches only the files the carry wrote
-or created, and only while each still has the digest the carry left.
-Every path is checked, as at the carry, to land inside one of the two
-drafts' directories with no symlink on the way, at each write and delete.
-The record is trusted no further than a command could have written it:
-its id, target and source must be the ones asked for, and each path it
-names must be one that kind of carry writes. Each draft Undo writes is
-snapshotted first, so an Undo can itself be undone. Undo is one redo-journal
-transaction (`core/_journal.py`), as the carry is: before its commit nothing
-is undone and the carry stays undoable; after it a file not yet placed is
-named in `unplaced`. An abandoned journal on the target is finished first."""
+"""Undoing one carry from its record.
+
+Never `rollback()`, which writes back every file a snapshot holds: Undo touches only the files the
+carry wrote or created, and only while each still has the digest the carry left. Every path is
+checked, at each write and delete, to land inside one of the two drafts' directories with no symlink
+on the way.
+Each draft it writes is snapshotted first, so an Undo can itself be undone. It is one redo-journal
+transaction: before its commit nothing is undone and the carry stays undoable.
+"""
 
 import secrets
 from datetime import datetime
@@ -114,8 +111,7 @@ def _listed_paths(record: dict, drafts: list[Path]) -> None:
 def planned(
     target: Path, record: dict
 ) -> tuple[list[Path], dict[Path, Path], list[Path], tuple[Path, str] | None]:
-    """The drafts, each changed file with its snapshot copy, and each
-    created file; refuses, touching nothing, when Undo cannot be whole."""
+    """Refuses, touching nothing, when Undo cannot be whole."""
     drafts = _drafts(target, record)
     _listed_paths(record, drafts)
     outline = record_checks.outline(target, record)
@@ -138,8 +134,9 @@ def planned(
 
 
 def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -> dict[Write, str]:
-    """Each draft's `revisions.md` write, with the digest of the bytes it
-    was built from, so an append made since is caught before the commit."""
+    """With the digest of the bytes it was built from, so an append made since is caught before the
+    commit.
+    """
     what = f"{record['selection']['kind']} {record['selection']['value']!r}"
     restored, deleted = done
     lines = [f"Restored: {', '.join(restored) or 'none'}.", f"Deleted: {', '.join(deleted)}."]
@@ -156,15 +153,14 @@ def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -
 
 
 def undo_drafts(target: Path, carry: str) -> list[str]:
-    """The drafts Undo of `carry` would write: the target, and a move's source."""
     target = live_path(draft_relpath(target))
     return [draft_relpath(draft) for draft in _drafts(target, record_checks.load(target, carry)[1])]
 
 
 def undo_carry(target: Path, carry: str) -> Undone:
-    """Puts back what carry `carry` into `target` changed and deletes what
-    it created, its record last; refuses, writing nothing, if any of
-    those files changed since. `notes` holds what recovery found first."""
+    """The record goes last. Refuses, writing nothing, if any of those files changed since. `notes`
+    holds what recovery found first.
+    """
     notes: list[str] = []
     target = live_path(draft_relpath(target))
     with collecting_sink(notes):

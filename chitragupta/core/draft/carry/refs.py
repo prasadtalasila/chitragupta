@@ -1,6 +1,4 @@
-"""What carried text refers to, read with the gate's and the renderer's own
-parsers: citekeys, figure markers, images, and the footnote and
-reference-style links whose definitions stay behind."""
+"""What carried text refers to, read with the gate's and the renderer's own parsers."""
 
 import re
 from collections.abc import Callable
@@ -28,7 +26,7 @@ def figure_markers(text: str) -> list[str]:
 
 
 def images(text: str) -> list[str]:
-    """Each local image destination as the text spells it, percent-encoding and all."""
+    """As the text spells it, percent-encoding and all."""
     spelled = (m.group("angled") or m.group("bare") for m in _MD_IMAGE_RE.finditer(text))
     return list(dict.fromkeys(ref for ref in spelled if not _URI_SCHEME_RE.match(ref)))
 
@@ -38,8 +36,9 @@ def image_path(spelled: str) -> str:
 
 
 def checked(ref: str, what: str) -> PurePosixPath:
-    """`ref` as a path inside the draft's directory, or a refusal: the
-    renderer skips only absolute and `..` paths, and a carry writes files."""
+    """Refused unless inside the draft's directory: the renderer skips only absolute and `..` paths,
+    and a carry writes files.
+    """
     path = PurePosixPath(ref)
     if "\\" in ref or _DRIVE.match(ref) or path.is_absolute() or ".." in path.parts:
         raise CarryRefused(
@@ -50,8 +49,7 @@ def checked(ref: str, what: str) -> PurePosixPath:
 
 
 def left_behind(text: str) -> list[str]:
-    """Footnote references and reference-style links, whose definitions are
-    other blocks and do not travel."""
+    """Their definitions are other blocks and do not travel."""
     return list(dict.fromkeys(_FOOTNOTE.findall(text) + _REFERENCE_LINK.findall(text)))
 
 
@@ -66,8 +64,7 @@ def _swap(pattern: re.Pattern[str], group: str | int, old: str, new: str) -> Cal
 
 
 def renamed_figure(text: str, old: str, new: str) -> str:
-    """`text` with the marker naming `old` naming `new`, and each
-    `figureref` to the old id pointing at the new one."""
+    """Each `figureref` to the old id follows."""
     text = by_line(_swap(_FIGURE_MARKER_MD_RE, 1, old, new))(text)
     old_id, new_id = PurePosixPath(old).name, PurePosixPath(new).name
     return _swap(_FIGUREREF_RE, "id", old_id, new_id)(text) if old_id != new_id else text
@@ -79,7 +76,7 @@ def renamed_image(text: str, old: str, new: str) -> str:
 
 
 def without_image(text: str, spelled: str) -> str:
-    """`text` without the image `spelled`, and without a line it leaves empty."""
+    """A line it leaves empty goes too."""
 
     def drop(match: re.Match[str]) -> str:
         return "" if (match.group("angled") or match.group("bare")) == spelled else match.group(0)

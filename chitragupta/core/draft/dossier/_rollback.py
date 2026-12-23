@@ -1,10 +1,8 @@
-"""Rolling a draft back to a version that holds its dossier, and the
-webapp's own snapshots that hold one.
+"""Rolling a draft back to a version that holds its dossier.
 
-Written only by a person: `draft dossier rollback --force` asks every time
-in the terminal, and the webapp runs it on a confirmed click. A rollback
-first snapshots what it is about to overwrite, so it can itself be undone,
-and deletes nothing: a file created since the version is listed and left.
+Only a person runs it: `--force` asks every time in the terminal, and the webapp runs it on a
+confirmed click. A rollback first snapshots what it is about to overwrite, so it can itself be
+undone, and deletes nothing: a file created since the version is listed and left.
 """
 
 import secrets
@@ -54,7 +52,6 @@ def take_bind_snapshot(draft: Path) -> Snapshot:
 
 
 def take_webapp_snapshot(draft: Path, kind: str, *, records: bool = True) -> Snapshot:
-    """Before a person's write from the webapp: the draft and its dossier."""
     return take(
         draft,
         trigger=MANUAL,
@@ -66,13 +63,13 @@ def take_webapp_snapshot(draft: Path, kind: str, *, records: bool = True) -> Sna
 
 
 def take_cli_snapshot(draft: Path, kind: str) -> Snapshot:
-    """Before a person's write from a CLI verb: the draft and its dossier."""
     return take(draft, trigger=MANUAL, label=_label(kind, None, prefix="cli-"), with_dossier=True)
 
 
 def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
-    """Each file `snap` holds, keyed by the live path it was copied from,
-    each checked to land inside the draft's directory or its dossier."""
+    """Keyed by the live path it was copied from, each checked to land inside the draft's directory
+    or its dossier.
+    """
     copied = snap.path / DOSSIER_COPY
     if not copied.is_dir():
         raise VersionError(f"{snap.path.name} holds no dossier, so it cannot be rolled back to.")
@@ -96,7 +93,6 @@ def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
 
 
 def snapshot_files(draft: Path, ref: str) -> dict[Path, Path]:
-    """Each file the snapshot `ref` of `draft` holds, by its live path."""
     return _held(resolve(draft, ref), draft)
 
 
@@ -107,8 +103,7 @@ def _restore(held: dict[Path, Path]) -> None:
 
 
 def _live(draft: Path) -> set[Path]:
-    """What a snapshot taken now would hold, by live path. The dossier
-    folder exists: it holds `versions/`, where the rolled-back-to version is."""
+    """The dossier folder exists: it holds `versions/`, where the rolled-back-to version is."""
     text = _as_read_text(draft.read_bytes())
     files = {draft, *(figure for _, figure in figure_files(draft, text))}
     files.update(dossier_files(dossier_dir(draft)))
@@ -127,7 +122,7 @@ class RollbackPlan:
 
 
 def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
-    """What rolling `draft` back to `ref` would write and leave; writes nothing."""
+    """Writes nothing."""
     if not draft.is_file():
         raise NotFound(f"No such draft: {draft}")
     snap = resolve(draft, ref)
@@ -153,8 +148,7 @@ def _apply(draft: Path, plan: RollbackPlan) -> str:
 
 
 def rollback(draft: Path, ref: str) -> RolledBack:
-    """Write back the draft, its figures and its dossier as the version
-    `ref` holds them, after snapshotting the present state."""
+    """After snapshotting the present state."""
     plan = plan_rollback(draft, ref)
     saved = _apply(draft, plan)
     return RolledBack(

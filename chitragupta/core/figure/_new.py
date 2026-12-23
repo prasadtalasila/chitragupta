@@ -1,9 +1,5 @@
-"""Start a figure from a scaffold: `chitragupta figure new` (#1052).
-
-Copies a known-good scaffold (never overwriting a figure); the drawing stays
-the agent's. A layout id is a scaffold stem whose own `% cg-layout:` line
-names it, so the id needs no translation (and `cg-figstyle.tex` is not one).
-The twin is copied where shipped; a missing one costs only a starting point.
+"""Start a figure from a scaffold, never overwriting one. A layout id is a scaffold stem whose own
+`% cg-layout:` line names it, so `cg-figstyle.tex` is not one.
 """
 
 import re
@@ -18,21 +14,22 @@ from chitragupta.core.refusals import Refusal
 
 SCAFFOLD_DIR: Path = config.shipped("assets", "tikz")
 
-# A bare file stem: no separator, so the figure cannot land outside the
-# directory, and no dot, so `flow.tex` is not taken as a stem.
+# No separator, so the figure cannot land outside the directory, and no dot, so `flow.tex` is not
+# taken as a stem.
 _NAME_RE = re.compile(r"[\w-]+")
 
 
 class Refused(Refusal, ValueError):
-    """A usage error: nothing was written, and the message says why."""
+    """Nothing was written."""
 
     exit_code = 2
 
 
 @dataclass(frozen=True)
 class Created:
-    """What `new_figure` wrote. `twin` is `None` where the layout ships
-    no twin, and `sync` is what `figure sync` did to the new file."""
+    """`twin` is `None` where the layout ships none; `sync` is what `figure sync` did to the new
+    file.
+    """
 
     figure: Path
     twin: Path | None
@@ -48,11 +45,9 @@ def layouts() -> dict[str, Path]:
 
 
 def _check(figures_dir: Path, name: str, layout: str, available: dict[str, Path]) -> None:
-    """Raise `Refused` for anything that would write somewhere unasked."""
     if not _NAME_RE.fullmatch(name):
         raise Refused(f"{name!r} is not a bare file name: no path, no suffix, no spaces")
-    # `figure sync` and the render's markers find figures only in a directory
-    # of exactly this name (WRITING-STANDARDS §10).
+    # `figure sync` and the render's markers find figures only in a directory of exactly this name.
     if figures_dir.name != "figures":
         raise Refused(f"{figures_dir} is not a directory named `figures`")
     if not figures_dir.parent.is_dir():
@@ -68,10 +63,8 @@ def _check(figures_dir: Path, name: str, layout: str, available: dict[str, Path]
 
 
 def _copy(source: Path, target: Path) -> None:
-    """`source`'s bytes to a `target` that must not exist yet.
-
-    Exclusive creation, so a file or symlink appearing between check and
-    write is refused rather than replaced or written through.
+    """Exclusive creation, so a file or symlink appearing between check and write is refused rather
+    than replaced or written through.
     """
     data = source.read_bytes()
     try:
@@ -82,8 +75,6 @@ def _copy(source: Path, target: Path) -> None:
 
 
 def new_figure(figures_dir: Path, name: str, layout: str, house: House) -> Created:
-    """Copy `layout`'s scaffold (and twin) to `figures_dir/name`, then bring
-    its house block up to date."""
     available = layouts()
     _check(figures_dir, name, layout, available)
     figures_dir.mkdir(exist_ok=True)

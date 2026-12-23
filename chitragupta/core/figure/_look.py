@@ -1,20 +1,9 @@
-r"""One figure as it will print, cropped to itself: `chitragupta figure
-look` (#1052).
+r"""One figure as it will print, cropped to itself: `chitragupta figure look`.
 
-For what no `figure check` rule measures (bad wraps, cramped layouts): a
-picture to look at.
-
-**Set as the render sets it**: on the figure's own page (`page.page_for`,
-#1140), with the probe's fonts and the TikZ libraries in the preamble (#781;
-inside the box they add stray width, #1046). Source is inlined, not `\input`,
-so the read fence has no second file to admit.
-
-**Cropped to the figure**: box plus `BORDER_PT` via LuaTeX's `\pagewidth` and
-`\pageheight`, by hand since `_require_tikz` does not check `standalone.cls`.
-A too-wide figure gets a hairline at the text width. The 10pt border keeps
-the house shadow, drawn outside the bounding box (#1127).
-
-**Only what changed is rebuilt**, via a digest in `<stem>.look.json`.
+Set as the render sets it: the figure's own page, the probe's fonts, and TikZ libraries in the
+preamble, since inside the box they add stray width. Source is inlined, not read from a file, so the
+read fence has no second file to admit. Cropped by hand, since `standalone.cls` is not checked for.
+Only what changed is rebuilt, via a digest in `<stem>.look.json`.
 """
 
 import hashlib
@@ -23,8 +12,7 @@ import re
 import struct
 import tempfile
 
-# `_run` is this module's one patch point for external launches (#854), as in
-# the probe and the renderer.
+# This module's one patch point for external launches.
 from subprocess import CompletedProcess
 from subprocess import run as _run
 from dataclasses import dataclass
@@ -43,8 +31,8 @@ from chitragupta.core.review.figure_layout._probe import _compile_error_detail
 DPI = 300
 BORDER_PT = 10.0
 
-# Part of the digest: raise it when `document()` changes what it draws,
-# so every look built by the old document is rebuilt.
+# Part of the digest: raise it when `document()` changes what it draws, so every old look is
+# rebuilt.
 DOCUMENT_VERSION = 2
 
 _LOOK_RE = re.compile(
@@ -55,10 +43,8 @@ _LOOK_RE = re.compile(
 
 @dataclass(frozen=True)
 class Look:
-    """What `look` did for one figure, and what it measured.
-
-    `action` is `wrote`, `current` or `failed`; sizes are TeX points,
-    `height` including depth.
+    """`action` is `wrote`, `current` or `failed`; sizes are TeX points, `height` including
+    depth.
     """
 
     pdf: Path
@@ -77,7 +63,6 @@ class Look:
 
 
 def document(source: str, on: Page = ARTICLE) -> str:
-    """The page `source` is set on: see this module's docstring."""
     libraries = libraries_in(source)
     return (
         on.preamble + "\\usepackage{fontspec}\n"
@@ -107,13 +92,14 @@ def document(source: str, on: Page = ARTICLE) -> str:
 
 
 class NoHome(ValueError):
-    """A figure whose look has no place of its own: nothing was written."""
+    """Nothing was written."""
 
 
 def require_home(figure: Path, output_dir: Path | None) -> None:
-    """Raises `NoHome` for a figure outside `content/drafts/` with no
-    `output_dir`, and `OutsideContentDir` for an `output_dir` outside
-    `content/`. A flat fallback let alike-named figures overwrite each other (#1123)."""
+    """Raises `NoHome` for a figure outside `content/drafts/` with no `output_dir`: a flat fallback
+    lets alike-named figures overwrite each other. `OutsideContentDir` for an `output_dir` outside
+    `content/`.
+    """
     if output_dir is not None:
         _target_dir(figure, output_dir)
     elif not config.resolves_inside(figure, config.DRAFTS_DIR):
@@ -148,8 +134,8 @@ def _current(figure: Path, key: str, out_dir: Path | None) -> Look | None:
         return None
     if not (pdf.is_file() and png.is_file()):
         return None
-    # A record of any other shape was not written here and is rebuilt, not
-    # trusted: a pdf render calls this and must not fail on it.
+    # A record of any other shape is rebuilt, not trusted: a pdf render calls this and must not
+    # fail on it.
     try:
         sizes = (float(data["width"]), float(data["height"]), float(data["text_width"]))
         columns, rows = data["pixels"]
@@ -159,7 +145,7 @@ def _current(figure: Path, key: str, out_dir: Path | None) -> Look | None:
 
 
 def _failed(figure: Path, detail: str, out_dir: Path | None) -> Look:
-    """A failure, with every old `.look.*` gone so none outlives it."""
+    """Every old `.look.*` is removed so none outlives the failure."""
     paths = _paths(figure, out_dir)
     for path in paths:
         path.unlink(missing_ok=True)
@@ -167,9 +153,8 @@ def _failed(figure: Path, detail: str, out_dir: Path | None) -> Look:
 
 
 def _engine(tmp: Path, program: str, *args: str) -> CompletedProcess[str]:
-    """Run `program`, resolved on PATH, in `tmp`."""
-    # Draft text may be someone else's (#823): use the pdf render's engine flags,
-    # read fence and environment, as the probe does.
+    # Draft text may be someone else's: use the pdf render's engine flags, read fence and
+    # environment.
     return _run(
         [programs.require_program(program), *args],
         cwd=tmp,
@@ -206,13 +191,9 @@ def _build(figure: Path, source: str, key: str, out_dir: Path | None, on: Page) 
 
 
 def look(figure: Path, out_dir: Path | None = None, page: Page | None = None) -> Look:
-    """`figure`'s look, rebuilt only if anything it is built from changed.
-
-    Written to `out_dir` (confined by the caller) or the mirrored rendered
-    directory; each holds its own look (#1114). Set on the figure's own page
-    by default, which every caller uses so the record holds one page (#1140).
-    Raises `OSError`/`UnicodeDecodeError` for an unreadable figure and
-    `OutsideContentDir` for an escaping directory: neither is a finding.
+    """`figure`'s look, rebuilt only if anything it is built from changed. The caller confines
+    `out_dir`. Raises `OSError`/`UnicodeDecodeError` for an unreadable figure: that is not a
+    finding.
     """
     source = figure.read_text(encoding="utf-8")
     on = page or page_for(figure)[0]
@@ -247,7 +228,6 @@ def look_entry(result: Look) -> LookFiles:
 
 
 def lines(result: Look, figure: Path) -> list[str]:
-    """What a look reports: one line per file, or one for a failure."""
     return look_lines(look_entry(result), str(figure))
 
 

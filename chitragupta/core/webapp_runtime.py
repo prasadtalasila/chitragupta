@@ -1,13 +1,8 @@
-"""The webapp's private runtime folder, per user and outside the project
-(#1339): `server.json`, its lock, `open.html`, which holds the bearer
-token, and `security.jsonl`, the approval log (#1435). Nothing private
-stays under `content/`.
+"""The webapp's private runtime folder, per user and outside the project: `open.html` holds the
+bearer token, so nothing here may live under `content/`.
 
-`$XDG_STATE_HOME/chitragupta/<hash>/` when that variable is an absolute
-path, else `~/.local/state/chitragupta/<hash>/`; on Windows,
-`%LOCALAPPDATA%\\chitragupta\\<hash>\\`. `<hash>` is the first 16 hex
-digits of the SHA-256 of the project's resolved root, case-folded where
-the file system folds case, so one project always finds its own server.
+Named by a hash of the project's resolved root, case-folded where the file system folds case, so one
+project always finds its own server.
 """
 
 import hashlib
@@ -35,7 +30,6 @@ OUTSIDE = "not inside a chitragupta project (no config.toml); run 'chitragupta i
 
 
 def state_root(environ: Mapping[str, str] | None = None, platform: str = sys.platform) -> Path:
-    """The per-user folder that holds every project's runtime folder."""
     env = os.environ if environ is None else environ
     named = env.get("XDG_STATE_HOME", "")
     if named and Path(named).is_absolute():
@@ -53,7 +47,6 @@ def project_hash(root: Path) -> str:
 
 
 def folder(root: Path, environ: Mapping[str, str] | None = None) -> Path:
-    """`root`'s runtime folder; only the server creates it."""
     return state_root(environ) / project_hash(root)
 
 
@@ -69,8 +62,7 @@ class Server(TypedDict):
 
 
 def read_server(found: Path) -> Server | None:
-    """`server.json` in the runtime folder `found`, or None when missing or
-    not a port and pid."""
+    """None when missing or not a port and pid."""
     try:
         data = json.loads((found / SERVER_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -84,8 +76,7 @@ def read_server(found: Path) -> Server | None:
 
 
 def alive(pid: int, platform: str = sys.platform) -> bool:
-    # On Windows `os.kill` ends the process whatever the signal, so there
-    # the held lock, which the system frees when its holder dies, decides.
+    # On Windows `os.kill` ends the process whatever the signal, so there the held lock decides.
     if platform == "win32":
         return True
     try:
@@ -118,14 +109,13 @@ class WebappPayload(envelope.Envelope, results.Noted):
     url: str | None
 
 
-# `webapp --json` reports and exits; without `--json` it serves, so it is
-# outside `results.REGISTRY` and builds its envelope here.
+# Without `--json` it serves, so it is outside `results.REGISTRY` and builds its envelope here.
 VERB = "webapp"
 COMMAND = "python -m chitragupta webapp --json"
 
 
 def paths(root: Path | None) -> WebappPayload:
-    """`root` is the project the CLI runs in; None outside one."""
+    """`root` is None outside a project."""
     env = envelope.envelope(VERB, COMMAND)
     try:
         guard.refuse_always(VERB)

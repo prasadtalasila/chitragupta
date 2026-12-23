@@ -1,5 +1,4 @@
-"""`scope.md`'s `- style:` line, the one place `dossier init --style-from` and
-`dossier style --from` record where a style came from (#1181)."""
+"""`scope.md`'s `- style:` line, the one place that records where a style came from."""
 
 import re
 from pathlib import Path
@@ -17,8 +16,7 @@ def source_line(doc: StyleDoc) -> str:
 
 
 def record_style(draft: Path, line: str) -> None:
-    """Make `scope.md`'s `- style:` line `line`: replaced if present, else
-    placed after `- language:`, else after the header bullets."""
+    """Replaced if present, else placed after `- language:`, else after the header bullets."""
     scope = dossier_dir(draft) / SCOPE_MD
     text = scope.read_text(encoding="utf-8")
     if _STYLE_LINE.search(text):

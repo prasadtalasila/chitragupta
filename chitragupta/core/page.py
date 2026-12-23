@@ -1,12 +1,8 @@
-r"""The two pages a draft prints on, and which one a figure is checked on
-(#1140, X-1 and X-5 reduced).
+r"""The two pages a draft prints on, and which one a figure is checked on.
 
-`draft render` sets a 12pt A4 `article` with 1in margins; `book-assembler`
-sets an 11pt A4 `book` with 80pt margins, so a book figure must be
-measured against 437.5pt, not 453pt. The text blocks are what LuaLaTeX
-reports, not arithmetic, and `tests/core/test_page.py` compiles both
-preambles to hold them. Imports only `config`: importing `spec` for
-`SPEC_MD` would close a cycle through `render_output`.
+A book's text block is narrower, so a book figure is measured against it. The text blocks are what
+LuaLaTeX reports; `tests/core/test_page.py` compiles both preambles to hold them. Imports only
+`config`: importing `spec` would close a cycle through `render_output`.
 """
 
 from dataclasses import dataclass
@@ -20,8 +16,7 @@ SPEC_MD = "spec.md"
 
 @dataclass(frozen=True)
 class Page:
-    """One page: what `draft render` passes pandoc, the two preamble lines
-    that set it, and the text block they leave, in TeX points."""
+    """The text block is in TeX points."""
 
     name: str
     documentclass: str
@@ -43,8 +38,7 @@ ARTICLE = Page(
     452.97,
     700.51,
 )
-# The book skeleton's two lines, verbatim; `latex-conventions.md`'s
-# "Margins" says why 80pt.
+# The book skeleton's two lines, verbatim.
 BOOK = Page(
     "book",
     "book",
@@ -59,12 +53,9 @@ PAGES = {each.name: each for each in (ARTICLE, BOOK)}
 
 
 def page_for(figure: Path) -> tuple[Page, str]:
-    """The page `figure` prints on, and why, in words a report prints.
-
-    A figure in a drafts directory mirrored by a spec in `content/specs/`
-    is on the book, even when a unit renders alone, since the book is the
-    narrower page. A spec reached through a symlink out of
-    `content/specs/` does not count, as `spec.spec_dir` refuses one.
+    """A figure in a drafts directory mirrored by a spec in `content/specs/` is on the book, even
+    when a unit renders alone, since the book is the narrower page. A spec reached through a symlink
+    out of `content/specs/` does not count.
     """
     try:
         relative = Path(figure).resolve().relative_to(config.DRAFTS_DIR.resolve())

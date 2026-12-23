@@ -1,6 +1,4 @@
-"""Local files a draft references, copied beside the rendered output.
-
-A `tex` output must compile on its own, and a draft's references are never
+"""Local files a draft references, copied beside the rendered output. A draft's references are never
 grounds to read or write outside its directory.
 """
 
@@ -18,23 +16,18 @@ from chitragupta.core.draft.render_output._figures import (
 )
 
 
-# Markdown image syntax, including CommonMark's `![alt](<my figure.png>)` for a
-# path with a space (m-58). The alt text admits one level of nested brackets for a
-# digest caption's `[@key]` cite (#991).
+# Includes CommonMark's `![alt](<my figure.png>)`. The alt text admits one level of nested brackets
+# for a caption's `[@key]` cite.
 _MD_IMAGE_RE = re.compile(
     r"!\[(?:[^\[\]]|\[[^\[\]]*\])*\]"
     r'\((?:<(?P<angled>[^>]*)>|(?P<bare>[^)\s]+))(?:\s+"[^"]*")?\)'
 )
-# A URI scheme prefix (http:, https:, data:, ...) -- pandoc fetches these
-# itself; nothing local to copy.
+# pandoc fetches these itself; nothing local to copy.
 _URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 
 def _local_image_refs(text: str) -> list[str]:
-    """Every local (non-URL) image path a Markdown draft references.
-
-    Percent-decoded, since a bare destination spells a space as `%20` (m-58).
-    """
+    """Percent-decoded, since a bare destination spells a space as `%20`."""
     return [
         unquote(ref)
         for ref in (m.group("angled") or m.group("bare") for m in _MD_IMAGE_RE.finditer(text))
@@ -43,12 +36,8 @@ def _local_image_refs(text: str) -> list[str]:
 
 
 def _copy_local_images(input_path: Path, dest_dir: Path) -> None:
-    """Copies every local image `input_path` references beside the output.
-
-    Without this a `tex` output's `\\includegraphics` is unresolved (the `pdf`
-    format reads images via `--resource-path`). An unresolvable reference is
-    skipped for pandoc to report; one `_resolve_sibling` refuses (absolute,
-    `..`, or a symlink out of the directory, #823) is skipped too.
+    """An unresolvable reference is skipped for pandoc to report; one `_resolve_sibling` refuses
+    (absolute, `..`, or a symlink out of the directory) is skipped too.
     """
     for ref in _local_image_refs(input_path.read_text(encoding="utf-8")):
         src = _resolve_sibling(input_path.parent, ref)
@@ -58,11 +47,8 @@ def _copy_local_images(input_path: Path, dest_dir: Path) -> None:
 
 
 def _escapes(draft_dir: Path, ref: str) -> bool:
-    """Whether `ref` is spelled inside `draft_dir` but lands outside it.
-
-    pandoc and TeX open the spelled name, and the TeX read fence (#823, #1037)
-    judges the name, not where a symlink leads. Absolute and `..` spellings
-    answer False: the fence refuses those itself.
+    """pandoc and TeX open the spelled name, and the TeX read fence judges the name, not where a
+    symlink leads. Absolute and `..` spellings answer False: the fence refuses those itself.
     """
     ref_path = Path(ref)
     if ref_path.is_absolute() or ".." in ref_path.parts:
@@ -72,12 +58,9 @@ def _escapes(draft_dir: Path, ref: str) -> bool:
 
 
 def _refuse_escaping_refs(input_path: Path, text: str) -> None:
-    """Raises `OutsideContentDir` when the draft names a file that is a
-    symlink out of its own directory, before pandoc or the TeX engine runs.
-
-    Skipping is not enough: pandoc and TeX open the spelled name, so the
-    target was compiled in anyway (#823). Refused, since leaving it out would
-    be a quietly wrong render. An `\\input` is checked with and without `.tex`.
+    """Raises `OutsideContentDir` for a symlink out of the draft's directory, before pandoc or the
+    TeX engine runs. Skipping is not enough: both open the spelled name, so the target would be
+    compiled in anyway. An included file is checked with and without `.tex`.
     """
     refs = [(ref, (ref, f"{ref}.tex")) for ref in _local_tex_include_refs(text)]
     refs += [(ref, (ref,)) for ref in _local_image_refs(text)]
@@ -92,10 +75,8 @@ def _refuse_escaping_refs(input_path: Path, text: str) -> None:
 
 
 def _copy_beside(src: Path, dst: Path) -> None:
-    """Copies `src` to `dst`, unless they are the same (resolved) file.
-
-    Not dead code: `--output-dir` may name the draft's own directory, where
-    `shutil.copy2` raises `SameFileError`; that once failed a whole book.
+    """`--output-dir` may name the draft's own directory, where `shutil.copy2` raises
+    `SameFileError`.
     """
     if src.resolve() == dst.resolve():
         return
@@ -104,9 +85,7 @@ def _copy_beside(src: Path, dst: Path) -> None:
 
 
 def _copy_local_tex_includes(input_path: Path, dest_dir: Path) -> None:
-    """Copies every `\\input{...}`/`\\include{...}` file beside the output,
-    with `_copy_local_images`' skip rules and reasons (#222).
-    """
+    """With `_copy_local_images`' skip rules."""
     for ref in _figure_refs(input_path.read_text(encoding="utf-8")):
         src = _resolve_sibling(input_path.parent, ref)
         if src is None:
@@ -115,14 +94,9 @@ def _copy_local_tex_includes(input_path: Path, dest_dir: Path) -> None:
 
 
 def _copy_book_bibliography(dest_dir: Path) -> None:
-    """Writes the corpus bibliography into `dest_dir`, aliased for bibtex.
-
-    A fragment defers citations to the book's `\\bibliography{...}`, which
-    bibtex resolves in `content/rendered/<book>/`. `config.BIB_FILE_PATH` is
-    the user's own export and is **never modified**; this writes a copy with
-    `aliased_bib_text` applied so keys match the fragments' `\\citep{...}`.
-    Idempotent across units: the aliasing covers the whole file. No
-    bibliography is not an error here: the render failed earlier.
+    """A fragment defers citations to the book's own bibliography. `config.BIB_FILE_PATH` is the
+    user's own export and is never modified; this writes a copy whose keys are aliased as the
+    fragments' are.
     """
     if not config.BIB_FILE_PATH.is_file():
         return

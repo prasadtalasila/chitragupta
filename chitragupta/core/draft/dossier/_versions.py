@@ -1,12 +1,9 @@
-"""Numbered snapshots of a draft, kept in its dossier, for `draft diff`.
+"""Numbered snapshots of a draft, kept in its dossier.
 
-`content/` is outside git on purpose, so nothing else holds a draft's
-earlier text. A snapshot mirrors the draft's directory (text plus both
-forms of each figure) so the render path reads it like the live draft.
-Directories are a three-digit number plus an optional label slug;
-all-digit labels are refused so `--against 3` means the number. Each is
-written to a hidden `.tmp-*` sibling and renamed, so a crash never
-leaves a half version.
+`content/` is outside git on purpose, so nothing else holds a draft's earlier text. A snapshot
+mirrors the draft's directory so the render path reads it like the live draft. All-digit labels are
+refused so `--against 3` means the number. Each is written to a hidden `.tmp-*` sibling and renamed,
+so a crash never leaves a half version.
 """
 
 import json
@@ -27,7 +24,7 @@ VERSIONS_DIR = "versions"
 
 SNAPSHOT_JSON = "snapshot.json"
 
-# A snapshot's copy of the dossier; `draft diff` never opens it.
+# `draft diff` never opens it.
 DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
@@ -43,12 +40,12 @@ _VERSION_DIR_RE = re.compile(r"^(\d{3,})(?:-|$)")
 
 
 class VersionError(Refusal, ValueError):
-    """A snapshot that cannot be taken or found; `str()` is the user-facing message."""
+    pass
 
 
 @dataclass(frozen=True)
 class RunMark:
-    """Who took a snapshot from inside an agent run; `phase` only for `agent-run`."""
+    """`phase` only for `agent-run`."""
 
     phase: str | None = None
     skill: str | None = None
@@ -65,8 +62,8 @@ class Snapshot:
     revision_label: str
     fingerprint: str
     draft_name: str
-    # Not written into the manifest: an absolute path would not survive
-    # `dossier export` to another machine.
+    # Not written into the manifest: an absolute path would not survive `dossier export` to another
+    # machine.
     path: Path = field(compare=False)
     phase: str | None = None
     skill: str | None = None
@@ -83,12 +80,12 @@ class Snapshot:
 
     @property
     def ref(self) -> str:
-        """The number as a directory name spells it, and as `--against` accepts it."""
+        """As `--against` accepts it."""
         return f"{self.number:03d}"
 
 
 def label_slug(label: str) -> str:
-    """`label` as a directory-name suffix: ASCII, lowercase, hyphen-separated."""
+    """ASCII, lowercase, hyphen-separated."""
     folded = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]+", "-", folded.lower()).strip("-")
 
@@ -142,9 +139,9 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
 
 
 def dossier_files(folder: Path) -> list[Path]:
-    """The folder's top-level regular files: never `versions/`, never a
-    symlink, which a rollback would write back as the file it points at,
-    and never a carry's staged temp."""
+    """Never `versions/`, never a symlink, which a rollback would write back as the file it points
+    at, and never a carry's staged temp.
+    """
     return sorted(
         child
         for child in folder.iterdir()
@@ -234,18 +231,12 @@ def take(
     in_session: bool = True,
     records: bool = True,
 ) -> Snapshot | None:
-    """Snapshot `draft` as its next numbered version.
-
-    `trigger="mark-revision"` is automatic, unlabelled, and skipped
-    (None) when unchanged since the latest. `trigger="manual"` is a named
-    milestone, always taken. `trigger="agent-run"` marks a run's start,
-    always taken (an absent draft is kept as empty text), or its end,
-    skipped like `mark-revision`. `with_dossier` also keeps the dossier's
-    files under `DOSSIER_COPY`, for a rollback. Unless the caller marked a
-    run's start or end itself, the draft's authorship is recorded first:
-    `ends_run` and `in_session` are `authorship.at_snapshot`'s, the latter
-    false for the webapp, whatever session it was started from. A webapp
-    Save, which records itself, passes `records=False`.
+    """`mark-revision` and an `agent-run` end are skipped (None) when unchanged since the latest;
+    `manual` and an `agent-run` start are always taken (an absent draft is kept as empty text).
+    `with_dossier` also keeps the dossier's files, for a rollback.
+    The draft's authorship is recorded first, unless the caller marked a run's start or end itself.
+    `in_session` is false for the webapp, whatever session it was started from. A webapp Save, which
+    records itself, passes `records=False`.
     """
     # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
     # imports from this package, which re-exports this module.
@@ -291,8 +282,7 @@ def _no_versions(draft: Path) -> VersionError:
 
 
 def resolve(draft: Path, ref: str | None) -> Snapshot:
-    """The snapshot `ref` names: a number (`2`, `002`), a label, its directory
-    name (which the refusal below lists), or None for the latest."""
+    """A number (`2`, `002`), a label, a directory name, or None for the latest."""
     versions = list_versions(draft)
     if not versions:
         raise _no_versions(draft)

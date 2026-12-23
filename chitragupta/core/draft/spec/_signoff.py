@@ -1,8 +1,5 @@
-"""What a human approved, read back off disk.
-
-Reads `signoff.md`; parses no outline. Whole-book ("spec status") and
-per-chapter ("unit accept") approval are separate functions: conflating
-them was #465.
+"""What a human approved, read back off disk. Whole-book ("spec status") and per-chapter ("unit
+accept") approval are separate functions and must not be conflated.
 """
 
 import re
@@ -12,9 +9,8 @@ from chitragupta.core.draft.spec import chapter_digests, signoff_path
 
 _DIGEST_LINE = re.compile(r"^-\s*spec digest:\s*`?([0-9a-f]{12})`?", re.MULTILINE)
 
-# One chapter line in signoff.md (#506/m-63): ids may contain a colon, so
-# the backticked form takes anything but a backtick (as the writer emits);
-# the bare form keeps the colon exclusion, where a colon separates fields.
+# Ids may contain a colon, so the backticked form takes anything but a backtick; in the bare form a
+# colon separates fields.
 _CHAPTER_LINE = re.compile(
     r"^-\s*chapter\s+(?:`([^`\n]+)`|([^`\s:]+))\s*:\s*`?([0-9a-f]{12})`?",
     re.MULTILINE,
@@ -22,10 +18,7 @@ _CHAPTER_LINE = re.compile(
 
 
 def recorded_digest(book: Path) -> str | None:
-    """The digest `sign` recorded for `book`, or None if none was.
-
-    None also for a signoff.md with no digest: no checkable approval.
-    """
+    """None also for a signoff.md with no digest: no checkable approval."""
     path = signoff_path(book)
     if not path.is_file():
         return None
@@ -34,11 +27,8 @@ def recorded_digest(book: Path) -> str | None:
 
 
 def recorded_chapter_digests(book: Path) -> dict[str, str]:
-    """The per-chapter digests `sign` recorded for `book`.
-
-    Empty for an older signoff.md; callers fall back to the whole-book
-    digest. Nothing migrates an old file: that would re-approve chapters
-    on a human's behalf.
+    """Empty for an older signoff.md; callers fall back to the whole-book digest. Nothing migrates
+    an old file: that would re-approve chapters on a human's behalf.
     """
     path = signoff_path(book)
     if not path.is_file():
@@ -50,11 +40,8 @@ def recorded_chapter_digests(book: Path) -> dict[str, str]:
 
 
 def signed_off_chapters(book: Path, text: str) -> set[str] | None:
-    """Which of `book`'s chapters are approved as they currently stand.
-
-    None means no per-chapter record; the caller must say so, since
-    guessing either way is wrong (unread prose accepted, or every
-    existing book stopped).
+    """None means no per-chapter record; the caller must say so, since guessing either way is
+    wrong.
     """
     recorded = recorded_chapter_digests(book)
     if not recorded:

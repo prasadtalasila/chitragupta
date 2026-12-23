@@ -1,22 +1,14 @@
-"""BM25 whose unit is a paragraph rather than a whole document (#769).
+"""BM25 whose unit is a paragraph rather than a whole document: the ranked object and the displayed
+object are the same, verbatim, with its page.
 
-`retrieval.search` picks a source, then shows a 500-character window
-chosen by a different rule, with no page. Here the ranked object and the
-displayed object are the same: a reading-ordered paragraph from the
-passage sidecar, verbatim, with its page. An alternative unit, not a
-replacement (`retrieve search --unit passage`).
-
-Scores of the two units are on different scales and must never be sorted
-into one list. #762's field weights are inert here by design: weighting
-a paragraph for its paper's title would reintroduce the pooling this
-drops (docs/CONFIG.md). Stdlib only, no venv or model.
+Scores of the two units are on different scales and must never be sorted into one list. Field
+weights are not applied here by design: weighting a paragraph for its paper's title would pool what
+this keeps apart.
 """
 
 # A well-matched paper has a passage per paragraph, so this unit needs
-# `config.MAX_PASSAGES_PER_SOURCE`, which `retrieval.search` (one per
-# citekey) does not. No over-fetch multiplier as in `embed_index.search`:
-# `bm25_scores` returns every scoring passage, so `_capped` walks the whole
-# ranked list (#305's failure cannot occur).
+# `config.MAX_PASSAGES_PER_SOURCE`. No over-fetch multiplier: `bm25_scores` returns every scoring
+# passage, so `_capped` walks the whole ranked list.
 
 from dataclasses import dataclass
 
@@ -29,8 +21,7 @@ from chitragupta.core.draft.retrieval import query_terms
 
 @dataclass
 class PassageResult:
-    """One ranked paragraph. `text` is verbatim and quotable, a real
-    reading-ordered paragraph from a rung-2 sidecar."""
+    """`text` is verbatim and quotable, from the corpus layer's sidecar."""
 
     citekey: str
     title: str
@@ -43,11 +34,8 @@ class PassageResult:
 
 @dataclass
 class PassageSearch:
-    """`results`, plus how many parsed sources this path could not reach.
-
-    A `pdftotext` parse leaves no sidecar and so is absent, not ranked
-    low; a document-level score would be incomparable, so the gap is
-    reported instead.
+    """A `pdftotext` parse leaves no sidecar and so is absent, not ranked low: the gap is reported
+    in `without_sidecar`.
     """
 
     results: list[PassageResult]
@@ -55,10 +43,7 @@ class PassageSearch:
 
 
 def _capped(ranked: list, k: int) -> list:
-    """The first `k` of `ranked` in which no citekey appears more than
-    `config.MAX_PASSAGES_PER_SOURCE` times; the list is sorted, so each
-    source keeps its best passages.
-    """
+    """`ranked` is sorted, so each source keeps its best passages."""
     limit = config.MAX_PASSAGES_PER_SOURCE
     seen: dict[str, int] = {}
     kept = []
@@ -74,11 +59,8 @@ def _capped(ranked: list, k: int) -> list:
 
 
 def _results(ranked: list, by_citekey: dict) -> list[PassageResult]:
-    """The ranked keys resolved back to their passages.
-
-    Re-reads each winner's sidecar, as the index holds term counts only.
-    A position that no longer resolves (a re-parse landing between the
-    ranking and this loop) is dropped, not raised as an IndexError.
+    """Re-reads each winner's sidecar, as the index holds term counts only. A position that no
+    longer resolves (a re-parse landed in between) is dropped, not raised.
     """
     found = []
     for (citekey, i), score in ranked:
@@ -101,13 +83,8 @@ def _results(ranked: list, by_citekey: dict) -> list[PassageResult]:
 
 
 def search_passages(query: str, k: int = 5, collection: str | None = None) -> PassageSearch:
-    """Rank the corpus's paragraphs by BM25 relevance to `query`.
-
-    `collection` filters the ranking, not the index, as `retrieval.search`
-    does: narrowing the index would change every IDF. No `snippet_chars`:
-    the paragraph is returned at its own length. Deterministic: ties break
-    on `(citekey, passage_index)`, never on `set` order (see
-    `retrieval._windows`).
+    """`collection` filters the ranking, not the index: narrowing the index would change every IDF.
+    Ties break on `(citekey, passage_index)`, never on `set` order.
     """
     terms, _added = query_terms(query)
     if not terms:

@@ -1,8 +1,8 @@
 """What a draft's snapshots say about who wrote it, for a draft with no journal.
 
-A step is an agent run's only when it ends at that run's end checkpoint and
-the snapshot just before is a run's start. Everything else is the person's:
-no agent is credited with words the snapshots cannot show it wrote.
+A step is an agent run's only when it ends at that run's end checkpoint and the snapshot just before
+is a run's start. Everything else is the person's: no agent is credited with words the snapshots
+cannot show it wrote.
 """
 
 from collections.abc import Iterator
@@ -49,7 +49,7 @@ def _author(versions: list[Snapshot], index: int) -> dict[str, Any]:
 
 
 def copy_in(snap: Snapshot) -> str | None:
-    """The draft text `snap` holds, or None when it has no readable copy."""
+    """None when it has no readable copy."""
     try:
         return text_of(snap.source) if snap.source.is_file() else None
     except (OSError, UnicodeDecodeError):

@@ -1,7 +1,5 @@
-"""Where a draft's headings are, line by line, for `style_profile` (#1181).
-
-A heading is what a repair edits unattended, so a commented `\\section`,
-a `#` with no space and anything in a code fence are never one.
+"""Where a draft's headings are, line by line. A heading is what a repair edits unattended, so a
+commented one, a `#` with no space and anything in a code fence are never one.
 """
 
 import re
@@ -13,8 +11,7 @@ _FENCE = re.compile(r"\s{0,3}(```|~~~)")
 
 
 def tex_title(line: str) -> str | None:
-    """The title of a `\\section`-family line, braces balanced, with the
-    text of any inner command kept; None for a comment or no heading."""
+    """The text of any inner command is kept; None for a comment or no heading."""
     stripped = line.lstrip()
     match = None if stripped.startswith("%") else _TEX_HEADING.match(stripped)
     if match is None:

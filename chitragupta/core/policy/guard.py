@@ -1,6 +1,7 @@
-"""The scope guard: inside every chitragupta command, refuse a write the
-current scope does not cover. It runs after argparse, so an abbreviated
-flag or its `=` form is already the builder's argument."""
+"""The scope guard: inside every chitragupta command, refuse a write the current scope does not
+cover. It runs after argparse, so an abbreviated flag or its `=` form is already the builder's
+argument.
+"""
 
 import os
 import sys
@@ -104,9 +105,9 @@ def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> 
 
 @contextmanager
 def admit(verb: str, arguments: Mapping[str, object], roots: Roots | None = None) -> Iterator[None]:
-    """Raises `WriteScopeRefused` before the run when a write row whose
-    predicate holds is outside the scope. Under `draft:`, `roots` places
-    the bound draft's paths; without it the draft scope admits nothing."""
+    """Raises `WriteScopeRefused` before the run. Under `draft:`, a missing `roots` means the draft
+    scope admits nothing.
+    """
     if _RUN.get():
         yield
         return
@@ -118,7 +119,6 @@ def admit(verb: str, arguments: Mapping[str, object], roots: Roots | None = None
 
 
 def files() -> bool:
-    """Whether an always-filing aid files its report in this run."""
     filing = _RUN.get()
     return scope.load().unrestricted if filing is None else filing
 

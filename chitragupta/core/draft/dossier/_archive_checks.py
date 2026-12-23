@@ -1,22 +1,17 @@
-"""What `dossier restore` refuses to unpack."""
-
 import tarfile
 from pathlib import PurePosixPath
 
 from chitragupta.core.draft.dossier import DossierError, _archive_tokens
 
-# The only top-level directories `restore` unpacks: a whitelist, so a
-# hostile tarball cannot write elsewhere. Every root `bundle_members`
-# emits must be here, or the whole archive is refused on restore.
+# A whitelist, so a hostile tarball cannot write elsewhere. Every root `bundle_members` emits must
+# be here, or the whole archive is refused on restore.
 ARCHIVE_ROOTS = ("drafts", "dossiers", "rendered", "review")
 
 
 def checked_members(archive: tarfile.TarFile) -> list[tarfile.TarInfo]:
-    """Every member, having refused the whole archive if any is unsafe.
-
-    Wholesale: a partially extracted backup looks like it worked.
-    `extractall(filter="data")` repeats the traversal checks; this layer
-    names *which* member was wrong and limits writes to our directories.
+    """Refuses the whole archive if any member is unsafe: a partially extracted backup looks like it
+    worked. `extractall(filter="data")` repeats the traversal checks; this layer names *which*
+    member was wrong and limits writes to our directories.
     """
     checked: list[tarfile.TarInfo] = []
     for member in archive.getmembers():

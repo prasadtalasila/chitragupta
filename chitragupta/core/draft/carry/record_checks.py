@@ -1,7 +1,6 @@
-"""What Undo checks a carry record and its effects against: the record's
-id, target and kind, the shape a carry writes its record in, the dossier
-files a carry may name, and the figure files another draft beside the
-target still uses."""
+"""What Undo checks a carry record and its effects against. A record is trusted only as far as a
+carry could have written it.
+"""
 
 import json
 import re
@@ -23,8 +22,7 @@ from chitragupta.core.refusals import NotFound
 
 RECORD_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 
-# The dossier files a carry writes or creates; `revisions.md` is only
-# appended to, so a record naming it, or any other file, is refused.
+# `revisions.md` is only appended to, so a record naming it, or any other file, is refused.
 CARRIED_DOSSIER = frozenset(
     {EVIDENCE_MD, REJECTED_MD, SCOPE_MD, OUTLINE_MD, SECTIONS_MD, math_rows.MAPPING_FILENAME}
 )
@@ -65,13 +63,12 @@ SHAPE: dict[str, Callable[[object], bool]] = {
 
 
 def misshapen(record: dict) -> str | None:
-    """The first field of `record` that is missing or of the wrong shape."""
+    """None when every field is sound."""
     return next((name for name, shaped in SHAPE.items() if not shaped(record.get(name))), None)
 
 
 def outline(target: Path, record: dict) -> tuple[Path, str] | None:
-    """The outline a carry declared sections in, and its text before; refused
-    unless it is the outline of the book `target` is in."""
+    """Refused unless it is the outline of the book `target` is in."""
     held = record.get("spec")
     if held is None:
         return None
@@ -93,8 +90,7 @@ def _record_path(target: Path, carry: str) -> Path:
 
 
 def load(target: Path, carry: str) -> tuple[Path, dict]:
-    """The record of carry `carry` into `target`, refused unless it is one a
-    carry into `target` with that id could have written."""
+    """Refused unless it is a record a carry into `target` with that id could have written."""
     path = _record_path(target, carry)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -118,7 +114,6 @@ def load(target: Path, carry: str) -> tuple[Path, dict]:
 
 
 def used_elsewhere(created: list[Path], drafts: list[Path]) -> list[str]:
-    """A figure or image file Undo deletes that another draft beside it names."""
     found = []
     folder = drafts[0].parent
     for path in created:

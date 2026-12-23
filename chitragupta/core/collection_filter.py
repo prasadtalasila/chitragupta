@@ -1,9 +1,7 @@
-"""`--collection`, resolved once against the ledger and applied the same
-way by every command that takes it.
+"""`--collection`, resolved once against the ledger and applied the same way by every command.
 
-A value naming no collection, or several, exits 2 rather than returning
-nothing, which would read as "no such paper" after a typo or an old
-`groups` path.
+A value naming no collection, or several, is refused rather than returning nothing, which would read
+as "no such paper".
 """
 
 from __future__ import annotations
@@ -16,8 +14,6 @@ from chitragupta.core.refusals import UsageRefused
 
 
 def slug_for(con: sqlite3.Connection, collection: str) -> str:
-    """The slug path `collection` names in this ledger, or a raise of
-    `UnknownCollection` / `AmbiguousCollection`."""
     paths = [
         path
         for (value,) in con.execute("SELECT collections FROM items")
@@ -28,8 +24,7 @@ def slug_for(con: sqlite3.Connection, collection: str) -> str:
 
 
 def members(con: sqlite3.Connection, items, collection: str | None) -> set[str] | None:
-    """The citekeys of `items` in `collection` or beneath it; None for no
-    filter. Raises as `slug_for` does."""
+    """None for no filter. Raises as `slug_for` does."""
     if collection is None:
         return None
     slug = slug_for(con, collection)
@@ -41,7 +36,6 @@ def members(con: sqlite3.Connection, items, collection: str | None) -> set[str] 
 
 
 def refusal(exc: ValueError) -> list[str]:
-    """What a command prints, to stderr, for a value `resolve` refused."""
     if isinstance(exc, bib_collections.AmbiguousCollection):
         return [f"{exc.wanted!r} names {len(exc.slugs)} collections; pass one slug path:"] + [
             f"  {slug}" for slug in exc.slugs
@@ -56,11 +50,7 @@ def refusal(exc: ValueError) -> list[str]:
 
 
 def resolve(collection: str | None) -> str | None:
-    """The slug path `collection` names, or None for no filter. Raises
-    `UsageRefused` (exit 2) with `refusal`'s lines when it names none or
-    several. Resolved before the search so `--log` records the slug
-    actually used.
-    """
+    """Resolved before the search so `--log` records the slug actually used."""
     if collection is None:
         return None
     try:
