@@ -35,11 +35,11 @@ only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
 
 Each button runs one of the CLI's commands ([where each
-lives](../CLI.md#-where-each-command-lives-in-the-webapp)), except
-handing a draft to the agent, saving a file you edited, and asking the
-agent for a [summary](QUERY.md#-step-2-summarise) or a
-[rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select), which have
-none.
+lives](../CLI.md#-where-each-command-lives-in-the-webapp)). Handing a
+draft to the agent, saving a file you edited, and asking the agent for a
+[summary](QUERY.md#-step-2-summarise) or a
+[rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI
+command.
 
 ## 🧭 The shape of every screen
 

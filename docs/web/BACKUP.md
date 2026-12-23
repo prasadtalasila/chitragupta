@@ -28,7 +28,7 @@ A snapshot lives inside the project; an export is a backup you keep
 elsewhere. The terminal twin's table ([Snapshot, mark-revision and
 export
 compared](../DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared))
-says exactly what each one keeps.
+says what each one keeps.
 
 ## 📸 Take a snapshot
 
