@@ -1,5 +1,5 @@
-"""Building the docling worker pool itself: the mp context, the sys.path
-guard, and the ProcessPoolExecutor.
+"""Building the docling worker pool: the mp context, the sys.path guard, and the
+ProcessPoolExecutor.
 """
 
 import multiprocessing
@@ -12,22 +12,15 @@ from chitragupta.core.corpus.pdf_text._gpu import usable_devices
 from chitragupta.core.corpus.pdf_text._startup import preload_modules, start_method
 from chitragupta.core.corpus.pdf_text._worker import init_worker
 
-# Stdlib names seen shadowed by a dependency's sys.path entry; only
-# `typing`, via OpenCV, so far.
+# Stdlib names a dependency's sys.path entry is known to shadow.
 _SHADOWED_STDLIB_NAMES = ("typing",)
 
 
 def drop_stdlib_shadowing_path_entries() -> list[str]:
-    """Remove sys.path entries that would shadow a standard-library
-    module, and return what was removed.
-
-    OpenCV (via docling) appends its package directory, which holds a
-    `typing/` package, to sys.path. In a **spawned worker** it can land
-    ahead of the stdlib, so `import typing` reaches `cv2.dnn` and needs
-    `libGL.so.1`: on a slim container every worker dies with an error
-    naming OpenCV. The entry survives even a failed `import cv2`. Only a
-    directory *inside* site-packages is dropped, never site-packages
-    itself.
+    """Remove sys.path entries that would shadow a standard-library module, and return them. OpenCV
+    (via docling) appends its package directory, which holds a `typing/` package; in a **spawned
+    worker** it can land ahead of the stdlib, so `import typing` needs `libGL.so.1` and every worker
+    dies on a slim container.
     """
     removed = []
     # `.copy()`, not redundant: the loop removes from sys.path.
@@ -35,8 +28,8 @@ def drop_stdlib_shadowing_path_entries() -> list[str]:
         if not entry:
             continue
         parent = os.path.basename(os.path.dirname(entry.rstrip(os.sep)))
-        # Must be *inside* an installation directory, or a project dir
-        # with its own `typing/` package would be dropped.
+        # Must be *inside* an installation directory, or a project dir with its own `typing/`
+        # package would be dropped.
         if parent not in {"site-packages", "dist-packages"}:
             continue
         for name in _SHADOWED_STDLIB_NAMES:
@@ -48,11 +41,8 @@ def drop_stdlib_shadowing_path_entries() -> list[str]:
 
 
 def process_pool_context() -> tuple[multiprocessing.context.BaseContext, str | None]:
-    """The mp context to build the docling pool on, plus any complaint
-    about how it was chosen.
-
-    Sets forkserver's preload list here so the two cannot drift; it must
-    be set before the first Process starts the server, which reads it once.
+    """Sets forkserver's preload list here so the two cannot drift; it must be set before the first
+    Process starts the server, which reads it once.
     """
     drop_stdlib_shadowing_path_entries()
     method, complaint = start_method()
@@ -63,15 +53,10 @@ def process_pool_context() -> tuple[multiprocessing.context.BaseContext, str | N
 
 
 def docling_process_pool(workers: int, warn: Callable[[str], None]) -> ProcessPoolExecutor:
-    """The one docling ProcessPoolExecutor builder, shared by
-    chitragupta/core/corpus/sync.py and chitragupta/core/corpus/enrich/docling_parse.py so they
-    cannot drift on what `init_worker` is handed (#290).
-
-    `usable_devices(docling=True)` unconditionally, not re-derived from
-    `config.PARSER`: enrich always runs Docling (#502). `warn` is a
-    callback because the two callers report differently. Devices are
-    queried at build time, since another process can fill a card a
-    second later.
+    """The one docling ProcessPoolExecutor builder, shared by sync and enrich so they cannot drift
+    on what `init_worker` is handed (#290). `usable_devices(docling=True)` unconditionally: enrich
+    always runs Docling (#502). Devices are queried at build time, since another process can fill a
+    card a second later.
     """
     ctx, complaint = process_pool_context()
     if complaint:

@@ -1,5 +1,3 @@
-"""`review sources`: every citation's Source card, from the filed reports."""
-
 import argparse
 from pathlib import Path
 

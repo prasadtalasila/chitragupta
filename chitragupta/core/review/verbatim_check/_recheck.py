@@ -1,6 +1,5 @@
-"""`recheck`: this scan against a recorded one -- the deterministic half
-of #129's remediation loop, so "is this finding gone, and did the repair
-break anything else" is never a model's judgement.
+"""`recheck`: this scan against a recorded one, so "is this finding gone, and did the repair break
+anything else" is never a model's judgement.
 """
 
 from pathlib import Path
@@ -36,13 +35,8 @@ class VerbatimRecheckPayload(review.AidEnvelope, results.Noted):
 
 
 def _tier_drift_warnings(baseline: dict, not_run: list[dict]) -> list[str]:
-    """Advisory lines naming tier-availability or corpus-key drift since
-    the baseline, which `objective()` cannot see.
-
-    Warns rather than refuses: tiers 1 and 2 are unaffected and
-    `objective()` excludes tier 3 (#500). A baseline predating either
-    field is "unknown", not "everything ran", as `_series` treats a
-    missing version.
+    """Warns rather than refuses: the lexical tiers are unaffected and `objective()` excludes the
+    embedding tier (#500). A baseline predating either field is "unknown", not "everything ran".
     """
     warnings = []
     baseline_not_run_raw = baseline.get("tiers_not_run")
@@ -70,14 +64,9 @@ def _tier_drift_warnings(baseline: dict, not_run: list[dict]) -> list[str]:
 def recheck_findings(
     draft: str | Path, baseline: dict
 ) -> tuple[list[dict], list[dict], list[dict], int, int, list[str]]:
-    """`(resolved, persisting, new, objective_before, objective_after,
-    warnings)` for `draft` against `baseline`, rescanned at the
-    baseline's own floor.
-
-    The floor is the baseline's, never a flag, or a strict scan could be
-    compared to a lax one and read as progress. Matched by position-free
-    `finding_id`; two findings sharing an id understate progress, the
-    safe direction for an acceptance test.
+    """`(resolved, persisting, new, objective_before, objective_after, warnings)`. The floor is the
+    baseline's, never a flag, or a strict scan could be compared to a lax one and read as progress.
+    Two findings sharing an id understate progress, the safe direction for an acceptance test.
     """
     findings, _, _, not_run = scan_findings(draft, baseline["min_run"], baseline["gap"], None)
     payload_now = [published(f) for f in findings]
@@ -89,9 +78,8 @@ def recheck_findings(
     persisting = [f for f in payload_now if f["id"] in before_ids]
     new = [f for f in payload_now if f["id"] not in before_ids]
 
-    # Defect buckets, deterministic tiers only: a quoted-and-cited run is a
-    # correct quotation (one of the repairs), and embedding findings move
-    # with tier availability, not edits, which would stall the counter (#500).
+    # Defect buckets, deterministic tiers only: a quoted-and-cited run is a correct quotation, and
+    # embedding findings move with tier availability, not edits (#500).
     def objective(items: list[dict]) -> int:
         return sum(1 for f in items if f["severity"] != "quoted" and f["tier"] != "embedding")
 
@@ -108,9 +96,7 @@ def recheck_payload(
     command: str,
     warnings: list[str] | None = None,
 ) -> VerbatimRecheckPayload:
-    """The comparison as data, the form the remediation loop reads, with
-    the baseline's path, version and floor so the verdict's basis is
-    recorded."""
+    """The baseline's path, version and floor are recorded, since a verdict needs its basis."""
     resolved, persisting, new = groups
     before, after = counts
     payload = review.envelope(Path(draft), "verbatim", command)
@@ -139,8 +125,7 @@ INVOCATION = Invocation(
 )
 
 
-# No `write`: a comparison against one baseline is stale at the next edit,
-# so filing it only piles up near-identical reports.
+# No `write`: a comparison against one baseline is stale at the next edit.
 @results.command(INVOCATION)
 def build_verbatim_recheck(
     draft: Path, baseline: str | Path, *, envelope: Envelope

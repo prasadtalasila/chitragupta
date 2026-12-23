@@ -1,6 +1,6 @@
-"""The read views of #1269 and the write routes of #1270, one module per
-layer, each a tuple of `ReadRoute`s or `WriteRoute`s, and the job routes
-of #1271, and the tier-4 routes of #1272 behind `POST /api/confirm`."""
+"""Every route, one module per layer, each a tuple of `ReadRoute`s, `WriteRoute`s or tier-4
+routes.
+"""
 
 from fastapi import FastAPI
 
@@ -53,8 +53,9 @@ AUTHORED = (
 
 
 def spare_modules() -> tuple[str, ...]:
-    """What a spare imports ahead: each slow builder's module, and each
-    module whose slow tier-4 route a child finds by name."""
+    """What a spare imports ahead: each slow builder's module, and each module whose slow tier-4
+    route a child finds by name.
+    """
     builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.slow]
     homes = {module.__name__ for module in AUTHORED if any(r.slow for r in module.ROUTES)}
     return tuple(sorted({*_spare.modules_of([*builders, drain]), *homes}))

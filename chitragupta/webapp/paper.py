@@ -1,9 +1,6 @@
-"""`GET /api/paper`: one parsed paper's passages, and `GET
-/api/draft/tldr/show` and `GET /api/draft/figures`: `tldr show --json`'s
-and `figures --json`'s documents, which the explorer's detail pane
-reads. Read-only. The key is a query parameter, never a path one, so the
-router cannot decode or split it and `citekey_problem` stays its one
-validator."""
+"""One parsed paper's passages, summary and figures. Read-only. The key is a query parameter, never
+a path one, so the router cannot decode or split it and `citekey_problem` stays its one validator.
+"""
 
 from typing import Annotated
 
@@ -25,7 +22,7 @@ Citekey = Annotated[str, Query(min_length=1, max_length=MAX_CITEKEY)]
 
 async def read_paper(request: Request, citekey: Citekey) -> JSONResponse:
     payload = await _executor.call(request, scope.run, READ, build_paper, citekey)
-    # The reader's answer predates `draft paper`, and keeps its shape: no envelope.
+    # The page relies on this shape: no envelope.
     return JSONResponse(printed(payload, ENVELOPE_KEYS))
 
 

@@ -1,5 +1,4 @@
-"""A job's recent lines, held for a reader that attaches late, and the SSE
-form of each (#1271, plan D)."""
+"""A job's recent lines, held for a reader that attaches late, and the SSE form of each."""
 
 import asyncio
 import bisect
@@ -60,16 +59,16 @@ class Buffer:
                 self._dropped.append(dropped.n)
 
     def after(self, n: int) -> tuple[int, list[Line]]:
-        """How many lines above `n` that a reader needs are no longer held,
-        and every held line above `n`, in order. A dropped per-document
-        line is not missed: a later one replaces it."""
+        """How many lines above `n` that a reader needs are no longer held, and every held line
+        above `n`. A dropped per-document line is not missed: a later one replaces it.
+        """
         held = [line for line in (*self._pinned, *self._general, *self._documents) if line.n > n]
         missed = len(self._dropped) - bisect.bisect_right(self._dropped, n)
         return missed, sorted(held, key=lambda line: line.n)
 
 
 class Reader:
-    """One stream's queue; the child never waits on it."""
+    """One stream's queue. The child never waits on it."""
 
     def __init__(self) -> None:
         self._queue: asyncio.Queue[bytes | None] = asyncio.Queue()

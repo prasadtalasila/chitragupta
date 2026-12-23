@@ -1,7 +1,7 @@
-"""A dossier's files, listed and read; the human's own four saved like the
-draft's text: refused when it moved since it was read or while the agent
-bound to the draft has a turn running, snapshotted first when the bytes on
-disk are not the ones this server last saved, never gated and never created."""
+"""A dossier's files, listed and read, and the human's own four saved. A save is refused when the
+file moved since it was read or while the agent bound to the draft has a turn running, snapshots
+first when the bytes on disk are not the ones this server last saved, and never creates a file.
+"""
 
 import hashlib
 from datetime import datetime, timezone
@@ -24,7 +24,7 @@ from chitragupta.webapp._routes.draft_authored import DraftPath
 from chitragupta.webapp._routes.draft_text import MAX_TEXT, WRITING
 
 NEW_DRAFT = "New draft on Home (`draft dossier init`)"
-# The human's files a person may edit as in a text editor, and the action that creates each.
+# The files a person may edit, and the action that creates each.
 CREATED_BY = {
     "scope.md": NEW_DRAFT,
     "outline.md": "Write the outline (`draft dossier skeleton`)",
@@ -32,7 +32,6 @@ CREATED_BY = {
     "steering.md": NEW_DRAFT,
 }
 Name = Literal["scope.md", "outline.md", "sections.md", "steering.md"]
-# Every file a dossier page shows, in its order; the pipeline writes those outside `Name`.
 ORDER = (
     "scope.md",
     "sections.md",

@@ -1,19 +1,9 @@
-"""A citekey that left the bib while the same paper arrived under another
-one -- told apart from a removal, and remembered (plans/1211, D6, D7).
+"""A citekey that left the bib while the same paper arrived under another one, told apart from a
+removal and remembered. Recorded before any prune; nothing here edits a draft.
 
-Without this, the drafts citing the old key fail the gate with nothing
-saying what replaced it, and `--remove-stale` would erase the answer.
-
-- The importer's `cg-renames` table wins whenever its new key is in the
-  bib: it is the only source for a merged duplicate whose copies had
-  different PDFs. Chains are followed; a loop or an end outside the bib
-  falls back to the hash.
-- Otherwise `pdf_hash`: a stale row whose hash exactly one bib key holds,
-  that key new this sync. Two entries already sharing a file (a book and
-  its chapter) are two works: deleting one is a removal, never a rename.
-
-Recorded before any prune. Nothing here edits a draft; that is
-`dossier apply-renames`, run by a person or a skill.
+The importer's `cg-renames` table wins whenever its new key is in the bib. Otherwise `pdf_hash`: a
+stale row whose hash exactly one bib key holds, that key new this sync. Two entries already sharing
+a file (a book and its chapter) are two works: deleting one is a removal, never a rename.
 """
 
 from __future__ import annotations
@@ -38,8 +28,7 @@ class Rename:
 
 
 def _declared_target(declared: dict[str, str], old: str, seen: set[str]) -> str | None:
-    """Where `declared` takes `old`, followed to a key in the bib; None
-    when it says nothing, loops, or ends outside the bib."""
+    """Followed to a key in the bib; None when it says nothing, loops, or ends outside the bib."""
     visited, key = {old}, declared.get(old)
     while key is not None and key not in seen and key not in visited:
         visited.add(key)
@@ -54,9 +43,10 @@ def detect(
     declared: dict[str, str],
     arrived: set[str],
 ) -> tuple[list[Rename], dict[str, list[str]]]:
-    """The 1:1 renames among `stale`, and `{old: [keys]}` for a hash that
-    keys in the bib share. `arrived` is the keys new to the ledger this
-    sync: only one of those can be a hash rename's target."""
+    """The 1:1 renames among `stale`, and `{old: [keys]}` for a hash that keys in the bib share.
+    `arrived` is the keys new to the ledger this sync: only one of those can be a hash rename's
+    target.
+    """
     hashes = dict(con.execute("SELECT citekey, pdf_hash FROM items"))
     holders: dict[str, list[str]] = defaultdict(list)
     for key, value in hashes.items():
@@ -79,8 +69,9 @@ def detect(
 
 
 def record(con: sqlite3.Connection, renames: list[Rename], seen: set[str]) -> None:
-    """Upsert `renames`, keeping a row's first-seen date while its mapping
-    holds, and drop every row whose old key is back in the bib."""
+    """Keeps a row's first-seen date while its mapping holds, and drops every row whose old key is
+    back in the bib.
+    """
     con.executemany(
         "INSERT INTO renames VALUES (?, ?, ?, ?, ?) ON CONFLICT(old) DO UPDATE SET "
         "new = excluded.new, source = excluded.source, same_pdf = excluded.same_pdf, "

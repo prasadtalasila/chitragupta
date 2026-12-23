@@ -1,9 +1,3 @@
-"""The verbatim digest's findings as data (#991, #1172).
-
-What `_digest_match.check_run` writes and `_digest_render` reads, split
-from the matcher so this says what a result is and that decides it.
-"""
-
 from dataclasses import dataclass, field
 from typing import Literal, TypedDict, get_args
 
@@ -82,9 +76,8 @@ class UnverifiableEntry(TypedDict):
 
 @dataclass(frozen=True)
 class Span:
-    """Verified copied text: a whole run, or one sentence of a broken one.
-    `note` names a page disagreement with the `cited` hint, an assembled
-    run, or both.
+    """A whole run, or one sentence of a broken one. `note` names a page disagreement with the
+    `cited` hint, an assembled run, or both.
     """
 
     line: int
@@ -98,11 +91,8 @@ class Span:
 
 @dataclass(frozen=True)
 class Finding:
-    """One sentence in one class of `CLASSES`, anchored to its own line.
-
-    `detail` is the class's evidence. `seq` numbers the sentence within the
-    digest, so two findings on one sentence share it and a sentence written
-    twice on one line does not (#1172).
+    """`seq` numbers the sentence within the digest, so two findings on one sentence share it and a
+    sentence written twice on one line does not (#1172).
     """
 
     cls: str
@@ -119,8 +109,6 @@ class Finding:
 
 @dataclass(frozen=True)
 class Own:
-    """A sentence in the drafter's own words that raised nothing."""
-
     line: int
     citekeys: tuple[str, ...]
     text: str
@@ -128,8 +116,7 @@ class Own:
 
 @dataclass(frozen=True)
 class Unverifiable:
-    """A run the aid could not check: one reason per citekey with no
-    reading-ordered passages."""
+    """One reason per citekey with no reading-ordered passages."""
 
     line: int
     citekeys: tuple[str, ...]
@@ -144,8 +131,7 @@ def _fraction(part: int, whole: int) -> float:
 
 @dataclass
 class Checked:
-    """The accumulator `check_run` fills, one run at a time; mutable by
-    design, as `quotation.py`'s."""
+    """The accumulator `check_run` fills; mutable by design."""
 
     spans: list[Span] = field(default_factory=list)
     own: list[Own] = field(default_factory=list)
@@ -160,9 +146,9 @@ class Checked:
 
     @property
     def words_flagged(self) -> int:
-        """Words of every distinct flagged sentence, keyed by line, text and
-        `seq`: a sentence written twice counts twice, one with two classes
-        once."""
+        """Keyed by line, text and `seq`: a sentence written twice counts twice, one with two
+        classes once.
+        """
         flagged = {
             (finding.line, finding.text, finding.seq)
             for finding in self.findings

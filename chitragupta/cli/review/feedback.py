@@ -1,5 +1,3 @@
-"""`review feedback`: an agent's comments on one section, checked and printed."""
-
 import argparse
 
 from chitragupta.cli import _run

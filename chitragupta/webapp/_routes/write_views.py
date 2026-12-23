@@ -1,10 +1,8 @@
-"""Every write route the page offers: its route, the CLI leaf it answers
-for, each body field's parameter in that leaf's generated spec, the
-button's words, and the payload keys (a dotted path into a nested one)
-that name a file `GET /api/output` serves. Data only:
-tests/webapp/test_write_views.py proves each entry against its route and
-spec, and scripts/gen_schemas.py writes `documents()` to
-`write-views.json`."""
+"""Every write route the page offers: its CLI leaf, each body field's parameter in that leaf's
+generated spec, the button's words, and the payload keys (a dotted path into a nested one) that name
+a file `GET /api/output` serves. Data only: scripts/gen_schemas.py writes `documents()` to
+`write-views.json`.
+"""
 
 from chitragupta.webapp._routes import (
     book_authored,
@@ -174,8 +172,8 @@ MODULES = (
     init_draft_authored,
     declare_authored,
 )
-# The CLI reads a summary, a style note or an outline from stdin, so its leaf's spec has no
-# field for it: the Commands screen lists no form.
+# The CLI reads these from stdin, so the leaf's spec has no field for them and the Commands screen
+# lists no form.
 NO_FORM = frozenset(
     {"/api/draft/tldr/write", "/api/draft/style-notes/write", "/api/draft/spec/write"}
 )

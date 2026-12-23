@@ -1,6 +1,4 @@
-"""Tier 2: deterministic light-paraphrase detection via stemmed
-skip-grams.
-"""
+"""Deterministic light-paraphrase detection via stemmed skip-grams (docs/PLAGIARISM-DESIGN.md)."""
 
 from chitragupta.core import overlap_skipgram
 from chitragupta.core.review import overlap_source_text
@@ -26,14 +24,8 @@ def _skipgram_tier_findings(
     gap: int,
     allowlist: list[tuple[str, ...]],
 ) -> tuple[list[dict], int]:
-    """Tier 2: stemmed skip-grams (`chitragupta/core/overlap_skipgram.py`, #133,
-    docs/PLAGIARISM-DESIGN.md), under `_exact_tier_findings`' contract
-    against its own corpus index.
-
-    A posting is a whole `(start, end)` window, so the diagonal comes from
-    each window's start and `_merge_spans` merges them. `matched_words`
-    counts only family members a matched window touched. Advisory only:
-    gate-eligibility is a separate decision (#130, discussion #115).
+    """A posting is a whole `(start, end)` window, so the diagonal comes from each window's start.
+    `matched_words` counts only family members a matched window touched. Advisory only.
     """
     index = overlap_skipgram.build_corpus_index()
     n = index.n
@@ -70,13 +62,8 @@ def _skipgram_findings_from_groups(
     paragraph_citekeys: list[set[str]],
     citekeys_at_position: dict[int, set[str]],
 ) -> tuple[list[dict], int]:
-    """Merge each `(citekey, diagonal)` group's spans, drop what the
-    allowlist or `min_run` rules out, and build the rest.
-
-    **One finding per id** (#180): a repeating source table puts the same
-    window on several diagonals, yielding findings identical in every
-    published field, which inflated benchmark precision. Keeping the
-    first discards nothing.
+    """One finding per id (#180): a repeating source table puts the same window on several
+    diagonals, yielding findings identical in every published field.
     """
     findings = []
     seen_ids = set()
@@ -115,8 +102,6 @@ def _skipgram_findings_from_groups(
 def _skipgram_citekeys_at_positions(
     groups: dict[tuple[str, int], list[tuple[int, int, int]]],
 ) -> dict[int, set[str]]:
-    """Tier 2's `_citekeys_at_positions`, over `(start, end, page)` span
-    postings."""
     citekeys_at_position = {}
     for (citekey, _diagonal), spans in groups.items():
         for start_j, end_j, _page in spans:
@@ -128,8 +113,9 @@ def _skipgram_citekeys_at_positions(
 def _skipgram_matched_positions(
     members: list[tuple[int, int, int]], word_strs: list[str]
 ) -> set[int]:
-    """Same-parity, non-stopword positions a matched window touched: the
-    evidence `matched_words` counts, not everything merged in between."""
+    """The evidence `matched_words` counts: same-parity, non-stopword positions a matched window
+    touched, not everything merged in between.
+    """
     matched_positions = set()
     for m_start, m_end, _page in members:
         parity = m_start % 2
@@ -153,7 +139,6 @@ def _skipgram_finding(
     paragraph_citekeys: list[set[str]],
     citekeys_at_position: dict[int, set[str]],
 ) -> dict:
-    """The finding dict for one merged skip-gram-tier span."""
     matched_positions = _skipgram_matched_positions(members, word_strs)
     run_words = words[start:end]
     char_start, char_end = run_words[0].char, run_words[-1].char_end
@@ -186,9 +171,8 @@ def _skipgram_finding(
         "end_paragraph": max(run_paragraphs) + 1,
         # `None`, not 0.0: this deterministic tier has no similarity score.
         "score": None,
-        # Unlike tier 1, a stemmed match means the wording differs, so the
-        # source side is recovered via the constant diagonal; `None` when
-        # the parsed text is gone.
+        # Unlike the exact tier, a stemmed match means the wording differs, so the source side is
+        # recovered via the constant diagonal; `None` when the parsed text is gone.
         "source_text": overlap_source_text.source_span(citekey, start + diagonal, end + diagonal),
         "aligned_citekeys": _aligned_citekeys(start, end, citekeys_at_position),
     }

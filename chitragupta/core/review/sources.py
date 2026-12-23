@@ -1,11 +1,7 @@
-"""The Source cards a draft's webapp views and `review provenance --line`
-show beside each cited sentence: the passage provenance matched, the
-score support gave, and whether a person accepted the citation.
-
-Reads the filed `<stem>.provenance.json` and `<stem>.support.json` and the
-agenda's acceptance record; never runs an aid. A card whose sentence is
-not in the filed provenance report is `edited`, never shown with evidence
-computed for other words.
+"""The Source cards shown beside each cited sentence. Reads the filed `<stem>.provenance.json` and
+`<stem>.support.json` and the agenda's acceptance record; never runs an aid. A card whose sentence
+is not in the filed provenance report is `edited`, never shown with evidence computed for other
+words.
 """
 
 from pathlib import Path
@@ -57,8 +53,7 @@ class SourcesPayload(review.AidEnvelope, results.Noted):
 
 
 def _support_state(draft: Path, claims: list) -> tuple[int, ReportState]:
-    """Sentences the filed support report has no finding for, and its
-    state; independent of whether provenance has been filed."""
+    """Independent of whether provenance has been filed."""
     support = _sources_cards.filed(draft, "support")
     if support is None:
         return 0, "missing"
@@ -77,9 +72,9 @@ INVOCATION = Invocation("review sources", Positional("draft", kind="path"))
 
 @results.command(INVOCATION)
 def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
-    """Every citation's card, in line order. With no provenance report
-    filed there are no cards and `provenance_report` says "missing", so an
-    unchecked draft never reads as one citing nothing."""
+    """With no provenance report filed there are no cards and `provenance_report` says "missing", so
+    an unchecked draft never reads as one citing nothing.
+    """
     draft = review.reviewable(draft)
     data = draft.read_bytes()
     text = data.decode("utf-8")

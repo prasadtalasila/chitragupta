@@ -1,6 +1,6 @@
-"""The drafting layer's read views: the dossier, retrieval's evidence, the
-style check and the book track's reads. None takes a flag that writes
-(`write`, `apply`, `log`, `origin`)."""
+"""The drafting layer's read views. None takes a flag that writes (`write`, `apply`, `log`,
+`origin`).
+"""
 
 from typing import Annotated, Literal
 

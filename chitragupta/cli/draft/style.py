@@ -1,8 +1,6 @@
-"""`draft style`: a draft's prose against docs/WRITING-STANDARDS.md, and
-`draft style fix|dismiss|restore` on one finding by its id.
-
-The verbs are the first word, as no draft path under `content/` is one,
-so `draft style <draft>...` keeps its shape."""
+"""`draft style` and its verbs `fix|dismiss|restore`. A verb is told from a draft by the first word:
+no draft path under `content/` is one.
+"""
 
 import argparse
 import sys

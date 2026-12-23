@@ -1,5 +1,4 @@
-"""The interface every harness's adapter implements, and what it yields
-besides events."""
+"""The interface every harness's adapter implements, and what it yields besides events."""
 
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
@@ -62,8 +61,7 @@ class Adapter(Protocol):
 
     @property
     def note(self) -> str | None:
-        """What the page shows while the harness starts; `None` once it is
-        ready, when the adapter yields a `session` event."""
+        """`None` once the harness is ready, when the adapter yields a `session` event."""
 
     @property
     def session_id(self) -> str | None:
@@ -75,7 +73,7 @@ class Adapter(Protocol):
 
     @property
     def environment(self) -> Mapping[str, str]:
-        """The environment the harness runs in, where its session log is found."""
+        """Where the harness's session log is found."""
 
     async def start(self, resume: str | None = None) -> None:
         """Starts the process, resuming conversation `resume` when given."""
@@ -84,25 +82,24 @@ class Adapter(Protocol):
         """The models the harness offers, once it says; none when it does not."""
 
     async def choose(self, choice: Choice) -> None:
-        """Runs this conversation, from its first prompt, on `choice`."""
+        """Applies from the conversation's first prompt."""
 
     async def send(self, text: str) -> None:
-        """Writes one prompt, first restarting a process that exited."""
+        """First restarts a process that exited."""
 
     def messages(self) -> AsyncIterator[Item]:
-        """Every item from every process this adapter starts, until `stop`.
-        A `Withdrawn` request was cancelled by the harness, or lost with its
-        process, and must not be answered. A `Background` lists the
-        subagents still running, and an empty one follows their end."""
+        """Every item from every process this adapter starts, until `stop`. A `Withdrawn` request
+        must not be answered. An empty `Background` follows the end of the running subagents.
+        """
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
-        """Answers one pending request; a withdrawn one is ignored."""
+        """A withdrawn request is ignored."""
 
     async def interrupt(self) -> None:
         """Stops the current turn."""
 
     async def stop(self) -> None:
-        """Closes stdin, waits, terminates, kills; then ends `messages`."""
+        """Ends `messages` once the process is gone."""
 
     def kill(self) -> None:
-        """Kills the process at once, with no event loop needed."""
+        """Must work with no event loop."""

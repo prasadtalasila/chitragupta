@@ -1,6 +1,7 @@
-"""`opencode serve`'s events, read into the agent's items, and a permission
-request into the `Action`s `decide_all` judges. Pure: no I/O, no process.
-The directives in `_opencode_items` tell the adapter what to send."""
+"""`opencode serve`'s events, read into the agent's items, and a permission request into the
+`Action`s `decide_all` judges. Pure: the directives in `_opencode_items` tell the adapter what to
+send.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -197,7 +198,7 @@ class Reader:
         return [it.Reply(request, "reject", message), refused]
 
     def expire(self, request: str) -> list:
-        """A held request whose input did not arrive in time: refused."""
+        """A held request whose input did not arrive in time is refused."""
         props = self.held.pop(request, None)
         if props is None:
             return []
@@ -207,7 +208,7 @@ class Reader:
         return [it.Reply(request, "reject", it.NO_INPUT), it.error(it.NO_INPUT, agent)]
 
     def take(self, request: str, allow: bool, message: str = "") -> str | None:
-        """The request to answer, once; records the verdict."""
+        """Gives the request to answer once only."""
         key = self.pending.pop(request, None)
         if key is None:
             return None
@@ -217,7 +218,7 @@ class Reader:
         return request
 
     def interrupted(self) -> list:
-        """Every waiting request refused, and new ones until the turn ends."""
+        """Every waiting request is refused, and new ones until the turn ends."""
         found: list = []
         for request, key in list(self.pending.items()):
             self.take(request, False, it.BY_INTERRUPT)
@@ -266,8 +267,7 @@ class Reader:
         return event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)
 
     def lost(self, stop: str) -> list[Item]:
-        """What a server that ended leaves: its requests withdrawn, and a
-        running turn ended with `stop`."""
+        """What a server that ended leaves."""
         found: list[Item] = [Withdrawn(request, "closed") for request in self.pending]
         for table in (self.pending, self.held, self.inputs):
             table.clear()

@@ -1,6 +1,3 @@
-"""What a session hands its routes: the stream's subscriber, and the
-refusals the routes answer with."""
-
 import asyncio
 
 

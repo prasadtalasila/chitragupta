@@ -1,7 +1,7 @@
-"""How a split review aid prints: its report when the core shows it, then
-the written-files summary, on stderr when stdout is a JSON document. Under
-`--json` the document is the built payload, `written` included, so it
-prints once the filing is done."""
+"""How a split review aid prints: its report when the core shows it, then the written-files summary,
+on stderr when stdout is a JSON document. The document carries `written`, so it prints once the
+filing is done.
+"""
 
 import argparse
 import json
@@ -17,8 +17,7 @@ from chitragupta.core.refusals import Refusal
 
 WRITTEN_ORDER = ("md", "tex", "pdf", "json")
 
-# Every aid's --formats help, written once: ten copies went on naming
-# pdflatex after #996 moved pdf to LuaLaTeX (#1022). Matches docs/CLI.md.
+# Every aid's --formats help, written once so it cannot drift. Matches docs/CLI.md.
 FORMATS_HELP = (
     "Additional formats to render beside the Markdown report (default: "
     "md,tex,pdf). The .md is always written -- it is the report; tex and "
@@ -32,8 +31,6 @@ def add_formats(parser: argparse.ArgumentParser) -> None:
 
 
 def formats(args: argparse.Namespace) -> list[str]:
-    """`--formats md,pdf` as `["md", "pdf"]`; `"md, pdf,"` means what its
-    author meant."""
     return [fmt.strip() for fmt in args.formats.split(",") if fmt.strip()]
 
 
@@ -52,12 +49,11 @@ def run(
     not_yet_printed: tuple[str, ...] = (),
     renderers: Mapping[str, Callable[[events.Event], None]] | None = None,
 ) -> int:
-    """Exits 0 whatever the aid found: a review aid is advisory. `build` is
-    a registered builder given all but the draft, so a draft refused
-    before it runs takes the envelope it would have had."""
-    # Only the draft check, and `refusals` raised before the report shows,
-    # are refusals here: any other raise leaves as it did before the split
-    # (the dispatcher catches `NoLedger`; under `--json` this prints it).
+    """Exits 0 whatever the aid found: a review aid is advisory. `build` is given all but the draft,
+    so a draft refused before it runs still takes its envelope.
+    """
+    # Only the draft check, and `refusals` raised before the report shows, are refusals here: any
+    # other raise propagates (the dispatcher catches `NoLedger`; under `--json` this prints it).
     try:
         path = review.reviewable(Path(draft), what)
     except Refusal as exc:
@@ -90,8 +86,7 @@ def run(
         except BaseException as exc:
             if isinstance(exc, tuple(table)) and not shown:
                 return print_refusal(exc, table, as_json=as_json)
-            # The document printed when shown before it carried `written`;
-            # a failed filing still leaves it, as it did then.
+            # A failed filing still leaves the document on stdout.
             if as_json and shown:
                 print_json(shown[0])
             raise

@@ -1,12 +1,5 @@
-"""Reads the twelve inputs `agenda` merges, each degrading to "absent"
-rather than raising.
-
-Eight are the aids' `<stem>.<aid>.json`, read, never recomputed. Three
-have no artefact and are computed in-process: `style_check.check()`
-(`prose`), `dossier.drift()` (`missing-citekey`, `candidate`) and
-`recorded_but_uncited()`. The twelfth, the acceptance record
-(`_accept.py`), raises no class; it only keeps accepted items off the
-worklist.
+"""Reads the inputs `agenda` merges, each degrading to "absent" rather than raising. The aids'
+`.json` files are read, never recomputed; inputs with no artefact are computed in-process.
 """
 
 import json
@@ -20,25 +13,17 @@ from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncit
 from chitragupta.core.draft.dossier._drift import Drift
 from chitragupta.core.review.agenda import _accept
 
-# The aids agenda reads, in `review.AIDS` order, derived (#850) so a new aid
-# is included unless named here. `TestAidNames` pins this (#573).
-#
-# `union` is excluded: its findings are about an assembled book, with no
-# sentence to fix in the draft under review. `digest` is excluded: its
-# classes mean nothing outside a digest (#991), and `--baseline` would run
-# it over prose that is not one; `review-digest` works its report.
-# `authorship` is excluded: it is continuous (R3), read by a person only.
-# `support` has no `band`, so it feeds its own ranked `claim-support`
-# class, not `unsupported-claim` (R3). `synthesis` and `figure` yield no
-# items but are named in the header as read.
+# Derived from `review.AIDS`, so a new aid is included unless named here. `union` is excluded: its
+# findings are about an assembled book. `digest` is excluded: its classes mean nothing outside a
+# digest, and `--baseline` would run it over prose that is not one. `authorship` is excluded: it is
+# read by a person only.
 _CONTINUOUS = ("authorship",)
 AID_NAMES = tuple(
     aid for aid in review.AIDS if aid not in ("agenda", "union", "digest") + _CONTINUOUS
 )
 
-# Item classes raised from an aid's `.json`, and which aid. The other three
-# are computed in-process each run, so no failed refresh leaves them stale.
-# `TestClassAids` pins this map.
+# Item classes raised from an aid's `.json`, and which aid. The others are computed in-process each
+# run, so no failed refresh leaves them stale.
 CLASS_AIDS = {
     "verbatim-run": "verbatim",
     "unsupported-claim": "provenance",
@@ -49,21 +34,16 @@ CLASS_AIDS = {
 
 
 def unverified_classes(aids) -> set[str]:
-    """The item classes whose evidence comes from one of `aids`, which a
-    not-refreshed aid leaves unverified (#837)."""
+    """What a not-refreshed aid leaves unverified (#837)."""
     return {cls for cls, aid in CLASS_AIDS.items() if aid in aids}
 
 
 @dataclass
 class AidSource:
-    """One of the eight aids' `.json`, as `agenda` sees it.
-
-    `stale` (older than the draft) is a header caveat, never a merge
-    signal. `refreshed` is `--baseline`'s account: `None` if not attempted,
-    `False` if failed, which keeps that aid's items out of
-    `Agenda.objective_class_count` (#837). `refresh_error` is the reason a
-    refresh raised (#893), distinct from `reason` ("could not be read");
-    both can hold at once.
+    """`stale` (older than the draft) is a header caveat, never a merge signal. `refreshed` is
+    `None` if not attempted, `False` if failed, which keeps that aid's items out of
+    `Agenda.objective_class_count` (#837). `refresh_error` is why a refresh raised, distinct from
+    `reason` ("could not be read"); both can hold at once.
     """
 
     available: bool = False
@@ -84,9 +64,8 @@ class AidSource:
 
 @dataclass
 class StyleSource:
-    """`style_check.check()`'s result. `partial` means Vale did not run, so
-    `prose`, an unattended class (issue 421), is under-reported; the header
-    must say so, or `Agenda.objective_class_count` is silently short.
+    """`partial` means Vale did not run, so `prose` is under-reported; the header must say so, or
+    `Agenda.objective_class_count` is silently short.
     """
 
     available: bool = False
@@ -97,9 +76,9 @@ class StyleSource:
 
 @dataclass
 class DriftSource:
-    """The dossier's drift report. `available=False` (not under
-    content/drafts/, or no dossier) is a reduced source set, not a refusal;
-    `corpus_available` is the separate dossier-but-no-ledger case."""
+    """`available=False` (not under content/drafts/, or no dossier) is a reduced source set, not a
+    refusal; `corpus_available` is the separate dossier-but-no-ledger case.
+    """
 
     available: bool = False
     corpus_available: bool = False
@@ -108,12 +87,7 @@ class DriftSource:
 
 @dataclass
 class RecordedSource:
-    """The dossier's recorded-but-uncited citekeys (#701).
-
-    Separate from `DriftSource` because it asks whether the draft text
-    still cites what the dossier records, which needs no ledger. Its
-    `available=False` means what `DriftSource`'s does.
-    """
+    """Separate from `DriftSource` because it needs no ledger."""
 
     available: bool = False
     data: dict[str, list[str]] = field(default_factory=dict)
@@ -125,8 +99,7 @@ class Sources:
     style: StyleSource
     drift: DriftSource
     recorded: RecordedSource
-    # Read here so the header can name it present, absent or unreadable;
-    # defaulted so a hand-built `Sources` keeps working.
+    # Defaulted so a hand-built `Sources` keeps working.
     accepted: _accept.AcceptedSource = field(default_factory=_accept.AcceptedSource)
 
     def not_refreshed(self) -> list[str]:
@@ -140,21 +113,21 @@ def _read_aid_json(draft: Path, aid: str) -> AidSource:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        # A truncated or hand-edited sidecar degrades to absent with its reason,
-        # rather than taking the agenda down (#496).
+        # A truncated or hand-edited sidecar degrades to absent with its reason, rather than taking
+        # the agenda down.
         return AidSource(reason=f"{path}: {exc}")
     stale = path.stat().st_mtime < draft.stat().st_mtime
     return AidSource(available=True, stale=stale, data=data)
 
 
 def _read_style(draft: Path) -> StyleSource:
-    # propose=False: the agenda never reads `proposed_language` (#495), so
-    # the two extra Vale runs would be waste.
+    # propose=False: the agenda never reads `proposed_language`, so the two extra Vale runs would
+    # be waste.
     try:
         result = style_check.check(draft, propose=False)
     except ValueError as exc:
-        # A broken `style_exceptions.toml` (#1187) degrades to not run, with
-        # the reason, rather than crashing or reading as "no findings".
+        # A broken `style_exceptions.toml` degrades to not run, with the reason, rather than
+        # crashing or reading as "no findings" (#1187).
         return StyleSource(reason=str(exc))
     return StyleSource(available=True, partial=bool(result["vale_error"]), data=result)
 
@@ -185,9 +158,9 @@ def collect(
     refreshed: "dict[str, bool | None] | None" = None,
     errors: "dict[str, str] | None" = None,
 ) -> Sources:
-    """Every input `agenda` reads for `draft`, each degraded rather than
-    raised where absent. `refreshed` and `errors` are
-    `_refresh.refresh_aids`' maps under `--baseline`, else `None`."""
+    """`refreshed` and `errors` are `_refresh.refresh_aids`' maps under `--baseline`, else
+    `None`.
+    """
     aids = {aid: _read_aid_json(draft, aid) for aid in AID_NAMES}
     for aid, state in (refreshed or {}).items():
         aids[aid].refreshed = state

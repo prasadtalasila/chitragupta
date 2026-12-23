@@ -1,5 +1,3 @@
-"""`figure check`: its parser and text."""
-
 import argparse
 import math
 from pathlib import Path
@@ -39,13 +37,11 @@ def add_parser(verbs) -> None:
 
 
 def _points(text: str) -> float:
-    """A width in pt: a positive number, or argparse's usage error."""
     try:
         value = float(text)
     except ValueError:
         value = 0.0
-    # `nan` and `inf` parse as floats, and every comparison with `nan` is
-    # false, so `--width nan` would switch size-width off without a word.
+    # Every comparison with `nan` is false, so `--width nan` would switch size-width off silently.
     if not math.isfinite(value) or value <= 0:
         raise argparse.ArgumentTypeError(f"not a positive width in pt: {text!r}")
     return value

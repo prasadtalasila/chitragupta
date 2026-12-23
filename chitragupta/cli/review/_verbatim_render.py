@@ -92,8 +92,6 @@ def _source_line(card: dict) -> str:
 
 
 def _quote_line(card: dict) -> list[str]:
-    """What the webapp's card says of Quote it, which has nothing to say of
-    some copies it cannot offer it on."""
     if card["kind"] != "copied" or card["state"] == "accepted":
         return []
     if card["quote"]:
@@ -118,7 +116,6 @@ def _commands(card: dict, draft: str) -> list[str]:
 
 
 def card_lines(card: dict, draft: str) -> list[str]:
-    """How `review verbatim-cards` and `review verbatim scan --line` print one card."""
     lines = [
         f"line {card['line']} [{card['state']}] {card['kind']}: {_where(card)}",
         f"  draft:  {_marked_text(card['draft'])}",
@@ -130,7 +127,6 @@ def card_lines(card: dict, draft: str) -> list[str]:
 
 
 def render_cards(cards: list, draft: str, line: int, note: str | None = None) -> str:
-    """From the payload alone, so `--json` rendered is the text printed."""
     if note:
         return f"{note}\n"
     if not cards:

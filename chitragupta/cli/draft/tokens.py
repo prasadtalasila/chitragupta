@@ -1,5 +1,3 @@
-"""`draft tokens`: what a harness session's tokens were spent on."""
-
 import argparse
 from functools import partial
 

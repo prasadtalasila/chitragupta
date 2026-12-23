@@ -1,7 +1,6 @@
-"""Each leaf command's parameters as its parser declares them (#1269 D): the
-spec the webapp's form is drawn from, which reaches `webapp/` only as the
-JSON `scripts/gen_schemas.py` writes. It reads argparse's private
-`_actions`; tests/cli/test_param_spec_argparse.py pins every attribute read.
+"""Each leaf command's parameters as its parser declares them: the spec the webapp's form is drawn
+from. Reads argparse's private `_actions`; tests/cli/test_param_spec_argparse.py pins every
+attribute read.
 """
 
 import argparse
@@ -138,8 +137,7 @@ def _parameter(
     }
 
 
-# A default computed from the checkout (draft render --csl) would make the spec differ per machine,
-# and the page shows no issue number.
+# A default computed from the checkout (draft render --csl) would make the spec differ per machine.
 def _portable(text: str) -> str:
     inside = re.compile(re.escape(str(config.PACKAGE_ROOT.parent)) + r"[\\/](\S*)")
     relative = inside.sub(lambda found: found[1].replace("\\", "/"), text)

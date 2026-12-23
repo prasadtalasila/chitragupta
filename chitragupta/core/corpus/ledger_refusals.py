@@ -1,7 +1,4 @@
-"""Why a reader could not read the ledger: `ledger.read_connection`'s refusals.
-
-Re-exported by `chitragupta.core.corpus.ledger` as `ledger.NoLedger` and friends (#1066).
-"""
+"""Why a reader could not read the ledger: `ledger.read_connection`'s refusals."""
 
 from __future__ import annotations
 
@@ -11,22 +8,18 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 
-# A command that could not read the ledger checked nothing (#1066). Not 1
-# (an unresolved citekey) or 2 (bad usage): "could not check" must never
-# read as a verdict. The bare-python hooks restate it; tests pin both.
+# Not 1 (an unresolved citekey) or 2 (bad usage): "could not check" must never read as a verdict
+# (#1066). The bare-python hooks restate it; tests pin both.
 EXIT_UNREADABLE = 3
 
 _SYNC = "python -m chitragupta.corpus sync"
 
 
 class NoLedger(Refusal, RuntimeError):
-    """There is no ledger to read: `read_connection`'s refusal."""
-
     REASON = "no_ledger"
     http_status = 409
 
-    # The default message is what skills and the session-start hook tell
-    # apart from "the ledger is empty".
+    # Skills and the session-start hook tell the default message apart from "the ledger is empty".
 
     def __init__(self, detail: str | None = None, *, exit_code: int | None = None) -> None:
         super().__init__(
@@ -43,11 +36,9 @@ class StaleLedger(NoLedger):
     REASON = "stale_ledger"
 
 
-# Keyed by `sqlite_errorname` prefix, never the message, whose wording
-# SQLite does not promise. A hot journal (#1066) needs a rollback a
-# `mode=ro` handle cannot do; it is reported, not healed, since rolling
-# back writes the user's data (the writer's open does it;
-# tests/core/corpus/test_ledger_read.py). A damaged file is moved aside, never deleted.
+# Keyed by `sqlite_errorname` prefix, never the message, whose wording SQLite does not promise. A
+# hot journal needs a rollback a `mode=ro` handle cannot do; it is reported, not healed, since
+# rolling back writes the user's data. A damaged file is moved aside, never deleted.
 _CAUSES = (
     (
         ("SQLITE_READONLY_ROLLBACK",),
@@ -76,9 +67,7 @@ _CAUSES = (
 
 
 class UnreadableLedger(NoLedger):
-    """The ledger exists but SQLite will not read it; refused wherever `NoLedger` is,
-    so callers print it as an `[error]` line, not a traceback.
-    """
+    """The ledger exists but SQLite will not read it; refused wherever `NoLedger` is."""
 
     REASON = "unreadable_ledger"
     http_status = 503
@@ -86,8 +75,8 @@ class UnreadableLedger(NoLedger):
     def __init__(self, path: Path, error: sqlite3.Error, *, exit_code: int | None = None) -> None:
         name = getattr(error, "sqlite_errorname", None) or ""
         journal = path.name + "-journal"
-        # The fallback is SQLite's own words, kept out of `format`: a brace
-        # in its message would otherwise be read as a placeholder.
+        # The fallback is SQLite's own words, kept out of `format`: a brace in its message would be
+        # read as a placeholder.
         cause, fix = next(
             (
                 (cause.format(journal=journal), fix)

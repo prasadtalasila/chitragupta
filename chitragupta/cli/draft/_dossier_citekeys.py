@@ -1,5 +1,3 @@
-"""`dossier apply-renames` and `prune`'s text."""
-
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, err, out, stdout_of

@@ -1,6 +1,6 @@
-"""The other tier-4 routes: a restore over existing drafts, a paper's
-summary, an agenda finding accepted, and the figure writes. Every path
-from the browser is confined; a figure path must sit in a `figures/`."""
+"""The other tier-4 routes. Every path from the browser is confined; a figure path must sit in a
+`figures/`.
+"""
 
 from collections.abc import Callable
 from pathlib import Path

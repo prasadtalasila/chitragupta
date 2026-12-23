@@ -1,12 +1,6 @@
-"""The source document's own text behind a range of global token
-positions -- the other side of a lexical-tier finding.
-
-The indexes keep only a position in a normalised word stream; a report
-needs the real casing and punctuation so a reader can see where the
-source and draft differ. Tokenizing with `[A-Za-z0-9]+` then lowercasing
-gives exactly `_norm`'s tokens; `WORD` itself cannot be reused, since on
-raw text it splits on capitals. tests/core/review/test_overlap_source_text.py pins
-the equivalence.
+"""The source document's own text behind a range of global token positions, with its real casing and
+punctuation. Tokenizing with `[A-Za-z0-9]+` then lowercasing must give exactly `_norm`'s tokens;
+`WORD` itself cannot be reused, since on raw text it splits on capitals.
 """
 
 from __future__ import annotations
@@ -15,22 +9,18 @@ import re
 
 from chitragupta.core import overlap_index
 
-# Case-preserving counterpart of `overlap_index.WORD` (see the module
-# docstring for why it is not imported).
+# Case-preserving counterpart of `overlap_index.WORD`.
 _RAW_WORD = re.compile(r"[A-Za-z0-9]+")
 
-# citekey -> (validity key, [(page_text, [(char_start, char_end), ...])]).
-# One parse per citekey per process, not per finding. Keyed on
-# `overlap_index._fingerprint_key`, not the citekey: a reparse rewrites the
-# text without touching the PDF. Not persisted; it is microseconds of work.
+# citekey -> (validity key, [(page_text, [(char_start, char_end), ...])]). Keyed on
+# `overlap_index._fingerprint_key`, not the citekey: a reparse rewrites the text without touching
+# the PDF.
 _PAGES: dict[str, tuple[list, list[tuple[str, list[tuple[int, int]]]]]] = {}
 
 
 def _tokenized_pages(citekey: str) -> list[tuple[str, list[tuple[int, int]]]] | None:
-    """Each page of `citekey`'s parsed text, with its tokens' character
-    spans, or `None` when the ledger, the citekey or the file is gone.
-    The page split is `overlap_index`'s own: another would shift every
-    position and return the wrong passage silently.
+    """`None` when the ledger, the citekey or the file is gone. The page split must be
+    `overlap_index`'s own: another would shift every position and return the wrong passage silently.
     """
     item = overlap_index.ledger_item(citekey)
     if item is None:
@@ -49,12 +39,8 @@ def _tokenized_pages(citekey: str) -> list[tuple[str, list[tuple[int, int]]]] | 
 
 
 def source_span(citekey: str, start: int, end: int) -> str | None:
-    """`citekey`'s own text for the half-open global token range
-    `[start, end)`, or `None` if it cannot be recovered.
-
-    `None`, never `""`: an empty string would claim a blank source
-    passage. A range across a page break joins both pages' text, since
-    picking one side would truncate the passage being compared.
+    """`None`, never `""`, if the text cannot be recovered: an empty string would claim a blank
+    source passage. A range across a page break joins both pages' text.
     """
     pages = _tokenized_pages(citekey)
     if pages is None or start >= end:
@@ -69,6 +55,5 @@ def source_span(citekey: str, start: int, end: int) -> str | None:
             parts.append(text[spans[local[0]][0] : spans[local[1]][1]])
         offset += len(spans)
 
-    # A range past the end yields the prefix that exists; nothing at all
-    # means the range missed the document.
+    # A range past the end yields the prefix that exists.
     return " ".join(parts) if parts else None

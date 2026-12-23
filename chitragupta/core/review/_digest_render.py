@@ -1,11 +1,6 @@
-"""How the verbatim digest aid prints and serialises what it found (#991).
-
-The report leads with the unsupported fraction, beside the copied,
-own-words and not-checkable shares that account for the whole digest
-(#1172). Item lines use `agenda`'s format, with ids hashing the sentence,
-never its line, so they survive revision. Every item is `[surfaced]`: a
-source's support is a judgement no re-run settles. The payload is what the
-next `--baseline` reads; no timestamp (see `review/__init__.py`).
+"""How the verbatim digest aid prints and serialises what it found. Ids hash the sentence, never its
+line, so they survive revision. The payload is what the next `--baseline` reads; no timestamp (see
+`review/__init__.py`).
 """
 
 from dataclasses import asdict
@@ -19,7 +14,6 @@ from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
 AID = "digest"
 
-# Item lines are for scanning; the payload's `detail.text` is whole.
 _EXCERPT = 90
 
 
@@ -51,7 +45,7 @@ def _summary(finding: Finding) -> str:
 
 
 def items(checked: Checked, draft_text: str) -> list[DigestItem]:
-    """One worklist row per finding, worst class first, then by line."""
+    """Worst class first, then by line."""
     sections = dossier.sections(draft_text)
     rows = []
     for finding in checked.findings:

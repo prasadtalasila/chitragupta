@@ -1,7 +1,6 @@
-"""Every read view the page lists: its route, the CLI leaf it answers for,
-and each query field's parameter in that leaf's generated spec. Data only:
-tests/webapp/test_read_views.py proves each entry against the app and the
-spec, and scripts/gen_schemas.py writes it to `read-views.json`."""
+"""Every read view the page lists, with the CLI leaf it answers for and each query field's parameter
+in that leaf's generated spec. Data only: scripts/gen_schemas.py writes it to `read-views.json`.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -17,8 +16,8 @@ class ReadView:
     only: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     # A query field the route takes once although its parameter repeats.
     single: tuple[str, ...] = ()
-    # A query field the route lets be left out although its parameter is
-    # required: another field (in `only`) can stand in for it.
+    # The route lets the field be left out although its parameter is required: another field (in
+    # `only`) can stand in for it.
     optional: tuple[str, ...] = ()
 
     def document(self) -> dict:

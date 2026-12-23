@@ -1,5 +1,3 @@
-"""`review uncited`: which sentences of a draft carry no citation at all."""
-
 import argparse
 from functools import partial
 
@@ -17,7 +15,6 @@ BUILD = build_uncited  # pylint: disable=invalid-name
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, declared once for chitragupta/cli/review/__init__.py."""
     if parser is None:
         parser = ClickParser(
             description="Report which sentences of a draft carry no citation.",

@@ -1,8 +1,6 @@
-"""`GET /api/draft/dossier/list`, `/api/draft/dossier/status`,
-`/api/draft/dossier/outline` and `/api/draft/gate`: what `dossier list`,
-`dossier status`, `dossier outline` and `gate` print under `--json`, for
-the draft selector, the landing, the draft's steps and the book's Assemble
-stop. Read-only."""
+"""What `dossier list`, `dossier status`, `dossier outline` and `gate` print under `--json`.
+Read-only.
+"""
 
 import asyncio
 from pathlib import Path
@@ -56,8 +54,8 @@ async def dossier_status(
         "as_json": True,
         "write_scope": READ,
     }
-    # --all re-runs every dossier's queries, seconds on a real project, so
-    # it runs in a spare process and no quick read waits behind it (#1467).
+    # --all re-runs every dossier's queries, so it runs in a spare process and no quick read waits
+    # behind it.
     if all_dossiers:
         payload = await _undropped(request, kwargs)
     else:
@@ -81,9 +79,8 @@ async def dossier_outline(request: Request, draft: Draft, check: bool = False) -
 Maybe = Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)]
 
 
-# No CHITRAGUPTA_GATE_CALLER is set here, so the gate's liveness check records nothing.
-# A book's `book.tex` is in its rendered mirror, so the route takes the book
-# and gates the file the pipeline's Assemble stop reads.
+# No CHITRAGUPTA_GATE_CALLER is set here, so the gate's liveness check records nothing. The route
+# takes the book and gates the file the pipeline's Assemble stop reads.
 async def gate(request: Request, draft: Maybe = None, book: Maybe = None) -> JSONResponse:
     if (draft is None) == (book is None):
         return JSONResponse({"detail": "Give exactly one of `draft` and `book`."}, status_code=422)

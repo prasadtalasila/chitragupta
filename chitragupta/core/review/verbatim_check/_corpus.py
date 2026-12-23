@@ -1,15 +1,11 @@
-"""Corpus lookup: the citekey -> ledger row -> PDF/parsed-text path chain
-every tier and CLI mode in this package reads from.
-
-Every location is read off `config` at call time (#854): module-level
-bindings froze the first project imported, so a later project switch or
-`isolated_config` never reached `locate`/`overlap`.
+"""The citekey -> ledger row -> PDF/parsed-text path chain. Every location is read off `config` at
+call time (#854): a module-level binding would freeze the first project imported.
 """
 
 import re
 
-# `_run` is this module's one patch point for external launches (#854):
-# patching the global `subprocess.run` reached every launch in the process.
+# This module's one patch point for external launches (#854): patching the global `subprocess.run`
+# reaches every launch in the process.
 from subprocess import CalledProcessError, TimeoutExpired
 from subprocess import run as _run
 from pathlib import Path
@@ -22,12 +18,9 @@ from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 
 def pdf_path(citekey: str) -> Path | None:
-    """The PDF `sync` resolved for `citekey`, read off its ledger row.
-
-    Not a second bib parser (#956 missed spacing, unbraced fields and
-    escapes); `bib_reader` needs bibtexparser and this runs on bare
-    python, so read the row it wrote. Confined to the bib directory
-    (#821), since the path goes to `pdftotext`. No ledger or row: None.
+    """The PDF `sync` resolved, read off the ledger row, since this runs on bare python without
+    bibtexparser. Confined to the bib directory (#821), since the path goes to `pdftotext`. No
+    ledger or row: None.
     """
     try:
         with ledger.reading() as con:
@@ -39,28 +32,21 @@ def pdf_path(citekey: str) -> Path | None:
 
 
 def _parsed_pages(citekey: str) -> list[str]:
-    """The already-parsed text, split on form feeds, or `[]`.
-
-    A key from `\\cite{...}` can be nearly anything, so it is validated
-    before becoming a path, or `\\citep{../secret}` reads outside (#638).
+    r"""A key from `\cite{...}` can be nearly anything, so it is validated before becoming a path,
+    or `\citep{../secret}` reads outside (#638).
     """
     if citekey_problem(citekey):
         return []
     parsed = citekey_path(config.PARSED_DIR, citekey, ".txt")
     if not parsed.exists():
         return []
-    # Stray NUL/control bytes make grep see binary and report a false
-    # "no match".
+    # Stray NUL/control bytes make grep see binary and report a false "no match".
     raw = parsed.read_text(encoding="utf-8", errors="replace")
     return re.sub(r"[\x00-\x08\x0e-\x1f]", " ", raw).split("\f")
 
 
 def pages(citekey: str) -> list[str]:
-    """Return list of page texts, 1-indexed by position+1 (PDF page order).
-
-    The PDF first; `content/parsed/` for a citekey with no PDF or an
-    unreadable one (#516), since a page-level answer beats a traceback.
-    """
+    """The PDF first; `content/parsed/` for a citekey with no PDF or an unreadable one (#516)."""
     p = pdf_path(citekey)
     if p is None:
         return _parsed_pages(citekey)
@@ -70,7 +56,7 @@ def pages(citekey: str) -> list[str]:
             capture_output=True,
             text=True,
             check=True,
-            # Bounded: a PDF that hangs poppler wedged `locate` (#824).
+            # A PDF that hangs poppler must not wedge `locate` (#824).
             timeout=config.PARSER_DOCUMENT_TIMEOUT,
         )
     except (  # pragma: no cover-windows
@@ -90,11 +76,9 @@ def norm(text: str) -> list[str]:
 
 
 def sentences_citing(draft: str | Path, citekey: str) -> list[str]:
-    """Whole paragraphs citing the citekey: borrowed wording hides in
-    uncited sentences beside a citation.
-
-    A real citekey match via `citation_gate`, not a substring, or a
-    paragraph citing only the suffixed sibling `{key}a` would match.
+    """Whole paragraphs: borrowed wording hides in uncited sentences beside a citation. A real
+    citekey match via `citation_gate`, not a substring, or a paragraph citing only the suffixed
+    sibling `{key}a` would match.
     """
     text = Path(draft).read_text(encoding="utf-8")
     paras = re.split(r"\n\s*\n", text)

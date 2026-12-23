@@ -1,10 +1,6 @@
-"""The `--out` overview: one topic as a Markdown file a draft can grow
-from.
-
-Extractive, never abstractive: a summary asserting a claim no paper
-made is the fabricated citekey's failure class (Theme G). It only
-*selects* ledger entries, stage-derived links and verbatim sentences
-with their citekeys; nothing is paraphrased.
+"""The `--out` overview: one topic as a Markdown file a draft can grow from. Extractive, never
+abstractive: it only selects ledger entries, stage-derived links and verbatim sentences with their
+citekeys, since a paraphrase could assert a claim no paper made.
 """
 
 from typing import Any
@@ -14,22 +10,19 @@ from chitragupta.core import ledger_paths, sentences
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.discover import _data, _resolve
 
-# Quote count and sentence length band: shorter is fragments and page
-# furniture, longer stops being quotable.
+# Sentence length band: shorter is fragments and page furniture, longer stops being quotable.
 SNIPPET_COUNT = 5
 _SENTENCE_BOUNDS = (40, 400)
 
 
 def _load_model() -> "Any":
-    """Isolated so tests fake it; the import is paid only when an
-    overview is written."""
     from sentence_transformers import SentenceTransformer  # pylint: disable=import-outside-toplevel
 
     return SentenceTransformer(config.EMBEDDING_MODEL)
 
 
 def _parsed_texts(citekeys: list) -> dict:
-    # Guarded: sqlite rejects an empty "IN ()" as a syntax error.
+    # sqlite rejects an empty "IN ()" as a syntax error.
     if not citekeys:
         return {}
     con = _data.read_only_connection()
@@ -39,8 +32,7 @@ def _parsed_texts(citekeys: list) -> dict:
         con.close()
     texts = {}
     for citekey, parsed_path in rows:
-        # Relative to `config.PARSED_DIR` (#966), and confined to it before
-        # it is opened -- issue 821.
+        # Relative to `config.PARSED_DIR` (#966), and confined to it before it is opened (#821).
         parsed = ledger_paths.parsed_file(parsed_path)
         if parsed and parsed.exists():
             texts[citekey] = parsed.read_text(encoding="utf-8")
@@ -48,9 +40,9 @@ def _parsed_texts(citekeys: list) -> dict:
 
 
 def _candidate_sentences(texts: dict) -> list:
-    """Every member sentence inside `_SENTENCE_BOUNDS`, split by
-    `chitragupta/core/sentences.py`'s rule (#895): a local regex lacked its
-    abbreviation guards and cut "et al." citations mid-sentence."""
+    """Split by `chitragupta/core/sentences.py`'s rule: a local regex would cut "et al." citations
+    mid-sentence.
+    """
     low, high = _SENTENCE_BOUNDS
     return [
         (citekey, sentence)
@@ -61,10 +53,9 @@ def _candidate_sentences(texts: dict) -> list:
 
 
 def snippets(members: list, graph: dict, label: str) -> "list | None":
-    """The topic's most representative sentences, verbatim with their
-    citekeys, ranked by cosine to the centroid in the graph's centred
-    space. `None` (not "no candidates") when the extra or model is
-    unavailable (#977), so the caller can say what is missing."""
+    """Ranked by cosine to the centroid in the graph's centred space. `None` (not "no candidates")
+    when the extra or model is unavailable (#977), so the caller can say what is missing.
+    """
     from chitragupta.core.corpus.discover import _render  # pylint: disable=import-outside-toplevel
 
     centroid = _render._graph_node(graph, label).get("centroid") or []
@@ -89,8 +80,6 @@ def snippets(members: list, graph: dict, label: str) -> "list | None":
 
 
 def _linked_lines(linked: dict) -> list:
-    """The linked-topics bullet lines, both families with evidence, or
-    an explicit "none"."""
     lines = [
         f"- {edge['label']} -- shared members "
         f"(jaccard {edge['jaccard']:.2f}, overlap {edge['overlap_coeff']:.2f}, "
@@ -105,8 +94,6 @@ def _linked_lines(linked: dict) -> list:
 
 
 def build_markdown(data: dict, quoted: "list | None") -> str:
-    """The overview file: the topic view's own data plus the verbatim
-    snippets, in Markdown a genre skill (or a human) can quarry."""
     topic = data["topic"]
     lines = [
         f"# {topic['label']}",

@@ -45,8 +45,7 @@ class VerbatimScanPayload(VerbatimScanShown, results.Noted):
     written: dict[str, str]
 
 
-# Kept off stdout and the filed `.json`: the text reads them, and the
-# document never carried them (#1280's J left them out).
+# Kept off stdout and the filed `.json`; the text reads them.
 NOT_YET_PRINTED = ("allowlist",)
 
 
@@ -60,18 +59,10 @@ def scan_payload(
     command: str,
     not_run: list[dict] | None = None,
 ) -> dict:
-    """The same findings as data: `review.envelope`'s provenance, the
-    floor flags, the allowlist's suppressed count, one object per finding.
-
-    A serialisation of `scan_findings`' list, never a second computation;
-    `severity` is derived by `_bucket`. `start`, `fragment` and `context`
-    index the normalised word stream and locate a run for a *reader*;
-    `line`, `char_start`, `char_end` and `draft_text` index the draft as
-    written for an *editor* (#129): `draft[char_start:char_end] ==
-    draft_text`, first word's first character to last word's last, so
-    trailing punctuation stays outside a substituted rewrite. `id` serves
-    `recheck`. `cites_source`/`quoted` are booleans so callers stop
-    matching display text.
+    """A serialisation of `scan_findings`' list, never a second computation. `start`, `fragment` and
+    `context` index the normalised word stream, for a *reader*; `line`, `char_start`, `char_end` and
+    `draft_text` index the draft as written, for an *editor*: `draft[char_start:char_end] ==
+    draft_text`, so trailing punctuation stays outside a substituted rewrite.
     """
     payload = review.envelope(Path(draft), "verbatim", command)
     payload.update(
@@ -80,12 +71,10 @@ def scan_payload(
             "gap": gap,
             "limit": limit,
             "suppressed": suppressed,
-            # Tiers that did not (fully) run, so a checked draft is
-            # distinguishable from an unchecked one. Additive: baselines
-            # ignore keys outside `_BASELINE_FIELDS`.
+            # So a checked draft is distinguishable from an unchecked one.
             "tiers_not_run": not_run or [],
-            # Tier 3's collection name now, recorded even when it did not
-            # run, so `recheck` can warn of a model rebuild (#500).
+            # Recorded even when the embedding tier did not run, so `recheck` can warn of a model
+            # rebuild (#500).
             "corpus_key": overlap_chroma.corpus_key(),
             "findings": [published(f) for f in findings],
         }
@@ -138,9 +127,9 @@ def _check_lexical(write: bool, **given: object) -> None:
 
 
 def _not_run(filed: dict | None, changed: int) -> list[dict]:
-    """What the re-filed report says did not run: the filed reasons, kept,
-    and, where tier 3 ran, a single entry that its findings are older, with
-    how many every re-file since, this one's `changed` included, dropped."""
+    """The filed reasons, kept, and, where the embedding tier ran, a single entry that its findings
+    are older, with how many every re-file since, this one's `changed` included, dropped.
+    """
     if filed is None:
         return [_NEVER]
     entries = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
@@ -161,9 +150,7 @@ def _full(path: str, min_run: int | None, gap: int | None, formats: Sequence[str
 
 
 def _refiled(path: str) -> _Ran:
-    """The quick tiers run again, with the filed report's floor, and the
-    filed embedding findings still true of the draft; never loads the
-    embedder."""
+    """At the filed report's floor; never loads the embedder."""
     filed = _sources_cards.filed(Path(path), "verbatim")
     min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
     gap = _lexical.filed_int(filed, "gap", 1)
@@ -179,9 +166,7 @@ def _refiled(path: str) -> _Ran:
 def _shown_at(
     path: str, findings: list[dict], floor: tuple[int, int], line: int, filing: dict | None
 ) -> dict:
-    """`line`'s cards: the scan's own findings against a second read of
-    tiers 1 and 2, for the positions the cards need. `agenda --accept`
-    reads the report this run is filing, else the one already filed."""
+    """`agenda --accept` reads the report this run is filing, else the one already filed."""
     note = _verbatim_cards.standing_note(Path(path))
     if note is not None:
         return {"note": note, "cards": [], "line": line}
@@ -206,11 +191,10 @@ def build_verbatim_scan(
     envelope: Envelope,
     notes: list[str],
 ) -> VerbatimScanPayload:
-    """Run the scan; under `write`, file the Markdown report and the
-    payload as its `.json` sibling, which later readers (`agenda`) need
-    whether or not `--json` was passed. `lexical` re-files the quick half
-    over the filed report, in the formats already filed. `line`: also the
-    cards of the block holding it, shown but never filed."""
+    """The payload is filed as `.json` whether or not `--json` was passed, since later readers
+    (`agenda`) need it. `lexical` re-files the quick half over the filed report, in the formats
+    already filed. `line`: also the cards of the block holding it, shown but never filed.
+    """
     path = str(review.reviewable(draft))
     if lexical:
         _check_lexical(write, min_run=min_run, gap=gap, limit=limit, formats=formats)
@@ -218,8 +202,7 @@ def build_verbatim_scan(
     try:
         ran = _refiled(path) if lexical else _full(path, min_run, gap, formats)
     except ValueError as exc:
-        # Unscannable as asked (`--min-run` below the index's n-gram size,
-        # a malformed allowlist): a usage error, not a finding.
+        # Unscannable as asked: a usage error, not a finding.
         raise UsageRefused(str(exc)) from exc
     every, min_run, gap, suppressed, not_run, formats = ran
     findings, command = every[:limit], envelope["command"]

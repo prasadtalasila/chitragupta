@@ -1,6 +1,6 @@
-"""`GET /api/output`: one file a write route produced, behind the token.
-Never the static mount, which serves without one, and never any other
-project file: the drafts, dossiers and ledger have their own read routes."""
+"""`GET /api/output`: one file a write route produced, behind the token. Never the static mount,
+which serves without one, and never any other project file.
+"""
 
 import fnmatch
 from pathlib import Path

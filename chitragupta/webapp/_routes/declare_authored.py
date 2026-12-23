@@ -1,5 +1,6 @@
-"""A person's declaration of who wrote the text of a draft that nothing
-recorded, confirmed with what the core says it would change."""
+"""A person's declaration of who wrote a draft's unrecorded text, confirmed with what the core says
+it would change.
+"""
 
 from pathlib import Path
 from typing import Any

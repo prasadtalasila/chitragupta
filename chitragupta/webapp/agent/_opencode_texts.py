@@ -1,5 +1,4 @@
-"""The assistant's text parts, each given once: as deltas, or whole when
-none was streamed."""
+"""The assistant's text parts, each given once: as deltas, or whole when none was streamed."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field

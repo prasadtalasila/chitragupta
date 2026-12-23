@@ -1,5 +1,3 @@
-"""Which of a paper's passages See source opens for a finding."""
-
 from collections import Counter
 
 from chitragupta.core import overlap_index
@@ -19,7 +17,7 @@ def _source_words(finding: dict) -> list[str]:
 
 
 class Passages:
-    """Each paper read, and its words normalised, once per build."""
+    """Each paper is read, and its words normalised, once per build."""
 
     def __init__(self) -> None:
         self._papers = Papers()
@@ -32,10 +30,10 @@ class Passages:
         return self._read[citekey]
 
     def holding(self, finding: dict) -> PaperPassage | None:
-        """The passage holding the source's words in order, nearest the
-        finding's pages, else the one on those pages holding most of them,
-        if at least half. Not limited to those pages: the scan counts form
-        feeds, and a paper with blank pages is numbered otherwise here."""
+        """The passage holding the source's words in order, nearest the finding's pages, else the
+        one on those pages holding at least half of them. Not limited to those pages: the scan
+        counts form feeds, and a paper with blank pages is numbered otherwise here.
+        """
         source = _source_words(finding)
         first, last = finding["page"], finding["end_page"]
         in_order, wanted = f" {' '.join(source)} ", Counter(source)

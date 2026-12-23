@@ -1,15 +1,11 @@
-"""`discover --compare A B [C ...]`: set comparison across topics (#715).
-
-Pairwise shared citekeys, papers in every topic, bridge papers (with
-their ledger entries), and mutual edges of both
-families. Pure reading; nothing derives a relation.
+"""`discover --compare A B [C ...]`: set comparison across topics. Pure reading; nothing derives a
+relation.
 """
 
 import itertools
 
 from chitragupta.core.corpus.discover import _data
 
-# Too many topics is refused with the limit named, not quietly truncated.
 CAP = 6
 
 
@@ -42,8 +38,7 @@ def build_compare(labels: list, graph: dict, topic_set: dict) -> dict:
 
 
 def _mutual_edges(graph: dict, labels: set) -> dict:
-    """Both families' edges whose two ends are both named, each with its
-    own evidence, never fused."""
+    """The two families' edges are never fused."""
     return {
         "overlap": [edge for edge in graph["edges_overlap"] if {edge["a"], edge["b"]} <= labels],
         "semantic": [edge for edge in graph["edges_semantic"] if {edge["a"], edge["b"]} <= labels],

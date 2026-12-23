@@ -1,6 +1,7 @@
-"""Every tab's session. A tab's stream closing starts a grace period: a
-reload re-attaches within it and keeps the process, a closed tab does not
-and its process stops. Every process stops with the server."""
+"""Every tab's session. A tab's stream closing starts a grace period: a reload re-attaches within it
+and keeps the process, a closed tab does not and its process stops. Every process stops with the
+server.
+"""
 
 import asyncio
 import contextlib
@@ -80,7 +81,6 @@ class Sessions:
         return found
 
     def bound_to(self, draft: str) -> list[Session]:
-        """The sessions whose agent may write `draft` now."""
         held = [(session, session.binder.state()) for session in self._all]
         return [session for session, binding in held if binding and binding["draft"] == draft]
 
@@ -104,8 +104,9 @@ class Sessions:
             self._all.remove(session)
 
     async def stop_all(self) -> None:
-        """The server's `on_stopping` callback: every stream gets `closed`,
-        every pending approval is denied, every process stops."""
+        """The server's `on_stopping` callback: every pending approval is denied, every process
+        stops.
+        """
         self.stopping = True
         for timer in self._timers.values():
             timer.cancel()

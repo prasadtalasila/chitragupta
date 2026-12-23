@@ -1,6 +1,3 @@
-"""What an agenda document's items, sources and records hold, as
-`_render.agenda_payload` builds them."""
-
 from typing import Literal, NotRequired, TypedDict, get_args
 
 from chitragupta.core.review._baseline_form import baseline_form, baseline_union
@@ -105,7 +102,7 @@ AgendaItem = TypedDict(
     },
 )
 
-# Classes #759 took off the agenda; a baseline filed before it holds them.
+# Classes no longer on the agenda; an older baseline holds them.
 RetiredClass = Literal["uncited-source", "candidate"]
 
 

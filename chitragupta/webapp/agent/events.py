@@ -1,6 +1,6 @@
-"""What the agent stream carries: one `TypedDict` per kind, and the SSE
-encoder. The schema generator reads `AgentEvent`, so this module imports
-nothing of the webapp's dependencies."""
+"""What the agent stream carries: one `TypedDict` per kind, and the SSE encoder. The schema
+generator reads `AgentEvent`, so this module imports nothing of the webapp's dependencies.
+"""
 
 import json
 from typing import Literal, NotRequired, TypedDict

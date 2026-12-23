@@ -1,8 +1,5 @@
-"""Click-style `--help` for every command in this package (#1230).
-
-One command per line, help cut to one line, full text in that command's
-own `--help`. Standard library only: `draft gate` must run on a bare
-interpreter, and the top-level tree must not pay for a layer's imports.
+"""Click-style `--help` for every command in this package (#1230). Standard library only: `draft
+gate` must run on a bare interpreter.
 """
 
 import argparse
@@ -17,10 +14,9 @@ WRAP = {"break_on_hyphens": False, "break_long_words": False}
 
 
 def truncate(text: str, limit: int) -> str:
-    """The whole line if it fits; else its first ` -- ` clause if that
-    fits; else a word cut marked `...`.
-
-    No sentence cuts: `e.g.` and `vs.` printed "E.g"."""
+    """The whole line if it fits, else its first ` -- ` clause, else a word cut marked `...`. No
+    sentence cuts: `e.g.` and `vs.` would end one.
+    """
     text = text.strip()
     if len(text) <= limit:
         out = text.rstrip(".")
@@ -34,32 +30,25 @@ def truncate(text: str, limit: int) -> str:
 
 
 def commands_block(rows: list[tuple[str, str]], width: int) -> str:
-    """One aligned row per command. A name's leading spaces nest it under
-    the row above, which is how the top-level tree shows a layer's verbs.
-
-    The limit is click's: what the terminal leaves after the name column,
-    never below 45 so a narrow terminal still gets a readable line."""
+    """A name's leading spaces nest it under the row above. Help keeps at least 45 columns, so a
+    narrow terminal still gets a readable line.
+    """
     widest = max(len(name) for name, _ in rows)
     limit = max(width - 6 - widest, 45)
     return "\n".join(f"  {name.ljust(widest)}  {truncate(text, limit)}" for name, text in rows)
 
 
 def parser_kwargs() -> dict:
-    """`suggest_on_error` ("did you mean") on 3.14+; 3.12/3.13 raise
-    TypeError on the keyword and are still supported."""
+    """`suggest_on_error` raises TypeError before 3.14, and 3.12/3.13 are supported."""
     if sys.version_info >= (3, 14):
         return {"suggest_on_error": True}
     return {}
 
 
 class ClickFormatter(argparse.HelpFormatter):
-    """`Usage:` rather than `usage:`, the usage line collapsed to
-    `[OPTIONS]` and the positionals, the description indented two spaces
-    under it, and every help line capitalised, as click prints them."""
-
     def add_usage(self, usage, actions, groups, prefix=None) -> None:
-        # argparse passes prefix="" when it computes a subcommand's prog
-        # from this one's usage; only the printed form gets the label.
+        # argparse passes prefix="" when it computes a subcommand's prog from this usage; only the
+        # printed form gets the label.
         super().add_usage(usage, actions, groups, "Usage: " if prefix is None else prefix)
 
     def _format_usage(self, usage, actions, groups, prefix) -> str:
@@ -71,8 +60,6 @@ class ClickFormatter(argparse.HelpFormatter):
         return action.dest.upper()
 
     def _metavar_formatter(self, action, default_metavar) -> Callable[[int], tuple]:
-        """Choices as click's `[a|b|c]` while that fits the invocation
-        column; past it, the name, with the choices left to `_expand_help`."""
         if action.metavar is not None or not _lists_choices(action):
             return super()._metavar_formatter(action, default_metavar)
         shown = _inline_choices(action) or default_metavar
@@ -83,9 +70,9 @@ class ClickFormatter(argparse.HelpFormatter):
         return textwrap.wrap(self._whitespace_matcher.sub(" ", text).strip(), width, **WRAP)
 
     def _expand_help(self, action) -> str:
-        """Capitalised like click's, unless the line opens with something
-        the reader would type -- one of the argument's choices, or a token
-        such as `enrich/gpu-torch` -- whose case is part of its value."""
+        """Not capitalised when the line opens with something the reader would type, whose case is
+        part of its value.
+        """
         text = super()._expand_help(action)
         if _lists_choices(action) and _inline_choices(action) is None:
             text += f" (one of: {', '.join(map(str, action.choices))})"
@@ -96,8 +83,9 @@ class ClickFormatter(argparse.HelpFormatter):
         return text[:1].upper() + text[1:]
 
     def _fill_text(self, text, width, indent) -> str:
-        """Prose is reflowed; a line opening with `$ ` is a command to copy
-        and keeps its own line, so examples never run together."""
+        """Prose is reflowed; a line opening with `$ ` is a command to copy and keeps its own
+        line.
+        """
         pad = indent + "  "
         blocks: list[list[str]] = []
         for line in text.split("\n"):
@@ -131,8 +119,6 @@ def _lists_choices(action) -> bool:
 
 
 def _inline_choices(action) -> str | None:
-    """`[a|b|c]` for an option whose choices fit `CHOICES_COLUMN`; a
-    positional is headed by its name, and a metavar is the author's."""
     if action.metavar is not None or not action.option_strings or not _lists_choices(action):
         return None
     names = f"[{'|'.join(map(str, action.choices))}]"
@@ -140,9 +126,6 @@ def _inline_choices(action) -> str | None:
 
 
 def _usage_parts(actions) -> list[str]:
-    """`[OPTIONS]` when there is any option, `--help` included, then each
-    positional by its metavar, shaped by its nargs; a subcommand group is
-    `COMMAND [ARGS]...`. Click's usage line, which never lists flags."""
     options = any(a.option_strings and a.help != argparse.SUPPRESS for a in actions)
     parts = ["[OPTIONS]"] if options else []
     for action in actions:
@@ -167,9 +150,7 @@ def _positional_usage(action) -> str:
 
 
 class _CommandsAction(argparse._SubParsersAction):
-    """A command added with a `help` line and no description is described
-    by that line when it prints its own `--help`. Kept out of `description`
-    itself, which the parameter schemas copy."""
+    """Kept out of `description` itself, which the parameter schemas copy."""
 
     def add_parser(self, name, **kwargs) -> argparse.ArgumentParser:
         text = kwargs.get("help")
@@ -180,10 +161,9 @@ class _CommandsAction(argparse._SubParsersAction):
 
 
 class ClickParser(argparse.ArgumentParser):
-    """The parser every command in this package is built from (#1230):
-    click's help layout from the standard library. Subcommand parsers
-    inherit the class. `command_rows` stands in for a dispatcher, which
-    has no subcommand group to read."""
+    """The parser every command in this package is built from; subcommand parsers inherit it.
+    `command_rows` stands in for a dispatcher, which has no subcommand group to read.
+    """
 
     def __init__(
         self,
@@ -247,11 +227,7 @@ def dispatcher_parser(
     choices: list[str] | None = None,
     hint: str | None = None,
 ) -> argparse.ArgumentParser:
-    """The parser every dispatcher uses: one command, and everything after
-    it forwarded verbatim to that command's own parser.
-
-    REMAINDER, so a command can take its own `-h`/`--help` and this
-    parser never sees it."""
+    """REMAINDER, so a command can take its own `-h`/`--help` and this parser never sees it."""
     parser = ClickParser(
         prog=prog,
         description=description,

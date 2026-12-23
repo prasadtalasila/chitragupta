@@ -1,5 +1,3 @@
-"""`draft paper`: one parsed paper's passages, as the webapp's reader shows them."""
-
 import argparse
 
 from chitragupta.cli.help_format import ClickParser

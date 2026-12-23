@@ -1,5 +1,3 @@
-"""`review uncited-cards`: every uncited sentence's card, as the webapp gets them."""
-
 import argparse
 from pathlib import Path
 

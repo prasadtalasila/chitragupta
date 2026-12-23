@@ -1,8 +1,5 @@
-"""Each review aid's builder by name, for a caller that runs an aid without
-its command (`agenda --baseline`'s refresh).
-
-Paths, not imports: a builder is loaded only when it is called, so this
-table costs nothing at import and closes no cycle through `agenda`.
+"""Each review aid's builder by name, for a caller that runs an aid without its command. Paths, not
+imports, so this table closes no cycle through `agenda`.
 """
 
 import importlib

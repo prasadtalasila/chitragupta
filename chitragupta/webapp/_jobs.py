@@ -1,9 +1,8 @@
-"""The job runner (#1271): a `corpus sync`, `enrich` or `draft book assemble`
-child the server starts and owns, its lines relayed to any number of readers.
-Two lanes, one job each: a sync or enrich, and an assembly, so neither waits
-on the other. The server keeps bookkeeping only; the work, the writer lock
-and the models live in the child. It runs on the event loop and never on the
-core executor, so no read waits behind a job."""
+"""The job runner: a `corpus sync`, `enrich` or `draft book assemble` child the server starts and
+owns. Two lanes, one job each: a sync or enrich, and an assembly. The work, the writer lock and the
+models live in the child. It runs on the event loop, never on the core executor, so no read waits
+behind a job.
+"""
 
 import asyncio
 import contextlib
@@ -40,7 +39,7 @@ ENTRIES = {
 # asyncio's default of 64 KiB raises on a long result line.
 LINE_LIMIT = 16 * 1024 * 1024
 STDERR_BYTES = 64 * 1024
-# From the interrupt to the terminate, then to the kill (plan, fact J1).
+# Seconds from the interrupt to the terminate, then to the kill.
 GRACES = (10.0, 5.0)
 # How long a child's pipes may stay open after it exits: a process it left behind holds them.
 DRAIN = 5.0
@@ -76,7 +75,6 @@ class JobRunner:
 
     @property
     def current(self) -> Job | None:
-        """The sync lane's job, which the status bar follows."""
         return self.slots.get("sync")
 
     async def start(self, verb: Verb, argv: list[str], subject: str | None = None) -> Job:
@@ -119,7 +117,6 @@ class JobRunner:
         return reader
 
     def cancel(self, job: Job) -> bool:
-        """Starts the escalation once; `False` when the job already ended."""
         if job.state == "ended":
             return False
         if job.stopper is None:
@@ -171,8 +168,7 @@ class JobRunner:
             job.stderr = (job.stderr + chunk)[-STDERR_BYTES:]
 
     async def stop_all(self) -> None:
-        """The server's `on_stopping` callback: every job stream gets
-        `closed`, and the running job is stopped as Stop stops it."""
+        """The server's `on_stopping` callback."""
         self.stopping = True
         closing = encode({"kind": "closed", "why": "server_stopping"})
         waiting = []

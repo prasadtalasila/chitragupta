@@ -1,8 +1,5 @@
-"""The one seam that reaches the optional NLI entailment model.
-
-Like chitragupta/core/overlap_chroma.py: everything else in claim support is
-stdlib-only, so only this module is probed for. `CrossEncoder` comes
-from the already-pinned sentence-transformers, so no new dependency.
+"""The one seam that reaches the optional NLI entailment model: everything else in claim support is
+stdlib-only.
 """
 
 import math
@@ -13,18 +10,15 @@ from chitragupta.core import install
 
 
 class EntailmentUnavailable(RuntimeError):
-    """The entailment model would not load (#977); its message is the
-    reason `review support` prints when it reports "not run"."""
+    """Its message is the reason `review support` prints when it reports "not run"."""
 
 
 class EntailmentLabelError(RuntimeError):
-    """A configured NLI checkpoint whose `id2label` names no entailment
-    label, so there is no column to read a probability out of."""
+    """A configured NLI checkpoint whose `id2label` names no entailment label."""
 
 
 def optional_stack() -> Any | None:
-    """The `CrossEncoder` class, or `None` if sentence_transformers is
-    not installed. Same probe shape as overlap_chroma.optional_stack."""
+    """None when sentence_transformers is not installed."""
     try:
         from sentence_transformers import CrossEncoder
     except ImportError:
@@ -33,12 +27,8 @@ def optional_stack() -> Any | None:
 
 
 def _entailment_index(id2label: dict) -> int:
-    """Which column of a row of logits carries the entailment score.
-
-    Matched case-insensitively (m-67): `ENTAILMENT` and `Entailment` are
-    common. `LABEL_0`-style labels raise rather than being guessed: which
-    logit is entailment is not recoverable, and a guess would decide
-    support on a coin flip.
+    """Matched case-insensitively. `LABEL_0`-style labels raise rather than being guessed: a guess
+    would decide support on a coin flip.
     """
     for index, label in id2label.items():
         if str(label).lower() == "entailment":
@@ -64,13 +54,8 @@ def _softmax(logits: list[float]) -> list[float]:
 
 
 class Entailer:
-    """The NLI cross-encoder, loaded on first use.
-
-    Lazy, like overlap_chroma's Embedder. `.score` returns the entailment
-    probability per (premise, hypothesis) pair, softmaxed here rather
-    than via `apply_softmax`, whose default has moved across releases.
-    Checked against `cross-encoder/nli-deberta-v3-small`: labels live in
-    `model.config.id2label` and `.predict()` returns raw logits.
+    """Loaded on first use. `.score` returns the entailment probability per (premise, hypothesis)
+    pair, softmaxed here rather than via `apply_softmax`, whose default has moved across releases.
     """
 
     def __init__(self, model=None) -> None:
@@ -81,10 +66,9 @@ class Entailer:
         if self._model is None:
             from sentence_transformers import CrossEncoder
 
-            # A model that will not load (often no cache and no network)
-            # becomes EntailmentUnavailable, so the aid reports "not run"
-            # (#977). Broad on purpose: sentence-transformers raises
-            # anything from OSError to hub errors.
+            # A model that will not load becomes EntailmentUnavailable, so the aid reports "not
+            # run" (#977). Broad on purpose: sentence-transformers raises anything from OSError to
+            # hub errors.
             try:
                 self._model = CrossEncoder(config.ENTAILMENT_MODEL)
             except Exception as exc:
@@ -104,9 +88,7 @@ class Entailer:
 
 
 def unavailable_reason() -> str | None:
-    """Why claim-support checking cannot run, or None when it can: a
-    sentence for a person, as overlap_embed.unavailable_reason().
-    """
+    """None when it can: a sentence for a person."""
     if optional_stack() is None:
         return (
             "the enrichment layer is not installed; it adds the "
@@ -117,9 +99,6 @@ def unavailable_reason() -> str | None:
 
 
 def open_entailer() -> tuple[Entailer | None, str | None]:
-    """`(entailer, None)` when this aid can run, `(None, reason)` when
-    it cannot. No built index or dossier is needed here, unlike tier
-    3 -- only the import has to succeed."""
     reason = unavailable_reason()
     if reason is not None:
         return None, reason

@@ -1,5 +1,3 @@
-"""`corpus citations`: every view of the optional citation network."""
-
 from typing import Annotated
 
 from pydantic import Field

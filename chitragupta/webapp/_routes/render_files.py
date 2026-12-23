@@ -1,6 +1,6 @@
-"""`GET /api/draft/rendered`: a draft's rendered files and which of them are
-older than the draft, and `GET /api/draft/rendered/markdown`: its rendered
-Markdown for the viewer. Read only: `POST /api/draft/render` writes them."""
+"""A draft's rendered files and which of them are older than the draft, and its rendered Markdown.
+Read only.
+"""
 
 from pathlib import Path
 from typing import Annotated, TypedDict

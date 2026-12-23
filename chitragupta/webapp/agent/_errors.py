@@ -1,6 +1,3 @@
-"""The error events every adapter yields."""
-
-
 def error(message: str, *, fatal: bool = False) -> dict:
     return {"kind": "error", "seq": 0, "agent": None, "message": message, "fatal": fatal}
 

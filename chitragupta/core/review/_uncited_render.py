@@ -1,11 +1,6 @@
-"""How an uncited-prose report reads: the Markdown document.
-
-Takes `findings()` as an argument (one-way dependency). Three sentences of
-the report are load-bearing, not boilerplate: the genre it was read under
-(a tutorial raises nothing by design and would read as a pass); that an
-uncited sentence is not a defect; and that the fix is evidence, not
-wording, since rewording only makes a claim look supported, so nothing
-repairs these unattended.
+"""An uncited-prose report as Markdown. The report must keep saying which genre it was read under (a
+tutorial raises nothing by design and would read as a pass), that an uncited sentence is not a
+defect, and that the fix is evidence, not wording.
 """
 
 from chitragupta.core import review
@@ -101,9 +96,6 @@ def _findings_section(report, found: list[dict]) -> list[str]:
 
 
 def render_markdown(report, command: str, found: list[dict]) -> str:
-    """The report as Markdown for `content/review/`; stdout keeps a plain
-    form, which wants no syntax.
-    """
     lines = review.header(report.draft, "uncited", command)
     lines += _how_to_read(report)
     lines += _summary(report)
@@ -115,7 +107,6 @@ ACCEPTED = "  accepted: the agenda no longer flags it until it or its section ch
 
 
 def card_lines(card) -> list[str]:
-    """How `review uncited-cards` and `review uncited --line` print one card."""
     section = card["section"] or "(before the first heading)"
     search = card["search"] or "too long to search; search a shorter phrase of it"
     lines = [
@@ -128,7 +119,6 @@ def card_lines(card) -> list[str]:
 
 
 def render_cards(cards: list) -> str:
-    """From the payload alone, so `--json` rendered is the text printed."""
     if not cards:
         return "no uncited sentence in that block\n"
     return "\n".join("\n".join(card_lines(card)) for card in cards) + "\n"

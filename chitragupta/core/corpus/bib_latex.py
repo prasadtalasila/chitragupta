@@ -1,19 +1,12 @@
-"""bibtexparser 1.x's LaTeX-to-Unicode decoding, kept when the parser
-moved to bibtexparser 2.
+"""bibtexparser 1.x's LaTeX-to-Unicode decoding, vendored: v2's pylatexenc middleware changes real
+field values, which reach the ledger and every reference list. Tests pin 1.4.4's output. The pairs
+in `bib_latex_table.json` keep their order: the first match wins.
 
-Vendored rather than v2's pylatexenc middleware, which changed 1,242
-real field values (`105--107` became an en dash, `\\textbar` vanished),
-reaching the ledger and every reference list.
-`tests/core/corpus/test_bib_latex.py` pins 1.4.4's output. The 2,547 pairs in
-`bib_latex_table.json` keep their order: the first match wins.
-
-Copyright (c) 2012-2018, Francois Boulogne and the python-bibtexparser
-contributors. Used under the BSD-3-Clause option of bibtexparser 1.x's
-LGPLv3-or-BSD dual licence: redistributions of source code must retain
-this copyright notice, and the name of the author may not be used to
-endorse or promote products derived from this software without specific
-prior written permission. THIS SOFTWARE IS PROVIDED BY THE AUTHOR "AS
-IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
+Copyright (c) 2012-2018, Francois Boulogne and the python-bibtexparser contributors. Used under the
+BSD-3-Clause option of bibtexparser 1.x's LGPLv3-or-BSD dual licence: redistributions of source code
+must retain this copyright notice, and the name of the author may not be used to endorse or promote
+products derived from this software without specific prior written permission. THIS SOFTWARE IS
+PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.
 """
 
 import functools
@@ -28,16 +21,15 @@ TABLE_PATH = Path(__file__).with_name("bib_latex_table.json")
 
 @functools.cache
 def _tables() -> dict[str, list[tuple[str, str]]]:
-    """The three replacement tables, read once. Lazily, so importing
-    `bib_reader` for its dataclasses never pays for a 79 KB parse."""
+    """Read lazily, so importing `bib_reader` for its dataclasses never pays for the parse."""
     raw = json.loads(TABLE_PATH.read_text(encoding="utf-8"))
     return {name: [tuple(pair) for pair in pairs] for name, pairs in raw.items() if name[0] != "_"}
 
 
 def _replace_latex(string: str, latex: str, unicod: str) -> str:
-    """One replacement. A combining accent lands *after* the character
-    that follows its LaTeX form, and is dropped at the very end of the
-    string, where there is nothing for it to land on -- 1.x's rule."""
+    """A combining accent lands *after* the character that follows its LaTeX form, and is dropped at
+    the very end of the string: 1.x's rule.
+    """
     if latex not in string:
         return string
     if not unicodedata.combining(unicod):
@@ -58,9 +50,9 @@ def _replace_all_latex(string: str, replacements) -> str:
 
 
 def latex_to_unicode(string: str) -> str:
-    """A LaTeX string as Unicode, NFC-normalised, with every brace
-    removed -- 1.x's TODO about escaped braces included, since keeping
-    its output is the point."""
+    """NFC-normalised, with every brace removed, escaped ones included: 1.x's output is the
+    contract.
+    """
     tables = _tables()
     if "\\" in string or "{" in string:
         string = _replace_all_latex(

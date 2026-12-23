@@ -1,7 +1,5 @@
-"""A DOI as it is written, and without its prefix.
-
-Standard library only: `corpus citations` runs under bare python3, while
-`dedup` needs bibtexparser.
+"""Standard library only: `corpus citations` runs under bare python3, while `dedup` needs
+bibtexparser.
 """
 
 import re

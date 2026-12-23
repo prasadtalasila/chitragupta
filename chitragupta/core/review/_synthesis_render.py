@@ -1,11 +1,6 @@
-"""How a multi-source synthesis report reads: the Markdown document and
-the same findings as a JSON payload.
-
-Takes `findings()` as an argument, so `synthesis` imports this one-way.
-Two sentences of the report are load-bearing, not boilerplate: which unit
-was measured and why (a tutorial measured whole otherwise reads as a
-failure), and that a thin corpus legitimately yields single-source units
-(the report counts; R3 keeps it out of any unattended loop).
+"""A multi-source synthesis report as Markdown and as JSON. The report must keep saying which unit
+was measured and why (a tutorial measured whole otherwise reads as a failure), and that a thin
+corpus legitimately yields single-source units.
 """
 
 from chitragupta.core import review
@@ -72,9 +67,6 @@ def _finding_lines(report, found: list[dict]) -> list[str]:
 
 
 def render_markdown(report, command: str, found: list[dict]) -> str:
-    """The report as a Markdown document, for `--write`; `found` is passed
-    in so `findings()` runs once per invocation.
-    """
     lines = review.header(report.draft, "synthesis", command)
     lines += _how_to_read(report)
     lines += _summary(report)
@@ -83,7 +75,6 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
 
 
 def synthesis_payload(report, command: str, found: list[dict]) -> dict:
-    """The same findings the report prints, as data."""
     payload = review.envelope(report.draft, "synthesis", command)
     payload.update(
         {

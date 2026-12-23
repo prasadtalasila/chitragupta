@@ -1,10 +1,8 @@
-"""The webapp plugin's hook: OpenCode's `tool.execute.before` runs it under
-`python -I`, with the package's directory appended to `sys.path`, and
-`{tool, args}` on stdin, and it prints
-`{"deny": <bool>, "message": <str>}`. It builds the call's actions as the
-server does, and denies what `decide_all` denies; *ask* and *allow* pass,
-for the channel to ask. Any exception, and its deadline, exit 2, which the
-plugin reads as a refusal. Imports `core/policy/` and the actions only."""
+"""The webapp plugin's hook, run by OpenCode's `tool.execute.before` under `python -I`. It builds
+the call's actions as the server does, and denies what `decide_all` denies; *ask* and *allow* pass,
+for the channel to ask. Any exception, and its deadline, exit 2, which the plugin reads as a
+refusal. Imports `core/policy/` and the actions only.
+"""
 
 import json
 import os
@@ -37,7 +35,6 @@ _DIRS = ("codex_dirs", "opencode_dirs")
 
 
 def layout_document(layout: Layout) -> dict:
-    """What the server writes beside the scope file for this hook to read."""
     document: dict = {name: str(getattr(layout, name)) for name in _PATHS}
     for name in _OPTIONAL:
         value = getattr(layout, name)

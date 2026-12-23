@@ -1,37 +1,9 @@
-"""The package's single front door: `chitragupta <layer> <verb> ...`.
-
-Four layers, each already a complete entry point of its own:
-
-    chitragupta corpus <verb> ...   the deterministic corpus run
-    chitragupta draft  <verb> ...   work on one draft
-    chitragupta review <aid>  ...   read-only aids, never a gate
-    chitragupta enrich        ...   the optional enrichment layer
-
-Plus package-level commands that only make sense once the code is
-installed rather than cloned (#258):
-
-    chitragupta init [DIR]     ...   scaffold a project directory (#263)
-    chitragupta doctor         ...   probe the toolchain, report, never install (#265)
-    chitragupta install <stage> ...  os-deps or gpu-torch, the two pip cannot do itself (#265)
-    chitragupta figure sync [PATH] ... stamp the house figure-style block (#1013)
-    chitragupta figure check FILE  ... report every rule one figure breaks (#1053)
-    chitragupta figure new DIR NAME --layout ID ... start a figure from a scaffold (#1052)
-    chitragupta figure look FILE [--draft DRAFT] ... see one figure as it will print (#1052)
-    chitragupta webapp [--port N] [--no-browser] [--agent NAME] ... the loopback webapp (#1262)
-
-**A front door, not a command surface.** Like `chitragupta/cli/draft/__init__.py`,
-this parses only the layer name and forwards the rest verbatim, so a
+"""The package's single front door: `chitragupta <layer> <verb> ...` (docs/ARCHITECTURE.md states
+the command-depth invariant). Parses only the layer name and forwards the rest verbatim, so a
 layer's flags cannot drift.
 
-**The module form keeps working on purpose.** `python -m
-chitragupta.<layer>` is what hooks and skills invoke: a console script
-lives in one venv's `bin/`, and a hook launcher that does not resolve
-fails silently (`chitragupta/core/hook_launchers.py`), so the gate must not
-depend on a PATH lookup. The console script is for humans.
-
-The command-depth invariant (#144) is unchanged: `chitragupta review
-verbatim scan` is one layer, one aid and that aid's own subcommand.
-docs/ARCHITECTURE.md states it; docs/PACKAGING.md carries the surface.
+`python -m chitragupta.<layer>` must keep working: hooks and skills invoke it, because a hook
+launcher missing from PATH fails silently.
 """
 
 import argparse
@@ -43,9 +15,8 @@ from chitragupta.cli.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
 from chitragupta.core.version import installed_version
 
-# Imported lazily by name, as cli/corpus/__init__.py does: `draft gate`
-# must run on a bare interpreter and never pay for `enrich`'s optional
-# imports.
+# Imported lazily by name: `draft gate` must run on a bare interpreter and never pay for `enrich`'s
+# optional imports.
 LAYERS = {
     name: (module, HELP[name][0])
     for name, module in {
@@ -56,8 +27,6 @@ LAYERS = {
     }.items()
 }
 
-# Package-level commands (#258): they act on the environment around the
-# pipeline rather than entering one of its four layers.
 COMMANDS = {
     name: (module, HELP[name][0])
     for name, module in {
@@ -78,9 +47,7 @@ DESCRIPTION = (
 
 
 def tree_rows() -> list[tuple[str, str]]:
-    """Each layer or command, then its verbs indented under it: the
-    two-level tree `chitragupta --help` prints (#1230). Read from
-    command_help.py, so help imports no layer."""
+    """Read from command_help.py, so help imports no layer."""
     rows = []
     for name, (one_line, _) in HELP.items():
         rows.append((name, one_line))
@@ -108,15 +75,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
-    """No layer at all prints the usage and exits 0, as every layer does
-    for a missing verb."""
     parser = build_parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     if args.layer is None:
         parser.print_help()
         return 0
-    # Imported here, past the parse: `--help` loads only what
-    # tests/cli/test_help_imports.py lists.
+    # Past the parse: `--help` loads only what tests/cli/test_help_imports.py lists.
     from chitragupta.cli.entry import guarded
 
     return guarded(args.layer, args.rest, lambda: _run_layer(args.layer, args.rest))
@@ -127,8 +91,8 @@ def _run_layer(layer: str, rest: list[str]) -> int:
 
     module = importlib.import_module(CHOICES[layer][0])
     with notices():
-        # `enrich` reads sys.argv itself, so it gets a rewritten one, restored
-        # afterwards so a second main() call does not inherit it.
+        # `enrich` reads sys.argv itself; restored afterwards so a second main() call does not
+        # inherit it.
         if layer == "enrich":
             saved, sys.argv = sys.argv, [prog_for("enrich"), *rest]
             try:

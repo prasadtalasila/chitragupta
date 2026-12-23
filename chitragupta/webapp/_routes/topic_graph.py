@@ -1,5 +1,4 @@
-"""`GET /api/corpus/discover/graph`: the whole topic graph the topic view
-draws, which no CLI leaf prints. Read-only."""
+"""The whole topic graph the topic view draws, which no CLI leaf prints. Read-only."""
 
 from typing import Annotated
 

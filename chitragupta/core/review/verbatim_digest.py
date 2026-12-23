@@ -1,23 +1,7 @@
-"""Verbatim digest report: how much of a digest is not the sources' own
-words, and what every such sentence is (#991).
-
-    python -m chitragupta.review digest <draft>
-        split the digest into citation-terminated runs, find each in
-        the source it cites, and list every sentence that is not
-        verified source text. Leads with the unsupported fraction.
-
-    python -m chitragupta.review digest <draft> --baseline <stem>.digest.json
-        the same, then compare with an earlier run: resolved,
-        persisting and new items, the counts and fractions before and
-        after, and whether the unsupported text fell.
-
-A digest is private study text in the papers' own words
-(docs/VERBATIM-DIGEST.md), never a drafting source. Advisory: every
-finding is `[surfaced]`, exit 0 whatever it finds. Runs match only
-reading-ordered Docling passages: a `pdftotext` run can splice two
-columns, so it is reported not checkable rather than compared. The
-report is filed unconditionally because its `.json` is the next pass's
-`--baseline`. Reads the ledger read-only (#843).
+"""How much of a verbatim digest is not the sources' own words, and what every such sentence is. A
+digest is private study text, never a drafting source (docs/VERBATIM-DIGEST.md). Advisory: every
+finding is `[surfaced]`, exit 0 whatever it finds. Runs match only reading-ordered Docling passages:
+a `pdftotext` run can splice two columns, so it is reported not checkable.
 """
 
 from collections.abc import Sequence
@@ -89,8 +73,7 @@ class DigestRecheckPayload(DigestRecheckReport, results.Noted):
 
 
 def build_report(draft: Path) -> tuple[_digest_match.Checked, list[dict]]:
-    """Every run of `draft` checked, and the worklist rows for what failed,
-    over one ledger connection and one passage lookup per citekey."""
+    """One passage lookup per citekey, over one ledger connection."""
     text = draft.read_text(encoding="utf-8")
     checked = _digest_match.Checked()
     cache: dict[str, tuple[list, str | None]] = {}
@@ -120,8 +103,8 @@ def _file(
     return payload, review.file_report(draft, AID, payload, body, formats, notes)
 
 
-# `--baseline` names the comparison, never the filed report, which must
-# regenerate it as the next pass's baseline (C1.6).
+# `--baseline` names the comparison, never the filed report, which the next pass reads as its
+# baseline.
 INVOCATION = Invocation(
     "review digest",
     Positional("draft", kind="path"),
@@ -145,9 +128,8 @@ def build_digest(
     return DigestPayload(**payload, written=written)
 
 
-# The draft is checked first (exit 1), then the baseline (exit 2) before
-# anything is computed, the order `agenda` keeps. The filed report records
-# the bare command, which regenerates it.
+# The draft is checked first (exit 1), then the baseline (exit 2) before anything is computed. The
+# filed report records the bare command, which regenerates it.
 @results.command(INVOCATION)
 def build_digest_recheck(
     draft: Path,

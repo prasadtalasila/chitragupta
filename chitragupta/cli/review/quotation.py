@@ -1,5 +1,3 @@
-"""`review quotation`: whether each quoted span appears in the source it is attributed to."""
-
 import argparse
 from functools import partial
 
@@ -12,7 +10,6 @@ BUILD = build_quotation  # pylint: disable=invalid-name
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Check each quoted span against the source it is attributed to.",

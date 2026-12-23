@@ -1,9 +1,6 @@
-"""Routes never authenticate: GuardMiddleware wraps the whole app.
-
-Never add `Depends(...)` auth, and keep every route under /api/ except the
-page's, which carries no data (tests/webapp/test_webapp_app.py::test_route_census).
-The generated docs are off because they would sit outside /api/ and so outside
-the token.
+"""Routes never authenticate: GuardMiddleware wraps the whole app. Never add `Depends(...)` auth,
+and keep every route under /api/ except the page's, which carries no data. The generated docs are
+off because they would sit outside /api/ and so outside the token.
 """
 
 import functools
@@ -37,7 +34,7 @@ def status_payload() -> StatusPayload:
 
 
 def _page(index: Path) -> Callable[[Request], HTMLResponse]:
-    # Read per request: `npm run dev` rebuilds it, with new asset names, while the server runs.
+    # Read per request: a rebuild changes its asset names while the server runs.
     def page(request: Request) -> HTMLResponse:
         html = index.read_text(encoding="utf-8")
         return HTMLResponse(html.replace(NONCE_SLOT, request.scope[NONCE]))
@@ -60,8 +57,8 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     app.state.spares = _spare.Spares(_routes.spare_modules())
     app.state.sessions = sessions
     sessions.run = functools.partial(_executor.submit, app.state.core)
-    # Not include_router: FastAPI wraps it in one route the census cannot inspect.
-    # No response model: FastAPI's would strip an undeclared key, not fail (#1276 Q10).
+    # Not include_router: FastAPI wraps it in one route the census cannot inspect. No response
+    # model: FastAPI's would strip an undeclared key, not fail.
     app.add_api_route("/api/status", status_payload, methods=["GET"], response_model=None)
     routes.add(app, sessions)
     page = _page(Path(static_dir) / "index.html")

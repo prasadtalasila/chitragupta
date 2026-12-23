@@ -1,7 +1,7 @@
-"""Codex's spawned agents still running, as Claude Code's background
-subagents are: a thread a `spawnAgent` call named, or whose turn started,
-until its turn completes or it is no longer active. A rollback waits
-while one runs, since its next write would race it."""
+"""Codex's spawned agents still running: a thread a `spawnAgent` call named, or whose turn started,
+until its turn completes or it is no longer active. A rollback waits while one runs, since its next
+write would race it.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -23,7 +23,6 @@ class Children:
     running: frozenset[str] = field(default_factory=frozenset)
 
     def seen(self, method: str, params: Mapping, main: str | None) -> list[Background]:
-        """A `Background` with every running child, when the set moved."""
         item, thread = params.get("item") or {}, params.get("threadId")
         if _spawned(method, item):
             named = {t for t in item.get("receiverThreadIds") or [] if isinstance(t, str)}

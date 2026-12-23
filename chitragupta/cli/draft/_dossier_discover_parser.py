@@ -1,5 +1,3 @@
-"""`dossier discover`'s parser."""
-
 from chitragupta.cli.draft._dossier_outline_parsers import JSON_HELP
 from chitragupta.core.draft.dossier._discover_filters import GROUPS, VERDICTS
 

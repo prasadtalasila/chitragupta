@@ -1,6 +1,6 @@
-"""A draft's review reports, as paths `GET /api/output` serves, and how many
-of them each draft in the dossier list has. Read only: every review run
-rewrites its report, so the page never edits one."""
+"""A draft's review reports, as paths `GET /api/output` serves. Read only: every review run rewrites
+its report, so the page never edits one.
+"""
 
 from pathlib import Path
 from typing import Annotated, TypedDict

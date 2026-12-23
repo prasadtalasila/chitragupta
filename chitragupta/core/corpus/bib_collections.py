@@ -1,16 +1,8 @@
-"""Collection membership: slug paths, their names, and how they match.
-
-Scopes a draft's retrieval to a curated reference-manager collection
-(#195). chitragupta-importer writes each entry's `cg-collections` field
-(slug paths; ancestors implied) and a `@comment{cg-collections v1 ...}`
-name table (`chitragupta/core/corpus/bib_comments.py`); without them there are no
+"""Collection membership: slug paths, their names, and how they match. A bib without them has no
 collections, which is not an error.
 
-Slugs are frozen per collection id, so a rename keeps a recorded
-`scope.md` working and same-named siblings stay distinct; names, which
-may hold `/`, are never split. Matching is subtree per segment (`a.b`
-selects `a.b.c`, not `a.bc`), and `resolve` refuses a typo or an old
-`groups` path rather than silently matching nothing.
+Slugs are frozen per collection id, so a rename keeps a recorded `scope.md` working; names may hold
+`/` and are never split. Matching is subtree per segment (`a.b` selects `a.b.c`, not `a.bc`).
 """
 
 from __future__ import annotations
@@ -37,19 +29,14 @@ class CollectionEntry(TypedDict):
 
 
 class UnknownCollection(ValueError):
-    """`resolve` found no collection by that slug path or display path."""
-
     def __init__(self, wanted: str) -> None:
         self.wanted = wanted
-        # `>` was the old `groups` nesting separator; a value holding one
-        # is almost certainly a scope recorded before slug paths.
+        # `>` was the old `groups` nesting separator, so this scope predates slug paths.
         self.old_syntax = ">" in wanted
         super().__init__(f"no collection {wanted!r}")
 
 
 class AmbiguousCollection(ValueError):
-    """`resolve` found several collections with that display path."""
-
     def __init__(self, wanted: str, slugs: list[str]) -> None:
         self.wanted = wanted
         self.slugs = slugs
@@ -57,16 +44,12 @@ class AmbiguousCollection(ValueError):
 
 
 def is_slug_path(value: str) -> bool:
-    """Whether `value` is a well-formed slug path."""
     return bool(_SLUG_PATH.fullmatch(value))
 
 
 def parse(value: str | None) -> tuple[str, ...]:
-    """The slug paths in one entry's `cg-collections` value.
-
-    A malformed path is dropped, not repaired. Order is preserved and
-    duplicates are dropped, so a re-export writes the same JSON for an
-    unchanged entry and the ledger does not churn.
+    """A malformed path is dropped, not repaired. Order is preserved, so a re-export writes the same
+    JSON for an unchanged entry and the ledger does not churn.
     """
     if not value:
         return ()
@@ -84,10 +67,8 @@ def _with_ancestors(path: str) -> list[str]:
 
 
 def display_paths(names: dict[str, str], paths: Iterable[str]) -> dict[str, str]:
-    """Every known slug path, ancestors included, mapped to its display path.
-
-    Known means named in the table or used by an entry. A level the
-    table has no row for shows its own slug segment.
+    """Every known slug path, ancestors included, mapped to its display path. A level the table has
+    no row for shows its own slug segment.
     """
     known = {a for path in [*names, *paths] for a in _with_ancestors(path)}
     return {
@@ -100,7 +81,6 @@ def display_paths(names: dict[str, str], paths: Iterable[str]) -> dict[str, str]
 
 
 def matches(collections: "tuple[str, ...] | list[str]", wanted: str) -> bool:
-    """Whether any of `collections` is the slug path `wanted` or beneath it."""
     if not wanted:
         return False
     prefix = wanted + SEGMENT_SEPARATOR
@@ -113,11 +93,8 @@ def _normalised_display(value: str) -> str:
 
 
 def resolve(wanted: str, names: dict[str, str], paths: Iterable[str]) -> str:
-    """The one slug path `wanted` names, as a slug path or a display path.
-
-    A display path is compared whole (case and spacing around `/`
-    ignored), so a name holding `/` resolves. Raises
-    `AmbiguousCollection` or `UnknownCollection`.
+    """A display path is compared whole (case and spacing around `/` ignored), so a name holding `/`
+    resolves. A typo raises rather than silently matching nothing.
     """
     shown = display_paths(names, paths)
     # Only a lower-case value is read as a slug, so `Medical` cannot quietly
@@ -136,10 +113,8 @@ def resolve(wanted: str, names: dict[str, str], paths: Iterable[str]) -> str:
 
 
 def of_row(row) -> tuple[str, ...]:
-    """One row's collection paths, for a row from any schema version.
-
-    NULL, a missing column, bad JSON or a tuple row all read as "none":
-    a ledger row should narrow a filter, never stop a search.
+    """A row from any schema version: NULL, a missing column, bad JSON or a tuple row all read as
+    "none", since a ledger row should narrow a filter, never stop a search.
     """
     try:
         value = row["collections"]
@@ -160,9 +135,7 @@ def _is_parsed(row) -> bool:
 
 
 def entries(rows, names: dict[str, str]) -> list[CollectionEntry]:
-    """Every known collection with its display path and paper count
-    and parsed-paper count (subtree included; empty named collections
-    counted 0), in slug order."""
+    """Counts include the subtree; empty named collections count 0. In slug order."""
     by_citekey = [of_row(row) for row in rows]
     parsed = [_is_parsed(row) for row in rows]
     shown = display_paths(names, [path for paths in by_citekey for path in paths])
@@ -178,8 +151,6 @@ def entries(rows, names: dict[str, str]) -> list[CollectionEntry]:
 
 
 def report(found: list[CollectionEntry]) -> list[str]:
-    """The `--collections` listing of `entries`: slug path, display path,
-    paper count and parsed count."""
     if not found:
         return [
             "No collections recorded.",

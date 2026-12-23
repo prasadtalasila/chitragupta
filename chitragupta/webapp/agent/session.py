@@ -1,6 +1,6 @@
-"""One browser tab's agent: its process, its stream and its bound draft.
-Its tool calls are answered as `_approvals` says; an error, a crash, an
-interrupt and a closed tab each refuse what is pending."""
+"""One browser tab's agent: its process, its stream and its bound draft. An error, a crash, an
+interrupt and a closed tab must each refuse what is pending.
+"""
 
 import asyncio
 import contextlib

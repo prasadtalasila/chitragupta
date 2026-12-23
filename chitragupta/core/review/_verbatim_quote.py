@@ -76,7 +76,6 @@ def _stands_alone(text: str, start: int, end: int) -> bool:
 
 
 def _plain(text: str) -> str:
-    """One spelling of what the two sides may write differently."""
     text = unicodedata.normalize("NFKC", text).casefold().translate(_SPELLINGS)
     text = _BETWEEN_DIGITS.sub(lambda gap: re.sub(r"\s+", _SPACE, gap[0]), text)
     return _LONG_DASH.sub(lambda dash: _EN if len(dash[0]) == 2 else _EM, text)
@@ -87,10 +86,9 @@ def _in_number(char: str) -> bool:
 
 
 def _pieces(text: str) -> list[tuple[str, int, int]]:
-    """`(piece, start, end)` for each word and symbol of `text` that must
-    match, every one but white space, which `_plain` has marked where it
-    counts, and the `_IGNORED` marks, which count too inside a word and
-    between two digits."""
+    """Every word and symbol that must match: all but white space, which `_plain` has marked where
+    it counts, and the `_IGNORED` marks, which count too inside a word and between two digits.
+    """
     kept: list[tuple[str, int, int]] = []
     passed: list[tuple[str, int, int]] = []
     for found in _PIECE.finditer(text):
@@ -106,9 +104,9 @@ def _pieces(text: str) -> list[tuple[str, int, int]]:
 
 
 def _reads_the_same(match: str, source: str, latex: bool) -> bool:
-    """Whether the source has these words and symbols in this order and no
-    other among them, and they are not cut out of a longer term there: the
-    scan compares ASCII words only, so it sees no symbol."""
+    """These words and symbols in this order and no other among them, not cut out of a longer term:
+    the scan compares ASCII words only, so it sees no symbol.
+    """
     if latex:
         # An unescaped `%` starts a comment.
         if re.search(r"(?<!\\)%", match):
@@ -130,8 +128,9 @@ def _reads_the_same(match: str, source: str, latex: bool) -> bool:
 def quote_edit(
     finding: dict, scanned: "Scanned", source: str | None, *, latex: bool
 ) -> QuoteEdit | None:
-    """`source` is the text of the paper's passage holding the run, or None
-    when no passage can be read."""
+    """`source` is the text of the paper's passage holding the run, or None when no passage can be
+    read.
+    """
     if finding["tier"] != "exact" or finding["matched_words"] != finding["span_words"]:
         return None
     if finding["quoted"] or finding["paragraph"] != finding["end_paragraph"]:

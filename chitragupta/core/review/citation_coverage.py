@@ -1,16 +1,6 @@
-"""Citation-coverage report: how much of what retrieval surfaced actually
-made it into a draft's citations.
-
-A citekey retrieval scored well but the draft never cites means a skipped
-source or a too-broad query; one cited but not surfaced is usually another
-query's, shown so the report is not misread as a gap-finder. A review aid:
-informational, never a gate, no write lock. Stdout by default; `--write`
-files `content/review/<topic>/<stem>.coverage.md` for diffing later.
-Stdlib-only.
-
-Usage:
-    python -m chitragupta.review coverage <draft.md> --query "topic one" --query "topic two" [--k 5]
-    python -m chitragupta.review coverage <draft.md> --query "topic one" --write
+"""Citation-coverage report: how much of what retrieval surfaced made it into a draft's citations.
+Informational, never a gate, no write lock. Stdlib-only. A cited key no query surfaced is usually
+another query's, and is shown so the report is not misread as a gap-finder.
 """
 
 import hashlib
@@ -69,9 +59,8 @@ class CoverageReport(review.AidEnvelope):
 
 class CoveragePayload(CoverageReport, results.Noted):
     written: dict[str, str]
-    # With --section, --reject or --unreject, as `review agenda --accept`
-    # reports what it changed: the filed report is read, never re-run.
-    # `section` is the first card whose heading matches; `sections` is every one.
+    # The filed report is read, never re-run. `section` is the first card whose heading matches;
+    # `sections` is every one.
     section: NotRequired[CoverageCard]
     sections: NotRequired[list[CoverageCard]]
     rejected_now: NotRequired[list[str]]
@@ -98,8 +87,7 @@ class CoverageResult:
 
     @property
     def cited_outside_candidates(self) -> set[str]:
-        """Cited, but outside what this report's queries cover; not a
-        problem by itself."""
+        """Not a problem by itself."""
         return self.cited - set(self.candidates)
 
     @property
@@ -129,7 +117,7 @@ def compute_coverage(draft_path: Path, queries: list[str], k: int = 5) -> Covera
 
 
 def finding_id(citekey: str, status: str) -> str:
-    """A finding's name, stable across runs and position-free."""
+    """Stable across runs and position-free."""
     digest = hashlib.sha256(f"{citekey}\x00{status}".encode())
     return digest.hexdigest()[:12]
 
@@ -148,8 +136,7 @@ def _uncited(result: CoverageResult, key: str) -> CoverageFinding:
 
 
 def _findings(result: CoverageResult) -> list[CoverageFinding]:
-    """One object per itemised citekey; unconditional, since an empty
-    candidate set still leaves cited-outside findings."""
+    """Unconditional, since an empty candidate set still leaves cited-outside findings."""
     findings = [_uncited(result, key) for key in sorted(result.uncited_candidates)]
     findings += [
         CoverageFinding(
@@ -166,7 +153,6 @@ def _findings(result: CoverageResult) -> list[CoverageFinding]:
 def coverage_payload(
     draft_path: Path, queries: list[str], k: int, result: CoverageResult, command: str
 ) -> CoverageReport:
-    """The findings the report prints, as data."""
     payload = review.envelope(draft_path, "coverage", command)
     payload.update(
         {
@@ -219,7 +205,7 @@ def _section(draft: Path, heading: str) -> list[CoverageCard]:
 
 
 def _flagged(draft: Path, flags: dict, envelope: Envelope, notes: list[str]) -> CoveragePayload:
-    """--section, --reject or --unreject, from the filed report: no search."""
+    """Served from the filed report: no search."""
     report = review.placed(envelope, _filed_payload(draft, envelope["command"]))
     extra: dict = {}
     if flags["reject"]:

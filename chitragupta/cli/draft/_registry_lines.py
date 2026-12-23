@@ -1,5 +1,3 @@
-"""`draft registry`'s text: each mode's lines, from its payload alone."""
-
 from collections.abc import Iterator, Mapping
 from typing import Any
 

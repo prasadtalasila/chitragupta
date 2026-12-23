@@ -1,7 +1,5 @@
-"""What one checked figure amounts to.
-
-Derived checks are properties so a `FigureResult` cannot hold boxes that
-disagree with its findings: `boxes` is the one source of truth.
+"""What one checked figure amounts to. Derived checks are properties so a `FigureResult` cannot hold
+boxes that disagree with its findings.
 """
 
 from dataclasses import dataclass, field
@@ -18,10 +16,8 @@ from chitragupta.core.review.figure_layout._geometry import (
 
 @dataclass
 class FigureResult:
-    """Everything checked about one figure.
-
-    `boxes` is `None` where no geometry was obtained: `skipped` means the
-    host cannot compile any figure, `failed` that this one is broken.
+    """`boxes` is `None` where no geometry was obtained: `skipped` means the host cannot compile any
+    figure, `failed` that this one is broken.
     """
 
     path: Path
@@ -33,7 +29,7 @@ class FigureResult:
     boxes: dict[str, Box] | None = None
     skipped: str = ""
     failed: str | None = None
-    # `figure check`'s boxed probe only (#1053, #1054).
+    # From `figure check`'s boxed probe only.
     input_width: float | None = None
     drawn: Drawn | None = None
 
@@ -43,21 +39,17 @@ class FigureResult:
 
     @property
     def unmeasured(self) -> list[str]:
-        """Declared names the geometry did not come back with (#404), so a
-        protrusion beside them is not to be trusted. Empty when nothing
-        was attempted (`boxes is None`)."""
+        """Declared names the geometry did not come back with, so a protrusion beside them is not to
+        be trusted. Empty when nothing was attempted (`boxes is None`).
+        """
         if self.boxes is None:
             return []
         return [name for name in self.declared if name not in self.boxes]
 
     @property
     def nothing_measurable(self) -> bool:
-        """Whether this figure compiled and yielded no node geometry (#405).
-
-        Every check needs a named node, so a figure naming none used to
-        look clean because nothing ran; most drafted figures name none
-        (#393). Binary, so a finding under R3. `current bounding box` is
-        never declared, so it cannot count as measured.
+        """Every check needs a named node, so a figure naming none would look clean because nothing
+        ran (#405).
         """
         if self.boxes is None:
             return False
@@ -73,8 +65,9 @@ class FigureResult:
 
     @property
     def has_findings(self) -> bool:
-        """Whether anything binary fired. Excludes `empty_fraction` and
-        `unmeasured`: counting either is the first step to optimising it."""
+        """Excludes `empty_fraction` and `unmeasured`: counting either is the first step to
+        optimising it.
+        """
         return bool(
             self.overlong
             or self.overlapping

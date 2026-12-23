@@ -1,6 +1,6 @@
-"""A `codex app-server`'s start, before any prompt: the handshake, every
-check `_codex_checks` makes, the probe, and the session's own thread. Each
-check raises `Refused`, so no thread of the session starts unchecked."""
+"""A `codex app-server`'s start: every check, the probe, then the session's own thread. Each check
+raises `Refused`, so no thread of the session starts unchecked.
+"""
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -28,7 +28,6 @@ class Start:
 
 
 async def handshake(start: Start, resume: str | None) -> dict:
-    """The session thread's `thread/start` or `thread/resume` answer."""
     client = {"name": "chitragupta-webapp", "version": installed_version()}
     await start.call("initialize", {"clientInfo": client})
     await start.write({"jsonrpc": "2.0", "method": "initialized"})
@@ -47,7 +46,7 @@ async def handshake(start: Start, resume: str | None) -> dict:
         started = await start.call("thread/resume", resumed)
     else:
         started = await start.call("thread/start", {**params, "ephemeral": False})
-    # A thread can change what Codex loads (CX11): check it as it now is.
+    # A thread can change what Codex loads (CX11): check it again.
     read = await start.call("config/read", {"cwd": str(start.cwd)})
     checks.check(checks.found(read, start.home, started))
     return started

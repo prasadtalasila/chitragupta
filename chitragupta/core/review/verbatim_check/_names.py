@@ -1,8 +1,5 @@
-"""Tell a run of copied proper names from copied prose (#1187).
-
-A name like a standards body's has no other form, so the agenda must not
-mark such a run unattended; the scan flags it for a person. The flag
-only downgrades: no finding is dropped.
+"""Tell a run of copied proper names from copied prose (#1187): a name has no other form, so the
+agenda must not mark such a run unattended. The flag only downgrades: no finding is dropped.
 """
 
 import re
@@ -14,11 +11,9 @@ _SENTENCE_BREAK = re.compile(r"[.!?:]\s+$")
 
 
 def names_heavy(text: str) -> bool:
-    """True when at least two content words remain and half or more of
-    them are capitalised words that do not open a sentence.
-
-    Stopwords are left out of both counts, since names carry "of" and
-    "and" (#1187). Sentence-initial is decided before stopwords drop.
+    """At least two content words remain and half or more of them are capitalised words that do not
+    open a sentence. Stopwords are left out of both counts; sentence-initial is decided before
+    stopwords drop.
     """
     matches = list(_WORD.finditer(text))
     content = capitalised = 0
@@ -32,5 +27,4 @@ def names_heavy(text: str) -> bool:
 
 
 def _follows_sentence_end(text: str, prev_end: int, start: int) -> bool:
-    """Whether the gap before a word is `[.!?:]` plus whitespace."""
     return _SENTENCE_BREAK.search(text[prev_end:start]) is not None

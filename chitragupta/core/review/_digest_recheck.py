@@ -1,11 +1,7 @@
-"""`review digest --baseline`: this run against a recorded one (#991).
-
-"Minimise unsupported text" is a number a person watches fall, never a
-threshold. Items match by stable `id` into `resolved`/`persisting`/`new`;
-`fell` is true when no class rose, one fell, nothing new appeared and the
-unsupported fraction did not rise. The fraction is checked too, because
-deleting a flagged sentence with half the copied text resolves an item and
-worsens the digest. Payload keys mirror `agenda/_recheck.py`'s.
+"""`review digest --baseline`: this run against a recorded one. `fell` is true when no class rose,
+one fell, nothing new appeared and the unsupported fraction did not rise: deleting a flagged
+sentence with half the copied text resolves an item and worsens the digest. Payload keys mirror
+`agenda/_recheck.py`'s.
 """
 
 from pathlib import Path
@@ -15,9 +11,7 @@ from chitragupta.core.review._digest_match import CLASSES
 
 
 def load_baseline(path: str | Path) -> dict:
-    """A previously filed `digest` payload, refused if it cannot serve.
-    Beyond `review.read_baseline`'s refusals, the three keys `compare` reads
-    are checked, so a truncated file is a usage error, not a false
+    """The three keys `compare` reads are checked, so a truncated file is a usage error, not a false
     regression.
     """
     payload = review.read_baseline(path, "digest", "a digest payload")

@@ -8,8 +8,7 @@ from chitragupta.core.draft.dossier._evidence_check import DossierCheckEvidenceP
 
 
 def check_evidence_lines(payload: DossierCheckEvidencePayload) -> Iterator[Line]:
-    # First and independently: a duplicated heading means findings below
-    # may be about text not in play (#506/m-65).
+    # First: a duplicated heading means findings below may be about text not in play.
     for entry in payload["duplicates"]:
         yield out(
             f"[warn] {entry['citekey']}: {entry['count']} blocks under one citekey -- the first "

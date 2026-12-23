@@ -1,10 +1,5 @@
-"""How a citation-provenance report reads and publishes: the Markdown
-document, and the JSON payload the same findings serialise to.
-
-Takes the report as an argument from `citation_provenance.py` (#441),
-leaving `Finding` unannotated rather than importing it, so the dependency
-stays one-way. `_band` lives here so both modules share one copy of the
-three-way split through the import they already have.
+"""A citation-provenance report as Markdown and as JSON. Never imports `citation_provenance`,
+keeping the dependency one-way.
 """
 
 import hashlib
@@ -71,7 +66,6 @@ def render_markdown(report, command: str) -> str:
 
 
 def _summary_lines(report) -> list[str]:
-    """The Summary band counts, plus unreadable sources if any."""
     counts: dict[str, int] = {}
     for finding in report.findings:
         counts[_band(finding.score)] = counts.get(_band(finding.score), 0) + 1
@@ -122,9 +116,8 @@ def _finding_lines(finding) -> list[str]:
 
 
 def finding_id(citekey: str, claim: str) -> str:
-    """A finding's name, stable across runs. Position-free, as
-    `verbatim_check.finding_id`, so an edit above does not rename every
-    later finding. An identical citekey/claim pair sharing an id is correct.
+    """Position-free, so an edit above does not rename every later finding. An identical
+    citekey/claim pair sharing an id is correct.
     """
     digest = hashlib.sha256(f"{citekey}\x00{claim}".encode())
     return digest.hexdigest()[:12]
@@ -140,9 +133,8 @@ def _passage_payload(passage: Passage | None) -> dict | None:
     }
 
 
-# Fields spelled out rather than `__dict__`, so an internal Finding field
-# never silently joins the published contract (see
-# `verbatim_check._PAYLOAD_FIELDS`).
+# Fields spelled out rather than `__dict__`, so an internal Finding field never silently joins the
+# published contract.
 def published(finding) -> dict:
     return {
         "id": finding_id(finding.citekey, finding.claim),
@@ -157,10 +149,7 @@ def published(finding) -> dict:
 
 
 def provenance_payload(report, command: str) -> dict:
-    """The same findings `render_markdown` prints, as data: the envelope
-    plus one object per finding, worst-first. A serialisation, never a
-    second computation.
-    """
+    """A serialisation, never a second computation."""
     payload = review.envelope(report.draft, "provenance", command)
     payload.update(
         {

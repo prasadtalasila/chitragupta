@@ -1,5 +1,3 @@
-"""`dossier init`'s argparse options."""
-
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 from chitragupta.core.draft.dossier import GENRES
 

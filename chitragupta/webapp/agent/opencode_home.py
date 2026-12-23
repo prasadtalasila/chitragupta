@@ -1,8 +1,7 @@
-"""The webapp's own OpenCode home, one for every project, under the person's
-OpenCode data directory: a config built from an allowlist of the person's
-keys and the fixed policy keys, the webapp's plugin, and the person's login
-linked in. No permission rule, MCP server, plugin or instruction of the
-person's reaches it."""
+"""The webapp's own OpenCode home, one for every project: a config built from an allowlist of the
+person's keys and the fixed policy keys, the webapp's plugin, and the person's login linked in. No
+permission rule, MCP server, plugin or instruction of the person's may reach it.
+"""
 
 import json
 import os
@@ -69,7 +68,6 @@ def _string_end(text: str, at: int) -> int:
 
 
 def strip_jsonc(text: str) -> str:
-    """JSONC as JSON: comments and trailing commas outside strings removed."""
     kept: list[str] = []
     index = 0
     while index < len(text):
@@ -109,7 +107,7 @@ def _read_file(path: Path) -> dict:
 
 
 def read_person(directory: Path) -> dict:
-    """The person's global config, its files merged in OpenCode's order."""
+    """Its files are merged in OpenCode's order."""
     merged: dict = {}
     for name in PERSON_FILES:
         merged |= _read_file(directory / name)
@@ -135,8 +133,7 @@ def _private_dir(path: Path) -> None:
 
 
 def prepare() -> Home:
-    """Makes the home `0700`, writes its config and plugin where their bytes
-    differ, and links the person's login."""
+    """Makes the home `0700`."""
     home = Home(home_path(), person_data())
     for directory in (home.path, *(home.path / name for name in XDG.values())):
         _private_dir(directory)
@@ -162,8 +159,7 @@ def serving(home: Home | None) -> Mapping[str, str]:
 
 
 def environment(home: Home, base: Mapping[str, str]) -> dict[str, str]:
-    """The server's environment: `base` without OpenCode's own variables,
-    with the home's XDG directories."""
+    """`base` without OpenCode's own variables, with the home's XDG directories."""
     kept = {k: v for k, v in base.items() if not k.upper().startswith(DROPPED_PREFIX)}
     moved = {name: str(home.path / part) for name, part in XDG.items()}
     return {**kept, **moved, "OPENCODE_DISABLE_AUTOUPDATE": "1"}

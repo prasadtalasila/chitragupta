@@ -1,10 +1,6 @@
-"""Stored MCL communities for the topic graph (#712).
-
-Markov clustering in numpy, run per edge family at every inflation the
-disagreement grid offers, so every view reads the same partitions. MCL
-is not in networkx; a pinned port won over scipy (§14), and
-`tests/core/corpus/cases/mcl_cases.json` holds it to its assignments.
-Stored as one cluster index per topic, in topic order.
+"""Stored MCL communities for the topic graph, per edge family and inflation, so every view reads
+the same partitions. mcl_cases.json pins the assignments. Stored as one cluster index per topic, in
+topic order.
 """
 
 from typing import TYPE_CHECKING
@@ -14,15 +10,13 @@ if TYPE_CHECKING:  # the runtime import stays lazy, inside cluster()
 
 MAX_ITERATIONS = 40
 EPSILON = 1e-6
-# The disagreement grid's inflations: 1.2 to 4.0 by 0.1.
 INFLATIONS = [round(step / 10, 1) for step in range(12, 41)]
 
 _WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
 
 
 def cluster(labels: list, edges: list, weight_key: str, inflation: float) -> dict:
-    """One family at one inflation: `{"clusters": [...], "cluster_of":
-    {...}}`."""
+    """`{"clusters": [...], "cluster_of": {...}}`."""
     import numpy as np
 
     n = len(labels)
@@ -50,8 +44,9 @@ def _normalise(m) -> "np.ndarray":
 
 
 def _read_clusters(m, labels: list) -> dict:
-    """First attractor by payload order takes a column; anything
-    unclaimed stands alone. Deterministic, every topic in one place."""
+    """First attractor by payload order takes a column; anything unclaimed stands alone.
+    Deterministic, every topic in one place.
+    """
     cluster_of: dict = {}
     clusters: list = []
     n = len(labels)
@@ -72,8 +67,7 @@ def _read_clusters(m, labels: list) -> dict:
 
 
 def communities(labels: list, edges_overlap: list, edges_semantic: list) -> dict:
-    """The stored block: per family, method parameters and one
-    assignment array per slider inflation, aligned with topic order."""
+    """One assignment array per inflation, aligned with topic order."""
     out: dict = {}
     for family, edges in (("overlap", edges_overlap), ("semantic", edges_semantic)):
         partitions = {}

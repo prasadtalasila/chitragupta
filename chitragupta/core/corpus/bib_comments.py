@@ -1,10 +1,6 @@
-"""The `@comment` tab tables chitragupta-importer writes into a bib.
-
-`cg-collections` (read by `bib_collections`) and `cg-renames` (read by
-`sync_renames`); BibTeX ignores comments, so the bib stays valid. Read
-from the raw text: bibtexparser 1.x expanded the tabs that are the only
-separator. Tolerant of a newer importer: extra fields are ignored, and
-the version is returned for the caller to flag, not enforced.
+"""The `@comment` tab tables chitragupta-importer writes into a bib. Read from the raw text, since a
+BibTeX parser may expand the tabs that are the only separator. Tolerant of a newer importer: extra
+fields are ignored, and the version is returned for the caller to flag.
 """
 
 from __future__ import annotations
@@ -20,8 +16,6 @@ _BLOCK_START = re.compile(r"@\s*comment\s*\{", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class TabTable:
-    """One named table, merged across every block carrying its name."""
-
     name: str
     version: str
     rows: tuple[tuple[str, str], ...]
@@ -29,11 +23,7 @@ class TabTable:
 
 
 def comment_blocks(raw_text: str) -> list[str]:
-    """The body of every `@comment{...}` in `raw_text`, tabs intact.
-
-    An unterminated block is dropped: its end cannot be told from the
-    entries after it.
-    """
+    """An unterminated block is dropped: its end cannot be told from the entries after it."""
     blocks = []
     for start in _BLOCK_START.finditer(raw_text):
         end = _closing_brace(raw_text, start.end())
@@ -65,11 +55,8 @@ def _unescape(value: str) -> str:
 
 
 def read_tables(blocks: list[str], name: str, valid_key: Callable[[str], bool]) -> TabTable | None:
-    """The `name` table across `blocks`, or None when no block has it.
-
-    Two blocks of the same name are merged and the first row for a key
-    wins. The version reported is the first one other than
-    `KNOWN_VERSION`, so a mixed file is still flagged.
+    """None when no block has the table. The first row for a key wins, and the version reported is
+    the first one other than `KNOWN_VERSION`, so a mixed file is still flagged.
     """
     versions, rows, skipped, seen = [], [], [], set()
     for block in blocks:

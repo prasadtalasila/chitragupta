@@ -1,9 +1,8 @@
-"""A draft's text, read and saved from the webapp's editor. A save has no
-dialog: the person's Save is the act. It is refused when the file moved
-since it was read, or while the agent bound to the draft has a turn
-running; it snapshots first when the bytes on disk are not the ones this
-server last saved; and every save is gated, a failing gate kept. Who wrote
-it is recorded after the answer, in the spare lane, since that diffs."""
+"""A draft's text, read and saved from the webapp's editor. A save is refused when the file moved
+since it was read, or while the agent bound to the draft has a turn running; it snapshots first when
+the bytes on disk are not the ones this server last saved; and it is gated, a failing gate kept. Who
+wrote it is recorded after the answer, in the spare lane, since that diffs.
+"""
 
 import hashlib
 import logging
@@ -124,8 +123,8 @@ async def read_text(
 
 
 def _record_later(request: Request, draft: str) -> None:
-    # The Save waits in the dossier until some recording finds it, so a lane that is full,
-    # or already recording this draft, loses nothing.
+    # The save waits in the dossier until some recording finds it, so a full or busy lane loses
+    # nothing.
     try:
         _spare.begin(request, "authorship", authorship.drain, draft=draft)
     except Conflict as refusal:

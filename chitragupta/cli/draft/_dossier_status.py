@@ -1,5 +1,3 @@
-"""`dossier status`'s text: what one dossier holds, or `--all`'s drift."""
-
 from collections.abc import Iterator
 from typing import Any
 
@@ -54,7 +52,6 @@ def _files(report: StatusEntry) -> Iterator[Line]:
     else:
         yield out("  draft         MISSING -- the dossier outlived its draft\n")
     for entry in report["files"]:
-        # Counts only for list-shaped files; a count of prose is noise.
         name, entries = entry["name"], entry["entries"]
         if not entry["present"]:
             yield out(f"  {name:<14}absent\n")
@@ -89,13 +86,11 @@ def _retrieval(report: StatusEntry) -> Iterator[Line]:
     if kept or rejected:
         yield out(f"  {kept} kept, {rejected} rejected\n")
     else:
-        # Searched but recorded nothing: reported, not blocked, since
-        # nothing else can see it once the draft looks finished. "no
-        # entries", not "empty", which means skeleton-only above.
+        # Searched but recorded nothing. "no entries", not "empty", which means skeleton-only
+        # above.
         yield out("  but evidence.md and rejected.md hold no entries -- this run\n")
         yield out("  searched and recorded nothing it found, so a revision will\n")
         yield out("  have to re-retrieve and re-judge the same candidates.\n")
-    # A breakdown only with more than one segment, or it repeats the total.
     if len(report["revisions"]) > 1:
         yield out("  by revision:\n")
         for segment in report["revisions"]:
@@ -106,13 +101,10 @@ def _retrieval(report: StatusEntry) -> Iterator[Line]:
 
 
 def _outline(report: StatusEntry) -> Iterator[Line]:
-    """Did this draft follow outline.md? Absent when there is none (#455)."""
     drift = report["outline"]
     if drift is None:
         return
     run, empty = drift["run"], drift["empty"]
-    # The clause is conditional, unlike the counts, so a clean draft is
-    # not reminded of a state that rarely occurs (#480).
     no_evidence = f" ({len(empty)} with no evidence)" if empty else ""
     yield out(
         f"\nOutline: {len(run)} declared quer{'y' if len(run) == 1 else 'ies'} "

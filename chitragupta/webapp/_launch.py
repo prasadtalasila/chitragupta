@@ -1,9 +1,6 @@
-"""The token travels only in the URL fragment, which no server receives.
-
-The browser opens open.html (0600) rather than the URL, so the token is
-never on a command line; server.json never holds it. Every runtime file
-is in the per-user folder `core/webapp_runtime.py` names, never under
-the project, where an agent could read it.
+"""The token travels only in the URL fragment, which no server receives. The browser opens open.html
+(0600) rather than the URL, so the token is never on a command line; server.json never holds it. No
+runtime file goes under the project, where an agent could read it.
 """
 
 import contextlib
@@ -41,8 +38,9 @@ def runtime_dir(root: Path) -> Path:
 
 
 def private_lock(directory: Path) -> Path:
-    """The lock and its holder file, created 0600 before sqlite opens them:
-    both keep the mode they are created with."""
+    """The lock and its holder file, created 0600 before sqlite opens them: both keep the mode they
+    are created with.
+    """
     for name in (webapp_runtime.LOCK_FILE, webapp_runtime.HOLDER_FILE):
         os.close(os.open(directory / name, os.O_WRONLY | os.O_CREAT, 0o600))
         os.chmod(directory / name, 0o600)
@@ -50,8 +48,7 @@ def private_lock(directory: Path) -> Path:
 
 
 def remove_legacy_files(content: Path) -> None:
-    """An older version's runtime files under `content/`, its token's launch
-    file among them, then their folder if that leaves it empty."""
+    """An older version's runtime files under `content/`, its token's launch file among them."""
     legacy = content / LEGACY_DIR
     # lstat, never stat: a symlinked folder or file is left, never followed.
     if not _is(legacy, stat.S_ISDIR):

@@ -10,13 +10,9 @@ _TERMINATE_GRACE_SECONDS = 2.0
 
 
 def terminate_workers(executor) -> None:
-    """Kill the pool's worker processes outright.
-
-    shutdown(cancel_futures=True) leaves running jobs going, and the
-    atexit hook then *joins* them: minutes per docling document. No public
-    API cancels running work, so this reaches for private `_processes`
-    (absent on a ThreadPoolExecutor). `or {}` because `shutdown()` sets it
-    to None, which crashed the stall watchdog's recovery path (#726).
+    """shutdown(cancel_futures=True) leaves running jobs going, and the atexit hook then *joins*
+    them. No public API cancels running work, so this reaches for private `_processes` (absent on a
+    ThreadPoolExecutor). `or {}` because `shutdown()` sets it to None (#726).
     """
     processes = list((getattr(executor, "_processes", None) or {}).values())
     for process in processes:
@@ -24,8 +20,8 @@ def terminate_workers(executor) -> None:
             process.terminate()
         except Exception:  # noqa: BLE001  # already exited, or already reaped
             pass
-    # A worker in onnxruntime or torch native code may ignore SIGTERM (21
-    # measured still alive), leaving orphans holding GPU memory; then kill.
+    # A worker in onnxruntime or torch native code may ignore SIGTERM, leaving orphans holding GPU
+    # memory; then kill.
     for process in processes:
         try:
             process.join(timeout=_TERMINATE_GRACE_SECONDS)
@@ -36,14 +32,10 @@ def terminate_workers(executor) -> None:
 
 
 class interrupt_guard:
-    """Exit promptly and cleanly on Ctrl+C while a worker pool is running.
-
-    `except KeyboardInterrupt` around `as_completed()` does NOT work: the
-    handler never runs and the process waits for in-flight workers
-    (minutes each with docling). An explicit SIGINT handler exits in 0.0s:
-    it terminates the workers and calls os._exit, skipping the atexit hook
-    that *joins* them. Safe because the ledger commits as each document
-    lands. Restores the previous handler on the way out.
+    """`except KeyboardInterrupt` around `as_completed()` does NOT work: the handler never runs and
+    the process waits for in-flight workers. The SIGINT handler terminates the workers and calls
+    os._exit, skipping the atexit hook that *joins* them. Safe because the ledger commits as each
+    document lands.
     """
 
     def __init__(self, executor, describe) -> None:
@@ -72,9 +64,8 @@ class interrupt_guard:
         return False
 
     def _on_sigint(self, _signum, _frame) -> NoReturn:
-        # An event, not sync's logger: this runs in a signal handler just
-        # before os._exit(130). `finally`, so a sink that raises cannot
-        # leave the workers running.
+        # An event, not sync's logger: this runs in a signal handler just before os._exit(130).
+        # `finally`, so a sink that raises cannot leave the workers running.
         try:
             events.emit({"kind": "interrupted", "detail": self._describe()})
         finally:

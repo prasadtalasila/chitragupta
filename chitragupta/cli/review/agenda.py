@@ -1,5 +1,3 @@
-"""`review agenda`: one ranked, deduplicated worklist merged across every other aid."""
-
 import argparse
 from functools import partial
 
@@ -26,7 +24,6 @@ REFUSALS = {UsageRefused: DEFAULT_STYLE, NoLedger: ("[error] ", "stderr")}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="One ranked, deduplicated worklist merged across every other aid.",
@@ -74,7 +71,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    """Exits 0 whatever the worklist holds: the agenda has no verdict."""
     options = {
         "accept": args.accept or (),
         "unaccept": args.unaccept or (),
@@ -95,7 +91,6 @@ def run(args: argparse.Namespace) -> int:
 
 
 def print_not_run(event: events.Event) -> None:
-    """A refreshed aid's refusal, as that aid's own command prints it."""
     from chitragupta.cli.review._registry import AIDS  # cycle: the registry imports this module
 
     refusal = _aids.NOT_RUN[event["aid"]](event["text"])

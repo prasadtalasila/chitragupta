@@ -1,7 +1,4 @@
-"""Which CUDA devices exist and have room for a worker.
-
-Pure discovery: claiming a device for a worker is `_worker.py`.
-"""
+"""Which CUDA devices exist and have room for a worker. Claiming a device is `_worker.py`."""
 
 import os
 import subprocess
@@ -9,25 +6,21 @@ import sys
 
 from chitragupta.core import programs
 
-# A driver in a bad state hangs nvidia-smi, which must not hang a sync
-# that could have run on the CPU.
+# A driver in a bad state hangs nvidia-smi, which must not hang a sync that could have run on the
+# CPU.
 _NVIDIA_SMI_TIMEOUT = 10.0
 
-# Free device memory below which a card is not worth giving a worker: a
-# docling worker sits at ~1.7 GiB plus its own CUDA context, with margin.
+# Free device memory below which a card is not worth giving a worker: one needs ~1.7 GiB plus its
+# own CUDA context, with margin.
 _GPU_MIN_FREE_MIB = 2560
 
 
 def _parse_visible_devices(total: int) -> "tuple[int, list[int] | None]":
-    """(how many devices this process sees, which physical cards they
-    are) after CUDA_VISIBLE_DEVICES, which nvidia-smi ignores and every
-    CUDA process obeys.
-
-    Without the count, a restricted run would hand a worker a `cuda:3` that
-    does not exist in its view. The mapping is needed because nvidia-smi
-    reports physical indices (`=2,5` makes card 5 `cuda:1`); it is None
-    when a UUID was named, since resolving one needs torch. Follows CUDA's
-    parsing: enumeration stops at the first invalid entry, "-1" means none.
+    """(how many devices this process sees, which physical cards they are) after
+    CUDA_VISIBLE_DEVICES, which nvidia-smi ignores and every CUDA process obeys. nvidia-smi reports
+    physical indices (`=2,5` makes card 5 `cuda:1`); the mapping is None when a UUID was named,
+    since resolving one needs torch. As in CUDA, enumeration stops at the first invalid entry and
+    "-1" means none.
     """
     spec = os.environ.get("CUDA_VISIBLE_DEVICES")
     if spec is None:
@@ -35,7 +28,6 @@ def _parse_visible_devices(total: int) -> "tuple[int, list[int] | None]":
     count, order, resolvable = 0, [], True
     for entry in spec.split(","):
         entry = entry.strip()
-        # UUIDs are accepted unchecked as named devices.
         if entry.startswith(("GPU-", "MIG-")):
             count += 1
             resolvable = False
@@ -49,14 +41,12 @@ def _parse_visible_devices(total: int) -> "tuple[int, list[int] | None]":
 
 
 def _visible_devices(total: int) -> int:
-    """`total` narrowed by CUDA_VISIBLE_DEVICES."""
     return _parse_visible_devices(total)[0]
 
 
 def _gpu_free_mib_nvidia_smi() -> "dict[int, int] | None":
-    """Free memory per *physical* CUDA device in MiB, or None if
-    nvidia-smi can't say. Not torch: importing it in the parent would stop
-    it handing a usable CUDA context to a forked child.
+    """Per *physical* device in MiB, or None if nvidia-smi can't say. Not torch: importing it in the
+    parent would stop it handing a usable CUDA context to a forked child.
     """
     smi = programs.resolve_program("nvidia-smi")
     if smi is None:
@@ -79,21 +69,16 @@ def _gpu_free_mib_nvidia_smi() -> "dict[int, int] | None":
         try:
             free[int(index)] = int(mib)
         except ValueError:
-            # "[N/A]" for a card the driver can't report on: left out, so
-            # usable_devices treats it as "can't tell".
+            # "[N/A]" for a card the driver can't report on: left out, so usable_devices treats it
+            # as "can't tell".
             continue
     return free or None
 
 
 def usable_devices(docling: bool) -> "tuple[list[int], str | None]":
-    """(the CUDA device numbers worth giving a worker, a complaint), for
-    a pool that will (`docling=True`) or will not run Docling workers.
-
-    A full card must be skipped up front: a worker that cannot load a
-    model fails in ~19s where a working one takes minutes, so the pool
-    feeds poisoned workers preferentially (one run lost 334 of 456
-    documents to a GPU full of orphaned workers). Forgiving like
-    gpu_count: no reading or no mapping means "every device is usable".
+    """(the CUDA device numbers worth giving a worker, a complaint). A full card must be skipped up
+    front: a worker that cannot load a model fails fast, so the pool feeds it preferentially. No
+    reading or no mapping means "every device is usable".
     """
     n_gpus = gpu_count(docling)
     if n_gpus <= 0:
@@ -101,9 +86,9 @@ def usable_devices(docling: bool) -> "tuple[list[int], str | None]":
     free = _gpu_free_mib_nvidia_smi()
     if free is None:
         return list(range(n_gpus)), None
-    # nvidia-smi numbers physical cards from 0 without gaps, so the highest
-    # index is the last card. An omitted "[N/A]" card can undercount, which
-    # leaves later devices unfiltered: the forgiving answer again.
+    # nvidia-smi numbers physical cards from 0 without gaps, so the highest index is the last card.
+    # An omitted "[N/A]" card can undercount, which leaves later devices unfiltered: the forgiving
+    # answer.
     _, physical = _parse_visible_devices(max(free) + 1)
     if physical is None:
         return list(range(n_gpus)), None
@@ -123,8 +108,7 @@ def usable_devices(docling: bool) -> "tuple[list[int], str | None]":
             f"{_GPU_MIN_FREE_MIB / 1024:.1f} GiB free, which is not enough for a "
             f"docling worker. Parsing on cuda:" + ",".join(str(d) for d in usable) + "."
         )
-    # Every card is full. The CPU is slower (4.7x with OCR off, 1.8x on)
-    # but it finishes.
+    # Every card is full. The CPU is slower but it finishes.
     return [], (
         f"  WARNING every GPU is busy ({detail}) -- parsing on the CPU. "
         "Free a card or wait, then re-run to get the GPUs back."
@@ -132,11 +116,8 @@ def usable_devices(docling: bool) -> "tuple[list[int], str | None]":
 
 
 def _gpu_count_nvidia_smi() -> "int | None":
-    """CUDA devices per the driver's own tool, or None if it can't say.
-
-    Preferred over torch, whose import costs 1.2s and ~200MB and, above
-    all, would stop the parent handing a usable CUDA context to a forked
-    child (see start_method).
+    """None if it can't say. Preferred over torch, whose import would stop the parent handing a
+    usable CUDA context to a forked child (see start_method).
     """
     smi = programs.resolve_program("nvidia-smi")
     if smi is None:
@@ -150,8 +131,7 @@ def _gpu_count_nvidia_smi() -> "int | None":
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        # A driver mismatch makes nvidia-smi hang or die; not a reason to
-        # fail a sync.
+        # A driver mismatch makes nvidia-smi hang or die; not a reason to fail a sync.
         return None
     if result.returncode != 0:
         return None
@@ -159,14 +139,9 @@ def _gpu_count_nvidia_smi() -> "int | None":
 
 
 def gpu_count(docling: bool) -> int:
-    """CUDA devices Docling could use, or 0.
-
-    `docling` names whether *this pool* runs Docling workers, not whether
-    `config.PARSER` says "docling": enrichment always runs Docling, and
-    gating on the config hid every GPU on a pdftotext host (#502).
-    Forgiving: any failure means 0, never a failed sync. Falls back to
-    torch for hosts without nvidia-smi on PATH (slim containers), where 0
-    would put every worker back on cuda:0.
+    """`docling` names whether *this pool* runs Docling workers, not whether `config.PARSER` says
+    "docling": enrichment always runs Docling (#502). Any failure means 0, never a failed sync.
+    Falls back to torch for hosts without nvidia-smi on PATH.
     """
     if not docling:
         return 0
@@ -182,12 +157,8 @@ def gpu_count(docling: bool) -> int:
 
 
 def cuda_is_initialised() -> bool:
-    """Has *this* process already got a live CUDA context?
-
-    Checked through sys.modules, so asking can't make the answer true.
-    About observed state, not who caused it: embed_index or a library
-    caller may have touched CUDA, so only this is right for choosing a
-    start method.
+    """Checked through sys.modules, so asking can't make the answer true. About observed state, not
+    who caused it: a library caller may have touched CUDA.
     """
     torch = sys.modules.get("torch")
     if torch is None:

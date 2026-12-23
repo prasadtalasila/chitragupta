@@ -1,14 +1,5 @@
-"""Deterministic pipeline entrypoint: bib file -> ledger -> parsed text.
-
-Safe to run unattended / on a schedule (idempotent, incremental):
-    python -m chitragupta.corpus sync
-
-A citekey that drops out of the bib file is only *reported* unless
---remove-stale is passed. No generation and no LLM calls: the bib file is
-the source of truth for citekeys. Needs `bibtexparser` (.venv-full).
-
-The work is `core/corpus/sync.py`'s `build_sync`; this module parses,
-prints its events as they arrive and the payload's tail after it.
+"""`corpus sync`: bib file -> ledger -> parsed text. Safe to run unattended. A citekey that drops
+out of the bib file is only reported unless --remove-stale is passed.
 """
 
 import sys
@@ -27,16 +18,13 @@ from chitragupta.core.verdicts import exit_code
 
 BUILD = build_sync  # pylint: disable=invalid-name
 
-# `EX_USAGE` from sysexits, chosen because it is none of the codes
-# docs/CLI.md publishes. See refuse_direct_invocation.
+# `EX_USAGE` from sysexits: none of the codes docs/CLI.md publishes.
 EXIT_COMMAND_REMOVED = 64
 
-# The only two refusals `main` prints; anything else stays a traceback. A
-# bare line: the loser must not write to the winner's log file.
+# The only refusals `main` prints; anything else stays a traceback. A bare line: the loser must not
+# write to the winner's log file.
 REFUSALS = {AlreadyRunning: ("  ", "stderr"), ledger.PruneRefused: ("  ", "stderr")}
 
-# Timed-out citekeys named before "(+N more)": enough to name a handful of
-# long documents in full, few enough that a wholesale timeout stays one line.
 _MAX_NAMED_TIMEOUTS = 10
 
 _LINES = {
@@ -55,8 +43,6 @@ SILENT = frozenset({"progress"})
 
 
 def render_event(event: events.Event) -> None:
-    """Sync's typed events on stdout, flushed; anything else as any command
-    prints it."""
     if event.get("kind") in SILENT:
         return
     template = _LINES.get(str(event.get("kind")))
@@ -68,7 +54,6 @@ def render_event(event: events.Event) -> None:
 
 
 def render_text(payload: SyncPayload) -> str:
-    """Everything printed after the work: summary, warnings, hint, paths."""
     text = sync_report.summary_line(payload) + "\n" + _parse_warnings(payload)
     stale_count = payload["stale_count"]
     if stale_count and not payload["remove_stale"] and not payload["suspicious"]:
@@ -80,14 +65,10 @@ def render_text(payload: SyncPayload) -> str:
 
 
 def _parse_warnings(payload: SyncPayload) -> str:
-    """The per-cause WARNING lines that follow the summary."""
     text = ""
     timed_out = payload["timed_out"]
     if timed_out:
         # Its own line because the fix is a config value, not the PDF.
-        # Named, since a few citekeys point at those documents while most of
-        # the corpus points at the limit; capped at _MAX_NAMED_TIMEOUTS
-        # because past that the count is the diagnosis.
         named = ", ".join(timed_out[:_MAX_NAMED_TIMEOUTS])
         if len(timed_out) > _MAX_NAMED_TIMEOUTS:
             named += f", (+{len(timed_out) - _MAX_NAMED_TIMEOUTS} more)"
@@ -100,8 +81,6 @@ def _parse_warnings(payload: SyncPayload) -> str:
         )
     low_quality = payload["low_quality"]
     if low_quality:
-        # Named in full: a few citekeys point at those documents, most of
-        # the corpus at the backend.
         text += (
             f"  WARNING: {len(low_quality)} document(s) look like the parser lost "
             f"word boundaries: {', '.join(low_quality)}. See config.toml's "
@@ -111,9 +90,8 @@ def _parse_warnings(payload: SyncPayload) -> str:
 
 
 def _no_pdf_breakdown(reasons: dict[str, int]) -> str:
-    # The aggregate "without a PDF attachment" wording above is pinned by
-    # callers and tests; this tells "never had a PDF" from a path gone
-    # missing or an HTML-only snapshot, both worth fixing.
+    # The wording above is pinned by callers and tests; this tells "never had a PDF" from a path
+    # gone missing or an HTML-only snapshot.
     if not reasons:
         return ""
     breakdown = ", ".join(
@@ -130,13 +108,11 @@ def _print(payload: SyncPayload) -> int:
 
 
 def run(remove_stale: bool = False, reparse: bool = False) -> int:
-    """A sync in this process, printed as the command prints it, with no
-    log file configured; its refusals raise."""
+    """No log file is configured, and refusals raise."""
     return _print(build_sync(remove_stale=remove_stale, reparse=reparse, on_event=render_event))
 
 
 def main(argv: "list[str] | None" = None) -> int:
-    """`python -m chitragupta.corpus sync`, reached through chitragupta/cli/corpus/__init__.py."""
     parser = ClickParser(
         prog=f"{prog_for('corpus')} sync",
         description="Sync content/ledger.sqlite from the bib file "
@@ -174,16 +150,8 @@ def main(argv: "list[str] | None" = None) -> int:
 
 
 def refuse_direct_invocation() -> int:
-    """`python -m chitragupta.sync` is not a command any more -- say so.
-
-    Removed in 5.2.0, after which it silently exited 0. That mattered here
-    alone, since sync runs from crontabs where the exit code is all anyone
-    reads (#151: two bench harnesses timed a sync that never ran). Parses
-    nothing, takes no lock, syncs nothing.
-
-    **Exit 64, not 2.** docs/CLI.md publishes `2` as "another run holds
-    the lock", which a scheduler treats as harmless. stderr, so the
-    documented stdout stays empty.
+    """Removed in 5.2.0. Must not exit 0: sync runs from crontabs, where the exit code is all anyone
+    reads (#151). Not 2 either, which a scheduler treats as "lock held".
     """
     print(
         "python -m chitragupta.sync was removed in 5.2.0 and does nothing. "

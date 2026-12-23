@@ -1,8 +1,6 @@
-"""A pick from a paper's passages: `GET /api/draft/dossier/pick-targets`, where
-a pick on a draft can go, and `POST /api/draft/dossier/pick`, which files
-one. The page files a pick at once into the outline's cursor section; its
-`expect` covers the outline and the draft, so a change since the page read
-them is 409."""
+"""Where a pick from a paper's passages can go, and the route that files one. Its `expect` covers
+the outline and the draft, so a change since the page read them is 409.
+"""
 
 from pathlib import Path
 from typing import Annotated, TypedDict

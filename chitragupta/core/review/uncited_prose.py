@@ -1,22 +1,9 @@
-"""Uncited-prose report: which sentences of a draft carry no citation at
-all.
+"""Which sentences of a draft carry no citation at all. A citing enclosing block is deliberately not
+an exclusion, or a paragraph with one citation and four unrelated assertions would pass;
+`block_cites` is reported instead.
 
-Not `citation_coverage.py`, which asks which surfaced *candidates* got
-cited; this asks which *sentences* rest on nothing. Naively that flags
-78-95% of a draft, so two things narrow it
-(plans/c1-uncited-prose-report.md): structural exclusions owned by
-`_claims.py`, and the genre's standing (`_units.UNCITED_PROSE`). A citing
-enclosing block is deliberately not an exclusion, or a paragraph with one
-citation and four unrelated assertions would pass; `block_cites` is
-reported instead.
-
-Surfaced, never repaired unattended: the fix for an uncited claim is
-evidence, and rewording would make it look supported without being so.
-A review aid, never a gate, no write lock; reads the draft and its sections (the agenda's identity).
-
-Usage:
-    python -m chitragupta.review uncited <draft.md>
-    python -m chitragupta.review uncited <draft.md> --genre survey --write
+Surfaced, never repaired unattended: the fix for an uncited claim is evidence, and rewording would
+make it look supported without being so. Never a gate, no write lock.
 """
 
 from collections.abc import Sequence
@@ -74,20 +61,20 @@ class Report:
 
     @property
     def bare(self) -> list[_claims.Sentence]:
-        """Uncited sentences whose block cites nothing either: read first."""
+        """Uncited sentences whose block cites nothing either."""
         return [s for s in self.uncited if not s.block_cites]
 
 
 def resolve(draft: Path, genre: str | None) -> tuple[str, str | None, str]:
-    """The standing of uncited prose, the genre, and where it came from."""
     return _units.resolve_standing(draft, genre)
 
 
 def build_report(
     draft: Path, standing: str, genre: str | None, genre_source: str, text: str | None = None
 ) -> Report:
-    """`text`: the draft as already read, so a caller's spans and fingerprint
-    are of the same words."""
+    """`text`: the draft as already read, so a caller's spans and fingerprint are of the same
+    words.
+    """
     text = Path(draft).read_text(encoding="utf-8") if text is None else text
     return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text), text)
 
@@ -98,9 +85,7 @@ def finding_id(section: str | None, sentence: str) -> str:
 
 
 def findings(report: Report) -> list[UncitedFinding]:
-    """One object per uncited sentence -- none when the genre treats
-    uncited prose as ordinary -- bare blocks first, then by line.
-    """
+    """Empty when the genre treats uncited prose as ordinary. Bare blocks first, then by line."""
     if report.standing == ORDINARY:
         return []
     sections = dossier.sections(report.text)
@@ -121,7 +106,7 @@ def findings(report: Report) -> list[UncitedFinding]:
 
 
 def uncited_payload(report: Report, command: str) -> UncitedReport:
-    """The findings as data: a serialisation, never a second computation."""
+    """A serialisation, never a second computation."""
     payload = review.envelope(report.draft, "uncited", command)
     payload.update(
         {

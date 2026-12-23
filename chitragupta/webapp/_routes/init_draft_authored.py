@@ -1,5 +1,4 @@
-"""The new-draft dialog's tier-4 routes (#1469): a draft and its dossier
-created together, and figure conventions switched on in an existing one."""
+"""The new-draft dialog's tier-4 routes."""
 
 from pathlib import Path
 from typing import Annotated, Any, Literal

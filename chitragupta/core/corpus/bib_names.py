@@ -1,27 +1,12 @@
-"""How a BibTeX author field divides into names, and a name into given
-and family name.
-
-The one copy of a grammar `bib_reader`, `references_ieee` and the
-ledger's `authors` each read (#234): extending one copy alone would make
-the ledger and the rendered bibliography disagree about an author,
-silently.
-
-Stdlib-only and import-free: the references path is tier 1 under bare
-python3, while `bib_reader` needs bibtexparser.
-`tests/cli/draft/test_references.py::test_runs_with_bare_system_python3` enforces
-it.
+"""How a BibTeX author field divides into names, and a name into given and family name. The one copy
+of this grammar: a second would let the ledger and the rendered bibliography disagree about an
+author. Stdlib-only and import-free, since the references path runs under bare python3.
 """
 
 
 def split_name(name: str) -> tuple[str, str]:
-    """`name` as `(given, family)`.
-
-    "Doe, Jane" -> ("Jane", "Doe"); "Jane Doe" -> ("Jane", "Doe");
-    "Cher" -> ("", "Cher").
-
-    `name` is expected already stripped (both callers strip it). `von`
-    particles, `Jr.` suffixes and the three-part form are not handled; a
-    change to that belongs here, once.
+    """`name` as `(given, family)`; "Cher" is ("", "Cher"). Expects a stripped name. `von`
+    particles, `Jr.` suffixes and the three-part form are not handled.
     """
     if "," in name:
         last, first = (p.strip() for p in name.split(",", 1))
@@ -32,10 +17,9 @@ def split_name(name: str) -> tuple[str, str]:
 
 
 def split_authors(field: str) -> tuple[list[str], bool]:
-    """`field`'s names, and whether it ended in BibTeX's "and others",
-    which is dropped. The split is on an "and" between whitespace outside
-    braces: bibtexparser keeps line wraps, and a braced corporate name is
-    one unit."""
+    """`field`'s names, and whether it ended in BibTeX's "and others", which is dropped. The split
+    is on an "and" outside braces, across line wraps: a braced corporate name is one unit.
+    """
     names, depth, start = [], 0, 0
     for at, char in enumerate(field):
         depth += {"{": 1, "}": -1}.get(char, 0)
@@ -60,7 +44,6 @@ def _is_and(field: str, at: int) -> bool:
 
 
 def full_name(name: str) -> str:
-    """One name as "Given Family", a braced corporate name without its braces."""
     name = name.strip()
     if name.startswith("{") and name.endswith("}"):
         return name[1:-1].strip()

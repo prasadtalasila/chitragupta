@@ -1,4 +1,4 @@
-"""`dossier status --all`'s text: every dossier's drift, then how to read it."""
+"""`dossier status --all`'s text."""
 
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -7,8 +7,7 @@ from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier._drift import is_clean
 from chitragupta.core.draft.dossier._status import DossierStatusPayload
 
-# Findings of one kind shown before summarising; the remainder is always
-# counted out loud, never truncated silently.
+# Findings of one kind shown before summarising; the remainder is always counted out loud.
 _SHOWN = 10
 
 
@@ -66,8 +65,7 @@ def _findings(report: dict[str, Any]) -> Iterator[Line]:
             report["candidates"],
             _candidate,
         )
-    # Only alongside a real finding: on its own it is true forever and
-    # would bury the drift.
+    # Only alongside a real finding: on its own it is true forever and would bury the drift.
     if report["reconsider"]:
         yield from _capped(
             f"    {len(report['reconsider'])} previously rejected paper(s) "

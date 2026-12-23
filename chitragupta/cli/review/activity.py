@@ -1,6 +1,3 @@
-"""`review activity`: one line per draft -- last change, step, gate, agenda
-and which review reports are older than the draft."""
-
 import argparse
 from datetime import date
 

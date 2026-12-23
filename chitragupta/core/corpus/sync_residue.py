@@ -1,16 +1,7 @@
-"""What else still names a citekey that `sync --remove-stale` is about
-to drop from the ledger -- reported, never repaired (issue #763).
-
-Below the drafting layer, chroma vectors, the overlap index, the topic
-graph and topic membership (#782) carry citekeys; drafts are reported by
-`dossier status --all` (plans/1211), which this report points to.
-
-Report, do not repair: cascading the deletion (as llm_wiki does) would
-destroy hand-transcribed evidence (docs/AUTO-IMPROVEMENT.md); nothing
-here opens a file for writing. Exact strings only, no fuzzy matching: a
-guessing matcher would report residue that does not exist. Reads other
-layers' artefacts without importing them; `overlap_chroma` is asked
-nothing until `content/chroma/` exists, so the filesystem is left as found.
+"""What else still names a citekey that `sync --remove-stale` is about to drop: reported, never
+repaired (#763), since cascading the deletion would destroy hand-transcribed evidence. Nothing here
+opens a file for writing. Exact strings only: a guessing matcher would report residue that does not
+exist. Reads other layers' artefacts without importing them.
 """
 
 import json
@@ -30,8 +21,6 @@ CHROMA = "chroma vectors"
 
 @dataclass(frozen=True)
 class Hit:
-    """One artefact class still naming one citekey."""
-
     artefact: str
     count: int
     unit: str
@@ -39,9 +28,8 @@ class Hit:
 
 
 def _read_json(path: Path, artefact: str, notes: list[str]) -> dict:
-    """`path`'s JSON, or `{}` when it is absent or cannot be read."""
-    # Noted, not raised (#846): a killed enrichment run can leave a file
-    # truncated, and a traceback here would hide the stale list.
+    # Noted, not raised (#846): a killed enrichment run can leave a file truncated, and a traceback
+    # here would hide the stale list.
     if not path.is_file():
         return {}
     try:
@@ -56,9 +44,8 @@ def _unscanned(artefact: str, path: object, exc: Exception) -> str:
 
 
 def _fingerprint_files(citekey: str) -> list[str]:
-    """`citekey`'s per-document fingerprints that exist on disk."""
-    # Every writer names files through `citekey_path`, so a key that cannot
-    # name one has none; raising would follow committed upserts (#975).
+    # Every writer names files through `citekey_path`, so a key that cannot name one has none;
+    # raising would follow committed upserts (#975).
     if citekey_problem(citekey):
         return []
     docs = config.OVERLAP_DIR / "docs"
@@ -67,9 +54,8 @@ def _fingerprint_files(citekey: str) -> list[str]:
 
 
 def _scan_overlap(citekeys: list[str], notes: list[str]) -> dict[str, Hit]:
-    """Per-document fingerprints and the merged corpus index."""
-    # Which index named it: the tiers are built independently, so a union
-    # would misattribute paths and double-count.
+    # Which index named it: the tiers are built independently, so a union would misattribute paths
+    # and double-count.
     indexed: dict[str, list[str]] = {}
     for name in ("index.json", "skipgram_index.json"):
         path = config.OVERLAP_DIR / name
@@ -84,8 +70,7 @@ def _scan_overlap(citekeys: list[str], notes: list[str]) -> dict[str, Hit]:
 
 
 def _graph_edge_citekeys(graph: dict) -> list[list[str]]:
-    """Every edge's citekey list, across the topic graph's three edge
-    kinds. Nodes carry none; membership is `_scan_topic_membership`'s."""
+    """Nodes carry no citekeys; membership is `_scan_topic_membership`'s."""
     edges = []
     for key, field in (
         ("edges_overlap", "shared"),
@@ -97,7 +82,6 @@ def _graph_edge_citekeys(graph: dict) -> list[list[str]]:
 
 
 def _scan_topic_graph(citekeys: list[str], notes: list[str]) -> dict[str, Hit]:
-    """Edges whose shared-document or bridge list names the citekey."""
     path = config.TOPIC_GRAPH_PATH
     edges = _graph_edge_citekeys(_read_json(path, TOPIC_GRAPH, notes))
     hits = {}
@@ -109,9 +93,8 @@ def _scan_topic_graph(citekeys: list[str], notes: list[str]) -> dict[str, Hit]:
 
 
 def _topic_set_citekeys(data: dict) -> list[str]:
-    """Every citekey `topic_set.json` names, plus its `uncovered` list.
-    A member with no `citekey` yields `None`, so a malformed record counts
-    zero rather than raising before a destructive prompt.
+    """A member with no `citekey` yields `None`, so a malformed record counts zero rather than
+    raising before a destructive prompt.
     """
     named = [
         member.get("citekey")
@@ -122,16 +105,11 @@ def _topic_set_citekeys(data: dict) -> list[str]:
 
 
 def _topics_citekeys(data: dict) -> list[str]:
-    """`topics.json`'s `assignments` and `memberships`, both keyed by
-    citekey."""
     return list(data.get("assignments", {})) + list(data.get("memberships", {}))
 
 
 def _scan_topic_membership(citekeys: list[str], notes: list[str]) -> dict[str, Hit]:
-    """Which topic each paper belongs to, per file with its own count, as
-    either may exist alone. Self-healing: the next enrichment run
-    regenerates both.
-    """
+    """Per file with its own count, as either may exist alone."""
     named = [
         (path, extract(_read_json(path, TOPIC_MEMBERSHIP, notes)))
         for path, extract in (
@@ -152,10 +130,10 @@ def _scan_topic_membership(citekeys: list[str], notes: list[str]) -> dict[str, H
 
 
 def _scan_chroma(citekeys: list[str]) -> tuple[dict[str, Hit], "str | None"]:
-    """Chunk vectors, and why they could not be counted when they could not."""
-    # `content/chroma/` is checked before probing, and `overlap_chroma` never
-    # creates a collection. A different `[enrich].embedding_model` reads as
-    # zero, which is true of the collection this config would use.
+    """The second value says why vectors could not be counted."""
+    # Checked before probing, so the filesystem is left as found. A different
+    # `[enrich].embedding_model` reads as zero, which is true of the collection this config would
+    # use.
     if not config.CHROMA_DIR.is_dir():
         return {}, None
     stack = overlap_chroma.optional_stack()
@@ -182,10 +160,7 @@ def _scan_chroma(citekeys: list[str]) -> tuple[dict[str, Hit], "str | None"]:
 
 
 def scan(citekeys: list[str]) -> tuple[dict[str, list[Hit]], list[str]]:
-    """`({citekey: [Hit, ...]}, [note, ...])` for every citekey given. A
-    citekey with no residue maps to `[]`; notes name what could not be
-    scanned or read.
-    """
+    """A citekey with no residue maps to `[]`; notes name what could not be scanned or read."""
     notes: list[str] = []
     chroma, note = _scan_chroma(citekeys)
     by_class = [
@@ -201,9 +176,6 @@ def scan(citekeys: list[str]) -> tuple[dict[str, list[Hit]], list[str]]:
 
 
 def report(citekeys: list[str]) -> None:
-    """Report what still references each citekey, grouped by artefact.
-    Reports nothing for no citekeys, so a routine sync pays nothing.
-    """
     if not citekeys:
         return
     found, notes = scan(citekeys)
@@ -215,7 +187,6 @@ def report(citekeys: list[str]) -> None:
             continue
         events.report(f"    {citekey}: still referenced by {len(hits)} artefact class(es)")
         for hit in hits:
-            # "(s)", as elsewhere in sync's stdout ("1 stale item(s)").
             events.report(
                 f"      {hit.artefact:<16} {hit.count} {hit.unit}(s): {', '.join(hit.where)}"
             )

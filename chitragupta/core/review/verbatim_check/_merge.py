@@ -2,12 +2,8 @@
 
 
 def _merge_runs(positions: list[int], gap: int, n: int) -> list[list[int]]:
-    """Sorted draft word-positions on one diagonal -> maximal runs,
-    merging two anchors separated by at most `gap` non-matching *words*.
-
-    Subtracts `n`, not 1: one edited word poisons n-1 consecutive anchors,
-    so `next - prev - n` is 1 for a single-word edit, as #111 asks for
-    g=1; `-1` would silently need gap>=7 for the same edit.
+    """Merges two anchors separated by at most `gap` non-matching *words*. Subtracts `n`, not 1: one
+    edited word poisons n-1 consecutive anchors, so `next - prev - n` is 1 for a single-word edit.
     """
     positions = sorted(set(positions))
     runs = [[positions[0]]]
@@ -22,12 +18,9 @@ def _merge_runs(positions: list[int], gap: int, n: int) -> list[list[int]]:
 def _merge_spans(
     spans: list[tuple[int, int, int]], gap: int
 ) -> list[tuple[int, int, list[tuple[int, int, int]]]]:
-    """Tier 2's `_merge_runs`: `(start, end, page)` spans on one diagonal,
-    merged across up to `gap` uncovered positions.
-
-    Separate because a skip-gram window has no fixed width to subtract;
-    spans carry their own extents. Returns `(start, end, members)`, the
-    members kept so `matched_words` counts only real match positions.
+    """Separate from `_merge_runs` because a skip-gram window has no fixed width to subtract; spans
+    carry their own extents. The members are kept so `matched_words` counts only real match
+    positions.
     """
     ordered = sorted(spans)
     runs = [[ordered[0]]]

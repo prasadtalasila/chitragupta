@@ -1,11 +1,7 @@
-"""The Coverage cards: for each draft section, the uncited papers that the
-section's own recorded queries found, beside what `rejected.md` already
-turned down.
-
-Reads the filed `<stem>.coverage.json` and never runs a search: on a large
-draft that run takes half a minute. What can change without a search is
-recomputed on every call -- the citations, `rejected.md`, the headings and
-where each query belongs -- so a save or a rejection shows at once.
+"""The Coverage cards: for each draft section, the uncited papers its own recorded queries found,
+beside what `rejected.md` already turned down. Reads the filed `<stem>.coverage.json` and never runs
+a search. What can change without a search is recomputed on every call, so a save or a rejection
+shows at once.
 """
 
 from pathlib import Path
@@ -77,7 +73,6 @@ class CandidatesPayload(review.AidEnvelope, results.Noted):
 
 
 def best_query(card: CoverageCard, row: CoverageRow) -> str:
-    """The query of `card` that ranked `row`'s paper best: what put it here."""
     mine = {placed["query"] for placed in card["queries"]}
     return next(
         hit["query"]
@@ -127,7 +122,7 @@ def _rejected(folder: Path, known: set[str] | None) -> dict[str, list[RejectedRo
 
 
 def _merged(rows: list[RejectedRow]) -> RejectedRow:
-    """One row per rejected key: a key rejected twice is still one paper."""
+    """A key rejected twice is still one paper."""
     mine = next((row for row in rows if row["by_card"]), None)
     return RejectedRow(
         citekey=rows[0]["citekey"],
@@ -143,7 +138,6 @@ def _group_key(heading: Heading | None) -> str:
 
 
 def _placed(draft: Path, asked: list[str]) -> dict[str, CoverageCard]:
-    """One empty card per section (or Whole draft) a recorded query belongs to."""
     folder = dossier_dir(draft)
     outline_path = folder / OUTLINE_MD
     outline = parse(outline_path.read_text(encoding="utf-8")) if outline_path.is_file() else None
@@ -174,7 +168,7 @@ def _placed(draft: Path, asked: list[str]) -> dict[str, CoverageCard]:
 
 
 def _file(card: CoverageCard, finding: dict, rejected: dict[str, list[RejectedRow]]) -> None:
-    """`finding` onto `card` when one of the card's queries found it."""
+    """Only when one of the card's queries found it."""
     key, hits = finding["citekey"], finding.get("queries", [])
     mine = {placed["query"] for placed in card["queries"]}
     ranks = [hit["rank"] for hit in hits if hit["query"] in mine]
@@ -218,8 +212,9 @@ INVOCATION = Invocation("review candidates", Positional("draft", kind="path"))
 
 @results.command(INVOCATION)
 def build_candidates(draft: Path, *, envelope: Envelope) -> CandidatesPayload:
-    """Every section's card, in line order; none while no report is filed,
-    so an unchecked draft never reads as one with nothing to judge."""
+    """No cards while no report is filed, so an unchecked draft never reads as one with nothing to
+    judge.
+    """
     draft = review.reviewable(draft)
     filed = _sources_cards.filed(draft, "coverage")
     return CandidatesPayload(

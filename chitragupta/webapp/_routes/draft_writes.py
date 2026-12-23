@@ -1,6 +1,6 @@
-"""The drafting layer's tier-2 routes: outputs rebuilt from a draft or a
-book the person owns. Each lands where the CLI writes it, so no route
-takes `output_dir`."""
+"""The drafting layer's tier-2 routes: outputs rebuilt from a draft or a book the person owns. Each
+lands where the CLI writes it, so no route takes `output_dir`.
+"""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -20,8 +20,8 @@ from chitragupta.webapp._paths import DOSSIERS, RENDERED, confined
 from chitragupta.webapp._routes._reads import Many, Text, given
 from chitragupta.webapp._routes._writes import Body, DraftBody, WriteRoute
 
-# Pandoc infers the writer, so this is no allowlist; it becomes the output's
-# suffix, so it holds no separator, and the CLI refuses a comma.
+# Not an allowlist, since pandoc infers the writer. It becomes the output's suffix, so it holds no
+# separator, and the CLI refuses a comma.
 Format = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{1,16}$")]
 
 
@@ -79,8 +79,7 @@ def _draft(body: DraftBody) -> str:
     return confined(body.draft, "draft")
 
 
-# The core reads `against` as a file when one is there, so a file is
-# confined like any other path; anything else is a snapshot's number or label.
+# The core reads `against` as a file when one is there, so a file is confined like any other path.
 def _against(value: str | None) -> str | None:
     if value is None or not (Path(value).is_file() or (config.PROJECT_ROOT / value).is_file()):
         return value
@@ -103,8 +102,7 @@ class Export(Body):
     with_rendered: bool = False
 
 
-# The archive's default name lands in the working directory, which is the
-# root when the server runs there, as the CLI's does from the root.
+# The archive's default name lands in the working directory, as the CLI's does.
 def _export(body: Export) -> dict:
     for name in body.names:
         confined(str(config.DOSSIERS_DIR / name), "names", DOSSIERS)

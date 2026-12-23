@@ -25,8 +25,7 @@ from chitragupta.core.refusals import NotFound, UsageRefused, WriteScopeRefused
 
 BUILD = build_discover  # pylint: disable=invalid-name
 
-# The refusals discover raises itself; any other leaves as it did before
-# the split (a malformed seed-topics file, a missing ledger in paper search).
+# The refusals discover raises itself; any other propagates.
 REFUSALS = (NotFound, UsageRefused)
 
 _PROSE = {

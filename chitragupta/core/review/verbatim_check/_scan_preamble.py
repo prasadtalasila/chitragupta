@@ -1,16 +1,10 @@
-"""The verbatim report's standing preamble: how to read a finding, what
-each tier can and cannot see, and what this particular scan does not rule
-out.
-"""
+"""The verbatim report's standing preamble."""
 
 from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
 
 
 def _how_to_read(not_run: list[dict]) -> list[str]:
-    """The report's standing preamble: what a finding is, what the two
-    flags mean, what each tier can and cannot see. Takes `not_run`
-    because what a clean scan does not rule out depends on what ran.
-    """
+    """Takes `not_run` because what a clean scan does not rule out depends on what ran."""
     return [
         "## How to read this",
         "",
@@ -93,12 +87,8 @@ def _how_to_read(not_run: list[dict]) -> list[str]:
 
 
 def _completeness_paragraph(not_run: list[dict]) -> list[str]:
-    """What this particular scan does not rule out.
-
-    "Ran and found nothing", "never ran" and "ran on part" (#499) are
-    different states of knowledge, only one a clean bill; every skill's
-    scan is held to saying what it cannot see
-    (`tests/test_skill_verbatim_scan_step.py`).
+    """ "Ran and found nothing", "never ran" and "ran on part" (#499) are different states of
+    knowledge, only one a clean bill: a scan must say what it cannot see.
     """
     absent = [entry for entry in not_run if not entry.get("partial")]
     partial = [entry for entry in not_run if entry.get("partial")]

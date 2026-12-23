@@ -1,7 +1,6 @@
-"""Whether a `codex app-server` runs under the webapp's policy: the home's
-fixed keys as `config/read` reports them, the thread's own policy, the
-project's command rules and its gate hook. Pure, but for the warning
-`warn_unreported` logs and the folders `rules` lists."""
+"""Whether a `codex app-server` runs under the webapp's policy: the home's fixed keys as
+`config/read` reports them, the thread's own policy, the project's command rules and its gate hook.
+"""
 
 import json
 import logging
@@ -77,8 +76,9 @@ def _reported(table: Mapping, dotted: str) -> bool:
 
 
 def unreported(config: Mapping) -> list[str]:
-    """Each fixed `[features]` key absent from `config/read`: a warning,
-    since a release may drop or rename one. Any other absent key is fatal."""
+    """A warning, since a release may drop or rename a `[features]` key. Any other absent key is
+    fatal.
+    """
     features = _flat({"features": codex_home.FIXED["features"]})
     return [key for key in features if not _reported(config, key)]
 
@@ -93,8 +93,7 @@ def warn_unreported(config: Mapping) -> str | None:
 
 
 def mismatches(config: Mapping, thread: Mapping | None = None) -> list[str]:
-    """Each fixed key Codex does not report as written, but for an
-    unreported feature, `approval_policy` unset, and the thread's own policy."""
+    """An unreported feature, and `approval_policy` unset, are not mismatches."""
     absent = set(unreported(config))
     missing = [f"{key} is not reported" for key in EMPTY if key not in config]
     wanted = _flat(codex_home.FIXED) | {k: v for k, v in EMPTY.items() if k in config}
@@ -145,9 +144,10 @@ def _holds(folder: Path) -> bool:
 
 
 def rules(root: Path) -> list[Path]:
-    """Each `.codex/rules` folder holding anything that Codex reads for a
-    trusted project at `root`: the root's, and those up to its repository's
-    root (CX11). `config/read` does not report them; unreadable counts."""
+    """Each `.codex/rules` folder holding anything that Codex reads for a trusted project at `root`:
+    the root's, and those up to its repository's root (CX11). `config/read` does not report them;
+    unreadable counts.
+    """
     root, top = root.resolve(), codex_home.repository(root)
     chain = [root, *root.parents]
     folders = [folder / ".codex" / "rules" for folder in chain[: chain.index(top or root) + 1]]

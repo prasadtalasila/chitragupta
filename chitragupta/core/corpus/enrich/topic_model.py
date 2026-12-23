@@ -1,17 +1,7 @@
-"""Stage 4: BERTopic clustering over the corpus.
-
-On a handful of documents HDBSCAN legitimately puts everything in the
-outlier topic (-1): report that honestly rather than lowering
-`[enrich].topic_min_cluster_size` to force clusters. Granularity is
-configurable (docs/CONFIG.md has the sweep).
-
-No genre skill consumes config.TOPICS_PATH (see DEVELOPER.md's
-"`content/topics.json` has no consumer"), so don't assume a caller
-depends on its shape. Clustering is whole-corpus and topic ids are not
-stable between runs; only the embeddings are cached, via
-`doc_vectors.document_embeddings()`. Those re-encode the same chunks
-`content/chroma/` already holds: a known cost, not an oversight, since
-pooling from Chroma would make this stage depend on `embed` having run.
+"""BERTopic clustering over the corpus. On a handful of documents HDBSCAN legitimately puts
+everything in the outlier topic (-1): report that honestly rather than lowering
+`[enrich].topic_min_cluster_size` to force clusters. Topic ids are not stable between runs. Vectors
+are re-encoded rather than pooled from Chroma, so this stage does not depend on `embed` having run.
 """
 
 import json
@@ -23,27 +13,21 @@ from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 
 def _unit(matrix) -> Any:
-    """Rows scaled to unit length, so a dot product is a cosine. A zero
-    row is left alone, matching nothing (no membership)."""
+    """A zero row is left alone, matching nothing."""
     import numpy as np
 
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     return np.divide(matrix, norms, out=np.zeros_like(matrix), where=norms > 0)
 
 
-# Recorded beside the memberships; bumped when the weight arithmetic
-# changes (HDBSCAN soft clustering was v1).
+# Recorded beside the memberships; bump when the weight arithmetic changes.
 MEMBERSHIP_MECHANISM = "centroid-cosine-centred-v2"
 
 
 def topic_descriptors(embeddings, topics: list) -> tuple[list[int], Any, Any]:
-    """One vector per emergent topic: its members' centroid, in
-    mean-centred embedding space.
-
-    **Centring is load-bearing**: in a one-subject corpus raw cosines bunch
-    together (mean top-share 0.20 against 0.60 centred, over 76 topics).
-    Returns `(ids, matrix)`. The outlier topic has no descriptor: -1 means
-    "no topic", and would drag centroids back to the mean.
+    """`(ids, matrix)`, each vector its members' centroid. Centring is load-bearing: in a
+    one-subject corpus raw cosines bunch together. The outlier topic has no descriptor: -1 means "no
+    topic", and would drag centroids back to the mean.
     """
     import numpy as np
 
@@ -56,16 +40,10 @@ def topic_descriptors(embeddings, topics: list) -> tuple[list[int], Any, Any]:
 
 
 def topic_memberships(embeddings, citekeys: list, topics: list) -> "dict | None":
-    """Every emergent topic each document is *about*, with its strength.
-
-    `assignments` is **which cluster a document was put in** (density);
-    `memberships` is **what the paper is about** (similarity to each
-    descriptor). They can differ, but the assigned topic is **always
-    present** in memberships so the file never contradicts itself.
-    Descriptors replace HDBSCAN soft clustering, which reported a corpus
-    known to be plural as nearly singular (1.64 topics per document
-    against 5.03). Returns None when the feature is off or every document
-    is an outlier.
+    """`assignments` is which cluster a document was put in (density); `memberships` is what the
+    paper is about (similarity to each descriptor). They can differ, but the assigned topic is
+    always present in memberships so the file never contradicts itself. None when the feature is off
+    or every document is an outlier.
     """
     if not config.TOPIC_DISTRIBUTION:
         return None
@@ -97,16 +75,13 @@ def topic_memberships(embeddings, citekeys: list, topics: list) -> "dict | None"
 
 
 def _fit(texts: list, embeddings, model) -> tuple[Any, list[int]]:
-    """Configure UMAP/HDBSCAN/BERTopic for a corpus of this size and fit."""
     from bertopic import BERTopic
     from hdbscan import HDBSCAN
     from umap import UMAP
 
-    # UMAP's spectral initialization raises outright unless n_neighbors <
-    # n_samples and n_components + 1 < n_samples. These clamps only ever
-    # reduce config's granularity, for small-corpus correctness; a tiny
-    # corpus still honestly reports mostly outliers. A hardcoded ceiling
-    # that also clamped large corpora was the bug they replaced.
+    # UMAP's spectral initialization raises unless n_neighbors < n_samples and n_components + 1 <
+    # n_samples. These clamps may only ever reduce config's granularity on a small corpus, never
+    # cap a large one.
     n_docs = len(texts)
     umap_model = UMAP(
         n_neighbors=min(config.TOPIC_NEIGHBORS, n_docs - 1),
@@ -123,8 +98,7 @@ def _fit(texts: list, embeddings, model) -> tuple[Any, list[int]]:
         prediction_data=True,
     )
 
-    # vectorizer_model decides only what a topic is *called*: defaults gave
-    # function-word and author-name labels (see topic_labels.py).
+    # vectorizer_model decides only what a topic is *called* (see topic_labels.py).
     topic_model = BERTopic(
         embedding_model=model,
         umap_model=umap_model,
@@ -137,14 +111,9 @@ def _fit(texts: list, embeddings, model) -> tuple[Any, list[int]]:
 
 
 def run_topic_model(docs: list[CorpusDoc]) -> dict:
-    """Cluster the corpus into emergent topics.
-
-    **Unseeded, always, and that is what lets a seed list be unlimited.**
-    Steering with `zeroshot_topic_list` absorbed documents HDBSCAN never
-    saw (nine seeds took 81 topics to 53), and enough seeds crash the fit
-    inside sklearn. Seeds are matched separately by topic_seeding.py
-    against the same vectors. Unseeded also keeps a real clusterer for
-    `topic_memberships`.
+    """Unseeded, always: steering with `zeroshot_topic_list` absorbs documents HDBSCAN never sees,
+    and enough seeds crash the fit. Seeds are matched separately by topic_seeding.py against the
+    same vectors.
     """
     import numpy as np
 
@@ -155,12 +124,11 @@ def run_topic_model(docs: list[CorpusDoc]) -> dict:
             f"Need at least 2 documents with text to run BERTopic; got {len(doc_texts)}"
         )
 
-    _client, model = embed_index.get_client_and_model()  # reuse the same embedding model
+    _client, model = embed_index.get_client_and_model()
 
     cache = doc_vectors.document_embeddings(doc_texts, model)
 
-    # Keyed off what has a vector: a document that chunked to nothing is
-    # absent from the cache.
+    # A document that chunked to nothing is absent from the cache.
     citekeys = [citekey for citekey in doc_texts if citekey in cache]
     if len(citekeys) < 2:
         raise ValueError(
@@ -175,8 +143,8 @@ def run_topic_model(docs: list[CorpusDoc]) -> dict:
         "n_docs": len(texts),
         "assignments": dict(zip(citekeys, [int(t) for t in topics])),
         "topic_info": json.loads(topic_model.get_topic_info().to_json(orient="records")),
-        # Recorded so `topic_converge.py` can refuse vectors re-embedded
-        # under a different model or pooling method (#504, m-47).
+        # Recorded so `topic_converge.py` can refuse vectors re-embedded under a different model or
+        # pooling method (#504).
         "embedding_model": config.EMBEDDING_MODEL,
         "embedding_method": doc_vectors.EMBED_METHOD,
     }

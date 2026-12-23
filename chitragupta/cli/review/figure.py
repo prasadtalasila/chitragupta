@@ -1,5 +1,3 @@
-"""`review figure`: what a draft's TikZ figures' own geometry says."""
-
 import argparse
 from functools import partial
 
@@ -17,7 +15,6 @@ BUILD = build_figure  # pylint: disable=invalid-name
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report what a draft's TikZ figures' own geometry says.",
@@ -44,7 +41,6 @@ def main(argv: list[str]) -> int:
 
 
 def run(args: argparse.Namespace) -> int:
-    """Exits 0 whatever it finds; 1 for a draft the layer will not read."""
     return _emit.run(
         args.draft,
         partial(build_figure, formats=_emit.formats(args), write=args.write),
@@ -63,7 +59,6 @@ def render_report(report: FigureShown) -> str:
         return f"No figures found in {report['draft']} -- nothing to check.\n"
     lines = [f"TikZ layout check for {report['draft']}", ""]
     for index, figure in enumerate(report["figures"]):
-        # A figure with nothing to say gets no empty heading.
         said = figure_lines(report, index)
         if said:
             lines += [f"{figure['path']}:", *said]

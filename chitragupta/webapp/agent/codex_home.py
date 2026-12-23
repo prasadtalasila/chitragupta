@@ -1,7 +1,7 @@
-"""The webapp's own Codex home, one per project: a `config.toml` built from
-an allowlist of the person's keys and the fixed policy keys, and the
-person's login linked in. Nothing else of the person's home reaches it:
-no command rules, hooks, MCP servers or profiles."""
+"""The webapp's own Codex home, one per project: a `config.toml` built from an allowlist of the
+person's keys and the fixed policy keys, and the person's login linked in. Nothing else of the
+person's home may reach it: no command rules, hooks, MCP servers or profiles.
+"""
 
 import contextlib
 import datetime
@@ -31,9 +31,8 @@ COPIED = (
     "forced_login_method",
     "cli_auth_credentials_store",
 )
-# The adapter checks every one through `config/read`. `approval_policy` is
-# not here: Codex 0.173.0 refuses to start with it in `config.toml`, so it
-# goes on `thread/start` and `thread/resume`.
+# The adapter checks every one through `config/read`. `approval_policy` is not here: Codex 0.173.0
+# refuses to start with it in `config.toml`, so it goes on `thread/start` and `thread/resume`.
 FIXED: dict[str, object] = {
     "approvals_reviewer": "user",
     "sandbox_mode": "danger-full-access",
@@ -45,9 +44,7 @@ FIXED: dict[str, object] = {
         "multi_agent_v2": False,
         "remote_plugin": False,
         "goals": False,
-        # Default-on extras the webapp does not need (0.173.0's
-        # `codex features list`): tools, browsers, plugins, model review of
-        # approvals, MCP sign-ins, a background daemon and `sleep`.
+        # Default-on extras the webapp does not need (0.173.0's `codex features list`).
         "apps": False,
         "image_generation": False,
         "browser_use": False,
@@ -131,7 +128,6 @@ def _trust(projects: Mapping, root: Path) -> dict:
 
 
 def config(person: Mapping, root: Path) -> dict:
-    """The webapp home's `config.toml`, as a TOML document's table."""
     profile = mapping(mapping(person.get("profiles")).get(person.get("profile")))
     found: dict[str, object] = {}
     for key in COPIED:
@@ -179,14 +175,14 @@ def dumps(table: Mapping) -> str:
 
 
 def settle(home: Home) -> str | None:
-    """Copies a changed copy of the login back, unless the person's changed
-    too since it was copied in; then keeps the person's and warns."""
+    """Copies a changed copy of the login back, unless the person's changed too since it was copied
+    in; then keeps the person's and warns.
+    """
     return _auth_link.settle(home.path, home.person, "Codex")
 
 
 def prepare(root: Path) -> Home:
-    """Makes the home `0700`, rewrites its `config.toml` whole and links the
-    person's login; raises `UsageRefused` when the person's config is bad."""
+    """Makes the home `0700`; raises `UsageRefused` when the person's config is bad."""
     person = person_home()
     home = Home(home_path(root, person), person)
     table = config(_read_person(person), root)

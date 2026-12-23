@@ -1,18 +1,6 @@
-"""`python -m chitragupta figure sync [PATH ...] [--check] [--json]` (#1013),
-`python -m chitragupta figure check <figure.tex> [--page article|book]
-[--width PT] [--layout NAME] [--json]` (#1053, #1057, #1140) and `python -m chitragupta figure new
-<figures-dir> <name> --layout ID` and `python -m chitragupta figure look
-<figure.tex> [--draft DRAFT] [--output-dir DIR] [--json]` (#1052, #1123).
-
-Exit codes: 2 always means nothing useful was done (usage error, missing
-tool, broken install, or for `look` a figure outside `content/drafts/` with
-no `--output-dir`, which could overwrite a same-named look, #1123).
-`new` never writes half. `look` exits 0 even on a failed compile or draft
-render. `check` exits 0 whatever it finds: findings are the skill's to
-resolve, never an exit code's. `sync` exits 0 (an aid reports) except
-`--check`, which exits 1 if any file is not current, for `git-hooks/pre-commit`.
-
-For a modified region, see docs/TIKZ-STYLE.md, "The house figure style".
+"""The figure layer's entry point. Exits 0 whatever it finds, except `sync --check`, which
+git-hooks/pre-commit relies on to exit 1 when a file is not current. Exit 2 means nothing useful was
+done.
 """
 
 from chitragupta.core.progname import prog_for

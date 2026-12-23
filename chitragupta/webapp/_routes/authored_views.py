@@ -1,5 +1,4 @@
-"""The tier-4 routes the page offers, each posted only through its
-confirmation: the write views of #1272's routes and the learnt style's."""
+"""The tier-4 routes the page offers, each posted only through its confirmation."""
 
 from chitragupta.webapp._routes._write_view import WriteView, same
 

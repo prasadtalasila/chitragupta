@@ -1,7 +1,6 @@
-"""`GET /api/draft/spec/status`, `/api/draft/spec/show`,
-`/api/draft/unit/status` and `/api/draft/book/status`: what `spec status`,
-`spec show`, `unit status` and `book status` print under `--json`, for the
-book screen. Read-only."""
+"""What `spec status`, `spec show`, `unit status` and `book status` print under `--json`, for the
+book screen. Read-only.
+"""
 
 from typing import Annotated
 

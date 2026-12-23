@@ -1,15 +1,10 @@
-"""`discover --clusters [--inflation X]`: the disagreement grid's
-terminal twin (#712).
-
-Derives the two disagreement lists from the stored
-`communities` partitions. Clusters nothing: an older artefact without
-partitions is refused, naming the stage to re-run.
+"""`discover --clusters`: two disagreement lists derived from the stored `communities` partitions.
+Clusters nothing: an older artefact without partitions is refused, naming the stage to re-run.
 """
 
 import itertools
 
-# Lists grow with the square of a cluster, and a silent
-# cut would read as "that is all".
+# Lists grow with the square of a cluster, and a silent cut would read as "that is all".
 MAX_PAIRS = 200
 
 

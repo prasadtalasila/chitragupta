@@ -1,5 +1,6 @@
-"""A harness process's pipes, the same for every adapter: one JSON message
-a line on stdin, the end of stderr kept, and a stop that escalates."""
+"""A harness process's pipes, the same for every adapter: one JSON message a line on stdin, the end
+of stderr kept, and a stop that escalates.
+"""
 
 import asyncio
 import contextlib
@@ -17,7 +18,6 @@ async def tail(stream: asyncio.StreamReader) -> bytes:
 
 
 async def write(process: Process | None, message: dict) -> bool:
-    """Writes one line; `False` when the process is gone or its pipe broke."""
     if process is None or process.stdin.is_closing():
         return False
     try:
@@ -29,7 +29,6 @@ async def write(process: Process | None, message: dict) -> bool:
 
 
 async def end(process: Process, grace: float) -> None:
-    """Closes stdin, then terminates, then kills, waiting `grace` between."""
     steps = [process.stdin.close, process.terminate, process.kill]
     while True:
         with contextlib.suppress(ProcessLookupError):

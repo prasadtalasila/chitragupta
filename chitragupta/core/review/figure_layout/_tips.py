@@ -1,11 +1,6 @@
-"""Which ends of a path statement carry a head, from its options (#1162).
-
-House styles set their head inside the style (`cgedge` is
-`-{Latex[...]}`), so options are read as TikZ applies them: left to
-right, later arrow specs replacing earlier ones, a style name standing
-for its body (the figure's own definitions, then the house block's).
-Regex, failing short rather than wrong: `/.append style`, `/.style n
-args` and unknown tip names are not read.
+"""Which ends of a path statement carry a head. Options are read as TikZ applies them: left to
+right, later arrow specs replacing earlier ones, a style name standing for its body. Fails short
+rather than wrong: `/.append style`, `/.style n args` and unknown tip names are not read.
 """
 
 import functools
@@ -15,8 +10,7 @@ from chitragupta.core import config
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.review.figure_layout._scan import NESTING, braced
 
-# `arrows.meta` tips and the legacy names still in use. Closed, so a
-# style called `Flow-Edge` is not read as a tip at each end.
+# Closed, so a style called `Flow-Edge` is not read as a tip at each end.
 _TIP_NAMES = (
     "Classical TikZ Rightarrow",
     "Straight Barb",
@@ -35,8 +29,6 @@ _TIP_NAMES = (
     "To",
     "to",
 )
-# One side of an arrow spec, groups replaced by `X`: empty, `<>|X` runs,
-# or a tip name with optional options.
 _NAMES = "|".join(re.escape(name) for name in _TIP_NAMES)
 _SIDE = rf"(?:[<>|X]+|(?:{_NAMES})X?)?"
 _SPEC_RE = re.compile(rf"(?P<start>{_SIDE})-(?P<end>{_SIDE})")
@@ -50,8 +42,7 @@ Heads = tuple[bool, bool]
 
 
 def style_definitions(text: str) -> dict[str, str]:
-    """`{name: body}` for every `name/.style={body}` in `text`, whose
-    comments the caller has stripped. A later definition wins."""
+    """The caller has stripped comments. A later definition wins."""
     styles = {}
     for match in _STYLE_RE.finditer(text):
         styles[_name(match.group(1))], _ = braced(text, match.end())
@@ -60,13 +51,11 @@ def style_definitions(text: str) -> dict[str, str]:
 
 @functools.cache
 def house_styles() -> dict[str, str]:
-    """The styles the shipped house block defines."""
     block = config.shipped("assets", "tikz", "cg-figstyle.tex")
     return style_definitions(strip_comments(block.read_text(encoding="utf-8")))
 
 
 def tips(options: str, styles: dict[str, str]) -> Heads:
-    """`(start head, end head)` for a path's leading options."""
     return _walk(options, styles, (False, False), frozenset())
 
 
@@ -83,7 +72,7 @@ def _walk(options: str, styles: dict[str, str], heads: Heads, seen: frozenset[st
 
 
 def _spec(token: str) -> Heads | None:
-    """The heads an arrow spec draws, or `None` if `token` is not one."""
+    """`None` if `token` is not an arrow spec."""
     match = _SPEC_RE.fullmatch(_blank(token.strip()))
     if match is None:
         return None
@@ -91,7 +80,7 @@ def _spec(token: str) -> Heads | None:
 
 
 def _split(options: str) -> list[str]:
-    """`options` at its top-level commas, blank tokens dropped."""
+    """At top-level commas, blank tokens dropped."""
     tokens, depth, start = [], 0, 0
     for i, char in enumerate(options):
         depth += NESTING.get(char, 0)
@@ -103,8 +92,7 @@ def _split(options: str) -> list[str]:
 
 
 def _key(token: str) -> tuple[str, str | None]:
-    """`(key, value)` split at the token's first top-level `=`; the value
-    is `None` where there is none."""
+    """Split at the first top-level `=`; the value is `None` where there is none."""
     depth = 0
     for i, char in enumerate(token):
         depth += NESTING.get(char, 0)
@@ -114,7 +102,6 @@ def _key(token: str) -> tuple[str, str | None]:
 
 
 def _blank(token: str) -> str:
-    """`token` with each top-level `{...}` and `[...]` replaced by `X`."""
     out, depth, opener = [], 0, ""
     for char in token:
         if depth:
@@ -129,7 +116,6 @@ def _blank(token: str) -> str:
 
 
 def _unwrap(value: str) -> str:
-    """`value` without one pair of braces around the whole of it."""
     value = value.strip()
     if value.startswith("{"):
         inner, end = braced(value, 0)

@@ -1,7 +1,7 @@
-"""The review layer's tier-2 routes: each aid's report filed beside the
-draft, as `--write` files it, and the three aids that always file, with
-their `--baseline` rechecks. No route takes `write` or `accept`: `review
-agenda --accept` is a person's sign-off, not a regenerable output."""
+"""The review layer's tier-2 routes: each aid's report filed beside the draft, as `--write` files
+it. No route takes `write` or `accept`: `review agenda --accept` is a person's sign-off, not a
+regenerable output.
+"""
 
 from collections.abc import Callable
 from typing import Annotated, Any, Literal

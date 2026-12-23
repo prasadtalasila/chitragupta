@@ -1,23 +1,9 @@
-"""Claim-support report: does the cited source actually entail the
-claim citing it -- scored by a real NLI entailment model, never
-lexical overlap.
+"""Whether the cited source entails the claim citing it, scored by an NLI model, never lexical
+overlap.
 
-A subtly misstated paraphrase passes the gate, the verbatim scan and
-lexical provenance; only entailment catches it. Reuses
-citation_provenance.claims() and passages.source_passages(); the
-Entailer (chitragupta/core/review/entailment.py) is injected so this logic tests with
-no model.
-
-Ranked, never banded: retrieval already chose these passages by
-similarity, so a band would claim precision the corpus does not support
-(docs/REVIEW.md). Surfaced, never repaired unattended: a reviser chasing
-the score would make a claim look supported without making it so
-(docs/AUTO-IMPROVEMENT-RATIONALE.md). Needs the `enrich` extra; exit 0
-whatever it finds.
-
-Usage:
-    python -m chitragupta.review support content/drafts/<slug>.md
-    python -m chitragupta.review support <draft.md> --json --write
+Ranked, never banded: retrieval already chose these passages by similarity, so a band would claim
+precision the corpus does not support (docs/REVIEW.md). Surfaced, never repaired unattended: a
+reviser chasing the score would make a claim look supported without making it so.
 """
 
 import time
@@ -82,45 +68,34 @@ class Report:
     unscoreable: dict[str, str] = field(default_factory=dict)
 
 
-# A heading asserts nothing, yet `_score_claim`'s max() would report one
-# that scores well as the best support: a filter, not a penalty (#719).
-# `list_item`, `table` and `formula` stay because they can carry real
-# assertions. A None label (pre-labelling sidecar) is kept, or those
-# sources would silently move to `unscoreable`.
+# A heading asserts nothing, yet it can score well as a premise: a filter, not a penalty (#719). A
+# None label (pre-labelling sidecar) is kept, or those sources would silently move to
+# `unscoreable`.
 _NOT_A_PREMISE = frozenset({"section_header"})
 
 
 def _quotable(passages: list[Passage]) -> list[Passage]:
-    """Passages usable as an entailment premise: real text, not a label
-    `_NOT_A_PREMISE` names. Both call sites use this, so the "anything to
-    score" gate and `_score_claim` agree on the premise set.
+    """Both call sites must use this, so the "anything to score" gate and `_score_claim` agree on
+    the premise set.
     """
     return [p for p in passages if p.quotable and p.label not in _NOT_A_PREMISE]
 
 
-# A lexical pre-rank of the premises the model sees (#693: 725-887 pairs
-# per citation, docs/PERFORMANCE.md). Off by default and should stay off:
-# swept k = 8..128 it damaged the report at every k (bench/RESULTS.md,
-# 2026-09-09). Lexical pre-ranking is ruled out, not a cap; a semantic
-# pre-rank is untested. Kept to make that experiment cheap. Pinned: it
-# ranks only what `_quotable` kept, and ties keep document order so a
-# re-run reports the same best passage (R2).
+# A lexical pre-rank of the premises the model sees. Off by default and should stay off: it damaged
+# the report at every k measured (bench/RESULTS.md, 2026-09-09). Ties keep document order so a
+# re-run reports the same best passage.
 def _ranked(claim: str, passages: list[Passage], top_k: int | None) -> list[Passage]:
-    """`passages`, cut to the `top_k` sharing most distinctive words with
-    `claim` -- or unchanged when `top_k` is None."""
     if top_k is None or len(passages) <= top_k:
         return passages
     wanted = distinctive(claim)
     return sorted(passages, key=lambda p: -len(wanted & p.words))[:top_k]
 
 
-# Only called after `build_report` confirmed `_quotable` is non-empty, and
-# `_ranked` never shortens to zero (top_k >= 1 is enforced at config load),
-# so no empty-result guard and no `| None`.
+# Only called after `build_report` confirmed `_quotable` is non-empty, and `_ranked` never shortens
+# to zero (top_k >= 1 is enforced at config load), so no empty-result guard.
 def _score_claim(
     entailer, claim: str, passages: list[Passage], top_k: int | None = None
 ) -> tuple[float, Passage]:
-    """Best-scoring quotable passage for `claim`, over at most `top_k`."""
     quotable = _ranked(claim, _quotable(passages), top_k)
     scores = entailer.score([(p.text, claim) for p in quotable])
     best_index = max(range(len(scores)), key=scores.__getitem__)
@@ -138,8 +113,8 @@ def build_report(draft_path: Path, entailer, top_k: int | None = None) -> Report
                 cache[citekey] = source_passages(con, citekey)
             passages, reason = cache[citekey]
             if not _quotable(passages):
-                # A source with readable text can still offer no premise
-                # if every readable passage is a heading.
+                # A source with readable text can still offer no premise if every readable passage
+                # is a heading.
                 report.unscoreable[citekey] = reason or (
                     "the source's only readable passages are section headings, "
                     "which assert nothing to score a claim against"
@@ -166,14 +141,11 @@ def build_report(draft_path: Path, entailer, top_k: int | None = None) -> Report
 
 
 def _scored(draft_path: Path) -> Report:
-    """The scored report; `ToolMissing`, with exit code 0, when the
-    entailer is not installed or its model will not load: an unbuilt
-    optional check is not a failure."""
+    """`ToolMissing` carries exit code 0: an unbuilt optional check is not a failure."""
     entailer, reason = entailment.open_entailer()
     if entailer is None:
         raise ToolMissing(reason, exit_code=0)
-    # Resolved here so the CLI obeys config while bench/bench_support_topk.py
-    # pins k per arm at the call site.
+    # Resolved here so the CLI obeys config while a benchmark pins k at the call site.
     try:
         return build_report(draft_path, entailer, config.SUPPORT_PREMISE_TOPK)
     except entailment.EntailmentUnavailable as unavailable:

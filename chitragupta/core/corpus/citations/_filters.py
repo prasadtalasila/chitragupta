@@ -108,8 +108,9 @@ _MATCHERS = {"range": _range, "boolean": _boolean, "choice": _choice, "text": _c
 def kept(
     papers: Iterable[Paper], filters: Sequence[Filter], find: str | None
 ) -> tuple[list[Paper], list[Hidden], int]:
-    """The papers that pass, how many each name hid for want of a value
-    alone, and how many papers that is."""
+    """The papers that pass, how many each name hid for want of a value alone, and how many papers
+    that is.
+    """
     words = (find or "").casefold().split()
     by_name: dict[str, list[Filter]] = {}
     for each in filters:

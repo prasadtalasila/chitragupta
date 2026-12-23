@@ -1,8 +1,5 @@
-"""`python -m chitragupta.draft registry`'s four commands and their argparse tree.
-
-The builders are in `chitragupta/core/draft/registry/_commands.py` and
-`_index_command.py`. No `__main__.py`: `python -m chitragupta.draft
-registry` is the one front door.
+"""`python -m chitragupta.draft registry`'s argparse tree. No `__main__.py` here: it would open a
+second front door.
 """
 
 import argparse

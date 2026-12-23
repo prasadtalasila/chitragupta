@@ -1,7 +1,7 @@
-"""Each citation's Source card, built from evidence already computed:
-provenance's findings, the filed support report and the acceptance
-record. Nothing here scores. The draft's claims are an argument, so
-`citation_provenance` builds one line's cards without importing back."""
+"""Each citation's Source card, built from evidence already computed. Nothing here scores. The
+draft's claims are an argument, so `citation_provenance` builds one line's cards without importing
+back.
+"""
 
 import json
 from dataclasses import dataclass, field
@@ -64,7 +64,7 @@ class SourceCard(TypedDict):
 
 
 def filed(draft: Path, aid: str) -> dict | None:
-    """`aid`'s filed `.json` for `draft`, or None when absent or unreadable."""
+    """None when absent or unreadable."""
     path = review.report_path(draft, aid, "json")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -74,8 +74,7 @@ def filed(draft: Path, aid: str) -> dict | None:
 
 
 def report_state(draft: Path, aid: str, filed_report: dict | None) -> ReportState:
-    """`aid`'s filed report against the draft's mtime: `filed_report` is
-    what `filed(draft, aid)` read, so the state and its content agree."""
+    """`filed_report` is what `filed(draft, aid)` read, so the state and its content agree."""
     if filed_report is None:
         return "missing"
     path = review.report_path(draft, aid, "json")
@@ -90,15 +89,16 @@ def by_id(findings: list[dict]) -> dict[str, list[dict]]:
 
 
 def _pick(findings: list[dict] | None, line: int) -> dict | None:
-    """The finding filed on `line`, else the first with that id: two
-    sentences with the same text and citekey share one id."""
+    """The finding filed on `line`, else the first with that id: two sentences with the same text
+    and citekey share one id.
+    """
     if not findings:
         return None
     return next((f for f in findings if f.get("line") == line), findings[0])
 
 
 class Papers:
-    """Each cited paper's passage digests, in `/api/paper`'s order."""
+    """In `/api/paper`'s order."""
 
     def __init__(self) -> None:
         self._digests: dict[str, dict[str, int]] = {}
@@ -117,8 +117,7 @@ class Papers:
         self._digests[citekey], self._shown[citekey] = digests, shown
 
     def shown(self, citekey: str) -> list[PaperPassage]:
-        """The paper's passages; none for one that cannot be read, whatever
-        the reason."""
+        """Empty for a paper that cannot be read, whatever the reason."""
         try:
             self._load(citekey)
         except Refusal:
@@ -185,9 +184,7 @@ def _support(
 def _ids(
     citekey: str, claim: str, found: dict, scored: dict | None, ev: Evidence
 ) -> tuple[str, str | None]:
-    """The `unsupported-claim` id, raised or not, and the `claim-support`
-    id when support scored the claim; each on its filed finding's line, as
-    the agenda anchors it."""
+    """Each id is on its filed finding's line, as the agenda anchors it."""
     section = section_anchor(ev.sections, found.get("line"))
     unsupported = item_id("provenance", "unsupported-claim", section, citekey, claim)
     if scored is None or scored.get("note") is not None:
@@ -204,8 +201,6 @@ class Built:
 
 
 def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
-    """One card, its state the band's (or `edited`), before the check rank
-    and the acceptance record settle it."""
     card_id = finding_id(citekey, claim)
     found = _pick(ev.provenance.get(card_id), line)
     scored = _pick(ev.support.get(card_id), line) if ev.support is not None else None
@@ -243,10 +238,10 @@ def build(line: int, citekey: str, claim: str, ev: Evidence) -> Built:
 
 
 def check_ids(cards: list[SourceCard], count: int) -> set[str]:
-    """The `count` lowest current entailment scores among citations whose
-    wording band is "supported": a rank, never a cutoff, since support is
-    ranked, never banded (docs/REVIEW.md). Accepted cards stay in the rank,
-    so accepting one never promotes the next; one id counts once."""
+    """The `count` lowest current entailment scores among citations whose wording band is
+    "supported": a rank, never a cutoff (docs/REVIEW.md). Accepted cards stay in the rank, so
+    accepting one never promotes the next; one id counts once.
+    """
     scores: dict[str, float] = {}
     for card in cards:
         support = card["support"]
@@ -257,9 +252,9 @@ def check_ids(cards: list[SourceCard], count: int) -> set[str]:
 
 
 def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
-    """edited > accepted > check > band. An accepted card comes back only
-    when it is "check" and that check's `claim-support` id is unrecorded
-    (#1486 decision 10, option A)."""
+    """edited > accepted > check > band. An accepted card comes back only when it is "check" and
+    that check's `claim-support` id is unrecorded.
+    """
     card = built.card
     if card["state"] == "edited":
         return "edited"
@@ -277,8 +272,7 @@ def cards(
     count: int,
     text: str | None = None,
 ) -> tuple[list[SourceCard], Evidence]:
-    """One card per (line, citekey) of `claims`, in line order; `text`, the
-    draft as `claims` read it, so every span is in that one text."""
+    """In line order; `text` is the draft as `claims` read it, so every span is in that one text."""
     text = draft.read_text(encoding="utf-8") if text is None else text
     ev = evidence(draft, text, provenance)
     seen: set[tuple[int, str]] = set()

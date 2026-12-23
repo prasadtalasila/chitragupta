@@ -1,9 +1,5 @@
-"""`python -m chitragupta.draft retrieve`: `search` and `evidence`.
-
-The builders are in `chitragupta/core/draft/retrieve.py`. A real
-entrypoint replaced the skills' `python -c` one-liners so the output
-shape, `--log` and `--chars` are documented. Its stdout is a contract
-genre skills parse; every note goes to stderr.
+"""`python -m chitragupta.draft retrieve`. Its stdout is a contract genre skills parse; every note
+goes to stderr.
 """
 
 import argparse
@@ -170,8 +166,7 @@ def _build(args: argparse.Namespace) -> RetrieveSearchPayload | RetrieveEvidence
 
 
 def _write_shown(payload: RetrieveSearchPayload | RetrieveEvidencePayload, as_json: bool) -> None:
-    """Written as each line was printed, so a line that cannot be encoded
-    still leaves the lines before it. Under `--json`, the stderr note alone."""
+    """Written line by line, so a line that cannot be encoded still leaves the lines before it."""
     if as_json:
         _note_missing(payload)
     elif "passages" in payload:
@@ -271,7 +266,6 @@ def _logged_lines(payload: RetrieveSearchPayload | RetrieveEvidencePayload) -> I
 
 
 def render_search(payload: RetrieveSearchPayload) -> str:
-    """Stdout as `main` writes it; the notes it puts on stderr are not here."""
     cut = _Y_PREV_CUT if payload["y_prev_truncated"] else ""
     return cut + "".join(_search_lines(payload)) + "".join(_logged_lines(payload))
 

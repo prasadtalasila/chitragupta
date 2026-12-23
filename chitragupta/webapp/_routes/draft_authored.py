@@ -1,5 +1,4 @@
-"""The drafting layer's tier-4 routes: the dossier's bookkeeping, and the
-writes that rewrite a draft or its dossier."""
+"""The drafting layer's tier-4 routes."""
 
 from collections.abc import Callable
 from pathlib import Path

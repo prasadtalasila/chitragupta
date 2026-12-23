@@ -1,5 +1,4 @@
-"""`draft retrieve search --log` and `evidence --log`: the retrieval the
-read views run, logged in a draft's dossier, which is the write."""
+"""The retrieval the read views run, logged in a draft's dossier, which is the write."""
 
 from typing import Annotated, Literal
 

@@ -1,5 +1,3 @@
-"""The four views of `corpus citations`, as `--json` and the webapp carry them."""
-
 from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import results

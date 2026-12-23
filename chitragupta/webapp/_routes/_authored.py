@@ -1,7 +1,7 @@
-"""Tier 4 (#1272): a person's write to what they authored or sign off. A
-route runs only with the `expect` that `POST /api/confirm` gave for the
-same body, checked again just before the builder, in the same call: on the
-core executor, or for a slow verb in one process of `_spare.py`'s (#1420)."""
+"""Tier 4: a person's write to what they authored or sign off. A route runs only with the `expect`
+that `POST /api/confirm` gave for the same body, checked again just before the builder, in the same
+call.
+"""
 
 import functools
 import importlib
@@ -40,7 +40,6 @@ class Confirmation:
     title: str
     text: str
     details: tuple[str, ...] = ()
-    # An accept's sources: what the person may tick, none ticked.
     choices: tuple[str, ...] | None = None
 
 
@@ -50,8 +49,8 @@ class AuthoredRoute(WriteRoute):
     watch: Callable[[dict[str, Any]], Iterable[Path]]
     snapshot: Drafts = _none
     gate: Drafts = _none
-    # Whether `confirm` itself takes seconds: it then leaves the core thread as
-    # a slow verb's write does.
+    # Whether `confirm` itself takes seconds: it then leaves the core thread as a slow verb's write
+    # does.
     slow_confirm: bool = False
     mode = "authored"
 
@@ -77,7 +76,6 @@ class ConfirmBody(Body):
 
 
 def dossier_files(draft: str) -> list[Path]:
-    """The draft and every file directly in its dossier: every draft row's watch."""
     folder = dossier_dir(Path(draft))
     files = sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
     return [Path(draft), *files]

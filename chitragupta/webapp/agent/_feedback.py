@@ -1,9 +1,6 @@
-"""An agent's comments on a section, from `review feedback`'s output to the page.
-
-What a command printed is the agent's word: anything can print that shape. So
-every comment is checked again here, by the command's own check, before the page
-is told. The page is told once and nothing is kept for a replay, since a comment
-the person discarded would come back with it.
+"""An agent's comments on a section, from `review feedback`'s output to the page. Anything can print
+that shape, so every comment is checked again here before the page is told. Nothing is kept for a
+replay: a comment the person discarded would come back with it.
 """
 
 import asyncio
@@ -63,7 +60,6 @@ def _shown(document: dict, where: tuple[str, str]) -> dict | None:
 
 
 def rechecked(output: str, where: tuple[str, str]) -> dict | None:
-    """What the page may show of `output`, or None."""
     document = next(_documents(output), None)
     try:
         return None if document is None else _shown(document, where)
@@ -80,9 +76,8 @@ class FeedbackRelay:
     _where: Callable[[], tuple[str, str | None]]
     _publish: Callable[..., dict]
 
-    # Its task is one of the marks, which the session's end waits for.
+    # The task is one of the marks, which the session's end waits for.
     def _relay(self, event: dict) -> None:
-        """Hears each command and its result: only the command's own output is taken."""
         if event["kind"] == "command" and VERB in event["subject"]:
             self._feedback_calls.add(event["call"])
         elif event["kind"] == "result" and event["call"] in self._feedback_calls:

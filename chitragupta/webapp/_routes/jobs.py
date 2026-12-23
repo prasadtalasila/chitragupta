@@ -1,8 +1,7 @@
-"""The tier-3 routes (#1271): start `corpus sync`, `enrich` or `draft book
-assemble` as a child the server owns, find the job again, stream its lines,
-stop it. Every argument
-the child gets is built from a validated body, never from free text, and a
-destructive option needs the page's confirmation."""
+"""The tier-3 routes: start a job as a child the server owns, find it again, stream its lines, stop
+it. Every argument the child gets is built from a validated body, never from free text, and a
+destructive option needs the page's confirmation.
+"""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -32,7 +31,7 @@ class SyncBody(Body):
     remove_stale: bool = False
     confirmed: Annotated[list[Confirmable], Field(max_length=len(FLAGS))] = []
 
-    # The page confirms first, and the server refuses a body it did not.
+    # The server refuses a body the page did not confirm.
     @model_validator(mode="after")
     def _every_flag_is_confirmed(self) -> "SyncBody":
         if len(set(self.confirmed)) != len(self.confirmed):

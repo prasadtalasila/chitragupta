@@ -1,9 +1,4 @@
-"""Whether tier 3 can run for a draft, and what it needs when it can.
-
-The question asked before `overlap_embed.py` aligns anything: enrich
-stack, embedded corpus, dossier, ledger (#516). `Scope`, `open_scope`
-and `unavailable_reason` are re-exported there.
-"""
+"""Whether the embedding tier can run for a draft, and what it needs when it can."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,9 +12,7 @@ from chitragupta.core.draft import dossier
 
 @dataclass
 class Scope:
-    """Everything the tier needs: the dossier's section -> citekeys
-    mapping, the chroma collection, the ledger connection, and the source
-    vectors fetched so far, which live for one scan (#1529)."""
+    """Source vectors fetched so far live for one scan (#1529)."""
 
     citekeys_by_section: dict[str, list[str]]
     collection: object
@@ -27,19 +20,14 @@ class Scope:
     embedder: overlap_chroma.Embedder = field(default_factory=overlap_chroma.Embedder)
     source_vectors: dict[str, Any] = field(default_factory=dict)
 
-    # Every caller of `open_scope` owns what it opened; `unavailable_reason`
-    # once leaked a connection per draft per report (#516/m-79).
+    # Every caller of `open_scope` owns what it opened (#516).
     def close(self) -> None:
-        """Release the ledger connection this scope holds."""
         self.connection.close()
 
 
 def unavailable_reason(draft: Path) -> str | None:
-    """Why tier 3 cannot run for `draft`, or `None` when it can.
-
-    A sentence, since each way it is unavailable wants a different fix.
-    Reported rather than swallowed: an unbuilt tier saying nothing looks
-    like a built tier that found nothing.
+    """`None` when it can run. A sentence, since each way it is unavailable wants a different
+    fix.
     """
     scope, reason = open_scope(draft)
     if scope is not None:
@@ -48,9 +36,8 @@ def unavailable_reason(draft: Path) -> str | None:
 
 
 def open_scope(draft: Path) -> tuple[Scope | None, str | None]:
-    """`(scope, None)` when tier 3 can run for `draft`, `(None, reason)`
-    when it cannot. Cheapest and most likely checks first: no dossier is
-    decided by two file reads, before anything imports torch.
+    """`(None, reason)` when it cannot run. Cheapest checks first: no dossier is decided before
+    anything imports torch.
     """
     scoped, reason = _dossier_scope(draft)
     if scoped is None:
@@ -70,9 +57,8 @@ def open_scope(draft: Path) -> tuple[Scope | None, str | None]:
             f"{config.CHROMA_DIR} holds no embedded corpus for "
             f"{config.EMBEDDING_MODEL} -- run `python -m chitragupta.enrich` to build it"
         )
-    # Read-only: `ledger.connect()` is a writer, and this review aid must
-    # never take the write lock or create the ledger (#516/m-79). The
-    # refusal's own text also covers a ledger that needs a sync.
+    # Read-only: `ledger.connect()` is a writer, and this review aid must never take the write lock
+    # or create the ledger (#516).
     try:
         connection = ledger.read_connection()
     except ledger.NoLedger as exc:
@@ -81,10 +67,8 @@ def open_scope(draft: Path) -> tuple[Scope | None, str | None]:
 
 
 def _dossier_scope(draft: Path) -> tuple[dict[str, list[str]] | None, str | None]:
-    """The draft's `sections.md` mapping, or why there isn't one.
-
-    A draft outside `content/drafts/`, or a dossier with no citekeys, is
-    not an error: most drafts on most hosts are in that state.
+    """A draft outside `content/drafts/`, or a dossier with no citekeys, is not an error: most
+    drafts are in that state.
     """
     try:
         directory = dossier.dossier_dir(Path(draft))

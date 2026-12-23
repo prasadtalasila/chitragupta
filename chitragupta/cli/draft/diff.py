@@ -1,8 +1,5 @@
-"""`python -m chitragupta.draft diff`: the change report, then the redline.
-
-The builder is `chitragupta/core/draft/draft_diff/_command.py`. Both lines
-of output print as their events arrive, so a failed redline still leaves
-the report on stdout above its `[error]` line.
+"""`python -m chitragupta.draft diff`. Both lines of output print as their events arrive, so a
+failed redline still leaves the report on stdout above its `[error]` line.
 """
 
 import argparse
@@ -29,7 +26,6 @@ from chitragupta.core.refusals import Refusal
 
 BUILD = build_diff  # pylint: disable=invalid-name
 
-# Each said as one `[error]` line, like every drafting-layer refusal.
 CATCH = (
     DiffRefused,
     VersionError,
@@ -84,8 +80,6 @@ def _print_redline(event: Mapping[str, Any], *, as_json: bool) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Exit 0 when the report is written (including "No changes."), 1 on
-    any refusal or failed redline; argparse's 2 for a bad invocation."""
     args = _build_parser().parse_args(argv)
     from chitragupta.cli._run import run
 
@@ -105,6 +99,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def render_text(payload: DiffPayload) -> str:
-    """Everything `main` prints on stdout without `--json`."""
     redline = "" if payload["redline"] is None else f"{payload['redline']}\n"
     return f"{markdown(payload)}{redline}"

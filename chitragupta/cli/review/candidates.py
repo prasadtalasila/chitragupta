@@ -1,5 +1,3 @@
-"""`review candidates`: each section's uncited candidates, from the filed coverage report."""
-
 import argparse
 from pathlib import Path
 

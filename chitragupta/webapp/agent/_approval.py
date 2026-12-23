@@ -1,4 +1,4 @@
-"""One approval's data, and the events that report it. Pure: no I/O."""
+"""One approval's data, and the events that report it. Pure."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -110,8 +110,9 @@ def logged_decision(
 
 
 def logged_answer(request: ApprovalRequest, answer: str, by: str = "person") -> dict:
-    """`closed` is a card that ended unanswered; `by` is `grant` for a call an
-    earlier *for this conversation* answer covered, with no card."""
+    """`closed` is a card that ended unanswered; `by` is `grant` for a call an earlier *for this
+    conversation* answer covered, with no card.
+    """
     return {
         "event": "answer",
         "id": request.call or request.request,

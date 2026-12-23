@@ -1,6 +1,6 @@
-"""A standard-library client for an `opencode serve` on `127.0.0.1`: JSON
-requests with HTTP basic auth, and the event stream, read by one thread
-that hands each event to the loop. Closing the stream ends its thread."""
+"""A standard-library client for an `opencode serve` on `127.0.0.1`. The event stream is read by one
+thread that hands each event to the loop; closing the stream ends its thread.
+"""
 
 import asyncio
 import base64
@@ -53,8 +53,7 @@ class Client:
     def request(
         self, method: str, path: str, body: object = None, timeout: float = CALL_TIMEOUT
     ) -> object:
-        """The answer's JSON, `None` when it is empty; raises `HttpError`,
-        `OSError` or `ValueError`."""
+        """`None` when the answer is empty; raises `HttpError`, `OSError` or `ValueError`."""
         connection, response = self.connect(method, path, body, timeout)
         try:
             text = response.read()
@@ -69,9 +68,9 @@ class Client:
 
 
 class Events:
-    """`GET /event`, each event's JSON handed to `deliver` on the loop
-    (`None` for one that is not JSON), and `ended` called once if the
-    stream ends before `close`."""
+    """`deliver` runs on the loop, with `None` for an event that is not JSON; `ended` is called once
+    if the stream ends before `close`.
+    """
 
     def __init__(
         self,

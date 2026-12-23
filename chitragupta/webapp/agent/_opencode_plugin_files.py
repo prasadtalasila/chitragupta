@@ -1,8 +1,7 @@
-"""The files the webapp's OpenCode plugin reads beside a session's scope
-file: its settings and the layout its hook reads, both `0600` and written by
-the server at session start, and the ready file the plugin writes when it
-loads. They hold paths, not secrets; `decide` denies any line naming their
-directory."""
+"""The files the webapp's OpenCode plugin reads beside a session's scope file, `0600` and written by
+the server at session start, and the ready file the plugin writes when it loads. They hold paths,
+not secrets; `decide` denies any line naming their directory.
+"""
 
 import json
 import sys

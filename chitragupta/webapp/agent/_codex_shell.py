@@ -1,6 +1,6 @@
-"""A Codex command request into the `Action` `decide` judges: the line
-unwrapped from Codex's login shell, and a working directory other than
-the root named with `cd`. Pure, but for finding the host's shells."""
+"""A Codex command request into the `Action` `decide` judges: the line unwrapped from Codex's login
+shell, and a working directory other than the root named with `cd`.
+"""
 
 import os
 import shlex
@@ -21,9 +21,9 @@ def _text(value: object) -> str:
 
 
 def shells() -> frozenset[str]:
-    """The literal paths a wrapper's shell may have: the account's login
-    shell, which Codex wraps in (CX2), and `sh`, `bash` and `zsh` on `PATH`
-    or in `/bin` and `/usr/bin`, each kept only when root owns all of it."""
+    """The literal paths a wrapper's shell may have: the account's login shell, which Codex wraps in
+    (CX2), and the usual ones, each kept only when root owns all of it.
+    """
     return frozenset() if WINDOWS else _posix_shells()
 
 
@@ -68,7 +68,6 @@ def trusted(program: str) -> bool:
 
 
 def unwrap(command: str) -> str:
-    """The line inside Codex's login-shell wrapper; anything else whole."""
     try:
         words = shlex.split(command)
     except ValueError:

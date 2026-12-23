@@ -1,12 +1,5 @@
-"""Who wrote each unit of a draft: words, equations, code blocks, figures.
-
-Reads the dossier's authorship record (`core/draft/authorship/`) and writes
-nothing there. A continuous aid (R3): a person reads it; no agenda, baseline
-or loop acts on it. Deterministic, no model.
-
-Usage:
-    python -m chitragupta.review authorship content/drafts/<topic>/<draft>.md
-    python -m chitragupta.review authorship content/drafts/<topic>/<draft>.md --write
+"""Who wrote each unit of a draft. Reads the dossier's authorship record and writes nothing there. A
+person reads it: no agenda, baseline or loop may act on it. Deterministic, no model.
 """
 
 from collections.abc import Sequence

@@ -1,24 +1,18 @@
-"""The geometry checks: pure arithmetic over parsed node boxes.
-
-Needs no toolchain, so it tests on CI's Windows leg without TeX.
-`overlaps()` and `protrudes()` are binary; `emptiness()` is a continuous
-proportion R3 forbids anything unattended from optimising, kept a
-separate function so no caller treats it as a verdict.
+"""The geometry checks: pure arithmetic over parsed node boxes, no toolchain. `emptiness()` is a
+continuous proportion nothing unattended may optimise, kept a separate function so no caller treats
+it as a verdict.
 """
 
 import math
 
-# `current bounding box` is read like a node but contains every node, so
-# every node-iterating check must exclude it.
+# Read like a node but contains every node, so every node-iterating check must exclude it.
 BBOX_NAME = "current bounding box"
 
-# Touching, not colliding, and a "tight" bbox: TeX rounds to ~1e-5pt and
-# TikZ's bbox sits ~0.2pt inside the outermost anchors, so exact
-# comparison would report every figure.
+# Touching, not colliding: TeX rounds to ~1e-5pt and TikZ's bbox sits ~0.2pt inside the outermost
+# anchors, so exact comparison would report every figure.
 _TOLERANCE_PT = 1.0
 
-# Generous: ordinary layered diagrams have real row gaps; this is for one
-# element stranded far above the rest.
+# Generous: ordinary layered diagrams have real row gaps.
 _PROTRUSION_BAND_FRACTION = 1 / 3
 
 Box = tuple[float, float, float, float]
@@ -32,11 +26,8 @@ def _without_bbox(boxes: dict[str, Box]) -> dict[str, Box]:
 
 
 def overlaps(boxes: dict[str, Box]) -> list[tuple[str, str]]:
-    """Every pair of nodes whose boxes *partially* intersect.
-
-    Edge-to-edge touching (`_TOLERANCE_PT`) and containment are not
-    collisions: a zone wholly containing its children is the
-    `backgrounds` idiom docs/TIKZ-STYLE.md recommends.
+    """Edge-to-edge touching and containment are not collisions: a zone wholly containing its
+    children is the idiom docs/TIKZ-STYLE.md recommends.
     """
     nodes = sorted(_without_bbox(boxes).items())
     found = []
@@ -48,8 +39,7 @@ def overlaps(boxes: dict[str, Box]) -> list[tuple[str, str]]:
 
 
 def intersects(one: Box, other: Box) -> bool:
-    """Whether two boxes overlap on *both* axes; one axis alone would
-    report every vertically stacked layout."""
+    """On *both* axes; one axis alone would report every vertically stacked layout."""
     ax1, ay1, ax2, ay2 = one
     bx1, by1, bx2, by2 = other
     x_overlap = min(ax2, bx2) - max(ax1, bx1)
@@ -62,8 +52,9 @@ def _either_contains(one: Box, other: Box) -> bool:
 
 
 def contains(outer: Box, inner: Box) -> bool:
-    """Whether `outer` encloses `inner`, to `_TOLERANCE_PT`; shared with
-    `figure check`'s connector rules (#1054) so a zone is one thing to both."""
+    """To `_TOLERANCE_PT`; shared with `figure check`'s connector rules so a zone is one thing to
+    both.
+    """
     ox1, oy1, ox2, oy2 = outer
     ix1, iy1, ix2, iy2 = inner
     return (
@@ -75,8 +66,7 @@ def contains(outer: Box, inner: Box) -> bool:
 
 
 def leaves(boxes: dict[str, Box]) -> list[str]:
-    """The nodes enclosing no other node (#1057): a zone's area would call
-    a sprawling zoned figure full."""
+    """The nodes enclosing no other node: a zone's area would call a sprawling zoned figure full."""
     nodes = _without_bbox(boxes)
     return [
         name
@@ -86,10 +76,8 @@ def leaves(boxes: dict[str, Box]) -> list[str]:
 
 
 def edge_gap(one: Box, other: Box) -> float | None:
-    """Nearest-point distance between two boxes joined by an edge.
-
-    `None` where there is no gap for an arrow to cross: a zero-area box,
-    containment, or intersection (`overlaps()` reports that).
+    """`None` where there is no gap for an arrow to cross: a zero-area box, containment, or
+    intersection (`overlaps()` reports that).
     """
     if not (_area(one) and _area(other)):
         return None
@@ -108,15 +96,9 @@ def _area(box: Box) -> float:
 
 
 def protrudes(boxes: dict[str, Box]) -> bool:
-    """Whether the figure has a tall empty band across its full width.
-
-    docs/TIKZ-STYLE.md's veto: LaTeX sets a figure as a rectangle, so one
-    element sticking up wastes the space beside it. Measured as the
-    largest empty horizontal band, not bbox against the node union: the
-    protruding element is usually a node, so the union already contains
-    it and nothing would be reported. The bbox is a boundary so stray
-    non-node content counts too. Vertical only: horizontal gaps make up
-    pipelines and hub-and-spoke layouts.
+    """The largest empty horizontal band, not bbox against the node union: the protruding element is
+    usually a node, so the union already contains it. The bbox is a boundary so stray non-node
+    content counts too. Vertical only: horizontal gaps make up pipelines and hub-and-spoke layouts.
     """
     if BBOX_NAME not in boxes:
         return False
@@ -135,13 +117,9 @@ def protrudes(boxes: dict[str, Box]) -> bool:
 
 
 def emptiness(boxes: dict[str, Box]) -> float | None:
-    """Proportion of the picture's bounding box no node occupies.
-
-    **Continuous, and therefore human-read only** (R3): consumed by
-    nothing. Overlapping nodes double-count, which is acceptable because
-    `overlaps()` reports them. `None` when the picture has no extent (0.0
-    would read as "perfectly packed") or names no nodes (an all-`\\draw`
-    figure would read "100% empty").
+    """Continuous, and therefore human-read only. Overlapping nodes double-count, which is
+    acceptable because `overlaps()` reports them. `None` when the picture has no extent (0.0 would
+    read as "perfectly packed") or names no nodes.
     """
     if BBOX_NAME not in boxes:
         return None
@@ -157,8 +135,7 @@ def emptiness(boxes: dict[str, Box]) -> float | None:
 
 
 def subpaths(segments: list[tuple[str, Point]]) -> list[tuple[list[Point], bool]]:
-    """`[(points, curved)]`, one per subpath of two points or more, from
-    logged `(op, point)` segments; curves flattened, rectangles dropped."""
+    """One per subpath of two points or more; curves flattened, rectangles dropped."""
     pieces: list[tuple[list[Point], bool]] = []
     points: list[Point] = []
     curved, supports, rectangle = False, [], False
@@ -182,7 +159,7 @@ def subpaths(segments: list[tuple[str, Point]]) -> list[tuple[list[Point], bool]
 
 
 def _bezier(p0: Point, p1: Point, p2: Point, p3: Point) -> list[Point]:
-    """A cubic Bézier as `_CURVE_STEPS` straight pieces, `p0` excluded."""
+    """`p0` excluded."""
     out = []
     for step in range(1, _CURVE_STEPS + 1):
         t = step / _CURVE_STEPS

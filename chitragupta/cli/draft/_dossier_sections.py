@@ -1,6 +1,3 @@
-"""`dossier sections`, `outline` and `brief`'s text: a draft's headings,
-its outline.md, and the kept evidence for one section."""
-
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, err, out, stdout_of
@@ -32,8 +29,7 @@ def _citekeys(payload: DossierSectionsPayload) -> Iterator[Line]:
     else:
         yield out(payload["table"])
     if payload["unattributed"]:
-        # Said out loud: a reviser reading only the table would never learn
-        # of a citekey cited above the first heading.
+        # Said out loud: the table alone would never show a citekey cited above the first heading.
         keys = ", ".join(f"`{key}`" for key in payload["unattributed"])
         yield err(f"Cited before the first heading, so in no section: {keys}\n")
 

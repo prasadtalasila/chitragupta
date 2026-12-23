@@ -1,11 +1,5 @@
-"""Reads the BibTeX-exported .bib file -- the source of truth for
-citekeys and bibliographic metadata (project decision, 2026-07-28).
-
-The file is a manual export, re-exported after adding papers. Whatever
-citekey it assigns IS the citekey everywhere downstream; this module
-never invents its own. Needs `bibtexparser`, the corpus layer's one
-dependency: hand-rolling a BibTeX parser is a worse bet for something
-citation-critical.
+"""Reads the exported .bib file, the source of truth for citekeys and bibliographic metadata.
+Whatever citekey it assigns IS the citekey everywhere downstream; this module never invents its own.
 """
 
 import re
@@ -16,34 +10,28 @@ from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_names, bib_p
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
 
-# Re-exported: callers and tests ask the bib reader whether a citekey is usable.
 from chitragupta.core.citekey_safety import citekey_problem  # noqa: F401  # pylint: disable=unused-import
 
-# Reference.pdf_resolution values: *why* a PDF did or did not resolve, so
-# an HTML-only item and a PDF that has since moved (silent data loss) are
-# not reported as one bucket.
+# Reference.pdf_resolution values: *why* a PDF did or did not resolve, so an HTML-only item and a
+# PDF that has since moved (silent data loss) are not one bucket.
 PDF_RESOLVED = "resolved"
 PDF_NO_FILE_FIELD = "no_file_field"
 PDF_MALFORMED_FILE_FIELD = "malformed_file_field"
 PDF_PATH_GONE = "pdf_path_gone"
 PDF_NON_PDF_ATTACHMENT = "non_pdf_attachment"
 
-# Issue 821: a `file` field is someone else's data and may name any host
-# file (`~/.ssh/id_rsa` became quotable corpus evidence). Confinement to
-# beside the bib file is the fix, not sanitising spellings. In
-# PDF_LOST_REASONS, so a refusal exits nonzero rather than quieter than the
-# PDF_PATH_GONE it replaces (#556).
+# A `file` field is someone else's data and may name any host file (`~/.ssh/id_rsa`), so it is
+# confined to beside the bib file (#821). In PDF_LOST_REASONS, so a refusal exits nonzero.
 PDF_OUTSIDE_PAPERS = "pdf_outside_papers"
 
-# Set by `sync_decide` from the `OSError` ledger_upsert hands back, never
-# by `_resolve_pdf_path`; kept here with the other reasons (#556).
+# Set by `sync_decide` from the `OSError` ledger_upsert hands back, never by `_resolve_pdf_path`.
 PDF_UNREADABLE = "pdf_unreadable"
 
-# Reasons that mean the corpus has a hole, which sync gates its exit code
-# on; no attachment or an HTML-only snapshot is an ordinary state (#556).
+# Reasons that mean the corpus has a hole, which sync gates its exit code on; no attachment or an
+# HTML-only snapshot is an ordinary state (#556).
 PDF_LOST_REASONS = (PDF_PATH_GONE, PDF_UNREADABLE, PDF_OUTSIDE_PAPERS)
 
-# Dict order is the order sync.py's no-PDF breakdown reports in.
+# Dict order is the order the no-PDF breakdown reports in.
 PDF_RESOLUTION_LABELS = {
     PDF_NO_FILE_FIELD: "no file field in bib entry",
     PDF_PATH_GONE: "PDF path no longer exists on disk",
@@ -69,32 +57,29 @@ class Reference:
     pdf_resolution: str = PDF_NO_FILE_FIELD
 
 
-# A result object, so another count about the read is a new field, not a
-# new return shape. Issue 841: dropped entries and unfilenameable keys used
-# to be stdout warnings only, so `--remove-stale` pruned live papers.
+# Dropped entries and unfilenameable keys must be carried, or `--remove-stale` prunes live papers
+# (#841).
 @dataclass
 class Library:
     references: list[Reference]
     duplicate_citekeys: tuple[str, ...] = ()
     dropped_entries: int = 0
     unfilenameable_citekeys: tuple[str, ...] = ()
-    # chitragupta-importer's @comment tables (chitragupta/core/corpus/bib_tables.py).
     tables: bib_tables.Tables = field(default_factory=bib_tables.Tables)
 
     @property
     def seen_citekeys(self) -> set[str]:
-        """Every citekey the bib file names that a sync must not treat as
-        stale: the references, plus the skipped keys none was built for."""
+        """Every citekey the bib file names that a sync must not treat as stale: the references,
+        plus the skipped keys none was built for.
+        """
         skipped = set(self.duplicate_citekeys) | set(self.unfilenameable_citekeys)
         return {r.citekey for r in self.references} | skipped
 
     @property
     def unread(self) -> dict[str, int]:
-        """What the bib file holds that this read never saw, as
-        `{description: count}`, nonzero only.
-
-        Nonempty means sync will not prune (issue 841). A shared citekey is
-        in `seen_citekeys` instead, so it cannot make another row look stale.
+        """What the bib file holds that this read never saw. Nonempty means sync will not prune
+        (#841). A shared citekey is in `seen_citekeys` instead, so it cannot make another row look
+        stale.
         """
         return _described(
             ("entry", "entries", "dropped unparsed by bibtexparser", self.dropped_entries),
@@ -108,8 +93,7 @@ class Library:
 
     @property
     def integrity_problems(self) -> dict[str, int]:
-        """Everything this read could not sync, as `unread` plus shared
-        citekeys; nonempty makes sync exit EXIT_BIB_INTEGRITY."""
+        """Nonempty makes sync exit EXIT_BIB_INTEGRITY."""
         shared = _described(
             ("citekey", "citekeys", "shared by more than one entry", len(self.duplicate_citekeys))
         )
@@ -117,12 +101,10 @@ class Library:
 
 
 def _described(*counts) -> dict[str, int]:
-    """`(singular, plural, what, n)` rows as `{"<n's noun> <what>": n}`, zeros dropped."""
     return {f"{one if n == 1 else many} {what}": n for one, many, what, n in counts if n}
 
 
 def listed(problems: dict[str, int]) -> str:
-    """`Library.unread`/`integrity_problems` as one clause for a message."""
     return ", ".join(f"{n} {what}" for what, n in problems.items())
 
 
@@ -134,11 +116,8 @@ def _parse_authors(author_field: str) -> list[tuple[str, str]]:
 def _attachment_pdf(
     attachment: "tuple[str, str] | None", bib_dir: Path
 ) -> "tuple[bool, Path | None]":
-    """One `bib_escapes.attachments` entry, as `(did it parse at all, the
-    pdf-mime path it names)`.
-
-    `None` covers both malformed and non-PDF; the boolean tells them
-    apart for the caller's two no-PDF reasons.
+    """`(did it parse at all, the pdf-mime path it names)`: the boolean tells malformed from
+    non-PDF.
     """
     if attachment is None:
         return False, None
@@ -150,11 +129,8 @@ def _attachment_pdf(
 
 
 def _resolve_pdf_path(file_field: str, bib_dir: Path) -> tuple[str | None, str]:
-    """Resolve the export's `file` field (`Desc:path:mimetype`,
-    `;`-separated; an export-tool convention, not BibTeX).
-
-    Returns (path, PDF_RESOLVED) or (None, reason). A gone pdf-mime path
-    wins over a non-PDF attachment as the more actionable signal.
+    """Returns (path, PDF_RESOLVED) or (None, reason). A gone pdf-mime path wins over a non-PDF
+    attachment as the more actionable signal.
     """
     saw_parseable_attachment = False
     saw_pdf_mime = False
@@ -165,8 +141,8 @@ def _resolve_pdf_path(file_field: str, bib_dir: Path) -> tuple[str | None, str]:
         if path is None:
             continue
         saw_pdf_mime = True
-        # Confined before is_file(), so the reason cannot disclose what is
-        # actually at a refused path.
+        # Confined before is_file(), so the reason cannot disclose what is actually at a refused
+        # path.
         confined = config.confined_path(path, bib_dir)
         if confined is None:
             saw_outside = True
@@ -185,14 +161,11 @@ def _clean_title(title: str) -> str:
     return re.sub(r"[{}]", "", title)
 
 
-# A citekey is a filename stem (`content/parsed/<citekey>.txt` and
-# others), never rewritten downstream. Its validator lives in
-# `chitragupta/core/citekey_safety.py` (#638) so the review layer can use it
-# without bibtexparser; re-exported above.
+# A citekey is a filename stem (`content/parsed/<citekey>.txt` and others), never rewritten
+# downstream.
 
 
 def _reference(entry: dict, bib_dir: Path) -> Reference:
-    """One parsed bib entry, with its PDF resolved, as a `Reference`."""
     if "file" in entry:
         pdf_path, pdf_resolution = _resolve_pdf_path(entry["file"], bib_dir)
     else:
@@ -221,8 +194,7 @@ def read_library() -> Library:
         )
 
     raw_text = config.BIB_FILE_PATH.read_text(encoding="utf-8", errors="replace")
-    # Nonstandard types (`@software`, `@online`...) are skipped silently,
-    # as bibtexparser 1.x did. Intended (issue 888) -- do not "fix" it; they
+    # Nonstandard types (`@software`, `@online`...) are skipped silently on purpose (#888); they
     # are kept out of the dropped-entry count, so they cannot exit 3.
     entries = bib_parse.parse_entries(raw_text)
 

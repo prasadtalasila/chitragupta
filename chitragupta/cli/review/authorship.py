@@ -1,5 +1,3 @@
-"""`review authorship`: who wrote the words, equations, code blocks and figures of a draft."""
-
 import argparse
 from functools import partial
 
@@ -21,7 +19,6 @@ REFUSALS = {UsageRefused: DEFAULT_STYLE, JournalRefused: DEFAULT_STYLE}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report who wrote the words, equations, code and figures of a draft.",

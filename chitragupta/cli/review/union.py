@@ -1,5 +1,3 @@
-"""`review union`: whether an assembled book carries every citekey its units do."""
-
 import argparse
 from functools import partial
 
@@ -23,7 +21,6 @@ _WITHHELD = "not determinable -- an unchecked unit below may record it, so this 
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report whether an assembled book carries every citekey its units do.",

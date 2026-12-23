@@ -1,24 +1,18 @@
-"""Scanners over a figure's TikZ source where one regex is not enough
-(#1112): a brace group, a node's declaration, a path statement.
-
-Inside a label `;` and `(` are ordinary text: `node {a;\\\\b}` does not
-end its path. Shared by `_source.py` and `core/figure/_labels.py` (#1056) so
-node names and labels agree.
+"""Scanners over a figure's TikZ source where one regex is not enough: inside a label `;` and `(`
+are ordinary text. Shared by `_source.py` and `core/figure/_labels.py` so node names and labels
+agree.
 """
 
 import re
 
 _PATH_RE = re.compile(r"\\(?:draw|path)\b")
-# How far each bracket moves the depth of an option list, where `[` and
-# `{` nest inside each other (`-{Latex[length=2mm]}`, `arrows={->}`).
 NESTING = {"[": 1, "{": 1, "]": -1, "}": -1}
 # `at` as a word, which makes the next parenthesised group a position.
 _AT_RE = re.compile(r"at\b")
 
 
 def braced(text: str, start: int) -> tuple[str, int]:
-    """The content of the `{...}` opening at `start`, and the offset past
-    it. A group left open runs to the end of the text."""
+    """The content, and the offset past it. A group left open runs to the end of the text."""
     depth, i = 0, start
     while i < len(text):
         if text[i] == "\\":
@@ -32,11 +26,10 @@ def braced(text: str, start: int) -> tuple[str, int]:
 
 
 def declaration(text: str, start: int) -> tuple[str, str, int] | None:
-    """`(name, label, end of label)` of the node declared from `start`,
-    or `None` where its label never opens. Options nest, the first
-    parenthesised group not introduced by `at` is the name, before or
-    after the position (`(b) at (0,-2)`, `at (0,-2) (b)`), and a calc
-    `($...$)` is read to its close."""
+    """`(name, label, end of label)`, or `None` where its label never opens. The first parenthesised
+    group not introduced by `at` is the name, before or after the position (`(b) at (0,-2)`, `at
+    (0,-2) (b)`), and a calc `($...$)` is read to its close.
+    """
     name, depth, after_at, i = "", 0, False, start
     while i < len(text):
         char = text[i]
@@ -62,9 +55,9 @@ def declaration(text: str, start: int) -> tuple[str, str, int] | None:
 
 
 def path_spans(text: str) -> list[tuple[int, int]]:
-    """Each `\\draw`/`\\path` statement's body, as offsets from just
-    after its keyword to its `;`. A `;` in a braced label does not end
-    it, and an escaped `\\{` or `\\;` is text."""
+    r"""From just after the keyword to its `;`. A `;` in a braced label does not end it, and an
+    escaped `\{` or `\;` is text.
+    """
     spans = []
     for match in _PATH_RE.finditer(text):
         i = match.end()
@@ -78,14 +71,13 @@ def path_spans(text: str) -> list[tuple[int, int]]:
 
 
 def path_bodies(text: str) -> list[str]:
-    """Each `\\draw`/`\\path` statement after its keyword, up to its
-    `;`, with every brace group emptied to `{}`: what is left is the
-    path's options, points and operators, never a label's text."""
+    """With every brace group emptied to `{}`: what is left is the path's options, points and
+    operators, never a label's text.
+    """
     return [blank_groups(text[start:end]) for start, end in path_spans(text)]
 
 
 def blank_groups(body: str) -> str:
-    """`body` with every outermost brace group emptied to `{}`."""
     out, i = [], 0
     while i < len(body):
         if body[i] == "{":

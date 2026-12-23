@@ -1,7 +1,5 @@
-"""The shared end of a split command's `main`: build, print, exit.
-
-Prints what the builder returned and nothing it did not: the payload's
-final shape is the builder's (#1275 attaches the envelope there).
+"""The shared end of a split command's `main`: build, print, exit. Prints what the builder returned
+and nothing else: the payload's final shape is the builder's.
 """
 
 import json
@@ -21,8 +19,8 @@ from chitragupta.core.verdicts import exit_code
 
 Style = tuple[str, str]
 DEFAULT_STYLE: Style = ("", "stderr")
-# The layers whose dispatcher prints a `NoLedger` a verb lets through, how,
-# and the code it exits with, whatever the raise site passed.
+# The layers whose dispatcher prints a `NoLedger` a verb lets through, how, and the code it exits
+# with, whatever the raise site passed.
 DISPATCHING = ("draft", "review")
 DISPATCHED_STYLE: Style = ("[error] ", "stderr")
 DISPATCHED_EXIT = 1
@@ -40,7 +38,6 @@ def stream(name: str) -> TextIO:
 def _line(event: events.Event, as_json: bool) -> tuple[TextIO, str]:
     kind = event.get("kind")
     if kind == "interrupted":
-        # From the parse pools' Ctrl+C guard, which sync and enrich share.
         return sys.stderr, (
             f"\n  interrupted -- {event['detail']}. Work already finished is kept; "
             "re-run to continue."
@@ -52,8 +49,7 @@ def _line(event: events.Event, as_json: bool) -> tuple[TextIO, str]:
 
 
 def render_event(event: events.Event, *, as_json: bool = False) -> None:
-    """A notice's text on the stream it used before the split; stdout is
-    the JSON document's alone under `--json`."""
+    """Under `--json` stdout is the JSON document's alone."""
     stream, text = _line(event, as_json)
     stream.write(f"{text}\n")
     stream.flush()
@@ -87,8 +83,7 @@ def refusal_style(exc: Refusal, table: Mapping[type, Style]) -> Style:
 
 
 def print_refusal(exc: Refusal, table: Mapping[type, Style], *, as_json: bool = False) -> int:
-    """The sentence as text mode prints it; under `--json` on stderr, with
-    the refusal document alone on stdout (#1275 D2)."""
+    """Under `--json` the sentence goes to stderr, with the refusal document alone on stdout."""
     from chitragupta.core.results import refusal_document
 
     document = refusal_document(exc) if as_json else None
@@ -122,8 +117,6 @@ def print_dispatched(exc: Refusal, *, as_json: bool = True) -> int:
 
 
 def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, Style]:
-    """A review aid's `table`, the scope guard's refusal, and under `--json`
-    what `dispatched` catches; `table` wins."""
     guarded = {WriteScopeRefused: DEFAULT_STYLE, **table}
     return {_left_to_dispatcher(): DISPATCHED_STYLE, **guarded} if as_json else guarded
 
@@ -149,13 +142,9 @@ def run(
     progress: Progress | None = None,
     shown_by: str | None = None,
 ) -> int:
-    """`verb` is the help-tree path `core/verdicts.py` keys its table by.
-
-    `catch` narrows the refusals printed as a line to the ones the command
-    raises itself, and the scope guard's, so any other still leaves as it
-    did before the split.
-    `shown_by` names the `progress` kind that prints the `--json` document
-    as it arrives; a refusal after it prints no second one.
+    """`verb` is the help-tree path `core/verdicts.py` keys its table by. `catch` narrows which
+    refusals print as a line; any other propagates. `shown_by` names the `progress` kind that prints
+    the `--json` document as it arrives, so a refusal after it prints no second one.
     """
     shown: list[events.Event] = []
     if shown_by is not None and progress:
@@ -192,9 +181,8 @@ EXIT_INTERRUPTED = 130
 
 @contextmanager
 def _sigint_held() -> Iterator[None]:
-    # A SIGINT that lands inside the write would run the pools' guard with
-    # stdout's buffer locked, its `interrupted` line would fail as a
-    # reentrant write, and the run would end with no last line.
+    # A SIGINT inside the write would run the pools' guard with stdout's buffer locked, and its
+    # `interrupted` line would fail as a reentrant write.
     mask = getattr(signal, "pthread_sigmask", None)
     if mask is None:
         yield
@@ -210,12 +198,10 @@ _WRITING = threading.local()
 
 
 def write_line(line: Mapping[str, Any]) -> None:
-    """One JSON Lines object in one write, flushed, so a signal handler
-    cannot split it and a pipe reader gets it at once (#1275 E1)."""
+    """One write, flushed, so a signal handler cannot split it and a pipe reader gets it at once."""
     text = json.dumps(line) + "\n"
-    # The mask is per thread: with a pool's threads running, the kernel hands
-    # SIGINT to one of them and the guard still runs inside this flush, where
-    # stdout's buffer is locked. Its line goes to the descriptor itself.
+    # The mask is per thread: with a pool running, the kernel may hand SIGINT to another thread and
+    # the guard still runs inside this flush, so its line goes to the descriptor itself.
     if getattr(_WRITING, "busy", False):
         os.write(sys.stdout.fileno(), text.encode("utf-8"))
         return
@@ -256,10 +242,10 @@ def run_lines(
     options: Mapping[str, Any],
     refusals: Mapping[type, Style],
 ) -> int:
-    """`--json` for a long-running writer: a `start` line, every event as
-    it is emitted, then exactly one terminal line (#1275 E). Only the
-    refusals in `refusals` are a `refusal` line; any other exception is an
-    `error` line and leaves as in text mode."""
+    """A `start` line, every event as it is emitted, then exactly one terminal line. Only the
+    refusals in `refusals` are a `refusal` line; any other exception is an `error` line and
+    propagates.
+    """
     from chitragupta.core.results import envelope_of, refusal_document
 
     start = envelope_of(build, **options)

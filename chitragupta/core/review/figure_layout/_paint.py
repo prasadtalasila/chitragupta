@@ -1,11 +1,5 @@
-"""The colours `figure check`'s probe reports paths and text in (#1055).
-
-Three log lines `_drawn.py` reads, for k1 and k2's contrast: `CGPAINT`
-(a path's stroke and fill as `r,g,b`, plus the `draw=`/`fill=` as
-written), `CGTEXT` (a run of a node's glyphs: colour, size, bold, math
-font -- #1016, a subscript is small on purpose) and `CGTEXTCOLOR`.
-Colours are resolved in TeX by xcolor after TikZ expanded the styles, so
-`\\textcolor`, `\\colorlet` and macros are all seen.
+r"""The colours `figure check`'s probe reports paths and text in. Resolved in TeX by xcolor after
+TikZ expanded the styles, so `\textcolor`, `\colorlet` and macros are all seen.
 """
 
 from dataclasses import dataclass, field
@@ -15,8 +9,7 @@ RGB = tuple[float, float, float]
 
 @dataclass(frozen=True)
 class Paint:
-    """A colour as pgf used it, and as the figure wrote it (`""` where it
-    wrote none and the current colour applied)."""
+    """`written` is `""` where the figure wrote none and the current colour applied."""
 
     colour: RGB
     written: str = ""
@@ -24,7 +17,7 @@ class Paint:
 
 @dataclass(frozen=True)
 class TextRun:
-    """Glyphs of one node's text sharing a colour, a size and a weight."""
+    """`math` marks a math font: a subscript is small on purpose."""
 
     colour: RGB
     size_pt: float
@@ -35,8 +28,6 @@ class TextRun:
 
 @dataclass
 class Colours:
-    """The three lines, gathered as the log is read in order."""
-
     paints: dict[int, tuple[Paint, Paint]] = field(default_factory=dict)
     runs: dict[str, list[TextRun]] = field(default_factory=dict)
     written: dict[str, str] = field(default_factory=dict)
@@ -61,8 +52,9 @@ class Colours:
 def frame_paint(
     paint: tuple[Paint, Paint] | None, action: str
 ) -> tuple[Paint | None, Paint | None]:
-    """`(stroke, fill)` of a node's frame: each `None` where the frame was
-    not drawn, or not filled, or where the log carried no paint."""
+    """Each `None` where the frame was not drawn, or not filled, or where the log carried no
+    paint.
+    """
     if paint is None:
         return None, None
     stroke = paint[0] if "draw" in action or "stroke" in action else None

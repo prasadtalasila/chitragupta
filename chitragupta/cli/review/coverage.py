@@ -1,5 +1,3 @@
-"""`review coverage`: whether a draft cites what retrieval surfaces for its queries."""
-
 import argparse
 from functools import partial
 
@@ -22,7 +20,6 @@ REFUSALS = {UsageRefused: DEFAULT_STYLE, NotFound: DEFAULT_STYLE}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    """This aid's flags, hung off the subparser chitragupta/cli/review/ created."""
     if parser is None:
         parser = ClickParser(
             description="Report whether a draft cites the sources retrieval surfaces for a query.",

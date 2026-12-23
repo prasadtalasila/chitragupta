@@ -1,15 +1,7 @@
-"""bibtexparser 2's splitter, read into the entry dicts bibtexparser 1.x
-returned.
-
-Everything downstream was built on 1.x's entries, so 2.x only splits
-blocks and 1.x's rules are restated here, checked against 1.4.4 on 2,365
-real references: tabs expanded first; `#`-joined values with month
-macros predefined (an undefined macro is kept as written, where 1.x
-raised); string whitespace trimmed after newlines; lowercased names,
-first duplicate field wins, reverse file order then `ENTRYTYPE`, `ID`,
-`file`; nonstandard or fieldless entries skipped (issue 888); duplicate
-citekeys both returned for `bib_integrity`; LaTeX decoded except `file`
-(#964).
+"""bibtexparser 2's splitter, read into the entry dicts bibtexparser 1.x returned, which everything
+downstream is built on. The rules restated here must match 1.4.4: the first duplicate field wins, an
+undefined macro is kept as written, nonstandard or fieldless entries are skipped (#888), duplicate
+citekeys are both returned for `bib_integrity`, and LaTeX is decoded except in `file` (#964).
 """
 
 import logging
@@ -75,15 +67,15 @@ _BACKSLASH_BEFORE_BRACE = re.compile(r"\\(?=[{}])")
 
 @dataclass(frozen=True)
 class _Masks:
-    """Two private-use code points the file does not hold, standing in
-    while 2.x splits it -- see `_masked`."""
+    """Two private-use code points the file does not hold, standing in while 2.x splits it
+    (`_masked`).
+    """
 
     at: str
     backslash: str
 
 
 def parse_entries(raw_text: str) -> list[dict]:
-    """Every entry `raw_text` holds, as bibtexparser 1.x returned it."""
     text = raw_text.expandtabs()
     free = (chr(code) for code in range(0xE000, 0xF900) if chr(code) not in text)
     mask = _Masks(at=next(free), backslash=next(free))
@@ -102,14 +94,10 @@ def parse_entries(raw_text: str) -> list[dict]:
 
 
 def _masked(text: str, mask: _Masks) -> str:
-    """`text` as 2.x has to see it to split where 1.x did; `_value` swaps
-    both masks back.
-
-    A backslash before a brace is masked: BibTeX and 1.x count `\\}` as
-    closing, 2.x does not, and a value ending in a raw-URL backslash never
-    closed. A line-start `@` inside a balanced block is masked, since 2.x
-    starts a new block there and drops the entry (decorators in Zotero
-    text). Unbalanced blocks are left for 2.x to recover from, as 1.x did.
+    r"""`text` as 2.x has to see it to split where 1.x did; `_value` swaps the masks back. A
+    backslash before a brace is masked: BibTeX and 1.x count `\}` as closing, 2.x does not. A
+    line-start `@` inside a balanced block is masked, since 2.x starts a new block there and drops
+    the entry. Unbalanced blocks are left for 2.x to recover from.
     """
     text = _BACKSLASH_BEFORE_BRACE.sub(mask.backslash, text)
     chars, resume = list(text), 0
@@ -126,8 +114,7 @@ def _masked(text: str, mask: _Masks) -> str:
 
 
 def _closing(text: str, opener: int) -> int | None:
-    """Where the block whose `{` or `(` is at `opener` closes, or None
-    when its braces never balance."""
+    """None when the braces never balance."""
     depth = 0
     for index in range(opener + 1, len(text)):
         char = text[index]
@@ -143,9 +130,9 @@ def _closing(text: str, opener: int) -> int | None:
 
 
 def _recovered(block: Block) -> Block:
-    """The entry or string inside a block 2.x refused only for a
-    duplicate -- a repeated citekey, or a repeated field. 1.x returned
-    both, and `bib_integrity` relies on seeing them."""
+    """The entry or string inside a block 2.x refused only for a duplicate citekey or field:
+    `bib_integrity` relies on seeing them.
+    """
     if isinstance(block, (DuplicateBlockKeyBlock, DuplicateFieldKeyBlock)):
         return block.ignore_error_block
     return block
@@ -172,19 +159,16 @@ def _record(entry: Entry, strings: dict[str, str], mask: _Masks) -> dict | None:
 
 
 def _decoded_file(file_field: str) -> str:
-    """The `file` field is decoded only where it is LaTeX (#964): Zotero
-    writes it raw (`bib_escapes` undoes it), Mendeley as LaTeX (`{\\_}`)."""
+    r"""The `file` field is decoded only where it is LaTeX (#964): Zotero writes it raw
+    (`bib_escapes` undoes it), Mendeley as LaTeX (`{\_}`).
+    """
     if "{\\" not in file_field:
         return file_field
     return _decoded(file_field)
 
 
 def _decoded(value: str) -> str:
-    """`value` LaTeX-decoded, or as written when 1.x's decoder raises.
-
-    It raises `TypeError` on `\\;` (#964); one value kept as written beats
-    a sync that stops.
-    """
+    r"""As written when 1.x's decoder raises, which it does with `TypeError` on `\;` (#964)."""
     try:
         return bib_latex.latex_to_unicode(value)
     except TypeError:
@@ -192,8 +176,6 @@ def _decoded(value: str) -> str:
 
 
 def _value(raw: str, strings: dict[str, str], mask: _Masks) -> str:
-    """A raw field or `@string` value, its `#`-joined parts resolved and
-    whatever `_masked` hid put back."""
     value = "".join(_part(part, strings) for part in _parts(raw))
     return value.replace(mask.backslash, "\\").replace(mask.at, "@")
 
@@ -213,9 +195,9 @@ def _cleaned(text: str) -> str:
 
 
 def _parts(raw: str) -> list[str]:
-    """`raw` split at every `#` outside braces and quotes, each part
-    stripped. A quote inside braces does not open a quoted string, and a
-    brace inside quotes still nests -- BibTeX's own rules."""
+    """A quote inside braces does not open a quoted string, and a brace inside quotes still nests:
+    BibTeX's own rules.
+    """
     parts, depth, quoted, start = [], 0, False, 0
     for i, char in enumerate(raw):
         if char == "{":

@@ -1,5 +1,3 @@
-"""`draft references`: append or replace a draft's References section."""
-
 import argparse
 
 from chitragupta.cli.help_format import ClickParser
@@ -11,8 +9,6 @@ from chitragupta.core.refusals import NotFound, Refusal
 
 BUILD = build_references  # pylint: disable=invalid-name
 
-# A citekey the ledger lacks, a path outside content/ or no ledger:
-# refusals for stderr, not tracebacks.
 CATCH = (NotFound, OutsideContentDir, NoLedger)
 REFUSALS = {Refusal: ("[error] ", "stderr")}
 

@@ -1,30 +1,10 @@
-"""Is each run of a verbatim digest really in the source it cites, and
-what is every sentence that is not? (#991)
+"""Whether each run of a verbatim digest is really in the source it cites, and what every sentence
+that is not is (#991). A run of the drafter's own words is checked for support, not copying.
 
-**The run is the unit; the sentence is the diagnosis.** A run
-`_quotation_match.locate` finds whole raises nothing. Otherwise it splits
-into sentences: one found alone is copied; one mostly on one page is a
-`copy-mismatch`; anything else is `unquoted-text`, plus `unsupported-text`
-when uncited or below `PROVENANCE_WEAK_SCORE` by provenance's
-`score_claim`.
-
-A run of the drafter's own words (`Run.own`: `[see @key]`, an `own:`
-marker, a table row) is checked for support, not copying (#1172), and
-never raises `unquoted-text`.
-
-The headline is the unsupported fraction, words of sentences carrying a
-`FRACTION_CLASSES` finding over all words. `words_copied + words_own +
-words_flagged + words_unverifiable == words_total`, because `check_run`
-routes every sentence to exactly one list. `dangling-reference` and
-`repeated-text` count in none: they fault where a copy stops, not support.
-
-`MISMATCH_SHARE` is not tuned (R3): it is `near_miss`'s share, and no
-corpus has been measured against it.
-
-A run citing any source without reading-ordered passages is
-`unverifiable`: never `absent` (as `quotation.py`), and never matched
-against the other sources alone, which would call copied text own words.
-Records live in `_digest_model.py` and are re-exported here.
+`words_copied + words_own + words_flagged + words_unverifiable == words_total`, because `check_run`
+routes every sentence to exactly one list. A run citing any source without reading-ordered passages
+is `unverifiable`: never `absent`, and never matched against the other sources alone, which would
+call copied text own words.
 """
 
 from collections.abc import Callable
@@ -45,8 +25,8 @@ from chitragupta.core.review._digest_model import (
 from chitragupta.core.review._digest_runs import Run
 from chitragupta.core.review.citation_provenance import score_claim
 
-# At least this share of an unfound sentence's distinctive words on one
-# page makes it a drifted copy rather than own words.
+# At least this share of an unfound sentence's distinctive words on one page makes it a drifted
+# copy rather than own words. Not tuned: no corpus has been measured against it.
 MISMATCH_SHARE = 0.8
 
 _NO_READING_ORDER = (
@@ -71,8 +51,7 @@ Lookup = Callable[[str], tuple[list[Passage], str | None]]
 
 
 def page_note(cited: tuple[int, int] | None, pages: list[int] | tuple[int, ...]) -> str | None:
-    """`cited p. A-B, found on p. X` when no found page is in the hint's
-    range; None when there is no hint, no page, or agreement."""
+    """None when there is no hint, no page, or agreement."""
     if cited is None or not pages:
         return None
     first, last = cited
@@ -88,8 +67,7 @@ def _span(run: Run, line: int, text: str, tier: str, pages, extra: str | None = 
 
 
 def _unsupported(run: Run, at: tuple[int, int], sentence: str, passages) -> Finding | None:
-    """`unsupported-text` when nothing cites the sentence or its cited
-    sources do not lexically support it; `at` is `(line, seq)`."""
+    """`at` is `(line, seq)`."""
     score, passage = score_claim(sentence, passages) if run.citekeys else (0.0, None)
     if score >= config.PROVENANCE_WEAK_SCORE:
         return None
@@ -106,8 +84,7 @@ def _own(run: Run, at: tuple[int, int], sentence: str, passages: list[Passage]) 
 def _mismatch(
     run: Run, at: tuple[int, int], sentence: str, quotable: list[Passage]
 ) -> Finding | None:
-    """A `copy-mismatch` finding, or None when the sentence is not mostly
-    on any one page."""
+    """None when the sentence is not mostly on any one page."""
     share, page = _quotation_match.near_miss(sentence, quotable)
     if share < MISMATCH_SHARE:
         return None
@@ -121,8 +98,7 @@ def _mismatch(
 
 
 def _assembled(run: Run, spans: list[Span]) -> Span:
-    """Every sentence found, just not contiguously: one copied span, with
-    where it came from. Information, not a finding."""
+    """Every sentence found, just not contiguously. Information, not a finding."""
     pages = sorted({page for span in spans for page in span.pages})
     places = len({span.pages for span in spans})
     where = ", ".join(str(page) for page in pages) or "?"
@@ -131,8 +107,7 @@ def _assembled(run: Run, spans: list[Span]) -> Span:
 
 
 def _sentences(run: Run, checked: Checked) -> list[tuple[tuple[int, int], str]]:
-    """`((line, seq), sentence)` per sentence of `run`, numbering them on
-    from the sentences `checked` has already seen."""
+    """Numbered on from the sentences `checked` has already seen."""
     base = checked.sentences
     checked.sentences += len(run.sentences)
     return [
@@ -159,8 +134,9 @@ def _sentence_level(
 
 
 def _sources(run: Run, lookup: Lookup) -> tuple[list[Passage], list[Passage], list[str]]:
-    """Every passage the run's citekeys reach, the quotable ones, and one
-    reason per citekey that has none."""
+    """Every passage the run's citekeys reach, the quotable ones, and one reason per citekey that
+    has none.
+    """
     passages, quotable, reasons = [], [], []
     for citekey in run.citekeys:
         found, reason = lookup(citekey)
@@ -198,8 +174,7 @@ def _check_own(run: Run, lookup: Lookup, checked: Checked) -> None:
 def check_run(
     run: Run, lookup: Lookup, checked: Checked, shown: frozenset[tuple[str, str]] = frozenset()
 ) -> None:
-    """Verify one run and record the outcome on `checked`. `shown` is
-    `_digest_runs.shown_figures` of the whole digest."""
+    """`shown` is `_digest_runs.shown_figures` of the whole digest."""
     checked.words_total += run.words
     checked.findings += [
         Finding("dangling-reference", line, sentence, run.citekeys, detail)

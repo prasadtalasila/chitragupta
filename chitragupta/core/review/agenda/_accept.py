@@ -1,29 +1,11 @@
-"""The considered-and-accepted record: what keeps a surfaced judgement
-item off the next worklist, and the rule for which classes may have one.
+"""The considered-and-accepted record: what keeps a surfaced judgement item off the next worklist,
+and which classes may have one. The agenda still recomputes from the aids every run; `item_id`
+hashes the matched span, so a reworded claim gets a new id and returns to the worklist.
 
-The agenda still recomputes from the aids every run; a durable queue with
-item state was rejected (#767). What persists is a set of identities a
-person decided about, and suppression filters a freshly computed list.
-Reopening needs no mechanism: `_identity.item_id` hashes the matched span,
-so a reworded claim gets a new id and returns to the worklist.
-
-`claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may
-be accepted. `misquoted` deliberately may not (#775):
-
-1. It is surfaced because its defect is in `evidence.md`, out of
-   `agenda-reviser`'s reach, not because a person has a call to make.
-2. An `absent` finding is either an unverifiable correct quote or a
-   fabricated one, the failure SOUL.md exists to prevent; 38 residual
-   absents remain, 5 real (`_quotation_match.py`), and R3 bars tuning a
-   discriminator.
-3. Its identity is keyed on the quote, not the draft, so it can become
-   newly true with the quote unchanged (a re-parse, a replaced PDF); an
-   acceptance would then hide a real fabrication.
-
-`TestAcceptableClasses` derives the refused set from `_items.CLASSES`, so
-a new class must decide. The record lives beside `<stem>.agenda.json` in
-`content/review/`; `dossier export` bundles it and `restore` brings it
-back. Losing one costs a re-judgement, never a wrong answer.
+`misquoted` deliberately may not be accepted (#775): an `absent` finding may be a fabricated quote,
+and its identity is keyed on the quote, not the draft, so it can become newly true with the quote
+unchanged and an acceptance would hide it. A new class must decide: tests derive the refused set
+from `_items.CLASSES`.
 """
 
 import json
@@ -44,28 +26,25 @@ ACCEPTABLE = (
     "unsupported-claim",
 )
 
-# `<stem>.accepted.json`: `review.report_path` rightly refuses names
-# outside `review.AIDS`, and this is no aid's report.
+# `<stem>.accepted.json`: `review.report_path` refuses names outside `review.AIDS`, and this is no
+# aid's report.
 SUFFIX = "accepted"
 
 
 class NotAcceptable(UsageRefused, ValueError):
-    """An id that cannot be accepted: unknown, or of a class that may not be
-    accepted."""
+    pass
 
 
 class RecordUnreadable(NotAcceptable):
-    """The acceptance record is a file this run could not read, so it will
-    not rewrite it."""
+    """An unreadable record is never rewritten."""
 
     REASON = "record_unreadable"
 
 
 @dataclass
 class AcceptedSource:
-    """The acceptance record as the agenda sees it: optional, degrading to
-    absent like `_sources.py`'s inputs. Safe, since an unreadable record
-    suppresses nothing; the cost is a re-judgement, never a hidden finding.
+    """Degrades to absent: an unreadable record suppresses nothing, so the cost is a re-judgement,
+    never a hidden finding.
     """
 
     available: bool = False
@@ -78,7 +57,6 @@ def accepted_path(draft: Path) -> Path:
 
 
 def load(draft: Path) -> AcceptedSource:
-    """The acceptance record for `draft`, or an absent one."""
     path = accepted_path(draft)
     if not path.is_file():
         return AcceptedSource()
@@ -89,7 +67,6 @@ def load(draft: Path) -> AcceptedSource:
     records = payload.get(SUFFIX) if isinstance(payload, dict) else None
     if not isinstance(records, list):
         return AcceptedSource(reason=f"{path}: no '{SUFFIX}' list -- not an acceptance record")
-    # An id-less hand-edited row names no item; drop it, keep the rest.
     kept = [row for row in records if isinstance(row, dict) and isinstance(row.get("id"), str)]
     return AcceptedSource(available=True, records=kept)
 
@@ -99,8 +76,8 @@ def accepted_ids(source: AcceptedSource) -> set[str]:
 
 
 def partition(items: list, source: AcceptedSource) -> tuple[list, list]:
-    """`(kept, suppressed)` for one run's items against the record, in the
-    caller's order: a filter must not renumber what it did not remove.
+    """`(kept, suppressed)`, in the caller's order: a filter must not renumber what it did not
+    remove.
     """
     ids = accepted_ids(source)
     kept = [item for item in items if item.id not in ids]
@@ -109,17 +86,14 @@ def partition(items: list, source: AcceptedSource) -> tuple[list, list]:
 
 
 def accept_command(draft: Path, ids: list[str], flag: str = "--accept") -> str:
-    """The invocation recorded in the acceptance file's envelope, so the
-    record says how it came to exist."""
     flags = [word for item_id in ids for word in (flag, item_id)]
     parts = ["python", "-m", "chitragupta.review", "agenda", str(draft), *flags]
     return shlex.join(parts)
 
 
 def _record(item) -> dict:
-    """One accepted item, as the file keeps it. Only the id decides
-    suppression; class, section, citekey and summary keep the decision
-    auditable without the agenda that raised it.
+    """Only the id decides suppression; the other fields keep the decision auditable without the
+    agenda that raised it.
     """
     return {
         "id": item.id,
@@ -159,10 +133,7 @@ def _readable(draft: Path) -> AcceptedSource:
 
 
 def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
-    """Record each of `ids` as accepted, returning one message per id.
-    Raises `NotAcceptable` before writing, so a mistyped id leaves the
-    record untouched.
-    """
+    """Raises `NotAcceptable` before writing, so a mistyped id leaves the record untouched."""
     source = _readable(draft)
     by_id = {item.id: item for item in items}
     known = accepted_ids(source)
@@ -180,21 +151,17 @@ def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
 
 
 def apply(draft: Path, agenda, ids: Sequence[str]) -> list[str]:
-    """`--accept`'s side of the command: record each id and return one
-    message per id, raising `NotAcceptable` before writing. Takes the built
-    `Agenda`, so this module stays a leaf.
+    """Raises `NotAcceptable` before writing. Takes the built `Agenda`, so this module stays a
+    leaf.
     """
-    # Resolved against `items + suppressed`, so a re-accepted id says
-    # "already accepted". Stale items are excluded: `verbatim-run` is both
-    # refusable and acceptable, and a run whose words changed is not the
-    # one a person judged.
+    # Resolved against `items + suppressed`, so a re-accepted id says "already accepted". Stale
+    # items are excluded: a run whose words changed is not the one a person judged.
     ids = list(ids)
     return accept(draft, agenda.items + agenda.suppressed, ids, accept_command(draft, ids))
 
 
 def write(draft: Path, records: list[dict], command: str) -> Path:
-    """The record, with every report's envelope and no date, so identical
-    histories produce byte-identical files."""
+    """No date, so identical histories produce byte-identical files."""
     payload = review.envelope(draft, "agenda", command)
     payload[SUFFIX] = records
     path = accepted_path(draft)
@@ -204,9 +171,7 @@ def write(draft: Path, records: list[dict], command: str) -> Path:
 
 
 def check_unaccept(draft: Path, ids: Sequence[str], accepting: Sequence[str] = ()) -> None:
-    """Raise `NotAcceptable` for an id neither the record nor this run's
-    `--accept` holds: asked before anything is written, so a refused run
-    writes no acceptance either."""
+    """Asked before anything is written, so a refused run writes no acceptance either."""
     if not ids:
         return
     known = accepted_ids(_readable(draft)) | set(accepting)
@@ -220,8 +185,7 @@ def check_unaccept(draft: Path, ids: Sequence[str], accepting: Sequence[str] = (
 
 
 def unaccept(draft: Path, ids: Sequence[str]) -> list[str]:
-    """Remove each of `ids` from the record, returning one message per id.
-    Raises `NotAcceptable` before writing for an id the record lacks."""
+    """Raises `NotAcceptable` before writing for an id the record lacks."""
     check_unaccept(draft, ids)
     source = _readable(draft)
     kept = [record for record in source.records if record["id"] not in ids]

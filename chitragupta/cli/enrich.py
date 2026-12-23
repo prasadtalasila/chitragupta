@@ -1,23 +1,6 @@
-"""Orchestrates the full enrichment layer:
-
-    Docling -> sentence-transformers/Chroma -> BERTopic -> declared
-    keywords -> seed topics
-
-The single entry point, one level deep: the stage modules have no
-`__main__` block, so `--stages` is the only way to run them, an invariant
-docs/ARCHITECTURE.md states. Each stage probes its own prerequisites and
-reports skipped or partial honestly. Every stage writes a **corpus**
-artefact, hence the same write lock as sync; per-draft stages (provenance,
-render) deliberately don't exist here, need no venv, and shouldn't wait on
-a sync. The layer never imports the drafting or review layers.
-
-Usage:
-    python -m chitragupta.enrich --target host
-    python -m chitragupta.enrich --stages embed,bertopic
-    python -m chitragupta.enrich --for-draft content/drafts/chapter.md
-
-The work is `core/corpus/enrich/run.py`'s `build_enrich`; this module
-parses, prints its events as they arrive and the summary after it.
+"""The enrichment layer's single entry point: stage modules have no `__main__` block, so `--stages`
+is the only way to run them (docs/ARCHITECTURE.md states the invariant). Every stage writes a corpus
+artefact, hence the same write lock as sync. Never imports the drafting or review layers.
 """
 
 import argparse
@@ -35,8 +18,8 @@ from chitragupta.core.runlock import AlreadyRunning
 
 BUILD = build_enrich  # pylint: disable=invalid-name
 
-# The only three refusals `main` prints, all on stdout; anything else stays
-# a traceback. A bare line: the loser must not write to the winner's log.
+# The only refusals `main` prints; anything else stays a traceback. A bare line: the loser must not
+# write to the winner's log.
 REFUSALS = {
     AlreadyRunning: ("  ", "stdout"),
     ledger.NoLedger: ("  ", "stdout"),
@@ -50,8 +33,7 @@ _EMBEDDED = {
 }
 
 
-# What `--help` prints, deliberately *not* this module's docstring (#152);
-# see chitragupta/cli/corpus/__init__.py's DESCRIPTION.
+# Deliberately not the module docstring (#152).
 DESCRIPTION = (
     "The enrichment layer: Docling -> embeddings/Chroma -> BERTopic -> "
     "keywords -> seeded topics -> converged topic set -> topic graph. "
@@ -60,7 +42,6 @@ DESCRIPTION = (
 
 
 def parse_args() -> argparse.Namespace:
-    # prog, or argparse prints an untypable "__main__.py" usage line.
     parser = ClickParser(prog=prog_for("enrich"), description=DESCRIPTION)
     parser.add_argument(
         "--target",
@@ -68,9 +49,8 @@ def parse_args() -> argparse.Namespace:
         default="host",
         help="Informational only -- stages self-probe regardless of this flag.",
     )
-    # default=None, so the builder can tell "every stage" from "nothing in
-    # particular" (--for-draft narrows the second, is refused against the
-    # first); the help text below is the only place both are stated.
+    # default=None tells "every stage" from "nothing in particular": --for-draft narrows the second
+    # and is refused against the first.
     parser.add_argument(
         "--stages",
         default=None,
@@ -111,8 +91,7 @@ def _line(event: events.Event) -> str | None:
 
 
 def render_event(event: events.Event) -> None:
-    """Enrich's typed events on stdout, flushed, since a non-terminal stdout
-    is block-buffered; anything else as any command prints it."""
+    """Flushed, since a non-terminal stdout is block-buffered."""
     text = _line(event)
     if text is None:
         from chitragupta.cli._run import render_event as render_notice
@@ -124,7 +103,6 @@ def render_event(event: events.Event) -> None:
 
 
 def render_text(payload: EnrichPayload) -> str:
-    """The summary, printed after the work."""
     text = "\n=== Summary ===\n" + "".join(
         f"  {outcome['name']:10s} {outcome['status']}\n" for outcome in payload["stages"]
     )
@@ -135,14 +113,11 @@ def render_text(payload: EnrichPayload) -> str:
 
 
 def main(configure_logging: bool = False) -> int:
-    """Run the selected stages under the pipeline lock.
-
-    `configure_logging` is set only by the chitragupta/enrich.py shim: configure()
-    must happen inside the lock, which the builder takes, and tests calling
-    main() must not attach handlers or create logs/.
+    """`configure_logging` is set only by the chitragupta/enrich.py shim. configure() must happen
+    inside the lock, which the builder takes.
     """
     args = parse_args()
-    # Past the parse, so `--help` loads no more than it did.
+    # Past the parse, so `--help` loads no more than it needs.
     from chitragupta.cli._run import run, run_lines
 
     options = {

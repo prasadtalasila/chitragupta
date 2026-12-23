@@ -1,5 +1,4 @@
-"""`corpus discover`'s read views for the topic view (#1277): every view
-but the three that write a file."""
+"""`corpus discover`'s read views: every view but the three that write a file."""
 
 from typing import Annotated, Literal
 

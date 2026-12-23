@@ -1,6 +1,3 @@
-"""One conversation's model and effort: what the agent offers, what the
-person chose, and what the agent says it runs."""
-
 import asyncio
 import logging
 from collections.abc import Callable
@@ -40,7 +37,7 @@ class ModelChoice:
         self._listed()
 
     def retry(self, adapter: Adapter) -> None:
-        """Lists again when the agent gave no list, as after a crash at its start."""
+        """After a crash at its start the agent gave no list."""
         if not self.options and self._listing is not None and self._listing.done():
             self._listing = asyncio.create_task(self._list(adapter))
 
@@ -49,8 +46,7 @@ class ModelChoice:
             self._listing.cancel()
 
     async def settle(self, adapter: Adapter, choice: Choice, *, started: bool) -> None:
-        """Gives the agent `choice`; no agent refuses a bad effort itself, so
-        one it does not list is refused here."""
+        """No agent refuses a bad effort itself, so one it does not list is refused here."""
         if choice == self.choice:
             return
         if started:

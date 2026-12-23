@@ -1,5 +1,3 @@
-"""`chitragupta install <stage>`: run the install-script stage a pip install cannot."""
-
 import argparse
 import shlex
 import sys
@@ -20,7 +18,7 @@ BUILD = build_install  # pylint: disable=invalid-name
 
 DESCRIPTION = "Install an optional feature: OS packages, the enrich stack, or image generation."
 
-# Shows which stages run and which refuse (#369): `choices=` alone did not.
+# Says which stages run and which refuse (#369); `choices=` alone does not.
 _STAGE_HELP = (
     f"{'/'.join(sorted(s for s in STAGES if s not in REFUSED))} run a "
     f"stage; {'/'.join(sorted(REFUSED))} refuse by name and print the "
@@ -68,5 +66,4 @@ def main(argv=None) -> int:
 
 
 def render_text(payload: InstallPayload) -> str:
-    """The child printed everything after the plan; nothing follows it."""
     return ""

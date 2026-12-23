@@ -1,9 +1,7 @@
-"""`review feedback`: an agent's comments on one section, checked and printed.
-
-The agent hands them over in `feedback.json` in the draft's dossier, since the
-command policy lets no citation onto a command line. The file is deleted as
-soon as it is read: a comment is kept nowhere. An aid only: a person reads the
-comments, and nothing acts on one.
+"""`review feedback`: an agent's comments on one section, checked and printed. The agent hands them
+over in `feedback.json` in the draft's dossier, since the command policy lets no citation onto a
+command line. The file is deleted as soon as it is read: a comment is kept nowhere. A person reads
+the comments, and nothing acts on one.
 """
 
 import json
@@ -106,7 +104,7 @@ def asked_of(raw: object) -> Asked:
 
 
 def _read(draft: Path) -> tuple[bytes, str]:
-    """The draft's bytes, and its text with the line ends the editor shows."""
+    """The text has the line ends the editor shows."""
     data = draft.read_bytes()
     try:
         return data, _as_read_text(data)
@@ -115,7 +113,6 @@ def _read(draft: Path) -> tuple[bytes, str]:
 
 
 def check(draft: Path, asked: Asked) -> Checked:
-    """Each comment that may be shown, and why each other one may not."""
     data, text = _read(draft)
     first, last = lines_of(text, draft.suffix, asked.section, asked.line)
     place = _feedback_checks.Place(draft, text, first, last, citation_gate.citable()[0])
@@ -132,7 +129,7 @@ def check(draft: Path, asked: Asked) -> Checked:
 
 
 def place(draft: Path, asked: Mapping[str, str]) -> FeedbackPlaced:
-    """Where each quote is in the draft now; one not there exactly once is left out."""
+    """A quote not in the draft exactly once is left out."""
     data, text = _read(draft)
     places = []
     for ident, quote in asked.items():
@@ -147,7 +144,7 @@ def place(draft: Path, asked: Mapping[str, str]) -> FeedbackPlaced:
 
 
 def _taken(draft: Path) -> object:
-    """The handoff's content; the file is gone before anything reads into it."""
+    """The file is gone before anything reads into its content."""
     path = dossier_dir(draft) / FEEDBACK_JSON
     if not path.is_file():
         where = draft_relpath(path.parent)

@@ -1,8 +1,4 @@
-"""`python -m chitragupta.draft book`'s one command, `assemble`, and its argparse tree.
-
-The work is `core/draft/book/_run.py`'s `build_book_assemble`; this module
-parses, prints each step as it ends, and prints the payload's tail.
-"""
+"""`python -m chitragupta.draft book`'s argparse tree and text."""
 
 import argparse
 from collections.abc import Iterator

@@ -1,6 +1,6 @@
-"""The command line that resumes a conversation in a terminal: a Codex
-thread, or an OpenCode session, resumes only from the webapp's own home.
-Pure."""
+"""The command line that resumes a conversation in a terminal: a Codex thread or an OpenCode session
+resumes only from the webapp's own home. Pure.
+"""
 
 import os
 import re

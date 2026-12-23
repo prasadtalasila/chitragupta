@@ -1,15 +1,10 @@
-"""The topic-graph stage, last in STAGE_ORDER: how the corpus's topics
-relate, written to `content/topic_graph.json` so `corpus discover` never
+"""How the corpus's topics relate, written to `content/topic_graph.json` so `corpus discover` never
 computes an edge itself.
 
-Two typed edge families, never merged, since their disagreement is a
-signal: **overlap edges** (shared members kept only when hypergeometrically
-surprising, with Jaccard and the overlap coefficient, since Jaccard
-punishes a small topic nested in a large one) and **semantic edges**
-(average best-match cosine in `topic_descriptors`' mean-centred space,
-not centroid-to-centroid since HDBSCAN clusters are non-convex; mutual
-top-k only). Also stores centred centroids, the corpus mean and a merge
-tree. Re-runs nothing, and refuses a mismatched embedding model.
+Two typed edge families, never merged, since their disagreement is a signal: overlap edges (shared
+members, kept only when hypergeometrically surprising) and semantic edges (average best-match cosine
+in the mean-centred space, not centroid-to-centroid since HDBSCAN clusters are non-convex; mutual
+top-k only). Re-runs nothing, and refuses a mismatched embedding model.
 """
 
 import itertools
@@ -23,10 +18,8 @@ from chitragupta.core.corpus.enrich.topic_paths import next_hop_matrices
 
 
 def _overlap_scan(members: dict, n_docs: int, p_value: float) -> "tuple[list, list]":
-    """One pass over every sharing pair, split by the gate: the drawn
-    edges, and the withheld rows `{a, b, shared, p_value}` (§7.7's
-    `edges_withheld`). Withheld rows carry no strength numbers, which
-    would invite reading a non-edge as an edge.
+    """Drawn edges, and the withheld rows `{a, b, shared, p_value}`. Withheld rows carry no strength
+    numbers, which would invite reading a non-edge as an edge.
     """
     from scipy.stats import hypergeom
 
@@ -36,7 +29,6 @@ def _overlap_scan(members: dict, n_docs: int, p_value: float) -> "tuple[list, li
         shared = members[a] & members[b]
         if not shared:
             continue
-        # Small tail probability means affinity, not arithmetic.
         p = float(hypergeom.sf(len(shared) - 1, n_docs, len(members[a]), len(members[b])))
         if p >= p_value:
             withheld.append({"a": a, "b": b, "shared": sorted(shared), "p_value": p})
@@ -56,19 +48,17 @@ def _overlap_scan(members: dict, n_docs: int, p_value: float) -> "tuple[list, li
 
 
 def overlap_edges(members: dict, n_docs: int, p_value: float) -> list:
-    """Co-membership edges: `{a, b, jaccard, overlap_coeff, p_value,
-    shared}` for every surprisingly-overlapping pair."""
     return _overlap_scan(members, n_docs, p_value)[0]
 
 
 def withheld_edges(members: dict, n_docs: int, p_value: float) -> list:
-    """The pairs the gate refused: sharing papers, unsurprisingly so."""
     return _overlap_scan(members, n_docs, p_value)[1]
 
 
 def _best_match(rows_a, rows_b) -> "tuple[float, int, int]":
-    """Symmetrised average best-match cosine between two unit-row
-    matrices, plus the indices of the single closest pair."""
+    """Symmetrised average best-match cosine between two unit-row matrices, plus the indices of the
+    single closest pair.
+    """
     cosines = rows_a @ rows_b.T
     forward = cosines.max(axis=1).mean()
     backward = cosines.max(axis=0).mean()
@@ -78,10 +68,7 @@ def _best_match(rows_a, rows_b) -> "tuple[float, int, int]":
 
 
 def semantic_edges(vectors: dict, neighbors: int) -> list:
-    """Semantic edges: `{a, b, similarity, bridge}` between mutual
-    top-k neighbours, over `{label: {citekey: vector}}`; the bridge is the
-    closest citekey pair across the edge.
-    """
+    """Between mutual top-k neighbours; the bridge is the closest citekey pair across the edge."""
     import numpy as np
 
     labels = sorted(vectors)
@@ -89,8 +76,8 @@ def semantic_edges(vectors: dict, neighbors: int) -> list:
     for label in labels:
         keys = sorted(vectors[label])
         rows = np.asarray([vectors[label][k] for k in keys], dtype=float)
-        # A zero row is real (a one-document corpus centres to zero), and
-        # dividing by its norm would emit NaN, which is invalid JSON.
+        # A zero row is real (a one-document corpus centres to zero), and dividing by its norm
+        # would emit NaN, which is invalid JSON.
         norms = np.linalg.norm(rows, axis=1, keepdims=True)
         rows = rows / np.where(norms == 0.0, 1.0, norms)
         normalised[label] = (keys, rows)
@@ -119,12 +106,8 @@ def semantic_edges(vectors: dict, neighbors: int) -> list:
 
 
 def hierarchy(labels: list, centroids: list) -> list:
-    """An agglomerative merge tree over topic centroids: `{id, a, b,
-    distance}` records, closest merge first, later merges free to name
-    an earlier merge's id.
-
-    Not BERTopic's `hierarchical_topics()`: it needs the unpersisted
-    fitted model and covers emergent topics only.
+    """Closest merge first, later merges free to name an earlier merge's id. Not BERTopic's
+    `hierarchical_topics()`: it needs the unpersisted fitted model and covers emergent topics only.
     """
     if len(labels) < 2:
         return []
@@ -147,9 +130,7 @@ def hierarchy(labels: list, centroids: list) -> list:
 
 
 def build(topic_set: dict, vectors: dict, p_value: float, neighbors: int) -> dict:
-    """The whole artefact, from a converged topic set and document
-    vectors. Centred once here, so every consumer speaks the same space.
-    """
+    """Centred once here, so every consumer speaks the same space."""
     import numpy as np
 
     matrix = np.asarray(list(vectors.values()), dtype=float)
@@ -207,20 +188,15 @@ def build(topic_set: dict, vectors: dict, p_value: float, neighbors: int) -> dic
 
 
 def run_topic_graph(docs) -> dict:
-    """Derive the graph and write `content/topic_graph.json`.
-
-    Raises when `content/topic_set.json` is absent: it never does the
-    previous stage's work.
-    """
+    """Raises when `content/topic_set.json` is absent: it never does the previous stage's work."""
     if not config.TOPIC_SET_PATH.exists():
         raise ValueError(
             f"No {config.TOPIC_SET_PATH} to graph. Run the converge stage first; "
             "this stage relates the topics it produced and creates none itself."
         )
     topic_set = json.loads(config.TOPIC_SET_PATH.read_text(encoding="utf-8"))
-    # Refuse a topic set from another model *or pooling method* (or one
-    # predating the method stamp): pairing gives meaningless edges, and
-    # re-running converge is cheap and certain.
+    # Refuse a topic set from another model *or pooling method* (or one predating the method
+    # stamp): pairing gives meaningless edges.
     if (
         topic_set.get("model") != config.EMBEDDING_MODEL
         or topic_set.get("embedding_method") != doc_vectors.EMBED_METHOD
@@ -240,8 +216,7 @@ def run_topic_graph(docs) -> dict:
 
 
 def run_stage(docs) -> dict:
-    """`run_topic_graph()` shaped as an enrichment-stage result:
-    `skipped` when converge has not run."""
+    """`skipped` when converge has not run."""
     if not config.TOPIC_SET_PATH.exists():
         return {
             "status": "skipped",

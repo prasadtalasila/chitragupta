@@ -1,5 +1,6 @@
-"""The one handler of every read view built here: a route is data, the
-builder's own logic stays in the core (#1269)."""
+"""The one handler of every read view built here: a route is data, the builder's own logic stays in
+the core.
+"""
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -61,8 +62,9 @@ class ReadRoute:
 
 
 def given(**values: Any) -> dict[str, Any]:
-    """`values` without the ones the request left out, so the builder's
-    default applies as the CLI's does for an omitted flag."""
+    """A field the request left out is dropped, so the builder's default applies as the CLI's
+    does.
+    """
     return {name: value for name, value in values.items() if value is not None}
 
 
@@ -102,8 +104,8 @@ def validated(request: Request, query: type[Query]) -> Query:
 
 
 def endpoint(route: ReadRoute) -> Callable[[Request], Any]:
-    # `refused` runs before validation, so an undeclared key such as `write`
-    # gets WA-1's 422 sentence and never reaches the builder.
+    # `refused` runs before validation, so an undeclared key such as `write` never reaches the
+    # builder.
     async def read(request: Request) -> JSONResponse:
         refusal = refused(request, route.query.model_fields)
         if refusal:

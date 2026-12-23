@@ -1,9 +1,5 @@
-"""Near-duplicate citekey detection: flags likely repeat imports of the
-same paper under two different citekeys.
-
-Advisory only: never blocks a sync or removes anything. A shared DOI is
-near-certain, a shared title only a heuristic (a real blog post and
-webinar shared one title), so a person decides.
+"""Flags likely repeat imports of one paper under two citekeys. Advisory only: it never blocks a
+sync or removes anything, since a shared title is only a heuristic.
 """
 
 import re
@@ -17,8 +13,8 @@ def _normalize_title(title: str) -> str:
     text = re.sub(r"[{}]", "", title).lower()
     text = re.sub(r"[^a-z0-9\s]", " ", text)
     normalized = " ".join(text.split())
-    # "Untitled" is bib_reader's placeholder; treated as empty, or every
-    # untitled entry would be flagged as a duplicate of every other.
+    # "Untitled" is bib_reader's placeholder; without this every untitled entry would be flagged as
+    # a duplicate of every other.
     return "" if normalized == "untitled" else normalized
 
 
@@ -27,10 +23,7 @@ def _normalize_doi(doi: str) -> str:
 
 
 def find_duplicates(references: list[Reference]) -> list[list[Reference]]:
-    """Groups references that share a normalized DOI or normalized title,
-    spanning 2+ distinct citekeys. Same-key duplicates never reach here:
-    `bib_reader.read_library` drops and reports them (#840).
-    """
+    """Same-key duplicates never reach here: `bib_reader.read_library` drops and reports them."""
     by_doi: dict[str, list[Reference]] = defaultdict(list)
     by_title: dict[str, list[Reference]] = defaultdict(list)
     for ref in references:

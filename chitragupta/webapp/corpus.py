@@ -1,10 +1,7 @@
-"""`GET /api/corpus/ledger` and `GET /api/draft/retrieve/search`: the
-ledger and the BM25 search, read-only, each answering what the CLI's
-`--json` prints for the same arguments.
-
-The search route never accepts `log`, `y_prev` or `origin`: `log` writes a
-dossier, and without them its only writes are the two named caches,
-`retrieval_index.json` and, for `unit=passage`, `retrieval_passage_index.json`."""
+"""The ledger and the BM25 search, read-only, each answering what the CLI's `--json` prints. The
+search route never accepts `log`, `y_prev` or `origin`: `log` writes a dossier, and without them its
+only writes are its two index caches.
+"""
 
 from typing import Annotated, Literal
 

@@ -1,19 +1,8 @@
-"""The citekey union invariant: the citekeys out must be the citekeys in.
-
-Each accepted unit recorded its citekeys under `content/specs/<book>/units/`,
-so the union of the inputs' citekeys must equal the union in the assembled
-`book.tex`: set arithmetic, no model, no threshold (docs/RAG.md on silent drops).
-
-`book.tex` only `\\input`s its units, so its own text has no citekeys;
-`_citekey_union_includes` resolves the includes. **Dropped** is an accepted
-unit the assembly never includes; **appeared** is a citekey in an included
-non-unit file, withheld while any unit is unchecked. A unit whose record is
-not `accepted` (stale records describe text that no longer exists) is named,
-never compared against. A review aid, never a gate, no write lock.
-
-Usage:
-    python -m chitragupta.review union content/rendered/<book>/book.tex
-    python -m chitragupta.review union content/rendered/<book>/book.tex --write
+"""The citekey union invariant: the union of the accepted units' citekeys must equal the union in
+the assembled book. **Dropped** is an accepted unit the assembly never includes; **appeared** is a
+citekey in an included non-unit file, withheld while any unit is unchecked. A unit whose record is
+not `accepted` is named, never compared against: stale records describe text that no longer exists.
+Never a gate, no write lock.
 """
 
 import json
@@ -67,27 +56,21 @@ class UnionPayload(UnionReport, results.Noted):
 
 
 def _recorded_citekeys(book: Path, unit_id: str) -> list[str]:
-    """The citekeys `unit accept` recorded for `unit_id`.
-
-    No error handling: only called once `unit.state` said `accepted`,
-    which means the record parsed and its digests matched.
+    """No error handling: only called once `unit.state` said `accepted`, which means the record
+    parsed and its digests matched.
     """
     record = json.loads(unit.record_path(book, unit_id).read_text(encoding="utf-8"))
     return list(record["citekeys"])
 
 
 def _citekeys(text: str, name: str | Path) -> set[str]:
-    """Every citekey in `text`, by `unit accept`'s extractor, so both sides
-    of the subtraction are the same set."""
+    """By `unit accept`'s extractor, so both sides of the subtraction are the same set."""
     return {key for _, key in citation_gate.extract_citekeys_for(name, text)}
 
 
 def compute(assembled: Path) -> UnionResult:
-    """The invariant over `assembled` and the book it was composed from.
-
-    Raises `unit.UnitError` or `spec.SpecError` for a path in no book or with
-    an unparsable outline: inventing an expected set is the failure this
-    catches. `_book_paths` maps the assembly to the records' directory.
+    """Raises `unit.UnitError` or `spec.SpecError` for a path in no book or with an unparsable
+    outline: inventing an expected set is the failure this catches.
     """
     assembled = Path(assembled)
     book = _book_paths.drafts_dir_for(assembled)
@@ -119,10 +102,8 @@ def compute(assembled: Path) -> UnionResult:
 
 
 def refuse_a_unit(assembled: Path) -> str | None:
-    """Why `assembled` is one of the book's own units, if it is.
-
-    Pointed at a unit, this aid would call every other unit's citekeys
-    dropped. Checked by id, so it holds for both suffixes.
+    """Pointed at a unit, this aid would call every other unit's citekeys dropped. Checked by id, so
+    it holds for both suffixes.
     """
     book = _book_paths.drafts_dir_for(Path(assembled))
     if Path(assembled).stem in {entry["id"] for entry in unit.acceptance_units(book)}:
@@ -143,8 +124,7 @@ INVOCATION = Invocation(
 )
 
 
-# `spec.SpecError` and `unit.UnitError` (a path in no book, an unparsable
-# outline) and the unit refusal leave as raised, before the report shows.
+# `spec.SpecError`, `unit.UnitError` and the unit refusal leave as raised, before the report shows.
 @results.command(INVOCATION)
 def build_union(
     draft: Path,

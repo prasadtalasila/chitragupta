@@ -1,7 +1,7 @@
-"""The one handler of every write route (#1270): a route is data, its
-builder's own logic stays in the core, and it runs on the core executor,
-or a slow verb's in a process of `_spare.py`'s (#1420), as a person's
-click, under no scope but the one the click carries."""
+"""The one handler of every write route: a route is data, its builder's own logic stays in the core.
+It runs on the core executor, or a slow verb's in a process of `_spare.py`'s, under no scope but the
+one the click carries.
+"""
 
 import asyncio
 import inspect
@@ -48,8 +48,7 @@ class WriteRoute:
 
     @property
     def unprinted(self) -> tuple[str, ...]:
-        """The payload's keys `--json` does not print yet, which a route
-        returns all the same (the Redline button needs `redline`)."""
+        """The payload's keys `--json` does not print yet, which a route returns all the same."""
         return getattr(sys.modules[self.builder.__module__], "NOT_YET_PRINTED", ())
 
     @property
@@ -72,8 +71,7 @@ def _key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
 
 
 def in_flight(request: Request, path: str, draft: Any) -> bool:
-    """Whether a write of the route at `path` for `draft` is running, as
-    `written` would refuse an identical one: a page asks before sending."""
+    """Whether `written` would refuse an identical write now: a page asks before sending."""
     named = str(draft)
     return any(
         key.startswith(path + "{") and json.loads(key[len(path) :]).get("draft") == named
@@ -81,9 +79,8 @@ def in_flight(request: Request, path: str, draft: Any) -> bool:
     )
 
 
-# From the core's own future, not the route's `finally`: a client that leaves
-# cancels the route's await while the call runs on, and a reload's click must
-# still meet the 409 until the call ends.
+# From the core's own future, not the route's `finally`: a client that leaves cancels the route's
+# await while the call runs on, and a second click must still meet the 409 until the call ends.
 def _released(writing: set[str], key: str) -> Callable[[asyncio.Future], None]:
     def release(future: asyncio.Future) -> None:
         writing.discard(key)
@@ -96,8 +93,7 @@ def _released(writing: set[str], key: str) -> Callable[[asyncio.Future], None]:
 async def written(
     request: Request, route: WriteRoute, arguments: Mapping[str, Any], fn: Callable, /, **kwargs
 ) -> Any:
-    """`fn` on the core executor, or in the slow lane for a slow verb,
-    refused while the same write is in flight."""
+    """Refused while the same write is in flight."""
     key = _key(route, arguments)
     writing = request.app.state.writing
     if key in writing or any(in_flight(request, p, arguments["draft"]) for p in route.excludes):

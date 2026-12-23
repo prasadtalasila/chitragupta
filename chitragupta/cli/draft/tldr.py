@@ -1,5 +1,3 @@
-"""`draft tldr`: a one-paragraph summary per citekey."""
-
 import argparse
 import sys
 from functools import partial
@@ -50,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         RENDERS[args.command],
         as_json=getattr(args, "json", False),
         refusals=REFUSALS,
-        # `show` printed sorted keys before #1275 and keeps them.
+        # `show` must keep its sorted keys.
         json_options={"sort_keys": args.command == "show"},
         catch=(TldrError,),
         not_yet_printed=NOT_YET_PRINTED,
@@ -68,8 +66,6 @@ def render_write(payload: TldrWritePayload) -> str:
 
 
 def render_show(payload: TldrShowPayload) -> str:
-    """The one line `show` prints, per `source`, each naming the reader's
-    next move (a re-parse fixes `unknown`, nothing fixes `none`)."""
     citekey = payload["requested"]
     if payload["source"] == "unknown":
         return (

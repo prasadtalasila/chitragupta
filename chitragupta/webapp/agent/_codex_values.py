@@ -1,5 +1,3 @@
-"""What Codex's messages hold, as the webapp's own values. Pure."""
-
 from collections.abc import Mapping
 
 from chitragupta.webapp.agent.adapter import mapping

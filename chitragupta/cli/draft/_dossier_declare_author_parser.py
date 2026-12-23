@@ -1,5 +1,3 @@
-"""`dossier declare-author`'s parser."""
-
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 
 
