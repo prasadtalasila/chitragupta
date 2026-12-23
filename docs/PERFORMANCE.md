@@ -216,10 +216,10 @@ finish, not a slow one. A split PDF gives each piece
 `python -m chitragupta.corpus sync`, 2026-12-23, on 96 CPUs and 6 A40s
 with docling 2.152.0, OCR and formulas on, 24 workers, one run each:
 
-| Document | Whole | Split |
+| Documents | Whole | Split |
 | --- | --- | --- |
 | Edited volume, 403 pages, with a 15-page paper | 442 s | 181 s |
-@@FORMULA@@
+| Mathematics text, 440 page images dense with equations | not measured | failed after 46 min |
 
 Three of the volume's 403 pages differed from the whole parse: two either
 side of a cut, and one equation the model read differently. The paper was
@@ -227,6 +227,12 @@ identical.
 
 The gain is bounded by the slowest piece. Ten equation-dense pages of the
 volume took 96 s alone on an idle GPU and 155 s in the run.
+
+The mathematics text failed because one page passed the 450 s piece limit,
+with 237 pages parsed. The same page took 130 s alone on an idle GPU: 24
+workers share 6 cards. For such a book, raise `[parser].stall_timeout`, of
+which the limit is a quarter, and re-run with `--reparse`. In an earlier
+trial with 5-page pieces and no limit it completed in 42 minutes.
 
 ## 💾 `[enrich].docling_images` -- disk, and a full re-parse
 

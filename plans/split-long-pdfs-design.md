@@ -136,7 +136,8 @@ each piece, so a long book does not look hung.
 - The prose book, split, matches its whole parse at every cut that
   docling's rule covers, with the same tables, pictures and page numbers.
 - It parses in under 2 minutes on this host.
-- The formula book completes with the default `stall_timeout`.
+- The formula book either completes or is reported as failed, naming the page,
+  and the run goes on (owner, 2026-12-23, after the run below).
 - A 15-page paper's output and time are unchanged.
 - Tests cover: a failed piece, a missing page, a paragraph across a cut, a
   header between its halves, pieces shrinking for a slow PDF and growing for a
@@ -160,6 +161,10 @@ piece file names.
   could take longer than the 42 minutes measured with fixed 5-page pieces.
 - One 5-page piece averaged 330 s a page, so a single page over 450 s is
   possible, and would fail the book at the default.
-- Neither the adjusting nor the piece limit has been measured yet.
+- Measured after the build: the formula book failed at the default, on a page
+  that took over 450 s with 24 workers on 6 GPUs and 130 s alone. The owner
+  chose to report the book as failed and move on, with no retry of the page.
+- Measured after the build: the prose book and a paper took 181 s, not under
+  2 minutes. Its slowest 10-page piece takes 96 s even alone.
 - Speed varies within a book, so a slow stretch can follow fast pages.
 - A list or table that crosses a cut is not mended.
