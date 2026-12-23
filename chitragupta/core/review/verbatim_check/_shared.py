@@ -1,3 +1,5 @@
+"""Line lookup, finding identity, and the citing/quoting checks all three detection tiers share."""
+
 import bisect
 import hashlib
 import re

@@ -1,3 +1,5 @@
+"""`corpus discover`'s views, one shape each, every one under the envelope."""
+
 from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core import results

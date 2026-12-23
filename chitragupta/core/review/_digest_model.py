@@ -1,3 +1,5 @@
+"""The verbatim digest's findings as data (#991, #1172)."""
+
 from dataclasses import dataclass, field
 from typing import Literal, TypedDict, get_args
 

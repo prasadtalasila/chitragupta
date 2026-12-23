@@ -1,3 +1,5 @@
+"""The agenda and gate facts `dossier status --steps` reads."""
+
 import json
 import sqlite3
 import time

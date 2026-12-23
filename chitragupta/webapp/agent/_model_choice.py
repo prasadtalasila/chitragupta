@@ -1,3 +1,7 @@
+"""One conversation's model and effort: what the agent offers, what the person chose, and what the
+agent says it runs.
+"""
+
 import asyncio
 import logging
 from collections.abc import Callable

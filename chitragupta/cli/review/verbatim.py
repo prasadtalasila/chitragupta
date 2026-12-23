@@ -1,3 +1,5 @@
+"""`review verbatim`: how much wording a draft shares with the sources it cites."""
+
 import argparse
 import json
 import sys

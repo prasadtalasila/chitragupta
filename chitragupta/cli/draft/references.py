@@ -1,3 +1,5 @@
+"""`draft references`: append or replace a draft's References section."""
+
 import argparse
 
 from chitragupta.cli.help_format import ClickParser

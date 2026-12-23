@@ -1,3 +1,7 @@
+"""What an agenda document's items, sources and records hold, as `_render.agenda_payload` builds
+them.
+"""
+
 from typing import Literal, NotRequired, TypedDict, get_args
 
 from chitragupta.core.review._baseline_form import baseline_form, baseline_union

@@ -1,3 +1,5 @@
+"""`dossier status`'s text: what one dossier holds, or `--all`'s drift."""
+
 from collections.abc import Iterator
 from typing import Any
 

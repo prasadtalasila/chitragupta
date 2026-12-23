@@ -1,3 +1,5 @@
+"""The lines of the section a round of feedback is about."""
+
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.refusals import UsageRefused
 

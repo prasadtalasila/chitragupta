@@ -1,3 +1,5 @@
+"""`chitragupta install <stage>`: run the install-script stage a pip install cannot."""
+
 import argparse
 import shlex
 import sys

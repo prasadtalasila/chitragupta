@@ -1,6 +1,7 @@
 """The incremental-parse cache: a per-citekey (size, mtime_ns) fingerprint, keyed against the
-settings that change what a cached entry means. Its fixed temp name is safe only because this stage
-runs from a single process.
+settings that change what a cached entry means. Not shared with `core/draft/retrieval_cache.py`'s
+look-alike, which needs a per-writer-unique temp name for concurrent subagents; this stage runs
+from a single process.
 """
 
 import json

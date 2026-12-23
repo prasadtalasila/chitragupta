@@ -1,3 +1,5 @@
+"""Which of a paper's passages See source opens for a finding."""
+
 from collections import Counter
 
 from chitragupta.core import overlap_index

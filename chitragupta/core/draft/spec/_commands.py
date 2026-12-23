@@ -1,3 +1,7 @@
+"""`spec init`, `show`, `sign` and `status`: each builds its payload here; `cli/draft/spec.py`
+prints it.
+"""
+
 from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path

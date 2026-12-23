@@ -1,3 +1,7 @@
+"""A sync run's report: the up-front bibliography-quality warnings, emitted, and the one-line
+summary, a function of the payload that both the log and `cli/` print.
+"""
+
 from chitragupta.core import events
 from chitragupta.core.corpus import bib_reader, dedup
 

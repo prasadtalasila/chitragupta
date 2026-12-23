@@ -1,3 +1,5 @@
+"""`review verbatim-cards`: every flagged passage's card, as the webapp gets them."""
+
 import argparse
 from pathlib import Path
 

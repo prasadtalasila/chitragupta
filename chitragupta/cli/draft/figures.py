@@ -1,3 +1,5 @@
+"""`draft figures`: what one synced paper's figures are, as a reading aid."""
+
 import argparse
 import json
 import sys

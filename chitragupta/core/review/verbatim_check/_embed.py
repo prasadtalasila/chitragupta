@@ -1,3 +1,5 @@
+"""Tier 3: embedding-based paraphrase detection by local alignment over sentence embeddings."""
+
 from pathlib import Path
 
 from chitragupta.core import overlap_chroma

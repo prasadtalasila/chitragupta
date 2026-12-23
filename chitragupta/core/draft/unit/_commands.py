@@ -1,3 +1,7 @@
+"""`unit contract`, `accept` and `status`: each builds its payload here; `cli/draft/unit.py` prints
+it.
+"""
+
 from pathlib import Path
 from typing import Literal, TypedDict
 

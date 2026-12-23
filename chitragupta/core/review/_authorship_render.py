@@ -1,3 +1,5 @@
+"""How an authorship report reads: its JSON payload and its Markdown."""
+
 from bisect import bisect_right
 from collections import Counter
 from pathlib import Path

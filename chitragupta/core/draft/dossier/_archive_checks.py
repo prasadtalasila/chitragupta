@@ -1,3 +1,5 @@
+"""What `dossier restore` refuses to unpack."""
+
 import tarfile
 from pathlib import PurePosixPath
 

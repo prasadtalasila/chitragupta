@@ -1,3 +1,5 @@
+"""`dossier snapshot` and `versions`' builders: `_versions` keeps the snapshots."""
+
 import re
 from dataclasses import asdict
 from pathlib import Path

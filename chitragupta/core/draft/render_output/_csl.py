@@ -1,3 +1,5 @@
+"""The CSL style a render formats its citations and bibliography with."""
+
 import re
 from pathlib import Path
 

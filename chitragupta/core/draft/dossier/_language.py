@@ -1,3 +1,7 @@
+"""`dossier set-language`: recording a draft's dialect tag so `chitragupta.draft style` can check
+prose against it.
+"""
+
 import re
 from pathlib import Path
 

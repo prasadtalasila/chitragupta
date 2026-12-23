@@ -1,3 +1,5 @@
+"""`draft tokens show`: what the logged sessions spent, by draft, skill, harness or session."""
+
 from pathlib import Path
 from typing import TypedDict
 

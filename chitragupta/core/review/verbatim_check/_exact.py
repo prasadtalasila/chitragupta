@@ -1,3 +1,5 @@
+"""Tier 1: exact contiguous n-gram matches against the corpus-wide index."""
+
 from chitragupta.core import overlap_index
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._masking import _DraftWord

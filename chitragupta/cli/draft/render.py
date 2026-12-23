@@ -1,3 +1,5 @@
+"""The `python -m chitragupta.draft render` entry point."""
+
 import argparse
 from typing import Any
 

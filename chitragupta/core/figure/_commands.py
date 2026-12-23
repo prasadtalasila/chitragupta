@@ -1,3 +1,7 @@
+"""`figure sync`, `new` and `check`'s builders, and the refusals every figure verb raises: each
+exits 2, since nothing useful was done.
+"""
+
 from pathlib import Path
 from typing import TypedDict
 

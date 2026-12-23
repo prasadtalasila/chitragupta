@@ -1,3 +1,5 @@
+"""`review quotation`: whether each quoted span appears in the source it is attributed to."""
+
 import argparse
 from functools import partial
 

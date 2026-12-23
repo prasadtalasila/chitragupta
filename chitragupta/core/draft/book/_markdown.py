@@ -1,3 +1,5 @@
+"""`book.md`: the outline as Markdown, hyperlinking the chapter files beside it."""
+
 from chitragupta.core.draft.book._plan import Entry, Plan
 
 PAGE_FILES = {"glossary": "glossary.tex", "symbols": "notation.tex", "solutions": "solutions.tex"}

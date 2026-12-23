@@ -1,3 +1,5 @@
+"""`chitragupta init [DIR] [--force] [--dry-run]`: scaffold a project."""
+
 import argparse
 import sys
 from pathlib import Path

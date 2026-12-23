@@ -1,3 +1,5 @@
+"""What `spec status` prints: one book's outline, its pipeline, or every book."""
+
 from typing import Literal, TypedDict
 
 from chitragupta.core import results

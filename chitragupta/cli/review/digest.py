@@ -1,3 +1,5 @@
+"""`review digest`: how much of a verbatim digest is not the sources' own words."""
+
 import argparse
 from functools import partial
 

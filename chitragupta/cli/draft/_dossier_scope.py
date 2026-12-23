@@ -1,3 +1,5 @@
+"""`dossier init`, `mark-revision`, `stamp` and `set-language`'s text."""
+
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of

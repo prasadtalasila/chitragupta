@@ -1,3 +1,5 @@
+"""What one `dossier status` entry holds, as `--json` prints it."""
+
 from dataclasses import asdict
 from typing import Literal, TypedDict
 

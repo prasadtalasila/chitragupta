@@ -1,3 +1,5 @@
+"""`review union`: whether an assembled book carries every citekey its units do."""
+
 import argparse
 from functools import partial
 

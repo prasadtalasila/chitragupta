@@ -1,3 +1,5 @@
+"""`review figure`: what a draft's TikZ figures' own geometry says."""
+
 import argparse
 from functools import partial
 

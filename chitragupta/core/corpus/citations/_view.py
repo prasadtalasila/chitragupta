@@ -1,3 +1,5 @@
+"""What `corpus citations` shows, as data: one of four views of the network."""
+
 import hashlib
 import os
 import shlex

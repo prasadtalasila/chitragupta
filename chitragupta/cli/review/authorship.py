@@ -1,3 +1,5 @@
+"""`review authorship`: who wrote the words, equations, code blocks and figures of a draft."""
+
 import argparse
 from functools import partial
 

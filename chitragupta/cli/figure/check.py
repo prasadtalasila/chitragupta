@@ -1,3 +1,5 @@
+"""`figure check`: its parser and text."""
+
 import argparse
 import math
 from pathlib import Path

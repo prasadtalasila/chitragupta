@@ -1,3 +1,7 @@
+"""What `decide` judges and what it answers: one tool call's action, the project's layout it is
+judged against, and the decision.
+"""
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal

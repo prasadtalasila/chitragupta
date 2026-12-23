@@ -1,3 +1,5 @@
+"""`review synthesis`: how many sources each unit of a draft rests on."""
+
 import argparse
 from functools import partial
 

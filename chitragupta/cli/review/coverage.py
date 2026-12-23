@@ -1,3 +1,5 @@
+"""`review coverage`: whether a draft cites what retrieval surfaces for its queries."""
+
 import argparse
 from functools import partial
 

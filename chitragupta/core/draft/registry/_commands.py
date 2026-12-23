@@ -1,3 +1,7 @@
+"""`registry build`, `check` and `excerpt`: each builds its payload here; `cli/draft/registry.py`
+prints it.
+"""
+
 import subprocess
 from pathlib import Path
 from typing import Literal, TypedDict

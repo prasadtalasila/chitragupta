@@ -1,3 +1,5 @@
+"""The outline skeleton `spec init` writes."""
+
 # `str.replace`, not `str.format`: every `{#id}` would read as a field.
 TEMPLATE = """# {title}
 

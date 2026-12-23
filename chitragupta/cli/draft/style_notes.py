@@ -1,3 +1,5 @@
+"""`draft style-notes`: what one example paper's prose does, per citekey."""
+
 import argparse
 import sys
 from functools import partial

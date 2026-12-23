@@ -1,3 +1,7 @@
+"""The Markdown report `scan --write` files: standing preamble prose plus the findings, grouped
+into severity buckets.
+"""
+
 from pathlib import Path
 
 from chitragupta.core import config

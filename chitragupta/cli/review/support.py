@@ -1,3 +1,5 @@
+"""`review support`: whether the cited source entails the claim citing it."""
+
 import argparse
 from functools import partial
 

@@ -1,3 +1,5 @@
+"""The four registries `registry build` writes, as Markdown tables."""
+
 from pathlib import Path
 
 from chitragupta.core.draft.registry import registry_dir

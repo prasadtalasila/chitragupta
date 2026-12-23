@@ -1,3 +1,5 @@
+"""`dossier init --style-from`: what `init` adds once it has the skeleton (#1181)."""
+
 from pathlib import Path
 
 from chitragupta.core import config, results

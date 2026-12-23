@@ -1,3 +1,7 @@
+"""`scan`'s orchestrator: union every detection tier, dedupe, bucket by severity, and the published
+finding shape both `scan` and `recheck` read.
+"""
+
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 

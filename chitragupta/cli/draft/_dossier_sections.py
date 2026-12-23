@@ -1,3 +1,7 @@
+"""`dossier sections`, `outline` and `brief`'s text: a draft's headings, its outline.md, and the
+kept evidence for one section.
+"""
+
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, err, out, stdout_of

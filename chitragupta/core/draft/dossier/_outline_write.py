@@ -1,3 +1,5 @@
+"""`outline.md` written from sections a person declared in a form."""
+
 from typing import TypedDict
 
 from chitragupta.core.draft.dossier import DossierError

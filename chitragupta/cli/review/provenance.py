@@ -1,3 +1,5 @@
+"""`review provenance`: what in each cited source supports the claim citing it."""
+
 import argparse
 from functools import partial
 

@@ -1,3 +1,5 @@
+"""`figure look`: its parser and text."""
+
 import argparse
 import sys
 from collections.abc import Mapping

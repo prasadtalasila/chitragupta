@@ -1,3 +1,5 @@
+"""`draft book status`: the last assembly of a book, as its status file holds it."""
+
 from pathlib import Path
 
 from chitragupta.core import results

@@ -1,3 +1,5 @@
+"""`dossier list`: every dossier, with the draft it belongs to."""
+
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypedDict

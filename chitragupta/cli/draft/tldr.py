@@ -1,3 +1,5 @@
+"""`draft tldr`: a one-paragraph summary per citekey."""
+
 import argparse
 import sys
 from functools import partial

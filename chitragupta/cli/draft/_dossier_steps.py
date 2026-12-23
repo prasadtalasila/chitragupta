@@ -1,3 +1,5 @@
+"""`dossier status --steps`'s text: the checklist the webapp's rail draws."""
+
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out

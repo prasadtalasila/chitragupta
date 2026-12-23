@@ -1,3 +1,5 @@
+"""Escaping plain text for a LaTeX argument."""
+
 import re
 
 _SPECIALS = {

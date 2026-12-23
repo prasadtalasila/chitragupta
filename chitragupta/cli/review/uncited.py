@@ -1,3 +1,5 @@
+"""`review uncited`: which sentences of a draft carry no citation at all."""
+
 import argparse
 from functools import partial
 

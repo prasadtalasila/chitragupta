@@ -1,3 +1,5 @@
+"""`review agenda`: one ranked, deduplicated worklist merged across every other aid."""
+
 import argparse
 from functools import partial
 

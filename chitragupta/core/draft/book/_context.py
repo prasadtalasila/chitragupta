@@ -1,3 +1,5 @@
+"""What every step shares: the book, where it builds, and what earlier steps found for later."""
+
 from dataclasses import dataclass, field
 from pathlib import Path
 

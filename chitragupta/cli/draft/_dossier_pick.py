@@ -1,3 +1,5 @@
+"""`dossier pick`'s parser and text."""
+
 import argparse
 from collections.abc import Callable, Iterator, Mapping
 from typing import Any

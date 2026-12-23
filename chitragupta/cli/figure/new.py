@@ -1,3 +1,5 @@
+"""`figure new`: its parser and text."""
+
 import argparse
 from pathlib import Path
 
