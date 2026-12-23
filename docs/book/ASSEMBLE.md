@@ -56,20 +56,19 @@ in the built PDF's log.
 | --- | --- | --- |
 | `# Title` | `\title{\BookTitle}`, on the title page and the copyright page | none |
 | `- author: ...` | `\author{\BookAuthor}`, the same two pages | none |
-| `## Part {#part-i}` | `\part{...}` | `\label{part-i}` |
+| `## Part {#part-i}` | `\part{...}`, less any `Part I:` the title states, since LaTeX numbers parts | `\label{part-i}` |
 | `### Chapter {#ch-1}` | `\input{ch-1}`, the unit, whose own `#` heading becomes `\chapter{...}` | `\label{ch-1}` |
-| `#### Section {#sec-1}` | a heading inside `ch-1.tex`, never a file of its own | only one the chapter writes itself |
+| `#### Section {#sec-1}` | a heading inside `ch-1.tex`, never a file of its own | `\label{sec-1}`, on the heading in its place |
 | `## ... {#front}` | no `\part`; its chapters after `\tableofcontents`, under `\frontmatter` | each chapter's id |
 | `## ... {#appendices}` | no `\part`; `\appendix`, then its chapters, numbered A, B, ... | each chapter's id |
 | `## ... {#back}` | no `\part`; under `\backmatter`, its entries in outline order, then the bibliography | each chapter's id |
 | `### ... {#glossary}`, `{#symbols}`, `{#figures}`, `{#tables}`, `{#solutions}` | a [generated page](BACK-MATTER.md#-generated-pages), where the outline puts it | none |
 | `### ... {#index}` | `\printindex`, last, after the bibliography | none |
 
-So a link to a part or a chapter resolves in the PDF by its outline id.
-**A link to a section does not, unless its chapter defines the id**, with
-a `\label{sec-1}` line under the heading. `registry check` accepts any id
-in the outline, so it does not report the missing one; step 7 does, as a
-LaTeX warning about an undefined reference.
+So a link to a part, a chapter or a section resolves in the PDF by its
+outline id. Sections are matched by their order, which `unit accept`
+holds to the outline's. A chapter whose converted sections cannot be
+matched gets none of their labels, and step 4 says so.
 
 **The bibliography is one list at the end of the book.** Each unit is
 converted with
@@ -141,8 +140,9 @@ records which keys the document cites, `bibtexu` turns them into
 resolves `\cref`, the table of contents and the citation numbers. Skip
 `bibtexu` and every citation prints `[?]` while `lualatex` still exits 0.
 `bibtexu` exits 1 when the `.bib` has only warnings; read `book.blg` for
-an `error`. A book that cites nothing gets such an error, "I found no
-\citation commands", and the assembly stops there.
+an `error`. A book that cites nothing has no bibliography: the assembly
+leaves it out of `book.tex` and does not run `bibtexu`, which would only
+report "I found no \citation commands".
 
 `draft book assemble` also hardens every TeX engine it starts, which a run
 by hand does not: no `\write18`, a read fence, `openin_any=r` and

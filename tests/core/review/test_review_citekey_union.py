@@ -32,11 +32,13 @@ The wiring half.
 
 
 BOOK_SPEC = SPEC_MD
+HEADINGS = {"ch-model": "What a model is", "ch-data": "The link"}
 
 
 def write_record(book, unit_id, citekeys, *, draft_text=None):
     if draft_text is None:
-        draft_text = "\n".join(f"A claim [@{key}]." for key in citekeys) + "\n"
+        claims = "\n".join(f"A claim [@{key}]." for key in citekeys)
+        draft_text = f"## {HEADINGS[unit_id]}\n\n{claims}\n"
     unit.draft_path(book, unit_id).write_text(draft_text, encoding="utf-8")
     built = unit.contract(book, unit_id, sources=list(citekeys))
     path = unit.record_path(book, unit_id)

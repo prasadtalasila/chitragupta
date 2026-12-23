@@ -24,7 +24,10 @@ class Renders:
         target = Path(path).with_suffix(".tex")
         target = target.parent.parent.parent / "rendered" / target.parent.name / target.name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text((self.heading % Path(path).stem) + "Body.\n", encoding="utf-8")
+        stem = Path(path).stem
+        declared = () if "section" in self.heading else book_kit.SECTIONS.get(stem, ())
+        sections = "".join(f"\\section{{{title}}}\n" for title in declared)
+        target.write_text(f"{self.heading % stem}Body.\n{sections}", encoding="utf-8")
         return target
 
 
@@ -185,3 +188,45 @@ def test_an_id_two_units_use_stops_the_run_before_anything_is_converted(accepted
         "table `shared` is used by ch-cost, ch-what; rename it in all but one unit",
     ]
     assert renders.calls == []
+
+
+def _what_as_tex(accepted_book, sections):
+    (accepted_book / "ch-what.md").unlink()
+    (accepted_book / "ch-what.tex").write_text("\\chapter{What}\n" + sections, encoding="utf-8")
+
+
+def test_a_chapters_sections_take_their_outline_ids_as_labels(accepted_book, monkeypatch):
+    Renders(monkeypatch)
+    _what_as_tex(accepted_book, "\\section{The model half}\nx\n\\section{The data half}\n")
+    ctx = book_kit.context(accepted_book)
+    assert _fragments.convert_all(ctx).state == "ok"
+    text = ctx.fragments["ch-what"].read_text(encoding="utf-8")
+    assert "\\section{The model half}\\label{sec-model}\n" in text
+    assert "\\section{The data half}\\label{sec-data}\n" in text
+
+
+def test_a_references_section_the_fragment_drops_takes_no_label(accepted_book, monkeypatch):
+    Renders(monkeypatch, heading="\\chapter{%s}\n\\section{The model half}\n")
+    text = (accepted_book / "ch-what.md").read_text(encoding="utf-8")
+    (accepted_book / "ch-what.md").write_text(
+        text.replace("## The data half", "## References"), encoding="utf-8"
+    )
+    ctx = book_kit.context(accepted_book)
+    what = next(entry for entry in ctx.plan.units if entry.unit == "ch-what")
+    ctx.plan = replace(ctx.plan, units=(what,))
+    assert _fragments.convert_all(ctx).state == "ok"
+    placed = ctx.fragments["ch-what"].read_text(encoding="utf-8")
+    assert "\\section{The model half}\\label{sec-model}\n" in placed
+    assert "sec-data" not in placed
+
+
+def test_a_chapter_whose_sections_cannot_be_labelled_is_reported(accepted_book, monkeypatch):
+    Renders(monkeypatch)
+    _what_as_tex(accepted_book, "\\section{The model half}\n")
+    ctx = book_kit.context(accepted_book)
+    outcome = _fragments.convert_all(ctx)
+    assert outcome.state == "warn"
+    assert outcome.lines == [
+        "ch-what: its sections took no labels, so a link to one does not resolve "
+        "(it has 1 section(s) where the outline has 2)."
+    ]

@@ -2,6 +2,7 @@ import pytest
 
 from chitragupta.core.draft import spec, unit
 from chitragupta.core.draft.spec._commands import build_spec_sign
+from chitragupta.core.draft.unit._commands import build_unit_accept
 from tests.conftest import FRESH_OUTLINE as FRESH
 from tests.conftest import make_spec_book
 
@@ -86,3 +87,68 @@ def test_editing_one_chapter_does_not_unsign_another(isolated_config):
     )
     assert unit.contract(book, "ch-cost", [])["signed_off"] is False
     assert unit.contract(book, "ch-what", [])["signed_off"] is True
+
+
+WHAT = "# What a twin is\n\n## The model half\n\nP.\n\n## The data half\n\nP.\n"
+
+
+def _accepted(book):
+    build_spec_sign(str(book))
+    (book / "ch-what.md").write_text(WHAT, encoding="utf-8")
+    build_unit_accept(str(book), "ch-what", sources=[])
+    assert unit.state(book, "ch-what") == "accepted"
+
+
+def _edit(book, old, new):
+    path = spec.spec_path(book)
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("#### The data half {#sec-data}", "#### The link half {#sec-data}"),
+        ("#### The data half {#sec-data}\n\nEstablish the link.\n", "#### Else {#sec-else}\n"),
+        ("Establish the link.\n", "Establish the link.\n\n#### The bill {#sec-bill}\n"),
+        (
+            "#### The model half {#sec-model}\n\nEstablish the model.\n\n"
+            "#### The data half {#sec-data}\n",
+            "#### The data half {#sec-data}\n\n#### The model half {#sec-model}\n",
+        ),
+    ],
+    ids=["renamed", "replaced", "added", "reordered"],
+)
+@pytest.mark.parametrize("resigned", [False, True])
+def test_a_section_change_accept_would_refuse_makes_the_accepted_chapter_stale(
+    fresh, example_ledger, old, new, resigned
+):
+    _accepted(fresh)
+    _edit(fresh, old, new)
+    if resigned:
+        build_spec_sign(str(fresh))
+    assert unit.state(fresh, "ch-what") == "stale: inputs changed"
+    with pytest.raises(unit.UnitError):
+        build_unit_accept(str(fresh), "ch-what", sources=[])
+
+
+def test_a_section_change_accept_would_allow_leaves_the_chapter_accepted(fresh, example_ledger):
+    _accepted(fresh)
+    _edit(fresh, "Establish the link.", "Establish the link, briefly.")
+    assert unit.state(fresh, "ch-what") == "accepted"
+    build_spec_sign(str(fresh))
+    build_unit_accept(str(fresh), "ch-what", sources=[])
+
+
+def test_prose_that_moved_away_from_the_outline_is_stale_for_the_prose(fresh, example_ledger):
+    _accepted(fresh)
+    (fresh / "ch-what.md").write_text("# What a twin is\n\n## Else\n", encoding="utf-8")
+    assert unit.state(fresh, "ch-what") == "stale: draft changed since accepted"
+
+
+def test_a_retrofitted_section_is_never_stale_for_its_own_headings(retrofit, example_ledger):
+    build_spec_sign(str(retrofit))
+    (retrofit / "01-why-anyone-pays.md").write_text("# T\n\n## Any heading\n", encoding="utf-8")
+    build_unit_accept(str(retrofit), "01-why-anyone-pays", sources=[])
+    assert unit.state(retrofit, "01-why-anyone-pays") == "accepted"

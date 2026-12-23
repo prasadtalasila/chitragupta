@@ -21,6 +21,9 @@ from chitragupta.core.invocation import Invocation, Positional
 # Genre skills number headings and the outline does not.
 _NUMBERING = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
 
+# pandoc's attribute block (`{#id .class}`, `{-}`), which it does not print.
+_ATTRIBUTES = re.compile(r"\s*\{(?:[#.][^{}]*|-)\}$")
+
 # Below this, two headings are different sections. Loose on purpose: a false rename is the cheaper
 # error.
 _RENAME_RATIO = 0.6
@@ -140,6 +143,14 @@ class ChapterAligned(TypedDict):
 ChapterAlignment = ChapterSkipped | ChapterUnwritten | ChapterAligned
 
 
+def authored_sections(text: str) -> list[str]:
+    return [
+        _ATTRIBUTES.sub("", section.title)
+        for section in _draft_sections(text)
+        if section.level == SECTION_LEVEL
+    ]
+
+
 def _clean(chapter: dict, **extra) -> dict:
     return {"id": chapter["id"], "title": chapter["title"], **extra}
 
@@ -152,11 +163,7 @@ def align_chapter(book: Path, chapter: dict, declared: list[dict]) -> ChapterAli
         return _clean(
             chapter, section_described=True, written=False, draft=draft.as_posix(), findings=1
         )
-    authored = [
-        section.title
-        for section in _draft_sections(overlay.read(draft))
-        if section.level == SECTION_LEVEL
-    ]
+    authored = authored_sections(overlay.read(draft))
     report = _compare([entry["title"] for entry in declared], authored)
     count = len(report["not_authored"]) + len(report["not_declared"]) + len(report["renamed"])
     return _clean(

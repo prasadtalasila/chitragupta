@@ -14,6 +14,9 @@ from chitragupta.core.draft import citation_gate
 # and vice versa.
 SELF_NUMBERED_TITLE = re.compile(r"(?:Chapter\s+\d+|Appendix\s+[A-Z])\s*(?::|\.|--|[–—])\s*")
 
+# Roman or arabic. What follows is required, or a part titled only "Part I:" would print no title.
+_SELF_NUMBERED_PART = re.compile(r"Part\s+(?:[IVX]+|\d+)\s*(?::|\.|--|[–—])\s*(?=\S)")
+
 # `[ \t]` after the single `#` keeps `##` out.
 _MARKDOWN_HEADING = re.compile(rf"(?m)^(#[ \t]+){SELF_NUMBERED_TITLE.pattern}")
 
@@ -40,3 +43,8 @@ def unnumbered(text: str, latex: bool = False) -> str:
         last = end
     kept.append(text[last:])
     return "".join(kept)
+
+
+def unnumbered_part(title: str) -> str:
+    found = _SELF_NUMBERED_PART.match(title)
+    return title[found.end() :] if found else title

@@ -81,7 +81,8 @@ def _index(ctx: Context) -> str:
 
 def _passes(ctx: Context) -> list[str]:
     _lualatex(ctx)
-    _bibtexu(ctx)
+    if ctx.cites:
+        _bibtexu(ctx)
     _lualatex(ctx)
     _lualatex(ctx)
     if not ctx.index_terms:

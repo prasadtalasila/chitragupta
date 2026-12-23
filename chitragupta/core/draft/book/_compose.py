@@ -25,20 +25,24 @@ def _copied(ctx: Context, name: str) -> bool:
 
 def _found(ctx: Context) -> _tex.Found:
     text = {unit: path.read_text(encoding="utf-8") for unit, path in ctx.fragments.items()}
+    copied = {name for name in ("preamble.tex", "copyright.tex") if _copied(ctx, name)}
+    read = [(ctx.folder / name).read_text(encoding="utf-8") for name in copied]
     return _tex.Found(
         libraries=ctx.libraries,
         includes=ctx.includes,
         index=ctx.index_terms and (ctx.folder / INDEX_TERMS).is_file(),
-        preamble=_copied(ctx, "preamble.tex"),
-        copyright=_copied(ctx, "copyright.tex"),
+        preamble="preamble.tex" in copied,
+        copyright="copyright.tex" in copied,
         pages={page for page, name in PAGE_FILES.items() if (ctx.folder / name).is_file()},
         figures=any(_tex.has_captioned_figure(each) for each in text.values()),
         tables=any(_tex.has_captioned_table(each) for each in text.values()),
+        citations=any(_tex.has_citation(each) for each in [*text.values(), *read]),
     )
 
 
 def compose(ctx: Context) -> Outcome:
     found = _found(ctx)
+    ctx.cites = found.citations
     build_line = (
         f"Built {date.today().isoformat()} \\textperiodcentered{{}} outline "
         f"{ctx.plan.outline_digest} \\textperiodcentered{{}} chitragupta {version()}"

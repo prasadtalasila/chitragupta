@@ -232,3 +232,9 @@ def test_index_json_refuses_a_stale_build_as_one_document(typeset, capsys):
     assert json_code == text_code == 1
     refusal_in(captured.out, "draft registry index", "conflict", 1)
     assert (text.out, captured.err) == ("", text.err)
+
+
+def test_the_idx_help_names_the_pass_that_settles_the_page_breaks(capsys):
+    with pytest.raises(SystemExit):
+        registry_cli.main(["index", "--help"])
+    assert "after the third lualatex pass" in " ".join(capsys.readouterr().out.split())

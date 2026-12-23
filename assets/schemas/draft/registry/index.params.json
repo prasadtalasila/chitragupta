@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "The book's .idx, after its second pass"
+      "help": "The book's .idx, after the third lualatex pass"
     }
   ]
 }

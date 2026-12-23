@@ -104,7 +104,12 @@ def stub_toolchain(monkeypatch) -> list[str]:
         folder = book_tex(Path(path).parent).parent
         target = folder / f"{Path(path).stem}.tex"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(f"\\chapter{{{Path(path).stem}}}\nBody.\n", encoding="utf-8")
+        stem = Path(path).stem
+        sections = "".join(f"\\section{{{title}}}\n" for title in SECTIONS.get(stem, ()))
+        target.write_text(
+            f"\\chapter{{{stem}}}\nBody \\citep{{smith_example_2024}}.\n{sections}",
+            encoding="utf-8",
+        )
         return target
 
     def format_(path, output_format, output_dir):

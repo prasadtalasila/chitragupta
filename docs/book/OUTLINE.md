@@ -132,7 +132,6 @@ Three things to copy from it:
 
 A longer outline, with a third part, is at
 [`examples/dossiers/book/spec.md`](../examples/dossiers/book/spec.md).
-It has no `- solutions:` line, so add one before you use it.
 
 Check what you wrote:
 

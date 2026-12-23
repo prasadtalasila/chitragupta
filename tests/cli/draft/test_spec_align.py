@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.core.draft import spec
 from tests.conftest import ALIGN_SPEC
@@ -143,3 +145,22 @@ def test_a_chapter_file_in_a_symlink_loop_is_refused_rather_than_crashing(book, 
     (book / "loop").symlink_to(book / "ch-what.md")
     assert spec_cli.main(["align", str(book)]) == 1
     assert "ch-what.md" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "attribute", ["{#sec-data}", "{#sec-data .unnumbered}", "{.unnumbered}", "{-}"]
+)
+def test_an_attribute_on_an_authored_heading_is_not_a_rename(book, capsys, attribute):
+    write_chapter(
+        book, "ch-what", ALIGNED.replace("## The data half", f"## The data half {attribute}")
+    )
+    write_chapter(book, "ch-cost", "# What a twin costs\n")
+    assert spec_cli.main(["align", str(book)]) == 0
+    assert "renamed" not in capsys.readouterr().out
+
+
+def test_a_brace_that_is_no_attribute_stays_part_of_the_heading(book, capsys):
+    write_chapter(book, "ch-what", ALIGNED.replace("## The data half", "## The data half {b}"))
+    write_chapter(book, "ch-cost", "# What a twin costs\n")
+    assert spec_cli.main(["align", str(book)]) == 1
+    assert "renamed: The data half -> The data half {b}" in capsys.readouterr().out

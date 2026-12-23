@@ -95,3 +95,24 @@ def test_what_the_fragments_asked_the_book_to_load_is_loaded(ctx):
         "\\input{chitragupta-lualatex}",
     ):
         assert line in text
+
+
+def test_a_book_whose_files_cite_nothing_has_no_bibliography(ctx):
+    _compose.compose(ctx)
+    assert "\\bibliography{" not in _text(ctx) and ctx.cites is False
+
+
+@pytest.mark.parametrize("name", ["copyright.tex", "preamble.tex", "ch-cost.tex"])
+def test_one_citation_in_any_file_the_book_inputs_brings_the_bibliography(ctx, name):
+    authored = name in ("copyright.tex", "preamble.tex")
+    path = (spec.spec_dir(ctx.book) if authored else ctx.folder) / name
+    path.write_text("\\chapter{x}\\nocite{smith_example_2024}\n", encoding="utf-8")
+    _compose.compose(ctx)
+    assert "\\bibliography{bibliography}" in _text(ctx) and ctx.cites is True
+
+
+def test_a_copy_of_a_copyright_page_since_deleted_brings_no_bibliography(ctx):
+    left = ctx.folder / "copyright.tex"
+    left.write_text("\\citep{smith_example_2024}\n", encoding="utf-8")
+    _compose.compose(ctx)
+    assert ctx.cites is False

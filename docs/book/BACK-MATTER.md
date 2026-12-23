@@ -78,7 +78,8 @@ A" ([what is reported](REGISTRIES.md#-the-glossary-and-the-list-of-symbols)).
 ## ↩ Outlines without reserved parts
 
 An outline with no `{#back}` part ends with the Glossary and then the
-List of Symbols, each if it has an entry, then the bibliography. It has
-no index. It needs a `- solutions: chapter-end` or `none` line, because
-the default policy needs a page in `{#back}`. Once there is a `{#back}`
-part, the outline decides: each page prints only where it has a line.
+List of Symbols, each if it has an entry and `{#front}` does not hold it,
+then the bibliography. It has no index. It needs a
+`- solutions: chapter-end` or `none` line, because the default policy
+needs a page in `{#back}`. Once there is a `{#back}` part, the outline
+decides: each page prints only where it has a line.
