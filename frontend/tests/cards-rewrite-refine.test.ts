@@ -138,9 +138,9 @@ describe("refining and rejecting a rewrite", () => {
   it("keeps the earlier reply through a failed round, and Again asks once more", async () => {
     await ready();
     await answered();
-    await tell(event({ asked: "Again" }), failed("The rewrite was not shown: it drops a number.", { asked: "Again" }));
+    await tell(event({ asked: "Again" }), failed("Not shown: it changes nothing.", { asked: "Again" }));
     expect(quotes()).toEqual([SELECTED, FIRST]);
-    expect(text(card()!.querySelector("[data-why]"))).toBe("The rewrite was not shown: it drops a number.");
+    expect(text(card()!.querySelector("[data-why]"))).toBe("Not shown: it changes nothing.");
     expect(names()).toEqual(["Accept", "Again", "Reject", "Send"]);
     await press("Again");
     expect(refineRewrite).toHaveBeenCalledWith(useAgentStore().tab, ID, null, useAgentStore().choice);
@@ -151,11 +151,11 @@ describe("refining and rejecting a rewrite", () => {
     await ready();
     view().focus();
     const said = [];
-    for (const each of [event(), done(), event({ asked: "Again" }), failed("The agent wrote no rewrite.", { asked: "Again" })]) {
+    for (const each of [event(), done(), event({ asked: "Again" }), failed("The agent wrote no rewrite.", { asked: "Again" }), event({ asked: "Again" }), failed("Not shown: it changes nothing.", { asked: "Again" })]) {
       await tell(each);
       said.push(useShellStore().said);
     }
-    expect(said).toEqual(["Tighten: the agent is writing. The card is beside the text.", `Suggested: ${FIRST}`, "Tighten: the agent is writing. The card is beside the text.", "No rewrite: The agent wrote no rewrite."]);
+    expect(said).toEqual(["Tighten: the agent is writing. The card is beside the text.", `Suggested: ${FIRST}`, "Tighten: the agent is writing. The card is beside the text.", "No rewrite: The agent wrote no rewrite.", "Tighten: the agent is writing. The card is beside the text.", "No rewrite: it changes nothing."]);
     expect(document.activeElement).toBe(view().contentDOM);
   });
 });

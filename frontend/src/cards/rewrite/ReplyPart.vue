@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Round } from "./held";
+import InSentence from "./InSentence.vue";
 
 defineProps<{ reply: NonNullable<Round["reply"]> }>();
 </script>
@@ -7,7 +8,7 @@ defineProps<{ reply: NonNullable<Round["reply"]> }>();
 <template>
   <div>
     <p class="text-muted-foreground"><span class="font-medium">Suggested</span> · {{ reply.counts[0] }} → {{ reply.counts[1] }} words</p>
-    <blockquote class="border-primary border-s-2 ps-2 wrap-anywhere">{{ reply.words }}</blockquote>
+    <InSentence class="border-primary" :lead="reply.lead" :words="reply.words" :trail="reply.trail" />
   </div>
   <div v-for="one in reply.support" :key="one.citekey" data-support class="rounded border px-2 py-1 wrap-anywhere">
     <p><span class="font-medium">Kept evidence</span> · {{ one.citekey }}<template v-if="one.kind === 'claim'"> · summary</template></p>

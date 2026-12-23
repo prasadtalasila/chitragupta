@@ -7,7 +7,7 @@ import { useAgentStore } from "@/stores/agent";
 
 import { SYNC } from "./corpus-data";
 import { STEP } from "./feedback-data";
-import { begins, box, card, done, event, failed, FIRST, ID, ids, LINES, names, NONE, press, quotes, ready, reply, SELECTED, setUpRewrites, SUPPORT, tell } from "./rewrite-cards-data";
+import { begins, box, card, done, event, failed, FIRST, ID, ids, LEAD, LINES, names, NONE, press, quotes, ready, reply, SECOND, SELECTED, sentences, setUpRewrites, SUPPORT, tell, TRAIL, whole } from "./rewrite-cards-data";
 import { TEXT } from "./sources-data";
 import { disk, tearDown, text, view } from "./sources-dom";
 
@@ -51,6 +51,35 @@ describe("the Rewrite cards", () => {
     expect(text(card()!.querySelector("[data-warning]"))).toBe("⚠ Adds the number 7");
     expect(names()).toEqual(["Accept", "Again", "Reject", "Send"]);
     expect(doc()).toBe(TEXT);
+  });
+
+  it("shows round the words, dimmed, the text the draft keeps, before and after", async () => {
+    await ready();
+    await tell(event());
+    expect(sentences()).toEqual([SELECTED]);
+    await tell(done());
+    expect(sentences()).toEqual([whole(SELECTED), whole(FIRST)]);
+    const dimmed = [...card()!.querySelectorAll("blockquote .text-muted-foreground")].map((found) => found.textContent);
+    expect(dimmed).toEqual([LEAD, TRAIL, LEAD, TRAIL]);
+    expect(text(card())).toContain("Suggested · 8 → 5 words");
+  });
+
+  it("shows no text round words that are whole sentences, and keeps what it showed through a failed round", async () => {
+    await ready();
+    await tell(event(), done(FIRST, { reply: reply(FIRST, "aaaa1111", { lead: "", trail: "" }) }));
+    expect(sentences()).toEqual([SELECTED, FIRST]);
+    expect(card()!.querySelector("blockquote .text-muted-foreground")).toBeNull();
+    await tell(event({ asked: "Again" }), done(SECOND, { asked: "Again" }), event({ asked: "More" }), failed("The agent wrote no rewrite.", { asked: "More" }));
+    expect(sentences()).toEqual([whole(SELECTED), whole(SECOND)]);
+  });
+
+  it("shortens long text round the words on its far side", async () => {
+    await ready();
+    const twelve = "b c d e f g h i j k l m";
+    await tell(event(), done(FIRST, { reply: reply(FIRST, "aaaa1111", { lead: `a ${twelve} `, trail: ` ${twelve} n.` }) }));
+    expect(sentences()[1]).toBe(`… ${twelve} ${FIRST} ${twelve} …`);
+    await tell(event({ asked: "Again" }), done(SECOND, { asked: "Again", reply: reply(SECOND, "bbbb2222", { lead: `${twelve} `, trail: ` ${twelve}` }) }));
+    expect(sentences()[1]).toBe(`${twelve} ${SECOND} ${twelve}`);
   });
 
   it("offers Again and Reject alone for a first request that failed", async () => {

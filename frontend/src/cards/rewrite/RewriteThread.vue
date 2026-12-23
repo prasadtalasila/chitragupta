@@ -5,12 +5,15 @@ import { Button } from "@/components/ui/button";
 
 import { REWRITE } from "./context";
 import { type HeldThread, latestAt } from "./held";
+import InSentence from "./InSentence.vue";
 import ReplyPart from "./ReplyPart.vue";
 
 const props = defineProps<{ thread: HeldThread }>();
 const emit = defineEmits<{ stopped: [] }>();
 const rewrite = inject(REWRITE)!;
 const shown = computed(() => latestAt(props.thread));
+// Only a reply tells the text round the words.
+const kept = computed(() => props.thread.rounds.findLast((round) => round.reply)?.reply);
 const last = computed(() => props.thread.rounds.length - 1);
 
 function stop(): void {
@@ -22,7 +25,7 @@ function stop(): void {
 <template>
   <div>
     <p class="text-muted-foreground font-medium">Now</p>
-    <blockquote class="border-foreground/30 border-s-2 ps-2 wrap-anywhere">{{ thread.selected }}</blockquote>
+    <InSentence class="border-foreground/30" :lead="kept?.lead ?? ''" :words="thread.selected" :trail="kept?.trail ?? ''" />
   </div>
   <template v-for="(round, index) in thread.rounds" :key="index">
     <p data-asked class="bg-accent text-foreground ms-6 rounded px-2 py-1 wrap-anywhere">{{ index ? round.asked : thread.label }}</p>

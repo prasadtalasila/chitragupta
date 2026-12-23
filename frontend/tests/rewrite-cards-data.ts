@@ -23,7 +23,9 @@ export const FIRST = "lags the asset by seconds";
 export const SECOND = "follows the asset";
 export const NONE = "No kept evidence supports this.";
 export const GONE = "The webapp no longer holds that rewrite. Select the words again.";
-export const whole = (words: string) => `A twin ${words} [@${SYNC}].`;
+export const LEAD = "A twin ";
+export const TRAIL = ` [@${SYNC}].`;
+export const whole = (words: string) => `${LEAD}${words}${TRAIL}`;
 export const LINES = `Lines run three shifts`;
 
 export function event(fields: Partial<RewriteEvent> = {}): RewriteEvent {
@@ -51,7 +53,7 @@ export function event(fields: Partial<RewriteEvent> = {}): RewriteEvent {
 
 export function reply(words: string, id = "aaaa1111", fields: Partial<Reply> = {}): Reply {
   const span = spanOf(STEP);
-  return { comment: { id, kind: "rewrite", line: span.from_line, span, quote: STEP, text: whole(words), warnings: [] }, words, counts: [8, 5], support: [], ...fields };
+  return { comment: { id, kind: "rewrite", line: span.from_line, span, quote: STEP, text: whole(words), warnings: [] }, words, lead: LEAD, trail: TRAIL, counts: [8, 5], support: [], ...fields };
 }
 
 export const done = (words = FIRST, fields: Partial<RewriteEvent> = {}) => event({ state: "done", reply: reply(words, words === FIRST ? "aaaa1111" : "bbbb2222"), run: RUN, ...fields });
@@ -101,7 +103,8 @@ export const ids = () => [...document.querySelectorAll<HTMLElement>("[data-rewri
 export const press = (name: string, id = ID) => click(button(card(id)!, name));
 export const names = (id = ID) => [...card(id)!.querySelectorAll("button")].slice(1).map((found) => text(found));
 export const box = (id = ID) => card(id)!.querySelector<HTMLInputElement>("[data-refine]")!;
-export const quotes = (id = ID) => [...card(id)!.querySelectorAll("blockquote")].map(text);
+export const quotes = (id = ID) => [...card(id)!.querySelectorAll("[data-words]")].map(text);
+export const sentences = (id = ID) => [...card(id)!.querySelectorAll("blockquote")].map((found) => found.textContent);
 
 export async function refine(words: string): Promise<void> {
   box().value = words;

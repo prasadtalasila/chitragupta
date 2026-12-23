@@ -26,8 +26,7 @@ interface Row {
   words: number;
 }
 
-// On the elements and until it lands: cards still arriving move a row.
-const press = (page: Page, within: string, name: string) =>
+const pressOnceItIsThere = (page: Page, within: string, name: string) =>
   page.waitForFunction(
     (where, label) => {
       const found = [...(document.querySelector(where)?.querySelectorAll("button") ?? [])].find((each) => each.textContent!.trim() === label && !each.disabled);
@@ -41,8 +40,7 @@ const press = (page: Page, within: string, name: string) =>
 
 const says = (page: Page, words: string) => page.waitForFunction((where, text) => document.querySelector(where)?.textContent?.includes(text), WAIT, CARD, words);
 
-// The lines out of view are not drawn, so it scrolls down until the words are.
-const select = (page: Page, words: string) =>
+const scrollToAndSelect = (page: Page, words: string) =>
   page.waitForFunction(
     (editor, bar, text) => {
       const content = document.querySelector<HTMLElement>(editor)!;
@@ -106,8 +104,8 @@ describe("rewriting selected words, with a stand-in agent", () => {
 
   it("shows the reply to one click beside the sentence, and refines it", async () => {
     answers(FIRST);
-    await select(page, SENTENCE);
-    await press(page, BAR, "Tighten");
+    await scrollToAndSelect(page, SENTENCE);
+    await pressOnceItIsThere(page, BAR, "Tighten");
     await says(page, "Suggested · 10 → 8 words");
     expect(await page.$eval(BAR, () => true).catch(() => false)).toBe(false);
     expect(await seriousViolations(page)).toEqual([]);
@@ -123,7 +121,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
 
   it("saves the accepted reply, crediting its run and leaving the kept words their author", async () => {
     const before = authors();
-    await press(page, CARD, "Accept");
+    await pressOnceItIsThere(page, CARD, "Accept");
     await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
     expect(await seriousViolations(page)).toEqual([]);
     expect(onDisk(SURVEY)).toContain(SENTENCE);
@@ -139,23 +137,23 @@ describe("rewriting selected words, with a stand-in agent", () => {
   it("credits the action whose reply is in the text, not one accepted and undone", async () => {
     const line = "An operator cannot tell which twin to trust.";
     answers("An operator cannot tell which twin is right.");
-    await select(page, line);
-    await press(page, BAR, "Tighten");
+    await scrollToAndSelect(page, line);
+    await pressOnceItIsThere(page, BAR, "Tighten");
     await says(page, "Suggested");
     const first = `${CARD}[data-rewrite-card="${await page.$eval(CARD, (found) => found.getAttribute("data-rewrite-card"))}"]`;
     const other = `${CARD}:not(${first.slice("[data-edit-side] ".length)})`;
     answers("No operator can tell which twin to trust.");
-    await select(page, line);
-    await press(page, BAR, "Clarify");
+    await scrollToAndSelect(page, line);
+    await pressOnceItIsThere(page, BAR, "Clarify");
     await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("Suggested"), WAIT, other);
-    await press(page, first, "Accept");
+    await pressOnceItIsThere(page, first, "Accept");
     await page.waitForSelector(`${first} [data-accepted]`, WAIT);
     await page.focus(EDITOR);
     await page.keyboard.down("Control");
     await page.keyboard.press("z");
     await page.keyboard.up("Control");
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, `${first} [data-accepted]`);
-    await press(page, other, "Accept");
+    await pressOnceItIsThere(page, other, "Accept");
     await page.waitForSelector(`${other} [data-accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
@@ -164,8 +162,8 @@ describe("rewriting selected words, with a stand-in agent", () => {
 
   it("brings no card back after a reload", async () => {
     answers(FIRST);
-    await select(page, "No operator can tell which twin to trust.");
-    await press(page, BAR, "Clarify");
+    await scrollToAndSelect(page, "No operator can tell which twin to trust.");
+    await pressOnceItIsThere(page, BAR, "Clarify");
     await page.waitForSelector(CARD, WAIT);
     await says(page, "Suggested");
     await page.reload();
@@ -177,10 +175,10 @@ describe("rewriting selected words, with a stand-in agent", () => {
   it("rewrites part of a sentence in a LaTeX draft", async () => {
     answers(TEX_REPLY);
     await go(page, "#/drafts/dt-overview/trust-chapter?mode=edit", EDITOR);
-    await select(page, TEX_SENTENCE);
-    await press(page, BAR, "Tighten");
-    await says(page, TEX_REPLY);
-    await press(page, CARD, "Accept");
+    await scrollToAndSelect(page, TEX_SENTENCE);
+    await pressOnceItIsThere(page, BAR, "Tighten");
+    await says(page, `Accuracy was held constant; ${TEX_REPLY}`);
+    await pressOnceItIsThere(page, CARD, "Accept");
     await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);

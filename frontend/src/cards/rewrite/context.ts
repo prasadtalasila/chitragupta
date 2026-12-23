@@ -29,7 +29,7 @@ export interface RewriteRow extends CardRow {
 
 function saidOf({ state, label, reply, why }: RewriteThread): string {
   if (state === "writing") return `${shortOf(label)}: the agent is writing. The card is beside the text.`;
-  return reply ? `Suggested: ${reply.words}` : `No rewrite: ${why}`;
+  return reply ? `Suggested: ${reply.words}` : `No rewrite: ${why!.replace(/^Not shown: /, "")}`;
 }
 
 export function rewriteContext(source: FollowSource) {
