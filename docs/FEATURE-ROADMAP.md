@@ -46,7 +46,11 @@ taken and what was refused.
 ## ▶ Open items
 
 A new item goes here as one row once it has been proposed and costed.
-"One PR" is the unit throughout.
+"One PR" is the unit throughout. Six items link an issue that GitHub shows
+as closed: TB-2, TB-5, TB-6, the edited-volume genre, WA-12 and the terminal
+policy's gaps. Each was closed on 2026-12-08 in favour of its row here, not
+because it was built. The issue holds the design; reopen it, or start a new
+one from it, when the item is picked up.
 
 | Item | Theme | Size | Depends on |
 | --- | --- | --- | --- |
@@ -57,11 +61,8 @@ A new item goes here as one row once it has been proposed and costed.
 | An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
 | **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
 | The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
-| `draft style` findings beside the exact words in Edit view as margin cards, a one-step fix where the Vale rule has one, Edit here, and a per-sentence dismissal kept in the dossier; `fix` and `dismiss` by stable finding id in the CLI ([#1479](https://github.com/prasadtalasila/chitragupta/issues/1479)) | Co-writing | One PR | None |
-| **CW-2**: actions on a selection (Tighten, Clarify for the reader, Ground it, or the author's own instruction), editable and saveable, refined in a thread anchored to the span; no Elaborate action ([#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)) | Co-writing | One PR | #1479 |
-| **CW-3**: `draft style` findings that compare paragraphs: a repeated paragraph opener, a laboured point, a cut candidate (binary), and a flat sentence rhythm (continuous) ([#1485](https://github.com/prasadtalasila/chitragupta/issues/1485)) | Co-writing | One PR | None; shows in #1479's cards once that ships |
-| **CW-6**: each agent session labelled planning, rewriting or reviewing from the commands and skills it ran, shown as a sequence and mix per draft ([#1488](https://github.com/prasadtalasila/chitragupta/issues/1488)) | Co-writing | One PR | None; retention by kind reads `review authorship`'s record (CW-5, [#1487](https://github.com/prasadtalasila/chitragupta/issues/1487), shipped) |
-| **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | #1479, and CW-2 for evidence: CW-1's comments are kept nowhere |
+| **CW-2**: actions on a selection (Tighten, Clarify for the reader, Ground it, or the author's own instruction), editable and saveable, refined in a thread anchored to the span; no Elaborate action ([#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)) | Co-writing | One PR | None |
+| **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | CW-2 for evidence: CW-1's comments are kept nowhere |
 | **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
 | **CW-9**: a structured first pass (claim, citekey, one sentence per paragraph) instead of polished prose ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) | Co-writing | One PR, or closed with the numbers | First-draft numbers from the authorship journal (CW-5, shipped) on this project's drafts |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
@@ -73,8 +74,8 @@ The three TB rows are what remains open of the textbook-pedagogy epic,
 Of its eleven items, TB-1, TB-7, TB-9, TB-10 and TB-11 shipped, TB-4
 (Check yourself blocks,
 [#1132](https://github.com/prasadtalasila/chitragupta/issues/1132))
-ships with this roadmap's update, and TB-3 and TB-8 are below under
-closed without building. Every new check the epic proposes is a review
+shipped after them, and TB-3 and TB-8 are below under closed without
+building. Every new check the epic proposes is a review
 aid in `draft style` or `registry check`, never a gate, and none
 touches a citekey.
 
@@ -82,20 +83,17 @@ The Carry rows are what
 [#1470](https://github.com/prasadtalasila/chitragupta/issues/1470) left
 for later; `plans/carry-between-drafts.md` has the reasoning behind each.
 
-The Co-writing rows are the co-writing support epic,
-[#1482](https://github.com/prasadtalasila/chitragupta/issues/1482),
-and #1479, which they build on. Every item comes from one study of
-trained writers co-writing with an LLM (Chakrabarty, Padmakumar,
-Brahman and Muresan, C&C '24,
+The Co-writing rows are what remains open of the co-writing support epic,
+[#1482](https://github.com/prasadtalasila/chitragupta/issues/1482). Every
+item comes from one study of trained writers co-writing with an LLM
+(Chakrabarty, Padmakumar, Brahman and Muresan, C&C '24,
 <https://doi.org/10.1145/3635636.3656201>). The model helped most when
 it rewrote a passage the writer selected or critiqued the draft, and
 least as a source of ideas. Writers kept little of its first drafts, and
-they asked for feedback on one section rather than the whole. The
-suggested order is #1479, then CW-6, which measures and needs no model
-(CW-5 shipped as `review retention`, now `review authorship`, and CW-4
-as the Source cards and `review sources`; CW-1 shipped as `review
-feedback`), then CW-3 and CW-2,
-CW-7 and CW-8, and CW-9 only if the authorship journal's numbers call
+they asked for feedback on one section rather than the whole. The `draft
+style` cards the epic builds on, CW-1, CW-4 and CW-5 shipped, and CW-3 and
+CW-6 are below under closed without building. The suggested order is CW-2,
+then CW-7 and CW-8, and CW-9 only if the authorship journal's numbers call
 for it. Each ships in the webapp and the CLI over one core, and each new
 check is a review aid, never a gate.
 
@@ -121,6 +119,9 @@ reopen it.
 | **D5**: two figure checks computed from source | Closed, not planned ([#624](https://github.com/prasadtalasila/chitragupta/issues/624)) | The point-size half is `figure check`'s `type-below-floor` rule. Whether two declared colours stay apart in a greyscale print is still a human judgement on [TIKZ-STYLE.md](TIKZ-STYLE.md)'s pre-flight list | Someone wants the greyscale half; the design is in the issue |
 | **TB-3**: backward design (exercises with solutions before the prose), a four-field learner persona and an expected-misconceptions table in `scope.md` | Closed, not planned ([#1131](https://github.com/prasadtalasila/chitragupta/issues/1131)) | The project owner decided on 2026-12-07 that an exercises-before-prose drafting sequence is not wanted. The persona fields and the misconceptions table went with it; TB-4's Check yourself blocks take each wrong answer from what its own section rebuts instead | The owner asks for a different drafting order, or for a reader record in `scope.md` |
 | **TB-8**: `DismissiveWord` ("just", "simply", "obviously", "clearly", "trivially", "of course") and `HeadingLevelSkipped` findings in `draft style` | Closed, not planned ([#1136](https://github.com/prasadtalasila/chitragupta/issues/1136)) | No reason was recorded in the issue. `draft style` already reports *easy* and a tentative *just* | Someone wants the rest of the list or the heading check; the design is in the issue |
+| **CW-3**: `draft style` findings that compare paragraphs: a repeated opener, a laboured point, a cut candidate and a flat rhythm | Closed on measured numbers, 2026-12-23 ([#1485](https://github.com/prasadtalasila/chitragupta/issues/1485)) | On 24 drafts (2,161 paragraphs, one labeller) the four rules gave about one useful finding for every two drafts, and none of the 24 strongest cut candidates was a real cut. `review feedback` already comments on repetition in a section. The laboured-point check is built and unmerged on branch `1485-paragraph-findings` | Drafts from another project give different numbers |
+| **CW-6**: each agent session labelled planning, rewriting or reviewing, shown as a sequence and mix per draft | Closed, not planned, 2026-12-16 ([#1488](https://github.com/prasadtalasila/chitragupta/issues/1488)) | No reason was recorded in the issue | Someone wants it; the design is in the issue |
+| A record of each write an agent makes, so that text a person types in an outside editor during a run stays theirs | Closed, superseded, 2026-12-23 ([#1532](https://github.com/prasadtalasila/chitragupta/issues/1532)) | The authorship journal records each run's start and end, which covers most of what the issue asked for. Agents also write drafts through the shell, so the rest would need a hook before and after every shell command as well as every file write ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md#-when-an-entry-is-written)) | Authors report their own edits credited to the agent |
 | Carry part of a paragraph: a selection that starts or ends mid-sentence carried as a fragment rather than widened to whole blocks | Not planned (the owner, 2026-12-13) | Whole blocks, with the figures, tables and equations they cite brought along, are enough. A fragment needs token-safe edges in Markdown, sentence snapping that can land a clause early or late (on a move, deleting part of the next sentence), footnotes and reference-style links as a fourth reference kind, and about three times the block work (`plans/carry-between-drafts.md`) | Authors report carrying part of a paragraph often enough that widening to whole blocks gets in the way |
 | Full-text Word and Markdown for the entire book: one pandoc pass over every chapter in outline order with the book's CSL style, writing a full-text `book.md` and `book.docx` that the Read page shows under "Entire book" ([#1516](https://github.com/prasadtalasila/chitragupta/issues/1516)) | Not a priority (the owner, 2026-12-17) | Each chapter already has its own Word and Markdown from assembly, and `book.md` stays an index of links. Three questions were left unsettled: whether pandoc handles every chapter in one pass with one reference list (not tried), how the book policy applies in Word (parts, appendices, solutions at the back, front matter, the generated glossary, symbols and index pages), and that pandoc is absent on some hosts (Windows CI has none), so the step would have to be optional and say so | Authors ask for the whole book as one Word or Markdown file; start from the issue |
 | **F4**: a blocking overlap gate | Declined | Measured on this project's own 178,000-word book, no span-length threshold separated the one genuine violation from correctly quoted passages several corpus papers share | A corpus of real rather than planted reuse, or a version-controlled seed allowlist |

@@ -368,7 +368,9 @@ closes the run instead: what follows is the person's.
 run's end entry covers everything since its start, so those words become
 the run's. That includes a run that was interrupted, if the same session
 later ends a run it never started again. Only a record of each write, as
-proposed in #1532, would separate them.
+proposed in #1532, would separate them. It was not built: agents also
+write drafts through the shell, so the record would need a hook before
+and after every shell command as well as every file write.
 
 **One saved file can hold two authors.** In the webapp an agent may
 change the draft and the person may then type before saving. There are
@@ -620,7 +622,7 @@ epic onwards.
 | [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" are `review authorship`'s | Nothing |
 | [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | Built: a rewrite accepted in the webapp is credited to the run that wrote it. In a terminal the agent applies it, and that run is credited | Each comment carries its run, and its id goes in `suggestion` |
 | [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite a selection in a thread | The same, for each accepted reply. Retention can then be reported per action (Tighten, Clarify, Ground it, own instruction) by following `suggestion` to the thread | Each reply stores its run. The action stays in the thread's record and is not copied into the entry |
-| [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
+| [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings (closed unbuilt, 23 December) | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
 | [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | A signal it lacks: whether an accepted suggestion's words were still there later. An accepted rewrite the person then rewrote is weak evidence of a preference | Its decision record uses the same suggestion ids. Dismissals stay in that record; they never reach this one |
 | [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |
 | [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | `declare-author` run on each existing draft that a skill wrote (#1530) |
@@ -821,8 +823,9 @@ the version it is going back to.
 
 - A run whose end checkpoint is missing, or an edit between two runs,
   no longer changes who is credited: each entry names its own author.
-- #1532's record of sentence hashes is not needed. The harness hook it
-  proposes is still the right place to write an entry.
+- #1532's record of sentence hashes is not needed, and #1532 is closed.
+  Its other proposal, a harness hook that records each write, was not
+  built ([When an entry is written](#-when-an-entry-is-written)).
 
 **Not touched:** snapshots, rollback and `draft diff`; `revisions.md`;
 `content/tokens.jsonl`; and citation provenance with its
