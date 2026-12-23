@@ -17,6 +17,8 @@ import { STEP_EVENT, type StepDetail } from "@/search/focus";
 export interface Marked {
   index: number;
   header: string;
+  // The header names the page, not the passage, so it stands above the figures drawn before the passage.
+  page?: boolean;
 }
 
 // `rows` are the passages shown, by index into the payload; every index here is a passage's, never a row's.
@@ -60,8 +62,8 @@ async function focusPassage(index: number): Promise<void> {
   scroller.value?.querySelector<HTMLElement>(`[data-index="${index}"]`)?.focus({ preventScroll: true });
 }
 
-function scrollToPassage(index: number): void {
-  virtualizer.value.scrollToIndex(rowOf(props.rows, index));
+function scrollToPassage(index: number, align: "auto" | "start" = "auto"): void {
+  virtualizer.value.scrollToIndex(rowOf(props.rows, index), { align });
 }
 
 // A search match in a passage: from the search box the passage scrolls into view, from inside the pane it takes
@@ -149,6 +151,7 @@ defineExpose({ focusPassage, scrollToPassage });
         :whole="payload.source === 'pages'"
         :selected="row.passage === selected"
         :header="row.passage === marked?.index ? marked.header : undefined"
+        :page="marked?.page"
         :tabindex="row.index === activeRow ? 0 : -1"
         :aria-posinset="row.passage + 1"
         :aria-setsize="count"

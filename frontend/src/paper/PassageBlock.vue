@@ -13,7 +13,7 @@ import { lineOf } from "./labels";
 import PaperFigure from "./PaperFigure.vue";
 import PassageText from "./PassageText.vue";
 
-defineProps<{ passage: PaperPassage; index: number; name: string; whole: boolean; selected: boolean; citekey: string; header?: string; placed?: Placed }>();
+defineProps<{ passage: PaperPassage; index: number; name: string; whole: boolean; selected: boolean; citekey: string; header?: string; page?: boolean; placed?: Placed }>();
 defineEmits<{ ask: [] }>();
 const shell = useShellStore();
 const outline = inject(OUTLINE, null);
@@ -28,9 +28,10 @@ const WHOLE = "A whole page is not quotable";
     class="border-b border-l-4 px-2 py-3"
     :class="[selected ? 'border-l-primary' : 'border-l-transparent', header && 'bg-accent']"
   >
+    <p v-if="header && page" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
     <PaperFigure v-for="figure in placed?.above" :key="keyOf(figure)" :citekey="citekey" :figure="figure" />
-    <p v-if="header" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
-    <p v-else class="text-muted-foreground mb-1 text-xs">
+    <p v-if="header && !page" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
+    <p v-else-if="!header" class="text-muted-foreground mb-1 text-xs">
       {{ lineOf(passage) }}<template v-if="whole"> · Whole page; not quotable</template>
     </p>
     <FormulaText v-if="passage.label === 'formula'" :text="passage.text" :index="index" />

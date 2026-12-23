@@ -66,8 +66,8 @@ def paper_passages(citekey: str) -> PaperPayload:
 # Not on `PaperPayload`: `/api/paper` keeps its shape, and its validator sits in the page's initial
 # bundle.
 class PaperDocument(PaperPayload, Envelope, results.Noted):
-    # Only with `--passage`: the named passage's index in the whole paper, and the index of
-    # `passages[0]`, so a window keeps a pick's indexes.
+    # `focus`, only with `--passage`: the named passage's index in the whole paper. `first`, with
+    # `--passage` or `--page`: the index of `passages[0]`, so a window keeps a pick's indexes.
     focus: NotRequired[int]
     first: NotRequired[int]
 
@@ -97,19 +97,35 @@ def _window(found: list[PaperPassage], digest: str, context: int) -> tuple[int, 
     raise UsageRefused(GONE)
 
 
+def _on_page(found: list[PaperPassage], page: int) -> tuple[int, int]:
+    """The first and last index on `page`: a passage between them may carry no page."""
+    indexes = [index for index, passage in enumerate(found) if passage["page"] == page]
+    if not indexes:
+        raise UsageRefused(f"This paper has no passage on page {page}.")
+    return indexes[0], indexes[-1]
+
+
 @results.command(
     Invocation(
         "draft paper",
         Positional("citekey"),
         Option("passage", "--passage"),
         Option("context", "--context", kind="int", default=0),
+        Option("page", "--page", kind="int"),
     )
 )
-def build_paper(citekey: str, *, passage: str | None = None, context: int = 0) -> PaperDocument:
+def build_paper(
+    citekey: str, *, passage: str | None = None, context: int = 0, page: int | None = None
+) -> PaperDocument:
+    if page is not None and passage is not None:
+        raise UsageRefused("Give --page or --passage, not both.")
     document = PaperDocument(**paper_passages(citekey))  # type: ignore[typeddict-item]
     if passage is not None:
         focus, first = _window(document["passages"], passage, context)
         document.update(
             passages=document["passages"][first : focus + context + 1], focus=focus, first=first
         )
+    if page is not None:
+        first, last = _on_page(document["passages"], page)
+        document.update(passages=document["passages"][first : last + 1], first=first)
     return document

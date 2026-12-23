@@ -81,7 +81,7 @@ async function writeSummary(): Promise<void> {
 
 defineExpose({
   focusPassage: (index: number) => feed.value?.focusPassage(index),
-  scrollToPassage: (index: number) => feed.value?.scrollToPassage(index),
+  scrollToPassage: (index: number, align?: "auto" | "start") => feed.value?.scrollToPassage(index, align),
 });
 </script>
 

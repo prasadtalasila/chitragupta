@@ -34,6 +34,17 @@
       "default": 0,
       "default_from": null,
       "help": "With --passage, also show N passages either side (default: 0)"
+    },
+    {
+      "dest": "page",
+      "flag": "--page",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Show only the passages of page N, printed in full; not with --passage, and refused when the paper has no passage on that page"
     }
   ]
 }
