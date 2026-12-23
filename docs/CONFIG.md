@@ -16,7 +16,8 @@ cp config.toml.example config.toml
 ```
 
 A command that finds no `config.toml` refuses and names the fix, rather
-than run on settings its owner never chose.
+than run on settings its owner never chose. Only `--help`, `init`,
+`install` and `doctor` work without one.
 
 - The file is read **once, at import**, into module-level constants.
   An edit takes effect on the next run; restart the webapp for one.
@@ -70,17 +71,20 @@ Paths resolve **relative to the project directory** (the one holding
   old `[bib] collections_field` key is ignored, and sync says so once.
 - **`[content] dir`**: everything every layer writes (`ledger.sqlite`,
   `parsed/`, `drafts/`, `dossiers/`, `specs/`, `rendered/`, `review/`,
-  and the enrichment stages' `docling/`, `chroma/` and `topics.json`).
-  Every command that takes a draft's path refuses one outside this
-  directory, so a copy of it is the complete record of the work. Four
-  hand-edited files live in it too: `acronyms.toml`
+  the enrichment stages' `docling/`, `chroma/` and `topics.json`, and
+  [the rest](MIGRATION.md#-what-a-project-holds)). Every command that
+  takes a draft's path refuses one outside this directory, so a copy of
+  it is the complete record of the work. Five hand-edited files live in
+  it too: `acronyms.toml`
   ([below](#-style----prose-conformance-and-the-acronym-vocabulary)),
   `seed_topics.toml`
   ([below](#-seed-topics-organising-the-corpus-by-phrases-you-wrote)),
   the per-host `verbatim_allowlist.toml`
-  ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)) and
+  ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)),
   `style_exceptions.toml`, terms no prose rule reports
-  ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
+  ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)),
+  and `unicode-extra.tex`, LaTeX for a character no font has
+  ([RENDERING-FLOW.md](RENDERING-FLOW.md#-the-pdf-engine-and-its-fonts)).
   `chitragupta init` creates only the first.
 
 ### 👤 `[author]` -- your name in the authorship report
@@ -98,7 +102,8 @@ load.
 
 ### 📐 `[render]` -- citation style
 
-Used only by `draft render`.
+Used by `draft render`, and by `draft book assemble` for the chapters it
+renders.
 
 | Key | Env var | Accepts | Default |
 | --- | --- | --- | --- |
@@ -119,9 +124,11 @@ Used only by `draft render`.
 
 ### 🏷 `[style]` -- prose conformance and the acronym vocabulary
 
-`vale_config` and `language` are used only by `draft style`, a **review
-aid** that exits 0 whatever it finds. `acronyms` is also read by the
-genre-writing skills and by `[retrieval].acronym_expansion`.
+`vale_config` and `language` are used only by the prose check: `draft
+style`, a **review aid** that exits 0 whatever it finds, and the runs of
+it that `review agenda` and `draft book assemble` make. `acronyms` is
+also read by the genre-writing skills and by
+`[retrieval].acronym_expansion`.
 
 | Key | Env var | Accepts | Default |
 | --- | --- | --- | --- |
@@ -217,7 +224,8 @@ The log directory, `logs/` in the project, has no key but honours a
 words found in the best-matching source passage. Below `weak_score` a
 finding reads "no support found", which means *go look at this one
 first*, never "this citation is wrong". At or above `good_score` it is
-banded "supported". The defaults are round on purpose: the report sets a
+banded "supported". `review digest` reports a sentence below `weak_score`
+as unsupported text. The defaults are round on purpose: the report sets a
 reading order for a human, not a pass/fail line. Neither is
 range-checked, and nothing enforces `weak_score < good_score`.
 
@@ -287,9 +295,9 @@ b](RETRIEVAL.md#-k1-and-b-are-settings-and-the-defaults-were-swept), and
 
 ### 🧠 `[enrich]` -- the optional enrichment layer
 
-Used by the enrichment stages, the semantic search and `review support`,
-all of which need the `enrich` extra; never by `sync` or the citation
-gate.
+Used by the enrichment stages, the semantic search, `review support` and
+the embedding tier of `review verbatim`, all of which need the `enrich`
+extra; never by `sync` or the citation gate.
 
 | Key | Env var | Accepts | Default in code | In `config.toml.example` |
 | --- | --- | --- | --- | --- |
@@ -457,8 +465,9 @@ stage writes structured Markdown into `content/docling/`, **always** with
 docling, over the same documents. With this setting on `docling`, the
 stage adopts the corpus layer's output, a file copy in place of 6.65s
 per document, and parses for real only when the corpus layer wrote no
-text, when `[enrich].docling_images` is on, or when the PDF is newer than
-the artefacts.
+text, when `[enrich].docling_images` is on, when
+`[enrich].docling_formulas` is on and `[parser].formulas` is off, or when
+the PDF is newer than the artefacts.
 
 ### 👷 `workers`, and how it is clamped
 
@@ -517,7 +526,8 @@ must guard its top level with `if __name__ == "__main__":`.
   interrupt a hang inside one stage. A casualty is named in `sync`'s
   summary and **not** retried, since the same setting would reach the
   same answer. Raise it and re-run with `--reparse`.
-- **`stall_timeout`** bounds a *parallel run*, and applies only when
+- **`stall_timeout`** bounds a *parallel run* of `sync` or of the
+  enrichment layer's `docling` stage, and applies only when
   `workers > 1`: it asks whether **any** document has completed recently,
   which separates a hung worker from a slow document. A warning prints
   at half the budget, and casualties are recorded as transient failures

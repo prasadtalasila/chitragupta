@@ -428,11 +428,11 @@ applied unless you accept it, and no comment is kept
 
 ### 🪄 Rewriting a passage you choose
 
-Select words in the webapp's Edit view and one click asks the agent to
-**Tighten** them, **Clarify** them for the draft's reader, or **Ground**
-them in evidence the draft already keeps. **Ask for…** takes your own
-instruction, and saves it as an action when you want it again. Markdown and
-LaTeX drafts both work.
+Select words in the webapp's Edit view, and one click asks the agent for
+a rewrite: **Tighten**, **Clarify** for the draft's reader, or **Ground
+it**, which cites evidence the draft already keeps. **Ask for…** takes
+your own instruction, and saves it as an action when you want it again.
+Markdown and LaTeX drafts both work.
 
 You refine the suggestion in follow-ups, then accept or reject it. It is
 checked before you see it, the agent's tools are off while it writes, and

@@ -19,9 +19,10 @@ throughout; this page is the map.
 Three more directories sit beside it:
 
 - [`dossiers/`](dossiers/README.md) is **not** pipeline output. It holds
-  hand-written `scope.md` and `outline.md` files, one pair per genre,
-  plus a book's `spec.md`: the files *you* fill in, shown filled in, for
-  the start-to-finish tutorials under Writing. They contain no citekeys.
+  hand-written `scope.md` and `outline.md` files, one pair for each genre
+  but the verbatim digest, plus a book's `spec.md`: the files *you* fill
+  in, shown filled in, for the start-to-finish tutorials under Writing.
+  They contain no citekeys.
 - [`codex/`](codex/README.md) and [`opencode/`](opencode/README.md) each
   hold one survey drafted end to end by that harness driving a local
   model, over the same five papers: the inputs, the prompt, the script
