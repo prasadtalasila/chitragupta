@@ -8,10 +8,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
-from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.draft._fenced import fenced
 from chitragupta.core.draft.dossier import SCOPE_MD, STEERING_MD, dossier_dir, glossary_terms
 from chitragupta.core.draft.dossier._scope_read import section_text, uncommented
+from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review._feedback_checks import (
     FeedbackComment,
     LeftOut,
@@ -65,6 +66,15 @@ class Ask(NamedTuple):
     ground: bool
     latest: str | None
     refine: str | None
+
+
+class Asking(NamedTuple):
+    """`span` holds the whole sentences; `kept` is papers sent and held, for a grounded ask."""
+
+    ask: Ask
+    prompt: str
+    span: ClaimSpan
+    kept: tuple[int, int] | None
 
 
 class Rewritten(TypedDict):
@@ -121,8 +131,21 @@ def _rules(ask: Ask, place: Place, kept: Kept) -> str:
     return rules + (_RULE_SUPPORT if ask.ground else "")
 
 
+def asked_now(draft: Path, ask: Ask) -> Asking:
+    """`ask` about the words where the draft now has them. Raises `CannotRewrite`."""
+    text = _read(draft)[1]
+    ask = ask._replace(selected=again(draft, text, ask.selected))
+    place, kept = _place(draft, text, ask)
+    span = span_at(text, *quotes.find(text, ask.selected.quote)[0])
+    sent = (len(kept.blocks), kept.total) if ask.ground else None
+    return Asking(ask, _prompt(draft, ask, place, kept), span, sent)
+
+
 def prompt_of(draft: Path, ask: Ask) -> str:
-    place, kept = _place(draft, _read(draft)[1], ask)
+    return _prompt(draft, ask, *_place(draft, _read(draft)[1], ask))
+
+
+def _prompt(draft: Path, ask: Ask, place: Place, kept: Kept) -> str:
     glossary = "\n".join(f"- **{term}** -- {said}" for term, said in glossary_terms(draft).items())
     quoted = {
         "The reader:": section_text(_file(draft, SCOPE_MD), "Reader"),

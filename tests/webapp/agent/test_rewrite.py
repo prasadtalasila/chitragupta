@@ -714,6 +714,40 @@ def test_a_thread_forgotten_while_its_follow_up_is_prepared_is_not_sent(tmp_path
     assert len(kit.sent) == 1
 
 
+def test_a_thread_forgotten_while_its_prompt_waits_does_not_come_back(kit, monkeypatch):
+    async def body(kit):
+        held = await kit.begin()
+        await kit.say(end("interrupted"))
+        kit.seen()
+        gate = asyncio.Event()
+
+        async def settle(*_args, **_kwargs):
+            await gate.wait()
+
+        with monkeypatch.context() as patched:
+            patched.setattr(kit.session.models, "settle", settle)
+            asked = asyncio.ensure_future(kit.session.refine(held, None, None))
+            await eventually(lambda: kit.session.running)
+            kit.session.forget([held])
+            gate.set()
+            await asked
+        assert kit.session.threads([held]) == []
+        _bind(kit)
+        await kit.say(text(SECRET), _patch("during", SURVEY), text(REPLY), end())
+        live = kit.seen()
+        await kit.session.rewrite(new(), None)
+        await kit.say(end("interrupted"))
+        await kit.session.prompt("go on")
+        await kit.say(_patch("after", SURVEY))
+        return live
+
+    live = play(kit, body)
+    assert [event for event in live if event["kind"] == "rewrite"] == []
+    assert said(live) == [f"No rewrite: {_rewrite.FORGOTTEN}"]
+    assert _answers(kit)["during"] == (False, TOOLS_OFF)
+    assert _answers(kit)["after"][0]
+
+
 def test_the_oldest_thread_goes_past_the_limit(kit, monkeypatch):
     monkeypatch.setattr(_rewrite, "MAX_THREADS", 2)
 

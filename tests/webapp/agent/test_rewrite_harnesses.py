@@ -2,7 +2,8 @@ import asyncio
 
 import pytest
 
-from chitragupta.webapp.agent import _rewrite, _rewrite_rounds
+from chitragupta.core.review import rewrite
+from chitragupta.webapp.agent import _rewrite
 from tests.webapp.agent.agent_app import TAB, bash, eventually, kinds, opened, served, steps
 from tests.webapp.agent.bound_app import NEW_TEXT, PASSING, bound_agent, choose, edit
 from tests.webapp.agent.rewrite_kit import new, said
@@ -42,7 +43,7 @@ def agent(request, isolated_config, tmp_path, app_dir, monkeypatch):
 
 
 def _asked(monkeypatch, *found):
-    monkeypatch.setattr(_rewrite_rounds, "prompt_of", lambda *_asked: steps(*found))
+    monkeypatch.setattr(rewrite, "_prompt", lambda *_asked: steps(*found))
 
 
 def test_no_call_of_a_rewrite_changes_the_draft_handed_over(agent, monkeypatch):

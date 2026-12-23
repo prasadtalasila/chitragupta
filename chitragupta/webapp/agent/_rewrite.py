@@ -142,7 +142,9 @@ class RewriteRelay:
         if self._rewriting is None:
             return
         thread, self._rewriting.turn = self._rewriting.thread, self.turn
-        self._threads[thread.id] = thread
+        # Told before and no longer held: forgotten while its prompt waited.
+        if not thread.told:
+            self._threads[thread.id] = thread
         if len(self._threads) > MAX_THREADS:
             del self._threads[next(iter(self._threads))]
         self._show(self._rewriting, "writing")

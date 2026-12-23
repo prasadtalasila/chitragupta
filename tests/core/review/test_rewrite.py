@@ -3,8 +3,9 @@ import re
 import pytest
 
 from chitragupta.core.review import rewrite
+from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.core.review.feedback import MAX_TEXT
-from chitragupta.core.review.rewrite import RewriteRefused, prompt_of, reply_of
+from chitragupta.core.review.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
 from tests.conftest import add_citable
 from tests.core.review.rewrite_kit import (
     DRAFT,
@@ -438,3 +439,26 @@ def test_a_latex_reply_citing_the_leads_paper_mid_sentence_is_allowed():
     draft = made(CITED_TEX, "a.tex", evidence=KEPT)
     said = rf"It creeps, as \citep{{{SYNC}}} shows."
     assert reply_of(draft, asking(draft, "and it drifts slowly"), said)["words"] == said
+
+
+@pytest.mark.parametrize("ground, kept", [(False, None), (True, (2, 2))])
+def test_what_is_asked_now_follows_the_sentence_to_where_it_moved(ground, kept):
+    draft = made(evidence=KEPT)
+    ask = asking(draft, "matched\nthat volume", ground=ground)
+    draft.write_text("New line.\n\n" + DRAFT, encoding="utf-8")
+    found = asked_now(draft, ask)
+    assert (found.ask.selected.words, found.ask.selected.quote) == (
+        "matched\nthat volume",
+        SENTENCE,
+    )
+    assert (found.span["from_line"], found.span["to_line"]) == (7, 8)
+    assert found.kept == kept
+    assert found.prompt == prompt_of(draft, found.ask)
+
+
+def test_what_is_asked_now_is_refused_once_the_sentence_changed():
+    draft = made()
+    ask = asking(draft, "It drifts slowly.")
+    draft.write_text(DRAFT.replace("slowly", "fast"), encoding="utf-8")
+    with pytest.raises(CannotRewrite, match="has changed"):
+        asked_now(draft, ask)

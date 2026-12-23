@@ -7,12 +7,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.draft import quotes
 from chitragupta.core.refusals import NotFound
-from chitragupta.core.review._claim_span import span_at
-from chitragupta.core.review._rewrite_place import Selected, again
-from chitragupta.core.review.feedback import FeedbackPlace, _read
-from chitragupta.core.review.rewrite import Ask, Rewritten, _place, prompt_of, reply_of
+from chitragupta.core.review._rewrite_place import Selected
+from chitragupta.core.review.feedback import FeedbackPlace
+from chitragupta.core.review.rewrite import Ask, Rewritten, asked_now, reply_of
 from chitragupta.webapp._paths import DRAFTS, confined, unlinked
 
 FIRST_WORDS = 5
@@ -91,17 +89,12 @@ def named(short: str, words: str) -> str:
 
 
 def prepared(thread: Thread, label: str, refine: str | None) -> Round:
-    path = draft_at(thread.draft)
-    text = _read(path)[1]
-    selected = again(path, text, thread.selected)
     latest = thread.latest["words"] if thread.latest else None
-    ask = Ask(selected, thread.instruction, thread.ground, latest, refine)
-    kept = _place(path, text, ask)[1]
-    start, end = quotes.find(text, selected.quote)[0]
-    span = span_at(text, start, end)
-    place = FeedbackPlace(id=thread.id, line=span["from_line"], span=span, quote=selected.quote)
-    sent = (len(kept.blocks), kept.total) if thread.ground else None
-    return Round(thread, ask, label, prompt_of(path, ask), place, sent)
+    ask = Ask(thread.selected, thread.instruction, thread.ground, latest, refine)
+    now = asked_now(draft_at(thread.draft), ask)
+    quote = now.ask.selected.quote
+    place = FeedbackPlace(id=thread.id, line=now.span["from_line"], span=now.span, quote=quote)
+    return Round(thread, now.ask, label, now.prompt, place, now.kept)
 
 
 def checked_reply(asked: Round) -> Rewritten:
