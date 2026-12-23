@@ -67,8 +67,8 @@ export function sourcesContext(source: SourcesSource) {
     },
     { flush: "post" },
   );
-  const { checking, running, problem, accept, unaccept, undo, dismiss } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), source, view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase });
+  const { checking, running, problem, accept, unaccept, undo, dismiss, want } = shared;
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), source, view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase, want });
 }
 
 export type SourcesContext = ReturnType<typeof sourcesContext>;

@@ -86,7 +86,14 @@ function evidence(sources: SourcesContext) {
     };
   }
 
-  return { about, preview };
+  // A re-check reads the file on disk: of no use to a sentence with unsaved edits, whose save starts one.
+  function check(now: Target): void {
+    const { card, state, read } = about(now);
+    const onDisk = card ? !sources.unsaved(card) : read;
+    if (onDisk && (state === null || state === "edited" || state === "unchecked")) sources.want();
+  }
+
+  return { about, preview, check };
 }
 
 // A focused citekey is described by its preview, as a tooltip's trigger is; also when it takes the focus with the
@@ -111,7 +118,7 @@ function scrolled(element: HTMLElement | null): [number, number] {
 // that scrolls the view's text. Called in the view's setup.
 export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement | null): PreviewHost {
   const { source } = sources;
-  const { about, preview } = evidence(sources);
+  const { about, preview, check } = evidence(sources);
   const id = useId();
   const target = shallowRef<Target | null>(null);
   const shown = computed(() => target.value && { ...preview(target.value), id, open: () => go(target.value!) });
@@ -129,6 +136,7 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
     close();
     target.value = next;
     pointed = true;
+    check(next);
   }
 
   function close(): void {
@@ -181,6 +189,7 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
       return;
     }
     close();
+    check(next);
     if (card && state !== "edited") sources.seeSource(card);
     else sources.bare = { citekey: next.citekey, reason: bareReason(card !== null, read), by: sources.view };
   }

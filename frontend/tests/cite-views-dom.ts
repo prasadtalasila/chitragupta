@@ -112,3 +112,9 @@ export async function matched(): Promise<string> {
   const found = overlay()!.querySelector("[data-matched]")!;
   return found.closest("article")!.textContent!.replace(/\s+/g, " ").trim();
 }
+
+export function held(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => (resolve = done));
+  return { promise, resolve };
+}

@@ -8,6 +8,7 @@ import type { Claim } from "@/cards/types";
 import type { ClaimSpan } from "@/editor/tracked";
 import { useConsoleStore } from "@/stores/console";
 
+import { useNudges } from "./nudges";
 import { useOutsideChanges } from "./outside";
 import { useSourceRuns } from "./runs";
 
@@ -88,6 +89,7 @@ function createShared(draft: string, enabled: boolean) {
     seeing: null as Seeing | null,
     bare: null as Bare | null,
   });
+  const { nudge, want } = useNudges({ draft, views, state, runs });
   let asked = 0;
   let loading = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -126,15 +128,6 @@ function createShared(draft: string, enabled: boolean) {
     await load(fresh);
   }
 
-  // A re-check of a report that is missing, or stale and not re-checked for this text yet, unless one is running or
-  // no view shown wants one.
-  function nudge(): void {
-    const eager = [...views].some((view) => view.eager);
-    const { provenance_report, fingerprint } = state.payload!;
-    const wanted = provenance_report === "missing" || (provenance_report === "stale" && runs.checked[draft] !== fingerprint);
-    if (eager && wanted && !checking.value) void runs.recheck(draft, fingerprint);
-  }
-
   // A view that holds the file again: placed on the cards in hand, which are asked for again when they were read
   // from other text than it now shows.
   function join(view: SourcesSource): void {
@@ -145,6 +138,7 @@ function createShared(draft: string, enabled: boolean) {
     }
     place(view, found);
     if (found.fingerprint !== view.expect) void load();
+    else nudge();
   }
 
   async function write(verb: string, send: () => Promise<object>): Promise<boolean> {
@@ -210,7 +204,7 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     quiet();
   }
-  return { state, views, checking, running, problem, join, nudge, accept, unaccept, undo, dismiss, support, saved, stop };
+  return { state, views, checking, running, problem, join, nudge, want, accept, unaccept, undo, dismiss, support, saved, stop };
 }
 
 export const useSharedSources = perDraft<SourcesSource, ReturnType<typeof createShared>>(createShared);
