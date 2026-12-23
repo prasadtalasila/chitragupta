@@ -1,9 +1,13 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _rewrite_place as rp
+from chitragupta.core.review import rewrite
 from chitragupta.core.review._claim_span import span_at
 from chitragupta.core.review.feedback import MAX_TEXT
 
@@ -347,3 +351,23 @@ def test_again_finds_a_sentence_only_rewrapped_since():
     assert found.words.split() == ["drifts", "slowly"]
     assert found.quote == "It\ndrifts\nslowly."
     assert rp.whole(found, "x") == "It x."
+
+
+CASES = json.loads((
+    Path(__file__).parents[2] / "fixtures" / "rewrite_place_cases.json"
+).read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: f"{case['type']}: {case['name']}")
+def test_the_cases_the_webapps_bar_also_answers(case):
+    draft = made(case["text"], f"survey.{case['type']}")
+    span = span_at(case["text"], case["from"], case["to"])
+    if case["reason"] is None:
+        held = rp.selected_at(draft, case["text"], span)
+        chosen = case["text"][case["from"] : case["to"]]
+        assert rewrite._count(chosen) == case["words"]
+        assert held.words in chosen
+        return
+    with pytest.raises(rp.CannotRewrite) as raised:
+        rp.selected_at(draft, case["text"], span)
+    assert str(raised.value) == case["reason"]
