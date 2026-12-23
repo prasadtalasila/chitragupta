@@ -74,10 +74,10 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     const crumbs = () => page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')].map((item) => item.textContent?.replace("▸", "").trim()));
     expect(await crumbs()).toEqual([]);
     await visit(page, "#/corpus/search", "corpus");
-    expect(await crumbs()).toEqual(["Papers", "Search"]);
+    expect(await crumbs()).toEqual(["Papers", "Find"]);
     await visit(page, `#/paper/${PAPERS[0]}?q=twin`, "reader");
     await textOf(page, 'nav[aria-label="Breadcrumb"]', "“twin”");
-    expect((await crumbs()).slice(0, 2)).toEqual(["Search", "“twin”"]);
+    expect((await crumbs()).slice(0, 2)).toEqual(["Find", "“twin”"]);
     await visit(page, "#/", "landing");
   });
 

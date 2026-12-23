@@ -46,6 +46,9 @@
       "$ref": "#/$defs/FeedbackEvent"
     },
     {
+      "$ref": "#/$defs/SummaryEvent"
+    },
+    {
       "$ref": "#/$defs/ClosedEvent"
     }
   ],
@@ -800,6 +803,36 @@
       ],
       "additionalProperties": false
     },
+    "PassageRef": {
+      "title": "PassageRef",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "passage",
+            "window",
+            "chunk"
+          ],
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "kind",
+        "index",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
     "PromptEvent": {
       "title": "PromptEvent",
       "type": "object",
@@ -1088,6 +1121,140 @@
         "resumed",
         "resume",
         "binding"
+      ],
+      "additionalProperties": false
+    },
+    "SummaryCheck": {
+      "title": "SummaryCheck",
+      "type": "object",
+      "properties": {
+        "words": {
+          "type": "integer"
+        },
+        "too_long": {
+          "type": "boolean"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "words",
+        "too_long",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "SummaryEvent": {
+      "title": "SummaryEvent",
+      "type": "object",
+      "description": "A summary the page asked for. `text` and `check` come with `done`, `why` with `failed`.",
+      "properties": {
+        "kind": {
+          "const": "summary",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "writing",
+            "done",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "keyword",
+            "semantic"
+          ],
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "given": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PassageRef"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SummaryCheck"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "saved": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "id",
+        "state",
+        "query",
+        "mode",
+        "collection",
+        "given",
+        "text",
+        "check",
+        "why",
+        "saved"
       ],
       "additionalProperties": false
     },

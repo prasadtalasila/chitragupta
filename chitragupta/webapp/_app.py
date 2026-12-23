@@ -15,7 +15,17 @@ from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import installed_version
-from chitragupta.webapp import _executor, _routes, _spare, book, corpus, drafts, paper, review
+from chitragupta.webapp import (
+    _executor,
+    _routes,
+    _searcher,
+    _spare,
+    book,
+    corpus,
+    drafts,
+    paper,
+    review,
+)
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
@@ -55,6 +65,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     )
     app.state.core = _executor.new()
     app.state.spares = _spare.Spares(_routes.spare_modules())
+    app.state.searcher = _searcher.Searcher()
     app.state.sessions = sessions
     sessions.run = functools.partial(_executor.submit, app.state.core)
     # Not include_router: FastAPI wraps it in one route the census cannot inspect. No response
@@ -70,6 +81,8 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     review.add(app)
     book.add(app)
     _routes.add(app)
+    # A sync or enrich needs the GPU the models sit on.
+    app.state.jobs.before = lambda lane: app.state.searcher.release() if lane == "sync" else None
     app.add_exception_handler(Refusal, refused)
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

@@ -36,36 +36,26 @@ describe("Add to a section's queries", () => {
     expect(dialog()!.textContent).toContain(`Add 'asset models' to ${FIRST}'s queries in outline.md?`);
     dialog()!.querySelector<HTMLButtonElement>("[data-confirm-cancel]")!.click();
     await vi.waitFor(() => expect(dialog()).toBeNull());
-    expect(sent(fetcher, "/api/draft/dossier/file")).toHaveLength(0);
+    expect(sent(fetcher, "/api/draft/query/send")).toHaveLength(0);
     await asking();
     const outlines = asked(fetcher, "/api/draft/dossier/outline").length;
     dialog()!.querySelector<HTMLButtonElement>("[data-confirm-add]")!.click();
     await vi.waitFor(() => expect(dialog()).toBeNull());
-    expect(sent(fetcher, "/api/draft/dossier/file")[0]).toEqual({
-      draft: SURVEY,
-      name: "outline.md",
-      text: `# Survey\n\n## ${FIRST}\n\nqueries:\n- asset models\n`,
-      expect: "e".repeat(64),
-    });
+    expect(sent(fetcher, "/api/draft/query/send")).toEqual([{ query: "asset models", refs: [], draft: SURVEY, heading: FIRST, expect: "e".repeat(64), apply: true }]);
     expect(asked(fetcher, "/api/draft/dossier/outline").length).toBe(outlines + 1);
     expect(useConsoleStore().last).toMatchObject({ title: `webapp: add a query to ${FIRST}`, text: "- asset models", failed: false });
     expect(document.querySelector<HTMLInputElement>("#retrieval-query")!.value).toBe("  asset   models ");
   });
 
-  it("keeps the dialog open with a refusal, logs it, and says a section the file no longer has", async () => {
-    const MOVED = "outline.md changed on disk since you opened it, perhaps by the agent or in a terminal.";
-    let file: () => Promise<unknown> = () => answer({ draft: SURVEY, name: "outline.md", text: `## ${FIRST}\n`, expect: "e".repeat(64), editable: true });
-    outlineServer({ file: () => file(), save: () => answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409) });
+  it.each(["The agent is writing this draft. Stop its turn or wait.", `The outline has no section \`${FIRST}\`.`])("keeps the dialog open with a refusal and logs it: %s", async (message) => {
+    outlineServer({ send: () => answer({ refusal: { reason: "conflict", message, exit_code: 1 } }, 409) });
     await searched();
     typeQuery("asset models");
     await settle();
     await asking();
     dialog()!.querySelector<HTMLButtonElement>("[data-confirm-add]")!.click();
-    await vi.waitFor(() => expect(dialog()!.querySelector('[role="alert"]')?.textContent).toBe(MOVED));
-    expect(useConsoleStore().last).toMatchObject({ title: `webapp: add a query to ${FIRST}`, text: MOVED, failed: true });
-    file = () => answer({ draft: SURVEY, name: "outline.md", text: "## Elsewhere\n", expect: "e".repeat(64), editable: true });
-    dialog()!.querySelector<HTMLButtonElement>("[data-confirm-add]")!.click();
-    await vi.waitFor(() => expect(dialog()!.querySelector('[role="alert"]')?.textContent).toBe(`outline.md has no section ${FIRST} any more.`));
+    await vi.waitFor(() => expect(dialog()!.querySelector('[role="alert"]')?.textContent).toBe(message));
+    expect(useConsoleStore().last).toMatchObject({ title: `webapp: add a query to ${FIRST}`, text: message, failed: true });
     dialog()!.querySelector<HTMLButtonElement>("[data-confirm-cancel]")!.click();
     await vi.waitFor(() => expect(dialog()).toBeNull());
     await asking();

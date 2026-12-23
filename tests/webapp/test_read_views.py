@@ -41,6 +41,10 @@ NO_VIEW = {
     "/api/draft/rendered/markdown": "a rendered Markdown file for the viewer, not a CLI leaf",
     "/api/corpus/discover/graph": "the whole topic graph, which no CLI leaf prints",
     "/api/draft/carry/targets": "the drafts a carry could go into, which the Carry dialog reads",
+    "/api/draft/query/run": "`draft query run`, which the Query page draws its own form for",
+    "/api/draft/query/state": "whether semantic search works, which no CLI leaf prints",
+    "/api/draft/query/list": "`draft query list`, which the Query page's Saved tab reads",
+    "/api/draft/query/show": "`draft query show`, which the Query page's Saved tab opens",
     "/api/draft/carry/list": "the carry records in a draft's dossier, which no CLI leaf prints",
 }
 ROUTES = {

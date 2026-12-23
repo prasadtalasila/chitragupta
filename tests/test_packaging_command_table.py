@@ -46,6 +46,7 @@ DRAFT_SUBCOMMANDS = {
     "tldr": {"write", "show"},
     "style-notes": {"write", "show"},
     "tokens": {"mark", "show"},
+    "query": {"run", "list", "show", "summary", "delete", "send"},
 }
 DRAFT_FLAT_VERBS = {
     "gate",

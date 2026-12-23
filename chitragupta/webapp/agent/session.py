@@ -16,6 +16,8 @@ from chitragupta.webapp.agent._feedback import FeedbackRelay
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
+from chitragupta.webapp.agent._page_stream import PageStream
+from chitragupta.webapp.agent._summary import CRASHED, RENEWED, Asked, SummaryRelay
 from chitragupta.webapp.agent._turn_marks import TurnMarks
 from chitragupta.webapp.agent.adapter import (
     Adapter,
@@ -37,7 +39,7 @@ TEXT_KEPT = 8192
 Spawn = Callable[[ScopeFile], Adapter]
 
 
-class Session(TurnMarks, FeedbackRelay, Approvals):
+class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, Approvals):
     def __init__(
         self,
         spawn: Spawn,
@@ -67,6 +69,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         self._marks: set[asyncio.Task] = set()
         self._feedback_calls: set[str] = set()
         self._last_mark: asyncio.Task | None = None
+        self._summaries: dict[str, Asked] = {}
         self._runs = TurnRuns(run)
         self.models = ModelChoice(self._tell_models)
 
@@ -76,42 +79,9 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         await self.adapter.start(resume)
         self.models.begin(self.adapter)
 
-    def attach(self) -> Subscriber:
-        old, self.subscriber = self.subscriber, Subscriber()
-        if old is not None:
-            old.put(self._numbered({"kind": "closed", "agent": None, "why": "superseded"}))
-            old.end()
-        self.subscriber.put(self._numbered(self.session_event()))
-        replay = [*self.buffer]
-        replay += [p.event for p in self.pending.values() if all(p.event is not e for e in replay)]
-        for event in replay:
-            self.subscriber.put(event)
-        # After the replay: the page drops what is numbered below what it has seen.
-        self._tell_models()
-        return self.subscriber
-
-    def _tell_models(self) -> None:
-        event = self.models.event(fixed=self.turn > 0 or self.resumed)
-        if event is not None:
-            self._publish(event, keep=False)
-
-    def session_event(self) -> dict:
-        note = None if self.stopped else self.adapter.note
-        state = "stopped" if self.stopped else "running" if self.running else "idle"
-        return {
-            "kind": "session",
-            "agent": None,
-            "session_id": self.adapter.session_id,
-            "harness": self.adapter.harness,
-            "scope": self.scope_file.first,
-            "state": "starting" if note is not None else state,
-            "resumed": self.resumed,
-            "resume": self.adapter.resume,
-            "binding": self.binder.state(),
-            **({"note": note} if note is not None else {}),
-        }
-
-    async def prompt(self, text: str, choice: Choice | None = None) -> int:
+    async def prompt(
+        self, text: str, choice: Choice | None = None, asked: Asked | None = None
+    ) -> int:
         if self.adapter.note is not None:
             raise Starting
         if self.running or self._closing or self._broken or self._rolling:
@@ -119,11 +89,12 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         # Inline, not on the core executor: a queued read must not let this turn's marks in first.
         self._log_at = tokens.log_size()
         # Running before the first await, so a second prompt or a rollback is refused meanwhile.
-        self.running = True
+        self.running, self._asking = True, asked
         adapter = self.adapter
         try:
             await self._ready(adapter, choice or NO_CHOICE)
         except BaseException:
+            self._asking = None
             if self.adapter is adapter and not self._closing:
                 self.running = False
                 # A page that attached meanwhile was told a turn runs.
@@ -131,7 +102,9 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
             raise
         self.turn += 1
         self.buffer, self._text = [], ""
-        self._publish({"kind": "prompt", "agent": None, "text": text, "turn": self.turn})
+        said = text if asked is None else asked.label
+        self._publish({"kind": "prompt", "agent": None, "text": said, "turn": self.turn})
+        self._summary_begins(asked)
         if self.turn == 1:
             self._tell_models()
         await self.adapter.send(text)
@@ -156,7 +129,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
     async def choose(self, draft: str | None) -> None:
         if self._closing:
             raise Busy
-        await self.binder.bind(draft)
+        await self._chosen(draft)
         self._publish(self.session_event(), keep=False)
 
     async def rollback(self) -> RolledBack:
@@ -180,6 +153,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         self.binder.forget()
         self.scope_file.reset()
         self.buffer, self._text, self.turn = [], "", 0
+        self._summaries.clear()
         self.adapter = self._spawn(self.scope_file)
         self._closing = self._broken = False
         await self.start()
@@ -208,6 +182,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
 
     async def _end(self) -> None:
         self._closing = True
+        self._summary_failed(RENEWED)
         self.models.end()
         await self._settle_all("closed", BY_CLOSED)
         await self.adapter.stop()
@@ -221,17 +196,6 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
         self._once.clear()
         self.running = False
 
-    def _numbered(self, event: dict) -> dict:
-        return {**event, "seq": next(self._seq)}
-
-    def _publish(self, event: dict, *, keep: bool = True) -> dict:
-        event = self._numbered(event)
-        if keep:
-            self.buffer.append(event)
-        if self.subscriber is not None:
-            self.subscriber.put(event)
-        return event
-
     async def _read(self, adapter: Adapter) -> None:
         try:
             async for item in adapter.messages():
@@ -243,6 +207,7 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
             self._publish({"kind": "error", "agent": None, "message": message, "fatal": True})
             # Nothing would answer its next call: refuse prompts until a new conversation.
             self._broken = True
+            self._summary_failed(CRASHED)
             await self._settle_all("closed", BY_CLOSED)
             self.running = False
             self._mark_turn()
@@ -287,3 +252,4 @@ class Session(TurnMarks, FeedbackRelay, Approvals):
             self.models.retry(self.adapter)
         self._relay(event)
         self._publish(event)
+        self._summary_event(event)

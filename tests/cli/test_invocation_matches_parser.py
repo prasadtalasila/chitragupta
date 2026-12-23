@@ -13,6 +13,7 @@ RUN_DIRECTORY = {"doctor": "root"}
 
 READ_FROM_STDIN = {
     "draft tldr write": "summary",
+    "draft query summary": "text",
     "draft style-notes write": "note",
     "draft spec write": "text",
 }

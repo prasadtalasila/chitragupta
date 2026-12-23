@@ -32,6 +32,10 @@ PIPELINE = "pipeline only: parse and enrich run in a subprocess, never on a weba
 NOT_A_READ = (
     "kept: reached only by enrich and discover, which no read route runs; revisit with #1277"
 )
+SEARCH_CHILD = (
+    "kept: reached by enrich, discover and the search helper's own process, which drops the client "
+    "before each search"
+)
 
 REGISTER = {
     (
@@ -43,11 +47,14 @@ REGISTER = {
     ("corpus/discover/_resolve.py", "_FAILED"): NOT_A_READ,
     ("corpus/enrich/_docling_pool.py", "_WORKER_CONVERTER"): PIPELINE,
     ("corpus/enrich/_docling_pool.py", "_WORKER_CONVERTER_KEY"): PIPELINE,
-    ("corpus/enrich/_index_reader.py", "_handles"): NOT_A_READ,
+    ("corpus/enrich/_index_reader.py", "_client"): SEARCH_CHILD,
+    ("corpus/enrich/_index_reader.py", "_model"): SEARCH_CHILD,
+    ("corpus/enrich/_index_reader.py", "_OPENED"): SEARCH_CHILD,
     ("corpus/pdf_text/_converter.py", "_DOCLING_CONVERTER"): PIPELINE,
     ("corpus/pdf_text/_converter.py", "_DOCLING_CONVERTER_KEY"): PIPELINE,
     ("corpus/pdf_text/_worker.py", "_WORKER_DEVICE"): PIPELINE,
     ("corpus/reranker.py", "load_reranker"): NOT_A_READ,
+    ("draft/query/_changed.py", "_READ"): MEMO_BY_STAMP,
     ("draft/render_output/_unicode.py", "font_header_path"): CONSTANT,
     ("draft/retrieval_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("draft/retrieval_cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,

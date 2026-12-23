@@ -268,15 +268,15 @@ class TestTheCollectionFilter:
 
 
 class TestTheIndexCache:
-    def test_a_second_search_reuses_the_cached_passage_stats(self, ledger_con, monkeypatch):
+    def test_a_second_search_reuses_the_cachedpassage_stats(self, ledger_con, monkeypatch):
         seeded(ledger_con, "a2024", [paragraph(f"greenhouse humidity {FILLER}")])
         retrieval_passages.search_passages("greenhouse")
 
         calls = []
-        real = retrieval_passages_cache._passage_stats
+        real = retrieval_passages_cache.passage_stats
         monkeypatch.setattr(
             retrieval_passages_cache,
-            "_passage_stats",
+            "passage_stats",
             lambda *a: calls.append(1) or real(*a),
         )
         retrieval_passages.search_passages("humidity")

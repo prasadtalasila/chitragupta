@@ -42,6 +42,9 @@ nothing below applies to it:
 - `corpus sync` and `enrich` share one job lane, and
   `draft book assemble` has another: one child process each
   (`chitragupta/webapp/_jobs.py`).
+- Semantic searches from the Query page share one process that keeps the
+  models loaded, one search at a time
+  (`chitragupta/webapp/_searcher.py`).
 
 ## 🔄 The parse path, end to end
 

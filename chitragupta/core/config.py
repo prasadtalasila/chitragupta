@@ -86,6 +86,7 @@ DOSSIERS_DIR = CONTENT_DIR / "dossiers"
 # A book is a directory of drafts, so its own path is mirrored, not its parent's.
 SPECS_DIR = CONTENT_DIR / "specs"
 TLDR_DIR = CONTENT_DIR / "tldr"
+QUERIES_DIR = CONTENT_DIR / "queries"
 STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 

@@ -2,11 +2,11 @@
 import { computed } from "vue";
 
 import MarkedText from "@/search/MarkedText.vue";
-import { useSearchStore } from "@/stores/search";
+import { useMarksStore } from "@/stores/marks";
 
 const props = defineProps<{ text: string; index: number }>();
-const search = useSearchStore();
-const marks = computed(() => search.marksAt("paper", props.index));
+const store = useMarksStore();
+const marks = computed(() => store.marksAt(props.index));
 </script>
 
 <!-- Text, never markup. The one place a passage's text renders. -->

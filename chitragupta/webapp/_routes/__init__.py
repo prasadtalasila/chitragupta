@@ -28,6 +28,7 @@ from chitragupta.webapp._routes import (
     project_authored,
     project_reads,
     project_writes,
+    query,
     render_files,
     review_files,
     review_reads,
@@ -72,6 +73,7 @@ def add(app: FastAPI) -> None:
     for module in AUTHORED:
         _authored.add(app, module.ROUTES, module.__name__)
     picks.add(app)
+    query.add(app)
     carry.add(app)
     topic_graph.add(app)
     draft_text.add(app)

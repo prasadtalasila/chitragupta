@@ -171,7 +171,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.keyboard.press("Escape");
   });
 
-  it("Corpus › Ledger, Corpus › Search with details, and the reader with its draft selector", { timeout: SLOW }, async () => {
+  it("Corpus › Ledger, Corpus › Find with details, and the reader with its draft selector", { timeout: SLOW }, async () => {
     await go(page, "#/corpus/ledger", '[data-results-grid] [role="row"][data-citekey]');
     await page.click('[data-results-grid] [role="row"][data-citekey="sample_dt_sync_2023"]');
     await page.waitForSelector("[data-split-second] button");

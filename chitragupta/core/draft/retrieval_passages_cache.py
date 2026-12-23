@@ -15,7 +15,7 @@ _INDEXED_LABELS = frozenset({"text", "list_item", "table", "formula"})
 _INDEX_SCHEMA_VERSION = _tokens.index_version(2)
 
 
-def _passage_stats(found: list) -> list[dict]:
+def passage_stats(found: list) -> list[dict]:
     """`i` is the position in `passages.corpus_passages`' list, so a caller can look a passage up
     again. Passages from the reference heading on are dropped: a title-stuffed bibliography entry
     would outrank real prose.
@@ -101,5 +101,5 @@ def _build_entry(citekey: str, fp: list) -> dict:
     return {
         "fingerprint": fp,
         "sidecar": found is not None,
-        "passages": _passage_stats(found or []),
+        "passages": passage_stats(found or []),
     }

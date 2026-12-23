@@ -11,7 +11,7 @@ const ICONS = 'nav[aria-label="Corpus, icons"]';
 
 const READY: readonly (readonly [string, string, string])[] = [
   ["ledger", "Ledger", '[data-results-grid] [role="row"][data-citekey]'],
-  ["search", "Search", 'input[aria-label="Find papers"]'],
+  ["search", "Find", 'input[aria-label="Find papers"]'],
   ["topics-table", "Topics · Table", "[data-topic-row]"],
   ["topics-graph", "Topics · Graph", "[data-topic-canvas] canvas"],
   ["topics-path", "Topics · Path", "[data-topic-search]"],
@@ -66,7 +66,7 @@ describe("the corpus screen, on a copy of the sample project", () => {
     expect(await page.$eval(MENU, (menu) => menu.textContent ?? "")).not.toContain("Registry");
   });
 
-  it("sends #/commands/doctor to Health › Doctor, which prints the toolchain's check in the console", async () => {
+  it("sends #/commands/doctor to Project › Doctor, which prints the toolchain's check in the console", async () => {
     await page.evaluate(() => (location.hash = "#/commands/doctor"));
     await page.waitForFunction(() => location.hash === "#/corpus/doctor");
     await page.waitForSelector(`${VIEW} [data-run-form]`);

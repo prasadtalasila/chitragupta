@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useQueryMarks } from "@/composables/useQueryMarks";
 import { useWayBack } from "@/composables/useWayBack";
 import { parseQuery, readerQuery } from "@/explorer/query";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
@@ -32,6 +33,7 @@ const explorer = useExplorerStore();
 const layout = useLayoutStore();
 const shell = useShellStore();
 const wayBack = useWayBack();
+useQueryMarks();
 const citekey = computed(() => String(route.params.citekey));
 const text = ref(explorer.query.q);
 const results = computed(() => `Results ${explorer.rows.length}`);

@@ -115,6 +115,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         app.state.spares.close()
+        app.state.searcher.close()
         app.state.core.shutdown(wait=False, cancel_futures=True)
 
 

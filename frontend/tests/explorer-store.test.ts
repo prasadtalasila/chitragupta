@@ -183,7 +183,7 @@ describe("the quick-find store", () => {
     await rested();
     expect(asked(fetcher, "/api")).toEqual(["/api/corpus/ledger?find=factory&grouped=true&limit=5"]);
     expect(quick.open).toBe(true);
-    expect(quick.choices.map((choice) => choice.kind)).toEqual(["citekey", "author", "title"]);
+    expect(quick.choices.map((choice) => choice.kind)).toEqual(["citekey", "author", "title", "all"]);
     expect(quick.choices[1]!.label).toBe("C. Chen (1)");
     expect(quick.choices[2]!.label).toBe(ROWS[1]!.title);
     box.remove();
@@ -207,9 +207,9 @@ describe("the quick-find store", () => {
     await rested();
     quick.close();
     quick.move(-1);
-    expect([quick.open, quick.active]).toEqual([true, 2]);
+    expect([quick.open, quick.active]).toEqual([true, 3]);
     quick.move(1);
-    expect(quick.active).toBe(2);
+    expect(quick.active).toBe(3);
     quick.close();
     quick.move(1);
     quick.move(-1);

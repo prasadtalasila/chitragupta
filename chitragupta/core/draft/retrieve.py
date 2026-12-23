@@ -88,7 +88,7 @@ def evidence(
     return _windows(_full_text(row), terms, width=chars, count=windows)
 
 
-def _announced(query: str) -> tuple[str, list[str]]:
+def announced(query: str) -> tuple[str, list[str]]:
     """Returns what `--log` records as `expanded`, and the terms the query is ranked on. The ledger
     is asked first, so a missing one is refused before any note.
     """
@@ -155,7 +155,7 @@ def build_retrieve_search(
     section: str | None = None,
 ) -> RetrieveSearchPayload:
     """Emits the notes, then the shown payload as `RetrieveShown`, before `--log` writes."""
-    expanded, terms = _announced(query)
+    expanded, terms = announced(query)
     if unit == PASSAGE and y_prev:
         raise YPrevRefused("--y-prev is document-unit only; drop --unit passage.")
     collection = collection_filter.resolve(collection)
@@ -203,7 +203,7 @@ def build_retrieve_evidence(
     """Raises `NotFound` for a citekey the ledger lacks or never parsed. Emits as
     `build_retrieve_search` does.
     """
-    expanded, _terms = _announced(query)
+    expanded, _terms = announced(query)
     try:
         passages = evidence(citekey, query, chars, windows)
     except KeyError as exc:

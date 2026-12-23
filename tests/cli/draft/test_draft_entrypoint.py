@@ -26,6 +26,7 @@ BACKING_MODULES = {
     "diff": "diff",
     "tokens": "tokens",
     "carry": "carry",
+    "query": "query",
 }
 
 LOCATED = {

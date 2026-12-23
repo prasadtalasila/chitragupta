@@ -29,9 +29,13 @@ NO_ROUTE: dict[int, NoRoute] = {
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),
+    144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
 }
 
 SAVE_PROOF = "tests/webapp/test_webapp_draft_text.py::test_a_save_is_written_as_sent_and_gated"
+SUMMARY_PROOF = (
+    "tests/webapp/agent/test_summary.py::test_the_agent_gets_the_prompt_and_the_page_one_line"
+)
 SCOPE_PROOF = (
     "tests/webapp/agent/test_draft_binding.py::"
     "test_binding_a_draft_again_reuses_its_first_snapshot_and_inline_runs_in_place"
@@ -81,6 +85,11 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("POST", "/api/confirm"): Only("SUPPORT", "a tier-4 write's confirmation; writes nothing"),
     ("POST", "/api/agent/session"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/prompt"): Only("SESSION", CONVERSATION),
+    ("POST", "/api/agent/summary"): Only(
+        "SESSION",
+        "asks the agent for a summary; `draft query run --prompt` prints the same prompt",
+        SUMMARY_PROOF,
+    ),
     ("POST", "/api/agent/approval"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/interrupt"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/new"): Only("SESSION", CONVERSATION),
@@ -109,6 +118,13 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("POST", "/api/draft/dossier/file"): Only(
         "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF
+    ),
+    ("GET", "/api/draft/query/state"): Only(
+        "SUPPORT", "whether semantic search works here; the command refuses with the same reason"
+    ),
+    ("POST", "/api/draft/query/copy"): Only(
+        "SUPPORT",
+        "the text of results not saved yet; `draft query show --copy` prints a saved query's",
     ),
     ("GET", "/api/draft/carry/targets"): Only(
         "SUPPORT", "the drafts a carry could go into, which a terminal finds with ls"

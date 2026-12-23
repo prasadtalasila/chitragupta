@@ -220,6 +220,16 @@ ROWS = (
     Row(136, "review feedback", 4, **_DD),
     # Who wrote the text is a claim only a person can make.
     Row(137, "draft dossier declare-author", 4, refused=True),
+    Row(138, "draft query run", 1, **_RD),
+    # A saved query is a person's own note, so an agent keeps one only when they say so.
+    Row(139, "draft query run", 4, _when(save=True), flags=("--save",), **_HUMAN),
+    Row(140, "draft query list", 1, **_RD),
+    Row(141, "draft query show", 1, **_RD),
+    Row(142, "draft query summary", 4, **_HUMAN),
+    Row(143, "draft query delete", 4, **_HUMAN),
+    Row(144, "draft query send", 1, **_RD),
+    # The outline holds the person's own choices, so every send is theirs to allow.
+    Row(145, "draft query send", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

@@ -370,6 +370,19 @@ words in a verbatim digest
 order, as the webapp's reader shows them
 ([CLI.md](CLI.md#-chitragupta-draft-paper)).
 
+### ❓ Asking the corpus
+
+`draft query run <text>` and the webapp's **Query** page answer a query
+with ranked papers and up to three passages of each, with pages, before
+there is a draft ([web/QUERY.md](web/QUERY.md)). They rank by keywords,
+or by meaning where there is an embedding index, over the whole corpus or
+one collection.
+
+The agent can summarise the passages in under 200 words, and says when
+the evidence is thin. A query can be saved with its results and summary,
+run again, copied, and sent to a section of a draft's outline
+([CLI.md](CLI.md#-chitragupta-draft-query)).
+
 ## 🔍 Review layer: twelve advisory aids
 
 Run by hand on a finished draft. **None of them gates anything, and none

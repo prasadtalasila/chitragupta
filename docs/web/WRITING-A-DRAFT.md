@@ -197,4 +197,4 @@ draft](BACKUP.md)).
 A refusal in the console names the command and gives the core's words. A
 refused write leaves the files as they were. The terminal twin's last
 section applies unchanged. When you doubt the toolchain, **Corpus ›
-Health › Doctor** runs `chitragupta doctor`.
+Project › Doctor** runs `chitragupta doctor`.

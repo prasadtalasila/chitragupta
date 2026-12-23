@@ -7,10 +7,11 @@ export interface EscapeState {
   reader?: boolean;
   inSearch: boolean;
   inTextBox: boolean;
+  // Text in the box while focus is there; marked words in the open paper otherwise.
   searching: boolean;
 }
 
-// Tried in order, so Esc to leave the prompt box never clears a search, and a second Esc does.
+// Tried in order, so Esc to leave the prompt box never clears the marks, and a second Esc does.
 export function escapeStep(state: EscapeState): EscapeStep {
   if (state.dialog) return "dialog";
   if (state.popup) return "popup";

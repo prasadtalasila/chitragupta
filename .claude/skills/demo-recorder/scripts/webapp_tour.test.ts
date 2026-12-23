@@ -438,7 +438,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
     await page.waitForSelector("[data-split-second] button");
     await caption(page, r, "One paper's record: its parse, its PDF, its drafts", 3);
     await go(page, "#/corpus/search", 'input[aria-label="Find papers"]');
-    await caption(page, r, "Corpus › Search", 1.5);
+    await caption(page, r, "Corpus › Find", 1.5);
     await typeSlowly(page, 'input[aria-label="Find papers"]', "digital twin");
     await page.keyboard.press("Enter");
     await page.waitForSelector(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);

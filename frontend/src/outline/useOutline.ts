@@ -3,11 +3,11 @@ import { useRoute, useRouter } from "vue-router";
 
 import { noticeOf } from "@/agent/problems";
 import { Refusal } from "@/api/client";
-import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
 import type { DossierOutlinePayload } from "@/api/generated/draft/dossier/outline";
 import { getOutline } from "@/api/outline";
 import { digestOf, getPickTargets, postPick } from "@/api/picks";
 import { loadProblem, writeProblem } from "@/api/problems";
+import { sendQuery } from "@/api/sendQuery";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { saidOf } from "@/paper/pick";
@@ -16,7 +16,6 @@ import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 
 import { OUTLINE_MD } from "./folds";
-import { withQuery } from "./outlineQueries";
 
 export const NO_DRAFT = "Choose a draft first";
 export const NO_SECTION = "Choose a section in the outline first";
@@ -124,13 +123,9 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     let said: string | null = null;
     busy.value = true;
     try {
-      const file = await getDossierFile(wanted, OUTLINE_MD);
-      const text = withQuery(file.text, heading, query);
-      if (text === null) said = `${OUTLINE_MD} has no section ${heading} any more.`;
-      else {
-        await saveDossierFile(wanted, OUTLINE_MD, text, file.expect);
-        written.value += 1;
-      }
+      const { expect } = await getPickTargets(wanted);
+      await sendQuery({ query, refs: [], draft: wanted, heading, expect: expect!, apply: true });
+      written.value += 1;
     } catch (error) {
       said = writeProblem(error);
     }

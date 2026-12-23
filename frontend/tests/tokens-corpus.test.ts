@@ -43,16 +43,16 @@ function chooser(): HTMLSelectElement {
 
 const QUERY = (by: string, draft = "") => `/api/draft/tokens/show?${new URLSearchParams(draft ? { draft, by } : { by })}`;
 
-describe("the corpus's Cost › Tokens", () => {
-  it("puts a Cost group after Citations with Tokens and the corpus total", async () => {
+describe("the corpus's Project › Tokens", () => {
+  it("shows Tokens in the Project group with the corpus total", async () => {
     tokensServer({ draft: BY_DRAFT });
     await tokensAt("/corpus/ledger");
     const groups = [...document.querySelectorAll("[data-corpus-menu] section")].map((section) => [
       section.querySelector("h3")?.textContent,
       [...section.querySelectorAll("a")].map((link) => link.textContent!.replace(/\s+/g, " ").trim()),
     ]);
-    expect(groups.map(([label]) => label)).toEqual(["Papers", "Topics", "Citations", "Cost", "Maintain", "Health"]);
-    expect(groups[3]![1]).toEqual(["Tokens, ≥ 9.40M"]);
+    expect(groups.map(([label]) => label)).toEqual(["Papers", "Topics", "Citations", "Maintain", "Project"]);
+    expect(groups[4]![1]).toEqual(["Tokens, ≥ 9.40M", "Doctor"]);
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Papers▸Ledger");
   });
 
@@ -61,7 +61,7 @@ describe("the corpus's Cost › Tokens", () => {
     await tokensAt();
     expect(tokensAsked(fetcher)).toEqual([QUERY("draft")]);
     expect(document.querySelector('[data-pane="view"] h2')?.textContent).toBe("Tokens");
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Cost▸Tokens");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Project▸Tokens");
     expect(pill("Draft").getAttribute("aria-pressed")).toBe("true");
     expect([...document.querySelectorAll("[data-tokens-table] thead th")].map((found) => found.textContent!.trim())).toEqual(["Draft", "Sessions", "Input", "Output", "Total", ""]);
     expect(rows()).toEqual([

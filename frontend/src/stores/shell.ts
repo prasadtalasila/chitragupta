@@ -16,6 +16,8 @@ export const useShellStore = defineStore("shell", {
     explorerPath: "/corpus/search",
     // The explorer query R1 was entered from, the history entry before it; null when it was not the explorer.
     readerFrom: null as Record<string, string> | null,
+    // R1 was entered from the Query page.
+    readerFromQuery: false,
     // Said once on the landing, as why a draft link went there instead.
     landingNotice: null as string | null,
     // A short note with one way on, such as where a pick was filed; it hides by itself.

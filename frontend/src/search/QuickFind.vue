@@ -3,6 +3,8 @@ import { computed } from "vue";
 
 import { type Choice, GROUP_TITLES, optionId, useQuickStore } from "@/stores/quick";
 
+import SavedMatches from "./SavedMatches.vue";
+
 const emit = defineEmits<{ choose: [choice: Choice] }>();
 const quick = useQuickStore();
 
@@ -21,12 +23,14 @@ const shown = computed(() => {
 
 <template>
   <div
-    v-if="quick.open && shown.length"
+    v-if="quick.open && quick.choices.length"
     id="quick-find"
     role="listbox"
     aria-label="Matches"
     class="bg-background absolute top-full left-0 z-50 mt-1 max-h-[70dvh] w-full min-w-72 overflow-y-auto rounded-md border p-1 text-sm shadow-md"
   >
+    <SavedMatches v-if="quick.mode === 'query'" @choose="emit('choose', $event)" />
+    <template v-else>
     <div v-for="{ group, listed, first, count } in shown" :key="group" role="group" :aria-labelledby="`quick-${group}`">
       <div :id="`quick-${group}`" class="text-muted-foreground px-2 pt-2 pb-1 text-xs font-semibold">{{ GROUP_TITLES[group] }} {{ count }}</div>
       <div
@@ -39,5 +43,13 @@ const shown = computed(() => {
         @mousedown.prevent="emit('choose', choice)"
       >{{ choice.label }}</div>
     </div>
+    <div
+      :id="optionId(quick.choices.length - 1)"
+      role="option"
+      :aria-selected="quick.active === quick.choices.length - 1"
+      class="aria-selected:bg-accent mt-1 cursor-default rounded-sm border-t px-2 py-1.5"
+      @mousedown.prevent="emit('choose', quick.choices.at(-1)!)"
+    >{{ quick.choices.at(-1)!.label }}</div>
+    </template>
   </div>
 </template>

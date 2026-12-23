@@ -1,0 +1,17 @@
+{
+  "leaf": "draft query list",
+  "help": "The saved queries, newest first",
+  "parameters": [
+    {
+      "dest": "find",
+      "flag": "--find",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only queries that contain this text"
+    }
+  ]
+}

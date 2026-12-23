@@ -9,13 +9,13 @@ import { loadProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { plural } from "@/paper/labels";
+import { queryOf } from "@/query/url";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { logged, OFFLINE } from "@/stores/console";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { useShellStore } from "@/stores/shell";
 
 import DiscardOutline from "./DiscardOutline.vue";
-import { queryOf } from "./outlineQueries";
 import PickButton from "./PickButton.vue";
 import { type Outline, UNSAVED } from "./useOutline";
 

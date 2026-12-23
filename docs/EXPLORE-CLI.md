@@ -8,7 +8,8 @@ What is my corpus about, and where should the next draft start? You need
 a synced corpus and the graph that `chitragupta enrich` builds.
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) says how every number here is
 computed and [CLI.md](CLI.md#-chitragupta-corpus-discover) documents
-every flag. All of it only reads, and takes `--json`.
+every flag. All of it only reads, and takes `--json`. To ask about a
+subject in your own words, use [`draft query`](CLI.md#-chitragupta-draft-query).
 
 The outputs below come from a real corpus, trimmed.
 

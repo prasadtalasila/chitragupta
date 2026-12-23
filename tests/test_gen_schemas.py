@@ -311,6 +311,7 @@ class TestRender:
             "gate",
             "rollback",
             "feedback",
+            "summary",
             "closed",
         ]
         for kind in kinds:

@@ -9,7 +9,3 @@ const WORDS: Readonly<Record<string, string>> = {
 export function statusWord(status: string): string {
   return WORDS[status] ?? status;
 }
-
-export function matchLine(count: number): string {
-  return count === 1 ? "1 paper matches" : `${count} papers match`;
-}

@@ -326,7 +326,7 @@ class Session:
         try:
             steps = json.loads(text)
         except ValueError:
-            steps = [{"text": text}]
+            steps = [{"text": os.environ.get("FAKE_CLAUDE_REPLY", text)}]
         later = [step for step in steps if "later" in step]
         for step in [step for step in steps if "later" not in step]:
             stopped = self.step(step)

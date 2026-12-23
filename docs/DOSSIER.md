@@ -325,7 +325,9 @@ counts as answered.
 **Picks: passages you chose, filed under their section.** You pick one in
 the webapp's Paper pane (**Pick ▾**, a draft then a section) or with
 `draft dossier pick --apply` (a passage's index and digest as `draft
-paper` prints them). Each is one line: a backticked citekey, its page or
+paper` prints them), or several at once, with their query under
+`queries:`, by [sending a query](web/QUERY.md#-step-4-send-it-to-a-draft).
+Each is one line: a backticked citekey, its page or
 `?`, and the passage verbatim, its line breaks folded to spaces.
 
 ```markdown
@@ -339,11 +341,12 @@ The citekey is the ledger's and the span the parsed paper's own text,
 never text the browser sends. A pick adds lines and never rewrites one:
 under the section's `picks:`, or as a new `picks:` at the section's end,
 or as a new `##` heading at the file's end when the outline lacks it; the
-same pick again adds nothing. A genre skill records each pick in
-`evidence.md` as a block whose `quote:` is the span verbatim, and writes
-its `claim:` itself. `dossier status` reports the picks, each one under a
-heading the draft no longer has, and each picked citekey the ledger no
-longer holds; it drops none.
+same pick again adds nothing, and a heading that occurs twice is
+refused. A genre skill records each pick in `evidence.md` as a block
+whose `quote:` is the span verbatim, and writes its `claim:` itself.
+`dossier status` reports the picks, each one under a heading the draft
+no longer has, and each picked citekey the ledger no longer holds; it
+drops none.
 
 **The skeleton.** With no `outline.md`, a person's first pick on a draft
 writes one first (an agent's pick there is refused, and an agent's pick

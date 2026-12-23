@@ -17,6 +17,7 @@ and each task has its own page:
 | Start the webapp and a first draft | [Quickstart](QUICKSTART.md) |
 | Sync and enrich the corpus | [Import your library](IMPORT-LIBRARY.md) |
 | Write a survey, chapter, tutorial, report or digest | [Write a draft](WRITING-A-DRAFT.md) |
+| Ask your papers a question, and keep the answer | [Query your papers](QUERY.md) |
 | Plan the sections and gather the evidence | [Outline and retrieval](OUTLINE-AND-RETRIEVAL.md) |
 | Write a book | [Write a book](WRITING-A-BOOK.md) |
 | Read, edit and roll back a draft | [Iterating on a draft](DRAFT-ITERATION.md) |
@@ -50,10 +51,10 @@ the bottom](../images/web/draft-read-desktop.png)
   earlier crumbs are links; the search box (`Ctrl+K`); whether the
   server is **Connected**; the theme; and Help (`F1`). The number beside
   Activity counts the drafts with a review older than the draft.
-- **The search box** marks the words in the open paper and in the
-  conversation, and offers citekeys, authors and titles as you type.
-  **Corpus**, at its end, opens Corpus › Search for the words in the
-  box, or the Ledger when it is empty.
+- **The search box** has a switch. **Find**, the default, offers
+  citekeys, authors and titles as you type, and `Enter` shows every match
+  in Corpus › Find. **Query** opens the [Query page](QUERY.md) for the
+  words in the box, or a saved query like them.
 - **The side pane** (a draft's steps, the Corpus menu, a paper's
   results) and **the main pane** share the middle, with the console
   under both.
@@ -184,33 +185,34 @@ What a step shows:
 ## 📚 The Corpus screen
 
 The Corpus screen, `#/corpus/<view>`, gathers every corpus command under
-a menu of six groups:
+a menu of five groups:
 
 | Group | View | What it is |
 | --- | --- | --- |
+| Papers | Find | papers by citekey, author or title |
+| Papers | Query | what your papers say about a subject ([Query your papers](QUERY.md)) |
 | Papers | Ledger | every paper in the ledger, as a sortable table |
-| Papers | Search | the same table for a search, by field |
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
 | Citations | Table, Graph | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
-| Cost | Tokens | what the harness sessions spent (below) |
 | Maintain | Sync, Enrich | the two jobs ([Import your library](IMPORT-LIBRARY.md)) |
 | Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
-| Health | Doctor | `chitragupta doctor` |
+| Project | Tokens | what the harness sessions spent (below) |
+| Project | Doctor | `chitragupta doctor` |
 
-![Corpus › Search: the Corpus menu on the left, a search for "digital
+![Corpus › Find: the Corpus menu on the left, a search for "digital
 twin" listing four papers, and the chosen paper's details beside the
 table with Open paper, Ask agent and Copy
 citekey](../images/web/corpus-search-desktop.png)
 
-Search and Ledger filter by **Status** and by **Collection**. Choosing a
+Find and Ledger filter by **Status** and by **Collection**. Choosing a
 row shows its details beside the table. **Open paper**, or a
 double-click on the row, opens the reader, `#/paper/<citekey>`: the
 results on the left, the paper's passages, and an outline to [pick
 into](OUTLINE-AND-RETRIEVAL.md#-picking-from-the-reader). **← Results**
 or `Esc` goes back to the table as you left it.
 
-**Cost › Tokens**, `#/corpus/tokens`, runs `draft tokens show`. **Group
+**Project › Tokens**, `#/corpus/tokens`, runs `draft tokens show`. **Group
 by** takes Draft, Skill, Harness or Session, and the **Draft** list
 narrows the table to one draft. A draft's name opens its Tokens step.
 Sessions that no skill or bound draft marked are **unattributed**.
@@ -255,7 +257,7 @@ On macOS, `Ctrl` becomes `Cmd` in the rows marked *primary*, and stays
 | `Ctrl+/` (primary) | Show this list of shortcuts |
 | `Esc` | Close a drawer or dialog, leave a text box, or clear the search; in Edit with nothing unsaved, go back to Read |
 | `↑ ↓ Home End Enter` | Move between the Paper pane's passages, and select the focused one |
-| `F3 / Shift+F3` | Go to the next or previous search match |
+| `F3 / Shift+F3` | Go to the next or previous marked word, in a paper opened from a query |
 | `Ctrl+Enter` (primary) | Send the message from the prompt box, ask the agent about a focused passage, or run the command whose form has focus |
 | `Ctrl+.` (primary) | Stop the agent's turn |
 | `↑` | Recall the last message, in an empty prompt box |

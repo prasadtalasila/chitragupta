@@ -225,6 +225,7 @@ nav:
       - Review:
           - Review a draft: docs/web/REVIEW.md
       - Discovery:
+          - Query your papers: docs/web/QUERY.md
           - Explore the graph: docs/web/EXPLORE.md
   - Understanding the system:
       - Why this exists: SOUL.md

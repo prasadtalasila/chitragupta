@@ -732,9 +732,25 @@ NETWORK_STATE_CASES = (
     _citations({}, setup="older_bibliography"),
 )
 
+QUERY_RUN = "/api/draft/query/run"
+QUERY_CASES = (
+    _get(138, QUERY_RUN, {"q": "digital twin"}, "draft", "query", "run", "digital twin"),
+    _get(138, QUERY_RUN, {"q": "a the"}, "draft", "query", "run", "a the"),
+    _get(138, QUERY_RUN, {"q": "twin", "k": "1"}, "draft", "query", "run", "twin", "--k", "1"),
+    _get(
+        138,
+        QUERY_RUN,
+        {"q": "twin", "collection": "twins"},
+        *("draft", "query", "run", "twin", "--collection", "twins"),
+    ),
+    _get(140, "/api/draft/query/list", {}, "draft", "query", "list"),
+    _get(140, "/api/draft/query/list", {"find": "x"}, "draft", "query", "list", "--find", "x"),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
+    *QUERY_CASES,
     *DRAFT_CASES,
     *BOOK_CASES,
     *REVIEW_CASES,

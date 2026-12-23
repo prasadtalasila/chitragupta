@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "@/api/client";
 import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
-import { useSearchStore } from "@/stores/search";
+import { useMarksStore } from "@/stores/marks";
+import { useQuickStore } from "@/stores/quick";
 import { useShellStore } from "@/stores/shell";
 
 import { HITS, ledgerAnswer, answer } from "./corpus-data";
@@ -132,7 +133,7 @@ describe("Esc", () => {
     await searchFor("synchronisation");
     expect(key({ key: "Escape" }).defaultPrevented).toBe(true);
     await settle();
-    expect([useSearchStore().active, box()?.value, document.activeElement]).toEqual([false, "", box()]);
+    expect([useQuickStore().text, box()?.value, document.activeElement]).toEqual(["", "", box()]);
     expect(key({ key: "Escape" }).defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(prompt);
   });
@@ -146,15 +147,14 @@ describe("Esc", () => {
     expect(document.activeElement?.closest('[data-pane="paper"]')).toBe(pane("paper"));
   });
 
-  it("leaves another text box without clearing the search, and a second Esc clears it", async () => {
+  it("leaves another text box without clearing the marks, and a second Esc clears them", async () => {
     await shellAt(1440);
-    box()?.focus();
-    await searchFor("synchronisation");
+    useMarksStore().show(["asset"]);
     const prompt = textBoxIn("agent");
     expect(key({ key: "Escape" }, prompt).defaultPrevented).toBe(true);
-    expect([document.activeElement, useSearchStore().active]).toEqual([pane("agent"), true]);
+    expect([document.activeElement, useMarksStore().active]).toEqual([pane("agent"), true]);
     expect(key({ key: "Escape" }).defaultPrevented).toBe(true);
-    expect(useSearchStore().active).toBe(false);
+    expect(useMarksStore().active).toBe(false);
     expect(key({ key: "Escape" }).defaultPrevented).toBe(false);
   });
 
@@ -170,13 +170,13 @@ describe("Esc", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("leaves Esc to an open sheet, even with a search active", async () => {
+  it("leaves Esc to an open sheet, even with text in the box", async () => {
     await shellAt(1024);
     box()?.focus();
     await searchFor("synchronisation");
     useShellStore().corpusDrawerOpen = true;
     await frame();
     expect(key({ key: "Escape" }, document.body).defaultPrevented).toBe(false);
-    expect(useSearchStore().active).toBe(true);
+    expect(useQuickStore().text).toBe("synchronisation");
   });
 });

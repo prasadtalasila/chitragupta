@@ -6,15 +6,15 @@ import { escapeStep } from "@/keys/escape";
 import { focusSearchBox, isSearchBox, leaveSearch } from "@/search/focus";
 import { isTextEntry } from "@/shell/panes";
 import { useLayoutStore } from "@/stores/layout";
+import { useMarksStore } from "@/stores/marks";
 import { useQuickStore } from "@/stores/quick";
-import { useSearchStore } from "@/stores/search";
 import { useShellStore } from "@/stores/shell";
 
 // Ctrl+K and the Esc chain; each returns whether it took the key.
 export function useSearchKeys(): { find(): boolean; escape(): boolean } {
   const layout = useLayoutStore();
   const shell = useShellStore();
-  const search = useSearchStore();
+  const marks = useMarksStore();
   const quick = useQuickStore();
   const help = useHelp();
   const route = useRoute();
@@ -36,18 +36,19 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
 
   function escape(): boolean {
     const active = document.activeElement;
+    const inBox = isSearchBox(active);
     const step = escapeStep({
       // Focus inside any dialog, a sheet's form included, leaves Esc to that dialog.
       dialog: shell.anyOpen || help.slug.value !== null || Boolean(active?.closest('[role="dialog"]')),
       popup: quick.open && quick.choices.length > 0,
       reader: route.name === "paper" && (active === document.body || Boolean(active?.closest('[data-pane="paper"], [data-pane="list"]'))),
-      inSearch: isSearchBox(active),
+      inSearch: inBox,
       inTextBox: isTextEntry(active),
-      searching: search.active,
+      searching: inBox ? quick.text !== "" : marks.active,
     });
     if (step === "popup") quick.close();
-    else if (step === "clear") search.clear();
-    else if (step === "leave-search") leaveSearch(search.stepPane);
+    else if (step === "clear") (inBox ? quick : marks).clear();
+    else if (step === "leave-search") leaveSearch();
     else if (step === "leave") (active as HTMLElement).closest<HTMLElement>("[data-pane]")?.focus();
     else if (step === "back") void wayBack();
     return step !== "dialog" && step !== "none";

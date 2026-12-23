@@ -89,7 +89,7 @@ describe("the screens", () => {
 
   it.each([
     ["/", ["Resize the console", "Resize Agent pane"], "Home"],
-    ["/corpus", ["Resize the corpus menu", "Resize the console", "Resize Agent pane"], "Search"],
+    ["/corpus", ["Resize the corpus menu", "Resize the console", "Resize Agent pane"], "Find"],
     [`/paper/${OVERVIEW}`, ["Resize results list", "Resize the console", "Resize Agent pane"], "Paper"],
   ])("names the handles of %s at 1440px and gives it a heading", async (path, named, heading) => {
     await shellAt(1440, path);
@@ -210,7 +210,7 @@ describe("the screens", () => {
     expect(document.activeElement).toBe(document.body);
     await visit(router, "/corpus");
     expect(document.activeElement).toBe(document.querySelector("[data-screen-heading]"));
-    expect(document.activeElement?.textContent).toBe("Search");
+    expect(document.activeElement?.textContent).toBe("Find");
     pane("view").focus();
     await visit(router, "/corpus?q=twin");
     expect(document.activeElement).toBe(pane("view"));
@@ -252,7 +252,7 @@ describe("the tabs below 900px", () => {
     tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("corpus");
-    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Search");
+    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Find");
   });
 
   it("shows the Agent tab for Ctrl+Shift+3, the menu's for Ctrl+Shift+1 and the view's for Ctrl+Shift+2", async () => {

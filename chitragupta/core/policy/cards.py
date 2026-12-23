@@ -104,6 +104,11 @@ SHOWN_WORD = 80
 
 ROW_NOTES: dict[int, str] = {
     106: "It is refused if the draft has no outline yet: only a person starts one.",
+    139: "It keeps this query and its results on the Query page's Saved tab.",
+    142: "It files this text as the saved query's summary, and replaces the one it has.",
+    143: "It deletes a saved query with its passages and summary. Nothing keeps a copy.",
+    145: "It adds this query and its passages to a section of the draft's outline. It is refused "
+    "if the draft has no outline yet: only a person starts one.",
 }
 
 

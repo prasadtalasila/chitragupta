@@ -608,6 +608,25 @@ printed for them:
   passage is a whole page, and writes its own text into `outline.md`,
   inserting lines and never rewriting one. Its `expect` covers the
   outline and the draft, as above.
+- **A query route takes references, never text.** The routes under
+  `/api/draft/query/` name a passage by citekey, number and digest. The
+  core reads its text again and answers `409` when the digest differs, so
+  no passage text comes from the browser. `POST /api/agent/summary` takes
+  the same references, and the server builds the prompt and keeps the
+  reply; saving or copying a summary names it by an id the server holds,
+  never by its words. A saved query's id is checked against its pattern
+  before any path is built. `send` writes only `queries:` and `picks:`
+  lines, under an `expect` over the outline and the draft. A semantic
+  search runs in one child, `_searcher_worker.py`, under the read-only
+  scope; the search and its answer cross only the pipes between the
+  server and that child.
+- **A summary's passages cannot use a permission you gave earlier.** The
+  agent reads quoted text from papers, which may hold instructions. So a
+  summary is refused while a draft is handed over, no draft can be handed
+  over until it ends, and a *For this conversation* answer does not count
+  meanwhile: every write asks again. The passages stay in the
+  conversation afterwards, as any search result does. Start a new
+  conversation before you hand over a draft if that matters to you.
 - **A draft save is refused when it would lose someone's work.** `POST
   /api/draft/text` writes the person's text as sent, UTF-8, under the 1
   MiB body cap. It is `409` when the file moved since the editor read

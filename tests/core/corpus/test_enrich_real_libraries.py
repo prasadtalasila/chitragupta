@@ -10,6 +10,7 @@ from chitragupta.core import chroma_paging, overlap_chroma
 from chitragupta.core import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
+from tests.core.corpus.test_enrich_embed_index import forget_handles
 
 chromadb_available = importlib.util.find_spec("chromadb") is not None
 sentence_transformers_available = importlib.util.find_spec("sentence_transformers") is not None
@@ -32,7 +33,9 @@ def real_chromadb(monkeypatch, isolated_config):
     fake_st = types.ModuleType("sentence_transformers")
     fake_st.SentenceTransformer = lambda name: model
     monkeypatch.setitem(sys.modules, "sentence_transformers", fake_st)
-    return model
+    forget_handles()
+    yield model
+    forget_handles()
 
 
 def doc_with_text(tmp_path, citekey, text, title="A Paper"):

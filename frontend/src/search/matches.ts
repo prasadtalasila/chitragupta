@@ -1,5 +1,3 @@
-import type { Item } from "@/agent/reduce";
-
 export type Span = readonly [number, number];
 
 export interface Segment {
@@ -8,7 +6,7 @@ export interface Segment {
   current: boolean;
 }
 
-// One pane's marks: each slot's spans (a passage, or a field of an item), and every match in slot order, then offset.
+// Each slot's spans, and every match in slot order, then offset.
 export interface Marks<K> {
   spans: ReadonlyMap<K, readonly Span[]>;
   order: readonly (readonly [K, number])[];
@@ -50,51 +48,14 @@ export function segments(text: string, spans: readonly Span[], current: number |
   return found;
 }
 
-function gather<K, T>(slots: Iterable<readonly [K, T]>, find: (value: T) => readonly Span[]): Marks<K> {
+export function collect<K>(slots: Iterable<readonly [K, string]>, terms: readonly string[]): Marks<K> {
   const spans = new Map<K, readonly Span[]>();
   const order: (readonly [K, number])[] = [];
-  for (const [slot, value] of slots) {
-    const found = find(value);
+  for (const [slot, text] of slots) {
+    const found = matches(text, terms);
     if (!found.length) continue;
     spans.set(slot, found);
     for (let index = 0; index < found.length; index += 1) order.push([slot, index]);
   }
   return { spans, order };
-}
-
-export function collect<K>(slots: Iterable<readonly [K, string]>, terms: readonly string[]): Marks<K> {
-  return gather(terms.length ? slots : [], (text) => matches(text, terms));
-}
-
-// The words a search marks in an item: what the person, the agent and the commands wrote, never the page's own.
-export function itemTexts(item: Item): string[] {
-  if (item.kind === "prompt" || item.kind === "text") return [item.text];
-  if (item.kind === "command") return [item.subject, item.result?.output ?? ""];
-  if (item.kind === "refusal") return [item.subject, item.message];
-  if (item.kind === "error") return [item.message];
-  return [];
-}
-
-interface Kept {
-  terms: readonly string[];
-  lengths: string;
-  spans: Span[][];
-}
-
-// Memoised per item on its texts' lengths, so a streamed delta matches one item again, not the conversation.
-export function itemMarker(find = matches): (items: readonly Item[], terms: readonly string[]) => Marks<string> {
-  const kept = new WeakMap<Item, Kept>();
-  function spansOf(item: Item, terms: readonly string[]): Span[][] {
-    const texts = itemTexts(item);
-    const lengths = texts.map((text) => text.length).join(",");
-    const earlier = kept.get(item);
-    if (earlier?.terms === terms && earlier.lengths === lengths) return earlier.spans;
-    const spans = texts.map((text) => find(text, terms));
-    kept.set(item, { terms, lengths, spans });
-    return spans;
-  }
-  return (items, terms) => {
-    const fields = terms.length ? items.flatMap((item) => spansOf(item, terms).map((spans, field) => [`${item.key}:${field}`, spans] as const)) : [];
-    return gather(fields, (spans) => spans);
-  };
 }

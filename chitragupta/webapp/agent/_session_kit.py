@@ -29,6 +29,14 @@ class CardMoved(RuntimeError):
     pass
 
 
+class DraftBound(RuntimeError):
+    pass
+
+
+class SummaryRuns(RuntimeError):
+    pass
+
+
 class Starting(Busy):
     pass
 

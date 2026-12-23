@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/query/summary",
+  "title": "QueryShowPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft query summary",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "query": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "keyword",
+        "semantic"
+      ],
+      "type": "string"
+    },
+    "collection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QueryCollection"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "k": {
+      "type": "integer"
+    },
+    "reranked": {
+      "type": "boolean"
+    },
+    "saved_at": {
+      "type": "string"
+    },
+    "papers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/QueryPaper"
+      }
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/QuerySummary"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "changed": {
+      "type": "boolean"
+    },
+    "copied": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "id",
+    "query",
+    "mode",
+    "collection",
+    "terms",
+    "k",
+    "reranked",
+    "saved_at",
+    "papers",
+    "summary",
+    "changed",
+    "copied",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "PassageRef": {
+      "title": "PassageRef",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "passage",
+            "window",
+            "chunk"
+          ],
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "citekey",
+        "kind",
+        "index",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "QueryCollection": {
+      "title": "QueryCollection",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "QueryPaper": {
+      "title": "QueryPaper",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "year": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "passages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QueryPassage"
+          }
+        }
+      },
+      "required": [
+        "citekey",
+        "title",
+        "year",
+        "passages"
+      ],
+      "additionalProperties": false
+    },
+    "QueryPassage": {
+      "title": "QueryPassage",
+      "type": "object",
+      "properties": {
+        "citekey": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "passage",
+            "window",
+            "chunk"
+          ],
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "number": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pickable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "citekey",
+        "kind",
+        "index",
+        "digest",
+        "number",
+        "text",
+        "page",
+        "pickable"
+      ],
+      "additionalProperties": false
+    },
+    "QuerySummary": {
+      "title": "QuerySummary",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "written": {
+          "type": "string"
+        },
+        "harness": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "given": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PassageRef"
+          }
+        },
+        "check": {
+          "$ref": "#/$defs/SummaryCheck"
+        }
+      },
+      "required": [
+        "text",
+        "written",
+        "harness",
+        "model",
+        "given",
+        "check"
+      ],
+      "additionalProperties": false
+    },
+    "SummaryCheck": {
+      "title": "SummaryCheck",
+      "type": "object",
+      "properties": {
+        "words": {
+          "type": "integer"
+        },
+        "too_long": {
+          "type": "boolean"
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "words",
+        "too_long",
+        "unknown"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
