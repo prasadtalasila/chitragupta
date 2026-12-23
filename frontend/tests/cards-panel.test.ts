@@ -211,4 +211,18 @@ describe("the card panel", () => {
     await settle();
     expect(expanded("n1")).toBe("true");
   });
+
+  it("keeps a card and the focus in it when a row that arrives late is placed first on it", async () => {
+    const late = marks();
+    late.value = [];
+    panel([kind("Notes", notes()), kind("Marks", late)]);
+    await settle();
+    const [card, button] = [one("[data-card-group]"), one('[data-quick="n1"]')];
+    button.focus();
+    late.value = [row("m0", 0)];
+    await settle();
+    expect(texts("[data-card-group] > div")).toEqual(["Lines 1–2 · 3"]);
+    expect(one("[data-card-group]")).toBe(card);
+    expect(document.activeElement).toBe(button);
+  });
 });

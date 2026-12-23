@@ -21,6 +21,20 @@ describe("the card panel's pure parts", () => {
     expect(linesOf(groupRows([at(row("a", 0)), at(row("b", 0))])[0]!)).toBe("Whole draft · 2");
     expect(groupRows(placedAt([0, 60, 120, 180, 240])).map((each) => each.rows.length)).toEqual([2, 2, 1]);
   });
+  it("keeps a card's key while it holds a row it held before, whichever row is first, and never gives two cards one key", () => {
+    const at = (id: string, top: number, group?: string): Placed => ({ key: `Notes:${id}`, row: { ...row(id, top), group }, type, anchor: { top, at: top } });
+    const before = groupRows([at("a", 10), at("b", 20), at("c", 200), at("d", 400, "asked")]);
+    const keys = before.map((each) => each.key);
+    expect(new Set(keys).size).toBe(3);
+    const after = groupRows([at("new", 5), at("a", 10), at("b", 20), at("c", 200), at("d", 400, "asked")], before);
+    expect(after.map((each) => each.key)).toEqual(keys);
+    const split = groupRows([at("a", 10), at("b", 100), at("c", 200), at("d", 400, "asked"), at("e", 400, "asked")], after);
+    expect(split.map((each) => each.key).filter((key) => keys.includes(key))).toEqual(keys);
+    expect(new Set(split.map((each) => each.key)).size).toBe(4);
+    const freed = groupRows([at("d", 10), at("e", 400, "asked")], split);
+    expect(freed[1]!.key).toBe(keys[2]);
+    expect(freed[0]!.key).not.toBe(keys[2]);
+  });
   it("matches the cards chord on its code with Ctrl and Shift only, on every platform", () => {
     const event = (init: KeyboardEventInit) => new KeyboardEvent("keydown", { code: "Digit7", ctrlKey: true, shiftKey: true, ...init });
     expect([event({}), event({ altKey: true }), event({ metaKey: true }), event({ shiftKey: false }), event({ ctrlKey: false }), event({ code: "Digit8" })].map(isCardsKey)).toEqual([
