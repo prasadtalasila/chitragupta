@@ -3,6 +3,7 @@ import re
 import pytest
 
 from chitragupta.core.review import rewrite
+from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
 from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
@@ -105,10 +106,11 @@ def test_a_blank_line_inside_is_more_than_the_words(ground):
 @pytest.mark.parametrize("said", ["", " \n ", "```\n\n```", '""'])
 def test_an_answer_with_no_words_is_refused(said):
     assert refused(said) == "The agent answered with no words. Ask again."
+    assert refused(".", "drifts") == "The agent answered with no words. Ask again."
 
 
 def test_an_answer_too_long_to_save_is_refused():
-    why = f"The rewrite was not shown: it is longer than {MAX_TEXT} characters."
+    why = f"Not shown: it is longer than {MAX_TEXT} characters."
     assert refused("x" * (MAX_TEXT + 1)) == why
     draft = made()
     assert reply_of(draft, asking(draft, "It drifts slowly."), "x" * MAX_TEXT)["words"]
@@ -117,23 +119,23 @@ def test_an_answer_too_long_to_save_is_refused():
 @pytest.mark.parametrize(
     "said, why",
     [
-        ("It drifts slowly.", "its rewrite changes nothing."),
+        ("It drifts slowly.", "it changes nothing."),
         (
             "It drifts [@not_in_ledger_2020].",
             "it names not_in_ledger_2020, which is not a parsed paper in the ledger.",
         ),
         (
             f"It drifts [@{SURVEY}].",
-            f"its rewrite cites {SURVEY}, which the section does not cite.",
+            f"it cites {SURVEY}, which this section does not cite.",
         ),
         (
             "- It drifts.",
-            "its rewrite starts a heading, list, table or code block, or holds LaTeX structure.",
+            "it starts a heading, list, table or code block, or holds LaTeX structure.",
         ),
     ],
 )
 def test_what_a_check_leaves_out_is_refused_with_its_reason(said, why):
-    assert refused(said) == f"The rewrite was not shown: {why}"
+    assert refused(said) == f"Not shown: {why}"
 
 
 def test_ground_it_may_cite_a_kept_paper_the_section_lacks_and_shows_its_support():
@@ -142,9 +144,7 @@ def test_ground_it_may_cite_a_kept_paper_the_section_lacks_and_shows_its_support
     found = reply_of(draft, asking(draft, "It drifts slowly.", ground=True), said)
     assert found["words"] == found["comment"]["text"] == said
     assert found["support"] == [{"citekey": SURVEY, "kind": "quote", "text": "A shadow drifts."}]
-    assert refused(said) == (
-        f"The rewrite was not shown: its rewrite cites {SURVEY}, which the section does not cite."
-    )
+    assert refused(said) == f"Not shown: it cites {SURVEY}, which this section does not cite."
     assert "not_in_ledger_2020" in refused("It drifts [@not_in_ledger_2020].", ground=True)
 
 
@@ -193,7 +193,26 @@ def test_marks_the_selected_words_had_are_kept():
 
 
 def test_two_fences_are_not_one():
-    assert "starts a heading" in refused("```\na\n```\nb\n```\nc\n```")
+    assert refused("```\na\n```\nb\n```\nc\n```") == MORE
+
+
+@pytest.mark.parametrize(
+    "words, said",
+    [
+        ("It drifts slowly.", "Here is the sentence:\nIt drifts."),
+        ("It drifts slowly.", "It drifts\nfast."),
+        ("matched\nthat volume", "Here is the tightened sentence: \nequalled it"),
+        ("matched\nthat volume", "equalled\n\nit"),
+    ],
+)
+def test_a_line_break_the_selected_words_do_not_explain_is_more_than_the_words(words, said):
+    assert refused(said, words) == MORE
+
+
+def test_an_introduction_on_the_same_line_is_shown_for_the_person_to_judge():
+    draft = made()
+    said = "Here is the sentence: It drifts."
+    assert reply_of(draft, asking(draft, "It drifts slowly."), said)["words"] == said
 
 
 def parts(prompt):
@@ -264,7 +283,7 @@ def test_a_section_that_moved_up_still_cites_only_its_own_papers():
     draft = made(SHIFTED)
     ask = asking(draft, "It drifts slowly.")
     made(SHIFTED.replace("One.\n\nTwo.\n\n", ""))
-    with pytest.raises(RewriteRefused, match=f"cites {SURVEY}, which the section does not cite"):
+    with pytest.raises(RewriteRefused, match=f"cites {SURVEY}, which this section does not cite"):
         reply_of(draft, ask, f"It creeps [@{SURVEY}].")
     assert reply_of(draft, ask, "It creeps.")["comment"]["line"] == 5
 
@@ -293,7 +312,7 @@ def test_a_sentence_that_changed_or_repeats_since_is_refused(now, why):
     made(SHIFTED.replace("It drifts slowly.", now))
     with pytest.raises(RewriteRefused) as said:
         reply_of(draft, ask, "It creeps.")
-    assert str(said.value) == f"The rewrite was not shown: {why}"
+    assert str(said.value) == why
 
 
 @pytest.mark.parametrize(
@@ -303,6 +322,11 @@ def test_a_sentence_that_changed_or_repeats_since_is_refused(now, why):
         ("that volume", f"Threshold push matched [@{SYNC}], it"),
         ("matched\nthat volume", "equalled it by 71 percent"),
         ("matched\nthat volume", f"equalled it by 71 Percent [@{SYNC}]."),
+        ("matched\nthat volume", "Threshold push equalled it"),
+        ("drifts slowly", "It sinks."),
+        ("drifts slowly", "IT sinks"),
+        ("It drifts", "It sinks slowly"),
+        ("It drifts", "It sinks, slowly."),
     ],
 )
 def test_a_reply_repeating_the_words_around_the_selected_ones_is_refused(words, said):
@@ -312,9 +336,11 @@ def test_a_reply_repeating_the_words_around_the_selected_ones_is_refused(words, 
 @pytest.mark.parametrize(
     "words, said",
     [
-        ("matched\nthat volume", "Threshold push equalled it"),
+        ("matched\nthat volume", "Threshold pushing equalled it"),
         ("that volume", "that push matched by"),
         ("matched\nthat volume", "equalled 71 percent"),
+        ("drifts slowly", "Items sink"),
+        ("It drifts", "It sinks unslowly"),
     ],
 )
 def test_a_reply_sharing_some_words_with_those_around_is_allowed(words, said):
@@ -322,13 +348,128 @@ def test_a_reply_sharing_some_words_with_those_around_is_allowed(words, said):
     assert reply_of(draft, asking(draft, words), said)["words"] == said
 
 
-def test_the_prompt_says_the_text_around_part_of_a_sentence_stays():
+@pytest.mark.parametrize(
+    "words, before, after",
+    [
+        ("that volume", "Threshold push matched", f"by 71 percent [@{SYNC}]."),
+        ("It drifts", None, "slowly."),
+        ("It drifts slowly", None, "."),
+        ("drifts slowly.", "It", None),
+        ("Threshold push matched\nthat volume by 71 percent", None, f"[@{SYNC}]."),
+        ("It drifts slowly.", None, None),
+    ],
+)
+def test_the_prompt_shows_the_text_kept_on_each_side_of_part_of_a_sentence(words, before, after):
     draft = made()
-    note = "stays as it is. Do not repeat it"
-    for words, held in [("that volume", True), ("It drifts", True), ("It drifts slowly.", False)]:
-        assert (note in prompt_of(draft, asking(draft, words))) is held
-    cited = "Threshold push matched\nthat volume by 71 percent"
-    assert note in prompt_of(draft, asking(draft, cited))
+    prompt = prompt_of(draft, asking(draft, words))
+    around = "The text before and after the selected words stays as it is, punctuation included."
+    assert (around in prompt) is bool(before or after)
+    kept = [text for text in (before, after) if text]
+    assert [text for _, text in parts(prompt)][2:] == kept
+    assert ("stays just before your answer:" in prompt) is bool(before)
+    assert ("stays just after your answer:" in prompt) is bool(after)
+
+
+@pytest.mark.parametrize(
+    "words, said, shown",
+    [
+        ("It drifts slowly", "It drifts.", "It drifts"),
+        ("It drifts slowly", "It drifts?!", "It drifts"),
+        ("It drifts slowly", "It drifts ;", "It drifts"),
+        ("It drifts slowly", "It drifts...", "It drifts..."),
+        ("It drifts slowly", "It drifts…", "It drifts…"),
+        ("It drifts slowly", "It drifts, lags, etc.", "It drifts, lags, etc"),
+        ("It drifts slowly", 'It is "stale."', 'It is "stale."'),
+        ("It drifts slowly", "It drifts (a lot.)", "It drifts (a lot.)"),
+        ("It drifts slowly", "It is R&amp;", "It is R&amp;"),
+        ("Threshold push matched\nthat volume by 71 percent", "Push did.", "Push did"),
+        ("matched\nthat volume", "equalled it, e.g.", "equalled it, e.g."),
+        ("matched\nthat volume", "equalled it, as in Li et al.", "equalled it, as in Li et al."),
+        ("matched\nthat volume", "equalled 3.5.", "equalled 3.5"),
+        ("It drifts slowly.", "It drifts.", "It drifts."),
+    ],
+)
+def test_a_closing_mark_is_dropped_where_the_sentence_goes_on(words, said, shown):
+    draft = made()
+    assert reply_of(draft, asking(draft, words), said)["words"] == shown
+
+
+MARKED = f"""# Twins
+
+## One
+
+It drifts, and it lags. [@{SYNC}] It moves slowly, e.g. when idle.
+"""
+
+
+@pytest.mark.parametrize(
+    "words, said, shown",
+    [
+        ("It drifts,", "It sinks,", "It sinks,"),
+        ("It drifts,", "It sinks.", "It sinks"),
+        ("It drifts, and it lags.", "It sinks.", "It sinks."),
+        ("slowly, e.g.", "at times.", "at times"),
+    ],
+)
+def test_a_mark_the_selected_words_ended_with_is_kept(words, said, shown):
+    draft = made(MARKED)
+    assert reply_of(draft, asking(draft, words), said)["words"] == shown
+
+
+@pytest.mark.parametrize(
+    "said, shown", [(r"It drifts \ldots.", r"It drifts \ldots"), (r"It drifts\,", r"It drifts\,")]
+)
+def test_a_latex_commands_own_mark_is_no_closing_one(said, shown):
+    draft = made(TEX, "ch.tex")
+    assert reply_of(draft, asking(draft, "It drifts slowly"), said)["words"] == shown
+
+
+@pytest.mark.parametrize(
+    "words, said, lead, trail",
+    [
+        ("matched\nthat volume", "equalled\nit", "Threshold push ", f" by 71 percent [@{SYNC}]."),
+        ("It drifts slowly", "It sinks", "", "."),
+        (
+            "volume by 71 percent",
+            "sum by 71 percent",
+            "Threshold push matched that ",
+            f" [@{SYNC}].",
+        ),
+        ("It drifts slowly.", "It sinks.", "", ""),
+    ],
+)
+def test_the_text_kept_round_the_reply_makes_the_whole_sentence_with_it(words, said, lead, trail):
+    draft = made()
+    found = reply_of(draft, asking(draft, words), said)
+    assert (found["lead"], found["trail"]) == (lead, trail)
+    assert found["lead"] + found["words"] + found["trail"] == found["comment"]["text"]
+
+
+def test_ground_it_says_neither_the_section_nor_the_kept_evidence_has_the_paper():
+    draft = made(evidence=evidence(block(FACTORY, claim="twins fail silently")))
+    with pytest.raises(RewriteRefused) as why:
+        reply_of(draft, asking(draft, "It drifts slowly.", ground=True), f"It lags [@{SURVEY}].")
+    assert str(why.value) == (
+        f"Not shown: it cites {SURVEY}, which neither this section cites nor the kept evidence "
+        "holds."
+    )
+
+
+def test_a_kept_paper_that_was_not_sent_may_not_be_cited_and_is_said_to_be_too_long():
+    long = block(SURVEY, claim="x" * MAX_EVIDENCE)
+    draft = made(evidence=evidence(long, block(FACTORY, claim="twins fail silently")))
+    with pytest.raises(RewriteRefused) as why:
+        reply_of(draft, asking(draft, "It drifts slowly.", ground=True), f"It lags [@{SURVEY}].")
+    assert str(why.value) == (
+        f"Not shown: it cites {SURVEY}, whose kept evidence was too long to send."
+    )
+
+
+def test_a_latex_reply_that_leaves_a_brace_open_is_refused():
+    draft = made(TEX, "ch.tex")
+    with pytest.raises(RewriteRefused) as why:
+        reply_of(draft, asking(draft, "It drifts slowly"), r"It \emph{drifts")
+    assert str(why.value) == "Not shown: it leaves a LaTeX brace without its pair."
 
 
 def test_another_action_sends_no_evidence_and_no_word_of_support():
@@ -356,7 +497,7 @@ def test_a_latex_drafts_keys_are_written_as_it_writes_them():
     prompt = prompt_of(draft, asking(draft, "It drifts slowly"))
     assert rf"as the draft writes them: \citep{{{SYNC}}}." in prompt
     found = reply_of(draft, asking(draft, "It drifts slowly"), r"It drifts, by 5\%,")
-    assert found["comment"]["text"] == rf"It drifts, by 5\%, \citep{{{SYNC}}}."
+    assert found["comment"]["text"] == rf"It drifts, by 5\% \citep{{{SYNC}}}."
 
 
 def test_a_backtick_run_cannot_close_its_fence():
@@ -408,10 +549,10 @@ def test_a_reply_adding_the_citation_beside_the_selected_words_is_refused(text, 
     "words, said",
     [
         ("Threshold push matched it", f"Push equalled [@{SYNC}] it"),
-        ("Threshold push matched it", "Push equalled it."),
-        ("Threshold push matched it", f"Push equalled it [@{SURVEY}]."),
+        ("Threshold push matched it", "Push equalled it"),
+        ("Threshold push matched it", f"Push equalled it [@{SURVEY}]"),
         ("and it drifts slowly", f"[@{SURVEY}] it creeps"),
-        ("and it drifts slowly", f"It creeps, as [@{SYNC}] shows."),
+        ("and it drifts slowly", f"It creeps, as [@{SYNC}] shows"),
     ],
 )
 def test_a_reply_citing_the_same_paper_elsewhere_is_allowed(words, said):
@@ -430,14 +571,9 @@ def test_a_citation_the_selected_words_already_had_beside_them_is_not_refused():
     assert reply_of(draft, asking(draft, f"[@{SYNC}] it drifts"), said)["words"] == said
 
 
-def test_the_prompt_says_the_text_around_stays_for_a_citation_alone():
-    draft = made(f"## One\n\nIt drifts slowly [@{SYNC}].\n")
-    assert "Do not repeat it" in prompt_of(draft, asking(draft, "It drifts slowly"))
-
-
 def test_a_latex_reply_citing_the_leads_paper_mid_sentence_is_allowed():
     draft = made(CITED_TEX, "a.tex", evidence=KEPT)
-    said = rf"It creeps, as \citep{{{SYNC}}} shows."
+    said = rf"It creeps, as \citep{{{SYNC}}} shows"
     assert reply_of(draft, asking(draft, "and it drifts slowly"), said)["words"] == said
 
 

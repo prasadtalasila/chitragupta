@@ -264,8 +264,7 @@ It \emph{drifts} slowly, by 5\%. % a { brace
 It lags \emph{here. It stays} so.
 """
 UNPAIRED = (
-    "Comment 1 of those given was left out: "
-    "its rewrite leaves a LaTeX brace without its pair."
+    "Comment 1 of those given was left out: its rewrite leaves a LaTeX brace without its pair."
 )
 
 

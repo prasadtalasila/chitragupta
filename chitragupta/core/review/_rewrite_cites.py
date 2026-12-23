@@ -17,10 +17,6 @@ def _found(text: str) -> list[tuple[int, int]]:
     return merged
 
 
-def holds(text: str) -> bool:
-    return bool(_found(text))
-
-
 def _last(text: str) -> str | None:
     found = _found(text)
     if found and _CLOSING.fullmatch(text[found[-1][1] :]):

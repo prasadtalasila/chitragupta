@@ -12,7 +12,7 @@ from chitragupta.core.policy.actions import Decision
 from chitragupta.core.policy.cards import MESSAGES
 from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.core.review.feedback import FeedbackPlace
-from chitragupta.core.review.rewrite import RewriteRefused, Rewritten
+from chitragupta.core.review.rewrite import NOT_SHOWN, RewriteRefused, Rewritten
 from chitragupta.webapp.agent._rewrite_rounds import (
     NewRewrite,
     Round,
@@ -261,7 +261,7 @@ class RewriteRelay:
         self._show(asked, "done" if why is None else "failed", why, reply, run)
         # Another turn's text is not the place for it.
         if self.turn == asked.turn:
-            self._say(BESIDE if why is None else f"No rewrite: {why}")
+            self._say(BESIDE if why is None else f"No rewrite: {why.removeprefix(NOT_SHOWN)}")
 
     def _show(
         self,

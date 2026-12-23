@@ -116,9 +116,9 @@ def test_only_the_text_after_the_last_call_is_the_reply(kit):
 @pytest.mark.parametrize(
     "reply, why",
     [
-        (f"{SECRET} [@not_in_ledger_2020]", "not_in_ledger_2020"),
+        (f"{SECRET} [@not_in_ledger_2020]", "Not shown: it names not_in_ledger_2020, which"),
         (f"{SECRET}\n\nAnd more.", "more than the words"),
-        ("word " * 4000, "longer than"),
+        ("word " * 4000, "Not shown: it is longer than"),
     ],
 )
 def test_a_refused_reply_shows_only_its_reason(kit, reply, why):
@@ -132,7 +132,9 @@ def test_a_refused_reply_shows_only_its_reason(kit, reply, why):
     failed = [event for event in live if event["kind"] == "rewrite"][-1]
     assert (failed["state"], failed["reply"], failed["run"]) == ("failed", None, None)
     assert why in failed["why"]
-    assert said(live) == said(replayed) == [f"No rewrite: {failed['why']}"]
+    assert (
+        said(live) == said(replayed) == [f"No rewrite: {failed['why'].removeprefix('Not shown: ')}"]
+    )
     assert SECRET not in json.dumps([live, replayed])
     assert mismatch(failed, "webapp agent-event") is None
     files = [path for path in config.PROJECT_ROOT.rglob("*") if path.is_file()]
