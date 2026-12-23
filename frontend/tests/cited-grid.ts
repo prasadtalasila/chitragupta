@@ -106,6 +106,7 @@ export function cited(text: string, ...each: [written: string, citekey: string, 
 }
 
 export function mouse(view: EditorView, type: string, [clientX, clientY]: [number, number], more: MouseEventInit = {}): MouseEvent {
+  if (type === "mousemove") view.contentDOM.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, screenX: clientX, screenY: clientY }));
   const event = new MouseEvent(type, { bubbles: type !== "mouseleave", cancelable: true, clientX, clientY, ...more });
   view.contentDOM.dispatchEvent(event);
   return event;

@@ -125,6 +125,20 @@ describe("the preview and the focus", () => {
     expect([preview(), document.activeElement]).toEqual([null, keyButton(OVERVIEW)]);
   });
 
+  it("opens at the pointer for a citekey that has kept the focus since its preview closed", async () => {
+    await reading();
+    keyButton(OVERVIEW).focus();
+    await pass(350);
+    press("Escape");
+    await pass(1000);
+    expect(preview()).toBeNull();
+    await hover(OVERVIEW);
+    expect(preview()).not.toBeNull();
+    fire(chip(OVERVIEW), "pointerover");
+    await pass(1000);
+    expect(preview()).not.toBeNull();
+  });
+
   it("closes once the focus has left it", async () => {
     await reading();
     await hover(OVERVIEW);

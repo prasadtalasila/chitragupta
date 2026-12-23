@@ -71,10 +71,12 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
   let held: Pointed | null = null;
   let shown: Pointed | null = null;
 
-  function show(): void {
+  // `entered`: the pointer has come to a key, which may have kept the focus since its preview closed.
+  function show(entered = false): void {
     const next = host!.active ? (over ?? held) : null;
-    if (same(shown, next)) return;
-    if (shown) host!.leave();
+    const still = same(shown, next);
+    if (still && !entered) return;
+    if (shown && !still) host!.leave();
     shown = next;
     if (next) host!.point(next);
   }
@@ -84,8 +86,9 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
   }
   function hover(event: PointerEvent): void {
     if (event.pointerType === "touch") return;
+    const before = over;
     over = host!.active ? under(event) : null;
-    show();
+    show(over !== null && !same(before, over));
   }
   function shifted(event: MouseEvent): Pointed | null {
     return host!.active && event.shiftKey && event.button === 0 ? under(event) : null;

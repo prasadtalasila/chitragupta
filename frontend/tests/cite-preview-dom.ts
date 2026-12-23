@@ -115,8 +115,11 @@ export const openPaper = () => preview()!.querySelector<HTMLButtonElement>("butt
 export const overlay = () => document.querySelector<HTMLElement>("[data-source-overlay]");
 export const reason = () => overlay()!.querySelector("[data-reason-says]")?.textContent;
 
+let moved = 0;
+
+// Each at a place of its own on the screen, unless it is given one.
 export function fire(target: EventTarget, type: string, init: MouseEventInit = {}): MouseEvent {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, screenX: ++moved, ...init });
   target.dispatchEvent(event);
   return event;
 }

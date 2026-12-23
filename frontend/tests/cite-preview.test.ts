@@ -191,6 +191,7 @@ describe("opening the paper from a citekey", () => {
     await pass(1000);
     expect([overlay(), preview(), document.activeElement]).toEqual([null, null, keyButton(FACTORY)]);
     keyButton(FACTORY).blur();
+    press("Tab");
     keyButton(FACTORY).focus();
     await pass(350);
     expect(preview()).not.toBeNull();
@@ -214,6 +215,26 @@ describe("opening the paper from a citekey", () => {
     context.bare = { citekey: OVERVIEW, reason: "r", by: Symbol("other view") };
     await pass(0);
     expect(preview()).toBeNull();
+  });
+
+  it("shows no preview for a pointer that has not moved since the paper over it closed", async () => {
+    await reading();
+    const here = { screenX: 40, screenY: 40, shiftKey: true };
+    fire(chip(OVERVIEW), "pointerover", here);
+    fire(chip(OVERVIEW), "click", here);
+    await pass(0);
+    expect(overlay()).not.toBeNull();
+    away();
+    press("Escape");
+    await pass(0);
+    expect(overlay()).toBeNull();
+    fire(chip(OVERVIEW), "pointerover", here);
+    await pass(1000);
+    expect(preview()).toBeNull();
+    away();
+    fire(chip(OVERVIEW), "pointerover", { screenX: 41, screenY: 40 });
+    await pass(350);
+    expect(preview()).not.toBeNull();
   });
 
   it("shows no preview over an overlay that is still loading", async () => {

@@ -31,7 +31,7 @@ const WHOLE = "A whole page is not quotable";
     <p v-if="header && page" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
     <PaperFigure v-for="figure in placed?.above" :key="keyOf(figure)" :citekey="citekey" :figure="figure" />
     <p v-if="header && !page" data-matched class="mb-1 text-xs font-semibold">{{ header }}</p>
-    <p v-if="!header || whole" class="text-muted-foreground mb-1 text-xs">
+    <p v-if="!header || whole" class="mb-1 text-xs" :class="!header && 'text-muted-foreground'">
       {{ lineOf(passage) }}<template v-if="whole"> · Whole page; not quotable</template>
     </p>
     <FormulaText v-if="passage.label === 'formula'" :text="passage.text" :index="index" />

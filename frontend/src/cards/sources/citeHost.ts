@@ -119,6 +119,34 @@ function scrolled(element: HTMLElement | null): [number, number] {
   return [element?.scrollLeft ?? 0, element?.scrollTop ?? 0];
 }
 
+// Whether nothing has been done since a paper closed: what it uncovers under the pointer, as Firefox tells of one that
+// has not moved, or gives the focus back to, is not a citekey the author turned to. `changed`: told of each paper
+// opened or closed.
+function useUncovered(sources: SourcesContext, changed: () => void): () => boolean {
+  let uncovered = false;
+  let resting = "";
+  watch(
+    () => sources.seeing ?? sources.bare,
+    (overlay) => {
+      changed();
+      uncovered = overlay === null;
+    },
+    { flush: "post" },
+  );
+  useEventListener(document, "keydown", () => (uncovered = false), { capture: true });
+  useEventListener(
+    document,
+    ["pointerover", "pointermove", "pointerdown"],
+    ({ screenX, screenY }: PointerEvent) => {
+      const now = `${screenX},${screenY}`;
+      if (now !== resting) uncovered = false;
+      resting = now;
+    },
+    { capture: true, passive: true },
+  );
+  return () => uncovered;
+}
+
 // One view's citekeys: the preview beside the one pointed at, and the paper opened from it. `scroller`: the element
 // that scrolls the view's text. Called in the view's setup.
 export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement | null): PreviewHost {
@@ -136,6 +164,7 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
   let back: HTMLElement | null = null;
   // The focus is being given back: a citekey that gets it is not one the author turned to.
   let returning = false;
+  const uncovered = useUncovered(sources, close);
 
   function show(next: Target): void {
     close();
@@ -168,7 +197,7 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
   }
 
   function wait(next: Target): void {
-    if (returning) return;
+    if (returning || uncovered()) return;
     if (same(target.value, next)) {
       pointed = true;
       settle();
@@ -214,16 +243,6 @@ export function useCiteHost(sources: SourcesContext, scroller: () => HTMLElement
     { capture: true },
   );
   useEventListener(scroller, "scroll", () => target.value && close(), { capture: true, passive: true });
-  // After the flush that takes a closed overlay away: its dialog then gives the focus back in a task of its own.
-  watch(
-    () => sources.seeing ?? sources.bare,
-    (overlay) => {
-      close();
-      returning = overlay === null;
-      setTimeout(() => (returning = false));
-    },
-    { flush: "post" },
-  );
   watch(() => [source.draft, source.expect, source.enabled], close);
   // Edit view names a card of the cards it had: with new ones, the key's card is no longer known here.
   watch(
