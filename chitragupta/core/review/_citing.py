@@ -24,14 +24,15 @@ class Citing:
     places: tuple[CitationPlace, ...]
 
 
-def _sentence_index(raw: list[str], row: int, column: int, mark: str) -> int:
+def _sentence_index(
+    raw: list[str], found: list[tuple[int, int]], row: int, column: int, mark: str
+) -> int:
     """`mark` goes inside the key, where neither the block rules nor the sentence splitter look. -1
     when `text_of` drops the key, as in a LaTeX environment's optional argument.
     """
     marked = [*raw]
     marked[row] = marked[row][: column + 1] + mark + marked[row][column + 1 :]
     at = _blocks.text_of(marked).find(mark)
-    found = sentences.spans(_blocks.text_of(raw))
     return next((i for i, (first, last) in enumerate(found) if first < at <= last), -1)
 
 
@@ -45,6 +46,7 @@ def citing(text: str, *, latex: bool = False) -> list[Citing]:
     lines = text.split("\n")
     blocks = _blocks.spans(lines)
     mark = next(chr(code) for code in count(0xE000) if chr(code) not in text)
+    split: dict[int, list[tuple[int, int]]] = {}
     found: dict[tuple, Citing] = {}
     for place in citation_places(text, latex=latex):
         # The key's own line, which `place.line` is not in a wrapped LaTeX command.
@@ -52,8 +54,10 @@ def citing(text: str, *, latex: bool = False) -> list[Citing]:
         column = place.start - (text.rfind("\n", 0, place.start) + 1)
         start, end, block = next(each for each in blocks if each[0] <= line <= each[1])
         raw = lines[start - 1 : end]
-        index = _sentence_index(raw, line - start, column, mark)
-        first, last = (0, len(block)) if index < 0 else sentences.spans(block)[index]
+        if start not in split:
+            split[start] = sentences.spans(block)
+        index = _sentence_index(raw, split[start], line - start, column, mark)
+        first, last = (0, len(block)) if index < 0 else split[start][index]
         claim = tidy(block[first:last])
         span = sentence_span(start, raw, lines, first, last, _as_written)
         key = (place.citekey, claim, tuple(span.values()))

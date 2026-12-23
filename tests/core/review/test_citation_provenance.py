@@ -573,11 +573,17 @@ class TestEdgeShapes:
 
     def test_a_suffixed_sibling_does_not_match_the_bare_key(self, isolated_config):
         text = "First one [@smith2020a]. Second one [@smith2020]."
-        assert (1, "smith2020", "Second one.") in cp.claims(text)
+        assert cp.claims(text) == [
+            (1, "smith2020a", "First one."),
+            (1, "smith2020", "Second one."),
+        ]
 
     def test_the_suffixed_sibling_itself_still_matches(self, isolated_config):
         text = "First one [@smith2020a]. Second one [@smith2020]."
-        assert (1, "smith2020a", "First one.") in cp.claims(text)
+        assert cp.claims(text) == [
+            (1, "smith2020a", "First one."),
+            (1, "smith2020", "Second one."),
+        ]
 
     def test_claim_with_no_matching_words_reports_no_passage(self, isolated_config):
         add_item("a_2024", parsed_text="ontology metamodel\fresilience safety")
@@ -823,6 +829,18 @@ class TestRecheck:
         calls = self._counted(monkeypatch)
         cp.recheck(path)
         assert len(calls) == 3
+
+    def test_a_filed_row_whose_id_is_not_a_string_is_skipped(self, isolated_config, monkeypatch):
+        path = self._draft()
+        cp.recheck(path)
+        filed = self._filed(path)
+        intact = [row["claim"] for row in filed["findings"]]
+        filed["findings"].insert(0, {"id": ["a_2024"]})
+        review.write_json(path, "provenance", filed)
+        calls = self._counted(monkeypatch)
+        cp.recheck(path)
+        assert calls == ["Nothing is parsed for this one."]
+        assert [row["claim"] for row in self._filed(path)["findings"]] == intact
 
     def test_recheck_files_report(self, isolated_config):
         path = self._draft()

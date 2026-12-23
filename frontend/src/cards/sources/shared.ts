@@ -58,7 +58,6 @@ export interface Accepted {
 const OFFLINE = "The server is not answering.";
 const SHOWN = 5000;
 
-// One card per citation and line: two sentences with the same words share a finding id.
 export const keyOf = (card: SourceCard) => card.key;
 export const SOURCES_NAME = "Sources";
 

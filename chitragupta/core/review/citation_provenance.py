@@ -212,9 +212,8 @@ def _line_cards(draft_path: Path, findings: list[dict], line: int) -> list:
 def _known(filed: dict | None) -> dict[str, dict] | None:
     if filed is None:
         return None
-    found = filed.get("findings")
-    rows = found if isinstance(found, list) else []
-    return {row["id"]: row for row in rows if isinstance(row, dict) and "id" in row}
+    found = _sources_cards.by_id(filed.get("findings"))
+    return {finding_id: rows[-1] for finding_id, rows in found.items()}
 
 
 def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:

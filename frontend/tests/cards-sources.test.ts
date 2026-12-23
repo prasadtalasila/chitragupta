@@ -147,19 +147,18 @@ describe("Source cards beside the draft", () => {
   it("draws two rows for two sentences citing one paper on one line", async () => {
     const first = `Anomalies are rare [@${ANOMALY}].`;
     const second = `Anomalies stay rare [@${ANOMALY}].`;
-    const text = TEXT.replace(first, `${first} ${second}`);
+    const draft = TEXT.replace(first, `${first} ${second}`);
     const base = CARDS.find((one) => one.citekey === ANOMALY)!;
     const card = (sentence: string, claim: string) => {
-      const span = spanOf(sentence, text);
+      const span = spanOf(sentence, draft);
       return { ...base, claim, span, key: `${base.id}:${span.from_line}:${span.from_col}`, state: "weak" as const, accepted_ids: [] };
     };
     const cards = [...CARDS.filter((one) => one.citekey !== ANOMALY), card(first, "Anomalies are rare."), card(second, "Anomalies stay rare.")];
-    Object.assign(disk, { text });
+    Object.assign(disk, { text: draft });
     vi.mocked(getSources).mockImplementation(async () => sources({ cards }));
     await opened();
     const rows = [...document.querySelectorAll<HTMLElement>("[data-source-card]")].filter((found) => found.textContent!.includes(ANOMALY));
     expect(rows).toHaveLength(2);
-    await click(rows[0]!.querySelector<HTMLElement>("[data-row-toggle]")!);
     await click(rows[1]!.querySelector<HTMLElement>("[data-row-toggle]")!);
     await click(button(rows[1]!, "Rephrase"));
     const { from, to } = view().state.selection.main;
