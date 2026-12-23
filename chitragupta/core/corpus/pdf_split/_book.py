@@ -21,6 +21,13 @@ _UNLIMITED_TARGET_SECONDS = 225.0
 Pages = tuple[int, int]
 
 
+@dataclass(frozen=True)
+class LongPdf:
+    pages: int
+    # Taken before the count, so a PDF replaced after it is refused, not joined at the old length.
+    stamp: tuple[int, int]
+
+
 def fingerprint(pdf_path: str) -> tuple[int, int]:
     st = os.stat(pdf_path)
     return st.st_size, st.st_mtime_ns
@@ -36,26 +43,27 @@ def _page_count(pdf_path: str) -> int:
         pdf.close()
 
 
-def long_pdfs(items: Iterable[tuple[str, str]]) -> dict[str, int]:
-    """`{key: pages}` for the PDFs worth splitting; none without a pool to spread them over. One
+def long_pdfs(items: Iterable[tuple[str, str]]) -> dict[str, LongPdf]:
+    """The PDFs worth splitting; none without a pool to spread them over. One
     that cannot be counted is left out: docling parses it whole and reports the real fault.
     """
-    found: dict[str, int] = {}
+    found: dict[str, LongPdf] = {}
     if config.PARSER_WORKERS == 1:
         return found
     for key, pdf_path in items:
         try:
+            stamp = fingerprint(pdf_path)
             pages = _page_count(pdf_path)
         except Exception:  # noqa: BLE001 -- see the docstring
             continue
         if pages > SPLIT_ABOVE:
-            found[key] = pages
+            found[key] = LongPdf(pages, stamp)
     return found
 
 
-def job_count(documents: int, long: dict[str, int]) -> int:
+def job_count(documents: int, long: dict[str, LongPdf]) -> int:
     """For `resolve_workers`: counted as one job, a book synced alone would get one worker."""
-    return documents - len(long) + sum(math.ceil(n / START_PAGES) for n in long.values())
+    return documents - len(long) + sum(math.ceil(pdf.pages / START_PAGES) for pdf in long.values())
 
 
 @dataclass

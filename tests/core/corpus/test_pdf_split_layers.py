@@ -1,3 +1,4 @@
+import pickle
 import types
 from concurrent.futures import Future
 from concurrent.futures.process import BrokenProcessPool
@@ -8,11 +9,16 @@ from chitragupta.core import config
 from chitragupta.core.corpus import pdf_split, pdf_text, sync_pool
 from chitragupta.core.corpus.enrich import _docling_pool, docling_parse
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
+from chitragupta.core.corpus.pdf_split import _book, _join, _piece
 from chitragupta.core.draft import passages
 
 from tests.core.corpus.test_pdf_split import FakeConverter, _pdf, _raise
 
 PAGES = 45
+
+
+def _long(pdf_path: str) -> dict:
+    return {"book": pdf_split.LongPdf(PAGES, _book.fingerprint(pdf_path))}
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +64,7 @@ class TestSync:
     def _parse(self, ref, long=None):
         landed = []
         results = sync_pool._parse_parallel(
-            [ref], 4, 1, lambda *result: landed.append(result), long or {"book": PAGES}
+            [ref], 4, 1, lambda *result: landed.append(result), long or _long(ref.pdf_path)
         )
         assert list(results) == landed
         return landed[0]
@@ -83,17 +89,30 @@ class TestSync:
         assert out_path is None and str(exc).startswith("pages ")
         assert passages.read_records(passages.sidecar_path("book")) is None
 
-    def test_a_pdf_gone_before_it_starts_is_reported_by_the_whole_parse(self, ref, monkeypatch):
+    def test_a_sidecar_that_cannot_be_cleared_is_reported_by_the_whole_parse(
+        self, ref, monkeypatch
+    ):
+        def refuse(_citekey):
+            raise PermissionError("read-only")
+
         seen = []
 
         def extract_one(job):
             seen.append(job)
-            return job[1], None, pdf_text.ExtractionError("no such file")
+            return job[1], None, pdf_text.ExtractionError("read-only")
 
+        monkeypatch.setattr(passages, "clear_sidecar", refuse)
         monkeypatch.setattr(pdf_text, "extract_one", extract_one)
-        ref.pdf_path = "gone.pdf"
-        assert str(self._parse(ref)[2]) == "no such file"
-        assert seen == [("gone.pdf", "book", 1)]
+        assert str(self._parse(ref)[2]) == "read-only"
+        assert seen == [(ref.pdf_path, "book", 1)]
+
+    def test_a_pdf_that_grew_after_it_was_counted_is_refused(self, ref, monkeypatch):
+        _converting(monkeypatch)
+        long = _long(ref.pdf_path)
+        _pdf(tmp := ref.pdf_path, PAGES + 1)
+        _key, out_path, exc = self._parse(ref, long)
+        assert out_path is None and exc.transient and "changed" in str(exc)
+        assert _book.fingerprint(tmp) != long["book"].stamp
 
     def test_a_pool_that_dies_mid_book_leaves_it_for_the_next_run(self, ref, monkeypatch):
         _converting(monkeypatch)
@@ -104,7 +123,7 @@ class TestSync:
 
     def test_one_book_alone_gets_a_worker_for_each_piece(self, ref):
         long = pdf_split.long_pdfs([(ref.citekey, ref.pdf_path)])
-        assert long == {"book": PAGES}
+        assert long == _long(ref.pdf_path)
         assert pdf_text.resolve_workers(pdf_split.job_count(1, long), docling=True)[0] == 4
 
     def test_a_serial_run_splits_nothing(self, ref, monkeypatch):
@@ -155,9 +174,32 @@ class TestEnrich:
         assert docling_parse.parse_corpus([doc])["book"].startswith("ok:")
 
     def test_one_worker_parses_it_whole(self, doc):
-        assert _docling_pool._books([(doc, 1)], 1, {"book": PAGES}) == ([], [(doc, 1)])
+        assert _docling_pool._books([(doc, 1)], 1, _long(doc.pdf_path)) == ([], [(doc, 1)])
 
-    def test_a_pdf_gone_before_it_starts_is_parsed_whole(self, doc, paper):
-        doc.pdf_path = "gone.pdf"
-        jobs = [(paper, 1), (doc, 1)]
-        assert _docling_pool._books(jobs, 4, {"book": PAGES}) == ([], jobs)
+    def test_a_book_whose_pieces_kill_the_pool_goes_last_then_whole(self, doc, paper, monkeypatch):
+        self._whole_papers(monkeypatch)
+
+        class DiesOnABook:
+            def submit(self, work, argument):
+                future = Future()
+                if work is _piece.parse_piece:
+                    future.set_exception(BrokenProcessPool("a worker died"))
+                else:
+                    future.set_result(work(argument))
+                return future
+
+            def shutdown(self, *_args, **_kwargs):
+                pass
+
+        monkeypatch.setattr(_docling_pool, "_executor_for", lambda _workers: DiesOnABook())
+        status = docling_parse.parse_corpus([doc, paper])
+        assert status == {"paper": "ok: whole", "book": "ok: whole"}
+
+
+@pytest.mark.parametrize("pool", [sync_pool, _docling_pool])
+def test_all_that_crosses_to_a_worker_pickles(pool, tmp_path):
+    layer = pool._layer()
+    job = _piece.PieceJob("k", "k.pdf", (1, 2), tmp_path, 1, 450.0, layer.converter_for)
+    joined = _join.Joined([(1, tmp_path)], 2, (0, 0))
+    sent = (job, joined, layer.whole, layer.finish, _piece.parse_piece)
+    assert pickle.loads(pickle.dumps(sent)) == sent

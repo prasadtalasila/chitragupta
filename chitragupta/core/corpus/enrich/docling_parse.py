@@ -168,7 +168,7 @@ def parse_doc(doc: CorpusDoc, cache: dict | None = None, converter=None) -> Path
     return out_path
 
 
-def _workers_for(pending: list[CorpusDoc]) -> tuple[int, dict[str, int]]:
+def _workers_for(pending: list[CorpusDoc]) -> tuple[int, dict[str, pdf_split.LongPdf]]:
     long = pdf_split.long_pdfs((d.citekey, d.pdf_path) for d in pending)
     workers, complaint = pdf_text.resolve_workers(
         pdf_split.job_count(len(pending), long), docling=True

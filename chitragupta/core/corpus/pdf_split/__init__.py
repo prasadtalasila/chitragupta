@@ -2,8 +2,7 @@
 enrichment layer. Imports `pdf_text`, never the reverse.
 """
 
-from chitragupta.core.corpus.pdf_split._book import Book, job_count, long_pdfs
-from chitragupta.core.corpus.pdf_split._deadline import piece_limit
+from chitragupta.core.corpus.pdf_split._book import Book, LongPdf, job_count, long_pdfs
 from chitragupta.core.corpus.pdf_split._dispatch import Dispatch, Layer, new_book
 from chitragupta.core.corpus.pdf_split._join import Joined
 
@@ -12,8 +11,8 @@ __all__ = [
     "Dispatch",
     "Joined",
     "Layer",
+    "LongPdf",
     "job_count",
     "long_pdfs",
     "new_book",
-    "piece_limit",
 ]

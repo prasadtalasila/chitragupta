@@ -164,7 +164,7 @@ def _account_for_unfinished(refs, results: dict, broken, stalled, on_landed: OnL
             on_landed(ref.citekey, None, error)
 
 
-def _books(refs, threads: int | None, long: dict[str, int]) -> list[pdf_split.Book]:
+def _books(refs, threads: int | None, long: dict[str, pdf_split.LongPdf]) -> list[pdf_split.Book]:
     books = []
     for ref in refs:
         if ref.citekey not in long:
@@ -173,19 +173,11 @@ def _books(refs, threads: int | None, long: dict[str, int]) -> list[pdf_split.Bo
             # As `extract_text` does, before the parse and not after it, so a book that fails keeps
             # no stale sentences.
             passages.clear_sidecar(ref.citekey)
-            books.append(
-                pdf_split.new_book(
-                    ref.citekey,
-                    (ref.pdf_path, ref.citekey, threads),
-                    ref.pdf_path,
-                    long[ref.citekey],
-                    threads,
-                    pdf_split.piece_limit(),
-                )
-            )
         except OSError:
             # Parsed whole instead, which meets the same fault and reports it.
             continue
+        job = (ref.pdf_path, ref.citekey, threads)
+        books.append(pdf_split.new_book(ref.citekey, job, ref.pdf_path, threads, long[ref.citekey]))
     return books
 
 
@@ -194,7 +186,7 @@ def _parse_parallel(
     workers: int,
     threads: int | None,
     on_landed: OnLanded,
-    long: dict[str, int] | None = None,
+    long: dict[str, pdf_split.LongPdf] | None = None,
 ) -> Iterator[_ParseResult]:
     """Submitted biggest-file-first, so the largest document does not start last; `long` ones, which
     are split, go before those.

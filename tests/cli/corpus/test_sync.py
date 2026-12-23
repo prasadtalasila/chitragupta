@@ -1601,6 +1601,14 @@ class TestTimeoutReporting:
         line = next(ln for ln in out.splitlines() if "hit the 5.0s" in ln)
         assert line.count("doc_") == 10
 
+    @pytest.mark.parametrize(
+        "parser, workers, named",
+        [("docling", 4, True), ("docling", 1, False), ("pdftotext", 4, False)],
+    )
+    def test_the_page_limit_is_named_only_where_pdfs_are_split(self, parser, workers, named):
+        payload = {"document_timeout": 90.0, "parser": parser, "workers": workers}
+        assert ("stall_timeout" in sync._limit(payload)) is named
+
     def test_with_no_document_timeout_the_page_limit_is_named(
         self, basic_corpus, monkeypatch, capsys
     ):

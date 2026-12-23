@@ -92,7 +92,10 @@ def _limit(payload: SyncPayload) -> str:
     if payload["document_timeout"] is None:
         # The only limit left is the one on a split PDF's page.
         return "the page limit for a long PDF, a quarter of [parser].stall_timeout,"
-    return f"the {payload['document_timeout']}s [parser].document_timeout"
+    limit = f"the {payload['document_timeout']}s [parser].document_timeout"
+    if payload["parser"] == "docling" and payload["workers"] > 1:
+        limit += " (for a page of a long PDF, a quarter of the smaller of it and stall_timeout)"
+    return limit
 
 
 def _no_pdf_breakdown(reasons: dict[str, int]) -> str:

@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core.corpus import pdf_text
-from chitragupta.core.corpus.pdf_split._book import Book, Pages, fingerprint
+from chitragupta.core.corpus.pdf_split._book import Book, LongPdf, Pages
+from chitragupta.core.corpus.pdf_split._deadline import piece_limit
 from chitragupta.core.corpus.pdf_split._join import Joined
 from chitragupta.core.corpus.pdf_split._piece import PieceJob, PieceResult, parse_piece
 
@@ -39,15 +40,24 @@ class _Running:
 
 class Dispatch:
     """Without a book every job is submitted at once. With one, only as many as there are workers,
-    since a piece's size is decided when it is cut.
+    since a piece's size is decided when it is cut. Books go first, or `books_last` when one may be
+    what killed the last pool.
     """
 
     def __init__(
-        self, executor: Any, workers: int, jobs: Iterable[Any], books: list[Book], layer: Layer
+        self,
+        executor: Any,
+        workers: int,
+        jobs: Iterable[Any],
+        books: list[Book],
+        layer: Layer,
+        *,
+        books_last: bool = False,
     ) -> None:
         self.broken: BrokenProcessPool | None = None
         self._executor = executor
         self._overran = False
+        self._books_last = books_last
         self._layer = layer
         self._books = sorted(books, key=lambda book: -book.pages)
         self._window = workers if books else None
@@ -71,14 +81,22 @@ class Dispatch:
     def _next(self) -> tuple[_Running, Callable, Any] | None:
         if self._ready:
             return self._ready.popleft()
+        if self._books_last:
+            return self._next_whole() or self._next_piece()
+        return self._next_piece() or self._next_whole()
+
+    def _next_piece(self) -> tuple[_Running, Callable, Any] | None:
         for book in self._books:
             piece = book.next_piece()
             if piece is not None:
                 return _Running(book.key, book, piece), parse_piece, self._piece_job(book, piece)
-        if self._jobs:
-            job = self._jobs.popleft()
-            return _Running(self._layer.key(job)), self._layer.whole, job
         return None
+
+    def _next_whole(self) -> tuple[_Running, Callable, Any] | None:
+        if not self._jobs:
+            return None
+        job = self._jobs.popleft()
+        return _Running(self._layer.key(job)), self._layer.whole, job
 
     def _piece_job(self, book: Book, piece: Pages) -> PieceJob:
         return PieceJob(
@@ -177,6 +195,5 @@ def _page_overran(limit: float | None, demoted: bool) -> pdf_text.ExtractionErro
     return error
 
 
-def new_book(key: str, job: Any, pdf_path: str, pages: int, threads: int | None, limit) -> Book:
-    """Raises OSError if the PDF is gone."""
-    return Book(key, job, pdf_path, pages, threads, limit, stamp=fingerprint(pdf_path))
+def new_book(key: str, job: Any, pdf_path: str, threads: int | None, pdf: LongPdf) -> Book:
+    return Book(key, job, pdf_path, pdf.pages, threads, piece_limit(), stamp=pdf.stamp)

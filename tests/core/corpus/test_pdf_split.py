@@ -1,5 +1,7 @@
+import inspect
 import json
 import random
+import re
 import threading
 import time
 import types
@@ -55,7 +57,7 @@ class TestPieceLimit:
     def test_is_a_quarter_of_the_smaller_timeout(self, monkeypatch, stall, document, expected):
         monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", stall)
         monkeypatch.setattr(config, "PARSER_DOCUMENT_TIMEOUT", document)
-        assert pdf_split.piece_limit() == expected
+        assert _deadline.piece_limit() == expected
 
 
 def _spin(seconds: float = 30.0) -> None:
@@ -145,7 +147,9 @@ class TestLongPdfs:
 
     def test_only_a_pdf_over_forty_pages_is_split(self, tmp_path):
         items = [("at", _pdf(tmp_path / "a.pdf", 40)), ("over", _pdf(tmp_path / "b.pdf", 41))]
-        assert pdf_split.long_pdfs(items) == {"over": 41}
+        assert pdf_split.long_pdfs(items) == {
+            "over": pdf_split.LongPdf(41, _book.fingerprint(items[1][1]))
+        }
 
     def test_one_that_cannot_be_counted_is_left_whole(self, tmp_path):
         broken = tmp_path / "broken.pdf"
@@ -153,7 +157,7 @@ class TestLongPdfs:
         assert pdf_split.long_pdfs([("broken", str(broken)), ("gone", "gone.pdf")]) == {}
 
     def test_a_book_counts_as_its_starting_pieces(self):
-        assert pdf_split.job_count(3, {"book": 403}) == 2 + 41
+        assert pdf_split.job_count(3, {"book": pdf_split.LongPdf(403, (0, 0))}) == 2 + 41
         assert pdf_split.job_count(3, {}) == 3
 
 
@@ -248,7 +252,7 @@ class TestMend:
         "before, after, joined",
         [
             ("twin-", "ned systems", "twinned systems"),
-            ("twin­", "ned", "twinned"),
+            ("twin\u00ad", "ned", "twinned"),
             ("a well-", "Known case", "a well- Known case"),
             ("the x-", "axis", "the x-axis"),
         ],
@@ -263,6 +267,29 @@ class TestMend:
             [("text", "one and")], [("text", "two and")], [("text", "three.")], cuts=[1, 2]
         )
         assert _texts(document) == ["one and two and three."]
+
+    def test_once_across_the_cut_it_takes_in_all_that_runs_on(self):
+        document = self._mended(
+            [("text", "one and")],
+            [("text", "two and"), ("text", "three."), ("text", "Four")],
+        )
+        assert _texts(document) == ["one and two and three.", "Four"]
+
+    def test_items_of_one_page_are_left_as_docling_left_them(self):
+        document = self._mended([("text", "one and"), ("text", "two.")], [("text", "Three")])
+        assert _texts(document) == ["one and", "two.", "Three"]
+
+    def test_the_rules_are_still_those_of_the_installed_docling(self):
+        order = pytest.importorskip("docling.models.postprocessing.reading_order_rb")
+        model = pytest.importorskip("docling.models.stages.reading_order.readingorder_model")
+        rule = inspect.getsource(order.ReadingOrderPredictor.predict_merges)
+        assert _mend._RUNS_ON.pattern in rule and _mend._CONTINUES.pattern in rule
+        skipped = rule[rule.index("skip_labels = [") : rule.index("]")]
+        assert {name.lower() for name in re.findall(r"DocItemLabel\.(\w+)", skipped)} == (
+            _mend._BETWEEN
+        )
+        hyphen = model.ReadingOrderModel._TOKEN_BEFORE_HYPHEN_RE
+        assert hyphen.pattern == _mend._TOKEN_BEFORE_HYPHEN.pattern
 
     def test_a_different_link_is_dropped_as_docling_drops_it(self):
         document = _document({1: [("text", "see the")], 2: [("text", "site")]})
@@ -403,7 +430,9 @@ def _finish(work):
 
 
 class Run:
-    def __init__(self, tmp_path, books, jobs=(), converter=None, limit=None, executor=None):
+    def __init__(
+        self, tmp_path, books, jobs=(), converter=None, limit=None, executor=None, **order
+    ):
         self.said, self.landed, self.tmp_path = [], [], tmp_path
         self.converter = converter or FakeConverter()
         self.order = []
@@ -419,8 +448,11 @@ class Run:
         made = []
         for key, pages in books.items():
             pdf = _pdf(tmp_path / f"{key}.pdf", pages)
-            made.append(pdf_split.new_book(key, (key, pdf), pdf, pages, 1, limit))
-        self.dispatch = pdf_split.Dispatch(self.executor, 1, list(jobs), made, layer)
+            long = pdf_split.LongPdf(pages, _book.fingerprint(pdf))
+            book = pdf_split.new_book(key, (key, pdf), pdf, 1, long)
+            book.limit = limit
+            made.append(book)
+        self.dispatch = pdf_split.Dispatch(self.executor, 1, list(jobs), made, layer, **order)
 
     def _whole(self, job):
         self.order.append(job[0])
@@ -456,6 +488,10 @@ class TestDispatch:
     def test_books_go_first_longest_first_then_the_rest(self, tmp_path):
         run = Run(tmp_path, {"short": 41, "long": 60}, jobs=[("paper", "p")])
         assert [job[0] for job, _ in run.run()] == ["long", "short", "paper"]
+
+    def test_books_can_go_last(self, tmp_path):
+        run = Run(tmp_path, {"book": 41}, jobs=[("paper", "p")], books_last=True)
+        assert [job[0] for job, _ in run.run()] == ["paper", "book"]
 
     def test_without_a_book_everything_is_submitted_at_once(self, tmp_path):
         run = Run(tmp_path, {}, jobs=[("a", ""), ("b", ""), ("c", "")])

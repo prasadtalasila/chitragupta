@@ -173,33 +173,17 @@ def _adopt_cached(
 
 
 def _books(
-    jobs: list[tuple], workers: int, long: dict[str, int]
+    jobs: list[tuple], workers: int, long: dict[str, pdf_split.LongPdf]
 ) -> tuple[list[pdf_split.Book], list[tuple]]:
     """The jobs to split, and the rest."""
     if workers == 1:
         return [], jobs
-    books: list[pdf_split.Book] = []
-    whole = []
-    for job in jobs:
-        doc, threads = job
-        if doc.citekey not in long:
-            whole.append(job)
-            continue
-        try:
-            books.append(
-                pdf_split.new_book(
-                    doc.citekey,
-                    job,
-                    doc.pdf_path,
-                    long[doc.citekey],
-                    threads,
-                    pdf_split.piece_limit(),
-                )
-            )
-        except OSError:
-            # Parsed whole instead, which meets the same fault and reports it.
-            whole.append(job)
-    return books, whole
+    books = [
+        pdf_split.new_book(doc.citekey, (doc, threads), doc.pdf_path, threads, long[doc.citekey])
+        for doc, threads in jobs
+        if doc.citekey in long
+    ]
+    return books, [job for job in jobs if job[0].citekey not in long]
 
 
 def _drain(
@@ -210,6 +194,7 @@ def _drain(
     status: dict[str, str],
     stalled: list,
     workers: int,
+    books_last: bool,
 ) -> Exception | None:
     """Returns the pool's break (if any); mutates `status` and `cache` in place, and `stalled` when
     the pool went silent.
@@ -220,7 +205,7 @@ def _drain(
     """
     done = 0
     total = len(whole) + len(books)
-    dispatch = pdf_split.Dispatch(executor, workers, whole, books, _layer())
+    dispatch = pdf_split.Dispatch(executor, workers, whole, books, _layer(), books_last=books_last)
     try:
         with pdf_text.interrupt_guard(
             executor, lambda: f"{done}/{total} document(s) parsed", dispatch.close
@@ -289,7 +274,7 @@ def _parse_with_pool(
     cache: dict,
     status: dict[str, str],
     workers: int,
-    long: dict[str, int] | None = None,
+    long: dict[str, pdf_split.LongPdf] | None = None,
 ) -> None:
     """Mutates `status` and `cache` in place."""
     threads = pdf_text.docling_threads(workers)
@@ -301,7 +286,9 @@ def _parse_with_pool(
     for attempt in range(_MAX_POOL_REBUILDS + 1):
         landed_before = len(status)
         books, whole = _books(remaining, workers, long or {})
-        broken = _drain(_executor_for(workers), whole, books, cache, status, stalled, workers)
+        broken = _drain(
+            _executor_for(workers), whole, books, cache, status, stalled, workers, attempt > 0
+        )
         remaining = [job for job in remaining if job[0].citekey not in status]
         # `attempt and` exempts the first round, which legitimately lands nothing if the largest
         # document kills it; a *rebuilt* pool that lands nothing will do so again. A stall is not
