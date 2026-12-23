@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PaperPassage } from "@/api/generated/api/paper";
 import { typeset } from "@/paper/typeset";
-import { useSearchStore } from "@/stores/search";
+import { useMarksStore } from "@/stores/marks";
 
 import { unmountAll } from "./helpers";
 import { articles, OVERVIEW, outlineStub, PAPERS, pickButtons, reader, settle, stubPage } from "./paper-dom";
@@ -55,12 +55,12 @@ describe("an equation in the reader", () => {
 
   it("shows its LaTeX while it holds a search match, so the match can be marked", async () => {
     await shown(passages(["formula", FRACTION]));
-    const search = useSearchStore();
-    search.payload = { terms: ["frac"], results: [] } as never;
+    const marks = useMarksStore();
+    marks.show(["frac"]);
     await settle();
     expect(articles()[0]?.querySelector("mark")?.textContent).toBe("frac");
     expect(articles()[0]?.querySelector("math")).toBeNull();
-    search.payload = null;
+    marks.clear();
     await settle();
     expect(articles()[0]?.querySelector("math")).not.toBeNull();
   });
