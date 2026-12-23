@@ -59,5 +59,5 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="host" data-read data-tex-read class="h-full overflow-hidden" @dblclick="onDblclick" @keydown="onKeydown" v-on="cites" />
+  <div ref="host" data-read data-tex-read class="h-full overflow-hidden" @dblclick="onDblclick" @keydown="onKeydown" :data-cites="citeHost?.active || undefined" v-on="cites" />
 </template>

@@ -194,5 +194,5 @@ defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(
 </script>
 
 <template>
-  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" v-on="cites" />
+  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @dblclick="onDblclick" @keydown="onKeydown" @scroll="emit('scrolled')" :data-cites="citeHost?.active || undefined" v-on="cites" />
 </template>

@@ -60,10 +60,11 @@ function evidence(sources: SourcesContext) {
 
   function about({ citekey, at, card }: Target) {
     const read = at !== null;
-    const key = read ? cardAt(sources.payload?.sentences ?? [], citekey, at) : card;
+    const { payload } = sources;
+    // Places read from other text than the view shows are not this key's.
+    const behind = read && payload !== null && payload.fingerprint !== source.expect;
+    const key = read ? cardAt(behind || !payload ? [] : payload.sentences, citekey, at) : card;
     const row = sources.rows().find((one) => keyOf(one.card) === key) ?? null;
-    // Places read from newer text than the view shows are not this key's.
-    const behind = read && sources.payload !== null && sources.payload.fingerprint !== source.expect;
     const known = ledger.keys?.has(citekey) ?? true;
     const state = row?.state ?? (behind ? ("edited" as const) : null);
     const opens = known && !row?.card.note;

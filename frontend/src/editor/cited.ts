@@ -177,6 +177,9 @@ function lineRect(view: EditorView, { from, to }: Token, x: number, y: number): 
   return new DOMRect(left, top, Math.max(...line.map((rect) => rect.right)) - left, Math.max(...line.map((rect) => rect.bottom)) - top);
 }
 
+// On the editor while the pointer is on a citekey.
+const OVER = "data-over-cite";
+
 export function citeEditing(latex: boolean): { extension: Extension; api(view: EditorView): CiteApi } {
   let handlers: CiteHandlers | null = null;
   let over: { citekey: string; from: number } | null = null;
@@ -195,14 +198,16 @@ export function citeEditing(latex: boolean): { extension: Extension; api(view: E
     }
     return null;
   }
-  function leave(): void {
+  function leave(view: EditorView): void {
     if (over) handlers!.leave();
     over = null;
+    view.dom.removeAttribute(OVER);
   }
 
   const extension = [
     citesField,
     citesHistory,
+    EditorView.theme({ [`&[${OVER}] .cm-content`]: { cursor: "pointer" } }),
     EditorView.updateListener.of((update) => {
       if (!update.docChanged) return;
       if (over) over = { ...over, from: update.changes.mapPos(over.from, 1) };
@@ -214,12 +219,13 @@ export function citeEditing(latex: boolean): { extension: Extension; api(view: E
         if (!handlers || (event.buttons && !over)) return;
         const here = under(view, event.clientX, event.clientY);
         if (here && over?.from === here.from && over.citekey === here.found.citekey) return;
-        leave();
+        leave(view);
         if (!here || event.buttons) return;
         over = { citekey: here.found.citekey, from: here.from };
+        view.dom.setAttribute(OVER, "");
         handlers.point(here.found);
       },
-      mouseleave: leave,
+      mouseleave: (_event, view) => leave(view),
       mousedown(event, view) {
         const here = handlers && event.shiftKey && event.button === 0 ? under(view, event.clientX, event.clientY) : null;
         if (here) handlers!.open(here.found);

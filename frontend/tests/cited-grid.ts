@@ -50,8 +50,7 @@ function nearest({ view, wrap }: Grid, { x, y }: { x: number; y: number }): numb
   return view.state.doc.length;
 }
 
-export interface Drawn {
-  made: Editor;
+export interface Gridded {
   view: EditorView;
   // The middle of the first character of `text`, or of the one `into` it, in the editor now.
   on(text: string, into?: number): [number, number];
@@ -60,25 +59,33 @@ export interface Drawn {
   replace(from: string, to: string): void;
 }
 
+export interface Drawn extends Gridded {
+  made: Editor;
+}
+
 export function drawn(text: string, mode: Mode = "markdown", wrap = 1000): Drawn {
   const parent = document.body.appendChild(document.createElement("div"));
   const made = createEditor(parent, text, mode, undefined, () => undefined);
-  const view = EditorView.findFromDOM(parent.querySelector(".cm-editor") as HTMLElement)!;
+  return { made, ...gridded(EditorView.findFromDOM(parent.querySelector(".cm-editor") as HTMLElement)!, wrap) };
+}
+
+// Lays an editor's text out in cells of one size.
+export function gridded(view: EditorView, wrap = 1000): Gridded {
+  const written = () => view.state.doc.toString();
   const on: Grid = { view, wrap };
   grid = on;
   vi.spyOn(view, "posAtCoords").mockImplementation(((coords: { x: number; y: number }) => (coords.y < 0 ? null : nearest(on, coords))) as never);
   const change = (from: number, to: number, insert: string) => view.dispatch({ changes: { from, to, insert } });
   return {
-    made,
     view,
     on(found, into = 0) {
-      const { row, column } = cellOf(on, made.text().indexOf(found) + into);
+      const { row, column } = cellOf(on, written().indexOf(found) + into);
       return [column * WIDE + WIDE / 2, row * TALL + TALL / 2];
     },
     insert: (at, added) => change(at, at, added),
     remove: (from, to) => change(from, to, ""),
     replace(from, to) {
-      const at = made.text().indexOf(from);
+      const at = written().indexOf(from);
       change(at, at + from.length, to);
     },
   };
