@@ -18,9 +18,9 @@ from chitragupta.core.draft.passages import Passage, distinctive, source_passage
 from chitragupta.core.review import (
     _blocks,
     _citation_provenance_render,
-    _claim_sentence,
     _sources_cards,
 )
+from chitragupta.core.review._citing import citing
 
 
 class ProvenancePassage(TypedDict):
@@ -69,20 +69,11 @@ class Report:
 
 
 def claims(draft_text: str, *, latex: bool = False) -> list[tuple[int, str, str]]:
-    """The text is the citing sentence, table row, list item or heading. Not the raw line, since
-    drafts are hard-wrapped, nor the whole paragraph, which would score all its citations
-    identically.
+    """One per citekey per sentence. The text is the citing sentence, table row, list item or
+    heading. Not the raw line, since drafts are hard-wrapped, nor the whole paragraph, which would
+    score all its citations identically.
     """
-    lines = draft_text.splitlines()
-    spans = _blocks.spans(lines)
-    out = []
-    for line_no, citekey in citation_gate.extract_citekeys(draft_text, latex=latex):
-        block = next(
-            (text for start, end, text in spans if start <= line_no <= end),
-            lines[line_no - 1] if 0 < line_no <= len(lines) else "",
-        )
-        out.append((line_no, citekey, _claim_sentence.sentence_around(block, citekey)))
-    return out
+    return [(each.line, each.citekey, each.claim) for each in citing(draft_text, latex=latex)]
 
 
 def score_claim(claim: str, passages: list[Passage]) -> tuple[float, Passage | None]:
