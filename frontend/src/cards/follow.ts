@@ -1,7 +1,8 @@
-import { ref, shallowRef } from "vue";
+import { ref, shallowRef, watch } from "vue";
 
 import { placeFeedback } from "@/api/feedback";
 import { writeProblem } from "@/api/problems";
+import type { FeedbackEvent } from "@/api/generated/webapp/agent-event";
 import type { SourcesSource, Spans } from "@/cards/sources/shared";
 import type { ClaimSpan } from "@/editor/tracked";
 
@@ -13,21 +14,23 @@ export interface FollowSource extends Pick<SourcesSource, "draft" | "revision" |
   dirty: boolean;
 }
 
-// What an agent wrote on a sentence, held in this page's memory. `accepted`: its rewrite was put in the editor's text,
-// and no Save has taken it. Undo may have taken it out again.
+// A rewrite as the person accepted it, which is what a Save names.
+export interface Taken {
+  id: string;
+  quote: string;
+  text: string;
+  run: FeedbackEvent["run"];
+}
+
+// What an agent wrote on a sentence, held in this page's memory. `accepted`: `taken` is in the editor's text, and no
+// Save has written it. An Undo takes it out and a Redo puts it back, so `taken` stays.
 export interface Followed {
   id: string;
   line: number;
   span: ClaimSpan | null;
   quote: string;
   accepted: boolean;
-}
-
-// `quote`: whether the sentence is what it was when the agent quoted it, as it is again after an Undo.
-export type Reads = (id: string, quote: string) => boolean;
-
-export function inText(one: Followed, reads: Reads): boolean {
-  return one.accepted && !reads(one.id, one.quote);
+  taken: Taken | null;
 }
 
 // `name`: the card type its rows are tracked under. `keyOf`: the id the place route takes, eight hex digits.
@@ -48,8 +51,7 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
   const missed = ref<string | null>(null);
   let asked = 0;
 
-  const reads: Reads = (id, quote) => source.editor!.reads(kind.name, id, quote);
-  const accepted = (one: T) => inText(one, reads);
+  const reads = (id: string, quote: string) => source.editor!.reads(kind.name, id, quote);
   const touched = (one: T) => source.editor!.unsaved(kind.name, one.id) || source.editor!.saved(kind.name, one.id);
   const edited = (one: T) => stale.value || (touched(one) && !reads(one.id, one.quote));
   function rows(): { held: T; accepted: boolean; edited: boolean }[] {
@@ -58,7 +60,7 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
     return kind
       .of(source.draft)
       .filter((one) => placed.value.has(one.id))
-      .map((held) => ({ held, accepted: accepted(held), edited: edited(held) }));
+      .map((held) => ({ held, accepted: held.accepted, edited: edited(held) }));
   }
 
   // The file on disk is what the server reads. One it no longer holds is gone, unless the editor shows an older text:
@@ -86,11 +88,21 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
     }
   }
 
-  function accept(one: T, text: string): void {
+  function accept(one: T, id: string, text: string, run: Taken["run"]): void {
     const landed = source.editor!.replaceClaim!(kind.name, one.id, one.quote, text);
     missed.value = landed ? null : one.id;
-    if (landed) one.accepted = true;
+    if (landed) Object.assign(one, { accepted: true, taken: { id, quote: one.quote, text, run } });
   }
 
-  return { problem, missed, rows, place, accept, accepted };
+  // On every change and before the next one: at the Save, a rewrite undone and then written over by hand or by another
+  // card reads the same as one still in the text.
+  function undone(): void {
+    if (!source.editor || !source.enabled) return;
+    for (const one of kind.of(source.draft)) {
+      if (one.taken && reads(one.id, one.accepted ? one.taken.quote : one.taken.text)) one.accepted = !one.accepted;
+    }
+  }
+  watch(() => source.revision, undone, { flush: "sync" });
+
+  return { problem, missed, rows, place, accept };
 }

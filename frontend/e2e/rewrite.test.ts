@@ -136,9 +136,35 @@ describe("rewriting selected words, with a stand-in agent", () => {
     expect(after).toEqual({ ...before, agents: before.agents! + 3, ana: 2 });
   });
 
+  it("credits the action whose reply is in the text, not one accepted and undone", async () => {
+    const line = "An operator cannot tell which twin to trust.";
+    answers("An operator cannot tell which twin is right.");
+    await select(page, line);
+    await press(page, BAR, "Tighten");
+    await says(page, "Suggested");
+    const first = `${CARD}[data-rewrite-card="${await page.$eval(CARD, (found) => found.getAttribute("data-rewrite-card"))}"]`;
+    const other = `${CARD}:not(${first.slice("[data-edit-side] ".length)})`;
+    answers("No operator can tell which twin to trust.");
+    await select(page, line);
+    await press(page, BAR, "Clarify");
+    await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("Suggested"), WAIT, other);
+    await press(page, first, "Accept");
+    await page.waitForSelector(`${first} [data-accepted]`, WAIT);
+    await page.focus(EDITOR);
+    await page.keyboard.down("Control");
+    await page.keyboard.press("z");
+    await page.keyboard.up("Control");
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, `${first} [data-accepted]`);
+    await press(page, other, "Accept");
+    await page.waitForSelector(`${other} [data-accepted]`, WAIT);
+    await page.locator("[data-editor-save]").click();
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
+    expect(dossier("survey", "revisions.md").match(/^- (Tighten|Clarify): "An operator/gm)).toEqual(['- Clarify: "An operator']);
+  });
+
   it("brings no card back after a reload", async () => {
     answers(FIRST);
-    await select(page, "An operator cannot tell which twin to trust.");
+    await select(page, "No operator can tell which twin to trust.");
     await press(page, BAR, "Clarify");
     await page.waitForSelector(CARD, WAIT);
     await says(page, "Suggested");

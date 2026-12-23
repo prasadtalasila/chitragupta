@@ -145,7 +145,7 @@ async function save(over?: string): Promise<void> {
       agentBound.value = answered.agent_bound;
       emit("saved", text, null, answered.expect);
     } else {
-      saved.value = await saveCrediting(editor!, props.draft, text, over ?? expect.value);
+      saved.value = await saveCrediting(props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
       agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);

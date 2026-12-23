@@ -21,7 +21,7 @@ export interface FeedbackRow extends CardRow {
 
 export function feedbackContext(source: FeedbackSource) {
   const agent = useAgentStore();
-  const { problem, missed, rows, place, accept, accepted } = useFollowed<Comment>(source, { name: FEEDBACK_NAME, many: "comments", of: commentsOf, keep, keyOf: (one) => one.id });
+  const { problem, missed, rows, place, accept } = useFollowed<Comment>(source, { name: FEEDBACK_NAME, many: "comments", of: commentsOf, keep, keyOf: (one) => one.id });
 
   // The length and not its truth: comments on another draft can be waiting there.
   watch(() => [source.enabled && source.reads, agent.feedback.length] as const, ([reads]) => reads && take(source.draft) && void place(), { immediate: true });
@@ -32,10 +32,10 @@ export function feedbackContext(source: FeedbackSource) {
     missed,
     rows: (): Omit<FeedbackRow, "id" | "line" | "worst">[] => rows().map(({ held, ...is }) => ({ comment: held, ...is })),
     place,
-    accept: (comment: Comment) => accept(comment, comment.text),
+    accept: (comment: Comment) => accept(comment, comment.id, comment.text, comment.run),
     editHere: (comment: Comment) => source.editor!.selectClaim(FEEDBACK_NAME, comment.id),
     // Discard all leaves a rewrite already in the text: its Save still has to name who wrote it.
-    discard: (id: string | null) => drop(source.draft, id === null ? commentsOf(source.draft).filter((one) => !accepted(one)).map((one) => one.id) : [id]),
+    discard: (id: string | null) => drop(source.draft, id === null ? commentsOf(source.draft).filter((one) => !one.accepted).map((one) => one.id) : [id]),
   });
 }
 

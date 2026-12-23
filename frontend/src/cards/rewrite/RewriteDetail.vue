@@ -56,7 +56,7 @@ function send(): void {
       <p v-if="thread.ended" data-ended>{{ ENDED }}</p>
       <p v-if="row.edited" class="text-muted-foreground">edited; goes at the next save if the sentence changed</p>
       <div class="flex flex-wrap items-center gap-1.5">
-        <Button v-if="reply" size="xs" :disabled="row.edited || thread.state === 'writing'" @click="accept">Accept</Button>
+        <Button v-if="reply" size="xs" :disabled="row.edited || rewrite.writing(thread)" @click="accept">Accept</Button>
         <template v-if="none">
           <Button v-if="rewrite.canFind(thread)" size="xs" @click="rewrite.find(thread)">Find a source</Button>
           <span v-else data-too-long class="text-muted-foreground">This sentence is too long to search</span>
