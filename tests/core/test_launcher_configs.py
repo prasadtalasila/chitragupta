@@ -1,4 +1,7 @@
 import json
+from pathlib import Path
+
+import pytest
 
 from chitragupta.core import launcher_configs
 
@@ -80,3 +83,48 @@ def test_the_opencode_plugin_is_not_a_hooks_config(tmp_path):
     plugin.parent.mkdir(parents=True)
     plugin.write_text("// p", encoding="utf-8")
     assert launcher_configs.present(tmp_path) == []
+
+
+def _gated(root, rel, event="PostToolUse", shape="args"):
+    hook = {"type": "command", "command": "python"}
+    if shape == "args":
+        hook["args"] = ["${CLAUDE_PROJECT_DIR}/.claude/hooks/citation_gate_hook.py"]
+    else:
+        hook["command"] = "python -P -c \"run('citation_gate_hook.py')\""
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"hooks": {event: [{"hooks": [hook]}]}}), encoding="utf-8")
+
+
+def test_a_config_with_no_gate_entry_is_named(tmp_path):
+    write(tmp_path, ".claude/settings.json", "python")
+    write(tmp_path, ".codex/hooks.json", "python")
+    assert launcher_configs.ungated(tmp_path) == [".claude/settings.json", ".codex/hooks.json"]
+
+
+def test_a_gate_entry_in_either_form_is_found(tmp_path):
+    _gated(tmp_path, ".claude/settings.json")
+    _gated(tmp_path, ".codex/hooks.json", shape="line")
+    assert launcher_configs.ungated(tmp_path) == []
+
+
+def test_a_gate_entry_under_another_event_does_not_gate_a_write(tmp_path):
+    _gated(tmp_path, ".claude/settings.json", event="SessionStart")
+    assert launcher_configs.ungated(tmp_path) == [".claude/settings.json"]
+
+
+def test_the_real_configs_are_gated():
+    root = Path(__file__).resolve().parents[2]
+    assert launcher_configs.ungated(root) == []
+
+
+@pytest.mark.parametrize("text", ["{not json", "[]", '{"hooks": []}', '{"hooks": {"PostToolUse": 3}}'])
+def test_a_config_of_the_wrong_shape_has_no_gate_entry(tmp_path, text):
+    path = tmp_path / ".claude" / "settings.json"
+    path.parent.mkdir()
+    path.write_text(text, encoding="utf-8")
+    assert launcher_configs.ungated(tmp_path) == [".claude/settings.json"]
+
+
+def test_no_configs_means_none_ungated(tmp_path):
+    assert launcher_configs.ungated(tmp_path) == []

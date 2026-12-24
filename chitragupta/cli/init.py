@@ -62,7 +62,7 @@ def confirm(path: Path) -> bool:
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         return False
     try:
-        answer = input(f"Add chitragupta's terminal policy to {path}? [y/N] ")
+        answer = input(f"Add chitragupta's hooks and terminal policy to {path}? [y/N] ")
     except EOFError:
         return False
     return answer.strip().lower() in ("y", "yes")

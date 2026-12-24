@@ -288,9 +288,31 @@ class TestCheckLaunchers:
     def test_a_dead_codex_launcher_is_named(self, tmp_path):
         self.codex(tmp_path, "no-such-interpreter-812")
         lines = doctor._check_launchers(tmp_path)
-        assert len(lines) == 1
+        assert len(lines) == 2
         assert lines[0].startswith("[launcher] .codex/hooks.json: ")
         assert "no-such-interpreter-812" in lines[0]
+
+    def test_a_launcher_config_without_the_gate_is_named(self, tmp_path):
+        (tmp_path / ".claude").mkdir()
+        (tmp_path / ".claude" / "settings.json").write_text(
+            json.dumps({"hooks": {"PreToolUse": []}}), encoding="utf-8"
+        )
+        assert doctor._check_launchers(tmp_path) == [
+            "[launcher] .claude/settings.json registers no citation-gate hook, so its harness "
+            "writes drafts ungated -- chitragupta init"
+        ]
+
+    def test_a_scaffold_into_a_project_with_its_own_settings_is_gated(
+        self, init_source, tmp_path
+    ):
+        from chitragupta.core import init
+
+        for rel in (".claude/settings.json", ".codex/hooks.json"):
+            (init_source / rel).write_bytes((REPO_ROOT / rel).read_bytes())
+            (tmp_path / "p" / rel).parent.mkdir(parents=True)
+            (tmp_path / "p" / rel).write_text("{}", encoding="utf-8")
+        init.scaffold(tmp_path / "p", confirm=lambda _: True)
+        assert not any("citation-gate" in line for line in doctor._check_launchers(tmp_path / "p"))
 
     def test_an_opencode_project_without_the_plugin_is_named(self, tmp_path):
         (tmp_path / ".opencode").mkdir()
