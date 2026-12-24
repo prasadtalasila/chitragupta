@@ -2411,7 +2411,7 @@ class TestLexicalReach:
         text = "Быстрая бурая лиса перепрыгивает через ленивую собаку и бежит домой к реке"
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", text)
         draft = content_draft(config, "draft.md")
-        draft.write_text(f"{text}.\n")
+        draft.write_text(f"{text}.\n", encoding="utf-8")
         entries = lexical_not_run(self._scan(draft)[3])
         assert [(e["tier"], e["partial"]) for e in entries] == [(t, False) for t in LEXICAL]
         assert "100% of the draft's letters are outside a-z" in entries[0]["reason"]
@@ -2419,7 +2419,9 @@ class TestLexicalReach:
     def test_a_partly_non_latin_draft_says_it_read_part(self, ledger_con, tmp_path):
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
         draft = content_draft(config, "draft.md")
-        draft.write_text("Plain English words here. Быстрая бурая лиса перепрыгивает собаку.\n")
+        draft.write_text(
+            "Plain English words here. Быстрая бурая лиса перепрыгивает собаку.\n", encoding="utf-8"
+        )
         entries = lexical_not_run(self._scan(draft)[3])
         assert [e["partial"] for e in entries] == [True, True]
         assert "% of the draft's letters are outside a-z" in entries[0]["reason"]
@@ -2430,7 +2432,7 @@ class TestLexicalReach:
     def test_accents_and_a_symbol_raise_no_entry(self, ledger_con, tmp_path, text):
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
         draft = content_draft(config, "draft.md")
-        draft.write_text(text)
+        draft.write_text(text, encoding="utf-8")
         assert lexical_not_run(self._scan(draft)[3]) == []
 
     def test_a_lexical_refile_says_so_from_this_run_not_the_filed_one(
