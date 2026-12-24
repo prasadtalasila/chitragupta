@@ -1,6 +1,7 @@
 # Open a cited paper from its citekey, at the sentence's passage
 
-Status: **design, approved by the owner 2026-12-23.** Built by
+Status: **built.** Approved by the owner 2026-12-23. Part 1 closed by #1582
+(9.40.2), Part 2 by #1587 (9.43.0). Built by
 [citekey-own-sentence-plan.md](citekey-own-sentence-plan.md), then
 [citekey-opens-paper-plan.md](citekey-opens-paper-plan.md). No
 issue is filed yet; rename this file for its issue number when one is.
