@@ -864,8 +864,10 @@ class TestLossyBibRead:
         "extra, problem",
         [
             (UNBALANCED, "1 entry dropped unparsed by bibtexparser"),
+            ("  " + UNBALANCED.replace("\n", "\n  "), "1 entry dropped unparsed by bibtexparser"),
             (UNFILENAMEABLE, "1 citekey skipped as unusable as a filename"),
         ],
+        ids=["unbalanced", "indented-unbalanced", "unfilenameable"],
     )
     def test_remove_stale_refuses_reports_and_exits_bib_integrity(
         self, extra, problem, basic_corpus, monkeypatch, capsys
@@ -882,6 +884,21 @@ class TestLossyBibRead:
         assert "1 stale (not removed)" in out
         assert problem in out
         assert "re-run with --remove-stale to delete" not in out
+
+    def test_remove_stale_refuses_after_a_bom_prefixed_dropped_entry(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        self._synced_then("", basic_corpus, monkeypatch, capsys)
+        write_bib(
+            basic_corpus.BIB_FILE_PATH, "﻿" + self.UNBALANCED + drop_noauthor(BASIC_BIB)
+        )
+        rc = sync.run(remove_stale=True)
+        out = capsys.readouterr().out
+
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
+        assert "noauthor_page_nodate" in self._known()
+        assert "Refusing to prune" in out
+        assert "1 entry dropped unparsed by bibtexparser" in out
 
     @pytest.mark.parametrize("extra", [UNBALANCED, UNFILENAMEABLE])
     def test_default_run_exits_bib_integrity(self, extra, basic_corpus, monkeypatch, capsys):

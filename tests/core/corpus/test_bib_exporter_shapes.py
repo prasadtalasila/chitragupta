@@ -213,6 +213,10 @@ class TestEntriesInsideFieldValues:
         )
         assert bib_integrity.count_raw_entries(text) == 2
 
+    def test_an_entry_start_deep_inside_a_never_closed_value_is_not_counted(self):
+        text = "@article{broken_2024,\n  note = {see {x\n@misc{inner_2001, title={y}}\n"
+        assert bib_integrity.count_raw_entries(text) == 1
+
     def test_an_indented_entry_after_an_indented_unbalanced_one_is_counted(self):
         text = (
             "  @article{broken_2024,\n    title = {Unclosed,\n    year = {2024},\n  }\n\n"
