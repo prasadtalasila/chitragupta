@@ -370,17 +370,20 @@ Each module of `core/policy/`, by what it decides:
   `rejudged.py`: which of those are judged again, a `~/` path and a line
   before its trailer. `sequence.py`: a line split at `;` and `&&`.
 - **What the agent may read or reach.** `reads.py`: the read rule for
-  files, searches and shell reads. `search_options.py`: the options that
-  leave a recursive search a read. `private.py`: the one list of private
-  directories. `reach.py`: which paths and words reach one, or a secret
-  file. `homes.py`: the scope file's and Codex home's variables, the
+  files, searches and shell reads. `operands.py`: the same rule for
+  every word of a chitragupta command. `search_options.py`: the options
+  that leave a recursive search a read. `walks.py`: the one walk of a
+  search's tree that every rule reads, kept for one decision.
+  `private.py`: the one list of private directories. `reach.py`: which
+  paths and words reach one, or a secret file. `homes.py`: the scope file's and Codex home's variables, the
   Codex home and the root's instruction files. `opencode.py`: OpenCode's
   server password and config files. `state_home.py`: the webapp's
   runtime folders. `network.py`: the programs that reach the network.
 - **What the agent may change.** `scope.py`: the scope file, `read` or
   one draft, and the approved one-shot entries. `draft_paths.py`: the
   bound draft's paths. `binding.py`: which arguments of a write row say
-  where it writes. `guard.py`: the scope guard inside every command.
+  where it writes. `guard.py`: the scope guard inside every command,
+  which also holds three read commands to the content directory.
 - **The terminal.** `terminal.py`: one answer for a terminal harness's
   call. `terminal_rows.py`: which draft rows it lists. `terminal_git.py`
   and `terminal_paths.py`: the git and path rules for Codex and OpenCode,

@@ -62,24 +62,38 @@ def _rotate(log: Path) -> None:
         pass
 
 
+# A line that cannot be serialised still leaves its event and id, marked `unlogged`, and a lone
+# surrogate is written escaped: no decision is dropped, and nothing here raises.
+def _line(event: dict) -> bytes:
+    stamp = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    head = {"v": VERSION, "ts": stamp}
+    try:
+        text = json.dumps({**head, **event}, ensure_ascii=False, default=str)
+    except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        name, call = event.get("event"), event.get("id")
+        kept = {"event": name if isinstance(name, str) else "?"}
+        kept["id"] = call if isinstance(call, str) else None
+        text = json.dumps({**head, **kept, "unlogged": type(exc).__name__})
+    return (text + "\n").encode("utf-8", "backslashreplace")
+
+
 # One os.write of one line through O_APPEND: parallel hooks never interleave.
 # Non-blocking, no links followed, regular files only: a FIFO or a link in
 # the log's place must never stall the hook past its deadline. A failure to
 # log never changes a verdict, so every OSError is swallowed.
 def write(root: Path, event: dict, environ: Mapping[str, str] | None = None) -> None:
-    stamp = datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-    line = json.dumps({"v": VERSION, "ts": stamp, **event}, ensure_ascii=False) + "\n"
-    log = path(root, environ)
+    line = _line(event)
     try:
+        log = path(root, environ)
         log.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         _rotate(log)
         fd = os.open(log, _FLAGS, 0o600)
         try:
             if stat.S_ISREG(os.fstat(fd).st_mode):  # pragma: no cover-windows
-                os.write(fd, line.encode("utf-8"))
+                os.write(fd, line)
         finally:
             os.close(fd)
-    except OSError:
+    except (OSError, ValueError):
         pass
 
 

@@ -76,7 +76,20 @@ def draft_bound(words: tuple[str, ...], scope: Scope) -> bool:
 def _may_hold(row: rows.Row, rest: tuple[str, ...]) -> bool:
     if row.flags:
         return lines.carried(row, rest) is not None
-    absent = [f"--{name.replace('_', '-')}" for name, wanted in row.when.items() if wanted is False]
+    absent = _absent(row)
     if not absent or "--" in rest:
         return True
     return not any(lines.abbreviates(word, flag) for flag in absent for word in rest)
+
+
+def _absent(row: rows.Row) -> list[str]:
+    return [f"--{name.replace('_', '-')}" for name, wanted in row.when.items() if wanted is False]
+
+
+def selected(row: rows.Row, rest: tuple[str, ...]) -> str | None:
+    """The flag that selects a write row; `""` for one a flag's absence selects (`figure sync`
+    without `--check`); None when the words do not select it.
+    """
+    if row.flags:
+        return lines.carried(row, rest)
+    return "" if _absent(row) and _may_hold(row, rest) else None

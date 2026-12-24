@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import lines, opencode, reach, spelling, terminal
+from chitragupta.core.policy import lines, reach, spelling, terminal, walks
 from chitragupta.core.policy.actions import Command, Tool
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.several import decide_all
@@ -274,7 +274,7 @@ def test_a_recursive_search_through_a_link_to_a_private_directory_denies(tree, l
 
 def test_a_tree_holding_more_entries_than_the_rule_walks_does_not_stay(tree, monkeypatch):
     assert reach.search_stays(tree.content.resolve(), tree)
-    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 1)
+    monkeypatch.setattr(walks, "LIMIT", 1)
     assert not reach.search_stays(tree.content.resolve(), tree)
 
 

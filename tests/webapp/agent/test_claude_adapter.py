@@ -106,6 +106,22 @@ def test_the_command_line_the_settings_and_the_scope_variable(tmp_path, state):
     assert Path(run["cwd"]).resolve() == tmp_path.resolve()
 
 
+def test_claude_starts_with_bash_held_to_the_project_directory(tmp_path, state, monkeypatch):
+    monkeypatch.setenv("CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR", "0")
+
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send("hello")
+        await _until(stream, _turn_end)
+        await adapter.stop()
+
+    asyncio.run(body())
+    (run,) = _runs(state)
+    assert run["keeps_directory"] == "1"
+
+
 def test_an_approval_allowed_runs_with_its_input_and_one_denied_reaches_the_model(tmp_path, state):
     async def body():
         adapter = _adapter(tmp_path)
