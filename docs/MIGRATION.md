@@ -43,6 +43,7 @@ sorts the contents by what losing them costs.
 | `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style/style_exceptions.toml`, `content/unicode-extra.tex`, `content/tldr/`, `content/style/citekeys/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
 | `content/queries/` | The queries you saved, with their passages and summaries ([web/QUERY.md](web/QUERY.md)) | Lost; not in a dossier bundle, since a query belongs to no draft |
 | `content/style/actions.json` | The actions you saved or changed for rewriting selected words ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)) | Lost, and the built-in ones get their first wording back; not in a dossier bundle |
+| `content/style/preferences.json` | The style preferences you accepted, and the proposals you put off ([CLI.md](CLI.md#-chitragupta-draft-preferences)) | Lost: their findings are reported again. The choices behind them are in the dossiers, so they are proposed again; not in a dossier bundle |
 | `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | A dossier bundle carries the lines that name its drafts, and `dossier restore` appends those the project's log lacks. Lines naming no draft are lost |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |
 | `content/ledger.sqlite` | What `sync` knows about each paper | Run `chitragupta corpus sync` |
@@ -112,9 +113,9 @@ compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
   `content/verbatim_allowlist.toml`,
   `content/style/style_exceptions.toml`, `content/unicode-extra.tex`,
   `content/tldr/`, `content/style/citekeys/`, `content/queries/`,
-  `content/style/actions.json`, the lines of `content/tokens.jsonl` that
-  name no bundled draft, and `config.toml`. Keep these with a
-  [full backup](#-a-full-backup).
+  `content/style/actions.json`, `content/style/preferences.json`, the
+  lines of `content/tokens.jsonl` that name no bundled draft, and
+  `config.toml`. Keep these with a [full backup](#-a-full-backup).
 
 ### How restore protects you
 

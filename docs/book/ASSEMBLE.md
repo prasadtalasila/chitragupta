@@ -27,7 +27,7 @@ Markdown and Word.
 | --- | --- |
 | `--author NAME` | names the author for this build only |
 | `--no-pdf` | builds no PDF |
-| `--style`, `--verbatim` | run the prose check and the verbatim scan on every unit; both only report, and the scan is slow |
+| `--style`, `--verbatim` | run the prose check and the verbatim scan on every unit; both only report, and the scan is slow. The prose check also says how many findings [your preferences](../CLI.md#-chitragupta-draft-preferences) left out |
 
 It writes no prose and edits no chapter. The output is in
 `content/rendered/twins/`, and `draft book status` says what the last run

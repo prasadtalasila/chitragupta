@@ -1,9 +1,10 @@
 # Style preferences learned from the cards
 
-Status: **design, approved by the owner 2026-12-24.** Written 2026-12-23 for issue
-[#1489](https://github.com/prasadtalasila/chitragupta/issues/1489) (CW-7), on
-branch `1489-style-preferences`, on `main` with #1484 merged. One PR, a MINOR
-bump.
+Status: **built 2026-12-24, as 9.44.0.** Written 2026-12-23 for issue
+[#1489](https://github.com/prasadtalasila/chitragupta/issues/1489) (CW-7) and
+approved by the owner 2026-12-24, on branch `1489-style-preferences`, on `main`
+with #1484 merged. One PR, a MINOR bump. Where the build changed what this page
+says, [Changed while building](#changed-while-building) has it.
 
 **Written for** whoever plans and builds #1489. **Assumed:** the Style cards
 ([1479-style-findings-inline-design.md](1479-style-findings-inline-design.md)),
@@ -263,6 +264,19 @@ has a route for each, over the same core. Policy rows start at 149.
 6. Deleting a draft removes its evidence, not a preference already accepted.
 7. Dismissing and fixing the same word cancel each other out.
 8. Removing a preference counts as Not now.
+
+### Changed while building
+
+1. Accepting a whole rule keeps the silences held for its words. They are
+   different preferences, and Undo must put things back as they were. So the
+   list can show a word and its rule together.
+2. A silence in the file for a rule that cannot be silenced has no effect. The
+   list says so, instead of refusing the file.
+3. A held preference stores how many choices were made, not the net of the
+   opposite ones, so "7 dismissals" is true. The net still decides when to ask,
+   and when to ask again.
+4. The agenda and the book's style step also say how many findings were hidden,
+   not only `draft style`.
 
 ## Left to the builder
 

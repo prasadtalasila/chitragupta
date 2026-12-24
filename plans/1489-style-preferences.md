@@ -1,5 +1,9 @@
 # Style preferences: implementation plan
 
+Status: **built 2026-12-24**, as 9.44.0. The design's [Changed while
+building](1489-style-preferences-design.md#changed-while-building) says what
+differs from the tasks below.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use

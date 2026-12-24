@@ -273,8 +273,8 @@ from `--` and one letter, or either with `=`. So `review agenda
 --write` reach a card, though each shares an entry with an allowed mode.
 The rule never turns anything into *allow*.
 
-The tier table has 146 rows (104 commands, 42 flag-selected modes) in
-five classes: 62 read, 27 regenerable output, 4 pipeline writers, 49
+The tier table has 150 rows (108 commands, 42 flag-selected modes) in
+five classes: 63 read, 27 regenerable output, 4 pipeline writers, 52
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
@@ -435,7 +435,10 @@ one); `draft query run --save`, `query summary`, `query delete` and
 `query send --apply` (rows 139, 142, 143 and 145: what a person keeps, and
 the outline again, so `send` is refused with no outline too); `draft
 actions save` and `delete` (rows 147 and 148: the actions are the whole
-project's, not one draft's; `draft actions list`, row 146, is a read); and the
+project's, not one draft's; `draft actions list`, row 146, is a read);
+`draft preferences accept`, `decline` and `remove` (rows 150 to 152: each
+is the person's own answer, for every draft of the project, and approving
+the card is their Yes; `draft preferences list`, row 149, is a read); and the
 book track's `draft spec init` and `seed`, `draft registry
 build` (every mode) and `index`, `draft book assemble` (row 132: it
 writes only regenerable outputs, but it runs the TeX toolchain for

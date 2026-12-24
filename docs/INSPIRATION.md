@@ -662,14 +662,15 @@ code from either is copied.
   ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
   takes every item from it. **`review retention`** (CW-5, now `review
   authorship`) was the first to ship, the Source cards (CW-4) the second,
-  feedback on one section (CW-1) the third, and rewriting selected words
-  (CW-2) the fourth. The study measured how much of the model's text
-  writers kept, first draft and per instruction, with Rouge-L recall (§5.3,
-  Fig. 7), and found writers kept under 35 % of the first draft in half
-  their stories; its participants also felt they went along with the
-  model's narrative rather than reinsert themselves (§6.3). Taken:
-  measuring survival of agent text per run, and showing a writer where the
-  agent's untouched prose still stands.
+  feedback on one section (CW-1) the third, rewriting selected words
+  (CW-2) the fourth, and style preferences (CW-7) the fifth. The study
+  measured how much of the model's text writers kept, first draft and per
+  instruction, with Rouge-L recall (§5.3, Fig. 7), and found writers kept
+  under 35 % of the first draft in half their stories; its participants
+  also felt they went along with the model's narrative rather than
+  reinsert themselves (§6.3). Taken: measuring survival of agent text per
+  run, and showing a writer where the agent's untouched prose still
+  stands.
 
   *Not taken:* Rouge-L itself. It gives one number per run but cannot
   say which words to tint, and it credits a run with words it inherited.
@@ -718,6 +719,17 @@ code from either is copied.
   Ground it cites evidence the draft already keeps instead. A suggestion
   is checked before it is shown, and one that is not accepted is kept
   nowhere.
+
+  **Style preferences** (CW-7,
+  [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) come
+  from §7.3, which proposes inferring a writer's preferences from what they
+  did before. Taken: counting the style findings a writer dismisses and the
+  fixes they apply across drafts, and asking once a choice recurs.
+
+  *Not taken:* applying what was inferred. Nothing holds until the writer
+  says Yes, each preference is listed and can be removed, and the writing
+  standards win over all of them. No model reads the choices, and the
+  rewrites and comments a writer turned down are still kept nowhere.
 
 ## 🔑 The rule on borrowing
 

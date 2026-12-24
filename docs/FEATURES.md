@@ -446,8 +446,16 @@ the file changes only when you accept and save
 ### 🧭 Style preferences you teach by choosing
 
 When you dismiss the same style finding, or make the same fix, 5 times
-across 2 drafts, `draft preferences` proposes it as a preference. None
-applies until you accept it, and each can be removed.
+across 2 drafts, chitragupta asks whether to remember it. **Yes** to a
+dismissal stops reporting that word. **Yes** to a fix tells the skills
+which words to write. Nothing applies until you say Yes, each preference can
+be removed, and every report says how many findings it left out. The writing
+standards still win, and a finding about evidence can never be hidden.
+
+The question shows above the Style cards in the webapp
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#style)); in a terminal use
+`draft preferences`
+([CLI.md](CLI.md#-chitragupta-draft-preferences)).
 
 ## 🧠 Enrichment layer: optional depth
 

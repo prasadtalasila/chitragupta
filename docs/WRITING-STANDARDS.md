@@ -436,6 +436,33 @@ restore` takes it back
 defect in this project goes in `content/style/style_exceptions.toml` instead,
 which covers every draft.
 
+**A finding you keep dismissing can become a preference.** After 5
+dismissals across 2 drafts, `draft preferences` proposes to stop reporting
+that word under that rule, and does so only when you accept
+([CLI.md](CLI.md#-chitragupta-draft-preferences)). A preference differs
+from a declared term: other rules still report the word, and the verbatim
+scan does not treat it as boilerplate.
+
+| Use | When | It covers |
+| --- | --- | --- |
+| **Dismiss** the finding | it is wrong in this sentence | that sentence, until it is edited |
+| **Declare** a term | the words are a name or a term of your field | every prose rule and the verbatim scan, in every draft |
+| Accept a **preference** | you judge the word fine wherever that rule reports it | that word under that rule, in every draft |
+
+The standards still win over a preference. One learnt from dismissals stops
+the report only: the standard stands, and the skills still write to it.
+Only a rule whose findings are `review` can be silenced, and none of the
+following can:
+
+- the rules of §7 on evidence;
+- a rule whose repair is a citation or a number
+  (`AttributedMetadiscourse`, `BorrowedAuthority`, `Amplifiers`);
+- a rule on how a number or a unit is reported.
+
+The dialect rules and the checks computed in Python are never proposed. A
+preference learnt from fixes repeats the rule's own repair to the skills,
+and it never supports a claim.
+
 **Every verdict in the table is scoped to English**, for the reason §8
 gives.
 

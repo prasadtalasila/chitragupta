@@ -608,10 +608,14 @@ printed for them:
   failing gate is shown, never undone. `draft actions save` and `delete`
   take no `expect`: they change only `content/style/actions.json`, under a
   lock (the first change deletes the copy an earlier release kept in
-  `content/`), and the click in the form is the confirmation. The two
-  sign-offs' words are the agent's sign-off card's, made by the same
-  function. The page posts each of these only through its one confirmation
-  dialog, whose focus starts on Cancel.
+  `content/`), and the click in the form is the confirmation. `draft
+  preferences accept`, `decline` and `remove` take none either: they change
+  only `content/style/preferences.json`, under a lock, and take an id,
+  never a word or a rule. The page's **Yes**, **Not now**, **Remove** and
+  **Undo** are the confirmation. The two sign-offs' words are the agent's
+  sign-off card's, made by the same function. The page posts each of the
+  others only through its one confirmation dialog, whose focus starts on
+  Cancel.
 - **A pick names a passage, never its text.** `POST
   /api/draft/dossier/pick` takes the citekey, the passage's index and a
   SHA-256 of the text the page was shown: the core reads the passage

@@ -1448,9 +1448,9 @@ recorded dialect, acronym drift, and checks computed in plain Python
 (listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`).
 Takes one or more drafts. **A review aid: it exits 0 whatever it
 finds**, and nothing blocks on it; a draft it cannot read is a `WARNING:`
-line, also exit 0. A malformed `content/style/style_exceptions.toml` is
-refused with exit 2, since reading it as empty would raise again every
-term it declares.
+line, also exit 0. A malformed `content/style/style_exceptions.toml` or
+`content/style/preferences.json` is refused with exit 2, since reading it
+as empty would report again what you set aside.
 
 The rules computed in Python, and what each reports
 ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)
@@ -1481,6 +1481,12 @@ count. §14's third rule (a breakable form for a very long token) is
 **not** checked: TeX hyphenates long English words correctly, so there
 is no overflow to prevent.
 
+What your [style preferences](#-chitragupta-draft-preferences) leave out is
+counted at the end of the report, as in `4 findings not shown: your
+preferences`, so a clean report is never mistaken for a clean draft. The
+`--json` document carries the number as `silenced`. `review agenda` and
+`draft book assemble`'s style step say it too.
+
 Each group line ends with the group's id, and beneath it each place it
 occurs, as a line number and an occurrence id (`line 12  3fa9c21.a7b2`).
 An occurrence id hashes the sentence it sits in, so an edit elsewhere
@@ -1489,7 +1495,7 @@ id, named as the first word; a refusal exits 2:
 
 | Verb | What it does |
 | --- | --- |
-| `fix <draft> <id> [--with TEXT]` | Applies the fix the finding offers (a replacement, or removing the words). A group id fixes each occurrence not dismissed; a `review` group is refused, listing its occurrence ids to fix one at a time. Where several replacements are offered, `--with` picks one, or the occurrence is skipped and named. It refuses an id with no fix, an id no longer found, and any edit that touches a citation. It takes a snapshot first when the draft has a dossier, writes the draft once, then runs the gate and prints each changed line before and after |
+| `fix <draft> <id> [--with TEXT]` | Applies the fix the finding offers (a replacement, or removing the words). A group id fixes each occurrence not dismissed; a `review` group is refused, listing its occurrence ids to fix one at a time. Where several replacements are offered, `--with` picks one, or the occurrence is skipped and named. It refuses an id with no fix, an id no longer found, and any edit that touches a citation. It takes a snapshot first when the draft has a dossier, writes the draft once, then runs the gate and prints each changed line before and after. With a dossier, each place it changed is also a row in `style-fixed.md`, which `draft preferences` counts |
 | `dismiss <draft> <occurrence-id> [--reason TEXT]` | Sets one occurrence aside in the dossier's `style-dismissed.md`, which the draft must have. The listing then leaves it out and the group line says `(1 dismissed)`. A dismissal lapses when its sentence is edited |
 | `restore <draft> <occurrence-id>` | Removes the dismissal |
 
@@ -1819,6 +1825,68 @@ webapp your click is the confirmation.
 **`--json`**: the shared envelope plus `actions`, the whole list after the
 change. Each has `id`, `label`, `instruction`, `built_in` and `changed`,
 which is true for a built-in action whose wording you replaced.
+
+### 🧭 `chitragupta draft preferences`
+
+**Webapp twin:** [the question above the Style
+cards](web/DRAFT-ITERATION.md#style).
+
+The style preferences learnt from your own choices. When you dismiss the
+same `draft style` finding, or apply the same fix, at least 5 times across
+at least 2 drafts, it is proposed. None applies until you accept it, and
+one you accept covers every draft of the project.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `list` | print the proposals, then the preferences in force, each with its id | 0 |
+| `accept <id>` | Yes: put a proposal in force | 1 when there is no such proposal |
+| `decline <id>` | Not now: hide a proposal until 5 more such choices are made | 1 when there is no such proposal |
+| `remove <id>` | take back a preference. The same choices do not propose it again until 5 more are made | 1 when there is no such preference |
+
+```text
+$ chitragupta draft preferences list
+Proposals
+pc49fcfa  You fixed “make a decision” → “decide” 5 times in 2 drafts. Tell the skills to write “decide”?
+
+Preferences
+p7adf710  Not reported: “very”
+```
+
+There are two kinds:
+
+- **From dismissals:** the word is no longer reported by that rule, in
+  `draft style`, the Style cards, the review agenda or the book's style
+  step. The report says how many findings it left out. Where no one word
+  accounts for the dismissals, the whole rule is proposed.
+- **From fixes:** the skills are told which words to write or leave out
+  before they draft or revise, and so is the agent that rewrites selected
+  words in the webapp.
+
+**What is counted.** Dismissals and fixes, in the terminal or the webapp,
+that a person made. One an agent made is recorded as the agent's and never
+counted. Dismissing a word and fixing it cancel each other out. Each
+draft's choices are in its dossier's `style-dismissed.md` and
+`style-fixed.md` ([DOSSIER.md](DOSSIER.md)), and are counted again at each
+run.
+
+**The writing standards still win.** Only a rule that leaves the decision
+to a person can be silenced, and never one about evidence, a citation or
+how a number is reported
+([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
+
+The preferences are in `content/style/preferences.json`, which these
+commands write; do not edit it by hand. When it is damaged, or a later
+version wrote it, each command exits 1 and changes nothing. A silence in it
+for a rule that cannot be silenced has no effect, and `list` says so.
+
+An agent may run `list`. `accept`, `decline` and `remove` ask you every
+time. In the webapp your click is the confirmation.
+
+**`--json`**: the shared envelope plus `proposals` and `preferences`. A
+proposal has the sentences shown for it (`says`, `asks`, `done`), its
+`places`, and `count`, which is the choices less the opposite ones and so
+can be lower than the number of places. A preference has `applies`, which
+is false for one with no effect.
 
 ### 🔀 `chitragupta draft diff`
 
