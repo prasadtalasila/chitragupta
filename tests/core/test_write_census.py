@@ -147,7 +147,6 @@ REGISTER = {
     "draft/draft_diff/_sides.py::_write_side": (59, 60),
     "draft/gate_liveness.py::_write": "gate-seen",
     "draft/references.py::write_numbered": (39,),
-    "draft/references.py::_apply": (37,),
     "draft/registry/_index_finish.py::_upmendex": (53,),
     "draft/registry/_index_finish.py::finish": (53,),
     "draft/registry/_markdown.py::write": (51, 52),
