@@ -165,8 +165,9 @@ A warning never stops a carry. Among them:
 
 **Left for you** is the checklist of what a carry deliberately does not
 do: a footnote carried without its definition, a link left in the source
-to a label the move took, a figure pair the source no longer uses, a brought block the source no longer cites, glossary
-terms the source no longer uses, a stale `provenance.json`, an acronym
+to a label the move took, a figure pair the source no longer uses, a
+brought block the source no longer cites, glossary terms the source no
+longer uses, a stale `provenance.json`, an acronym
 to expand, a reference left unresolved. Work it by hand or ask
 `draft-reviser`.
 
