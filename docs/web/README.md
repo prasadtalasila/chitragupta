@@ -256,6 +256,7 @@ On macOS, `Ctrl` becomes `Cmd` in the rows marked *primary*, and stays
 | `Ctrl+Shift+E` | Switch the draft between Read and Edit |
 | `Ctrl+Shift+7` | Hide or show the cards beside the draft, in Edit or Read |
 | Double-click, or `Enter` on a block | Edit the draft at that line, from Read |
+| `Shift+click`, or `Enter` on a citekey | Open the cited paper at the passage matched to that sentence |
 | `F1` | Open Help |
 | `Ctrl+/` (primary) | Show this list of shortcuts |
 | `Esc` | Close a drawer or dialog, leave a text box, or clear the search; in Edit with nothing unsaved, go back to Read |

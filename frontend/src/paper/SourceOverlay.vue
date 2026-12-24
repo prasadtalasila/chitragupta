@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 
 import type { SourceCard } from "@/api/generated/review/sources";
-import { FLAGGED, supportSays } from "@/cards/sources/labels";
+import { FLAGGED, startReason, supportSays } from "@/cards/sources/labels";
 import { Button } from "@/components/ui/button";
 
 import PaperOverlay from "./PaperOverlay.vue";
@@ -13,13 +13,14 @@ const emit = defineEmits<{ close: []; accept: []; rephrase: [] }>();
 const scored = ref(props.other === true);
 const support = computed(() => props.card.support);
 const passage = computed(() => (scored.value ? support.value!.passage : props.card.passage));
-// No passage, a whole page or an unreadable source: nothing to find, so the whole paper from its start.
+// No passage or an unreadable source: nothing to find, so the whole paper from its start.
 const opened = computed(() => (props.card.note === null ? (passage.value ?? null) : null));
+const reason = computed(() => (scored.value ? null : startReason(props.card)));
 const score = (value: number | null) => value!.toFixed(2);
 const header = computed(() => {
   const page = `p. ${passage.value?.page}`;
   if (scored.value) return `${page} · the passage support scored · entailment ${score(support.value!.score)}`;
-  const parts = [page, "matched passage"];
+  const parts = [page, passage.value?.digest === null ? "matched page" : "matched passage"];
   if (props.card.band) parts.push(`wording: ${props.card.band}`);
   if (support.value?.same_passage && !support.value.stale) parts.push(`entailment ${score(support.value.score)}`);
   return parts.join(" · ");
@@ -29,7 +30,7 @@ const flagged = computed(() => FLAGGED.includes(props.card.state));
 </script>
 
 <template>
-  <PaperOverlay :citekey="card.citekey" :passage="opened" :description="`Cited at line ${card.line}: “${card.claim}”`" :marker="header" @close="emit('close')">
+  <PaperOverlay :citekey="card.citekey" :passage="opened" :description="`Cited at line ${card.line}: “${card.claim}”`" :marker="header" :reason="reason ?? undefined" @close="emit('close')">
     <template #note>
       <p v-if="note" data-support-says class="bg-muted/60 rounded px-1.5 py-1 text-sm">
         {{ note }}

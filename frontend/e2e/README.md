@@ -1,8 +1,8 @@
 # The webapp's end-to-end test
 
-Thirty-six files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`, and seven more that skip unless run
-by hand (below): `pdf-facts.test.ts` and the six
+Thirty-seven files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`, and eight more that skip unless run
+by hand (below): `pdf-facts.test.ts` and the seven
 `docs-*screenshots.test.ts`:
 
 | File | What it drives |
@@ -20,6 +20,7 @@ by hand (below): `pdf-facts.test.ts` and the six
 | `draft.test.ts` | the agent's grant on a copy of the sample project: the Agent pane's header reading only, a draft handed to the agent from its toolbar and its passing gate, the header naming it with the gate's mark and a link to it, the grant moved to another draft only after a confirmation naming both (`axe-core` while it is open), a failing gate shown open with the header's mark and Send to the agent filling the prompt box, Take back from the toolbar's menu, an unlisted draft bound from a card's For this draft and the edit it allows, a rollback from the toolbar's menu (`axe-core` while its dialog is open) and Tell the agent, neither sending anything, and the toolbar on the Draft tab at 375px, on 44px targets |
 | `workspace.test.ts` | the draft workspace on a copy of the sample project's survey: the draft opened in Read, its citations chips titled from the ledger and no `style` attribute, Gate's command and result in the console and the citekey it does not know marked in Read, a double-click in Read opening Edit (its editor at least 400px tall and above the open console at 1440×900, the card panel's header in the card column) and a save shown in Read, Side by side at 1440px, as tabs at 1024px and disabled with "Needs more width" at 375px, `Ctrl+Shift+E` switching Read and Edit (over Firefox's own binding in the Firefox run) and `Esc` going back to Read, `axe-core` on Read at 1440 and 375px and on Edit in both themes |
 | `sources.test.ts` | the Edit view's Source cards on a copy of the sample project's survey with three papers seeded and its filed reports aged (`refiled`), so the cards re-check as they do in CI: a weak or no-support card opened, accepted in one click so it leaves the list and the acceptance record holds it, then the "Accepted" message's Undo bringing it back and emptying the record; and the cards panel widened by its handle in Edit and in Read, each card level with its line, its width kept over a narrow window and a reload; and a card out of view reached with `Tab` in each view, the text scrolled so the focused control shows |
+| `citekey.test.ts` | opening a paper from its citekey on a copy of the sample project, with three papers' passages planted by `citekey-kit.ts`: Shift+click in Read view, in Edit view and in a LaTeX draft, and `Enter` in Read view with the cards hidden, each at its own sentence's passage, with the focus given back by `Esc` and no preview a second after; two sentences of one paragraph previewing their own passages, with `axe-core` while the preview is open; a citation matched only to a whole page opened at that page, in view; the same passage after a line typed above it and not saved; a preview reading "Not checked yet." while no report is filed, and the passage once the first check ends, the pointer still; words selected in Read and in Edit view, whose bar and the preview leave each other alone; and at 390px a tap showing the preview whole in the window, its button opening the paper |
 | `uncited.test.ts` | the Uncited cards on a copy of the sample project's survey with all five papers seeded: the bare sentence at line 16 beside the Sources and Style chips, Find a source listing only ledger keys, Accept once the filed report is current writing the acceptance record and its Undo emptying it, and Edit here from Read view switching to Edit with the sentence selected |
 | `verbatim.test.ts` | the Verbatim cards on a copy of the sample project's survey with three papers seeded and, by `verbatim-plant.ts`, given the sentences the survey copies: the copied passage at line 7 beside its line, a cited restatement shown by the Cited filter, See source on the copied words, its first focus off Accept so that `Enter` pressed twice accepts nothing, and `Esc` giving focus back, Accept re-filing a report that lacks the passage and Undo emptying the record, each card level with its line while the panel is dragged, `axe-core` in both themes with the Filters menu closed and open, Quote it changing the buffer alone and the save taking the card away, and Read view's Rephrase selecting the passage in Edit |
 | `feedback.test.ts` | feedback on one section on a copy of the sample project's survey: the form filling the agent's prompt, a stand-in agent writing the handoff file and running the real `review feedback` with an approval for each, the checked comments beside the text and the one naming an unknown citekey nowhere, Accept changing the buffer alone, the Save crediting the agent's run, and no comment after a reload |
@@ -126,15 +127,16 @@ for a request the old page sent. An abort the page makes itself is
 still a failure, and `app.test.ts` checks both cases.
 
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,
-`docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`
-and `docs-citations-screenshots.test.ts` retake the documentation's
+`docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`,
+`docs-citations-screenshots.test.ts`, `docs-query-screenshots.test.ts`
+and `docs-citekey-screenshots.test.ts` retake the documentation's
 screenshots, `docs/images/web/` and `docs/images/discovery/`, on copies
-of the sample project. All five are skipped unless `E2E_DOCS_SHOTS` is set:
+of the sample project. All seven are skipped unless `E2E_DOCS_SHOTS` is
+set:
 
 ```sh
 E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
-  npx vitest run --config vitest.e2e.config.ts e2e/docs-screenshots.test.ts e2e/docs-new-draft-screenshots.test.ts \
-  e2e/docs-authorship-screenshots.test.ts e2e/docs-topics-screenshots.test.ts e2e/docs-citations-screenshots.test.ts
+  npx vitest run --config vitest.e2e.config.ts e2e/docs-
 ```
 
 They compress each picture with `pngquant` when that is on `PATH`.

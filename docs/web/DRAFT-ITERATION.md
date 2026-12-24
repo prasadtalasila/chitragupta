@@ -15,7 +15,8 @@ A draft opens in **Read**, on its **Content** step.
 
 - **Read** draws a Markdown draft with its math and its figures, and
   hides its HTML comments. A citation is a chip showing the citekey;
-  hover or focus shows the paper's title. After a Gate, a citekey the
+  hover or focus [previews what the paper
+  says](REVIEW.md#-from-a-citekey-to-its-paper). After a Gate, a citekey the
   gate did not know is marked. A link such as `[see](#methods)` goes to
   the heading with that identifier. A `.tex` draft shows its source,
   highlighted, with its math drawn.
@@ -143,12 +144,16 @@ wording band, and the entailment score as a bare number. [The review
 layer](../REVIEW.md#-the-evidence-beside-each-sentence-review-sources)
 says what each means, and why **Check** marks the lowest scores rather
 than those under a cutoff. The filters are All, Weak, Absent (no
-support), Check, Edited and Done, and several can be on at once.
+support), Check, Edited and Done, and several can be on at once. Before
+the first check ends, every card reads "not checked yet" and has no
+passage.
 
 - **See source** opens the paper over the page, on the passage the
   sentence matched. **Open whole paper** shows the rest, with the
   passage still marked. When a new parse of the paper no longer holds
-  the passage, it says so rather than mark another.
+  the passage, it says so rather than mark another. A citation matched
+  only to a whole page opens the whole paper at that page. The citekey
+  in the text [opens the paper too](REVIEW.md#-from-a-citekey-to-its-paper).
 - **Accept**, on a card marked weak, no support or check, keeps the
   citation as it stands. It is `review agenda --accept`: the draft is
   not changed. **Un-accept**, under Done, takes it back ([the agenda

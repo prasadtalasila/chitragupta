@@ -219,7 +219,8 @@
             "no support",
             "check",
             "edited",
-            "accepted"
+            "accepted",
+            "unchecked"
           ],
           "type": "string"
         },

@@ -1,5 +1,7 @@
 # Each Citation Gets Its Own Sentence: Implementation Plan
 
+Status: **merged** as #1582 (9.40.2).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use

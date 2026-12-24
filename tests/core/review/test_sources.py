@@ -12,7 +12,13 @@ from chitragupta.core.review import citation_provenance as cp
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.refusals import Refusal
-from chitragupta.core.review import _support_run, claim_support, entailment, sources
+from chitragupta.core.review import (
+    _sources_render,
+    _support_run,
+    claim_support,
+    entailment,
+    sources,
+)
 from chitragupta.core.review.agenda import _accept, build_agenda, collect_agenda
 from tests.conftest import add_item, plant_sidecar
 
@@ -119,6 +125,21 @@ class TestCards:
         ]
         assert [c["claim"] for c in found] == [MIRROR, STEP, QUANTUM]
 
+    def test_the_cards_are_in_line_order_whatever_order_the_citations_are_found_in(
+        self, monkeypatch
+    ):
+        draft = _draft()
+        _provenance(draft)
+        found = sources.citing
+        monkeypatch.setattr(sources, "citing", lambda *a, **k: found(*a, **k)[::-1])
+        payload = sources.build_sources(draft)
+        assert [card["line"] for card in payload["cards"]] == [5, 6, 10]
+        assert [s["citekeys"][0]["citekey"] for s in payload["sentences"]] == [
+            OVERVIEW,
+            SYNC,
+            FACTORY,
+        ]
+
     def test_band_maps_to_state(self):
         draft = _draft()
         _provenance(draft)
@@ -212,11 +233,30 @@ class TestCards:
         assert card["agenda_ids"] == []
         assert payload["provenance_report"] == "stale"
 
-    def test_no_provenance_report_has_no_cards_and_says_so(self):
+    def test_with_no_provenance_report_every_citation_is_an_unchecked_card(self):
         payload = sources.build_sources(_draft())
-        assert payload["cards"] == []
         assert payload["provenance_report"] == "missing"
+        assert [(c["citekey"], c["state"], c["band"]) for c in payload["cards"]] == [
+            (OVERVIEW, "unchecked", None),
+            (SYNC, "unchecked", None),
+            (FACTORY, "unchecked", None),
+        ]
+        assert all(card["span"] for card in payload["cards"])
+        assert all(not card["passage"] and not card["agenda_ids"] for card in payload["cards"])
         assert payload["citations"] == 3
+
+    def test_an_unchecked_card_still_shows_a_support_score(self, monkeypatch):
+        draft = _draft()
+        _support(draft, monkeypatch)
+        payload = sources.build_sources(draft)
+        assert {c["state"] for c in payload["cards"]} == {"unchecked"}
+        assert any(c["support"] and c["support"]["score"] is not None for c in payload["cards"])
+
+    def test_an_unchecked_card_prints_as_not_checked_yet(self):
+        card = sources.build_sources(_draft())["cards"][0]
+        text = "\n".join(_sources_render.card_lines(card))
+        assert "not checked yet" in text
+        assert "no passage until provenance runs" in text
 
     def test_the_support_report_is_described_without_a_provenance_report(self, monkeypatch):
         draft = _draft()
@@ -306,7 +346,7 @@ class TestSupport:
         draft = _draft()
         _provenance(draft)
         _support(draft, monkeypatch, {(MATCHED, MIRROR): 0.1, (WEATHER, MIRROR): 0.88})
-        filed = sources._sources_cards.filed(draft, "support")
+        filed = sources._filed_reports.filed(draft, "support")
         for finding in filed["findings"]:
             del finding["passage"]
         review.write_json(draft, "support", filed)

@@ -65,7 +65,7 @@ def test_a_located_passage_prints_with_its_place_and_how_to_see_it():
 def test_each_kind_of_passage_says_what_it_is(changes, said):
     card = _card(**changes)
     assert said in _text(card)
-    if card["passage"] is None or card["passage"]["index"] is None:
+    if card["passage"] is None or (card["passage"]["digest"] and card["passage"]["index"] is None):
         assert _text(card).endswith(f"python -m chitragupta.draft paper {KEY}")
 
 
@@ -99,6 +99,18 @@ def test_an_edited_card_has_no_wording_band():
     assert "wording: not checked since this sentence changed" in _text(
         _card(state="edited", band=None, passage=None)
     )
+
+
+def test_an_unchecked_card_says_its_wording_is_not_checked_yet():
+    text = _text(_card(state="unchecked", band=None, passage=None))
+    assert "  wording: not checked yet\n" in text
+
+
+@pytest.mark.parametrize("page, ending", [(3, " --page 3"), (None, "")])
+def test_a_whole_page_match_is_seen_by_its_page(page, ending):
+    passage = {"page": page, "text": None, "digest": None, "index": None, "count": 4}
+    command = f"python -m chitragupta.draft paper {KEY}{ending}"
+    assert _text(_card(passage=passage)).endswith(f"see the source: {command}")
 
 
 def test_a_line_with_no_card_says_so():

@@ -82,6 +82,7 @@ export function sources(fields: Partial<SourcesPayload> = {}): SourcesPayload {
     recheck_running: false,
     support_running: false,
     cards: CARDS,
+    sentences: [],
     notes: [],
     ...fields,
   };

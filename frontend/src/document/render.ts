@@ -1,5 +1,7 @@
 import markdownIt, { type Env as MarkdownEnv, type MarkdownIt, type StateBlock, type StateCore, type StateInline, type Token } from "markdown-it";
 
+import { NOT_EMAIL, PANDOC_KEY, stopped } from "./bareCites";
+import { locateCites, metaOf } from "./citePlaces";
 import { lineAttr, mathPlugin } from "./math";
 
 export type Figure = { kind: "image"; url: string } | { kind: "text"; text: string } | { kind: "absent" };
@@ -10,11 +12,17 @@ export interface ReadContext {
   // By the path the draft names, relative to its folder; a path not here is still loading.
   figures: Readonly<Record<string, Figure>>;
   marked?: string;
+  // Read view with an active host for its citekeys: a bare @key is a chip as well, and the host shows the title of
+  // each key that has a place.
+  bare?: boolean;
+  untitled?: boolean;
 }
 
 interface Env extends MarkdownEnv {
   context: ReadContext;
   wanted: Set<string>;
+  // The lines of the figure caption being drawn.
+  caption?: string;
 }
 
 const IMAGE = /\.(png|jpe?g|svg)$/i;
@@ -22,6 +30,7 @@ const ALIGN = /^text-align:(left|center|right)$/;
 const MARKER = /^<!--\s*figure:\s*(\S+?)\s*-->\s*$/;
 // Pandoc's citekey characters, less a trailing punctuation mark.
 const CITEKEY = /@([\w:.#$%&+?<>~/-]*\w)/g;
+const BARE = new RegExp(`${NOT_EMAIL}@(${PANDOC_KEY})`, "uy");
 const EXPLICIT = /\s*\{#([^\s}]+)[^}]*\}\s*$/;
 
 export function twinOf(path: string): string {
@@ -35,12 +44,17 @@ export function escapeHtml(text: string): string {
 }
 
 // The key itself, focusable, with the paper's title from the ledger said beside it and shown on hover and focus.
-export function chip(key: string, context: ReadContext): string {
+export function chip(key: string, context: ReadContext, at?: string): string {
   const title = context.titles[key];
   const unknown = context.unknown.has(key);
   const said = [title, unknown && "not in the ledger"].filter(Boolean).map((part) => `, ${escapeHtml(String(part))}`).join("");
-  const mark = (unknown ? " data-unknown" : "") + (key === context.marked ? " data-marked" : "");
-  return `<span class="draft-cite" data-citekey="${escapeHtml(key)}"${mark}><button type="button" class="draft-cite-key">${escapeHtml(key)}<span class="sr-only">${said}</span></button><span class="draft-cite-tip" aria-hidden="true">${escapeHtml(title ?? key)}</span></span>`;
+  const mark = (unknown ? " data-unknown" : "") + (key === context.marked ? " data-marked" : "") + (at ? ` data-at="${at}"` : "");
+  const tip = context.untitled && at ? "" : `<span class="draft-cite-tip" aria-hidden="true">${escapeHtml(title ?? key)}</span>`;
+  return `<span class="draft-cite" data-citekey="${escapeHtml(key)}"${mark}><button type="button" class="draft-cite-key">${escapeHtml(key)}<span class="sr-only">${said}</span></button>${tip}</span>`;
+}
+
+function hosted(state: StateInline): boolean {
+  return !!(state.env as Env).context.bare;
 }
 
 function citations(state: StateInline, silent: boolean): boolean {
@@ -50,8 +64,27 @@ function citations(state: StateInline, silent: boolean): boolean {
   const inside = end === -1 ? "" : src.slice(pos + 1, end);
   // Silent inside a link's text, so the link's own bracket count sees the citation's brackets.
   if (silent || !inside.includes("@") || inside.includes("[") || !/@\w/.test(inside) || src[end + 1] === "(") return false;
-  state.push("draft_cites", "", 0).content = inside;
+  // Read as other text is, so a key in code is code, and the rest are bare keys.
+  if (hosted(state) && inside.includes("`")) return false;
+  const token = state.push("draft_cites", "", 0);
+  token.content = inside;
+  token.meta = { from: pos + 1 };
   state.pos = end + 1;
+  return true;
+}
+
+// An escaped @ never comes here: the escape rule has taken it.
+function bareCitation(state: StateInline, silent: boolean): boolean {
+  const { src, pos } = state;
+  BARE.lastIndex = pos;
+  const found = hosted(state) ? BARE.exec(src) : null;
+  if (!found || (src[pos - 1] === "." && stopped(src.slice(0, pos)))) return false;
+  if (!silent) {
+    const token = state.push("draft_cite", "", 0);
+    token.content = found[1]!;
+    token.meta = { from: pos };
+  }
+  state.pos = pos + found[0].length;
   return true;
 }
 
@@ -119,7 +152,7 @@ function autoAnchors(state: StateCore): void {
   state.tokens.forEach((token, index) => {
     if (token.type !== "heading_open") return;
     const children = state.tokens[index + 1]!.children!;
-    const base = (token.attrGet("data-anchor") as string | null) ?? slug(children.filter((child) => child.type === "text" || child.type === "code_inline").map((child) => child.content).join(""));
+    const base = (token.attrGet("data-anchor") as string | null) ?? slug(children.filter((child) => ["text", "code_inline", "draft_cite"].includes(child.type)).map((child) => child.content).join(""));
     let anchor = base;
     for (let count = 1; used.has(anchor); count += 1) anchor = `${base}-${count}`;
     used.add(anchor);
@@ -158,23 +191,28 @@ export function createRenderer(): MarkdownIt {
   md.block.ruler.before("fence", "draft_hidden", hidden, { alt: ["paragraph"] });
   md.inline.ruler.before("link", "draft_cites", citations);
   md.inline.ruler.before("escape", "draft_hidden", comment);
+  md.inline.ruler.push("draft_cite", bareCitation);
   md.core.ruler.before("inline", "draft_explicit_anchors", explicitAnchors);
   md.core.ruler.after("inline", "draft_anchors", autoAnchors);
+  md.core.ruler.after("inline", "draft_places", locateCites);
   md.core.ruler.push("draft_lines", alignAndNumber);
   md.renderer.rules.draft_hidden = () => "";
   md.renderer.rules.draft_cites = (tokens, index, _options, env) => {
     const inside = tokens[index]!.content;
+    const { locate } = metaOf(tokens[index]!);
     let html = "";
     let from = 0;
     for (const found of inside.matchAll(CITEKEY)) {
-      html += escapeHtml(inside.slice(from, found.index)) + chip(found[1]!, (env as Env).context);
+      html += escapeHtml(inside.slice(from, found.index)) + chip(found[1]!, (env as Env).context, locate(found.index));
       from = found.index + found[0].length;
     }
     return `[${html}${escapeHtml(inside.slice(from))}]`;
   };
+  md.renderer.rules.draft_cite = (tokens, index, _options, env) => chip(tokens[index]!.content, (env as Env).context, metaOf(tokens[index]!).locate(0));
   md.renderer.rules.draft_figure = (tokens, index, _options, env) => {
     const token = tokens[index]!;
     const meta = token.meta as { path: string; caption: string };
+    (env as Env).caption = `${token.map![0] + 2}-${token.map![1]}`;
     const caption = meta.caption ? `<figcaption>${md.renderInline(meta.caption, env)}</figcaption>` : "";
     return `<figure class="draft-figure"${lineAttr(token.map!)}>${figureBody(meta.path, env as Env, true)}${caption}</figure>\n`;
   };

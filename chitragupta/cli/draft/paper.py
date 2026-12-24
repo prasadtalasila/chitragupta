@@ -36,6 +36,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="With --passage, also show N passages either side (default: 0)",
     )
+    parser.add_argument(
+        "--page",
+        type=int,
+        metavar="N",
+        help="Show only the passages of page N, printed in full; not with --passage, and "
+        "refused when the paper has no passage on that page",
+    )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -46,7 +53,9 @@ def main(argv: "list[str] | None" = None) -> int:
 
     return run(
         "draft paper",
-        lambda: build_paper(args.citekey, passage=args.passage, context=args.context),
+        lambda: build_paper(
+            args.citekey, passage=args.passage, context=args.context, page=args.page
+        ),
         render_text,
         as_json=args.json,
         refusals=REFUSALS,
@@ -65,11 +74,12 @@ def render_text(payload: PaperDocument) -> str:
         return head + f"{payload['reason'] or 'no passages'}\n"
     lines = [head]
     focus = payload.get("focus")
+    whole = "first" not in payload
     for index, passage in enumerate(payload["passages"], start=payload.get("first", 0)):
         page = "?" if passage["page"] is None else str(passage["page"])
         label = passage["label"] or "-"
         mark = passage_digest(passage["text"])[:DIGITS] if passage["quotable"] else "not quotable"
-        text = _opening(passage["text"]) if focus is None else " ".join(passage["text"].split())
+        text = _opening(passage["text"]) if whole else " ".join(passage["text"].split())
         star = "*" if index == focus else " "
         lines.append(f"[{index}]{star} p.{page}  {label}  {mark}  {text}\n")
     return "".join(lines)

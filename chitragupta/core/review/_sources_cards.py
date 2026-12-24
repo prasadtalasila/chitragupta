@@ -3,12 +3,10 @@ draft's claims are an argument, so `citation_provenance` builds one line's cards
 back.
 """
 
-import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import review
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.draft.paper_passages import PaperPassage, paper_passages, passage_digest
@@ -16,12 +14,11 @@ from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.core.review._citation_provenance_render import finding_id
 from chitragupta.core.review._citing import Citing
 from chitragupta.core.review._claim_span import ClaimSpan
+from chitragupta.core.review._filed_reports import by_id, filed
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
-ReportState = Literal["missing", "current", "stale"]
-
-SourceState = Literal["supported", "weak", "no support", "check", "edited", "accepted"]
+SourceState = Literal["supported", "weak", "no support", "check", "edited", "accepted", "unchecked"]
 
 BANDS: dict[str, SourceState] = {
     "supported": "supported",
@@ -64,39 +61,6 @@ class SourceCard(TypedDict):
     span: ClaimSpan | None
     agenda_ids: list[str]
     accepted_ids: list[str]
-
-
-def filed(draft: Path, aid: str) -> dict | None:
-    """None when absent or unreadable."""
-    path = review.report_path(draft, aid, "json")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def report_state(
-    draft: Path, aid: str, filed_report: dict | None, ids: set[str] | None = None
-) -> ReportState:
-    """`filed_report` is what `filed(draft, aid)` read, so the state and its content agree. `ids`
-    are the draft's own: a report lacking one is stale however new it is.
-    """
-    if filed_report is None:
-        return "missing"
-    if ids is not None and not ids <= by_id(filed_report.get("findings")).keys():
-        return "stale"
-    path = review.report_path(draft, aid, "json")
-    return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
-
-
-def by_id(findings: object) -> dict[str, list[dict]]:
-    """A row a filed report should not hold is left out."""
-    found: dict[str, list[dict]] = {}
-    for finding in findings if isinstance(findings, list) else []:
-        if isinstance(finding, dict) and isinstance(finding.get("id"), str):
-            found.setdefault(finding["id"], []).append(finding)
-    return found
 
 
 def _pick(findings: list[dict] | None, line: int) -> dict | None:
@@ -149,16 +113,18 @@ class Evidence:
     provenance: dict[str, list[dict]]
     support: dict[str, list[dict]] | None
     accepted: set[str]
+    unchecked: bool = False
     papers: Papers = field(default_factory=Papers)
 
 
-def evidence(draft: Path, text: str, provenance: list[dict]) -> Evidence:
+def evidence(draft: Path, text: str, provenance: list[dict] | None) -> Evidence:
     support = filed(draft, "support")
     return Evidence(
         sections=dossier.sections(text),
         provenance=by_id(provenance),
         support=None if support is None else by_id(support.get("findings", [])),
         accepted=_accept.accepted_ids(_accept.load(draft)),
+        unchecked=provenance is None,
     )
 
 
@@ -230,6 +196,8 @@ def build(cited: Citing, ev: Evidence) -> Built:
         accepted_ids=[],
     )
     if found is None:
+        if ev.unchecked:
+            card.update(state="unchecked", span=cited.span)
         return Built(card)
     shown = _passage(citekey, found.get("passage"), ev.papers)
     unsupported, support_id = _ids(citekey, claim, found, scored, ev)
@@ -263,12 +231,12 @@ def check_ids(cards: list[SourceCard], count: int) -> set[str]:
 
 
 def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
-    """edited > accepted > check > band. An accepted card comes back only when it is "check" and
-    that check's `claim-support` id is unrecorded.
+    """unchecked > edited > accepted > check > band. An accepted card comes back only when it is
+    "check" and that check's `claim-support` id is unrecorded.
     """
     card = built.card
-    if card["state"] == "edited":
-        return "edited"
+    if card["state"] in ("edited", "unchecked"):
+        return card["state"]
     in_check = card["id"] in checked
     if built.unsupported_id in accepted or built.support_id in accepted:
         if not (in_check and built.support_id not in accepted):
@@ -279,14 +247,16 @@ def settle(built: Built, checked: set[str], accepted: set[str]) -> SourceState:
 def cards(
     draft: Path,
     claims: list[Citing],
-    provenance: list[dict],
+    provenance: list[dict] | None,
     count: int,
     text: str | None = None,
 ) -> tuple[list[SourceCard], Evidence]:
-    """In line order; `text` is the draft as `claims` read it, so every span is in that one text."""
+    """One card per claim, in the order of `claims`, which callers sort by line; `text` is the draft
+    as `claims` read it, so every span is in that one text.
+    """
     text = draft.read_text(encoding="utf-8") if text is None else text
     ev = evidence(draft, text, provenance)
-    built = [build(each, ev) for each in sorted(claims, key=lambda each: each.line)]
+    built = [build(each, ev) for each in claims]
     checked = check_ids([each.card for each in built], count)
     for each in built:
         each.card["state"] = settle(each, checked, ev.accepted)

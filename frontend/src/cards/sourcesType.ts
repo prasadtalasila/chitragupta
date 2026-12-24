@@ -6,15 +6,15 @@ import { shortAge } from "./sources/labels";
 import SourcesMessages from "./sources/SourcesMessages.vue";
 import SourcesReport from "./sources/SourcesReport.vue";
 import SourceSummary from "./sources/SourceSummary.vue";
-import { keyOf, SOURCES, SOURCES_NAME, sourcesContext, type SourceRow, type SourcesSource, type SourceState } from "./sources/context";
+import { keyOf, SOURCES, SOURCES_NAME, type SourcesContext, sourcesContext, type SourceRow, type SourcesSource, type SourceState } from "./sources/context";
 import type { CardType, Status } from "./types";
 
 // On the scale Style's levels share: an error 3, a warning 2, a suggestion 1.
-const WORST: Record<SourceState, number> = { "no support": 2.8, check: 2.7, weak: 2.5, edited: 1.5, supported: 0.5, accepted: 0 };
+const WORST: Record<SourceState, number> = { "no support": 2.8, check: 2.7, weak: 2.5, edited: 1.5, unchecked: 1.4, supported: 0.5, accepted: 0 };
 
 const being = (state: SourceState) => (row: SourceRow) => row.state === state;
 
-function statusOf(context: ReturnType<typeof sourcesContext>): Status | null {
+function statusOf(context: SourcesContext): Status | null {
   const payload = context.payload;
   if (context.running) return { text: "Support running…", state: "busy" };
   if (!payload || payload.provenance_report === "missing") return context.checking ? { text: "Support checking…", state: "busy" } : null;
@@ -23,10 +23,11 @@ function statusOf(context: ReturnType<typeof sourcesContext>): Status | null {
   return { text: `Support ${shortAge(payload.support_modified, Date.now())}`, state: "ok" };
 }
 
-export function useSourcesType(source: SourcesSource): CardType<SourceRow> {
+// `sources`: what the cards are drawn from, for the view's citekeys: a component cannot inject what it provides.
+export function useSourcesType(source: SourcesSource): { type: CardType<SourceRow>; sources: SourcesContext } {
   const context = sourcesContext(source);
   provide(SOURCES, context);
-  return {
+  const type: CardType<SourceRow> = {
     name: SOURCES_NAME,
     tracked: true,
     tone: "var(--primary)",
@@ -50,4 +51,5 @@ export function useSourcesType(source: SourcesSource): CardType<SourceRow> {
     quick: SourceQuick,
     detail: SourceDetail,
   };
+  return { type, sources: context };
 }

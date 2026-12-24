@@ -11,6 +11,7 @@ import CardPanel from "@/cards/CardPanel.vue";
 import { useSourcesType } from "@/cards/sourcesType";
 import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
+import CitePreview from "@/cards/sources/CitePreview.vue";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
 import { useFeedbackType } from "@/cards/feedbackType";
@@ -31,8 +32,10 @@ import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
 import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
+import GateFindings from "./GateFindings.vue";
 import MovedChoice from "./MovedChoice.vue";
 import { useOutlineMarks } from "./outlineMarks";
+import { useCitekeys } from "./useCitekeys";
 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
@@ -68,7 +71,9 @@ const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
-const types = [useRewriteType(source), useFeedbackType(source), useSourcesType(source), useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const { type: sourcesType, sources } = useSourcesType(source);
+const types = [useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const cites = useCitekeys(sources, view, host);
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
 function setDirty(now: boolean): void {
@@ -245,6 +250,7 @@ defineExpose({
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
     </CardPanel>
     <SeeSource />
+    <CitePreview :host="cites" />
     <SeeCoverage />
     <SeeVerbatim />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
@@ -260,12 +266,6 @@ defineExpose({
       </p>
     </div>
     <p v-if="styleProblem" class="text-muted-foreground text-xs">{{ styleProblem }}</p>
-    <ul v-if="findings.length" aria-label="Findings" class="flex max-h-40 flex-col gap-1 overflow-y-auto text-xs">
-      <li v-for="(found, index) in findings" :key="index">
-        <Button variant="ghost" size="sm" class="h-auto justify-start py-0.5 text-start" @click="goto(found.line)">
-          Line {{ found.line }} · {{ found.source }}: {{ found.message }}
-        </Button>
-      </li>
-    </ul>
+    <GateFindings :findings="findings" @go="goto" />
   </section>
 </template>

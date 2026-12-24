@@ -1,0 +1,1822 @@
+{
+ "docs/examples/codex/content/drafts/dt-survey.md": [
+  {
+   "span": {
+    "from_line": 5,
+    "from_col": 0,
+    "to_line": 5,
+    "to_col": 149
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "23d287a41e67:5:0",
+     "places": [
+      {
+       "line": 5,
+       "from_col": 123,
+       "to_col": 147
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 9,
+    "from_col": 0,
+    "to_line": 9,
+    "to_col": 194
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "e42f2e72b7bb:9:0",
+     "places": [
+      {
+       "line": 9,
+       "from_col": 168,
+       "to_col": 192
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 9,
+    "from_col": 339,
+    "to_line": 9,
+    "to_col": 436
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "292e7e2122e7:9:339",
+     "places": [
+      {
+       "line": 9,
+       "from_col": 340,
+       "to_col": 364
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 11,
+    "from_col": 140,
+    "to_line": 11,
+    "to_col": 350
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "3b847b463e5f:11:140",
+     "places": [
+      {
+       "line": 11,
+       "from_col": 240,
+       "to_col": 263
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 15,
+    "from_col": 172,
+    "to_line": 15,
+    "to_col": 415
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "6f987e57228b:15:172",
+     "places": [
+      {
+       "line": 15,
+       "from_col": 173,
+       "to_col": 193
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 17,
+    "from_col": 0,
+    "to_line": 17,
+    "to_col": 267
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "79e38d3a86e5:17:0",
+     "places": [
+      {
+       "line": 17,
+       "from_col": 22,
+       "to_col": 42
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 21,
+    "from_col": 178,
+    "to_line": 21,
+    "to_col": 401
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "1894507488d2:21:178",
+     "places": [
+      {
+       "line": 21,
+       "from_col": 179,
+       "to_col": 202
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 27,
+    "from_col": 0,
+    "to_line": 27,
+    "to_col": 97
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "9f3204c842f0:27:0",
+     "places": [
+      {
+       "line": 27,
+       "from_col": 71,
+       "to_col": 95
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 29,
+    "from_col": 0,
+    "to_line": 29,
+    "to_col": 180
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "cd59ee9421ce:29:0",
+     "places": [
+      {
+       "line": 29,
+       "from_col": 1,
+       "to_col": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 33,
+    "from_col": 99,
+    "to_line": 33,
+    "to_col": 291
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "20d70338d312:33:99",
+     "places": [
+      {
+       "line": 33,
+       "from_col": 153,
+       "to_col": 173
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 33,
+    "from_col": 292,
+    "to_line": 33,
+    "to_col": 419
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "1d7560f59e0a:33:292",
+     "places": [
+      {
+       "line": 33,
+       "from_col": 349,
+       "to_col": 372
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 33,
+    "from_col": 420,
+    "to_line": 33,
+    "to_col": 591
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "cc603c7fcd1b:33:420",
+     "places": [
+      {
+       "line": 33,
+       "from_col": 491,
+       "to_col": 515
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 39,
+    "from_col": 0,
+    "to_line": 39,
+    "to_col": 28
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "242726c48b78:39:0",
+     "places": [
+      {
+       "line": 39,
+       "from_col": 3,
+       "to_col": 27
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 40,
+    "from_col": 0,
+    "to_line": 40,
+    "to_col": 24
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "fe5554496a50:40:0",
+     "places": [
+      {
+       "line": 40,
+       "from_col": 3,
+       "to_col": 23
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 41,
+    "from_col": 0,
+    "to_line": 41,
+    "to_col": 27
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "ec9172acb166:41:0",
+     "places": [
+      {
+       "line": 41,
+       "from_col": 3,
+       "to_col": 26
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 42,
+    "from_col": 0,
+    "to_line": 42,
+    "to_col": 28
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "e9a8e74a620b:42:0",
+     "places": [
+      {
+       "line": 42,
+       "from_col": 3,
+       "to_col": 27
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "docs/examples/opencode/content/drafts/dt-survey.md": [
+  {
+   "span": {
+    "from_line": 7,
+    "from_col": 155,
+    "to_line": 7,
+    "to_col": 264
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "a3d8d418b1e1:7:155",
+     "places": [
+      {
+       "line": 7,
+       "from_col": 175,
+       "to_col": 199
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 19,
+    "from_col": 224,
+    "to_line": 19,
+    "to_col": 302
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "b0827a6c7f3c:19:224",
+     "places": [
+      {
+       "line": 19,
+       "from_col": 239,
+       "to_col": 259
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 31,
+    "from_col": 79,
+    "to_line": 31,
+    "to_col": 279
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "3ba988561090:31:79",
+     "places": [
+      {
+       "line": 31,
+       "from_col": 88,
+       "to_col": 111
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 39,
+    "from_col": 260,
+    "to_line": 39,
+    "to_col": 379
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "a5b02aff3837:39:260",
+     "places": [
+      {
+       "line": 39,
+       "from_col": 278,
+       "to_col": 302
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 49,
+    "from_col": 143,
+    "to_line": 49,
+    "to_col": 402
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "5211f8e5a6de:49:143",
+     "places": [
+      {
+       "line": 49,
+       "from_col": 160,
+       "to_col": 183
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 57,
+    "from_col": 0,
+    "to_line": 57,
+    "to_col": 167
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "4a1b41db0b7d:57:0",
+     "places": [
+      {
+       "line": 57,
+       "from_col": 16,
+       "to_col": 40
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 58,
+    "from_col": 0,
+    "to_line": 58,
+    "to_col": 175
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "9cd0b77b0aa9:58:0",
+     "places": [
+      {
+       "line": 58,
+       "from_col": 21,
+       "to_col": 41
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 59,
+    "from_col": 0,
+    "to_line": 59,
+    "to_col": 154
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "0e0127a19b21:59:0",
+     "places": [
+      {
+       "line": 59,
+       "from_col": 24,
+       "to_col": 47
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 60,
+    "from_col": 0,
+    "to_line": 60,
+    "to_col": 164
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "376918bdce6e:60:0",
+     "places": [
+      {
+       "line": 60,
+       "from_col": 22,
+       "to_col": 46
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 61,
+    "from_col": 0,
+    "to_line": 61,
+    "to_col": 146
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "1165ed11d5df:61:0",
+     "places": [
+      {
+       "line": 61,
+       "from_col": 23,
+       "to_col": 46
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 68,
+    "from_col": 197,
+    "to_line": 68,
+    "to_col": 476
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "4bb8c81000e2:68:197",
+     "places": [
+      {
+       "line": 68,
+       "from_col": 217,
+       "to_col": 241
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 72,
+    "from_col": 89,
+    "to_line": 72,
+    "to_col": 316
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "b9816bed4a97:72:89",
+     "places": [
+      {
+       "line": 72,
+       "from_col": 245,
+       "to_col": 265
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 72,
+    "from_col": 522,
+    "to_line": 72,
+    "to_col": 743
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "8a6b9dbc978b:72:522",
+     "places": [
+      {
+       "line": 72,
+       "from_col": 570,
+       "to_col": 593
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "docs/examples/sample-project/content/drafts/dt-overview/staleness-chapter.md": [
+  {
+   "span": {
+    "from_line": 15,
+    "from_col": 32,
+    "to_line": 20,
+    "to_col": 23
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "5ad855819b5f:15:32",
+     "places": [
+      {
+       "line": 18,
+       "from_col": 1,
+       "to_col": 24
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "ee2aa913e518:15:32",
+     "places": [
+      {
+       "line": 20,
+       "from_col": 1,
+       "to_col": 21
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 79,
+    "from_col": 0,
+    "to_line": 83,
+    "to_col": 51
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "2c11f1c3447b:79:0",
+     "places": [
+      {
+       "line": 83,
+       "from_col": 4,
+       "to_col": 24
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "94314cccb028:79:0",
+     "places": [
+      {
+       "line": 83,
+       "from_col": 26,
+       "to_col": 49
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "docs/examples/sample-project/content/drafts/dt-overview/staleness-tutorial.md": [
+  {
+   "span": {
+    "from_line": 105,
+    "from_col": 0,
+    "to_line": 109,
+    "to_col": 65
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "a2f8f98703b5:105:0",
+     "places": [
+      {
+       "line": 107,
+       "from_col": 1,
+       "to_col": 21
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "09fb4da73bdb:105:0",
+     "places": [
+      {
+       "line": 109,
+       "from_col": 40,
+       "to_col": 63
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 109,
+    "from_col": 66,
+    "to_line": 111,
+    "to_col": 45
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "0fab0f944cc3:109:66",
+     "places": [
+      {
+       "line": 111,
+       "from_col": 19,
+       "to_col": 43
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "docs/examples/sample-project/content/drafts/dt-overview/survey.md": [
+  {
+   "span": {
+    "from_line": 7,
+    "from_col": 12,
+    "to_line": 10,
+    "to_col": 64
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "442ec3a62d99:7:12",
+     "places": [
+      {
+       "line": 10,
+       "from_col": 38,
+       "to_col": 62
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 10,
+    "from_col": 65,
+    "to_line": 14,
+    "to_col": 52
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "ace299ece36e:10:65",
+     "places": [
+      {
+       "line": 14,
+       "from_col": 26,
+       "to_col": 50
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 22,
+    "from_col": 59,
+    "to_line": 26,
+    "to_col": 70
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "7ecdeb125fc6:22:59",
+     "places": [
+      {
+       "line": 26,
+       "from_col": 48,
+       "to_col": 68
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 27,
+    "from_col": 0,
+    "to_line": 29,
+    "to_col": 44
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "20b0cdd90f83:27:0",
+     "places": [
+      {
+       "line": 29,
+       "from_col": 22,
+       "to_col": 42
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 31,
+    "from_col": 43,
+    "to_line": 34,
+    "to_col": 23
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "d4b32047f5f5:31:43",
+     "places": [
+      {
+       "line": 34,
+       "from_col": 1,
+       "to_col": 21
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 34,
+    "from_col": 24,
+    "to_line": 39,
+    "to_col": 26
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "ec7a70a7c9ee:34:24",
+     "places": [
+      {
+       "line": 39,
+       "from_col": 1,
+       "to_col": 24
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 39,
+    "from_col": 27,
+    "to_line": 42,
+    "to_col": 26
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "00fb59c7fe9f:39:27",
+     "places": [
+      {
+       "line": 42,
+       "from_col": 1,
+       "to_col": 24
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 47,
+    "from_col": 11,
+    "to_line": 52,
+    "to_col": 26
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "e9b8d6700614:47:11",
+     "places": [
+      {
+       "line": 52,
+       "from_col": 1,
+       "to_col": 24
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 52,
+    "from_col": 27,
+    "to_line": 54,
+    "to_col": 68
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "f1ac8b4edb8b:52:27",
+     "places": [
+      {
+       "line": 54,
+       "from_col": 43,
+       "to_col": 66
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 59,
+    "from_col": 0,
+    "to_line": 61,
+    "to_col": 37
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "63128f93cc87:59:0",
+     "places": [
+      {
+       "line": 61,
+       "from_col": 11,
+       "to_col": 35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 61,
+    "from_col": 38,
+    "to_line": 65,
+    "to_col": 27
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "7654be225c78:61:38",
+     "places": [
+      {
+       "line": 65,
+       "from_col": 1,
+       "to_col": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 65,
+    "from_col": 28,
+    "to_line": 68,
+    "to_col": 27
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "cb9aaf94b8d9:65:28",
+     "places": [
+      {
+       "line": 68,
+       "from_col": 1,
+       "to_col": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 75,
+    "from_col": 0,
+    "to_line": 77,
+    "to_col": 14
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "c56f48901ff3:75:0",
+     "places": [
+      {
+       "line": 76,
+       "from_col": 1,
+       "to_col": 25
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 77,
+    "from_col": 15,
+    "to_line": 80,
+    "to_col": 22
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "71b53d3718e0:77:15",
+     "places": [
+      {
+       "line": 78,
+       "from_col": 7,
+       "to_col": 30
+      }
+     ]
+    },
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "3b359a492dc9:77:15",
+     "places": [
+      {
+       "line": 79,
+       "from_col": 14,
+       "to_col": 37
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 84,
+    "from_col": 0,
+    "to_line": 90,
+    "to_col": 50
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "39900b2ed3bc:84:0",
+     "places": [
+      {
+       "line": 86,
+       "from_col": 1,
+       "to_col": 25
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "3f3e55c69239:84:0",
+     "places": [
+      {
+       "line": 86,
+       "from_col": 46,
+       "to_col": 66
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "390cf7cb63cb:84:0",
+     "places": [
+      {
+       "line": 87,
+       "from_col": 25,
+       "to_col": 48
+      }
+     ]
+    },
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "5bfdc2ab8fe8:84:0",
+     "places": [
+      {
+       "line": 88,
+       "from_col": 11,
+       "to_col": 34
+      }
+     ]
+    },
+    {
+     "citekey": "sample_std_interop_2021",
+     "card": "37c58159f5ce:84:0",
+     "places": [
+      {
+       "line": 89,
+       "from_col": 1,
+       "to_col": 25
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "docs/examples/sample-project/content/drafts/dt-overview/trust-chapter.tex": [
+  {
+   "span": {
+    "from_line": 22,
+    "from_col": 66,
+    "to_line": 26,
+    "to_col": 45
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "08929896014b:22:66",
+     "places": [
+      {
+       "line": 26,
+       "from_col": 24,
+       "to_col": 43
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 30,
+    "from_col": 58,
+    "to_line": 34,
+    "to_col": 63
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "09e4f12bb314:30:58",
+     "places": [
+      {
+       "line": 31,
+       "from_col": 20,
+       "to_col": 42
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 34,
+    "from_col": 64,
+    "to_line": 38,
+    "to_col": 31
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "24c91b165c50:34:64",
+     "places": [
+      {
+       "line": 38,
+       "from_col": 7,
+       "to_col": 29
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 40,
+    "from_col": 58,
+    "to_line": 45,
+    "to_col": 31
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_ml_anomaly_2023",
+     "card": "b615334a17de:40:58",
+     "places": [
+      {
+       "line": 45,
+       "from_col": 7,
+       "to_col": 29
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 55,
+    "from_col": 0,
+    "to_line": 58,
+    "to_col": 19
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "cf88efe5d1c6:55:0",
+     "places": [
+      {
+       "line": 55,
+       "from_col": 25,
+       "to_col": 48
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "docs/examples/sample-project/content/drafts/twin-basics/ch-staleness.md": [
+  {
+   "span": {
+    "from_line": 9,
+    "from_col": 0,
+    "to_line": 14,
+    "to_col": 43
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "15dfcf66bb8e:9:0",
+     "places": [
+      {
+       "line": 14,
+       "from_col": 21,
+       "to_col": 41
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 20,
+    "from_col": 42,
+    "to_line": 26,
+    "to_col": 26
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "e7bd81e32112:20:42",
+     "places": [
+      {
+       "line": 22,
+       "from_col": 1,
+       "to_col": 21
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_factory_2022",
+     "card": "ee3766f0e711:20:42",
+     "places": [
+      {
+       "line": 26,
+       "from_col": 1,
+       "to_col": 24
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tests/fixtures/cited/shapes.md": [
+  {
+   "span": {
+    "from_line": 1,
+    "from_col": 0,
+    "to_line": 1,
+    "to_col": 39
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "49a4261f598e:1:0",
+     "places": [
+      {
+       "line": 1,
+       "from_col": 14,
+       "to_col": 38
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 3,
+    "from_col": 0,
+    "to_line": 3,
+    "to_col": 41
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "0f1cc23dc5f5:3:0",
+     "places": [
+      {
+       "line": 3,
+       "from_col": 19,
+       "to_col": 39
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 3,
+    "from_col": 42,
+    "to_line": 4,
+    "to_col": 26
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "3f8558660c4e:3:42",
+     "places": [
+      {
+       "line": 3,
+       "from_col": 58,
+       "to_col": 78
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "9d392134a4d1:3:42",
+     "places": [
+      {
+       "line": 4,
+       "from_col": 0,
+       "to_col": 24
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 4,
+    "from_col": 27,
+    "to_line": 4,
+    "to_col": 78
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "87e321d53231:4:27",
+     "places": [
+      {
+       "line": 4,
+       "from_col": 30,
+       "to_col": 54
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 6,
+    "from_col": 0,
+    "to_line": 6,
+    "to_col": 39
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "dc6699e3c85b:6:0",
+     "places": [
+      {
+       "line": 6,
+       "from_col": 17,
+       "to_col": 37
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 6,
+    "from_col": 40,
+    "to_line": 6,
+    "to_col": 80
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "344158b87979:6:40",
+     "places": [
+      {
+       "line": 6,
+       "from_col": 52,
+       "to_col": 72
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 8,
+    "from_col": 0,
+    "to_line": 9,
+    "to_col": 71
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "d63a7bff51c8:8:0",
+     "places": [
+      {
+       "line": 8,
+       "from_col": 12,
+       "to_col": 32
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 8,
+    "from_col": 0,
+    "to_line": 9,
+    "to_col": 71
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "c1028037bec4:8:0",
+     "places": [
+      {
+       "line": 8,
+       "from_col": 56,
+       "to_col": 76
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "77f979be4582:8:0",
+     "places": [
+      {
+       "line": 9,
+       "from_col": 11,
+       "to_col": 35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 8,
+    "from_col": 0,
+    "to_line": 9,
+    "to_col": 71
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "ff2cdba6c610:8:0",
+     "places": [
+      {
+       "line": 9,
+       "from_col": 45,
+       "to_col": 69
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 10,
+    "from_col": 2,
+    "to_line": 10,
+    "to_col": 44
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "8a2ba4db2662:10:2",
+     "places": [
+      {
+       "line": 10,
+       "from_col": 17,
+       "to_col": 37
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 12,
+    "from_col": 2,
+    "to_line": 12,
+    "to_col": 44
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "e673982ece34:12:2",
+     "places": [
+      {
+       "line": 12,
+       "from_col": 22,
+       "to_col": 42
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 12,
+    "from_col": 45,
+    "to_line": 13,
+    "to_col": 29
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "7a336316666e:12:45",
+     "places": [
+      {
+       "line": 13,
+       "from_col": 7,
+       "to_col": 27
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 17,
+    "from_col": 0,
+    "to_line": 17,
+    "to_col": 71
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "16bc5a7009b6:17:0",
+     "places": [
+      {
+       "line": 17,
+       "from_col": 17,
+       "to_col": 37
+      },
+      {
+       "line": 17,
+       "from_col": 48,
+       "to_col": 68
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 18,
+    "from_col": 0,
+    "to_line": 18,
+    "to_col": 51
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "f572991c4c03:18:0",
+     "places": [
+      {
+       "line": 18,
+       "from_col": 17,
+       "to_col": 42
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 19,
+    "from_col": 0,
+    "to_line": 19,
+    "to_col": 53
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "8c7eacbd8525:19:0",
+     "places": [
+      {
+       "line": 19,
+       "from_col": 20,
+       "to_col": 44
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 23,
+    "from_col": 0,
+    "to_line": 25,
+    "to_col": 11
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "61fdf58899f1:23:0",
+     "places": [
+      {
+       "line": 24,
+       "from_col": 17,
+       "to_col": 37
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 27,
+    "from_col": 0,
+    "to_line": 27,
+    "to_col": 35
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "9cacd73d187e:27:0",
+     "places": [
+      {
+       "line": 27,
+       "from_col": 13,
+       "to_col": 33
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 27,
+    "from_col": 36,
+    "to_line": 27,
+    "to_col": 170
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "ce0a052fb321:27:36",
+     "places": [
+      {
+       "line": 27,
+       "from_col": 144,
+       "to_col": 168
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 29,
+    "from_col": 0,
+    "to_line": 29,
+    "to_col": 75
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "b819ef41231d:29:0",
+     "places": [
+      {
+       "line": 29,
+       "from_col": 45,
+       "to_col": 69
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "tests/fixtures/cited/shapes.tex": [
+  {
+   "span": {
+    "from_line": 2,
+    "from_col": 0,
+    "to_line": 2,
+    "to_col": 36
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "423710351606:2:0",
+     "places": [
+      {
+       "line": 2,
+       "from_col": 15,
+       "to_col": 34
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 2,
+    "from_col": 37,
+    "to_line": 2,
+    "to_col": 101
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "6228044567ce:2:37",
+     "places": [
+      {
+       "line": 2,
+       "from_col": 55,
+       "to_col": 74
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "e40065c0334a:2:37",
+     "places": [
+      {
+       "line": 2,
+       "from_col": 76,
+       "to_col": 99
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 3,
+    "from_col": 0,
+    "to_line": 5,
+    "to_col": 33
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "6e91f80080df:3:0",
+     "places": [
+      {
+       "line": 3,
+       "from_col": 12,
+       "to_col": 35
+      },
+      {
+       "line": 4,
+       "from_col": 49,
+       "to_col": 72
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "6958d1661856:3:0",
+     "places": [
+      {
+       "line": 4,
+       "from_col": 2,
+       "to_col": 21
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span": {
+    "from_line": 8,
+    "from_col": 0,
+    "to_line": 9,
+    "to_col": 84
+   },
+   "citekeys": [
+    {
+     "citekey": "sample_dt_sync_2023",
+     "card": "37cdab7d6645:8:0",
+     "places": [
+      {
+       "line": 9,
+       "from_col": 25,
+       "to_col": 44
+      }
+     ]
+    },
+    {
+     "citekey": "sample_dt_overview_2024",
+     "card": "09b630a34312:8:0",
+     "places": [
+      {
+       "line": 9,
+       "from_col": 54,
+       "to_col": 77
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

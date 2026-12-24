@@ -1744,17 +1744,20 @@ pane shows them, so a terminal can choose a passage to pick.
 | --- | --- | --- |
 | `<citekey>` | list that paper's passages | 1 if the citekey isn't in the ledger; 2 for a citekey that is not a safe name |
 | `<citekey> --passage DIGEST [--context N]` | print the passage whose digest starts with `DIGEST` (8 to 64 hex digits) and `N` passages either side (default 0), in full, the matched one marked `*` | as above, and 2 when the paper was re-parsed and no longer holds that passage, or for a digest or `N` of the wrong shape |
+| `<citekey> --page N` | print the passages of page `N` in full. Not with `--passage` | as above, and 2 when the paper has no passage on that page. A paper with no passages at all says why |
 
-Each line holds the passage's index, its page and label, the first
-eight digits of the SHA-256 of its text, and its opening words. The
-index and the digits are what `draft dossier pick` names a passage by,
-and `review provenance --line` prints the `--passage` command for each
-citation it shows. A whole page read from the PDF has no digest and says
-`not quotable`: only a passage from a structural parse can be picked. A
-paper with no passages prints the reason instead.
+Each line holds the passage's index, its page and label, the first eight
+digits of the SHA-256 of its text, and its opening words. The index and
+the digits are what `draft dossier pick` names a passage by, and
+`review provenance --line` prints the `--passage` command for each
+citation it shows, or `--page` for one matched only to a whole page. A
+whole page read from the PDF has no digest and says `not quotable`: only
+a passage from a structural parse can be picked. A paper with no passages
+prints the reason instead.
 
 With `--passage`, `--json` adds `focus`, the matched passage's index in
 the whole paper, and `first`, the index of the first passage printed.
+With `--page` it adds `first` alone.
 
 ### ❓ `chitragupta draft query`
 
@@ -1981,8 +1984,8 @@ says what each column means.
 Every citation's Source card, read from the filed `provenance` and
 `support` reports and the agenda's acceptance record: the cards the
 webapp's Edit and Read views draw beside each cited sentence. Not an aid: it
-runs no aid and files nothing. With no provenance report filed it
-prints no cards and says `provenance report: missing`.
+runs no aid and files nothing. With no provenance report filed it says
+`provenance report: missing` and every card's `state` is `unchecked`.
 [REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)
 says what a card holds and what each state means.
 
@@ -1993,6 +1996,15 @@ chitragupta review sources content/drafts/survey.md
 Under `--json`, `provenance_report` and `support_report` are `missing`,
 `current` or `stale`, and `recheck_running` and `support_running` are
 always `false`: only the webapp knows whether it is running one.
+
+`sentences` lists each citing sentence once, in document order, whatever
+the report's state: its `span`, and its `citekeys`, each with `card`, the
+`key` of its card, and `places`, where the sentence writes it. A place is
+a `line`, counted from 1, and `from_col` to `to_col`, counted from 0 in
+characters, with `to_col` just past the end. A Markdown place includes
+the `@`; a LaTeX one is the bare key. `card` and the places let a tool
+open the evidence from the citekey, as the webapp does. A key in
+backticks or in the reference list has no place.
 
 ### 🧭 `chitragupta review candidates`
 
@@ -2109,7 +2121,7 @@ a real passage, worst match first
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--line N` | unset | After the run, also print the [Source card](#-chitragupta-review-sources) of each citation in the paragraph (block) that holds line `N`, each with the `draft paper --passage` command that shows its source. `no citation on line N` when it cites nothing |
+| `--line N` | unset | After the run, also print the [Source card](#-chitragupta-review-sources) of each citation in the paragraph (block) that holds line `N`, each with the `draft paper` command that shows its source. `no citation on line N` when it cites nothing |
 | `--recheck` | off | Score the sentences the filed report has no finding for, and any whose filed passage the paper no longer holds, reuse the rest, and file the report again in the formats it already has (`--formats` is not read). The webapp runs it after each save |
 
 A card's `check` state is a rank, not a cutoff: the `[review]

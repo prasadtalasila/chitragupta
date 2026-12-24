@@ -419,7 +419,9 @@ Five more commands read what the aids filed and file nothing themselves:
 | `review verbatim-cards` | a card per copied or restated passage, with the draft's words beside the source's |
 
 The webapp draws the cards beside the text they are about, with the
-actions each allows ([REVIEW.md](REVIEW.md)).
+actions each allows ([REVIEW.md](REVIEW.md)). Pointing at a citekey
+previews its sentence's passage, and `Shift`+click opens the paper there
+([web/REVIEW.md](web/REVIEW.md#-from-a-citekey-to-its-paper)).
 
 `review feedback` is critique and not a check: questions, notes and
 suggested rewrites an agent wrote on one section you chose. Nothing is

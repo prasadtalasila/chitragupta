@@ -17,7 +17,7 @@ from chitragupta.core.draft.dossier import (
 from chitragupta.core.draft.dossier._citekeys import MARK, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._create import _REJECTED_TEMPLATE
 from chitragupta.core.refusals import NotFound, UsageRefused
-from chitragupta.core.review import _sources_cards
+from chitragupta.core.review import _filed_reports
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES, cited_citekeys
 
 DEFAULT_REASON = "rejected from coverage card, no reason given"
@@ -54,7 +54,7 @@ def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[i
 
 def current_report(draft: Path) -> dict:
     """Refuses when there is no report or it was filed before findings kept their queries."""
-    filed = _sources_cards.filed(draft, "coverage")
+    filed = _filed_reports.filed(draft, "coverage")
     findings = [] if filed is None else filed.get("findings", [])
     uncited = [f for f in findings if f.get("status") == UNCITED_CANDIDATES]
     if filed is None or any("queries" not in f for f in uncited):

@@ -17,13 +17,15 @@ export interface OverlayPassage {
   digest: string | null;
 }
 
-// `passage`: the one to open on, found by digest; null opens the whole paper from its start.
-const props = defineProps<{ citekey: string; passage: OverlayPassage | null; description: string; marker: string }>();
+// `passage`: the one to open on, found by digest; with a page and no digest, the whole paper at that page's first
+// passage; null opens the whole paper from its start, and `reason` says why.
+const props = defineProps<{ citekey: string; passage: OverlayPassage | null; description: string; marker: string; reason?: string }>();
 const emit = defineEmits<{ close: [] }>();
 const paper = usePaperStore();
 const citekey = props.citekey;
 const reader = ref<InstanceType<typeof Reader> | null>(null);
 const digest = computed(() => props.passage?.digest ?? null);
+const page = computed(() => (digest.value === null ? (props.passage?.page ?? null) : null));
 const whole = ref(digest.value === null);
 // Undefined while it is being looked for; null when the paper no longer holds it.
 const found = ref<number | null | undefined>(undefined);
@@ -45,8 +47,8 @@ paper.remember(citekey, 0);
 // Only the latest look is kept: a paper loaded again while one is digested replaces its answer.
 let asked = 0;
 watch(
-  [payload, digest],
-  async ([loaded, wanted], previous) => {
+  [payload, digest, page],
+  async ([loaded, wanted, on], previous) => {
     const mine = ++asked;
     found.value = undefined;
     if (previous && wanted !== previous[1]) {
@@ -54,7 +56,13 @@ watch(
       before.value = 0;
       after.value = 0;
     }
-    if (!loaded || wanted === null) return;
+    if (!loaded) return;
+    if (wanted === null) {
+      const first = on === null ? -1 : loaded.passages.findIndex((passage) => passage.page === on);
+      found.value = first === -1 ? null : first;
+      if (first !== -1) paper.select(citekey, first);
+      return;
+    }
     const at = await locate(loaded.passages, wanted, props.passage!.index);
     if (mine !== asked) return;
     before.value = 0;
@@ -63,6 +71,16 @@ watch(
     if (at !== null) paper.select(citekey, at);
   },
   { immediate: true },
+);
+
+watch(
+  [reader, found],
+  async () => {
+    // The feed takes its scrolling element only after this flush, and drops a scroll asked for before.
+    await nextTick();
+    if (page.value !== null && typeof found.value === "number") reader.value?.scrollToPassage(found.value, "start");
+  },
+  { flush: "post" },
 );
 onBeforeUnmount(() => {
   asked++;
@@ -81,7 +99,11 @@ function around(index: number): number[] {
 }
 const only = computed(() => (whole.value ? null : at.value === null ? [] : around(at.value)));
 const more = computed(() => ({ before: at.value !== null && at.value - before.value > 0, after: at.value !== null && at.value + after.value < payload.value!.passages.length - 1 }));
-const marked = computed(() => (found.value === undefined || found.value === null ? null : { index: found.value, header: props.marker }));
+const marked = computed(() => (found.value === undefined || found.value === null ? null : { index: found.value, header: props.marker, page: page.value !== null }));
+const says = computed(() => {
+  if (!payload.value?.passages.length) return null;
+  return page.value !== null && found.value === null ? `This paper no longer has a page ${page.value}.` : props.reason;
+});
 const title = computed(() => [citekey, payload.value?.title, digest.value === null ? null : `p. ${props.passage!.page}`].filter(Boolean).join(" · "));
 
 // The first control drawn is a write's while the paper loads: Enter pressed again would record it unread.
@@ -105,6 +127,7 @@ async function openWhole(): Promise<void> {
         <DialogDescription>{{ description }}</DialogDescription>
       </DialogHeader>
       <slot name="note" />
+      <p v-if="says" role="status" data-reason-says class="bg-muted/60 rounded px-1.5 py-1 text-sm">{{ says }}</p>
       <PaperReader ref="reader" :citekey="citekey" :only="only" :marked="marked" class="min-h-0 flex-1">
         <template #end>
           <Button v-if="!whole" variant="outline" size="sm" @click="openWhole">Open whole paper</Button>

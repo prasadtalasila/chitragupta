@@ -241,8 +241,9 @@ per cited paper per sentence, which the webapp draws in the margin
 ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#sources) has what you
 can do there). It is not an aid: it reads the two filed reports and the
 agenda's acceptance record, scores nothing and files nothing. With no
-provenance report filed it shows no cards and says `provenance report:
-missing`, so an unchecked draft never reads as one that cites nothing.
+provenance report filed it says `provenance report: missing` and shows
+every citation's card as `unchecked`, so an unchecked draft reads
+neither as checked nor as one that cites nothing.
 
 A card holds:
 
@@ -254,8 +255,10 @@ A card holds:
   number, never labelled "entailed".
 
 Each card has one state. `supported`, `weak` and `no support` are the
-wording band. The other three take its place, in this order:
+wording band. The other four take its place, in this order:
 
+- **`unchecked`**: no provenance report is filed yet. The card has no
+  band and no passage. It reads "not checked yet".
 - **`edited`**: the filed provenance report does not hold this sentence,
   because it changed since. The card shows no passage until `provenance`
   runs again.
@@ -296,15 +299,20 @@ than a passage, says that too, with no score.
 chitragupta review sources content/drafts/<slug>.md                 # every card, in line order
 chitragupta review provenance content/drafts/<slug>.md --line 42    # the cards of the paragraph holding line 42
 chitragupta draft paper <citekey> --passage <digest> --context 1    # the passage a card names
+chitragupta draft paper <citekey> --page <n>                        # the page, when no passage was matched
 ```
 
-Each card ends with the `draft paper --passage` command that shows its
-source: the passage, marked `*`, and `N` passages either side. It exits 2
-when a re-parse removed the passage. `review provenance --recheck` scores
+Each card ends with the `draft paper` command that shows its source: with
+`--passage`, the passage, marked `*`, and `N` passages either side, or
+with `--page` when a whole page is all that matched. It exits 2 when a
+re-parse removed the passage or the page. `review provenance --recheck` scores
 only the sentences the filed report has no finding for, and any whose
 filed passage the paper no longer holds, reuses the rest, and files the
 report again; the webapp runs it after each save.
 [CLI.md](CLI.md#-chitragupta-review-sources) has the flags and the JSON.
+
+The webapp also opens the same evidence from the citekey itself
+([web/REVIEW.md](web/REVIEW.md#-from-a-citekey-to-its-paper)).
 
 ## 🪧 The uncited sentences beside the text (`review uncited-cards`)
 

@@ -10,8 +10,8 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Option, Positional
-from chitragupta.core.review import _sources_cards, _uncited_cards, _units, uncited_prose
-from chitragupta.core.review._sources_cards import ReportState
+from chitragupta.core.review import _filed_reports, _uncited_cards, _units, uncited_prose
+from chitragupta.core.review._filed_reports import ReportState
 from chitragupta.core.review._uncited_cards import UncitedCard, UncitedCardState
 
 __all__ = [
@@ -41,7 +41,7 @@ class UncitedCardsPayload(review.AidEnvelope, results.Noted):
 
 def filed_genre(draft: Path) -> str | None:
     """So a re-file never silently drops an author's `--genre` override."""
-    return _override(_sources_cards.filed(draft, "uncited"))
+    return _override(_filed_reports.filed(draft, "uncited"))
 
 
 def _override(filed: dict | None) -> str | None:
@@ -70,7 +70,7 @@ def build_uncited_cards(
     draft = review.reviewable(draft)
     data = draft.read_bytes()
     text = data.decode("utf-8")
-    filed = _sources_cards.filed(draft, "uncited")
+    filed = _filed_reports.filed(draft, "uncited")
     standing, genre, source = uncited_prose.resolve(draft, genre or _override(filed))
     report = uncited_prose.build_report(draft, standing, genre, source, text)
     return UncitedCardsPayload(
@@ -79,7 +79,7 @@ def build_uncited_cards(
         genre_source=source,
         standing=standing,
         note=_note(standing, genre),
-        report=_sources_cards.report_state(draft, "uncited", filed),
+        report=_filed_reports.report_state(draft, "uncited", filed),
         fingerprint=fingerprint([draft], {draft: data}),
         latex=citation_gate.is_latex(draft),
         refile_running=False,

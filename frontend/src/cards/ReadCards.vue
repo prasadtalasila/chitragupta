@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, provide, reactive, ref, shallowRef, watch } from "vue";
+
+import { CITE } from "@/document/cited";
 
 import CardPanel from "./CardPanel.vue";
 import SeeCoverage from "./coverage/SeeCoverage.vue";
 import { useCoverageType } from "./coverageType";
 import { readSpans } from "./readSpans";
+import { useCiteHost } from "./sources/citeHost";
+import CitePreview from "./sources/CitePreview.vue";
+import { useHidden } from "./sources/hidden";
 import SeeSource from "./sources/SeeSource.vue";
 import { useSourcesType } from "./sourcesType";
 import { useStyleType } from "./styleType";
@@ -35,8 +40,9 @@ const source = reactive({
   outdated: (fingerprint: string) => emit("outdated", fingerprint),
   eager: shown,
 });
+const { type: sourcesType, sources } = useSourcesType(source);
 // Style's findings point at the source's columns, which rendered text does not have: its chip says where they are.
-const types = [useSourcesType(source), useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 }), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [sourcesType, useStyleType({ draft: props.draft, findings: [], editor: null, revision: 0 }), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 watch(() => props.expect, () => reads.value++);
 
 function anchor(row: CardRow, type: CardType) {
@@ -67,14 +73,21 @@ watch(scroller, (element, _, cleanup) => {
   });
 });
 onBeforeUnmount(() => cancelAnimationFrame(frame));
+
+const cites = useCiteHost(sources, () => scroller.value);
+provide(CITE, cites);
+const root = ref<HTMLElement | null>(null);
+// The preview is drawn outside the view, and would stay.
+useHidden(root, cites.close);
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col gap-1">
+  <div ref="root" class="flex h-full min-h-0 flex-col gap-1">
     <CardPanel view="read" :types="types" :anchor="anchor" :revision="revision" :scroller="scroller" @hidden="shown = !$event">
       <slot />
     </CardPanel>
     <SeeSource />
+    <CitePreview :host="cites" />
     <SeeCoverage />
     <SeeVerbatim />
   </div>
