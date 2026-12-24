@@ -3,6 +3,7 @@
 import re
 
 from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft._markdown_lines import _SETEXT_RE
 
 
 # The References heading, bare or numbered, at any heading level; multi-level, or a book's
@@ -18,13 +19,10 @@ REFERENCE_TITLE = (
 _HEADING_RE = re.compile(rf"^#{{1,6}}[ \t]*{REFERENCE_TITLE}[ \t]*$", re.IGNORECASE)
 
 
-_TITLE_RE = re.compile(rf"{REFERENCE_TITLE}", re.IGNORECASE)
+_TITLE_RE = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 
 # Any level: a heading nested under References still ends it.
 _ANY_HEADING_RE = re.compile(r"^#{1,6}\s")
-
-# The gate's setext underline: unindented, all `=` or all `-`.
-_UNDERLINE_RE = re.compile(r"(?:=+|-+)[ \t]*$")
 
 
 def _setext(blanked: list[str], row: int) -> bool:
@@ -35,7 +33,7 @@ def _setext(blanked: list[str], row: int) -> bool:
         bool(blanked[row].strip())
         and (row == 0 or not blanked[row - 1].strip())
         and row + 1 < len(blanked)
-        and bool(_UNDERLINE_RE.match(blanked[row + 1]))
+        and bool(_SETEXT_RE.match(blanked[row + 1]))
     )
 
 
