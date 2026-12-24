@@ -91,12 +91,12 @@ def vectorizer(con=None) -> Any:
     from sklearn.feature_extraction.text import CountVectorizer
 
     class _AtMostTheTopics(CountVectorizer):
-        def fit_transform(self, raw_documents, y=None):
+        def fit_transform(self, raw_documents, y=None) -> Any:
             documents = list(raw_documents)
             self.min_df = min(2, max(1, len(documents)))
             return super().fit_transform(documents, y)
 
-        def fit(self, raw_documents, y=None):
+        def fit(self, raw_documents, y=None) -> "_AtMostTheTopics":
             self.fit_transform(raw_documents, y)
             return self
 
