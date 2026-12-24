@@ -6,8 +6,8 @@ import re
 import unicodedata
 from pathlib import Path
 
-from chitragupta.core.draft import _pandoc_cites
-from chitragupta.core import references_section
+from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core import config, references_section
 
 # C0 controls other than tab, newline and carriage return, plus DEL.
 _UNSAFE_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -118,3 +118,22 @@ def _swap_manual_refs_for_citeproc(text: str) -> str:
     if tail.strip():
         out = out.rstrip() + "\n\n" + tail.lstrip("\n")
     return out
+
+
+# Pandoc's metadata block: the line after the opening `---` is not blank, which tells it from two
+# horizontal rules.
+_YAML_BLOCK_RE = re.compile(r"^---[ \t]*\n(?=\S)(.*?)^(?:---|\.\.\.)[ \t]*$", re.M | re.S)
+_REFERENCES_KEY_RE = re.compile(r"^references[ \t]*:", re.M)
+
+
+def ignored_references(text: str) -> list[str]:
+    """A note only: `bib_raw_tex_as_text.lua` does the dropping, and the md render reads the ledger.
+    A block shown inside code is an example, not metadata.
+    """
+    prose = citation_gate._blank_code(text)
+    if not any(_REFERENCES_KEY_RE.search(m.group(1)) for m in _YAML_BLOCK_RE.finditer(prose)):
+        return []
+    return [
+        "the draft's `references:` block was ignored: entries come only from the project's "
+        f"bibliography ({config.BIB_FILE_PATH})"
+    ]

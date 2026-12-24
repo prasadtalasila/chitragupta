@@ -15,7 +15,7 @@ from chitragupta.core.draft.render_output import (
     _tables,
     _tex_preview,
 )
-from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
+from chitragupta.core.draft.render_output._citeproc import drop_manual_refs, ignored_references
 from chitragupta.core.draft.render_output._figure_captions import figures as _declared_figures
 from chitragupta.core.draft.render_output._figure_captions import (
     substitute_captions,
@@ -57,7 +57,15 @@ def _draft_warnings(draft_text: str, input_path: Path) -> "list[tuple[str, str]]
         + [("figure", w) for w in _figure_style.warnings(draft_text, input_path)]
         + [("table", w) for w in _tables.warnings(draft_text)]
         + [("equation", w) for w in _equation_captions.warnings(draft_text)]
+        + [("bibliography", w) for w in _own_references(draft_text, input_path)]
     )
+
+
+def _own_references(draft_text: str, input_path: Path) -> "list[str]":
+    # Only Markdown carries a metadata block.
+    if input_path.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
+        return []
+    return ignored_references(draft_text)
 
 
 # The order is load-bearing. The figure list is computed once off the pristine `draft_text`: once
