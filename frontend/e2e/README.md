@@ -1,8 +1,8 @@
 # The webapp's end-to-end test
 
-Thirty-seven files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`, and eight more that skip unless run
-by hand (below): `pdf-facts.test.ts` and the seven
+Thirty-nine files, each starting its own `chitragupta webapp` and its own
+headless browser through `harness.ts`, and nine more that skip unless run
+by hand (below): `pdf-facts.test.ts` and the eight
 `docs-*screenshots.test.ts`:
 
 | File | What it drives |
