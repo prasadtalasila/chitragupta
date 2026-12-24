@@ -93,7 +93,7 @@ class TestRun:
         monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
         beat = tmp_path / "beat"
         with pytest.raises(subprocess.TimeoutExpired):
-            tex_engine.run(sys.executable, ["-c", _TREE, str(beat)], timeout=5)
+            tex_engine.run(sys.executable, ["-c", _TREE, str(beat)], timeout=8)
         assert beat.exists()
         assert not _beating(beat)
 
@@ -172,8 +172,9 @@ class TestRun:
 
     def test_a_tree_that_will_not_end_does_not_hold_the_caller(self, monkeypatch):
         child = _Child(hangs=True)
-        monkeypatch.setattr(tex_engine.os, "killpg", lambda pid, sig: None, raising=False)
-        tex_engine._end_tree(child, platform="linux")
+        monkeypatch.setattr(tex_engine.programs, "require_program", lambda name: f"/abs/{name}")
+        monkeypatch.setattr(tex_engine.subprocess, "run", lambda argv, **kwargs: None)
+        tex_engine._end_tree(child, platform="win32")
         assert child.calls == ["kill", "communicate"]
 
 
