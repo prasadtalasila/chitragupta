@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/rename-heading",
+  "title": "DossierRenameHeadingPayload",
+  "type": "object",
+  "description": "`figures` counts the `figures (<old>):` lines of `evidence.md` that follow. `unplaced` names a file the write committed and could not place yet: the next write to it, or the next webapp start, places it.",
+  "properties": {
+    "verb": {
+      "const": "draft dossier rename-heading",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "outline": {
+      "type": "string"
+    },
+    "old": {
+      "type": "string"
+    },
+    "new": {
+      "type": "string"
+    },
+    "applied": {
+      "type": "boolean"
+    },
+    "figures": {
+      "type": "integer"
+    },
+    "unplaced": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Unplaced"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "outline",
+    "old",
+    "new",
+    "applied",
+    "figures",
+    "unplaced",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Unplaced": {
+      "title": "Unplaced",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

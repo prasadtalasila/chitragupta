@@ -7,6 +7,7 @@ from chitragupta.core.draft.citation_gate import GateFile
 
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry
+from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift
 from chitragupta.core.draft.dossier._stage import Stage
 from chitragupta.core.draft.dossier._versions_summary import VersionsSummary
@@ -73,6 +74,7 @@ class DriftStatusEntry(DriftEntry):
     picks: PicksEntry | None
     unfinished_carries: list[str]
     stage: Stage | None
+    heading_mismatches: list[HeadingMismatch]
 
 
 class StatusEntry(TypedDict):
@@ -93,6 +95,7 @@ class StatusEntry(TypedDict):
     picks: PicksEntry | None
     unfinished_carries: list[str]
     stage: Stage | None
+    heading_mismatches: list[HeadingMismatch]
 
 
 TaskState = Literal["done", "pending", "not_used", "unrecorded", "unknown"]

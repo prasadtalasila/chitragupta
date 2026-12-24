@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from chitragupta.cli.draft._dossier_drift import drift_lines
+from chitragupta.cli.draft._dossier_headings import mismatch_lines
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.cli.draft._dossier_steps import steps_lines
 from chitragupta.core.draft.dossier import EVIDENCE_MD, REJECTED_MD
@@ -42,6 +43,7 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
     yield from _retrieval(report)
     yield from _outline(report)
     yield from _picks(report)
+    yield from mismatch_lines(report["draft"] or "", report["heading_mismatches"])
     yield out("\n")
     yield from _drift(report, payload["ledger"])
     yield from _fingerprint(report["fingerprint"])

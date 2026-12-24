@@ -34,6 +34,10 @@ NO_ROUTE: dict[int, NoRoute] = {
     150: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
     151: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
     152: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
+    153: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
+    154: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
+    155: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
+    156: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
     144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
 }
 

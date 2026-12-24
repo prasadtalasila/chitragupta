@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+from chitragupta.cli.draft._dossier_headings import mismatch_lines
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 from chitragupta.core.draft.dossier._points import LABELS
@@ -103,6 +104,7 @@ def changes_lines(report: PointsReport) -> Iterator[Line]:
         yield out(f"\nObjectives nothing serves: {len(report['objectives_unserved'])}\n")
     for objective in report["objectives_unserved"]:
         yield out(f"  Objective {objective['number']}: {objective['text']}\n")
+    yield from mismatch_lines(report["draft"], report["heading_mismatches"])
     if report["prunable"]:
         yield out("\nNo longer cited, so `dossier prune` can remove their evidence.md blocks:\n")
         yield out(f"  {', '.join(report['prunable'])}\n")

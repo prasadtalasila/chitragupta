@@ -25,6 +25,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
+from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, heading_mismatches
 from chitragupta.core.draft.dossier._outline import Outline, parse
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift, declared_vs_actual
 from chitragupta.core.draft.dossier._picks import PicksReport, picks_entry
@@ -71,6 +72,7 @@ class Status:
     declared: Outline | None = None
     unfinished: list[str] = field(default_factory=list)
     stage: Stage | None = None
+    mismatches: list[HeadingMismatch] = field(default_factory=list)
 
     @property
     def drifted(self) -> bool:
@@ -131,6 +133,7 @@ def status(draft_or_dossier: Path) -> Status:
     if draft is not None:
         report.outline = sections(draft.read_text(encoding="utf-8"))
         report.fingerprint = staleness(draft)
+        report.mismatches = heading_mismatches(draft)
     # Boundary rows are already excluded, so lifetime totals are the sum of the segments.
     report.revisions = retrieval_cost_by_revision(dossier)
     report.retrieval_calls = sum(segment.calls for segment in report.revisions)
@@ -190,6 +193,7 @@ STATUS_FIELDS = (
     "picks",
     "unfinished_carries",
     "stage",
+    "heading_mismatches",
 )
 
 
@@ -276,4 +280,5 @@ def _status_entry(report: Status) -> StatusEntry:
         picks=report.picks,
         unfinished_carries=report.unfinished,
         stage=report.stage,
+        heading_mismatches=report.mismatches,
     )

@@ -461,6 +461,12 @@
               "type": "null"
             }
           ]
+        },
+        "heading_mismatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeadingMismatch"
+          }
         }
       },
       "required": [
@@ -488,7 +494,8 @@
         "fingerprint",
         "picks",
         "unfinished_carries",
-        "stage"
+        "stage",
+        "heading_mismatches"
       ],
       "additionalProperties": false
     },
@@ -645,6 +652,41 @@
         "line",
         "citekey",
         "status"
+      ],
+      "additionalProperties": false
+    },
+    "HeadingMismatch": {
+      "title": "HeadingMismatch",
+      "type": "object",
+      "description": "`draft` is None, and `reason` `no_match`, when no heading of the draft fits.",
+      "properties": {
+        "outline": {
+          "type": "string"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "enum": [
+            "shared_points",
+            "shared_citekeys",
+            "position",
+            "no_match"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "outline",
+        "draft",
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -990,6 +1032,12 @@
               "type": "null"
             }
           ]
+        },
+        "heading_mismatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeadingMismatch"
+          }
         }
       },
       "required": [
@@ -1009,7 +1057,8 @@
         "fingerprint",
         "picks",
         "unfinished_carries",
-        "stage"
+        "stage",
+        "heading_mismatches"
       ],
       "additionalProperties": false
     },

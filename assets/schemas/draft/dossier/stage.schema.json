@@ -103,6 +103,41 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "HeadingMismatch": {
+      "title": "HeadingMismatch",
+      "type": "object",
+      "description": "`draft` is None, and `reason` `no_match`, when no heading of the draft fits.",
+      "properties": {
+        "outline": {
+          "type": "string"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "enum": [
+            "shared_points",
+            "shared_citekeys",
+            "position",
+            "no_match"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "outline",
+        "draft",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
     "ObjectiveEntry": {
       "title": "ObjectiveEntry",
       "type": "object",
@@ -309,6 +344,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "heading_mismatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeadingMismatch"
+          }
         }
       },
       "required": [
@@ -327,7 +368,8 @@
         "support_changed",
         "unsupported",
         "objectives_unserved",
-        "prunable"
+        "prunable",
+        "heading_mismatches"
       ],
       "additionalProperties": false
     },

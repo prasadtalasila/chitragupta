@@ -4,12 +4,18 @@ import argparse
 import json
 from types import ModuleType
 
-from chitragupta.cli.draft import _dossier_lines, _dossier_pick, _dossier_reads, _dossier_writes
+from chitragupta.cli.draft import (
+    _dossier_lines,
+    _dossier_outline_edits,
+    _dossier_pick,
+    _dossier_reads,
+    _dossier_writes,
+)
 
-_GROUPS = (_dossier_reads, _dossier_writes, _dossier_pick)
+_GROUPS = (_dossier_reads, _dossier_writes, _dossier_pick, _dossier_outline_edits)
 
-BUILDS = {**_dossier_reads.BUILDS, **_dossier_writes.BUILDS, **_dossier_pick.BUILDS}  # pylint: disable=invalid-name
-RENDERS = {**_dossier_reads.RENDERS, **_dossier_writes.RENDERS, **_dossier_pick.RENDERS}  # pylint: disable=invalid-name
+BUILDS = {name: build for group in _GROUPS for name, build in group.BUILDS.items()}  # pylint: disable=invalid-name
+RENDERS = {name: render for group in _GROUPS for name, render in group.RENDERS.items()}  # pylint: disable=invalid-name
 
 # Each command catches only the refusals it raises itself.
 CATCH = {command: tuple(table) for group in _GROUPS for command, table in group.REFUSALS.items()}

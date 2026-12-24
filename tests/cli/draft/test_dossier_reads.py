@@ -147,6 +147,7 @@ class TestStdoutIsWhatThePayloadRenders:
             "picks",
             "unfinished_carries",
             "stage",
+            "heading_mismatches",
         ]
 
     def test_versions_json_holds_the_snapshots_under_dossier_versions(self, filled, capsys):

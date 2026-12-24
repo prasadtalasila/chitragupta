@@ -239,6 +239,11 @@ ROWS = (
     Row(150, "draft dossier points", 4, _when(settle=True), flags=("--settle",), **_DD),
     Row(151, "draft dossier stage", 4, **_DD),
     Row(152, "draft dossier init", 4, _when(skeleton=True), flags=("--skeleton",), **_DD),
+    Row(153, "draft dossier rename-heading", 1, **_RD),
+    # The outline holds the person's own choices, so each change to it is theirs to allow.
+    Row(154, "draft dossier rename-heading", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(155, "draft dossier drop-pick", 1, **_RD),
+    Row(156, "draft dossier drop-pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

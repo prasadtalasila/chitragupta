@@ -124,6 +124,14 @@ def newest_edited(draft: Path) -> Snapshot | None:
     return edited
 
 
+def authors_version(draft: Path) -> Snapshot | None:
+    """The snapshot to read the author's points from, since from `expanding` on the draft file holds
+    prose; None while the draft itself holds them.
+    """
+    written = stage_of(dossier_dir(draft)) in ("expanding", "draft", "revised")
+    return newest_edited(draft) if written else None
+
+
 def take_labelled(
     draft: Path, label: str, *, edited: bool = False, in_session: bool = True
 ) -> Snapshot:

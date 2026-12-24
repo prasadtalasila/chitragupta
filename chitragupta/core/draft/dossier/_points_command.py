@@ -8,13 +8,14 @@ from chitragupta.core import results
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
+from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, heading_mismatches
 from chitragupta.core.draft.dossier._points import Entry, Kind, Parsed, objectives, parse
 from chitragupta.core.draft.dossier._points_compare import Comparison, Pair, compare
 from chitragupta.core.draft.dossier._points_objectives import ObjectiveEntry, unserved
 from chitragupta.core.draft.dossier._points_settled import answers, read_settled, record
 from chitragupta.core.draft.dossier._stage import (
     Stage,
-    newest_edited,
+    authors_version,
     newest_skeleton,
     stage_of,
 )
@@ -77,6 +78,7 @@ class PointsReport(TypedDict):
     unsupported: list[UnsupportedEntry]
     objectives_unserved: list[ObjectiveEntry]
     prunable: list[str]
+    heading_mismatches: list[HeadingMismatch]
 
 
 class DossierPointsPayload(Envelope, PointsReport, results.Noted):
@@ -130,8 +132,7 @@ def points_report(draft: Path) -> PointsReport:
     dossier = dossier_dir(draft)
     stage, genre = stage_of(dossier), recorded_genre(dossier)
     baseline = newest_skeleton(draft)
-    # From `expanding` on the draft file holds prose, so the author's version is the snapshot's.
-    edited = newest_edited(draft) if stage in ("expanding", "draft", "revised") else None
+    edited = authors_version(draft)
     source = edited.source if edited else draft
     text = source.read_text(encoding="utf-8")
     parsed, blocks = parse(source, text), set(evidence_blocks(dossier))
@@ -161,6 +162,7 @@ def points_report(draft: Path) -> PointsReport:
             unserved(objectives(source, text), parsed) if genre == "textbook-chapter" else []
         ),
         prunable=_prunable(old, cited, blocks),
+        heading_mismatches=heading_mismatches(draft),
     )
 
 

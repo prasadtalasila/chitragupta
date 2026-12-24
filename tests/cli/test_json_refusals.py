@@ -78,6 +78,8 @@ ARGV = {
     "draft paper": ["k"],
     "draft dossier pick": ["d.md"],
     "draft dossier points": [DRAFT],
+    "draft dossier rename-heading": [DRAFT, "--from", "a", "--to", "b"],
+    "draft dossier drop-pick": [DRAFT, "--heading", "h", "--citekey", "k", "--digest", "0" * 12],
     "draft dossier stage": [DRAFT, "skeleton"],
     "draft tldr write": ["k"],
     "draft style-notes show": ["k"],

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Pick, parse
 from chitragupta.core.refusals import Conflict, NotFound
 
@@ -30,6 +31,13 @@ def pick_line(pick: Pick) -> str:
 # `read_text` and `write_text` would translate a CRLF outline's line ends.
 def read_outline(path: Path) -> str:
     return path.read_bytes().decode("utf-8")
+
+
+def existing_outline(draft: Path) -> Path:
+    outline = dossier_dir(draft) / OUTLINE_MD
+    if not outline.is_file():
+        raise NotFound(f"No {OUTLINE_MD} in {draft_relpath(outline.parent)}.")
+    return outline
 
 
 def _live(lines: list[str]) -> list[str]:
