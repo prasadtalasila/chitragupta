@@ -11,7 +11,10 @@ from chitragupta.core.citekey_safety import citekey_problem
 
 _NON_ENTRY_TYPES = {"comment", "string", "preamble"}
 # Both `@type{` and `@type(`, or a paren-form file is under-counted and a genuine drop hidden.
-_ENTRY_START_RE = re.compile(r"^@(\w+)\s*[{(]", re.MULTILINE)
+# `bib_parse` splits on this same pattern: an entry start one of them misses is a drop the other
+# cannot see.
+ENTRY_START_RE = re.compile(r"^[ \t]*@(\w+)\s*[{(]", re.MULTILINE)
+_BLOCK_TOKEN_RE = re.compile(r'[{}")@]')
 
 
 def block_has_fields(body: str) -> bool:
@@ -46,15 +49,43 @@ def _entry_starts(text: str) -> list:
     sign suffices, brace depth <= 1 or a blank line before it: depth alone stops counting after an
     unbalanced entry, and the blank line alone misses a file without separators.
     """
-    starts, depth, scanned = [], 0, 0
-    for match in _ENTRY_START_RE.finditer(text):
+    matches = list(ENTRY_START_RE.finditer(text))
+    ats = {match.start(1) - 1 for match in matches}
+    starts, depth, scanned, quoted = [], 0, 0, set()
+    for match in matches:
         start = match.start()
+        if match.start(1) - 1 in quoted:
+            continue
         depth += text.count("{", scanned, start) - text.count("}", scanned, start)
         scanned = start
         previous_line = text[text.rfind("\n", 0, max(start - 1, 0)) + 1 : max(start - 1, 0)]
         if depth <= 1 or not previous_line.strip():
             starts.append(match)
+        quoted |= _quoted_ats(text, match.end() - 1, ats)
     return starts
+
+
+def _quoted_ats(text: str, opener: int, ats: set[int]) -> set[int]:
+    """Which of `ats` sit inside a field value of the block opened at `opener`: `bib_parse` hides
+    those from the parser, so they are no entries. Empty when the block never closes. An `@`
+    between two fields is not one of them: an unbalanced entry can run on over real ones.
+    """
+    found, depth, in_quotes = set(), 0, False
+    for token in _BLOCK_TOKEN_RE.finditer(text, opener + 1):
+        char = token.group()
+        if char == "{":
+            depth += 1
+        elif char == "}" and depth == 0:
+            return found if text[opener] == "{" else set()
+        elif char == "}":
+            depth -= 1
+        elif char == ")" and depth == 0 and text[opener] == "(":
+            return found
+        elif char == '"' and depth == 0:
+            in_quotes = not in_quotes
+        elif char == "@" and (depth or in_quotes) and token.start() in ats:
+            found.add(token.start())
+    return set()
 
 
 def _counted_type(entry_type: str, kept_types: Collection[str] | None) -> bool:

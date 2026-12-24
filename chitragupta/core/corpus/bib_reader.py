@@ -193,7 +193,7 @@ def read_library() -> Library:
             "config.toml's [bib].path at wherever you keep it -- then re-run sync."
         )
 
-    raw_text = config.BIB_FILE_PATH.read_text(encoding="utf-8", errors="replace")
+    raw_text = config.BIB_FILE_PATH.read_text(encoding="utf-8-sig", errors="replace")
     # Nonstandard types (`@software`, `@online`...) are skipped silently on purpose (#888); they
     # are kept out of the dropped-entry count, so they cannot exit 3.
     entries = bib_parse.parse_entries(raw_text)

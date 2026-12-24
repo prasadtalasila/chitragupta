@@ -17,7 +17,7 @@ from bibtexparser.model import (
 )
 from bibtexparser.splitter import Splitter
 
-from chitragupta.core.corpus import bib_latex
+from chitragupta.core.corpus import bib_integrity, bib_latex
 
 # A fixed name, not __name__: it is the name in every logs/pipeline.log line.
 logger = logging.getLogger("chitragupta.bib_parse")
@@ -60,7 +60,7 @@ MONTHS = {
 
 _SPACES_AFTER_NEWLINE = re.compile(r"\n[^\S\n]+")
 
-_BLOCK_START = re.compile(r"^[ \t]*@\w+\s*[{(]", re.MULTILINE)
+_BLOCK_START = bib_integrity.ENTRY_START_RE
 _LINE_START_AT = re.compile(r"^[ \t]*@", re.MULTILINE)
 _BACKSLASH_BEFORE_BRACE = re.compile(r"\\(?=[{}])")
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_reader, ledger
+from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_parse, bib_reader, ledger
 from chitragupta.core import ledger_paths
 from tests.conftest import REPO_ROOT
 
@@ -153,6 +153,16 @@ QUOTED = [
     "",
 ]
 
+INDENTED_QUOTED = [
+    "  note = {cite as\n  @article{inner_2001, title={x}}},\n",
+    "  abstract = {We write\n\n  @misc{other_2002, title = {y}}\n\nin our tool.},\n",
+    '  note = "cite as\n  @article{inner_2001, title={x}}\n here",\n',
+]
+COLUMN_ZERO_QUOTED = [
+    "  abstract = {We write\n\n@misc{other_2002, title = {y}}\n\nin our tool.},\n",
+    '  note = "cite as\n@article{inner_2001, title={x}}\n here",\n',
+]
+
 
 class TestEntriesInsideFieldValues:
     @pytest.mark.parametrize("extra", QUOTED, ids=["note", "abstract-paren", "annote-deep", "none"])
@@ -181,6 +191,32 @@ class TestEntriesInsideFieldValues:
         text = (
             "@article{broken_2024,\n  title = {Unclosed,\n  year = {2024},\n}\n\n"
             + ENTRY.format(key="after_2024", extra="")
+        )
+        assert bib_integrity.count_raw_entries(text) == 2
+
+    @pytest.mark.parametrize("extra", INDENTED_QUOTED, ids=["braced", "after-blank", "quoted"])
+    def test_an_indented_quoted_entry_is_not_counted(self, extra):
+        text = ENTRY.format(key="real_2024", extra=extra)
+        assert bib_integrity.count_raw_entries(text) == 1
+        assert len(bib_parse.parse_entries(text)) == 1
+
+    @pytest.mark.parametrize("extra", COLUMN_ZERO_QUOTED, ids=["after-blank", "quoted"])
+    def test_a_quoted_entry_after_a_blank_line_or_in_quotes_is_not_counted(self, extra):
+        text = ENTRY.format(key="real_2024", extra=extra)
+        assert bib_integrity.count_raw_entries(text) == 1
+
+    def test_an_entry_swallowed_by_an_unbalanced_one_is_still_counted(self):
+        text = (
+            "@article{broken_2024,\n  title = {Unclosed {brace},\n  year = {2024},\n}\n"
+            + ENTRY.format(key="after_2024", extra="")
+            + "}\n"
+        )
+        assert bib_integrity.count_raw_entries(text) == 2
+
+    def test_an_indented_entry_after_an_indented_unbalanced_one_is_counted(self):
+        text = (
+            "  @article{broken_2024,\n    title = {Unclosed,\n    year = {2024},\n  }\n\n"
+            "  @article{after_2024,\n    title = {T},\n  }\n"
         )
         assert bib_integrity.count_raw_entries(text) == 2
 

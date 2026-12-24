@@ -397,6 +397,30 @@ class TestReadLibraryCountsWhatItLost:
         assert library.integrity_problems == {"entry dropped unparsed by bibtexparser": 1}
         assert library.unread == library.integrity_problems
 
+    def test_an_indented_dropped_entry_is_counted(self, isolated_config):
+        indented = "".join(f"  {line}\n" for line in UNBALANCED_BIB.strip().splitlines())
+        write_bib(isolated_config.BIB_FILE_PATH, indented)
+        library = bib_reader.read_library()
+        assert [ref.citekey for ref in library.references] == ["good_2024"]
+        assert library.dropped_entries == 1
+        assert library.unread == {"entry dropped unparsed by bibtexparser": 1}
+
+    def test_a_bom_prefixed_dropped_entry_is_counted(self, isolated_config):
+        first, second = UNBALANCED_BIB.strip().split("\n\n")
+        write_bib(isolated_config.BIB_FILE_PATH, "\ufeff" + second + "\n\n" + first + "\n")
+        library = bib_reader.read_library()
+        assert library.dropped_entries == 1
+        assert library.unread == {"entry dropped unparsed by bibtexparser": 1}
+
+    def test_a_bom_before_a_good_entry_is_not_a_problem(self, isolated_config):
+        write_bib(
+            isolated_config.BIB_FILE_PATH,
+            "\ufeff@article{good_2024,\n  title = {Fine},\n  year = {2024},\n}\n",
+        )
+        library = bib_reader.read_library()
+        assert [ref.citekey for ref in library.references] == ["good_2024"]
+        assert library.integrity_problems == {}
+
     def test_an_unfilenameable_citekey_is_named_and_counts_as_seen(self, isolated_config):
         write_bib(
             isolated_config.BIB_FILE_PATH,
