@@ -2,12 +2,14 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
+import { fixesOf, forgetFixes, keepFix } from "@/cards/style/held";
 import { buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
+import { preferencesServer } from "./preferences-data";
 import { chip } from "./sources-dom";
 import { CONFIRMED, DRAFT, ENVELOPE, ROW, style, TEXT } from "./style-cards-data";
 
@@ -61,6 +63,7 @@ describe("Style rows in the card panel", () => {
   afterEach(() => {
     unmountAll();
     buffers.clear();
+    forgetFixes(DRAFT);
     localStorage.clear();
   });
 
@@ -136,5 +139,70 @@ describe("Style rows in the card panel", () => {
     await settle();
     expect(document.querySelector('[aria-label="Cards"]')).not.toBeNull();
     expect(document.querySelectorAll(".cm-card-dot")).toHaveLength(0);
+  });
+
+  const press = async (selector: string) => {
+    document.querySelector<HTMLElement>(selector)!.click();
+    await settle();
+  };
+  const fix = async (id: string, name: string) => {
+    button(card(id), name)!.click();
+    await settle();
+  };
+  const ready = () => vi.waitFor(() => expect(document.querySelectorAll("[data-style-card]").length).toBeGreaterThan(0));
+  const COMPRISES = { id: "c.0001", rule: "chitragupta.ComprisedOf", match: "is comprised of", replacement: "comprises" };
+  const OBVIOUSLY = { id: "d.0001", rule: "chitragupta.DefectMarkers", match: "Obviously", replacement: "" };
+
+  it("names the fixes in the Save by the rule's own words, once", async () => {
+    const server = preferencesServer({ proposals: [] });
+    await mountWithApp(DraftEditor, { draft: DRAFT });
+    await ready();
+    await fix("c.0001", "Replace with “comprises”");
+    await fix("d.0001", "Delete “Obviously”");
+    await press("[data-editor-save]");
+    expect(server.sent("/api/draft/text")[0]!.fixed).toEqual([COMPRISES, OBVIOUSLY]);
+    await press("[data-editor-save]");
+    expect(server.sent("/api/draft/text")[1]).not.toHaveProperty("fixed");
+  });
+
+  it("keeps the fixes of a Save that fails for the next", async () => {
+    const server = preferencesServer({ proposals: [], plans: { "/api/draft/text": () => Promise.reject(new TypeError("network")) } });
+    await mountWithApp(DraftEditor, { draft: DRAFT });
+    await ready();
+    await fix("d.0001", "Delete “Obviously”");
+    await press("[data-editor-save]");
+    delete server.state.plans["/api/draft/text"];
+    await press("[data-editor-save]");
+    expect(server.sent("/api/draft/text").map((body) => body.fixed)).toEqual([[OBVIOUSLY], [OBVIOUSLY]]);
+  });
+
+  it("keeps the fixes across closing and opening the editor, and forgets them with the text on Discard", async () => {
+    const server = preferencesServer({ proposals: [] });
+    await mountWithApp(DraftEditor, { draft: DRAFT });
+    await ready();
+    await fix("d.0001", "Delete “Obviously”");
+    unmountAll();
+    await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
+    unmountAll();
+    await mountWithApp(DraftEditor, { draft: DRAFT });
+    await vi.waitFor(() => expect(document.querySelector("[data-discard]")).not.toBeNull());
+    expect(fixesOf(DRAFT)).toEqual([OBVIOUSLY]);
+    await press("[data-discard]");
+    await press("[data-discard-confirm]");
+    await ready();
+    expect(fixesOf(DRAFT)).toEqual([]);
+    await press("[data-editor-save]");
+    expect(server.sent("/api/draft/text")[0]).not.toHaveProperty("fixed");
+  });
+
+  it("leaves out a fix the server would refuse the whole Save for", () => {
+    const over = "x".repeat(201);
+    for (const wrong of [{ match: over }, { match: "a\nb" }, { match: " " }, { replacement: over }, { replacement: "a\rb" }]) keepFix(DRAFT, { ...COMPRISES, ...wrong });
+    expect(fixesOf(DRAFT)).toEqual([]);
+    for (let at = 0; at < 201; at++) keepFix(DRAFT, { ...COMPRISES, id: `c.${at}` });
+    expect(fixesOf(DRAFT)).toHaveLength(200);
+    keepFix(DRAFT, { ...COMPRISES, id: "c.200", replacement: "holds" });
+    expect(fixesOf(DRAFT)).toHaveLength(200);
+    expect(fixesOf(DRAFT).at(-1)!.replacement).toBe("holds");
   });
 });

@@ -79,7 +79,7 @@ describe("the Feedback cards", () => {
     expect(text(card("aaaa1111")!.querySelector("[data-accepted]"))).toBe("accepted, save to keep");
     expect(buttons(card("aaaa1111")!)).toHaveLength(1);
     await save();
-    expect(saveDraftText).toHaveBeenCalledWith(DRAFT, doc(), "e".repeat(64), [{ id: "aaaa1111", quote: STEP, text: BETTER, run: RUN }]);
+    expect(saveDraftText).toHaveBeenCalledWith(DRAFT, doc(), "e".repeat(64), [{ id: "aaaa1111", quote: STEP, text: BETTER, run: RUN }], []);
     expect(new Set(ids())).toEqual(new Set(["bbbb2222", "cccc3333"]));
     await type(0, "x");
     await save();
