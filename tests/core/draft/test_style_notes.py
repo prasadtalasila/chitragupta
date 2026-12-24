@@ -1,6 +1,8 @@
+import os
+
 import pytest
 
-from chitragupta.core import config, events
+from chitragupta.core import config, events, results
 from chitragupta.core.draft import style_notes
 from chitragupta.core.draft.style_notes import StyleNotesError
 from tests.conftest import add_item
@@ -157,6 +159,10 @@ OLD_READ = (
     "[note] content/style-notes/ is read, but its place is now content/style/citekeys/. "
     "Move its files there."
 )
+OLD_NOT_READ = (
+    "[note] content/style-notes/ still holds a note that is not read: content/style/citekeys/ "
+    "has a newer one. Delete the old one."
+)
 
 
 class TestTheMove:
@@ -241,6 +247,40 @@ class TestTheMove:
         style_notes.note_path(KEY).write_bytes(old.read_bytes().replace(b"old", b"new"))
         assert style_notes.read(papers, KEY)["note"] == "The new one."
         assert old.is_file()
+        assert notes == [OLD_NOT_READ]
+
+    def test_two_papers_with_a_note_in_both_folders_send_one_note(self, papers, in_old, notes):
+        for key in (KEY, OTHER):
+            style_notes.note_path(key).write_bytes(in_old(key).read_bytes())
+            assert style_notes.read(papers, key)["note"] == NOTE
+        assert notes == [OLD_NOT_READ]
+
+    def test_a_note_moved_while_it_is_read_is_found_in_its_new_place(
+        self, papers, in_old, monkeypatch
+    ):
+        in_old(KEY)
+
+        def moved_meanwhile(_key):
+            style_notes.write(papers, KEY, "Rewritten.")
+            return False
+
+        monkeypatch.setattr(results, "once", moved_meanwhile)
+        assert style_notes.read(papers, KEY)["note"] == "Rewritten."
+
+    @pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+    @pytest.mark.parametrize("linked", ["STYLE_NOTES_DIR", "OLD_STYLE_NOTES_DIR"])
+    def test_a_folder_linked_to_the_other_keeps_the_note_and_sends_none(
+        self, papers, monkeypatch, notes, linked
+    ):
+        link = getattr(config, linked)
+        real = ({config.STYLE_NOTES_DIR, config.OLD_STYLE_NOTES_DIR} - {link}).pop()
+        real.mkdir(parents=True)
+        link.parent.mkdir(exist_ok=True)
+        link.symlink_to(real, target_is_directory=True)
+        for note in (NOTE, "Rewritten."):
+            style_notes.write(papers, KEY, note)
+            assert style_notes.read(papers, KEY)["note"] == note
+        assert [path.name for path in real.iterdir()] == [f"{KEY}.md"]
         assert notes == []
 
     def test_an_empty_new_note_never_falls_back_to_the_old_one(self, papers, in_old):
@@ -261,7 +301,8 @@ class TestTheMove:
         assert style_notes.read(papers, KEY)["note"] == "Rewritten."
         assert notes == [
             f"[note] content/style-notes/{KEY}.md could not be deleted (Permission denied). "
-            f"content/style/citekeys/{KEY}.md is read now, so delete the old one."
+            f"content/style/citekeys/{KEY}.md is read now, so delete the old one.",
+            OLD_NOT_READ,
         ]
 
     def test_an_unsafe_citekey_reaches_neither_folder(self, papers):

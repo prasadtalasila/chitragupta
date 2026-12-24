@@ -13,11 +13,19 @@ def shown(path: Path) -> str:
         return str(path)
 
 
+def same(new: Path, old: Path) -> bool:
+    """One file under both names, as when a person linked one folder to the other."""
+    try:
+        return new.samefile(old)
+    except FileNotFoundError:
+        return False
+
+
 def place(new: Path, old: Path) -> Path:
     """The one to read. The new one wins whatever it holds: falling back from a damaged file would
     hide the damage.
     """
-    if not old.exists():
+    if not old.exists() or same(new, old):
         return new
     if new.exists():
         found, said = new, f"is not read: {shown(new)} is. Merge the two, then delete the old one."
@@ -31,7 +39,8 @@ def place(new: Path, old: Path) -> Path:
 def delete_old(new: Path, old: Path) -> None:
     """Only after `new` is written whole."""
     try:
-        old.unlink(missing_ok=True)
+        if not same(new, old):
+            old.unlink(missing_ok=True)
     except OSError as exc:
         events.note(
             f"[note] {shown(old)} could not be deleted ({exc.strerror}). "

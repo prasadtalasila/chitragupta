@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -251,6 +252,52 @@ class TestTheMove:
         kept = json.loads((config.CONTENT_DIR / "style" / "actions.json").read_text("utf-8"))
         assert {each["name"] for each in kept["actions"]} >= set(names)
         assert not old.exists()
+        assert build_actions_list()["notes"] == []
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            lambda: build_actions_save("Plain", instruction="Plain."),
+            lambda: build_actions_delete("Mine"),
+        ],
+        ids=["save", "delete"],
+    )
+    def test_a_move_waits_for_no_earlier_release_that_is_saving(self, old, change):
+        with _file_lock.held(old.with_name(".actions.lock")):
+            with pytest.raises(Conflict) as raised:
+                change()
+        assert str(raised.value) == actions.BUSY
+        assert old.read_text("utf-8") == MINE
+        assert not config.ACTIONS_PATH.exists()
+        change()
+        assert not old.exists()
+
+    def test_the_old_lock_is_held_until_the_old_file_is_deleted(self, old, monkeypatch):
+        held = []
+
+        def seen(name, real):
+            def call(*args):
+                locks = (actions.lock_path(), old.with_name(".actions.lock"))
+                held.append((name, *map(_file_lock.is_held, locks)))
+                return real(*args)
+
+            return call
+
+        monkeypatch.setattr(actions, "_read", seen("read", actions._read))
+        monkeypatch.setattr(actions, "_write", seen("write", actions._write))
+        monkeypatch.setattr(actions._moved, "delete_old", seen("delete", actions._moved.delete_old))
+        build_actions_save("Plain", instruction="Plain.")
+        assert held == [(name, True, True) for name in ("read", "write", "delete")]
+
+    def test_the_old_lock_is_not_taken_once_the_new_file_is_there(self, new):
+        with _file_lock.held(config.OLD_ACTIONS_PATH.with_name(".actions.lock")):
+            assert _ids(build_actions_save("Plain", instruction="Plain.")) == [*IDS, "Plain"]
+
+    @pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows")
+    def test_an_old_file_that_is_the_new_one_under_a_link_is_kept_and_sends_no_note(self, new):
+        config.OLD_ACTIONS_PATH.symlink_to(new)
+        assert build_actions_list()["notes"] == []
+        assert _ids(build_actions_save("Plain", instruction="Plain.")) == [*IDS, "Plain"]
         assert build_actions_list()["notes"] == []
 
     def test_a_refused_change_moves_nothing(self, old):

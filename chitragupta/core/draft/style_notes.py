@@ -88,22 +88,33 @@ def write(con, citekey: str, note: str) -> Path:
 
 
 def _place(citekey: str) -> Path:
-    """One note names the folder, not each paper's file."""
+    """The notes name the folders, not each paper's file."""
     new, old = note_places(citekey)
-    if new.exists() or not old.exists():
+    if not old.exists() or _moved.same(new, old):
         return new
-    folder = _moved.shown(config.OLD_STYLE_NOTES_DIR)
-    if results.once(("moved", folder)):
-        events.note(
-            f"[note] {folder}/ is read, but its place is now "
-            f"{_moved.shown(config.STYLE_NOTES_DIR)}/. Move its files there."
-        )
-    return old
+    folder = f"{_moved.shown(config.OLD_STYLE_NOTES_DIR)}/"
+    now = f"{_moved.shown(config.STYLE_NOTES_DIR)}/"
+    if new.exists():
+        found = new
+        said = f"still holds a note that is not read: {now} has a newer one. Delete the old one."
+    else:
+        found, said = old, f"is read, but its place is now {now}. Move its files there."
+    if results.once(("moved", old.parent, found == new)):
+        events.note(f"[note] {folder} {said}")
+    return found
+
+
+def _text(citekey: str) -> str:
+    try:
+        return _place(citekey).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        # A write made meanwhile moves the old note.
+        return note_path(citekey).read_text(encoding="utf-8")
 
 
 def _read_file(citekey: str) -> tuple[str, str] | None:
     try:
-        text = _place(citekey).read_text(encoding="utf-8")
+        text = _text(citekey)
     except (OSError, UnicodeDecodeError):
         return None
     _heading, _, rest = text.partition("\n\n")

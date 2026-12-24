@@ -53,6 +53,10 @@ def lock_path() -> Path:
     return config.ACTIONS_PATH.with_name(".actions.lock")
 
 
+def _old_lock_path() -> Path:
+    return config.OLD_ACTIONS_PATH.with_name(".actions.lock")
+
+
 def _fold(name: str) -> str:
     return " ".join(name.split()).casefold()
 
@@ -133,15 +137,28 @@ def _place() -> Path:
     return _moved.place(config.ACTIONS_PATH, config.OLD_ACTIONS_PATH)
 
 
+def _moving(change) -> list[dict[str, str]]:
+    """Under the lock an earlier release saves under, or its save meanwhile would be deleted. No
+    note asks to move the file: this does.
+    """
+    with _file_lock.held(_old_lock_path()):
+        stored = change(_read(config.OLD_ACTIONS_PATH))
+        _write(stored)
+        _moved.delete_old(config.ACTIONS_PATH, config.OLD_ACTIONS_PATH)
+    return stored
+
+
+def _changing(change) -> list[dict[str, str]]:
+    stored = change(_read(_place()))
+    _write(stored)
+    return stored
+
+
 def _locked(change) -> ActionsPayload:
     try:
         with _file_lock.held(lock_path()):
             old_alone = config.OLD_ACTIONS_PATH.exists() and not config.ACTIONS_PATH.exists()
-            # With the old one alone, no note asks to move it: this does.
-            stored = change(_read(config.OLD_ACTIONS_PATH if old_alone else _place()))
-            _write(stored)
-            if old_alone:
-                _moved.delete_old(config.ACTIONS_PATH, config.OLD_ACTIONS_PATH)
+            stored = _moving(change) if old_alone else _changing(change)
             return ActionsPayload(actions=_rows(stored))
     except _file_lock.Busy:
         raise Conflict(BUSY) from None

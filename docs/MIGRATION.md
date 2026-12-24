@@ -63,7 +63,7 @@ only the new one is read.
 | --- | --- | --- |
 | `content/style_exceptions.toml` | `content/style/style_exceptions.toml` | Move the file. If both exist, merge their `terms` into the new one and delete the old one |
 | `content/actions.json` | `content/style/actions.json` | Nothing, or move the file: the next `draft actions save` or `delete` writes the whole list to the new place and deletes the old file |
-| `content/style-notes/<citekey>.md` | `content/style/citekeys/<citekey>.md` | Move the files. `draft style-notes write` puts a paper's note in the new folder and deletes its old one |
+| `content/style-notes/<citekey>.md` | `content/style/citekeys/<citekey>.md` | Move the files. `draft style-notes write` puts a paper's note in the new folder and deletes its old one. If a paper has a note in both folders, only the new one is read: delete the old one |
 
 ## 💾 Backing up drafts: dossier export and restore
 
