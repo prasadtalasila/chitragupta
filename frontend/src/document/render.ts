@@ -12,8 +12,8 @@ export interface ReadContext {
   // By the path the draft names, relative to its folder; a path not here is still loading.
   figures: Readonly<Record<string, Figure>>;
   marked?: string;
-  // Read view with a host for its citekeys: a bare @key is a chip as well, and an active host shows the
-  // title of each key that has a place.
+  // Read view with an active host for its citekeys: a bare @key is a chip as well, and the host shows the title of
+  // each key that has a place.
   bare?: boolean;
   untitled?: boolean;
 }

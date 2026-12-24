@@ -2,6 +2,7 @@ import { useEventListener } from "@vueuse/core";
 import { computed, onScopeDispose, type Ref, shallowRef, useId, watch } from "vue";
 
 import { type At, cardAt, type CiteHost, focusedChip, type Pointed } from "@/document/cited";
+import { pointerMoved } from "@/document/pointer";
 import type { Cited } from "@/editor/cited";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
@@ -124,7 +125,6 @@ function scrolled(element: HTMLElement | null): [number, number] {
 // opened or closed.
 function useUncovered(sources: SourcesContext, changed: () => void): () => boolean {
   let uncovered = false;
-  let resting = "";
   watch(
     () => sources.seeing ?? sources.bare,
     (overlay) => {
@@ -134,16 +134,7 @@ function useUncovered(sources: SourcesContext, changed: () => void): () => boole
     { flush: "post" },
   );
   useEventListener(document, "keydown", () => (uncovered = false), { capture: true });
-  useEventListener(
-    document,
-    ["pointerover", "pointermove", "pointerdown"],
-    ({ screenX, screenY }: PointerEvent) => {
-      const now = `${screenX},${screenY}`;
-      if (now !== resting) uncovered = false;
-      resting = now;
-    },
-    { capture: true, passive: true },
-  );
+  useEventListener(document, ["pointerover", "pointermove", "pointerdown"], () => (uncovered &&= !pointerMoved()), { capture: true, passive: true });
   return () => uncovered;
 }
 

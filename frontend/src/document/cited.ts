@@ -3,6 +3,8 @@ import type { InjectionKey, Ref } from "vue";
 
 import type { CitedSentence } from "@/api/generated/review/sources";
 
+import { pointerMoved } from "./pointer";
+
 // Lines from 1, columns from 0 in characters, as the core counts them. No column: the key is somewhere on the lines.
 export interface At {
   line: number;
@@ -72,13 +74,14 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
   let shown: Pointed | null = null;
 
   // `entered`: the pointer has come to a key, which may have kept the focus since its preview closed.
-  function show(entered = false): void {
+  // A key still focused gets no preview back as the pointer leaves another: a scroll can take that one away.
+  function show(by: "pointer" | "hold", entered = false): void {
     const next = host!.active ? (over ?? held) : null;
     const still = same(shown, next);
     if (still && !entered) return;
     if (shown && !still) host!.leave();
     shown = next;
-    if (next) host!.point(next);
+    if (next && (over || by === "hold")) host!.point(next);
   }
   function under(event: MouseEvent): Pointed | null {
     if ((event.target as Element).closest(".draft-cite")) return chipOf(event.target);
@@ -87,31 +90,37 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
   function hover(event: PointerEvent): void {
     if (event.pointerType === "touch") return;
     const before = over;
-    over = host!.active ? under(event) : null;
-    show(over !== null && !same(before, over));
+    const next = host!.active ? under(event) : null;
+    over = pointerMoved() || same(before, next) ? next : null;
+    show("pointer", over !== null && !same(before, over));
   }
   function shifted(event: MouseEvent): Pointed | null {
     return host!.active && event.shiftKey && event.button === 0 ? under(event) : null;
+  }
+
+  // A screen reader activates a button by a click no pointer made. Enter with a modifier makes one too.
+  function activated(event: MouseEvent): Pointed | null {
+    return host!.active && event.detail === 0 && !event.ctrlKey && !event.metaKey && !event.altKey ? chipOf(event.target) : null;
   }
 
   // A tapped key drawn as text has no focus of its own to lose.
   useEventListener(window, ["pointerup", "focusin"], (event: Event) => {
     if (root.value!.contains(event.target as Node)) return;
     held = null;
-    show();
+    show("hold");
   }, { capture: true });
 
   return {
     pointerover: hover,
-    ...(keyAt && { pointermove: hover }),
+    pointermove: hover,
     pointerleave() {
       over = null;
-      show();
+      show("pointer");
     },
     pointerup(event: PointerEvent) {
       if (event.pointerType !== "touch") return;
       held = under(event);
-      show();
+      show("hold");
     },
     focusin(event: FocusEvent) {
       const chip = chipOf(event.target);
@@ -120,19 +129,19 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
       // Off a chip: a redraw took a focused chip away. A tapped text key is kept, as its tap focuses the text.
       if (!chip && keyAt) return;
       held = chip;
-      show();
+      show("hold");
     },
     focusout(event: FocusEvent) {
       if (!same(held, chipOf(event.target))) return;
       held = null;
-      show();
+      show("hold");
     },
     // On the way down, before the browser or CodeMirror extends the selection to the key.
     mousedownCapture(event: MouseEvent) {
       if (shifted(event)) event.preventDefault();
     },
     clickCapture(event: MouseEvent) {
-      const pointed = shifted(event);
+      const pointed = activated(event) ?? shifted(event);
       if (!pointed) return;
       event.preventDefault();
       event.stopPropagation();

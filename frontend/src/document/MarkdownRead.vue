@@ -34,7 +34,7 @@ const root = ref<HTMLElement | null>(null);
 const cites = citeListeners(citeHost, root);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
-const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: !!citeHost, untitled: citeHost?.active }));
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active }));
 const aimed = ref<Focus | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {

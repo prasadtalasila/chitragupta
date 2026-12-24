@@ -145,7 +145,7 @@ evidence:
 | a whole page only | that it is a whole page, not a passage | that page |
 | none, as no words matched | that no passage shares the sentence's key words | its start, with the reason |
 | not checked yet, or the sentence changed since | "Not checked yet", or that it changed | its start, with the reason |
-| the paper has no readable text, or is not in the ledger | the reason | nowhere |
+| the paper has no readable text, or is not in the ledger | the reason | nowhere, once the citation has been checked; before that, its start, with the reason |
 
 A citekey typed since the last save is not checked until you save. The
 reference list and a key in backticks are not citations, so they get no

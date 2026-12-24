@@ -5,8 +5,8 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
-  CHAPTER, check, closesWithNoPreviewAfter, focusChip, focusedHere, LINE_10, LINE_14, MATCHED_PAGE, openedIn, opensAt, OVERLAY, OVERRIDES,
-  plantTheCitedPassages, point, PREVIEW, previewSays, selected, selectWords, shiftClick, spot, STALENESS, SURVEY, WAIT,
+  CHAPTER, check, closesWithNoPreviewAfter, focusChip, focusedHere, LINE_10, LINE_14, MATCHED_PAGE, noPreviewComes, openedIn, opensAt, OVERLAY, OVERRIDES,
+  plantTheCitedPassages, point, PREVIEW, previewSays, selected, selectWords, shiftClick, spot, STALENESS, SURVEY, WAIT, wheelUnderPointer,
 } from "./citekey-kit";
 import { PAPERS } from "./docs-shots";
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
@@ -71,6 +71,19 @@ describe("a citekey opens its paper, on a copy of the sample project", () => {
     await previewSays(page, LINE_14);
     expect(await page.$eval(`${PREVIEW} [data-preview-facts]`, (found) => found.textContent)).toContain("p. 1 · wording:");
     expect(await seriousViolations(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, PREVIEW);
+  });
+
+  it.each([
+    ["Read", "read", read(IN_LINE_14)],
+    ["Edit", "edit", edit(IN_LINE_14)],
+  ] as const)("previews nothing the wheel brings under a still pointer in %s view, until the pointer moves", async (_view, mode, key) => {
+    await openedIn(page, SURVEY, mode);
+    const { x, y } = await wheelUnderPointer(page, mode, key);
+    expect(await noPreviewComes(page)).toBe(true);
+    await page.mouse.move(x + 2, y);
+    await previewSays(page, LINE_14);
     await page.keyboard.press("Escape");
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, PREVIEW);
   });

@@ -48,6 +48,17 @@ describe("a citekey in Read view", () => {
     expect([overlay(), preview(), document.activeElement]).toEqual([null, null, key]);
   });
 
+  it("opens on a screen reader's activation, a click no pointer made, and not on a plain or a modified one", async () => {
+    await shownIn("read");
+    const key = chipAt(14, 26).querySelector("button")!;
+    for (const init of [{ detail: 1 }, { ctrlKey: true }]) expect(fire(key, "click", init).defaultPrevented).toBe(false);
+    await pass(0);
+    expect(overlay()).toBeNull();
+    expect(fire(document.querySelector("[data-read] h1")!, "click").defaultPrevented).toBe(false);
+    expect(fire(key, "click").defaultPrevented).toBe(true);
+    expect(await matched()).toContain("Evidence for citation 1.");
+  });
+
   it("answers with every filter set to hide its card", async () => {
     await shownIn("read");
     await click(document.querySelector<HTMLElement>("[data-cards-hide]")!);

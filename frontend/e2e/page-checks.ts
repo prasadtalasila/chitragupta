@@ -1,7 +1,7 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
 
 // The server still runs what the page before a reload asked for, refuses the new page's beside it, and the page asks
-// again.
+// again. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
 const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/provenance/recheck"];
 const LEAVING = "chitragupta-e2e: leaving";
 

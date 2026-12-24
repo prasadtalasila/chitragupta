@@ -105,9 +105,13 @@ export function cited(text: string, ...each: [written: string, citekey: string, 
   });
 }
 
+let moved = 0;
+document.dispatchEvent(new MouseEvent("pointermove", { screenX: -1 }));
+
 export function mouse(view: EditorView, type: string, [clientX, clientY]: [number, number], more: MouseEventInit = {}): MouseEvent {
-  if (type === "mousemove") view.contentDOM.dispatchEvent(new MouseEvent("pointermove", { bubbles: true, screenX: clientX, screenY: clientY }));
-  const event = new MouseEvent(type, { bubbles: type !== "mouseleave", cancelable: true, clientX, clientY, ...more });
+  const init = { bubbles: type !== "mouseleave", cancelable: true, clientX, clientY, screenX: ++moved, ...more };
+  if (type === "mousemove") view.contentDOM.dispatchEvent(new MouseEvent("pointermove", init));
+  const event = new MouseEvent(type, init);
   view.contentDOM.dispatchEvent(event);
   return event;
 }

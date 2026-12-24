@@ -116,10 +116,11 @@ export const overlay = () => document.querySelector<HTMLElement>("[data-source-o
 export const reason = () => overlay()!.querySelector("[data-reason-says]")?.textContent;
 
 let moved = 0;
+document.dispatchEvent(new MouseEvent("pointermove", { screenX: -1 }));
 
 // Each at a place of its own on the screen, unless it is given one.
-export function fire(target: EventTarget, type: string, init: MouseEventInit = {}): MouseEvent {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, screenX: ++moved, ...init });
+export function fire(target: EventTarget, type: string, init: PointerEventInit = {}): PointerEvent {
+  const event = new PointerEvent(type, { bubbles: type !== "pointerleave", cancelable: true, pointerType: "mouse", screenX: ++moved, ...init });
   target.dispatchEvent(event);
   return event;
 }
@@ -138,7 +139,7 @@ export function tap(target: Element): void {
   if (box) touch("pointerleave", box, false);
 }
 
-export const away = () => fire(document.querySelector("[data-read]")!, "pointerleave", { bubbles: false });
+export const away = () => fire(document.querySelector("[data-read]")!, "pointerleave");
 
 export async function opened(): Promise<HTMLElement> {
   await vi.waitFor(() => expect(overlay()?.querySelector("[data-reason-says], [data-gone]")).toBeTruthy());

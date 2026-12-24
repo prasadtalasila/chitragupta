@@ -7,6 +7,7 @@ import MarkdownRead from "@/document/MarkdownRead.vue";
 import TexRead from "@/document/TexRead.vue";
 
 import { withToken } from "./agent-server";
+import { fire } from "./cite-preview-dom";
 import { answer, ledgerAnswer, OVERVIEW, SYNC } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
@@ -48,12 +49,6 @@ async function read(view: "md" | "tex", active: boolean | null = true) {
   return { calls, host, edit, text, root, chip, key: (index: number) => chip(index).querySelector("button")! };
 }
 
-function fire(target: Element, type: string, init: PointerEventInit = {}): PointerEvent {
-  const event = new PointerEvent(type, { bubbles: type !== "pointerleave", cancelable: true, pointerType: "mouse", ...init });
-  target.dispatchEvent(event);
-  return event;
-}
-
 function press(target: Element, init: KeyboardEventInit): KeyboardEvent {
   const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(event);
@@ -81,7 +76,8 @@ describe.each(["md", "tex"] as const)("the %s view with no host", (view) => {
   });
 
   it("does the same while its host is not active, and drops the tip once it is", async () => {
-    const { calls, chip, host, key } = await read(view, false);
+    const { calls, chip, host, key, root } = await read(view, false);
+    expect(root.querySelectorAll(".draft-cite")).toHaveLength(view === "md" ? 2 : 3);
     expect(chip(0).querySelector(".draft-cite-tip")?.textContent).toContain("Digital Twins");
     everything(key(0));
     expect(calls).toEqual([]);
@@ -89,6 +85,7 @@ describe.each(["md", "tex"] as const)("the %s view with no host", (view) => {
     await settle();
     expect(chip(0).querySelector(".draft-cite-tip")).toBeNull();
     expect(key(0).textContent).toContain(", Digital Twins");
+    expect(root.querySelectorAll(".draft-cite")).toHaveLength(3);
     if (view === "tex") expect(chip(2).querySelector(".draft-cite-tip")).not.toBeNull();
   });
 });
@@ -154,17 +151,17 @@ describe("a citekey under a host", () => {
     const { calls, key, root } = await read("md");
     const above = vi.fn();
     root.parentElement!.addEventListener("click", above);
-    for (const init of [{}, { ctrlKey: true }, { shiftKey: true, button: 1 }]) {
+    for (const init of [{ detail: 1 }, { detail: 2 }, { detail: 1, ctrlKey: true }, { detail: 1, shiftKey: true, button: 1 }, { ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
       expect(fire(key(0), "mousedown", init).defaultPrevented).toBe(false);
       expect(fire(key(0), "click", init).defaultPrevented).toBe(false);
     }
     expect(fire(root.querySelector("h1")!, "click", { shiftKey: true }).defaultPrevented).toBe(false);
     expect(fire(key(0), "contextmenu").defaultPrevented).toBe(false);
     expect(calls).toEqual([]);
-    expect(above).toHaveBeenCalledTimes(4);
+    expect(above).toHaveBeenCalledTimes(8);
     expect(fire(key(0), "mousedown", { shiftKey: true }).defaultPrevented).toBe(true);
     expect(fire(key(0), "click", { shiftKey: true }).defaultPrevented).toBe(true);
-    expect(above).toHaveBeenCalledTimes(4);
+    expect(above).toHaveBeenCalledTimes(8);
     expect(calls).toEqual([{ open: FIRST }]);
   });
 

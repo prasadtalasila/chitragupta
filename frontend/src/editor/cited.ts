@@ -5,6 +5,7 @@ import { EditorView } from "@codemirror/view";
 
 import type { CitedSentence } from "@/api/generated/review/sources";
 import { NOT_EMAIL, PANDOC_KEY, stopped } from "@/document/bareCites";
+import { pointerMoved } from "@/document/pointer";
 import { liveText, texCites } from "@/document/texCites";
 
 import { baseField, offset } from "./tracked";
@@ -220,12 +221,14 @@ export function citeEditing(latex: boolean): { extension: Extension; api(view: E
         const here = under(view, event.clientX, event.clientY);
         if (here && over?.from === here.from && over.citekey === here.found.citekey) return;
         leave(view);
-        if (!here || event.buttons) return;
+        if (!here || event.buttons || !pointerMoved()) return;
         over = { citekey: here.found.citekey, from: here.from };
         view.dom.setAttribute(OVER, "");
         handlers.point(here.found);
       },
       mouseleave: (_event, view) => leave(view),
+      // The browser sends no mousemove for what a scroll takes from under the pointer.
+      scroll: (_event, view) => leave(view),
       mousedown(event, view) {
         const here = handlers && event.shiftKey && event.button === 0 ? under(view, event.clientX, event.clientY) : null;
         if (here) handlers!.open(here.found);

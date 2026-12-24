@@ -20,6 +20,8 @@ export const OVERRIDES = "The deciding argument for each extension was never mod
 export const MATCHED_PAGE = 20;
 const PAGES = 30;
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 const passage = (text: string, page: number) => ({ text, label: "text", page });
 
 export function plantTheCitedPassages({ project }: App): void {
@@ -101,6 +103,22 @@ export async function point(page: Page, key: Key): Promise<void> {
   await page.mouse.move(x, y, { steps: 3 });
 }
 
+// Turns the wheel until the citekey is under a pointer that rests where it will come, and says where that is.
+export async function wheelUnderPointer(page: Page, mode: "read" | "edit", key: Key): Promise<{ x: number; y: number }> {
+  const at = await spot(page, key);
+  const scroller = mode === "read" ? "[data-read-side] [data-read]" : "[data-edit-side] .cm-scroller";
+  const top = () => page.$eval(scroller, (found) => found.scrollTop);
+  const there = await top();
+  await page.$eval(scroller, (found) => found.scrollBy(0, 150));
+  await pause(200);
+  const away = (await top()) - there;
+  if (away === 0) throw new Error("the text has no room to scroll");
+  await page.mouse.move(at.x, at.y, { steps: 3 });
+  await page.mouse.wheel({ deltaY: -away });
+  await page.waitForFunction((where, wanted) => Math.abs(document.querySelector(where)!.scrollTop - wanted) < 2, WAIT, scroller, there);
+  return at;
+}
+
 export async function shiftClick(page: Page, key: Key): Promise<void> {
   const { x, y } = await spot(page, key);
   await page.keyboard.down("Shift");
@@ -131,13 +149,15 @@ export async function opensAt(page: Page, words: string): Promise<string> {
   return page.$eval(`${OVERLAY} [data-matched]`, (found) => found.textContent!);
 }
 
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+export async function noPreviewComes(page: Page): Promise<boolean> {
+  await pause(1000);
+  return (await page.$(PREVIEW)) === null;
+}
 
 export async function closesWithNoPreviewAfter(page: Page): Promise<boolean> {
   await page.keyboard.press("Escape");
   await page.waitForFunction((where) => !document.querySelector(where), WAIT, OVERLAY);
-  await pause(1000);
-  return (await page.$(PREVIEW)) === null;
+  return noPreviewComes(page);
 }
 
 export const focusedHere = (page: Page) =>
