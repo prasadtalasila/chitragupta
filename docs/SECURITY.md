@@ -605,7 +605,10 @@ printed for them:
   evidence (`apply-renames`, `prune --apply`, `references`, `restore
   --force`) first takes a snapshot of the draft with its dossier, and the
   ones that change a draft gate it after and return the gate's result; a
-  failing gate is shown, never undone. `draft actions save` and `delete`
+  failing gate is shown, never undone. A write that snapshots or gates a
+  draft answers `409` while an agent bound to that draft has a turn
+  running, as a Save does; `draft style fix`, which snapshots and gates
+  inside its own command, does not yet. `draft actions save` and `delete`
   take no `expect`: they change only `content/actions.json`, under a lock,
   and the click in the form is the confirmation. The two sign-offs' words
   are the agent's sign-off card's, made by the same function. The page
@@ -797,6 +800,8 @@ printed for them:
   report rules. `auth.json` is a symbolic link to the
   person's, so a login refreshes both; where no link can be made it is a
   copy, copied back only when the person's did not change meanwhile.
+  A login the person deleted is never copied back: the webapp's copy is
+  removed when the server stops and when it next starts.
   The sandbox is `danger-full-access`: Codex's bubblewrap sandbox fails
   in containers and on hosts that restrict user namespaces, and the
   policy is `decide` and the scope guard on every harness. So there is
@@ -830,7 +835,8 @@ printed for them:
   dropped, so the person's own config, inline config, plugins, MCP
   servers, permission rules and instructions never reach it. Its
   `opencode.json` is rewritten at each start from the person's model
-  and provider keys only, plus fixed keys: `ask` for every tool, web
+  and provider keys only, their config files merged key by key as
+  OpenCode merges them, plus fixed keys: `ask` for every tool, web
   fetch and search denied, sharing, auto-update, snapshots, formatters,
   LSP and MCP off. The login is linked to, or copied from, the
   person's, as for Codex. The agent may not read, name or write the
@@ -1189,9 +1195,9 @@ What remains, and what to do about it:
   person trusts it; Codex trusts each hook in `.codex/hooks.json` on
   its own, and a changed hook needs trusting again.
   `chitragupta doctor` reports an untrusted Codex hook, a harness config
-  without the policy, a hook interpreter that is missing or is not the
-  one chitragupta runs under, and a release-zip project with no
-  `python` on `PATH`. A Claude Code or Codex hook whose interpreter is
+  without the policy, a hook interpreter in any harness's config that is
+  missing or is not the one chitragupta runs under, and a release-zip
+  project with no `python` on `PATH`. A Claude Code or Codex hook whose interpreter is
   gone refuses every call, since its command ends `|| exit 2`.
 
 ### Optional external AI sessions may create egress

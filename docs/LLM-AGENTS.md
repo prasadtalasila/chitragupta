@@ -47,7 +47,7 @@ decides what the agent may run and write. It refuses the commands that
 are yours to run, whatever you answer: `corpus sync`, `enrich`, `init`,
 `install` and `webapp` ([APPROVAL-MODEL.md](APPROVAL-MODEL.md) has the
 rest). Where a config already exists, `init` asks before adding the
-policy and keeps your own entries. The policy records the project's path
+hooks and the policy, and keeps your own entries. The policy records the project's path
 and the Python that ran `init`, so run `init` again after you move
 either.
 
