@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/skeleton-kept",
+  "title": "SkeletonKept",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "snapshot": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "draft",
+    "snapshot"
+  ],
+  "additionalProperties": false
+}

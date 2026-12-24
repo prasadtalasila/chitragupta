@@ -154,15 +154,6 @@ ROUTES = (
         watched,
     ),
     AuthoredRoute(
-        "/api/draft/dossier/init/outline",
-        12,
-        Init,
-        build_dossier_init,
-        lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": True},
-        said("Create the dossier and its outline?", INIT + " It adds an empty outline.md."),
-        watched,
-    ),
-    AuthoredRoute(
         "/api/draft/dossier/mark-revision",
         14,
         MaybeLabelled,

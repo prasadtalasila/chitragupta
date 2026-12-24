@@ -1,7 +1,6 @@
 from _parity_cases import JobCase, NoRoute, Only
 
 NOT_IN_A_RUNNING_WEBAPP = "the server refuses to start outside a project, so there is none yet"
-SKELETON_ROUTES = "the skeleton routes come in Task 5 of the plan"
 
 NO_ROUTE: dict[int, NoRoute] = {
     87: NoRoute("CLI_ONLY", f"it scaffolds a project, and {NOT_IN_A_RUNNING_WEBAPP}"),
@@ -30,14 +29,8 @@ NO_ROUTE: dict[int, NoRoute] = {
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),
-    149: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    150: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    151: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    152: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    153: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    154: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    155: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
-    156: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
+    153: NoRoute("PREVIEW", "the confirmation of row 154's write shows both headings", shows=154),
+    155: NoRoute("PREVIEW", "the confirmation of row 156's write shows the pick's line", shows=156),
     144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
 }
 
@@ -63,6 +56,7 @@ DOSSIER_LIST_PROOF = (
     DOSSIER_TESTS + "test_a_dossiers_files_are_listed_in_order_the_humans_own_editable"
 )
 DOSSIER_SAVE_PROOF = DOSSIER_TESTS + "test_a_save_is_written_as_sent_and_snapshotted_first"
+KEEP_PROOF = "tests/webapp/test_webapp_skeleton.py::test_two_clicks_keep_one_snapshot"
 CARRY_TESTS = "tests/webapp/test_webapp_carry.py::"
 UNDO_PROOF = (
     CARRY_TESTS + "test_a_move_then_undo_restores_both_drafts_and_dossiers_and_removes_what_it_made"
@@ -142,6 +136,12 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("GET", "/api/draft/dossier/files"): Only(
         "EDITOR", "a dossier's file list, which a terminal shows with ls", DOSSIER_LIST_PROOF
+    ),
+    ("POST", "/api/draft/dossier/skeleton/keep"): Only(
+        "EDITOR",
+        "the author's skeleton kept before the request to expand it is filled in; in a terminal "
+        "`draft dossier stage` keeps the same one",
+        KEEP_PROOF,
     ),
     ("POST", "/api/draft/dossier/file"): Only(
         "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF

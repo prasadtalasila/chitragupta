@@ -24,7 +24,8 @@ CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
 AUTHORED = "inside confirming or perform, run only on the executor or, if slow, in a spare child"
 PICKS = "inside _targets or _pick, which the pick routes run only on the executor"
-SAVED = "inside _save, which the draft save runs only on the executor"
+SAVED = "inside _read or _save, which the draft text routes run only on the executor"
+KEPT = "inside _keep, which the skeleton route runs only on the executor"
 CARRIED = "inside _carry, _undone or _list, which the carry routes run only on the executor"
 FEEDBACK = "inside _place or rechecked, which the route and the relay run only on the executor"
 QUERIES = "inside _save, _copy or _send, which the query routes run only on the executor"
@@ -103,6 +104,18 @@ REGISTER = {
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.EXISTS.format"): PURE,
+    ("_routes/draft_text.py", "chitragupta.core.draft.dossier._stage.stage_of_draft"): SAVED,
+    ("_routes/skeleton_keep.py", "chitragupta.core.draft.dossier._stage.save_edited"): KEPT,
+    ("_routes/skeleton_authored.py", "chitragupta.core.draft.dossier._stage.check_plannable"): (
+        AUTHORED
+    ),
+    (
+        "_routes/skeleton_authored.py",
+        "chitragupta.core.draft.dossier._outline_rename.plan_rename",
+    ): AUTHORED,
+    ("_routes/skeleton_authored.py", "chitragupta.core.draft.dossier._outline_drop.plan_drop"): (
+        AUTHORED
+    ),
     ("_routes/draft_text.py", "chitragupta.core._atomic_write.write_atomically"): SAVED,
     (
         "_routes/draft_text.py",
