@@ -93,23 +93,6 @@ class TestRun:
         assert result.stdout.split()[0] == "marked"
         assert Path(result.stdout.split()[1]).resolve() == tmp_path.resolve()
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="sessions are POSIX's")
-    @pytest.mark.parametrize("starts_engine", [True, False])
-    def test_only_a_program_that_starts_the_engine_gets_a_session_of_its_own(self, starts_engine):
-        code = "import os; print(os.getsid(0))"
-        result = tex_engine.run(
-            sys.executable, ["-c", code], timeout=30, starts_engine=starts_engine
-        )
-        assert (int(result.stdout) != os.getsid(0)) is starts_engine
-
-    def test_a_child_in_the_callers_session_is_still_ended_at_the_limit(self, monkeypatch):
-        monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
-        code = "import time; time.sleep(30)"
-        started = time.monotonic()
-        with pytest.raises(subprocess.TimeoutExpired):
-            tex_engine.run(sys.executable, ["-c", code], timeout=2, starts_engine=False)
-        assert time.monotonic() - started < 20
-
     def test_a_run_past_its_limit_ends_the_whole_process_tree(self, tmp_path, monkeypatch):
         monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
         beat = tmp_path / "beat"

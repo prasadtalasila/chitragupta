@@ -229,6 +229,12 @@ written to the log as
 file instead of printing it. Underneath it, kpathsea's `openin_any=r`
 refuses dot files too.
 
+Pandoc chooses a pdf, and an engine of its own, from the output file's
+suffix, whatever its case. A render whose output would end in `.PDF` or
+`.x.pdf` is therefore refused before pandoc starts
+(`_pandoc.py::_refuse_unfenced_pdf`): only `--format pdf` names the
+engine with these options.
+
 **Why a callback and not kpathsea's `openin_any=p`.** Since TeX Live
 2024, `p` restricts absolute paths to `TEXMFOUTPUT`, and `luaotfload`
 opens `ScriptExtensions.txt` by absolute path from texmf-dist on every

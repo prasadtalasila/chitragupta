@@ -1370,7 +1370,7 @@ has what this does and does not cover.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--format FORMAT` | `pdf` | Output format: `pdf`, `tex`, `docx`, `md`, `html`, or another extension pandoc writes. One it does not know is refused. Exactly one; a comma-separated list exits 2. A review aid's plural `--formats` is the one that takes a list |
+| `--format FORMAT` | `pdf` | Output format: `pdf`, `tex`, `docx`, `md`, `html`, or another extension pandoc writes. One it does not know is refused, and so is a pdf under any other spelling (`PDF`, `x.pdf`). Exactly one; a comma-separated list exits 2. A review aid's plural `--formats` is the one that takes a list |
 | `--documentclass CLASS` | `article` | LaTeX documentclass |
 | `--fontsize SIZE` | `12pt` | LaTeX font size |
 | `--papersize SIZE` | `a4` | LaTeX paper size, **without** the `paper` suffix pandoc appends itself, so `a4`, `letter` |

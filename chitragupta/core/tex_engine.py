@@ -50,17 +50,14 @@ def run(
     timeout: float,
     cwd: "str | os.PathLike[str] | None" = None,
     env: dict[str, str] | None = None,
-    starts_engine: bool = True,
 ) -> subprocess.CompletedProcess[str]:
-    """For a program that starts the engine itself (pandoc): killing that program alone leaves its
-    LuaLaTeX running. The whole tree is ended at the limit (`subprocess.TimeoutExpired`), on an
+    """For a program that can start the engine itself (pandoc): killing that program alone leaves
+    its LuaLaTeX running. The whole tree is ended at the limit (`subprocess.TimeoutExpired`), on an
     interrupt and on SIGTERM, since a terminal's Ctrl-C no longer reaches a child in its own
-    session. `starts_engine=False` keeps the child in the caller's session, where a signal to the
-    caller's process group (the webapp's job runner sends one) still reaches it.
+    session.
     """
     # Windows needs no group: `taskkill /T` follows parent to child, and Ctrl-C stays as it was.
-    isolated = starts_engine and sys.platform != "win32"
-    own_session = {"start_new_session": True} if isolated else {}
+    own_session = {} if sys.platform == "win32" else {"start_new_session": True}
     argv = [programs.require_program(program), *args]
     pipe = subprocess.PIPE
     with (

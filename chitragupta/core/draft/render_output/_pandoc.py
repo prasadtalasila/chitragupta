@@ -278,20 +278,31 @@ def _refuse_unresolved(stderr: str, argv: list[str]) -> None:
     )
 
 
+# Pandoc chooses a pdf, and an engine of its own, from the output's suffix in any case (`.PDF`,
+# `x.pdf`). Only `_pandoc_command`'s `pdf` branch names the engine with no shell escape and the
+# read fence, so any other route to a pdf is refused.
+def _refuse_unfenced_pdf(argv: list[str]) -> None:
+    if "-o" in argv and "--pdf-engine" not in argv:
+        suffix = _output_path(argv).suffix
+        if suffix.lower() == ".pdf":
+            raise ConversionError(
+                f"an output ending in {suffix} is a pdf, and a pdf is rendered only with "
+                "`--format pdf`, so nothing was rendered."
+            )
+
+
 def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
     """Forwards any stderr pandoc printed even though it exited 0, such as a missing image."""
+    _refuse_unfenced_pdf(cmd)
     # The engine by absolute path too: on Windows the one named by `--pdf-engine` is looked up in
     # cwd before PATH. Resolved here, not where `cmd` is built, because tests build it on hosts
     # with no TeX.
     argv = list(cmd)
-    to_pdf = "--pdf-engine" in argv
-    if to_pdf:
+    if "--pdf-engine" in argv:
         engine = argv.index("--pdf-engine") + 1
         argv[engine] = programs.require_program(argv[engine])
     try:
-        result = tex_engine.run(
-            argv[0], argv[1:], timeout=tex_engine.TIMEOUT, env=env, starts_engine=to_pdf
-        )
+        result = tex_engine.run(argv[0], argv[1:], timeout=tex_engine.TIMEOUT, env=env)
     except subprocess.TimeoutExpired as exc:
         raise ConversionError(
             f"pandoc did not finish in {tex_engine.TIMEOUT} seconds, so it and the TeX engine it "
@@ -311,5 +322,5 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
             events.note(f"[pandoc] {line}")
     _refuse_unresolved(result.stderr, argv)
     # Advisory: printed, never raised.
-    if to_pdf:
+    if "--pdf-engine" in argv:
         _floats.note_float_pages(_output_path(argv))

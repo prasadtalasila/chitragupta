@@ -138,20 +138,30 @@ class TestRunPandoc:
             (
                 "pandoc",
                 ["in.md", "--pdf-engine", "/usr/bin/lualatex", "-o", str(pdf)],
-                {"timeout": tex_engine.TIMEOUT, "env": {"A": "b"}, "starts_engine": True},
+                {"timeout": tex_engine.TIMEOUT, "env": {"A": "b"}},
             )
         ]
 
-    def test_a_pandoc_that_starts_no_engine_stays_in_the_callers_session(self, monkeypatch):
+    @pytest.mark.parametrize("name", ["out.PDF", "out.Pdf", "out.x.pdf"])
+    def test_a_pdf_under_another_spelling_is_refused_before_pandoc_starts(
+        self, monkeypatch, tmp_path, name
+    ):
         launched = []
+        monkeypatch.setattr(tex_engine, "run", lambda *a, **k: launched.append(a))
+        with pytest.raises(render_output._pandoc.ConversionError, match="--format pdf"):
+            render_output._run_pandoc(["pandoc", "in.md", "-o", str(tmp_path / name)], {})
+        assert not launched
 
-        def fake_run(program, args, **kwargs):
-            launched.append(kwargs["starts_engine"])
-            return self._fake_completed()
 
-        monkeypatch.setattr(tex_engine, "run", fake_run)
-        render_output._run_pandoc(["pandoc", "in.md", "-o", "out.tex"], {})
-        assert launched == [False]
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+@pytest.mark.parametrize("output_format", ["PDF", "Pdf", "x.pdf"])
+def test_a_render_to_a_pdf_under_another_spelling_is_refused(isolated_config, output_format):
+    isolated_config.BIB_FILE_PATH.write_text("", encoding="utf-8")
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("# Title\n\nText.\n", encoding="utf-8")
+    with pytest.raises(render_output._pandoc.ConversionError, match="--format pdf"):
+        render_output.render(str(draft), output_format=output_format)
+    assert not list(isolated_config.RENDERED_DIR.glob("draft.*"))
 
 
 class TestRenderMarkdown:
