@@ -15,6 +15,11 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
   const prompt = () => page.$eval(kit.PROMPT, (box) => (box as HTMLTextAreaElement).value);
   const snapshots = () => (JSON.parse(kit.cli(app.project, "versions", kit.DRAFT, "--json")).dossier_versions as { label: string }[]).map(({ label }) => label).filter((label) => label.startsWith("skeleton"));
 
+  async function opened(tab: Page): Promise<void> {
+    await tab.goto(app.url);
+    await tab.waitForSelector('[data-screen="landing"] [data-screen-heading]', WAIT);
+  }
+
   async function confirmed(): Promise<void> {
     await page.waitForSelector("[data-confirm-go]:not([disabled])", WAIT);
     await page.click("[data-confirm-go]");
@@ -53,7 +58,7 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
   it("shows no points as prose, and reads what the author cut and reworded", async () => {
     kit.agentWritesTheSkeleton(app.project);
     await page.goto("about:blank");
-    await page.goto(app.url);
+    await opened(page);
     await go(page, kit.PAGE, "[data-not-written]");
     expect(await page.$("[data-read]")).toBeNull();
     await page.click("[data-go-skeleton]");
@@ -87,7 +92,7 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     }
     const other = await watchedPage(app.browser, app.problems, app.expected);
     await other.setViewport({ width: 1440, height: 900 });
-    await other.goto(app.url);
+    await opened(other);
     await go(other, `${kit.PAGE}?step=skeleton`, `${kit.STRIP} [data-expand]:not([disabled])`);
     await other.click(`${kit.STRIP} [data-expand]`);
     await other.waitForFunction((box, words) => (document.querySelector(box) as HTMLTextAreaElement).value === words, WAIT, kit.PROMPT, kit.REQUEST);
@@ -134,13 +139,13 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
   it("keeps the approved points as a record once the prose is written, and revises the prose", async () => {
     kit.cli(app.project, "stage", kit.DRAFT, "expanding");
     await page.goto("about:blank");
-    await page.goto(app.url);
+    await opened(page);
     await go(page, `${kit.PAGE}?step=skeleton`, "[data-ask-again]");
     expect(await seriousViolations(page)).toEqual([]);
     kit.write(app.project, kit.DRAFT, "# Staleness\n\n## How old is a reading?\n\nA value has an age.\n");
     kit.cli(app.project, "stamp", kit.DRAFT);
     await page.goto("about:blank");
-    await page.goto(app.url);
+    await opened(page);
     await go(page, `${kit.PAGE}?step=skeleton`, "[data-beside]");
     await says("[data-skeleton-record]", LEFT);
     await says("[data-cut-point]", "Dashboards should show the network's delay.");
