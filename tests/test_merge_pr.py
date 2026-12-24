@@ -358,7 +358,14 @@ class TestMerge:
         merge_pr._merge(42, "- a change", HEAD)
         ((args, kwargs),) = calls
         assert args == (
-            "pr", "merge", "42", "--squash", "--match-head-commit", HEAD, "--body-file", "-"
+            "pr",
+            "merge",
+            "42",
+            "--squash",
+            "--match-head-commit",
+            HEAD,
+            "--body-file",
+            "-",
         )
         assert kwargs == {"input_text": "- a change"}
 
@@ -442,9 +449,7 @@ class TestMain:
                 blocks_a_merge=lambda head: order.append(("check", head)) or blocks
             ),
         )
-        monkeypatch.setattr(
-            merge_pr, "_merge", lambda n, text, head: order.append((n, text, head))
-        )
+        monkeypatch.setattr(merge_pr, "_merge", lambda n, text, head: order.append((n, text, head)))
         return order
 
     def test_dry_run_prints_and_does_not_merge(self, merge_pr, monkeypatch, capsys):

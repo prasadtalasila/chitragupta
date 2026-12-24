@@ -33,9 +33,9 @@ TEXT = "/api/draft/text"
 SURVEY = "content/drafts/dt-overview/survey.md"
 
 
-
 def _expect(path, draft):
     return _authored.watched(_authored._named(builders.__name__, path), {"draft": str(draft)})
+
 
 def _slow(module):
     return {route.path for route in module.ROUTES if route.slow}
