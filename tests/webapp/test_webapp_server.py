@@ -568,17 +568,8 @@ def test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping(t
     assert not Path(run["scope"]).parent.exists()
 
 
-def test_a_stop_ends_a_render_waited_on_by_a_worker_thread_and_does_not_wait_for_it(monkeypatch):
-    from concurrent.futures import ThreadPoolExecutor
-
+def _rendering_app(core, finished):
     from chitragupta.core import tex_engine
-    from chitragupta.webapp import serve
-
-    monkeypatch.setattr(_server, "STOPPING_BOUND", 5.0)
-    monkeypatch.setattr(_server, "CONNECTIONS_BOUND", 5.0)
-    monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
-    core = ThreadPoolExecutor(max_workers=1)
-    finished = []
 
     def render():
         result = tex_engine.run(sys.executable, ["-c", "import time; time.sleep(120)"], timeout=120)
@@ -595,16 +586,40 @@ def test_a_stop_ends_a_render_waited_on_by_a_worker_thread_and_does_not_wait_for
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await send({"type": "http.response.body", "body": str(code).encode()})
 
+    return app
+
+
+@contextlib.contextmanager
+def _running_server(app, on_stopping):
     sock = _server.bind_socket(0)
-    server = _server.make_server(app, [serve._stop_renders])
+    server = _server.make_server(app, on_stopping)
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     try:
         deadline = time.monotonic() + 10
         while not server.started and time.monotonic() < deadline:
             time.sleep(0.02)
-        with socket.create_connection(sock.getsockname(), timeout=15) as conn:
+        yield server, thread, sock.getsockname()
+    finally:
+        server.force_exit = True
+        thread.join(timeout=10)
+        sock.close()
+
+
+def test_a_stop_ends_a_render_waited_on_by_a_worker_thread_and_does_not_wait_for_it(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from chitragupta.core import tex_engine
+    from chitragupta.webapp import serve
+
+    monkeypatch.setattr(_server, "CONNECTIONS_BOUND", 5.0)
+    monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
+    core, finished = ThreadPoolExecutor(max_workers=1), []
+    app = _rendering_app(core, finished)
+    with _running_server(app, [serve._stop_renders]) as (server, thread, address):
+        with socket.create_connection(address, timeout=15) as conn:
             conn.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            deadline = time.monotonic() + 10
             while not tex_engine._RUNNING and time.monotonic() < deadline:
                 time.sleep(0.02)
             assert tex_engine._RUNNING
@@ -614,10 +629,6 @@ def test_a_stop_ends_a_render_waited_on_by_a_worker_thread_and_does_not_wait_for
             assert not thread.is_alive()
             assert time.monotonic() - started < 10
             assert conn.recv(4096).startswith(b"HTTP/1.1 200")
-        assert finished and finished[0] != 0
-        assert not tex_engine._RUNNING
-    finally:
-        server.force_exit = True
-        thread.join(timeout=10)
-        core.shutdown(wait=True)
-        sock.close()
+    core.shutdown(wait=True)
+    assert finished and finished[0] != 0
+    assert not tex_engine._RUNNING
