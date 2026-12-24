@@ -28,7 +28,13 @@ from chitragupta.core.corpus.discover._payload import (
     DiscoverTopic,
     DiscoverWhy,
 )
-from chitragupta.core.corpus.discover._views import hops_view, note, own_view, show
+from chitragupta.core.corpus.discover._views import (
+    check_one_view,
+    hops_view,
+    note,
+    own_view,
+    show,
+)
 from chitragupta.core import results
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
@@ -102,6 +108,7 @@ def build_discover(
         k=k,
         origins=origins,
     )
+    check_one_view(args)
     try:
         chosen = _origin.parse(origins)
     except ValueError as bad:
@@ -200,5 +207,6 @@ def _run(args, origins: set) -> DiscoverPayload:
     if resolution.label is None:
         return _search_view(args, phrase, resolution.note, topic_set)
     if args.hops:
+        _data.check_fresh(graph, topic_set)
         return hops_view(args, resolution, graph)
     return _topic_view(args, resolution, graph, topic_set, terms)

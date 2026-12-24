@@ -9,6 +9,7 @@ from cached vectors, so the two halves cannot drift.
 import json
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus import seed_topics
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_model, topic_seeding
 
@@ -141,7 +142,7 @@ def run_topic_converge(docs, seed_phrases: tuple) -> dict:
     result = build(memberships, citekeys, named, report)
     result["membership_source"] = membership_source
     config.TOPIC_SET_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.TOPIC_SET_PATH.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    write_atomically(config.TOPIC_SET_PATH, json.dumps(result, indent=2))
     return result
 
 

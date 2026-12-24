@@ -213,6 +213,32 @@ class TestRunTopicConverge:
 
         assert result["embedding_method"] == doc_vectors.EMBED_METHOD
 
+    def test_a_failed_write_leaves_the_previous_topic_set_whole(self, isolated_config, monkeypatch):
+        from chitragupta.core import _atomic_write
+
+        FakeModel.VECTORS = {"digital twin": [1.0, 0.0, 0.0]}
+        self.prepare(
+            isolated_config,
+            monkeypatch,
+            assignments={"a": 0, "b": 0},
+            memberships={"a": {"0": 0.9}, "b": {"0": 0.8}},
+            vectors={"a": [1.0, 0.0, 0.0], "b": [1.0, 0.1, 0.0]},
+        )
+        isolated_config.TOPIC_SET_PATH.parent.mkdir(parents=True, exist_ok=True)
+        isolated_config.TOPIC_SET_PATH.write_text('{"before": true}', encoding="utf-8")
+
+        replace = _atomic_write.os.replace
+
+        def interrupted(src, dst):
+            if dst == isolated_config.TOPIC_SET_PATH:
+                raise KeyboardInterrupt
+            replace(src, dst)
+
+        monkeypatch.setattr(_atomic_write.os, "replace", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            topic_converge.run_topic_converge([], ("digital twin",))
+        assert isolated_config.TOPIC_SET_PATH.read_text(encoding="utf-8") == '{"before": true}'
+
     def test_with_no_seeds_every_topic_stays_emergent(self, isolated_config, monkeypatch):
         self.prepare(
             isolated_config,

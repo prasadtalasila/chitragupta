@@ -225,6 +225,8 @@ sidecar are copied instead. It parses again when there is no parsed text,
 when figures are on (the corpus layer writes no bitmaps), when
 `[enrich].docling_formulas` is on and `[parser].formulas` is off, when
 either file is older than the PDF, and when the sidecar does not read.
+A corpus parse written after the copy, as by `sync --reparse`, is
+adopted again; one older than the copy is not.
 
 ## 🪜 The three ladders
 

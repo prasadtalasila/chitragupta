@@ -132,6 +132,48 @@ class TestValues:
         assert self._one("title = {a\t}")["title"] == "a     "
 
 
+CORPORATE_AUTHORS = "{Barnes and Noble} and Smith, John and {World Health Organization}"
+
+
+class TestBracedNames:
+    def _one(self, body):
+        (entry,) = bib_parse.parse_entries("@misc{k, " + body + "}\n")
+        return entry
+
+    def test_a_braced_corporate_author_stays_one_name(self):
+        assert self._one(f"author = {{{CORPORATE_AUTHORS}}}")["author"] == CORPORATE_AUTHORS
+
+    def test_an_editor_is_read_the_same_way(self):
+        assert self._one("editor = {{IEEE Standards Association} and Doe, Jane}")["editor"] == (
+            "{IEEE Standards Association} and Doe, Jane"
+        )
+
+    def test_the_names_around_a_braced_one_are_decoded(self):
+        entry = self._one(
+            "author = {{Soci\\'et\\'e G\\'en\\'erale} and M{\\\"u}ller, Hans and others}"
+        )
+        assert entry["author"] == "{Société Générale} and Müller, Hans and others"
+
+    @pytest.mark.parametrize(
+        "author",
+        [
+            "M{\\\"u}ller, Hans and Jos\\'{e} Garc\\'{i}a",
+            "{\\'E}mile Zola and Doe, Jane",
+            "{\\'E}mile {Zola}",
+            "Doe, Jane and\n   Roe, Rick and others",
+            "{D}oe, Jane",
+        ],
+    )
+    def test_a_field_with_no_wholly_braced_name_is_stored_as_before(self, author):
+        stored = self._one(f"author = {{{author}}}")["author"]
+        assert stored == bib_parse._decoded(author.replace("\n   ", "\n"))
+
+    def test_another_field_keeps_losing_its_braces(self):
+        assert self._one("title = {{World Health Organization}}")["title"] == (
+            "World Health Organization"
+        )
+
+
 class TestWhatIsSkipped:
     def test_a_non_standard_type_is_skipped_and_said(self, caplog):
         with caplog.at_level(logging.WARNING, logger="chitragupta.bib_parse"):
