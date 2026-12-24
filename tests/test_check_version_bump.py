@@ -290,51 +290,83 @@ class TestTheTestsStayOffTheNetwork:
         assert check.urllib.request.urlopen.__name__ == "tripwire"
 
 
-class TestBlocksAMerge:
-    def test_it_fetches_before_it_reads_and_blocks_on_a_problem(self, check, monkeypatch, capsys):
-        order = []
-        monkeypatch.setattr(check.subprocess, "run", lambda *a, **k: order.append(("fetch", a[0])))
-        monkeypatch.setattr(check, "main", lambda argv: order.append(("check", argv)) or 1)
+HEAD = "a" * 40
 
-        assert check.blocks_a_merge() is True
-        assert [step for step, _ in order] == ["fetch", "check"]
-        assert order[0][1][:2] == ["git", "fetch"]
-        assert "--tags" in order[0][1]
-        assert order[1][1] == ["--offline"]
+
+class TestBlocksAMerge:
+    @pytest.fixture
+    def git(self, check, monkeypatch, tmp_path):
+        (tmp_path / "pyproject.toml").write_text('[project]\nversion = "1.2.3"\n', encoding="utf-8")
+        monkeypatch.setattr(check, "REPO_ROOT", tmp_path)
+        state = {"calls": [], "head": "1.2.3", "fails": None, "order": []}
+
+        def fake(*args):
+            state["calls"].append(args)
+            state["order"].append(args[0])
+            if state["fails"] and args[: len(state["fails"])] == state["fails"]:
+                raise subprocess.CalledProcessError(128, ["git", *args], stderr="no route\n")
+            if args[0] == "show":
+                return f'[project]\nversion = "{state["head"]}"\n'
+            return ""
+
+        monkeypatch.setattr(check, "_git", fake)
+        return state
+
+    def test_it_fetches_main_and_the_head_before_it_reads_and_blocks_on_a_problem(
+        self, check, monkeypatch, capsys, git
+    ):
+        monkeypatch.setattr(check, "main", lambda argv: git["order"].append(argv) or 1)
+
+        assert check.blocks_a_merge(HEAD) is True
+        assert git["calls"][:3] == [
+            ("fetch", "origin", "--tags", "--quiet"),
+            ("fetch", "origin", "--quiet", HEAD),
+            ("show", f"{HEAD}:pyproject.toml"),
+        ]
+        assert git["order"][-1] == ["--offline"]
         captured = capsys.readouterr()
         assert "Refusing to merge" in captured.err
         assert "Refusing to merge" not in captured.out
 
-    def test_a_sound_bump_does_not_block_and_says_nothing_extra(self, check, monkeypatch, capsys):
-        monkeypatch.setattr(check.subprocess, "run", lambda *a, **k: None)
+    def test_a_sound_bump_does_not_block_and_says_nothing_extra(
+        self, check, monkeypatch, capsys, git
+    ):
         monkeypatch.setattr(check, "main", lambda argv: 0)
 
-        assert check.blocks_a_merge() is False
+        assert check.blocks_a_merge(HEAD) is False
         assert "Refusing" not in capsys.readouterr().err
 
-    def test_an_unreadable_base_ref_blocks_too(self, check, monkeypatch, capsys):
-        monkeypatch.setattr(check.subprocess, "run", lambda *a, **k: None)
+    def test_an_unreadable_base_ref_blocks_too(self, check, monkeypatch, capsys, git):
         monkeypatch.setattr(check, "main", lambda argv: 1)
 
-        assert check.blocks_a_merge() is True
+        assert check.blocks_a_merge(HEAD) is True
         assert "Refusing to merge" in capsys.readouterr().err
 
-    def test_any_other_exit_code_proceeds(self, check, monkeypatch):
-        monkeypatch.setattr(check.subprocess, "run", lambda *a, **k: None)
+    def test_any_other_exit_code_proceeds(self, check, monkeypatch, git):
         monkeypatch.setattr(check, "main", lambda argv: 2)
-        assert check.blocks_a_merge() is False
+        assert check.blocks_a_merge(HEAD) is False
 
-    def test_a_failed_fetch_does_not_raise(self, check, monkeypatch):
-        calls = []
-
-        def failing_run(*args, **kwargs):
-            calls.append(kwargs.get("check"))
-            return None
-
-        monkeypatch.setattr(check.subprocess, "run", failing_run)
+    @pytest.mark.parametrize(
+        "fails",
+        [("fetch", "origin", "--tags"), ("fetch", "origin", "--quiet", HEAD), ("show",)],
+    )
+    def test_a_failed_fetch_or_read_blocks_the_merge(self, check, monkeypatch, capsys, git, fails):
+        git["fails"] = fails
         monkeypatch.setattr(check, "main", lambda argv: 0)
-        check.blocks_a_merge()
-        assert calls == [False]
+
+        assert check.blocks_a_merge(HEAD) is True
+        err = capsys.readouterr().err
+        assert "Refusing to merge" in err and HEAD in err and "no route" in err
+
+    def test_a_head_carrying_another_version_blocks_the_merge(
+        self, check, monkeypatch, capsys, git
+    ):
+        git["head"] = "1.2.2"
+        monkeypatch.setattr(check, "main", lambda argv: 0)
+
+        assert check.blocks_a_merge(HEAD) is True
+        err = capsys.readouterr().err
+        assert "1.2.3" in err and "1.2.2" in err and HEAD in err
 
 
 class TestFetchJson:

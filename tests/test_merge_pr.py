@@ -9,6 +9,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
+HEAD = "f" * 40
 GOOD = "- Fix the first thing.\n- Add the second thing, which wraps onto\n  a continuation line."
 
 
@@ -313,30 +314,52 @@ class TestGh:
         assert 'encoding="utf-8"' in source
 
 
-class TestPrBody:
-    def test_it_reads_the_body_field(self, merge_pr, monkeypatch):
-        monkeypatch.setattr(merge_pr, "_gh", lambda *a, **k: '{"body": "the body\\n"}')
-        assert merge_pr._pr_body(42) == "the body\n"
+class TestPr:
+    def test_it_reads_the_body_the_title_and_the_head(self, merge_pr, monkeypatch):
+        calls = []
+
+        def fake_gh(*args, **kwargs):
+            calls.append(args)
+            return json.dumps({"body": "the body\n", "title": "A title", "headRefOid": HEAD})
+
+        monkeypatch.setattr(merge_pr, "_gh", fake_gh)
+        assert merge_pr._pr(42) == {"body": "the body\n", "title": "A title", "headRefOid": HEAD}
+        assert calls == [("pr", "view", "42", "--json", "body,title,headRefOid")]
 
     def test_an_escape_in_the_text_arrives_as_text(self, merge_pr, monkeypatch):
         calls = []
 
         def fake_gh(*args, **kwargs):
             calls.append(args)
-            return json.dumps({"body": 'the separator "\\u0000"'})
+            return json.dumps({"body": 'the separator "\\u0000"', "title": "t", "headRefOid": HEAD})
 
         monkeypatch.setattr(merge_pr, "_gh", fake_gh)
-        assert merge_pr._pr_body(42) == 'the separator "\\u0000"'
+        assert merge_pr._pr(42)["body"] == 'the separator "\\u0000"'
         assert "--jq" not in calls[0]
+
+
+class TestTitle:
+    def test_an_ordinary_title_passes(self, merge_pr):
+        assert merge_pr._title_problem("Fix the drift in #421, and keep the café") is None
+
+    @pytest.mark.parametrize("title", ["Fix it, closes #12", "Fixes: owner/repo#3 at last"])
+    def test_a_title_with_a_closing_keyword_is_refused(self, merge_pr, title):
+        assert "closing keyword" in merge_pr._title_problem(title)
+
+    @pytest.mark.parametrize("bad", ["\u200b", "\t", "\u202e", "\n"])
+    def test_a_title_with_an_invisible_character_is_refused(self, merge_pr, bad):
+        assert "invisible" in merge_pr._title_problem(f"Fix{bad} it")
 
 
 class TestMerge:
     def test_it_calls_gh_pr_merge_squash_with_the_body_on_stdin(self, merge_pr, monkeypatch):
         calls = []
         monkeypatch.setattr(merge_pr, "_gh", lambda *a, **k: calls.append((a, k)) or "")
-        merge_pr._merge(42, "- a change")
+        merge_pr._merge(42, "- a change", HEAD)
         ((args, kwargs),) = calls
-        assert args == ("pr", "merge", "42", "--squash", "--body-file", "-")
+        assert args == (
+            "pr", "merge", "42", "--squash", "--match-head-commit", HEAD, "--body-file", "-"
+        )
         assert kwargs == {"input_text": "- a change"}
 
     def test_a_cosmetic_worktree_error_is_swallowed_when_the_pr_actually_merged(
@@ -349,7 +372,7 @@ class TestMerge:
             return "MERGED\n"
 
         monkeypatch.setattr(merge_pr, "_gh", fake_gh)
-        merge_pr._merge(42, "- a change")
+        merge_pr._merge(42, "- a change", HEAD)
         assert "cosmetic" in capsys.readouterr().out.lower()
 
     def test_a_real_merge_failure_still_raises(self, merge_pr, monkeypatch):
@@ -360,7 +383,7 @@ class TestMerge:
 
         monkeypatch.setattr(merge_pr, "_gh", fake_gh)
         with pytest.raises(subprocess.CalledProcessError):
-            merge_pr._merge(42, "- a change")
+            merge_pr._merge(42, "- a change", HEAD)
 
 
 class TestInertClosingKeywords:
@@ -408,29 +431,32 @@ class TestVersionRules:
 
 
 class TestMain:
-    def _stub(self, merge_pr, monkeypatch, body, blocks=False):
-        monkeypatch.setattr(merge_pr, "_pr_body", lambda n: body)
+    def _stub(self, merge_pr, monkeypatch, body, blocks=False, title="Fix the thing"):
+        pr = {"body": body, "title": title, "headRefOid": HEAD}
+        monkeypatch.setattr(merge_pr, "_pr", lambda n: pr)
         order = []
         monkeypatch.setattr(
             merge_pr,
             "_sibling",
             lambda name: types.SimpleNamespace(
-                blocks_a_merge=lambda: order.append("check") or blocks
+                blocks_a_merge=lambda head: order.append(("check", head)) or blocks
             ),
         )
-        monkeypatch.setattr(merge_pr, "_merge", lambda n, text: order.append((n, text)))
+        monkeypatch.setattr(
+            merge_pr, "_merge", lambda n, text, head: order.append((n, text, head))
+        )
         return order
 
     def test_dry_run_prints_and_does_not_merge(self, merge_pr, monkeypatch, capsys):
         order = self._stub(merge_pr, monkeypatch, _pr(GOOD))
         assert merge_pr.main(["42", "--dry-run"]) == 0
-        assert order == ["check"]
+        assert order == [("check", HEAD)]
         assert GOOD in capsys.readouterr().out
 
     def test_without_dry_run_it_merges_with_the_fenced_body(self, merge_pr, monkeypatch):
         order = self._stub(merge_pr, monkeypatch, _pr(GOOD))
         assert merge_pr.main(["42"]) == 0
-        assert order == ["check", (42, GOOD)]
+        assert order == [("check", HEAD), (42, GOOD, HEAD)]
 
     @pytest.mark.parametrize("flags", [["42"], ["42", "--dry-run"]])
     def test_a_malformed_body_refuses_before_the_version_check(
@@ -462,17 +488,32 @@ class TestMain:
     def test_the_warning_does_not_stop_the_merge(self, merge_pr, monkeypatch):
         order = self._stub(merge_pr, monkeypatch, "`Closes #421.`\n\n" + _pr(GOOD))
         assert merge_pr.main(["42"]) == 0
-        assert order == ["check", (42, GOOD)]
+        assert order == [("check", HEAD), (42, GOOD, HEAD)]
 
     def test_a_lost_version_bump_refuses_instead_of_merging(self, merge_pr, monkeypatch, capsys):
         order = self._stub(merge_pr, monkeypatch, _pr(GOOD), blocks=True)
         assert merge_pr.main(["42"]) == 1
-        assert order == ["check"]
+        assert order == [("check", HEAD)]
         assert GOOD in capsys.readouterr().out
 
     def test_dry_run_reports_the_same_refusal(self, merge_pr, monkeypatch):
         self._stub(merge_pr, monkeypatch, _pr(GOOD), blocks=True)
         assert merge_pr.main(["42", "--dry-run"]) == 1
+
+    @pytest.mark.parametrize("flags", [["42"], ["42", "--dry-run"]])
+    @pytest.mark.parametrize("title", ["Fix it, closes #12", "Fix\u200b it"])
+    def test_a_bad_title_refuses_before_the_version_check(
+        self, merge_pr, monkeypatch, capsys, flags, title
+    ):
+        order = self._stub(merge_pr, monkeypatch, _pr(GOOD), title=title)
+        assert merge_pr.main(flags) == 1
+        assert order == []
+        assert repr(title) in capsys.readouterr().err
+
+    def test_the_merge_is_pinned_to_the_head_commit(self, merge_pr, monkeypatch):
+        order = self._stub(merge_pr, monkeypatch, _pr(GOOD))
+        assert merge_pr.main(["42"]) == 0
+        assert order[-1] == (42, GOOD, HEAD)
 
 
 class TestCheck:
@@ -487,7 +528,7 @@ class TestCheck:
         def boom(*args, **kwargs):
             raise AssertionError("--check must not reach this")
 
-        for name in ("_gh", "_pr_body", "_merge"):
+        for name in ("_gh", "_pr", "_merge"):
             monkeypatch.setattr(merge_pr, name, boom)
         real = merge_pr._sibling
         monkeypatch.setattr(

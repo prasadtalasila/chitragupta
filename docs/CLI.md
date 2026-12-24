@@ -1254,7 +1254,8 @@ project lacks, never overwriting either
 --force` and `rollback --force` are refused while an unfinished carry or
 Undo still has a file they would write to place; the refusal names the
 journal, and the next carry or Undo on the draft, or the next webapp
-start, finishes it.
+start, finishes it. `apply-renames` and `draft references` are refused
+the same way.
 
 **Who took a version** is `mark-revision`, `manual`, `skill-` and the
 skill that finished, or the kind of write it was taken before:
