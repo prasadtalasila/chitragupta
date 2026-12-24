@@ -37,7 +37,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
                 "-- a review aid, never a gate"
             ),
             "spec": "the outline a book is generated from, and the human sign-off on it",
-            "unit": "one section's generation contract, and the record of its acceptance",
+            "unit": "one unit's generation contract, and the record of its acceptance",
             "registry": (
                 "terminology, claims and cross-references over a book's "
                 "accepted units -- a review aid, never a gate"

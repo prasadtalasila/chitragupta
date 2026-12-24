@@ -96,6 +96,34 @@ def test_a_unit_may_define_its_own_anchor_for_others_to_reference():
     assert registry.labels("A figure {#fig-one}\n\n\\label{tab-two}\n") == {"fig-one", "tab-two"}
 
 
+def test_a_label_shown_in_fenced_code_is_no_definition(book):
+    accept(book, "ch-model", "```markdown\n## Setup {#sec-setup}\n\\label{fig:shown}\n```\n")
+    accept(book, "ch-data", "A figure {#sec-setup}\n")
+    assert label_findings(book) == []
+    assert "fig:shown" not in registry.build(book)["anchors"]
+
+
+def test_a_link_shown_in_code_is_no_reference(book):
+    accept(book, "ch-model", "Write `[x](#sec-other)` or\n\n```\nSee \\cref{sec-gone}.\n```\n")
+    assert xref_findings(book) == []
+
+
+def test_a_label_in_a_tex_units_verbatim_is_no_definition(book):
+    accept(book, "ch-model", "{#fig:loop}\n")
+    path = book / "ch-data.tex"
+    path.write_text(
+        "\\chapter{Data}\n\\begin{verbatim}\n\\label{fig:loop}\n\\end{verbatim}\n",
+        encoding="utf-8",
+    )
+    built = registry.build(book, frozenset({"ch-data"}))
+    assert registry.label_findings(built) == []
+
+
+def test_a_raw_latex_block_still_defines_its_label(book):
+    accept(book, "ch-model", "```{=latex}\n\\label{fig:raw}\n```\n")
+    assert registry.build(book)["labels"]["fig:raw"] == ["ch-model"]
+
+
 def test_the_registries_are_built_from_accepted_units_only(book):
     accept(book, "ch-model", MODEL_UNIT, glossary=MODEL_GLOSSARY)
     (book / "ch-data.md").write_text("Unaccepted prose.\n", encoding="utf-8")

@@ -262,6 +262,20 @@ def test_a_record_that_is_not_readable_json_reads_as_drafted(book, example_ledge
     assert "drafted" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("record", ["[]\n", "null\n", '"accepted"\n'])
+def test_a_record_that_is_not_a_json_object_reads_as_drafted(
+    book, example_ledger, capsys, record
+):
+    sign_off(book)
+    write_unit_draft(book, "ch-model")
+    unit_cli.main(["accept", str(book), "ch-model"])
+    unit.record_path(book, "ch-model").write_text(record, encoding="utf-8")
+    capsys.readouterr()
+    assert unit_cli.main(["status", str(book)]) == 1
+    assert "drafted" in capsys.readouterr().out
+    assert unit.recorded_sources(book, "ch-model") == []
+
+
 def test_status_refuses_a_spec_that_does_not_parse(book, capsys):
     spec.spec_path(book).write_text("# Book\n\n## Part I\n", encoding="utf-8")
     assert unit_cli.main(["status", str(book)]) == 1

@@ -167,9 +167,10 @@ def _record(book: Path, unit_id: str) -> dict | None:
     if not path.is_file():
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        found = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return None
+    return found if isinstance(found, dict) else None
 
 
 def recorded_sources(book: Path, unit_id: str) -> list[str]:
