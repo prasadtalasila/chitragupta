@@ -213,6 +213,7 @@ class TestSetLanguageRoundTrip:
 
 
 ACTION = {"Name": "remove", "Params": None}
+AGENTS_CHOICE = "Recorded as an agent's choice, so it does not count towards a preference."
 
 
 @pytest.fixture
@@ -258,10 +259,26 @@ class TestVerbs:
     def test_a_broken_exceptions_file_is_a_json_refusal(
         self, vale_draft, verb, isolated_config, capsys
     ):
+        isolated_config.STYLE_DIR.mkdir()
         isolated_config.STYLE_EXCEPTIONS_PATH.write_text("terms = 3\n", encoding="utf-8")
         assert style.main([verb, str(vale_draft), "abc123.0000", "--json"]) == 2
         out = capsys.readouterr().out
         assert json.loads(out)["refusal"]["reason"] == "usage"
+
+    def test_exceptions_in_their_old_place_leave_the_json_valid(
+        self, vale_draft, isolated_config, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(isolated_config, "PROJECT_ROOT", isolated_config.CONTENT_DIR.parent)
+        isolated_config.OLD_STYLE_EXCEPTIONS_PATH.write_text(
+            'terms = ["simply"]\n', encoding="utf-8"
+        )
+        assert style.main([str(vale_draft), "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["drafts"][0]["findings"] == []
+        assert document["notes"] == [
+            "[note] content/style_exceptions.toml is read, but its place is now "
+            "content/style/style_exceptions.toml. Move it there."
+        ]
 
     @pytest.mark.parametrize("verb", ["fix", "dismiss"])
     def test_a_missing_draft_is_a_json_refusal(self, vale_draft, verb, capsys):
@@ -282,6 +299,26 @@ class TestVerbs:
         assert "restored" in capsys.readouterr().out
         assert style.main([str(vale_draft)]) == 0
         assert occurrences[0] in capsys.readouterr().out
+
+    @pytest.mark.parametrize("verb", ["fix", "dismiss"])
+    def test_an_agents_choice_is_said_not_to_count(self, vale_draft, verb, monkeypatch, capsys):
+        _, (mine, agents) = ids(vale_draft)
+        assert style.main([verb, str(vale_draft), mine]) == 0
+        assert AGENTS_CHOICE not in capsys.readouterr().out
+        monkeypatch.setenv("CLAUDECODE", "1")
+        assert style.main([verb, str(vale_draft), agents]) == 0
+        assert capsys.readouterr().out.endswith(f"{AGENTS_CHOICE}\n")
+
+    def test_an_agents_fix_that_was_not_recorded_says_nothing_of_it(
+        self, vale_draft, monkeypatch, capsys
+    ):
+        group, _ = ids(vale_draft)
+        shutil.rmtree(dossier.dossier_dir(vale_draft))
+        monkeypatch.setenv("CLAUDECODE", "1")
+        assert style.main(["fix", str(vale_draft), group, "--json"]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert (len(payload["changed"]), payload["by"]) == (2, None)
+        assert "Recorded" not in style.render_fix(payload)
 
     def test_fix_text_is_rendered_from_its_document(self, vale_draft, capsys):
         group, _ = ids(vale_draft)

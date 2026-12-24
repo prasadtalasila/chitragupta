@@ -1,8 +1,7 @@
 # Codex app-server transcripts
 
 Recorded on 2026-12-02 with Codex 0.173.0 (`codex-cli 0.173.0`), for the
-webapp agent session's Codex adapter
-([issue 1340](https://github.com/prasadtalasila/chitragupta/issues/1340)).
+webapp agent session's Codex adapter.
 They are the evidence for facts CX1 to CX8 in
 [plans/1340-codex-adapter.md](../../../../plans/1340-codex-adapter.md),
 whose results are in `docs/HARNESS.md`, "Approval channels and per-call

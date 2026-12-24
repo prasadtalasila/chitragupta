@@ -1200,11 +1200,15 @@
         },
         "partial": {
           "type": "boolean"
+        },
+        "silenced": {
+          "type": "integer"
         }
       },
       "required": [
         "available",
-        "partial"
+        "partial",
+        "silenced"
       ],
       "additionalProperties": false
     },

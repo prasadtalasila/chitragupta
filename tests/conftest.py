@@ -111,7 +111,13 @@ def _no_real_opencode_dirs(tmp_path_factory, monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-HARNESS_SESSION_VARIABLES = ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "OPENCODE")
+HARNESS_SESSION_VARIABLES = (
+    "CLAUDECODE",
+    "CLAUDE_CODE_SESSION_ID",
+    "CODEX_THREAD_ID",
+    "OPENCODE",
+    "CHITRAGUPTA_WRITE_SCOPE_FILE",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -178,13 +184,18 @@ def isolated_config(tmp_path, monkeypatch):
         "SPECS_DIR": "specs",
         "TLDR_DIR": "tldr",
         "QUERIES_DIR": "queries",
-        "ACTIONS_PATH": "actions.json",
-        "STYLE_NOTES_DIR": "style-notes",
+        "ACTIONS_PATH": "style/actions.json",
+        "OLD_ACTIONS_PATH": "actions.json",
+        "STYLE_NOTES_DIR": "style/citekeys",
+        "OLD_STYLE_NOTES_DIR": "style-notes",
+        "STYLE_DIR": "style",
+        "PREFERENCES_PATH": "style/preferences.json",
         "RETRIEVAL_INDEX_PATH": "retrieval_index.json",
         "RETRIEVAL_PASSAGE_INDEX_PATH": "retrieval_passage_index.json",
         "OVERLAP_DIR": "overlap",
         "VERBATIM_ALLOWLIST_PATH": "verbatim_allowlist.toml",
-        "STYLE_EXCEPTIONS_PATH": "style_exceptions.toml",
+        "STYLE_EXCEPTIONS_PATH": "style/style_exceptions.toml",
+        "OLD_STYLE_EXCEPTIONS_PATH": "style_exceptions.toml",
         "PIPELINE_LOCK_PATH": "pipeline.lock.db",
         "DOCLING_DIR": "docling",
         "DOCLING_CACHE_PATH": "docling_cache.json",
@@ -502,6 +513,19 @@ def survey_draft(isolated_config):
     path = content_draft(isolated_config, "drafts/topic/survey.md")
     path.write_text("Prose that is simply wrong.\n", encoding="utf-8")
     return path
+
+
+def with_dossier(draft: Path, text: str) -> Path:
+    from chitragupta.core.draft import dossier
+
+    draft.write_text(text, encoding="utf-8", newline="\n")
+    dossier.init(draft, "survey")
+    return draft
+
+
+def write_preferences(text: str) -> None:
+    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.PREFERENCES_PATH.write_text(text, encoding="utf-8")
 
 
 @pytest.fixture

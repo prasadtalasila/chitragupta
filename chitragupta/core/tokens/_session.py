@@ -65,14 +65,24 @@ def _opencode_current(environ: Mapping[str, str], root: Path) -> Session | None:
     return Session("opencode", row[0], db) if row else None
 
 
-def current(environ: Mapping[str, str], root: Path) -> Session | Lost | None:
+def harness(environ: Mapping[str, str]) -> Harness | None:
+    """The harness that started this process, whether or not `current` can find its session."""
     if environ.get("CODEX_THREAD_ID"):
+        return "codex"
+    if environ.get("OPENCODE") == "1":
+        return "opencode"
+    return "claude-code" if environ.get("CLAUDE_CODE_SESSION_ID") else None
+
+
+def current(environ: Mapping[str, str], root: Path) -> Session | Lost | None:
+    running = harness(environ)
+    if running == "codex":
         thread = environ["CODEX_THREAD_ID"]
         found = _codex_log(environ, thread)
         return Session("codex", thread, found) if found else Lost("codex", thread)
-    if environ.get("OPENCODE") == "1":
+    if running == "opencode":
         return _opencode_current(environ, root)
-    if environ.get("CLAUDE_CODE_SESSION_ID"):
+    if running == "claude-code":
         claude = environ["CLAUDE_CODE_SESSION_ID"]
         found = _claude_log(environ, claude)
         return Session("claude-code", claude, found) if found else Lost("claude-code", claude)

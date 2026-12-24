@@ -39,7 +39,8 @@ is not a defect.
 | `math.md` | ASCII in the draft -> the LaTeX it renders as, spans that are code, and what each symbol means |
 | `paper.md` | a research paper's inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
 | `style.md` | the writing style learnt from example papers |
-| `style-dismissed.md` | the style findings you dismissed: a table of `id`, `rule`, `match`, `sentence`, `reason` and `date`. Written by `draft style dismiss` and `restore` |
+| `style-dismissed.md` | the style findings you dismissed: a table of `id`, `rule`, `match`, `sentence`, `reason`, `date` and `by`. Your row has no `by`, as in an earlier release; only an agent's has it, `agent`. Written by `draft style dismiss` and `restore` |
+| `style-fixed.md` | the style fixes applied: a table of `id`, `rule`, `match`, `replacement` (empty where the fix removed the words), the `sentence` before the fix, `date` and `by`, which is `person` or `agent`. Written by `draft style fix` and by a Save in the webapp that carries one. [`draft preferences`](CLI.md#-chitragupta-draft-preferences) counts this table and the one above |
 | `figure-conventions.md` | per section that gets a figure, what the source figures its kept evidence references share: components and names, flow, grouping, edges, notation, disagreements, what not to carry over. Its presence is the opt-in, written by `dossier init --figure-conventions`; `figure-drawer` writes its blocks ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `provenance.json` | for each section and citekey, why that source supports the claim. Written by `thesis-chapter-writer` and `deep-research` ([why it is separate](#-why-not-merge-the-provenance-json-into-the-rest-of-the-dossier)) |
 | `authorship/` | who wrote each word, equation, code block and figure, for `review authorship`: a journal with one line a step and one file a person (`journal/<id>.jsonl`), and the labels and text it gives now (`labels.json`, `head.*`), which are written again when missing. Commands write it, never a person or an agent. The formats are in [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md) |
@@ -402,7 +403,7 @@ orphans among its `[math]` warnings.
 `dossier style --from`, both of which write `## Measured` and the
 `found-by: table` conflicts; the drafting skill writes `## Observed`
 and the `found-by: skill` conflicts, from the per-paper notes in
-`content/style-notes/<citekey>.md`. **Read** by the genre writers and
+`content/style/citekeys/<citekey>.md`. **Read** by the genre writers and
 both revisers, which follow
 [learnt-style.md](writing-standards/styles/learnt-style.md), and by
 `draft style`, which checks a draft against it.
@@ -460,7 +461,7 @@ warning. `dossier style --from` refuses a file that does not parse,
 because it keeps `## Observed`: fix the line it names, or delete
 `style.md` and run it again.
 
-`content/style-notes/<citekey>.md` is shared by every draft: a header
+`content/style/citekeys/<citekey>.md` is shared by every draft: a header
 with a fingerprint of the paper's parsed text, then observations in the
 skill's words, never measured numbers. `style-notes show` reports a note
 `fresh`, `stale` (the paper was re-parsed) or `missing`.

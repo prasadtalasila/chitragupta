@@ -130,8 +130,7 @@ consequences, is the core of it.
 
 Write new code at this density from the start. Long comments already in
 the repository are trimmed when a change touches them or in a dedicated
-PR, as #1259 did for `tests/`, `pyproject.toml` and three modules, never
-as a drive-by in an unrelated diff.
+PR, never as a drive-by in an unrelated diff.
 [DEVELOPER-AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/DEVELOPER-AGENTS.md#-comments-and-docstrings)
 carries the same rule as a working checklist.
 
@@ -531,8 +530,8 @@ The detectors that extend the enforced half, each at a binary bar.
 
    The rules are hard: there is no allowlist, and any violation fails.
    Each rule is shown firing on a file planted in a temporary tree. The
-   ratchet that held the old violations while #1280 split the commands
-   was removed when that issue closed. Adding or removing a shim edits
+   ratchet that held the old violations while the commands were split
+   was removed when the split was done. Adding or removing a shim edits
    `SHIMS` in the same file, never the rules. The same file also fails
    if a core module binds a name `main` or has a module `__getattr__`
    that returns one: a command's `main` lives in `cli/`.

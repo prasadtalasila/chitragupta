@@ -156,6 +156,8 @@ class AidFlags(TypedDict):
 class StyleFlags(TypedDict):
     available: bool
     partial: bool
+    # Live occurrences the style preferences left out, so none is an item.
+    silenced: int
 
 
 class DriftFlags(TypedDict):

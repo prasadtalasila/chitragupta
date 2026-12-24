@@ -113,7 +113,7 @@ float and the `\caption` are added to your copy, not found in it.
 
 Each file carries its own `\usetikzlibrary` line at the top. Keep it:
 the renderer collects those lines across a draft's figures and loads the
-union in the preamble (#781), so the line is a no-op in a rendered draft
+union in the preamble, so the line is a no-op in a rendered draft
 -- but it is what makes the file compile on its own, which is how you are
 told to check one, and what `thesis-chapter-writer`'s fragment needs
 inside a thesis this pipeline never sees. A picture that reaches for

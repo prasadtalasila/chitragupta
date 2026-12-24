@@ -131,12 +131,13 @@ deletes its entry, in the PR that pays it.
 - **R9.** **The same `drifted` property is defined twice,** on
   `core/draft/dossier/_drift.py:103` and `core/draft/dossier/_status.py:77`.
   *Refactor:* a shared mixin, or a function both call.
-- **R10.** **Two TikZ node-declaration scanners.** `core/review/figure_layout/_scan.py::declaration`
-  (12 branches) and `core/figure/_focal.py::declaration` (12 branches) walk
-  the same grammar: nested options, the first parenthesised group not
-  introduced by `at`, and the label brace. They return different
-  tuples. A spelling one learns, the other misses, which is the shape
-  of #1162. *Refactor:* one scanner returning `(options, name, label, end)`.
+- **R10.** **Two TikZ node-declaration scanners.**
+  `core/review/figure_layout/_scan.py::declaration` (12 branches) and
+  `core/figure/_focal.py::declaration` (12 branches) walk the same grammar:
+  nested options, the first parenthesised group not introduced by `at`, and
+  the label brace. They return different tuples. A spelling one learns, the
+  other misses, which has already caused one fault. *Refactor:* one scanner
+  returning `(options, name, label, end)`.
 - **R11.** **Three ways to read the version.** `core/version.py:9` and
   `core/install.py:95` ask the installed metadata, while
   `core/envelope.py`'s `version()` reads this checkout's `pyproject.toml`
@@ -376,7 +377,7 @@ worse.
 
 | Looks like | Actually |
 | --- | --- |
-| Very long comments; `.github/workflows/ci.yml` roughly half prose | Debt, paid down deliberately. [The comment rules](CODE-STANDARDS.md#-the-comment-rules-record-only-what-binds) keep only constraints that still bind; the rest is trimmed when a change touches it or in a dedicated PR (#1259), never as a drive-by |
+| Very long comments; `.github/workflows/ci.yml` roughly half prose | Debt, paid down deliberately. [The comment rules](CODE-STANDARDS.md#-the-comment-rules-record-only-what-binds) keep only constraints that still bind; the rest is trimmed when a change touches it or in a dedicated PR, never as a drive-by |
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:87`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
 | `_load_cache`/`_save_cache` duplicated in `core/draft/retrieval_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and each docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |

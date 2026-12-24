@@ -234,6 +234,11 @@ ROWS = (
     # The actions are the project's, not a draft's, so a person decides each change.
     Row(147, "draft actions save", 4, **_HUMAN),
     Row(148, "draft actions delete", 4, **_HUMAN),
+    Row(149, "draft preferences list", 1, **_RD),
+    # Each one is the person's own answer.
+    Row(150, "draft preferences accept", 4, **_HUMAN),
+    Row(151, "draft preferences decline", 4, **_HUMAN),
+    Row(152, "draft preferences remove", 4, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

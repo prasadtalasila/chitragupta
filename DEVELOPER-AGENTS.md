@@ -120,7 +120,9 @@ change. In brief:
 comment or docstring may say what a code fragment, method or class must
 keep doing and why a later change would break it: a constraint, a
 security property, an ordering, a version pin that is load-bearing.
-Write each one in a line or two.
+Write each one in a line or two. Outside tests, docstrings are few, and
+most of them record a design constraint; a function whose name and types
+say enough has none.
 
 - **Delete** history, rejected alternatives, design essays, issue
   narratives and restatements of what the code already says. Git keeps
@@ -138,6 +140,23 @@ Write each one in a line or two.
 
 [docs/CODE-STANDARDS.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/CODE-STANDARDS.md#-the-comment-rules-record-only-what-binds)
 maps the rule onto the clean-code comment rules.
+
+### 🔢 Issue and PR numbers stay out of skills and docs
+
+**Never write an issue or PR number, or a link to one, in a skill, in
+`docs/`, in a README, or in a file chitragupta writes into a project.**
+Say what was decided or built instead: a reader of the page should not
+have to open GitHub to follow it, and a number goes stale when the issue
+closes. The reference belongs in the PR description, the commit and
+`plans/`.
+
+The only exceptions are the two roadmaps,
+[docs/FEATURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FEATURE-ROADMAP.md)
+and
+[docs/FIGURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FIGURE-ROADMAP.md),
+which track open work by its issue.
+
+### 📐 The size ceiling and the fix's shape
 
 **Measure the headroom before you choose the fix's shape, not after.**
 The 250-line ceiling is a ratchet, so a module already near it constrains

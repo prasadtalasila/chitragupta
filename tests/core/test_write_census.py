@@ -52,7 +52,7 @@ CATEGORIES = frozenset(
 )
 
 REGISTER = {
-    "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95, 132),
+    "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95, 115, 116, 117, 132, 150, 151, 152),
     "corpus/discover/__init__.py::_topic_view": (7,),
     "corpus/enrich/_docling_cache.py::_save_cache": (86,),
     "corpus/enrich/_docling_crops.py::_clear_artifacts_dir": (86,),
@@ -155,6 +155,7 @@ REGISTER = {
     "draft/render_output/__init__.py::_with_solution_marks": RENDERS,
     "draft/render_output/_assets.py::_copy_beside": RENDERS,
     "draft/actions.py::_write": (147, 148),
+    "draft/_moved.py::delete_old": (101, 147, 148),
     "draft/query/_store.py::_write": (139, 142),
     "draft/query/_store.py::delete": (143,),
     "draft/render_output/_assets.py::_copy_book_bibliography": RENDERS,

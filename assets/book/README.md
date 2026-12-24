@@ -1,7 +1,7 @@
 # Book assets
 
 The three files `python -m chitragupta.draft spec init` copies into a new
-book (#1137, #1168). Each is copied once and never overwritten: from then on it
+book. Each is copied once and never overwritten: from then on it
 is the author's.
 
 ## `preface.md`

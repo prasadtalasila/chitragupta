@@ -157,7 +157,7 @@ extra check layered on `DialectGB`.
 
 ### Calibration (2026-12)
 
-Each rule added for issue 1393 was run over parsed corpus text, where
+Each rule added that month was run over parsed corpus text, where
 the patterns occur, and over the owner's drafts: 638 parsed papers
 (about 9.18 million words) and 28 drafts (about 297,000 words). The
 script read private paths and is not committed, and no text from
@@ -257,9 +257,9 @@ its hash or its row in `chitragupta/core/draft/style_vendored.py` disagree.
 | [errata-ai/Microsoft](https://github.com/errata-ai/Microsoft) | v0.15.2 | MIT | `styles/Microsoft/` |
 
 Each directory carries its package's `LICENSE` (and Journals' `NOTICE`).
-proselint is pinned to v0.3.4, the release #1186 measured; v0.4.0
+proselint is pinned to v0.3.4, the release that was measured; v0.4.0
 (2026-11-19) regenerates the rules from native proselint 0.16.0, whose
-false positives #1186 recorded, and is a pin bump to measure first.
+false positives were recorded too, and is a pin bump to measure first.
 
 **Every finding is `review`**, so the review agenda never repairs one
 unattended. Three rules were once meant to be the exception, and each
@@ -338,7 +338,7 @@ pin bump that adds one has to be decided before it merges.
 
 ### Left out, and why
 
-Each package was measured over two real drafts (#1183, #1186) and the
+Each package was measured over two real drafts and the
 choice recorded here; `bench/RESULTS.md` (2026-11-20) has this run.
 
 | Left out | Why |
@@ -349,9 +349,9 @@ choice recorded here; `bench/RESULTS.md` (2026-11-20) has this run.
 | `proselint.P-Value` | `Journals.PValueZero` reports the same "p = 0.000" with the correct repair |
 | `proselint.Typography`, `Diacritical` | quotes and dashes are the typesetter's |
 | `proselint.Archaisms` | reads the acronym "WoT" as an archaism |
-| ai-tells' word lists, figurative verbs, `ColonUsage`, `DoubleHyphen`, `EmDashUsage` | field-blind ("granularity" as AI vocabulary), or fire on LaTeX's `--` and on proper nouns; they wait for calibration against example papers (#1181) |
+| ai-tells' word lists, figurative verbs, `ColonUsage`, `DoubleHyphen`, `EmDashUsage` | field-blind ("granularity" as AI vocabulary), or fire on LaTeX's `--` and on proper nouns; they wait for calibration against example papers |
 | Journals' citation rules and its Nature, CONSORT, PRISMA and other layers | misfire on `\cite` and `[@key]`, or are biomedical |
-| `Microsoft.Contractions`, `We`, `FirstPerson`, `SentenceLength`, `Passive`, `Headings` | a software-documentation house style; "we" and the passive are a field's choice (#1181) |
+| `Microsoft.Contractions`, `We`, `FirstPerson`, `SentenceLength`, `Passive`, `Headings` | a software-documentation house style; "we" and the passive are a field's choice |
 | Readability | an index is a trap ([HOUSE-STYLE.md](../../docs/HOUSE-STYLE.md)) |
 
 **No heading rule is enabled.** Under `tex = md`, `\section{...}` is
@@ -426,8 +426,8 @@ also read as a Markdown code span, hiding the words between them; each
 file: the same probe on three Markdown drafts lost nothing outside the
 References section, which `BlockIgnores` skips on purpose.
 
-**`TokenIgnores` also skips LaTeX command names and the exercise label**
-(#1187). `\centering` and `\begin{center}` were read as prose, and
+**`TokenIgnores` also skips LaTeX command names and the exercise
+label**. `\centering` and `\begin{center}` were read as prose, and
 `center` as an en-US spelling. One alternation covers both forms and must
 stay one entry: split in two, it hid every finding beside a `\begin`
 line. The label `**Exercise N (Objective M, easy|medium|hard).**` is

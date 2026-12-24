@@ -137,6 +137,36 @@ All, Errors, Warns, Hints and Done. An open finding offers:
   the dossier, as `draft style dismiss` does. The finding comes back if
   that sentence changes. **Restore** is under Done.
 
+**When you keep making the same choice**, a question shows above the Style
+cards, such as "You dismissed “very” 7 times in 3 drafts. Stop reporting
+“very”?" It comes after 5 such choices in at least 2 drafts of the
+project, one question at a time. Only your own choices count: those an
+agent made do not, and dismissing a word and fixing it cancel each other
+out. A fix counts once you save it.
+
+- **Show the 7 places** lists each draft, its date, your reason if you gave
+  one, and the start of the sentence.
+- **Yes** depends on what you kept doing. After dismissals, the word is no
+  longer reported by that rule, and its cards and underlines go at once.
+  After fixes, the skills are told which words to write or leave out before
+  they draft or revise. Your drafts are not changed either way.
+- **Not now** hides the question until you make 5 more such choices.
+- **Undo** shows after a Yes, until you next save or dismiss.
+
+A **Yes** covers every draft in the project. The line under the question
+says how many findings of this draft are not shown, and **Preferences (3)**
+lists those in force, each with **Remove**. Removing one brings its findings
+back, and does not ask again until you make 5 more such choices.
+
+The writing standards still win. A word that is no longer reported is still
+one the standard advises against, and the skills go on avoiding it. A
+wording you prefer never overrides a standard. You are never asked to stop
+reporting a finding about evidence, a citation or how a number is reported,
+nor one from a rule whose every match is wrong
+([WRITING-STANDARDS.md](../WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
+In a terminal, use [`draft
+preferences`](../CLI.md#-chitragupta-draft-preferences).
+
 #### Sources
 
 A Source card shows the passage the sentence matched and its page, the

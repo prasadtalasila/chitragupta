@@ -9,6 +9,9 @@ import { useConsoleStore } from "@/stores/console";
 
 import type { CardRow } from "@/cards/types";
 
+import { forgetFixes, keepFix } from "./held";
+import { usePreferences } from "./preferences";
+
 export interface StyleRow extends CardRow {
   finding: StyleFinding;
 }
@@ -19,6 +22,18 @@ export interface StyleSource {
   findings: StyleFinding[];
   editor: Editor | null;
   revision: number;
+  // A dossier's own file has no style findings.
+  enabled: boolean;
+  // Edit view is in view.
+  eager: boolean;
+  // The editor holds text that is not on disk.
+  dirty: boolean;
+  saves: number;
+  reads: number;
+  // The style run: findings the preferences left out of it, one under way, and one more over the text on disk.
+  silenced: number;
+  running: boolean;
+  restyle?(): Promise<void>;
 }
 
 export function styleContext(source: StyleSource) {
@@ -41,6 +56,14 @@ export function styleContext(source: StyleSource) {
   );
 
   const dismissalOf = (card: StyleFinding) => (changed.value.has(card.id) ? changed.value.get(card.id) : card.dismissed);
+  const preferences = usePreferences(source, (card) => !dismissalOf(card) && !fixed.value.has(card.id));
+  // Text with no change in it holds no fix, as after a Discard.
+  watch(
+    () => source.reads,
+    () => {
+      if (source.enabled && !source.dirty) forgetFixes(source.draft);
+    },
+  );
   // The card's choices that still fit the text.
   const fitting = (card: StyleFinding) => {
     void source.revision;
@@ -50,6 +73,7 @@ export function styleContext(source: StyleSource) {
   function fix(card: StyleFinding, choice: Choice): void {
     source.editor!.applyFix(card.id, card.match, choice);
     fixed.value = new Set(fixed.value).add(card.id);
+    keepFix(source.draft, { id: card.id, rule: card.rule, match: card.match, replacement: choice.replacement });
   }
 
   function startDismiss(card: StyleFinding): void {
@@ -66,6 +90,7 @@ export function styleContext(source: StyleSource) {
       changed.value = new Map(changed.value).set(card.id, dismissal);
       source.editor!.quiet(card.id, dismissal !== null);
       dismissing.value = null;
+      void preferences.read();
     } catch (error) {
       useConsoleStore().refused(verb, error);
       problem.value = { id: card.id, text: loadProblem(error, "list") ?? "The server is not answering." };
@@ -85,7 +110,7 @@ export function styleContext(source: StyleSource) {
     return send(card, "draft style restore", async () => ({ payload: await restoreStyle(source.draft, card.id), dismissal: null }));
   }
 
-  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), fixed, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
+  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
 }
 
 export type StyleContext = ReturnType<typeof styleContext>;

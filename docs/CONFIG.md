@@ -81,7 +81,7 @@ Paths resolve **relative to the project directory** (the one holding
   ([below](#-seed-topics-organising-the-corpus-by-phrases-you-wrote)),
   the per-host `verbatim_allowlist.toml`
   ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)),
-  `style_exceptions.toml`, terms no prose rule reports
+  `style/style_exceptions.toml`, terms no prose rule reports
   ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)),
   and `unicode-extra.tex`, LaTeX for a character no font has
   ([RENDERING-FLOW.md](RENDERING-FLOW.md#-the-pdf-engine-and-its-fonts)).

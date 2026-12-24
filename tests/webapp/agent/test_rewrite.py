@@ -5,6 +5,7 @@ import re
 import pytest
 
 from chitragupta.core import config, security_log
+from chitragupta.core.draft._preference_store import Unreadable
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.authorship import run_now
 from chitragupta.core.policy.actions import Tool, WriteFile
@@ -15,6 +16,7 @@ from chitragupta.webapp.agent._rewrite import BESIDE, GONE
 from chitragupta.webapp.agent._session_kit import Busy, HandingOver, RewriteRuns, Starting
 from chitragupta.webapp.agent.adapter import Background, Unprompted
 from chitragupta.webapp.agent.draft_binding import inline
+from tests.conftest import write_preferences
 from tests.document_schemas import mismatch
 from tests.webapp.agent.agent_app import eventually
 from tests.webapp.agent.rewrite_kit import OTHER, REPLY, WORDS, Kit, end, new, ran, said, text
@@ -538,6 +540,18 @@ def test_a_check_that_breaks_fails_the_rewrite_without_its_text(kit, monkeypatch
     failed = play(kit, body)[-1]
     assert (failed["state"], failed["why"]) == ("failed", _rewrite.UNCHECKED)
     assert "OSError" in caplog.text and SECRET not in caplog.text
+
+
+def test_a_damaged_preferences_file_refuses_the_ask_and_sends_nothing(kit):
+    write_preferences("not json")
+
+    async def body(kit):
+        with pytest.raises(Unreadable, match="preferences.json is damaged and cannot be read"):
+            await kit.begin()
+        return kit.rewrites()
+
+    assert play(kit, body) == []
+    assert kit.sent == []
 
 
 def test_a_draft_that_went_away_says_so(kit):

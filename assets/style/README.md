@@ -11,8 +11,7 @@ place the dialect is settled (`docs/WRITING-STANDARDS.md` §8).
 Original to this repository, not fetched or adapted from any external
 source -- there is no upstream "common acronyms" list to vendor the way
 `assets/csl/ieee.csl` vendors IEEE's own CSL style. The five entries here
-are the ones named in
-[GitHub issue #190](https://github.com/prasadtalasila/chitragupta/issues/190).
+are the ones the check was first asked for.
 Grow this list with a PR when a new acronym earns a place on the floor
 every draft shares -- a term specific to one author's field belongs in
 their own file instead (see below), not here.
@@ -58,7 +57,7 @@ in what retrieval can find.
 
 Not a check, on its own -- but two checks now read it. Vale's
 `assets/vale/styles/chitragupta/Acronyms.yml` *verifies* an acronym was
-expanded at first use and not re-expanded later (#107), against the
+expanded at first use and not re-expanded later, against the
 draft's text and unaware this file exists. `chitragupta/core/draft/style_acronym_drift.py`
 is the other one: it compares a draft's own recorded glossary against
 `load_vocabulary()`'s current merge of this file and the user's, and

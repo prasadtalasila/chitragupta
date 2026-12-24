@@ -195,7 +195,9 @@ settled by no re-run, so no loop may close it for you.
 | `prose` | the rest | findings marked `repair: "review"`: a rule whose right repair may be to leave the text (`WideCodeLine` and `AcronymCase` among many), a `BareCitekey` set as code, inside a quotation or naming a key with no parsed PDF, a `TexMathDelimiter` inside a quotation, and a dialect finding whose dialect came from `config.toml` or whose match starts with a capital |
 | the other five | | always |
 
-`draft style --json` gives each finding's `repair`.
+`draft style --json` gives each finding's `repair`. A finding your [style
+preferences](CLI.md#-chitragupta-draft-preferences) leave out is no item,
+and the `Prose` line under `## Sources` says how many there are.
 
 A `missing-citekey` is unattended, but its repair is to **de-cite the
 sentence**, which surfaces as an `uncited-claim` on the next agenda for
@@ -304,7 +306,7 @@ them), plus:
 | Key | What it holds |
 | --- | --- |
 | `view` | first after the envelope: `report`. A `--baseline` comparison prints `recheck` instead, so a reader tells the two documents apart by it. A report filed before 7.6.1 has none, and still reads as a baseline |
-| `sources` | `aids`, per aid: `available`, `stale`, `refreshed`, `refresh_error`; `style` has `partial`; `drift` has `corpus_available`; `accepted` has `count` |
+| `sources` | `aids`, per aid: `available`, `stale`, `refreshed`, `refresh_error`; `style` has `partial` and `silenced`, how many style findings [your preferences](CLI.md#-chitragupta-draft-preferences) left out; `drift` has `corpus_available`; `accepted` has `count` |
 | `pass_bound` | the backstop on repair passes |
 | `objective_class_count` | how many `unattended` items there are; a repair loop watches it fall |
 | `items` | per entry: `id`, `class`, `section`, `citekey`, `line`, `page`, `end_page`, `paragraph`, `end_paragraph`, `unattended`, `summary`, and a class-specific `detail` object |

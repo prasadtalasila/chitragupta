@@ -18,7 +18,7 @@ ENTRY_POINTS = {
 
 _MAX_DESCRIPTION_CHARS = 200
 
-_MAX_HELP_LINES = 30
+_MAX_HELP_LINES = 31
 
 
 def _help(module_path):
