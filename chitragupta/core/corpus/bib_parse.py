@@ -17,6 +17,7 @@ from bibtexparser.model import (
 )
 from bibtexparser.splitter import Splitter
 
+from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_integrity, bib_latex
 
 # A fixed name, not __name__: it is the name in every logs/pipeline.log line.
@@ -152,10 +153,18 @@ def _record(entry: Entry, strings: dict[str, str], mask: _Masks) -> dict | None:
     order.pop("file", None)
     record = {key: _decoded(_value(first[key], strings, mask)) for key in order}
     record["ENTRYTYPE"] = entry_type
-    record["ID"] = _decoded(entry.key)
+    record["ID"] = entry.key
     if "file" in first:
         record["file"] = _decoded_file(_value(first["file"], strings, mask))
     return record
+
+
+def earlier_spelling(citekey: str) -> str | None:
+    """The spelling earlier versions stored this key under, decoded like a field value; None when
+    that is the key itself or could not name a file.
+    """
+    decoded = _decoded(citekey)
+    return decoded if decoded != citekey and citekey_problem(decoded) is None else None
 
 
 def _decoded_file(file_field: str) -> str:

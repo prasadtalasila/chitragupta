@@ -7,6 +7,7 @@ fails on any other join.
 """
 
 import re
+import unicodedata
 from pathlib import Path
 
 _CITEKEY_ILLEGAL_RE = re.compile(r'[/\\:*?"<>|\x00-\x1f]')
@@ -38,6 +39,12 @@ def citekey_problem(citekey: str) -> str | None:
         return "it ends in a dot or a space, which Windows strips from a filename"
     if citekey.split(".")[0].upper() in _WINDOWS_RESERVED:
         return f"'{citekey.split('.')[0]}' is a reserved device name on Windows"
+    # An NFD key looks like its NFC twin, and macOS treats the two as one filename.
+    if not unicodedata.is_normalized("NFC", citekey):
+        return (
+            "it is not Unicode NFC (an accent is stored as a separate character), so it looks "
+            "like another key and names the same file as it on macOS"
+        )
     return None
 
 

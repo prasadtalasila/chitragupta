@@ -66,14 +66,16 @@ class Library:
     dropped_entries: int = 0
     unfilenameable_citekeys: tuple[str, ...] = ()
     tables: bib_tables.Tables = field(default_factory=bib_tables.Tables)
+    earlier_spellings: tuple[str, ...] = ()
 
     @property
     def seen_citekeys(self) -> set[str]:
         """Every citekey the bib file names that a sync must not treat as stale: the references,
-        plus the skipped keys none was built for.
+        plus the skipped keys none was built for, plus the spelling an earlier version stored a
+        skipped key under, so that row is neither stale nor pruned.
         """
         skipped = set(self.duplicate_citekeys) | set(self.unfilenameable_citekeys)
-        return {r.citekey for r in self.references} | skipped
+        return {r.citekey for r in self.references} | skipped | set(self.earlier_spellings)
 
     @property
     def unread(self) -> dict[str, int]:
@@ -201,9 +203,20 @@ def read_library() -> Library:
     name = config.BIB_FILE_PATH.name
     dropped = bib_integrity.dropped_entries(raw_text, len(entries), name, bib_parse.STANDARD_TYPES)
     duplicated = bib_integrity.duplicated_citekeys(entries, name)
-    unfilenameable = bib_integrity.unfilenameable_citekeys(entries, duplicated)
+    earlier = _earlier_spellings(entries)
+    unfilenameable = bib_integrity.unfilenameable_citekeys(entries, duplicated, earlier)
     bib_dir = ledger_paths.pdf_root()
     kept = [e for e in entries if e["ID"] not in duplicated and e["ID"] not in unfilenameable]
     tables = bib_tables.read(raw_text, entries, name)
     references = [_reference(e, bib_dir) for e in kept]
-    return Library(references, duplicated, dropped, unfilenameable, tables)
+    stored = tuple(earlier[key] for key in unfilenameable if key in earlier)
+    return Library(references, duplicated, dropped, unfilenameable, tables, stored)
+
+
+def _earlier_spellings(entries) -> dict[str, str]:
+    """Only a spelling no entry holds as written: otherwise an earlier version saw two entries share
+    it, and stored neither.
+    """
+    keys = {entry["ID"] for entry in entries}
+    spellings = {key: bib_parse.earlier_spelling(key) for key in keys}
+    return {key: s for key, s in spellings.items() if s is not None and s not in keys}

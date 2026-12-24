@@ -900,6 +900,53 @@ class TestLossyBibRead:
         assert "Refusing to prune" in out
         assert "1 entry dropped unparsed by bibtexparser" in out
 
+    def test_a_case_only_pair_is_skipped_kept_and_blocks_the_prune(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        clash = "@article{Smith_example_2024,\n  title = {Case},\n  year = {2024},\n}\n"
+        self._synced_then(clash, basic_corpus, monkeypatch, capsys)
+        rc = sync.run(remove_stale=True)
+        out = capsys.readouterr().out
+
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
+        assert {"smith_example_2024", "noauthor_page_nodate"} <= self._known()
+        assert "Smith_example_2024" not in self._known()
+        assert "stale   smith_example_2024" not in out
+        assert "Refusing to prune" in out
+        assert "2 citekeys skipped as unusable as a filename" in out
+        assert "differs only in letter case from 'Smith_example_2024'" in out
+
+    LATEX_KEY = '@article{na\\"ive_2024,\n  title = {Accent},\n  year = {2024},\n}\n'
+
+    def test_a_new_project_gets_no_row_for_a_decoded_citekey(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        write_bib(basic_corpus.BIB_FILE_PATH, BASIC_BIB + self.LATEX_KEY)
+        monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text_factory())
+        rc = sync.run()
+        out = capsys.readouterr().out
+
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
+        assert self._known() == {"smith_example_2024", "noauthor_page_nodate", "doe_broken_2023"}
+        assert "skipping citekey 'na\\\\\"ive_2024'" in out
+        assert "stored this entry as 'naïve_2024'" in out
+
+    def test_the_row_an_earlier_version_stored_survives_remove_stale(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        self._synced_then("", basic_corpus, monkeypatch, capsys)
+        write_bib(basic_corpus.BIB_FILE_PATH, BASIC_BIB + self.LATEX_KEY.replace('na\\"i', "naï"))
+        sync.run()
+        capsys.readouterr()
+        write_bib(basic_corpus.BIB_FILE_PATH, BASIC_BIB + self.LATEX_KEY)
+        rc = sync.run(remove_stale=True)
+        out = capsys.readouterr().out
+
+        assert rc == core_sync.EXIT_BIB_INTEGRITY
+        assert "naïve_2024" in self._known()
+        assert "stale   naïve_2024" not in out
+        assert "pruned" not in out
+
     @pytest.mark.parametrize("extra", [UNBALANCED, UNFILENAMEABLE])
     def test_default_run_exits_bib_integrity(self, extra, basic_corpus, monkeypatch, capsys):
         self._synced_then(extra, basic_corpus, monkeypatch, capsys)

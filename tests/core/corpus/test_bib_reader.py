@@ -1,7 +1,10 @@
+import unicodedata
+
 import pytest
 
-from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_reader
-from tests.conftest import reported
+from chitragupta.core import citekey_safety
+from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_parse, bib_reader, ledger
+from tests.conftest import add_item, reported
 
 
 def write_bib(path, body):
@@ -283,6 +286,10 @@ class TestCitekeyProblem:
     def test_rejects_a_trailing_dot_or_space(self, citekey):
         assert "Windows strips" in bib_reader.citekey_problem(citekey)
 
+    def test_rejects_a_citekey_that_is_not_nfc(self):
+        assert "NFC" in bib_reader.citekey_problem(NFD_KEY)
+        assert bib_reader.citekey_problem("naïve_2024") is None
+
     @pytest.mark.parametrize("citekey", ["CON", "con", "NUL", "COM1", "LPT9", "aux.txt"])
     def test_rejects_a_windows_reserved_device_name(self, citekey):
         assert "reserved device name" in bib_reader.citekey_problem(citekey)
@@ -326,6 +333,117 @@ class TestReadLibrarySkipsUnusableCitekeys:
         )
         assert bib_reader.read_library().references == []
         assert "escape2024" in reported(emitted)
+
+
+NFD_KEY = unicodedata.normalize("NFD", "naïve_2024")
+REWRITTEN = [
+    ('na\\"ive_2024', "naïve_2024", "'\\\\'"),
+    ("good\\_2024", "good_2024", "'\\\\'"),
+    (NFD_KEY, "naïve_2024", "NFC"),
+]
+
+
+def one_entry(key):
+    return f"@article{{{key},\n  title = {{T}},\n  author = {{Doe, John}},\n  year = {{2024}},\n}}\n"
+
+
+class TestReadLibraryNeverRewritesACitekey:
+    @pytest.mark.parametrize("written, earlier, why", REWRITTEN, ids=["accent", "underscore", "nfd"])
+    def test_a_latex_or_non_nfc_citekey_is_skipped_and_reported(
+        self, isolated_config, emitted, written, earlier, why
+    ):
+        write_bib(isolated_config.BIB_FILE_PATH, one_entry(written))
+        library = bib_reader.read_library()
+        assert library.references == []
+        assert library.unfilenameable_citekeys == (written,)
+        assert library.integrity_problems == {"citekey skipped as unusable as a filename": 1}
+        out = reported(emitted)
+        assert f"skipping citekey {written!r}" in out
+        assert why in out
+        assert f"stored this entry as {earlier!r}" in out
+        assert "draft dossier apply-renames" in out
+        assert "reference manager" in out
+
+    @pytest.mark.parametrize("written, earlier, why", REWRITTEN, ids=["accent", "underscore", "nfd"])
+    def test_the_spelling_an_earlier_version_stored_counts_as_seen(
+        self, isolated_config, written, earlier, why
+    ):
+        write_bib(isolated_config.BIB_FILE_PATH, one_entry(written))
+        assert bib_reader.read_library().seen_citekeys == {written, earlier}
+
+    def test_the_two_spellings_of_one_key_are_not_duplicates(self, isolated_config):
+        write_bib(isolated_config.BIB_FILE_PATH, one_entry(NFD_KEY) + one_entry("naïve_2024"))
+        library = bib_reader.read_library()
+        assert [ref.citekey for ref in library.references] == ["naïve_2024"]
+        assert library.duplicate_citekeys == ()
+        assert library.unfilenameable_citekeys == (NFD_KEY,)
+
+    def test_a_key_skipped_for_another_reason_names_no_earlier_spelling(
+        self, isolated_config, emitted
+    ):
+        write_bib(isolated_config.BIB_FILE_PATH, one_entry("smith/2024"))
+        assert bib_reader.read_library().seen_citekeys == {"smith/2024"}
+        assert "stored this entry" not in reported(emitted)
+
+    def test_a_key_the_old_decoder_could_not_read_names_no_earlier_spelling(
+        self, isolated_config, emitted
+    ):
+        write_bib(isolated_config.BIB_FILE_PATH, one_entry(r"good\;2024"))
+        assert bib_reader.read_library().seen_citekeys == {r"good\;2024"}
+        assert "stored this entry" not in reported(emitted)
+
+
+OLD_DECODER_INPUTS = [
+    "smith_example_2024",
+    "naïve_2024",
+    'na\\"ive_2024',
+    "good\\_2024",
+    NFD_KEY,
+    r"good\;2024",
+    "smith/2024",
+]
+
+
+class TestAnExistingLedgerStaysCitable:
+    def test_no_key_an_earlier_version_stored_is_now_refused(self, isolated_config, ledger_con):
+        for key in {bib_parse._decoded(key) for key in OLD_DECODER_INPUTS}:
+            problem = citekey_safety.citekey_problem(key)
+            if problem is None or "NFC" in problem:
+                add_item(key)
+        held = ledger.known_citekeys(ledger_con)
+        assert held == {"smith_example_2024", "naïve_2024", "good_2024"}
+        for key in held:
+            assert citekey_safety.citekey_problem(key) is None
+            assert citekey_safety.citekey_path(isolated_config.PARSED_DIR, key, ".txt")
+
+    @pytest.mark.parametrize("key", OLD_DECODER_INPUTS)
+    def test_the_old_decoder_never_produced_a_key_that_is_not_nfc(self, key):
+        assert "NFC" not in (citekey_safety.citekey_problem(bib_parse._decoded(key)) or "")
+
+
+class TestReadLibrarySkipsCitekeysThatDifferOnlyInCase:
+    def test_both_are_skipped_and_each_names_the_other(self, isolated_config, emitted):
+        write_bib(
+            isolated_config.BIB_FILE_PATH,
+            one_entry("good_2024") + one_entry("Good_2024") + one_entry("smith_example_2024"),
+        )
+        library = bib_reader.read_library()
+        assert [ref.citekey for ref in library.references] == ["smith_example_2024"]
+        assert library.unfilenameable_citekeys == ("good_2024", "Good_2024")
+        assert library.seen_citekeys == {"good_2024", "Good_2024", "smith_example_2024"}
+        assert library.integrity_problems == {"citekeys skipped as unusable as a filename": 2}
+        out = reported(emitted)
+        assert "skipping citekey 'good_2024': it differs only in letter case from 'Good_2024'" in out
+        assert "skipping citekey 'Good_2024': it differs only in letter case from 'good_2024'" in out
+        assert "Windows or macOS" in out
+        assert "stored this entry" not in out
+
+    def test_one_key_written_twice_is_a_duplicate_not_a_case_clash(self, isolated_config, emitted):
+        write_bib(isolated_config.BIB_FILE_PATH, one_entry("good_2024") * 2)
+        library = bib_reader.read_library()
+        assert library.duplicate_citekeys == ("good_2024",)
+        assert library.unfilenameable_citekeys == ()
+        assert "letter case" not in reported(emitted)
 
 
 DUPLICATED_KEY_BIB = """

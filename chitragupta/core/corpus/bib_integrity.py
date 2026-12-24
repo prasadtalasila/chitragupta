@@ -127,22 +127,54 @@ def duplicated_citekeys(entries, bib_name: str) -> tuple[str, ...]:
     return duplicated
 
 
-def unfilenameable_citekeys(entries, duplicated) -> tuple[str, ...]:
+def unfilenameable_citekeys(entries, duplicated, earlier=None) -> tuple[str, ...]:
     """Checked first: such a key would fail much later as an OSError, or write outside content/.
-    Duplicated keys are already reported.
+    Duplicated keys are already reported. `earlier` maps a key to the spelling an earlier version
+    stored it under, so the warning can name the row that is kept meanwhile.
     """
+    keys = [entry["ID"] for entry in entries if entry["ID"] not in duplicated]
+    twins = _case_twins(keys)
     skipped = []
-    for entry in entries:
-        key = entry["ID"]
-        problem = citekey_problem(key)
-        if problem is None or key in duplicated:
+    for key in keys:
+        problem = citekey_problem(key) or _case_problem(key, twins)
+        if problem is None:
             continue
         skipped.append(key)
         events.report(
             f"  WARNING skipping citekey {key!r}: {problem}. "
             "It is used directly as a filename (content/parsed/<citekey>.txt "
             "and the enrichment layer's own outputs), and this project never "
-            "rewrites a citekey -- the bib file is the source of truth. Rename "
-            "it in your reference manager, re-export, and re-run sync."
+            "rewrites a citekey -- the bib file is the source of truth. "
+            + _remedy(key, (earlier or {}).get(key))
         )
     return tuple(skipped)
+
+
+# Every member of a group is skipped, never one picked, as with a duplicated key (#840).
+def _case_twins(keys) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {}
+    for key in dict.fromkeys(keys):
+        if citekey_problem(key) is None:
+            groups.setdefault(key.casefold(), []).append(key)
+    return {folded: group for folded, group in groups.items() if len(group) > 1}
+
+
+def _case_problem(key: str, twins: dict[str, list[str]]) -> str | None:
+    others = [other for other in twins.get(key.casefold(), ()) if other != key]
+    if not others:
+        return None
+    named = ", ".join(repr(other) for other in others)
+    return (
+        f"it differs only in letter case from {named}. On this file system both work today, "
+        "but on Windows or macOS one paper's files would overwrite the other's"
+    )
+
+
+def _remedy(key: str, earlier: str | None) -> str:
+    if earlier is None:
+        return "Rename it in your reference manager, re-export, and re-run sync."
+    return (
+        f"An earlier version stored this entry as {earlier!r}, and that row is kept until you "
+        f"rename the key: rename {key!r} in your reference manager, re-export, re-run sync, then "
+        "run `draft dossier apply-renames` on each draft that cites it."
+    )
