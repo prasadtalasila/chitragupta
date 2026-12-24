@@ -1,6 +1,6 @@
 # Style preferences learned from the cards
 
-Status: **design, awaiting the owner's approval.** Written 2026-12-23 for issue
+Status: **design, approved by the owner 2026-12-24.** Written 2026-12-23 for issue
 [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489) (CW-7), on
 branch `1489-style-preferences`, on `main` with #1484 merged. One PR, a MINOR
 bump.
