@@ -40,7 +40,7 @@ sorts the contents by what losing them costs.
 | `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates, revision log, snapshots and authorship record | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
-| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`, `content/unicode-extra.tex`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
+| `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style/style_exceptions.toml`, `content/unicode-extra.tex`, `content/tldr/`, `content/style-notes/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
 | `content/queries/` | The queries you saved, with their passages and summaries ([web/QUERY.md](web/QUERY.md)) | Lost; not in a dossier bundle, since a query belongs to no draft |
 | `content/actions.json` | The actions you saved or changed for rewriting selected words ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)) | Lost, and the built-in ones get their first wording back; not in a dossier bundle |
 | `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | A dossier bundle carries the lines that name its drafts, and `dossier restore` appends those the project's log lacks. Lines naming no draft are lost |
@@ -52,6 +52,16 @@ sorts the contents by what losing them costs.
 | `content/pipeline.lock.db` and its `.holder` file | The lock that stops two writers at once | Nothing; the lock lives in the process, so a copy is useless but harmless |
 | `.claude/`, `.codex/`, `.agents/`, `.opencode/`, `assets/`, `docs/` | What `chitragupta init` wrote | Run `chitragupta init` again; edits of your own are lost |
 | `logs/`, `.venv-full/` | This machine's logs and Python environment | Do not copy; make a new venv |
+
+### The style files that moved to `content/style/`
+
+A project made by an earlier release keeps this file one level up. It is
+still read there, with a note, until the new place has one. With both,
+only the new one is read.
+
+| Old place | New place | What to do |
+| --- | --- | --- |
+| `content/style_exceptions.toml` | `content/style/style_exceptions.toml` | Move the file. If both exist, merge their `terms` into the new one and delete the old one |
 
 ## 💾 Backing up drafts: dossier export and restore
 
@@ -97,8 +107,9 @@ compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
 - `papers/bibliography.bib` and the PDFs, which belong with your
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
-  `content/verbatim_allowlist.toml`, `content/style_exceptions.toml`,
-  `content/unicode-extra.tex`, `content/tldr/`, `content/style-notes/`,
+  `content/verbatim_allowlist.toml`,
+  `content/style/style_exceptions.toml`, `content/unicode-extra.tex`,
+  `content/tldr/`, `content/style-notes/`,
   `content/queries/`, `content/actions.json`, the lines of
   `content/tokens.jsonl` that name no bundled draft, and `config.toml`.
   Keep these with a [full backup](#-a-full-backup).

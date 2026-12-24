@@ -1448,7 +1448,7 @@ recorded dialect, acronym drift, and checks computed in plain Python
 (listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`).
 Takes one or more drafts. **A review aid: it exits 0 whatever it
 finds**, and nothing blocks on it; a draft it cannot read is a `WARNING:`
-line, also exit 0. A malformed `content/style_exceptions.toml` is
+line, also exit 0. A malformed `content/style/style_exceptions.toml` is
 refused with exit 2, since reading it as empty would raise again every
 term it declares.
 
@@ -1475,7 +1475,7 @@ maps every rule, Vale's included, to its standard):
 | `profile.HeadingCase`, `profile.WePerParagraph` | With a `style.md` only: a heading not in the case measured from the example papers, and a paragraph with more "we" than their `high` (`review`) |
 
 `review` marks a finding only a person decides. Terms in
-`content/style_exceptions.toml` are never reported by a prose rule other
+`content/style/style_exceptions.toml` are never reported by a prose rule other
 than `Acronyms`. Findings group per rule and matched words, with a
 count. §14's third rule (a breakable form for a very long token) is
 **not** checked: TeX hyphenates long English words correctly, so there

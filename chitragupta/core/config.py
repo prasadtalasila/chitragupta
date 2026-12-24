@@ -145,7 +145,9 @@ OVERLAP_DIR = CONTENT_DIR / "overlap"
 # Hand-edited; absent means no suppressions.
 VERBATIM_ALLOWLIST_PATH = CONTENT_DIR / "verbatim_allowlist.toml"
 # Versioned with the project, unlike the allowlist.
-STYLE_EXCEPTIONS_PATH = CONTENT_DIR / "style_exceptions.toml"
+STYLE_EXCEPTIONS_PATH = STYLE_DIR / "style_exceptions.toml"
+# Read when the new place has none; so is each other OLD_ path.
+OLD_STYLE_EXCEPTIONS_PATH = CONTENT_DIR / "style_exceptions.toml"
 # Its own file, so locking does not force the ledger's commit points into one transaction.
 PIPELINE_LOCK_PATH = CONTENT_DIR / "pipeline.lock.db"
 

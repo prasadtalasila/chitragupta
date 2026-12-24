@@ -258,10 +258,26 @@ class TestVerbs:
     def test_a_broken_exceptions_file_is_a_json_refusal(
         self, vale_draft, verb, isolated_config, capsys
     ):
+        isolated_config.STYLE_DIR.mkdir()
         isolated_config.STYLE_EXCEPTIONS_PATH.write_text("terms = 3\n", encoding="utf-8")
         assert style.main([verb, str(vale_draft), "abc123.0000", "--json"]) == 2
         out = capsys.readouterr().out
         assert json.loads(out)["refusal"]["reason"] == "usage"
+
+    def test_exceptions_in_their_old_place_leave_the_json_valid(
+        self, vale_draft, isolated_config, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(isolated_config, "PROJECT_ROOT", isolated_config.CONTENT_DIR.parent)
+        isolated_config.OLD_STYLE_EXCEPTIONS_PATH.write_text(
+            'terms = ["simply"]\n', encoding="utf-8"
+        )
+        assert style.main([str(vale_draft), "--json"]) == 0
+        document = json.loads(capsys.readouterr().out)
+        assert document["drafts"][0]["findings"] == []
+        assert document["notes"] == [
+            "[note] content/style_exceptions.toml is read, but its place is now "
+            "content/style/style_exceptions.toml. Move it there."
+        ]
 
     @pytest.mark.parametrize("verb", ["fix", "dismiss"])
     def test_a_missing_draft_is_a_json_refusal(self, vale_draft, verb, capsys):

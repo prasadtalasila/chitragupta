@@ -226,6 +226,7 @@ class TestTheOtherReaders:
         assert "- Prose (style_check): read, 2 findings not shown: your preferences" in said
 
     def test_the_verbatim_scan_allows_the_same_phrases(self, draft):
+        config.STYLE_DIR.mkdir()
         config.STYLE_EXCEPTIONS_PATH.write_text('terms = ["digital twin"]\n', encoding="utf-8")
         before = _lexical.scan(draft, None, 0).allowlist
         silenced((VERY, "very"), (VERY, None))

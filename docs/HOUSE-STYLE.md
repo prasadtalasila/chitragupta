@@ -130,7 +130,7 @@ model's default. Five preferences have that shape:
   in the project's git history." See
   [PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist).
 - **Terms no prose rule should report (built).**
-  `content/style_exceptions.toml` holds them for every draft in the
+  `content/style/style_exceptions.toml` holds them for every draft in the
   project
   ([WRITING-STANDARDS.md §9](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
 - **Recurring refusals (open).** A user who declines the same kind of

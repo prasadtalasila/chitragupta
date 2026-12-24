@@ -1,4 +1,5 @@
-"""The project's list of terms no prose rule should report, `content/style_exceptions.toml`.
+"""The terms no prose rule should report, from
+`content/style/style_exceptions.toml`.
 
 Absent means no terms, but a malformed file raises ValueError: silently loading as empty would turn
 suppressed findings back into unattended edits.
@@ -6,14 +7,19 @@ suppressed findings back into unattended edits.
 
 import re
 import tomllib
+from pathlib import Path
 
-from chitragupta.core.draft import acronyms
+from chitragupta.core.draft import _moved, acronyms
 from chitragupta.core import config
+
+
+def exceptions_path() -> Path:
+    return _moved.place(config.STYLE_EXCEPTIONS_PATH, config.OLD_STYLE_EXCEPTIONS_PATH)
 
 
 def file_terms() -> tuple[str, ...]:
     """In file order; `()` when it is absent."""
-    path = config.STYLE_EXCEPTIONS_PATH
+    path = exceptions_path()
     if not path.exists():
         return ()
     try:

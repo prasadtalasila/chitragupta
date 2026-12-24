@@ -276,7 +276,7 @@ not a correction.
 
 A dialect match that starts with a capital letter is reported for a
 person to decide, since "Modeling" in "Unified Modeling Language" is a
-name. Declare the name in `content/style_exceptions.toml` ([§9](#-9-what-is-checked-mechanically-and-what-is-not))
+name. Declare the name in `content/style/style_exceptions.toml` ([§9](#-9-what-is-checked-mechanically-and-what-is-not))
 and it stops being reported.
 
 Record a venue's house style (serial comma, "Section 3" or "§3",
@@ -324,7 +324,7 @@ four is `review`.
 | No verb hidden in a noun, for a fixed list: "make a decision", "reach a conclusion", "give consideration to", "provide assistance to", "has an effect on" | §4 | yes, exact forms only | `LightVerbs`: yes, "decide", "conclude", "consider", "help", "affects", each in the tense of the match |
 | A range after "from" or "between" written in words: "from 45 to 50", not "from 45–50" | §4 | yes, numerals on both sides | `RangeWords`: yes |
 | No "etc." after "such as", "including" or "e.g." | §4 | yes, within one sentence and not before a comma | `EtcAfterExample`: yes, delete it with the comma before it |
-| No hyphen after an -ly adverb: "highly cited", not "highly-cited" | §4 | yes, outside a list of -ly words that are not adverbs ("family", "early", "only", "friendly", "supply") | `AdverbHyphen`: yes; a term in `content/style_exceptions.toml` is never reported |
+| No hyphen after an -ly adverb: "highly cited", not "highly-cited" | §4 | yes, outside a list of -ly words that are not adverbs ("family", "early", "only", "friendly", "supply") | `AdverbHyphen`: yes; a term in `content/style/style_exceptions.toml` is never reported |
 | A decade without an apostrophe: "the 1990s" | §4 | yes, after "the", "early", "mid" or "late" | `DecadeApostrophe`: yes |
 | "Comprises", not "is comprised of" | §4 | yes | `ComprisedOf`: yes |
 | No colon between a verb and the list it already introduces, on one line | §4 | detectable, after "include(s)", "such as", "consists of", and after "is" or "are" before an article or a number; there an article can open a clause instead | `InlineListColon`: no (`review`): the colon goes only if a list follows. A colon before a displayed list is not matched |
@@ -415,7 +415,7 @@ line or a heading begins. `AcronymCase` reports the other cases as
 `review`.
 
 **Exceptions are declared, never guessed.** A term no prose rule should
-report goes in `content/style_exceptions.toml`, a `terms` list that
+report goes in `content/style/style_exceptions.toml`, a `terms` list that
 applies to every draft in the project under every dialect. A term there
 suppresses a prose finding that lies inside it, whole-word and ignoring
 case, and the verbatim scan treats it like an allowlist phrase
@@ -433,7 +433,7 @@ reason. The review agenda then skips it. The dismissal belongs to the
 sentence, so it lapses when that sentence is edited, and `draft style
 restore` takes it back
 ([CLI.md](CLI.md#-chitragupta-draft-style)). A term that is never a
-defect in this project goes in `content/style_exceptions.toml` instead,
+defect in this project goes in `content/style/style_exceptions.toml` instead,
 which covers every draft.
 
 **Every verdict in the table is scoped to English**, for the reason §8
