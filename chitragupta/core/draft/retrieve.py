@@ -110,8 +110,12 @@ def _logged(draft: str | None, entry: dict) -> tuple[str | None, str | None]:
         return None, None
     from chitragupta.core.draft import dossier
 
+    path = Path(draft)
     try:
-        return str(dossier.log_retrieval(Path(draft), **entry)), None
+        # A mistyped path would otherwise make a dossier that `status --all` lists as orphaned.
+        if not path.is_file() and not dossier.dossier_dir(path).is_dir():
+            return None, f"No draft at {draft} and no dossier for it; check the --log path."
+        return str(dossier.log_retrieval(path, **entry)), None
     except (dossier.DossierError, OSError) as exc:
         return None, str(exc)
 

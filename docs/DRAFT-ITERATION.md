@@ -498,8 +498,10 @@ unpacks a backup file into the project.
 | After the project is lost | No help: the snapshots are lost with it | Works, if the archive is kept elsewhere |
 
 Both are a dry run unless `--force`, and neither deletes a file made
-since. `draft style restore` is unrelated: it brings back a style finding
-you dismissed.
+since. A rollback refuses a version taken of another file of the draft's
+name, such as `survey.md`'s for `survey.tex`: roll back the file it was
+taken of, or carry the text across. `draft style restore` is unrelated:
+it brings back a style finding you dismissed.
 
 ## 📦 Carrying a section to another draft
 

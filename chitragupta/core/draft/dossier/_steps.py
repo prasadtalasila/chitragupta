@@ -24,7 +24,13 @@ from chitragupta.core.draft.dossier._status_entries import (
     StepTask,
     TaskState,
 )
-from chitragupta.core.draft.dossier._steps_facts import local_time, read_agenda, read_gate
+from chitragupta.core.draft.dossier._steps_facts import (
+    local_time,
+    read_agenda,
+    read_gate,
+    references_state,
+    sections_state,
+)
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.style_language import language_of
@@ -120,13 +126,8 @@ def _drafted(facts: _Facts) -> tuple[TaskState, str]:
 
 
 def _sections(facts: _Facts) -> tuple[TaskState, str]:
-    rows = facts.entries(SECTIONS_MD)
-    stale = facts.report.fingerprint.stale_section_rows if facts.report.fingerprint else []
-    if not rows:
-        return "pending", "sections.md has no row."
-    if stale:
-        return "pending", f"sections.md has a row for no heading: {', '.join(stale)}."
-    return "done", f"sections.md has {_plural(rows, 'row', 'rows')}."
+    report = facts.report
+    return sections_state(facts.entries(SECTIONS_MD), report.dossier, report.outline)
 
 
 def _gate_task(facts: _Facts) -> tuple[TaskState, str]:
@@ -147,13 +148,14 @@ def _agenda_task(facts: _Facts) -> tuple[TaskState, str]:
     if facts.agenda is None:
         return "not_used", "No agenda filed."
     items = len(facts.agenda["items"])
-    return "done", f"Filed {facts.agenda['filed_at']} with {_plural(items, 'item', 'items')}."
+    filed = f"Filed {facts.agenda['filed_at']} with {_plural(items, 'item', 'items')}"
+    if facts.agenda["older_than_draft"]:
+        return "pending", f"{filed}; the draft has changed since."
+    return "done", f"{filed}."
 
 
 def _references(facts: _Facts) -> tuple[TaskState, str]:
-    if any(section.title.strip() == "References" for section in facts.report.outline):
-        return "done", "The draft has a References heading."
-    return "pending", "No References heading."
+    return references_state(facts.report.outline)
 
 
 def _rendered(facts: _Facts) -> tuple[TaskState, str]:

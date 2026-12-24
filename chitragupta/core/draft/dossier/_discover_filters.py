@@ -200,29 +200,39 @@ def _hits(con: sqlite3.Connection, query: str) -> None:
     )
 
 
+def _pairs(con: sqlite3.Connection, table: str, clauses: list[str], params: list[str]) -> None:
+    con.execute(f"CREATE TEMP TABLE {table} (draft TEXT, citekey TEXT)")
+    con.execute(
+        f"INSERT INTO {table} SELECT draft, citekey FROM (SELECT draft, citekey FROM judgements"
+        " UNION SELECT draft, citekey FROM citations) AS p"
+        f" WHERE {' AND '.join(clauses) or '1'}",
+        params,
+    )
+
+
 def choose(con: sqlite3.Connection, ask: Ask) -> None:
+    """`counted` holds the pairs a topic's counts read: a paper picks topics and a verdict is what
+    the counts sort by, so neither narrows them.
+    """
     clauses: list[str] = []
     params: list[str] = []
-    for column, value in (("citekey", ask.paper), ("draft", ask.draft)):
-        if value is not None:
-            clauses.append(f"p.{column} = ?")
-            params.append(value)
+    if ask.draft is not None:
+        clauses.append("p.draft = ?")
+        params.append(ask.draft)
+    if ask.query is not None:
+        _hits(con, ask.query)
+        clauses.append(f"EXISTS (SELECT 1 FROM hits x WHERE {_SAME_PAIR})")
+    _pairs(con, "counted", clauses, params)
+    if ask.paper is not None:
+        clauses.append("p.citekey = ?")
+        params.append(ask.paper)
     if ask.topic is not None:
         members = [m["citekey"] for m in _data.members_of(loaded())[ask.topic]]
         clauses.append("p.citekey IN (SELECT value FROM json_each(?))")
         params.append(json.dumps(members))
     if ask.verdict in _VERDICT_CLAUSES:
         clauses.append(_VERDICT_CLAUSES[ask.verdict])
-    if ask.query is not None:
-        _hits(con, ask.query)
-        clauses.append(f"EXISTS (SELECT 1 FROM hits x WHERE {_SAME_PAIR})")
-    con.execute("CREATE TEMP TABLE chosen (draft TEXT, citekey TEXT)")
-    con.execute(
-        "INSERT INTO chosen SELECT draft, citekey FROM (SELECT draft, citekey FROM judgements"
-        " UNION SELECT draft, citekey FROM citations) AS p"
-        f" WHERE {' AND '.join(clauses) or '1'}",
-        params,
-    )
+    _pairs(con, "chosen", clauses, params)
     if ask.verdict == "contested":
         con.execute(
             "DELETE FROM chosen WHERE citekey NOT IN (SELECT citekey FROM judgements"

@@ -1,5 +1,5 @@
 """`outline.md` entries a carry copies: only if the source has one and the target has an
-`outline.md` (one is never created), and taken out of the source on a move.
+`outline.md` (one is never created), and taken out of the source on a move once copied.
 """
 
 from dataclasses import dataclass, field
@@ -64,11 +64,16 @@ def target_edit(text: str, source: Path, target: Path) -> OutlineEdit:
     return edit
 
 
-def source_edit(text: str, source: Path, new_source: str) -> OutlineEdit:
+def source_edit(text: str, source: Path, new_source: str, carried: list[str]) -> OutlineEdit:
+    """Only an entry the target took leaves the source, so a move never loses one."""
     path = dossier_dir(source) / OUTLINE_MD
     ours = read(path)
     held, staying = _entries(ours), set(_titles(new_source))
-    gone = [title for title in _titles(text) if title in held and title not in staying]
+    gone = [
+        title
+        for title in _titles(text)
+        if title in held and title in carried and title not in staying
+    ]
     edit = OutlineEdit(entries=gone)
     if gone:
         lines = lines_of(ours)

@@ -1,6 +1,7 @@
 """The agenda and gate facts `dossier status --steps` reads."""
 
 import json
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -9,8 +10,16 @@ from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.dossier._status_entries import AgendaEntry, AgendaItemEntry
+from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
+from chitragupta.core.draft.dossier._status_entries import (
+    AgendaEntry,
+    AgendaItemEntry,
+    TaskState,
+)
 from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.references_section import REFERENCE_TITLE
+
+_BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 
 
 def agenda_path(draft: Path) -> Path:
@@ -65,3 +74,29 @@ def read_gate(draft: Path | None) -> tuple[citation_gate.GateFile | None, str | 
         return None, " ".join(str(exc).split())
     checked = citation_gate.check_document(draft, known, unparsed)
     return citation_gate.file_result(draft_relpath(draft), checked), None
+
+
+def _is_bibliography(title: str) -> bool:
+    return _BIBLIOGRAPHY.fullmatch(title.strip()) is not None
+
+
+def references_state(outline) -> tuple[TaskState, str]:
+    found = next((s.title for s in outline if _is_bibliography(s.title)), None)
+    if found:
+        return "done", f"The draft has a {found.strip()} heading."
+    return "pending", "No References heading."
+
+
+# Read against the draft, stamp or none; a References heading added after mapping needs no row.
+def sections_state(rows: int, dossier: Path, outline) -> tuple[TaskState, str]:
+    if not rows:
+        return "pending", "sections.md has no row."
+    mapped = set(citekeys_by_section(dossier))
+    titles = [section.title for section in outline]
+    stale = sorted(mapped - set(titles))
+    if stale:
+        return "pending", f"sections.md has a row for no heading: {', '.join(stale)}."
+    unmapped = [t for t in dict.fromkeys(titles) if t not in mapped and not _is_bibliography(t)]
+    if unmapped:
+        return "pending", f"sections.md has no row for {', '.join(unmapped)}."
+    return "done", f"sections.md has {rows} {'row' if rows == 1 else 'rows'}."

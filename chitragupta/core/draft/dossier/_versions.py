@@ -1,17 +1,16 @@
-"""Numbered snapshots of a draft, kept in its dossier.
+"""Numbered snapshots of a draft, kept in its dossier."""
 
-`content/` is outside git on purpose, so nothing else holds a draft's earlier text. A snapshot
-mirrors the draft's directory so the render path reads it like the live draft. All-digit labels are
-refused so `--against 3` means the number. Each is written to a hidden `.tmp-*` sibling and renamed,
-so a crash never leaves a half version.
-"""
+# `content/` is outside git on purpose, so nothing else holds a draft's earlier text. A snapshot
+# mirrors the draft's directory so the render path reads it like the live draft. All-digit labels
+# are refused so `--against 3` means the number. Each is written to a hidden `.tmp-<number>`
+# sibling and renamed, so a crash never leaves a half version.
 
 import json
 import re
 import shutil
-import tempfile
+import time
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -42,6 +41,12 @@ _RUN_FIELDS = ("phase", "skill", "harness", "session")
 
 # Three digits or more, so the thousandth snapshot is still a version.
 _VERSION_DIR_RE = re.compile(r"^(\d{3,})(?:-|$)")
+
+# A staging folder is named for the number it claims, so two snapshots at once never share one.
+_STAGING = ".tmp-"
+# Far beyond any snapshot's write, so only a killed one's folder is this old.
+STALE_SECONDS = 3600
+_TRIES = 20
 
 
 class VersionError(Refusal, ValueError):
@@ -134,10 +139,9 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
     return slug
 
 
+# Never `versions/`, never a symlink, which a rollback would write back as the file it points
+# at, and never a carry's staged temp.
 def dossier_files(folder: Path) -> list[Path]:
-    """Never `versions/`, never a symlink, which a rollback would write back as the file it points
-    at, and never a carry's staged temp.
-    """
     return sorted(
         child
         for child in folder.iterdir()
@@ -182,16 +186,51 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
     (staging / SNAPSHOT_JSON).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
-def _place(draft: Path, raw: bytes, snap: Snapshot, with_dossier: bool) -> None:
-    root = snap.path.parent
-    root.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".tmp-", dir=root))
+def _sweep(root: Path) -> None:
+    # `.tmp-gone-*` is a version `_runs` is deleting, and its own to finish.
+    for child in root.glob(f"{_STAGING}*"):
+        try:
+            stale = time.time() - child.stat().st_mtime > STALE_SECONDS
+        except OSError:
+            # Another snapshot placed or removed it since the listing.
+            continue
+        if stale and child.is_dir() and not child.name.startswith(f"{_STAGING}gone-"):
+            shutil.rmtree(child, ignore_errors=True)
+
+
+# The staging folder that claims `number`, or None when another snapshot holds it.
+def _claimed(draft: Path, root: Path, number: int) -> Path | None:
+    staging = root / f"{_STAGING}{number:03d}"
     try:
-        _write(draft, raw, snap, staging, with_dossier)
-        staging.rename(snap.path)
-    except BaseException:
-        shutil.rmtree(staging, ignore_errors=True)
-        raise
+        staging.mkdir()
+    except FileExistsError:
+        return None
+    if any(found == number for found, _ in _numbered_dirs(draft)):
+        staging.rmdir()
+        return None
+    return staging
+
+
+def _place(draft: Path, raw: bytes, snap: Snapshot, slug: str, with_dossier: bool) -> Snapshot:
+    root = dossier_dir(draft) / VERSIONS_DIR
+    root.mkdir(parents=True, exist_ok=True)
+    _sweep(root)
+    numbered = _numbered_dirs(draft)
+    first = numbered[-1][0] + 1 if numbered else 1
+    for number in range(first, first + _TRIES):
+        staging = _claimed(draft, root, number)
+        if staging is None:
+            continue
+        name = f"{number:03d}-{slug}" if slug else f"{number:03d}"
+        snap = replace(snap, number=number, path=root / name)
+        try:
+            _write(draft, raw, snap, staging, with_dossier)
+            staging.rename(snap.path)
+        except BaseException:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise
+        return snap
+    raise VersionError(f"No free snapshot number for {draft.name} after {_TRIES} tries.")
 
 
 def _checked(trigger: str, label: str) -> None:
@@ -247,22 +286,17 @@ def take(
     skippable = skips_unchanged or trigger == MARK_REVISION
     if skippable and _unchanged(draft, versions, fingerprint, with_dossier):
         return None
-    numbered = _numbered_dirs(draft)
-    number = numbered[-1][0] + 1 if numbered else 1
-    name = f"{number:03d}-{slug}" if slug else f"{number:03d}"
-    root = dossier_dir(draft) / VERSIONS_DIR
-    snap = Snapshot(
-        number=number,
+    unplaced = Snapshot(
+        number=0,
         label=label,
         taken_at=datetime.now().isoformat(timespec="seconds"),
         trigger=trigger,
         revision_label=revision_label,
         fingerprint=fingerprint,
         draft_name=draft.name,
-        path=root / name,
+        path=dossier_dir(draft) / VERSIONS_DIR,
     )
-    _place(draft, raw, snap, with_dossier)
-    return snap
+    return _place(draft, raw, unplaced, slug, with_dossier)
 
 
 def _no_versions(draft: Path) -> VersionError:

@@ -125,6 +125,27 @@ def test_group_by_topic_with_a_paper_lists_only_its_topics(project):
     assert all(r["used"] + r["rejected"] + r["unused"] == r["members"] for r in got["rows"])
 
 
+def _counts(rows):
+    return {r["topic"]: (r["used"], r["rejected"], r["unused"]) for r in rows}
+
+
+def test_a_paper_picks_the_topics_and_leaves_their_counts_whole(project):
+    whole = _counts(build_dossier_discover(topics=True)["rows"])
+    got = _counts(build_dossier_discover(topics=True, paper=SYNC)["rows"])
+    assert got and got == {topic: whole[topic] for topic in got}
+
+
+@pytest.mark.parametrize("asked", [{"contested": True}, {"verdict": "rejected"}])
+def test_a_verdict_leaves_the_topic_counts_whole_and_says_so(project, asked):
+    whole = build_dossier_discover(topics=True)["rows"]
+    got = build_dossier_discover(topics=True, **asked)
+    assert got["rows"] == whole
+    assert any("every verdict" in note for note in got["notes"])
+    label = whole[0]["topic"]
+    alone = build_dossier_discover(topic=label, group_by="topic")["rows"]
+    assert build_dossier_discover(topic=label, group_by="topic", **asked)["rows"] == alone
+
+
 def test_query_narrows_other_filters(project):
     got = build_dossier_discover("staleness", draft="survey")
     assert got["view"] == "paper"

@@ -38,15 +38,15 @@ headings, or at its end (the default).
 | A figure the target already shows | A choice: by default the carried marker and caption are dropped and the carried reference uses the target's figure |
 | A Markdown image in the selection | The figure-file rule: shared when the folder is the same, otherwise copied beside the target |
 | A figure, table or equation the selected blocks cite from outside them | **Brought along**: the block is added after the first selected block that cites it, and a block reached only through another brought block goes after that one. Each is brought once. More than 20 brought blocks refuses the carry |
-| A label (`{#id}` or `\label{id}`) the carried text defines that the target, or any other chapter of the target's book, or the book's outline already defines | Renamed `-2`, `-3`, ... in the carried text, with every reference to it there (`[text](#id)`, `\ref`, `\cref`); the source keeps its own, and a warning names each rename |
+| A label (`{#id}` or `\label{id}`) the carried text defines that the target, or any other chapter of the target's book, or the book's outline already defines | Renamed `-2`, `-3`, ... in the carried text, with every reference to it there (`[text](#id)`, `\ref`, `\cref`); the source keeps its own, and a warning names each rename. A label shown inside code, in either draft, is example text: it is neither counted nor renamed |
 | A table or equation id the target already uses | Made unique the same way |
 | A citekey | `[@key]` is copied as is. Its `evidence.md` block is copied byte for byte when the target has none. When the target has one, the target's stays, and a different `claim:` is a warning. A key the ledger does not hold fails the gate and refuses the carry |
 | A citekey the target rejected | Carried, and the paper is reopened in the target ([below](#-a-paper-the-target-rejected)). No choice is asked |
 | Inline mathematics `$…$` and `$$…$$` | Carried as text; it needs no `math.md` |
 | Mapped mathematics (a backtick span or a `<!-- math -->` fence that `math.md` maps) | The source's mapping row is appended to the target's `math.md`, created if the target has none, with the `## Symbols` rows and the "Not mathematics" spans the carried text uses. A span the target maps differently is a choice |
 | A glossary term | Each source term the carried text uses (its name or its bracketed abbreviation, as a whole word, in any case), or that a carried `## Symbols` row links, is appended to the target's glossary byte for byte. A term the target has stays as the target wrote it; a different definition is a warning |
-| The outline entry | Copied only when the source's `outline.md` has one for a carried heading and the target has an `outline.md` with none for it; an `outline.md` is never created. Its `queries:` read as not run in the target's status |
-| A footnote `[^n]` or a reference-style link `[text][ref]` | Not carried with its definition, which sits in another block of the source; the checklist names each one |
+| The outline entry | Copied only when the source's `outline.md` has one for a carried heading and the target has an `outline.md` with none for it; an `outline.md` is never created. Its `queries:` read as not run in the target's status. A move takes an entry out of the source only when it was copied |
+| A footnote `[^n]` or a reference-style link `[text][ref]` | Not carried with its definition when that sits in another block of the source; the checklist names each one. One whose definition is in the carried text goes with it |
 | Dialect | Two different `language:` values are a warning, never a conversion |
 
 ## 🗂 Every dossier file, one by one
@@ -66,7 +66,7 @@ written at all.
 | `provenance.json` | nothing | nothing | out of date after a carry; the checklist says to regenerate it |
 | `retrieval.md` | nothing | nothing | searches run for another draft, so re-grounding the carried text works from its evidence blocks only |
 | `math.md` | the rows the carried text uses, appended; the file is created if missing | rows whose span the source no longer uses are removed | rows for spans the carried text does not use |
-| `outline.md` | the carried section's entry, under the conditions above | the entry is removed | an outline the target does not have |
+| `outline.md` | the carried section's entry, under the conditions above | the entry is removed once the target has it | an outline the target does not have |
 | `paper.md` | nothing | nothing | inputs for the whole research paper |
 | `style.md` | nothing | nothing | the target's learnt style governs; style findings on the carried text show in `draft style` |
 | `authorship/` | one entry: the carried words, equations, code blocks and figures keep the authors they had in the source, as its record or its snapshots give them ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)) | one entry: the words went to the target, and nobody cut them | a copy writes nothing in the source |
@@ -164,9 +164,10 @@ A warning never stops a carry. Among them:
   that neither draft defines, which `draft style` reports.
 
 **Left for you** is the checklist of what a carry deliberately does not
-do: a footnote carried without its definition, a figure pair the source
-no longer uses, a brought block the source no longer cites, glossary
-terms the source no longer uses, a stale `provenance.json`, an acronym
+do: a footnote carried without its definition, a link left in the source
+to a label the move took, a figure pair the source no longer uses, a
+brought block the source no longer cites, glossary terms the source no
+longer uses, a stale `provenance.json`, an acronym
 to expand, a reference left unresolved. Work it by hand or ask
 `draft-reviser`.
 

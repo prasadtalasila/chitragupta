@@ -76,10 +76,24 @@ def test_an_id_outside_the_pattern_is_refused_before_a_path_is_built(papers, mon
 
 def test_saving_again_rewrites_the_same_file_and_keeps_its_summary(papers):
     first = save(QUERY, "keyword", 10, papers, summary=summary_of(papers))
-    again = save(QUERY, "keyword", 5, [], id=first["id"])
-    assert (again["id"], again["k"], again["papers"]) == (first["id"], 5, [])
+    again = save(QUERY, "keyword", 5, papers, id=first["id"])
+    assert (again["id"], again["k"], again["papers"]) == (first["id"], 5, papers)
     assert again["summary"] == first["summary"]
     assert len(list(config.QUERIES_DIR.iterdir())) == 1
+
+
+def test_saving_again_without_the_summarised_passages_drops_the_summary(papers):
+    first = save(QUERY, "keyword", 10, papers, summary=summary_of(papers))
+    again = save(QUERY, "keyword", 5, [], id=first["id"])
+    assert again["summary"] is None
+    assert load(first["id"])["summary"] is None
+
+
+def test_a_summary_of_passages_the_file_no_longer_holds_is_not_attached(papers):
+    first = save(QUERY, "keyword", 10, [])
+    with pytest.raises(Conflict, match="written from other passages"):
+        attach_summary(first["id"], summary_of(papers))
+    assert load(first["id"]) == first
 
 
 def test_saving_again_takes_a_new_summary(papers):

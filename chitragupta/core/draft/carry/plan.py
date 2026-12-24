@@ -181,7 +181,7 @@ def _source_files(plan: CarryPlan, new_source: str) -> tuple[dict[Path, str], li
     keys = [key["citekey"] for key in plan.keys]
     moved = dossier_edits.source_edits(keys, plan.source, new_source)
     maths = math_edits.source_edit(plan.text, plan.source, new_source)
-    outlined = outline.source_edit(plan.text, plan.source, new_source)
+    outlined = outline.source_edit(plan.text, plan.source, new_source, plan.outline)
     used = glossary.used_terms(plan.source, plan.text, [])
     plan.warnings += moved.warnings
     plan.checklist += glossary.left_in_source(plan.source, used, new_source)
@@ -224,7 +224,8 @@ def _composed(
     )
     found = assets.plan_assets(text, plan.source, plan.target, old[1], answers)
     plan.text, renames = markers.unique(found.text, old[1])
-    plan.text, named = labels.unique(plan.text, labels.taken(plan.target, old[1]))
+    latex = citation_gate.is_latex(plan.target)
+    plan.text, named = labels.unique(plan.text, labels.taken(plan.target, old[1]), latex=latex)
     renames += named
     for path, raw in found.files.items():
         _write(plan, path, raw)

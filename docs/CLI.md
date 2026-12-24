@@ -1182,11 +1182,11 @@ read-only.
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. Writes every file or none. A key whose renames form a cycle, or whose replacement is not citable, is left and named, and the command **exits 1** ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-swapping-a-renamed-citekey)) |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
 | `versions <draft>` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to |
-| `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy |
+| `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy, or one taken of another file (`survey.md`'s for `survey.tex`) |
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before. Also sets the draft's [stage](DOSSIER.md#-the-stage-of-a-draft) to `draft`, or `revised` after a revision. **Exits 1** at `skeleton-planned`, `skeleton` or `expanding` while a skeleton marker is left or the draft holds only a title and headings |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
-| `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml` |
+| `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml`, or if the file would not then parse as TOML. A definition wrapped over two lines is written on one |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)). **Exits 1 if nothing resolves** |
 | `check-evidence <draft>` | Advisory: a citekey with **more than one block** (readers get only the first), a block that repeats `claim:`, `relevance:` or `support:` (only the first is read), and a `claim:` that reads like one of its block's `quote:` lines with the words moved |
 | `discover [query]` | Read-only, across every dossier: which drafts kept, rejected or cited a paper. With no argument it lists every (draft, paper) pair ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)) |
@@ -1416,7 +1416,7 @@ not enough to judge a source.
 | `--chars N` | all | 600 / 500 | Window size (evidence / search) |
 | `--citekey KEY` | `evidence` | required | Which document to read. One the ledger lacks, or whose PDF never parsed, exits 1 |
 | `--windows N` | `evidence` | 2 | How many passages to return |
-| `--log DRAFT` | all | -- | Record the call, its collection and its payload size in DRAFT's dossier `retrieval.md` |
+| `--log DRAFT` | all | -- | Record the call, its collection and its payload size in DRAFT's dossier `retrieval.md`. When neither DRAFT nor its dossier exists, nothing is logged and `[not logged]` says why, so a mistyped path makes no dossier |
 | `--origin declared\|extended\|reground` | all | -- | With `--log`: whether this query came from `outline.md` verbatim, extended a section that came up thin, or re-ran a section's query with `--y-prev` after a hand edit |
 | `--section HEADING` | `search` | -- | With `--log`: the draft heading this query was run for, so [`review candidates`](#-chitragupta-review-candidates) can show what it found beside that section |
 | `--y-prev TEXT` | `search` | -- | Append this text (bounded to 1500 characters) to the query for a second retrieval round, merged with the first and capped back to `--k` ([DOSSIER.md](DOSSIER.md#-the-fingerprint-as-a-retrieval-trigger-feature-roadmapmds-e4)). Not with `--unit passage` (exit 1). The text is never spelling-corrected |
@@ -2124,7 +2124,7 @@ chitragupta draft carry <source> <target> --blocks 20-43 --end --apply
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--section HEADING` | -- | The section under this heading, with its subsections, named as the draft writes it (a leading `#` run is ignored). One of `--section` and `--blocks` is required |
+| `--section HEADING` | -- | The section under this heading, with its subsections, named as the draft writes it, with or without a trailing `{#id}` (a leading `#` run is ignored when no heading is titled with it). One of `--section` and `--blocks` is required |
 | `--blocks A-B` | -- | Lines A to B of the source, widened outwards to whole blocks |
 | `--after HEADING` | -- | After this section of the target, its subsections included |
 | `--before HEADING` | -- | Before this heading of the target |

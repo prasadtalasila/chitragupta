@@ -135,6 +135,25 @@ class TestSections:
         text = "# T\n\n~~~python\n# not a heading\n~~~\n\n## Real\n"
         assert [s.title for s in dossier.sections(text)] == ["T", "Real"]
 
+    def test_a_longer_fence_holds_a_shorter_one(self):
+        text = "# T\n\n````markdown\n```bash\n# Setup\n```\n````\n\nafter\n\n## Real\n\nx\n"
+        assert [(s.title, s.start, s.end) for s in dossier.sections(text)] == [
+            ("T", 1, 10),
+            ("Real", 11, 13),
+        ]
+
+    def test_a_fence_line_with_an_info_string_does_not_close_a_fence(self):
+        text = "# T\n\n```\n```python\n# not a heading\n```\n\n## Real\n"
+        assert [s.title for s in dossier.sections(text)] == ["T", "Real"]
+
+    def test_a_tilde_line_does_not_close_a_backtick_fence(self):
+        text = "# T\n\n```\n~~~\n# not a heading\n```\n\n## Real\n"
+        assert [s.title for s in dossier.sections(text)] == ["T", "Real"]
+
+    def test_an_indented_fence_in_a_list_is_tracked(self):
+        text = "# T\n\n- item\n\n  ```bash\n  # not a heading\n  ```\n\n## Real\n"
+        assert [s.title for s in dossier.sections(text)] == ["T", "Real"]
+
     def test_latex_sectioning_commands_are_recognised(self):
         text = "\\chapter{Ch}\ntext\n\\section{Sec}\nmore\n\\subsection{Sub}\n"
         outline = dossier.sections(text)
@@ -425,6 +444,33 @@ class TestApplySuggestions:
         assert written == {"JIT": expected}
         with user_path.open("rb") as handle:
             assert tomllib.load(handle) == {"JIT": expected}
+
+    def test_a_wrapped_definition_is_written_on_one_line(self, draft, tmp_path, monkeypatch):
+        user_path = tmp_path / "content" / "acronyms.toml"
+        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
+        monkeypatch.setattr(config, "ACRONYMS_PATH", user_path)
+        dossier.init(draft, "survey")
+        _write_glossary(draft, "- **XYZT** -- an extended yield\n  tracking method.")
+
+        written = _acronyms.apply_suggestions(draft)
+
+        assert written == {"XYZT": "an extended yield tracking method."}
+        with user_path.open("rb") as handle:
+            assert tomllib.load(handle) == written
+
+    def test_a_user_file_that_is_not_toml_is_refused_and_left(self, draft, tmp_path, monkeypatch):
+        user_path = tmp_path / "content" / "acronyms.toml"
+        user_path.parent.mkdir(parents=True, exist_ok=True)
+        user_path.write_text("FMU = \n", encoding="utf-8")
+        monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
+        monkeypatch.setattr(config, "ACRONYMS_PATH", user_path)
+        dossier.init(draft, "survey")
+        _write_glossary(draft, "- **DTaaS** -- Digital Twin as a Service.")
+
+        with pytest.raises(dossier.DossierError, match="would not be valid TOML"):
+            _acronyms.apply_suggestions(draft)
+
+        assert user_path.read_text(encoding="utf-8") == "FMU = \n"
 
 
 class TestKnownCitekeys:
@@ -867,6 +913,17 @@ class TestRestore:
         with tarfile.open(archive, "w:gz") as tar:
             tar.add(member, arcname=name)
         return archive
+
+    @pytest.mark.parametrize("name", ["open.json", ".lock"])
+    def test_a_machine_only_authorship_file_is_never_unpacked(self, draft, tmp_path, name):
+        dossier.init(draft, "survey")
+        relative = dossier.dossier_dir(draft).relative_to(config.CONTENT_DIR)
+        member = (relative / "authorship" / name).as_posix()
+        archive = self._archive_containing(tmp_path, member, b'{"run": "theirs"}')
+        plan = _archive.restore(archive, force=True)
+        target = config.CONTENT_DIR / member
+        assert plan.performed and not target.exists()
+        assert target not in plan.new + plan.overwrite
 
     def test_refuses_a_member_that_escapes_the_content_directory(self, isolated_config, tmp_path):
         archive = self._archive_containing(tmp_path, "drafts/../../../etc/passwd")
