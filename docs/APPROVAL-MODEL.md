@@ -424,7 +424,9 @@ Under `draft:<path>`, for the bound draft only, the agent may also run:
 A draft row is *allow* when the first word after its entry is the bound
 draft (for `figure new` and `figure look`, the figures directory or a
 file in it). A row whose draft is a flag's value (`retrieve --log`) is
-left to the guard.
+*allow* when every such value is the bound draft or its dossier
+directory, and asks otherwise, as it does under `read`; the guard holds
+the command to the same paths.
 
 **These ask every time, under any scope:** `review agenda --accept` and
 `--unaccept`, `review coverage --reject` and `--unreject`,
@@ -880,7 +882,8 @@ rules; it has no `--agent` option.
 - Each hook runs the absolute path of the interpreter that ran `init`,
   with `-I`, so no planted `chitragupta/` can come first, and passes
   `--root` with the project's path.
-- On an existing config, `init` adds the policy only after the person
+- On an existing config, `init` adds the policy, and each shipped hook
+  entry the config does not already name, only after the person
   confirms, and never loosens their rules. It may tighten one: a `bash`
   or `edit` `*` allow becomes ask, and a hook entry with the policy
   marker is replaced. If the person declines for an existing
@@ -889,9 +892,10 @@ rules; it has no `--agent` option.
 - `scripts/release.py` writes the same into the release zip, which runs
   `python` with the zip's own package.
 
-`chitragupta doctor` reports a harness config without the policy; a
-recorded interpreter that cannot run or is not the one `doctor` runs
-under (compared by path, and through links only within one directory,
+`chitragupta doctor` reports a harness config without the policy; an
+interpreter recorded in any harness's config that cannot run or is not
+the one `doctor` runs under (compared by path, and through links only
+within one directory,
 so `python` and `python3` in one environment match and two
 environments' `python` do not; it never runs it); a running chitragupta
 with no `terminal_hook.py`; a recorded `--root` naming another project;

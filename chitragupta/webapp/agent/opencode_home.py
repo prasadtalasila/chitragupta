@@ -106,11 +106,21 @@ def _read_file(path: Path) -> dict:
     return found
 
 
+def _deep_merged(earlier: dict, later: dict) -> dict:
+    merged = dict(earlier)
+    for key, value in later.items():
+        both = isinstance(value, dict) and isinstance(merged.get(key), dict)
+        merged[key] = _deep_merged(merged[key], value) if both else value
+    return merged
+
+
 def read_person(directory: Path) -> dict:
-    """Its files are merged in OpenCode's order."""
+    """Its files are merged in OpenCode's order and OpenCode's way: a mapping key by key, any other
+    value replaced by the later file's.
+    """
     merged: dict = {}
     for name in PERSON_FILES:
-        merged |= _read_file(directory / name)
+        merged = _deep_merged(merged, _read_file(directory / name))
     return merged
 
 

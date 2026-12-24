@@ -259,6 +259,72 @@ def test_a_copy_with_no_person_auth_is_left_alone(person, root, monkeypatch):
     assert (person / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
 
 
+def test_a_login_the_person_deleted_is_never_copied_back(person, root, monkeypatch):
+    home = _copied(monkeypatch, root)
+    (person / "auth.json").unlink()
+    assert codex_home.settle(home) is None
+    assert not (person / "auth.json").exists()
+    assert not (home.path / "auth.json").exists()
+    codex_home.prepare(root)
+    assert codex_home.settle(home) is None
+    assert not (person / "auth.json").exists()
+    assert not (home.path / "auth.json").exists()
+
+
+def test_a_login_deleted_while_the_server_was_down_is_removed_at_the_next_start(
+    person, root, monkeypatch
+):
+    home = _copied(monkeypatch, root)
+    (person / "auth.json").unlink()
+    _auth_link.link(home.path, person)
+    assert not (home.path / "auth.json").exists()
+    assert codex_home.settle(home) is None
+    assert not (person / "auth.json").exists()
+
+
+def test_a_first_login_survives_a_start_that_never_settled_it(person, root, monkeypatch):
+    (person / "auth.json").unlink()
+    home = _copied(monkeypatch, root)
+    (home.path / "auth.json").write_text('{"token": "new"}', encoding="utf-8")
+    _auth_link.link(home.path, person)
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+    assert codex_home.settle(home) is None
+    assert (person / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+
+
+def test_a_first_login_reaches_the_person_at_the_start_after_a_crash(person, root, monkeypatch):
+    (person / "auth.json").unlink()
+    home = _copied(monkeypatch, root)
+    (home.path / "auth.json").write_text('{"token": "new"}', encoding="utf-8")
+    codex_home.prepare(root)
+    assert (person / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+
+
+def test_a_deleted_login_the_webapp_refreshed_meanwhile_is_not_copied_back(
+    person, root, monkeypatch, capsys
+):
+    home = _copied(monkeypatch, root)
+    (home.path / "auth.json").write_text('{"token": "refreshed"}', encoding="utf-8")
+    (person / "auth.json").unlink()
+    assert codex_home.settle(home) is None
+    assert capsys.readouterr().err == ""
+    assert not (person / "auth.json").exists()
+    assert not (home.path / "auth.json").exists()
+
+
+def test_a_new_login_after_a_deleted_one_reaches_the_person_like_a_first_one(
+    person, root, monkeypatch
+):
+    home = _copied(monkeypatch, root)
+    (person / "auth.json").unlink()
+    codex_home.settle(home)
+    codex_home.prepare(root)
+    (home.path / "auth.json").write_text('{"token": "new"}', encoding="utf-8")
+    assert codex_home.settle(home) is None
+    assert (person / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+
+
 def test_no_user_facing_text_names_an_issue():
     assert "#" not in codex_home.UNREADABLE + codex_home.UNWRITABLE + _auth_link.KEPT
 

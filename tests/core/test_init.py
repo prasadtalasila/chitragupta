@@ -386,8 +386,24 @@ def _here(dest):
     return sys.executable, dest.resolve()
 
 
+HOOKED = (".claude/settings.json", ".codex/hooks.json")
+REPO = Path(__file__).resolve().parents[2]
+
+
+def _write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.fixture
+def shipped(source):
+    for rel in HOOKED:
+        (source / rel).write_bytes((REPO / rel).read_bytes())
+    return source
+
+
 OWN_HOOK = {"matcher": "Bash", "hooks": [{"type": "command", "command": "my-own-check"}]}
-LEFT = "left without the terminal policy: {} (run chitragupta init again to add it)"
+LEFT = "left without the hooks and terminal policy: {} (run chitragupta init again to add it)"
 
 
 class TestTerminalPolicy:
@@ -400,7 +416,7 @@ class TestTerminalPolicy:
         for rel in terminal_profile.PROFILED:
             want = terminal_profile.merged(rel, _json(source / rel), *_here(dest))
             assert _json(dest / rel) == want, rel
-            assert f"added the terminal policy: {dest / rel}" in report
+            assert f"added the hooks and terminal policy: {dest / rel}" in report
         for rel, data in terminal_profile.extra_files(*_here(dest)).items():
             assert (dest / rel).read_bytes() == data, rel
 
@@ -447,7 +463,80 @@ class TestTerminalPolicy:
         got = _json(settings)
         assert got == terminal_profile.merged(".claude/settings.json", mine, *_here(dest))
         assert got["hooks"]["PreToolUse"][0] == OWN_HOOK
-        assert f"added the terminal policy: {settings}" in report
+        assert f"added the hooks and terminal policy: {settings}" in report
+
+    @pytest.mark.parametrize("rel", HOOKED)
+    def test_an_existing_config_gets_the_shipped_hooks_with_confirmation(
+        self, shipped, tmp_path, rel
+    ):
+        dest = tmp_path / "project"
+        mine = {"hooks": {"PreToolUse": [OWN_HOOK], "PostToolUse": [OWN_HOOK]}, "model": "x"}
+        _write(dest / rel, mine)
+        report = init.scaffold(dest, confirm=lambda _: True)
+        got = _json(dest / rel)
+        want = terminal_profile.with_shipped_hooks(rel, mine, _json(shipped / rel))
+        assert got == terminal_profile.merged(rel, want, *_here(dest))
+        assert got["hooks"]["PreToolUse"][0] == OWN_HOOK
+        assert got["hooks"]["PostToolUse"][0] == OWN_HOOK
+        assert got["model"] == "x"
+        assert list(got)[:2] == ["hooks", "model"]
+        text = (dest / rel).read_text(encoding="utf-8")
+        for script in ("citation_gate_hook.py", "session_start_hook.py", "token_hook.py"):
+            assert text.count(script) == 1, script
+        assert f"added the hooks and terminal policy: {dest / rel}" in report
+
+    @pytest.mark.parametrize("rel", HOOKED)
+    def test_a_second_run_on_a_merged_config_asks_nothing_and_writes_nothing(
+        self, shipped, tmp_path, rel
+    ):
+        dest = tmp_path / "project"
+        _write(dest / rel, {"hooks": {"PostToolUse": [OWN_HOOK]}})
+        init.scaffold(dest, confirm=lambda _: True)
+        before = (dest / rel).read_bytes()
+        stamp = (dest / rel).stat().st_mtime_ns
+        asked = []
+        report = init.scaffold(dest, confirm=asked.append)
+        assert asked == []
+        assert not any("terminal policy" in line for line in report)
+        assert (dest / rel).read_bytes() == before
+        assert (dest / rel).stat().st_mtime_ns == stamp
+
+    @pytest.mark.parametrize("rel", HOOKED)
+    def test_an_existing_config_declined_gets_neither_hooks_nor_policy(
+        self, shipped, tmp_path, rel
+    ):
+        dest = tmp_path / "project"
+        mine = {"hooks": {"PostToolUse": [OWN_HOOK]}}
+        _write(dest / rel, mine)
+        before = (dest / rel).read_bytes()
+        asked = []
+        report = init.scaffold(dest, confirm=lambda path: asked.append(path) or False)
+        assert asked.count(dest / rel) == 1
+        assert (dest / rel).read_bytes() == before
+        assert LEFT.format(dest / rel) in report
+
+    @pytest.mark.parametrize("rel", HOOKED)
+    def test_a_config_holding_only_the_policy_is_asked_about_the_hooks(
+        self, shipped, tmp_path, rel
+    ):
+        dest = tmp_path / "project"
+        _write(dest / rel, terminal_profile.merged(rel, {}, *_here(dest)))
+        asked = []
+        init.scaffold(dest, confirm=lambda path: asked.append(path) or True)
+        assert dest / rel in asked
+        assert "citation_gate_hook.py" in (dest / rel).read_text(encoding="utf-8")
+
+    def test_a_shipped_file_that_cannot_be_read_leaves_the_config_alone(self, shipped, tmp_path):
+        dest = tmp_path / "project"
+        rel = HOOKED[1]
+        _write(dest / rel, {})
+        (shipped / rel).write_text("{not json", encoding="utf-8")
+        report = init.scaffold(dest, confirm=lambda _: True)
+        assert _json(dest / rel) == {}
+        assert any(
+            line.startswith(f"left without the hooks and terminal policy: {dest / rel} (")
+            for line in report
+        )
 
     def test_the_default_confirm_says_no(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -469,7 +558,9 @@ class TestTerminalPolicy:
         assert not (dest / POLICY).exists()
         for path in (config, dest / PLUGIN, dest / POLICY):
             assert LEFT.format(path) in report
-        assert f"added the terminal policy: {dest / '.claude' / 'settings.json'}" in report
+        assert (
+            f"added the hooks and terminal policy: {dest / '.claude' / 'settings.json'}" in report
+        )
 
     def test_declining_another_harness_still_writes_the_opencode_files(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -491,7 +582,7 @@ class TestTerminalPolicy:
         assert _json(settings) == terminal_profile.merged(
             ".claude/settings.json", _json(source / ".claude" / "settings.json"), *_here(dest)
         )
-        assert f"added the terminal policy: {settings}" in report
+        assert f"added the hooks and terminal policy: {settings}" in report
 
     @pytest.mark.parametrize(
         ("text", "reason"),
@@ -510,7 +601,7 @@ class TestTerminalPolicy:
         line = next(
             line
             for line in report
-            if line.startswith(f"left without the terminal policy: {hooks} (")
+            if line.startswith(f"left without the hooks and terminal policy: {hooks} (")
         )
         assert reason in line
 
@@ -521,7 +612,7 @@ class TestTerminalPolicy:
         assert not dest.exists()
         assert asked == []
         for rel in (*terminal_profile.PROFILED, POLICY):
-            assert f"would add the terminal policy: {dest / rel}" in report
+            assert f"would add the hooks and terminal policy: {dest / rel}" in report
         assert f"would create: {dest / PLUGIN}" in report
 
     def test_dry_run_on_an_existing_config_asks_nothing(self, source, tmp_path):
@@ -533,7 +624,7 @@ class TestTerminalPolicy:
         report = init.scaffold(dest, dry_run=True, confirm=asked.append)
         assert asked == []
         assert _json(settings) == {}
-        assert f"would ask to add the terminal policy: {settings}" in report
+        assert f"would ask to add the hooks and terminal policy: {settings}" in report
 
     def test_an_unreadable_config_is_reported_not_raised(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -542,7 +633,8 @@ class TestTerminalPolicy:
         report = init.scaffold(dest, confirm=lambda _: True)
         assert settings.is_dir()
         assert any(
-            line.startswith(f"left without the terminal policy: {settings} (") for line in report
+            line.startswith(f"left without the hooks and terminal policy: {settings} (")
+            for line in report
         )
 
     def test_a_source_missing_a_profiled_file_is_reported_not_raised(self, source, tmp_path):
@@ -552,7 +644,8 @@ class TestTerminalPolicy:
         hooks = dest / ".codex" / "hooks.json"
         assert not hooks.exists()
         assert any(
-            line.startswith(f"left without the terminal policy: {hooks} (") for line in report
+            line.startswith(f"left without the hooks and terminal policy: {hooks} (")
+            for line in report
         )
         assert terminal_profile.MARKER in (dest / ".claude" / "settings.json").read_text(
             encoding="utf-8"
@@ -582,7 +675,7 @@ class TestTerminalPolicy:
         assert LEFT.format(policy) in report
         report = init.scaffold(dest, confirm=lambda _: True)
         assert policy.read_bytes() == terminal_profile.extra_files(*_here(dest))[POLICY]
-        assert f"added the terminal policy: {policy}" in report
+        assert f"added the hooks and terminal policy: {policy}" in report
 
     def test_the_plugin_is_written_like_any_other_file(self, source, tmp_path):
         dest = tmp_path / "project"

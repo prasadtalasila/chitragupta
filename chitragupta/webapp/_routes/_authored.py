@@ -26,6 +26,7 @@ from chitragupta.webapp._routes._reads import Text
 from chitragupta.webapp._routes._writes import Body, WriteRoute, typed, written
 
 CHANGED = "This changed after you confirmed it. Look again before you go on."
+WRITING = "The agent is writing this draft. Stop its turn or wait."
 
 Expect = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Drafts = Callable[[dict[str, Any]], tuple[str, ...]]
@@ -148,9 +149,24 @@ def _confirmed(route: AuthoredRoute) -> type[Body]:
     )
 
 
+def _drafts_written(route: AuthoredRoute, arguments: dict[str, Any]) -> set[str]:
+    return {*route.snapshot(arguments), *route.gate(arguments)}
+
+
+# Before the write is queued: a bound agent's running turn writes the same draft.
+async def _refuse_while_writing(
+    request: Request, route: AuthoredRoute, arguments: dict[str, Any]
+) -> None:
+    sessions = request.app.state.sessions
+    drafts = await _executor.call(request, _drafts_written, route, arguments)
+    if any(session.running for draft in drafts for session in sessions.bound_to(draft)):
+        raise Conflict(WRITING)
+
+
 def endpoint(route: AuthoredRoute, home: str) -> Callable[..., Any]:
     async def write(request: Request, body: Body) -> JSONResponse:
         arguments = route.arguments(body)
+        await _refuse_while_writing(request, route, arguments)
         expect = body.expect  # type: ignore[attr-defined]
         if route.slow:
             named = {"home": home, "path": route.path, "values": arguments, "expect": expect}
