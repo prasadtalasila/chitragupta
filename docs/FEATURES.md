@@ -139,7 +139,9 @@ Four things to know before you rely on it:
 
 - **Removal is opt-in.** `sync` only *reports* a citekey that dropped
   out of your bib export, naming every artefact that still references
-  it, and deletes nothing until re-run with `--remove-stale`.
+  it, and deletes nothing until re-run with `--remove-stale`. The
+  citation gate fails on such a key at once; a corrected export and
+  another sync make it citable again.
 - **A citekey is also a filename stem.** One that cannot be a filename
   is **skipped with a warning naming it**, never sanitised; rename it in
   your reference manager

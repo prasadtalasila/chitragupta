@@ -191,10 +191,11 @@ deletes its entry, in the PR that pays it.
   `scripts/release.py::build_release`. A further 110 sit at 20 to 24.
 - **R17.** **Two modules are at exactly 250 code lines,**
   `webapp/agent/codex.py` and `webapp/agent/opencode.py`, so the next line
-  added to either must split it first. **A further 73 sit between
+  added to either must split it first. **A further 74 sit between
   200 and 249,** the largest `scripts/generate_unicode_sty.py` and
   `merge_pr.py` (248 each), `core/draft/dossier/_status.py` (247),
-  `check_version_bump.py` (244) and `code_standards.py` (243). The cost is
+  `core/draft/_markdown_inert.py` (246), `check_version_bump.py` (244)
+  and `code_standards.py` (243). The cost is
   already visible: R14's scattered code, and `tests/conftest.py`'s table,
   which exists to dodge C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
@@ -255,8 +256,10 @@ deletes its entry, in the PR that pays it.
   `_aid_note`'s are.
 - **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
   `_Container._item` (25 statements) and `_container` (10 branches), in a
-  230-line module. It is the code every gate run uses to tell prose from code
-  and comments. *Refactor:* split the block scanner from the inline one.
+  246-line module whose block-opener patterns already moved to
+  `_markdown_openers.py`. It is the code every gate run uses to tell
+  prose from code and comments. *Refactor:* split the block scanner from
+  the inline one.
 
 ## 🧱 Tier 5: continuous integration and the linters
 

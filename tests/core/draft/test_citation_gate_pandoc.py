@@ -225,6 +225,120 @@ FRAGMENTS = [
     ("(@br_c) item\n\n> [see\n> `code`\n> @br_c]", {"br_c"}),
 ]
 
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+FACTORY = "sample_dt_factory_2022"
+ANOMALY = "sample_ml_anomaly_2023"
+INTEROP = "sample_std_interop_2021"
+
+LIST_MARKERS_OUTSIDE_A_LIST = [
+    (
+        f"[^1]: A note citing the result of\n    @{OVERVIEW}.\n\nText per @{OVERVIEW} again.[^1]",
+        {OVERVIEW},
+    ),
+    (f"Term\n: A definition from\n  @{OVERVIEW}.\n\nMore @{OVERVIEW}.", {OVERVIEW}),
+    (f"[^1]: note\n@{SYNC}. lazy\n\nText[^1] @{SYNC}", {SYNC}),
+    (f"Term\n: def\n@{SYNC}. lazy\n\n@{SYNC}", {SYNC}),
+    (f"- a\n  @{FACTORY}. x\n\n@{FACTORY}", set()),
+    (f"[^1]: - a\n    @{FACTORY}. b\n\nText[^1] @{FACTORY}", set()),
+    (f"Term\n: - a\n  @{FACTORY}. b\n\n@{FACTORY}", set()),
+    (f"- a\n\n  [^1]: note\n      @{ANOMALY}. b\n\nx[^1] @{ANOMALY}", set()),
+    (f"[^1]: note\n    1. b\n\n          @{ANOMALY}\n\nx[^1]", set()),
+    (f"Term\n: def\n  1. b\n\n         @{ANOMALY}\n", set()),
+]
+
+DEFINITION_CONTINUATIONS = [
+    (f"Term\n: def\n\n     @{OVERVIEW} five\n", {OVERVIEW}),
+    (f"Term\n: def\n\n      @{OVERVIEW} six\n", {OVERVIEW}),
+    (f"Term\n\n: def\n\n      @{SYNC} loose six\n", {SYNC}),
+    (f"Term\n~ def\n\n      @{FACTORY} tilde six\n", {FACTORY}),
+    (f"Term\n: def\n\n        @{ANOMALY} eight\n", set()),
+    (f"Term\n:   def\n\n      @{INTEROP} six\n", {INTEROP}),
+    (f"Term\n:   def\n\n        @{INTEROP} eight\n", set()),
+    (f"Term\n:    def\n\n         @{OVERVIEW} nine\n", set()),
+    (f"Term\n: def\n      @{SYNC} lazy six\n", {SYNC}),
+    (f"Term\n: def\n\n  - item\n\n    @{FACTORY} in item\n", {FACTORY}),
+    (f"Term\n: def\n\n    - item\n\n      @{ANOMALY} in item\n", {ANOMALY}),
+    (f"Term\n: def\n\n    - item\n\n          @{INTEROP} deep\n", set()),
+    (f"Term\n: def\n\n      ```\n      @{OVERVIEW}\n      ```\n", set()),
+    (f"Term\n: def\n\n\t@{SYNC} tab\n", {SYNC}),
+    (f"Term\n: def\n\n\t\t@{FACTORY} two tabs\n", set()),
+    (f"Term\n:     code first\n\n    @{ANOMALY} four\n", {ANOMALY}),
+    (f"[ref]: http://x/@{OVERVIEW}\n: def\n", {OVERVIEW}),
+    (f"[ref]: http://x/@{SYNC}\n\n: def\n", {SYNC}),
+    (f"[ref]: http://x/@{FACTORY}\n~ def\n", {FACTORY}),
+    (f"- [ref]: http://x/@{ANOMALY}\n  : def\n", {ANOMALY}),
+    (f"a <!-- b\n: @{INTEROP} --> c\n", {INTEROP}),
+    (f"`a\n: @{OVERVIEW}` b\n", {OVERVIEW}),
+    (f"<pre>@{SYNC}</pre>\n: def\n", set()),
+    (f"    @{FACTORY}\n: def\n", set()),
+    (f"Term\n: def\n\n* Term\n  : def\n\n        @{ANOMALY} eight\n", set()),
+    (f"Term\n: def\n\n* Term\n  : def\n\n      @{INTEROP} six\n", {INTEROP}),
+    (f"Term\n: def\n\n* a\n\n      @{OVERVIEW} six\n", set()),
+    (f"* Term\n  : def\n\n        @{SYNC} eight\n", {SYNC}),
+]
+
+UNMATCHED_BACKTICK_RUNS = [
+    (f"Run ``` to open a fence, then `pip install @{OVERVIEW}` works.", {OVERVIEW}),
+    (f"a ``` b `` c @{SYNC} `` d", {SYNC}),
+    (f"a `` b ` c @{FACTORY} ` d", {FACTORY}),
+    (f"a ``` b ` c @{ANOMALY} `` d", set()),
+    (f"a ```` b ``` c `` @{INTEROP} ` d ` e", set()),
+    (f"a ``` b `` c @{OVERVIEW} ` d `` e @{SYNC} ` f", {OVERVIEW}),
+    (f"a \\``` b `` c @{FACTORY} `` d", {FACTORY}),
+    (f"a ```\nb `` c @{ANOMALY} `` d", {ANOMALY}),
+    (f"a ```` b `` c @{INTEROP} `` d", {INTEROP}),
+]
+
+SETEXT_HEADINGS = [
+    (f"[ref]: http://x.y/@{OVERVIEW}\n----", {OVERVIEW}),
+    (f"[ref]: http://x.y/@{SYNC}\n====\n\nx", {SYNC}),
+    (f"[ref]: http://x.y/@{FACTORY}\n ----\n\nx", set()),
+    (f"[ref]: http://x.y/@{ANOMALY}\n=-=\n\nx", set()),
+    (f"    @{OVERVIEW}\n----", {OVERVIEW}),
+    (f"    a\n    @{SYNC}\n----\n\nx", set()),
+    (f"para\n\n    @{FACTORY}\n====\n\nx", {FACTORY}),
+    (f">     @{ANOMALY}\n---\n\nx", {ANOMALY}),
+    (f"1.     @{INTEROP}\n---\n\nx", {INTEROP}),
+    (f"- a\n\n      @{OVERVIEW}\n  ---\n\nx", {OVERVIEW}),
+    (f"`a\n---\n@{SYNC}` b", {SYNC}),
+    (f"a <!-- b\n---\n@{FACTORY} --> c", {FACTORY}),
+    (f"# h\n    @{ANOMALY}\n---\n", {ANOMALY}),
+    (f"\t@{INTEROP}\n---\n", {INTEROP}),
+    (f"    [t](http://x/@{OVERVIEW})\n---\n", set()),
+    (f"- a\n---\n\n    @{SYNC}", {SYNC}),
+    (f"<pre>\n---\n@{FACTORY}\n</pre>", set()),
+    (f"    @{ANOMALY}\n---\n    @{INTEROP}\n---\n", {ANOMALY, INTEROP}),
+    (f"```\nx\n```\n---\ntitle: x\n---\n\n    @{SYNC}", set()),
+]
+
+SIMPLE_TABLES = [
+    (f"Name  Value\n----- -------\naa `c @{OVERVIEW}`", {OVERVIEW}),
+    (f"Name  Value\n----- -------\naa    [t](http://x/@{SYNC})\n\nx", set()),
+    (f"Name  Value\n----- -------\naa [t](http://x/@{FACTORY})\n\nx", {FACTORY}),
+    (f"Name  Value\n----- -------\n\n    @{ANOMALY}", set()),
+    (f"text\nName  Value\n----- -------\naa `c @{INTEROP}`\n\nx", set()),
+    (
+        f"Name  Value\n----- -------\naa `c @{OVERVIEW}`\n----- -------\n\n    @{SYNC}",
+        {OVERVIEW},
+    ),
+    (f"Name  Value\n----- -------\naa <!-- c @{FACTORY} --> d\n\nx", {FACTORY}),
+    (f"- Name  Value\n  ----- -------\n  aa `c @{INTEROP}`\n\nx", {INTEROP}),
+    (f"> Name  Value\n> ----- -------\n> aa `c @{OVERVIEW}`\n\nx", {OVERVIEW}),
+    (f"Name  Value\n    ----- -----\naa `c @{SYNC}`\n\nx", set()),
+    (f"a | b\n--- | ---\n`x | @{FACTORY}` | 2\n\nx", set()),
+    (f"@{INTEROP}  Value\n-------------------------- -------\naa    b\n\nx", {INTEROP}),
+    (f"Name\n -----\n`a @{OVERVIEW}` b\n\nx", {OVERVIEW}),
+    (f"Name  Value\n----- -------\ná b  `@{SYNC}`\n\nx", {SYNC}),
+    (f"Name  Value\n----- -------\néééé `@{FACTORY}`\n\nx", {FACTORY}),
+    (f"Name  Value\n----- -------\néééée`@{ANOMALY}`\n\nx", {ANOMALY}),
+    (f"Name  Value\n----- -------\n日本 `c @{INTEROP}`\n\nx", {INTEROP}),
+    (f"名前  Value\n----- -------\naa `c @{OVERVIEW}`\n\nx", {OVERVIEW}),
+]
+
+FRAGMENTS += LIST_MARKERS_OUTSIDE_A_LIST + DEFINITION_CONTINUATIONS + UNMATCHED_BACKTICK_RUNS
+FRAGMENTS += SETEXT_HEADINGS + SIMPLE_TABLES
+
 
 @pytest.mark.parametrize("fragment, resolved", FRAGMENTS)
 def test_each_fragment_extracts_what_pandoc_resolves(fragment, resolved):
@@ -341,6 +455,34 @@ class TestDeliberateDisagreements:
         assert pandoc_citation_ids(text) == {"after_math"}
         assert gate_ids(text) == {"math_token", "after_math"}
 
+    @needs_pandoc
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"Name  Value\n----- -------\n    @{ANOMALY}  b\n\nx",
+            f"    @{ANOMALY}  Value\n----- -------\naa    b\n\nx",
+            f"Name  Value\n----- -------\naa    b\n```\n@{ANOMALY}\n```\n\nx",
+        ],
+    )
+    def test_a_key_a_table_column_cuts_is_reported_whole_where_pandoc_cites_its_start(self, text):
+        cut = pandoc_citation_ids(text)
+        assert cut and all(ANOMALY.startswith(key) and key != ANOMALY for key in cut)
+        assert gate_ids(text) == {ANOMALY}
+
+    @needs_pandoc
+    @pytest.mark.parametrize(
+        "row",
+        [
+            f"日本語 `@{ANOMALY}`",
+            f"日本  `@{ANOMALY}`",
+            f"日本語 [t](http://x/@{ANOMALY})",
+        ],
+    )
+    def test_a_table_row_with_a_character_not_one_column_wide_is_read_as_prose(self, row):
+        text = f"Name  Value\n----- -------\n{row}\n\nx"
+        assert pandoc_citation_ids(text) == set()
+        assert gate_ids(text) == {ANOMALY}
+
 
 class TestRawTexInMarkdown:
     def test_an_indented_cite_inside_an_environment_is_gated(self):
@@ -422,6 +564,29 @@ class TestPathologicalInputsStayLinear:
         ],
     )
     def test_completes(self, text):
+        citation_gate.extract_citekeys(text)
+
+    @pytest.mark.timeout(20)
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "".join("`" * length + " x " for length in range(1, 400)) * 2,
+            ("`" * 200 + " a ") * 1_000,
+            "    @deep\n---\n" * 10_000,
+            "A  B\n-- --\n" + "a  `b\n" * 20_000,
+            "A  B\n-- --\na  `b\n\n" * 10_000,
+            "-- --\n" * 20_000,
+        ],
+        ids=[
+            "backtick-ladder",
+            "long-unmatched-runs",
+            "setext-headings",
+            "long-table",
+            "many-tables",
+            "border-run",
+        ],
+    )
+    def test_completes_within_its_own_limit(self, text):
         citation_gate.extract_citekeys(text)
 
 
