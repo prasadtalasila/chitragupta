@@ -3,15 +3,18 @@ draft, the gate and the filed agenda. Never imports `core/review/`: `_steps_fact
 agenda path, pinned to `review.report_path` by a test.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core.references_section import REFERENCE_TITLE
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
+from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._status import Status, status
@@ -28,6 +31,7 @@ from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, Ta
 from chitragupta.core.draft.style_language import language_of
 
 UNRECORDED = "Not recorded by any file."
+_BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 
 
 @dataclass
@@ -115,14 +119,24 @@ def _drafted(facts: _Facts) -> tuple[TaskState, str]:
     return "pending", "The draft has no heading."
 
 
+# Read against the draft, stamp or none; a References heading added after mapping needs no row.
 def _sections(facts: _Facts) -> tuple[TaskState, str]:
     rows = facts.entries(SECTIONS_MD)
-    stale = facts.report.fingerprint.stale_section_rows if facts.report.fingerprint else []
     if not rows:
         return "pending", "sections.md has no row."
+    mapped = set(citekeys_by_section(facts.report.dossier))
+    titles = [section.title for section in facts.report.outline]
+    stale = sorted(mapped - set(titles))
     if stale:
         return "pending", f"sections.md has a row for no heading: {', '.join(stale)}."
+    unmapped = [t for t in dict.fromkeys(titles) if t not in mapped and not _bibliography(t)]
+    if unmapped:
+        return "pending", f"sections.md has no row for {', '.join(unmapped)}."
     return "done", f"sections.md has {_plural(rows, 'row', 'rows')}."
+
+
+def _bibliography(title: str) -> bool:
+    return _BIBLIOGRAPHY.fullmatch(title.strip()) is not None
 
 
 def _gate_task(facts: _Facts) -> tuple[TaskState, str]:
@@ -143,12 +157,16 @@ def _agenda_task(facts: _Facts) -> tuple[TaskState, str]:
     if facts.agenda is None:
         return "not_used", "No agenda filed."
     items = len(facts.agenda["items"])
-    return "done", f"Filed {facts.agenda['filed_at']} with {_plural(items, 'item', 'items')}."
+    filed = f"Filed {facts.agenda['filed_at']} with {_plural(items, 'item', 'items')}"
+    if facts.agenda["older_than_draft"]:
+        return "pending", f"{filed}; the draft has changed since."
+    return "done", f"{filed}."
 
 
 def _references(facts: _Facts) -> tuple[TaskState, str]:
-    if any(section.title.strip() == "References" for section in facts.report.outline):
-        return "done", "The draft has a References heading."
+    found = next((s.title for s in facts.report.outline if _bibliography(s.title)), None)
+    if found:
+        return "done", f"The draft has a {found.strip()} heading."
     return "pending", "No References heading."
 
 

@@ -256,6 +256,33 @@ class TestTaskRules:
         assert task["state"] == "pending"
         assert "2. Second" in task["evidence"]
 
+    def test_a_heading_with_no_row_leaves_the_sections_unmapped_without_a_stamp(self, draft):
+        dossier.init(draft, "survey")
+        (dossier.dossier_dir(draft) / "sections.md").write_text(
+            "| section | citekeys |\n|---|---|\n| A survey |  |\n", encoding="utf-8"
+        )
+        task = next(t for t in entry_of(draft)["stages"][3]["tasks"] if t["id"] == "map")
+        assert (task["state"], task["evidence"]) == (
+            "pending",
+            "sections.md has no row for 1. First, 2. Second.",
+        )
+
+    def test_a_row_with_no_heading_unmaps_the_sections_without_a_stamp(self, draft):
+        dossier.init(draft, "survey")
+        build_dossier_sections(str(draft), citekeys=True, write=True)
+        draft.write_text("# A survey\n\n## 1. First\n\ntext\n", encoding="utf-8")
+        task = next(t for t in entry_of(draft)["stages"][3]["tasks"] if t["id"] == "map")
+        assert (task["state"], task["evidence"]) == (
+            "pending",
+            "sections.md has a row for no heading: 2. Second.",
+        )
+
+    def test_a_references_heading_added_after_mapping_needs_no_row(self, draft):
+        dossier.init(draft, "survey")
+        build_dossier_sections(str(draft), citekeys=True, write=True)
+        draft.write_text(draft.read_text("utf-8") + "\n## Bibliography\n\nx\n", encoding="utf-8")
+        assert states(entry_of(draft), "draft")["map"] == "done"
+
     def test_a_missing_draft_leaves_its_tasks_pending(self, draft):
         dossier.init(draft, "survey")
         draft.unlink()
@@ -301,6 +328,20 @@ class TestTaskRules:
         assert states(entry_of(draft), "output")["references"] == "pending"
         draft.write_text(draft.read_text("utf-8") + "\n## References\n\nx\n", encoding="utf-8")
         assert states(entry_of(draft), "output")["references"] == "done"
+
+    @pytest.mark.parametrize(
+        "heading", ["## Bibliography", "## 7. References", "## Works cited", "\\section*{References}"]
+    )
+    def test_references_follow_any_bibliography_heading(self, draft, heading):
+        dossier.init(draft, "survey")
+        draft.write_text(draft.read_text("utf-8") + f"\n{heading}\n\nx\n", encoding="utf-8")
+        task = next(t for t in entry_of(draft)["stages"][5]["tasks"] if t["id"] == "references")
+        assert task["state"] == "done"
+
+    def test_a_reference_heading_of_other_words_is_not_one(self, draft):
+        dossier.init(draft, "survey")
+        draft.write_text(draft.read_text("utf-8") + "\n## Further reading\n\nx\n", encoding="utf-8")
+        assert states(entry_of(draft), "output")["references"] == "pending"
 
     def test_a_render_newer_than_the_draft_is_done_and_an_older_one_pending(
         self, draft, tmp_path, monkeypatch
@@ -393,7 +434,11 @@ class TestAgenda:
         path = self.agenda(draft, {"aid": "agenda", "items": []})
         touch(path, 1_000_000)
         touch(draft, 2_000_000)
-        assert entry_of(draft)["agenda"]["older_than_draft"] is True
+        entry = entry_of(draft)
+        assert entry["agenda"]["older_than_draft"] is True
+        task = next(t for t in stage(entry, "check")["tasks"] if t["id"] == "agenda")
+        assert task["state"] == "pending"
+        assert task["evidence"].endswith("; the draft has changed since.")
 
     @pytest.mark.parametrize(
         "document",
