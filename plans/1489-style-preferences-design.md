@@ -35,6 +35,8 @@ a finding about evidence.
 1. Evidence is style and language choices made on the cards, not `steering.md`.
 2. Dismissals **and** applied fixes are counted (approach B).
 3. The button says **Yes**, not Add.
+4. Preferences are in `content/style/preferences.json`, and
+   `style_exceptions.toml` moves beside it (2026-12-24).
 
 ## Approaches considered
 
@@ -136,9 +138,9 @@ is called.
 
 ## Where things are stored
 
-**The preferences: `content/preferences.json`.** One file for the project, so it
-covers every draft in it. It is written atomically under a lock, like #1484's
-`content/actions.json`, and never by hand.
+**The preferences: `content/style/preferences.json`.** One file for the
+project, so it covers every draft in it. It is written atomically under a lock,
+like #1484's `content/actions.json`, and never by hand.
 
 ```json
 {
@@ -167,9 +169,15 @@ damaged file, or one from a later version, is an error and never read as empty.
 
 An agent writes neither file directly; both are commands only.
 
-**Not `style_exceptions.toml`**, which the issue suggests. A term there is hidden
-from every rule, and the plagiarism scan treats it as boilerplate. Silencing
-"very" must do neither. That file stays the author's own list of names and terms.
+**`style_exceptions.toml` moves to `content/style/`** too. A project that still
+has it in `content/` keeps working: it is read there when the new place has
+none, with a note naming the move. With both, the new one is read and the note
+says the old one is not. No command moves it, since `draft style` only reads.
+
+**A preference does not go in `style_exceptions.toml`**, which the issue
+suggests. A term there is hidden from every rule, and the plagiarism scan
+treats it as boilerplate. Silencing "very" must do neither. That file stays the
+author's own list of names and terms.
 
 ## Recording a fix
 
@@ -218,6 +226,8 @@ has a route for each, over the same core. Policy rows start at 149.
 - **Page:** the proposal and the list above the Style cards. They load with the
   workspace, not on first load.
 - **CLI and policy:** the verbs, their rows, parity entries.
+- **`style_exceptions.toml`'s new place**, wherever a page, a skill or a rule
+  names the old one.
 - **Skills:** the five genre skills and two revisers.
 - **Docs:** CLI.md, DOSSIER.md, WRITING-STANDARDS.md §9, HOUSE-STYLE.md,
   MIGRATION.md's table of `content/`, CARRY-TEXT.md (a fix record is not carried,
@@ -253,4 +263,6 @@ each skill.
 - [ ] A fix undone before the Save is not recorded.
 - [ ] A skill told to write "decide" is shown the line before it drafts.
 - [ ] Remove brings the findings back, and does not propose the same thing at once.
+- [ ] `style_exceptions.toml` works from `content/style/`, and still from
+      `content/` with a note.
 - [ ] 100 % line and branch coverage.

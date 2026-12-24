@@ -11,7 +11,7 @@ a Yes.
 
 **Architecture:** Each draft's dossier holds the evidence: dismissals as today,
 and a new table of applied fixes. The core counts both on demand, so nothing is
-indexed. Accepted preferences are in `content/preferences.json`; `draft style`
+indexed. Accepted preferences are in `content/style/preferences.json`; `draft style`
 leaves out what is silenced, and the skills read the wording lines.
 
 **Tech stack:** Python stdlib, FastAPI, Vue 3, TypeScript, vitest, puppeteer.
@@ -21,12 +21,13 @@ It overrides the issue's text.
 
 ## Global constraints
 
-- Branch `1489-style-preferences`, one PR, one MINOR bump: 9.42.0, or the next
+- Branch `1489-style-preferences`, one PR, one MINOR bump: 9.43.0, or the next
   free MINOR.
 - The buttons say **Yes** and **Not now**.
 - Threshold: 5 choices, in 2 drafts. A whole rule also needs 3 different matches.
 - No model is called. `steering.md` is not read. Nothing applies before a Yes.
-- `content/style_exceptions.toml` is neither read nor written by this feature.
+- A preference is never written to `style_exceptions.toml`; Task 9 only moves
+  that file.
 - Policy rows start at 149, or the next free number.
 - Line and branch coverage 100 %, Python and TypeScript. `max-args` 5,
   `max-locals` 15, 25 statements a function, 250 code lines a file.
@@ -42,8 +43,8 @@ It overrides the issue's text.
    are still theirs, not the agent's (Task 2).
 2. A dossier written before this change has six-column dismissal rows: all are
    still read, and count as the person's (Task 2).
-3. `content/preferences.json` is damaged: `draft style`, the cards and the agenda
-   say so, and none reports the draft as clean (Tasks 4, 5).
+3. `content/style/preferences.json` is damaged: `draft style`, the cards and
+   the agenda say so, and none reports the draft as clean (Tasks 4, 5).
 4. The same place is dismissed, or its fix saved, twice, or a snapshot holds a
    copy of the dossier: each choice counts once (Tasks 2, 3).
 5. A Yes or a Remove while the editor has unsaved changes: the cards change, the
@@ -57,12 +58,13 @@ It overrides the issue's text.
 | `core/draft/_style_table.py` (new) | The Markdown table both evidence files use, moved from `style_dismissed.py` |
 | `core/draft/style_dismissed.py`, `style_fixed.py` (new) | The evidence, with who made each choice |
 | `core/draft/_preference_counts.py` (new) | Evidence to proposals. Reads dossiers, writes nothing |
-| `core/draft/_preference_store.py` (new) | `content/preferences.json`, and what it silences |
+| `core/draft/_preference_store.py` (new) | `content/style/preferences.json`, and what it silences |
 | `core/draft/preferences.py` (new) | The payload and the four builders |
 | `cli/draft/preferences.py` (new) | `draft preferences list/accept/decline/remove` |
 | `core/draft/style_check.py`, `style_report.py` | Leave out what is silenced, and say how much |
 | `webapp/_routes/preferences.py` (new), `_routes/draft_text.py` | The routes, and the fixes in a Save |
 | `frontend/src/cards/style/Preferences.vue`, `PreferencesList.vue`, `preferences.ts`, `held.ts`, `frontend/src/api/preferences.ts` (new) | The question, the list, the fixes a Save carries |
+| `core/draft/style_exceptions.py`, `core/config.py` | The exceptions file's new place, and the old one read with a note |
 | `core/review/rewrite.py`, five skills | Where the wording lines are read |
 
 `core/`, `cli/` and `webapp/` are in `chitragupta/`. `style_check.py` imports the
@@ -250,7 +252,8 @@ The rules, from the design:
 
 ```python
 # core/config.py
-PREFERENCES_PATH = CONTENT_DIR / "preferences.json"
+STYLE_DIR = CONTENT_DIR / "style"
+PREFERENCES_PATH = STYLE_DIR / "preferences.json"
 
 # core/draft/_preference_store.py
 class Unreadable(Conflict, ValueError): ...
@@ -306,7 +309,7 @@ A preference in force `says`: `Not reported: “very”`, `Not reported: {phrase
   propose again until 5 more), `tests/cli` for the text and `--json`, and
   `tests/core/policy/test_decide_preferences.py`: `list` is allowed under read;
   the other three ask every time, also with a draft handed over; a file tool may
-  not write `content/preferences.json` or a dossier's `style-fixed.md`.
+  not write `content/style/preferences.json` or a dossier's `style-fixed.md`.
 - [ ] Run them. Expected: import errors.
 - [ ] Implement, with `cli/draft/preferences.py` shaped as `cli/draft/actions.py`.
   Text output: a `Proposals` part, each `<id>  <says> <asks>`, then
@@ -461,7 +464,38 @@ only while Style is on. Copy the layout from the wireframes in
   on Claude Code. Expected: the command runs in each "after" run, and the gate
   passes as often. Report the numbers to the owner. Commit.
 
-### Task 9: Documentation and release
+### Task 9: Move `style_exceptions.toml`
+
+**Produces:** `config.STYLE_EXCEPTIONS_PATH = STYLE_DIR /
+"style_exceptions.toml"`, `config.OLD_STYLE_EXCEPTIONS_PATH = CONTENT_DIR /
+"style_exceptions.toml"`, and in `core/draft/style_exceptions.py`, `def
+exceptions_path() -> Path`, which `file_terms` reads: the new path when it
+exists, else the old one when that does, else the new.
+
+Its notes go through `events.note`, once a process with `results.once`, as
+`acronyms._load` does, so `--json` output stays parsable:
+
+- the old alone: `[note] content/style_exceptions.toml is read, but its place is
+  now content/style/style_exceptions.toml. Move it there.`
+- both: `[note] content/style_exceptions.toml is not read:
+  content/style/style_exceptions.toml is. Merge the two, then delete the old one.`
+
+- [ ] Write the failing tests in `test_style_exceptions.py`: the new place alone,
+  with no note; the old alone, read, with one note over two calls; both, the new
+  one read; a malformed old file still raises and names its own path; the
+  verbatim scan reads the same terms; `draft style --json` prints valid JSON with
+  the old file there.
+- [ ] Run: `pytest tests/core/draft/test_style_exceptions.py -q`. Expected: the
+  new ones fail. Implement. Add both paths to `tests/conftest.py`. Run it again
+  with `test_style_check.py`, `test_verbatim_check.py` and
+  `test_review_agenda.py`: pass.
+- [ ] Name the new place everywhere `git grep -l style_exceptions` finds the old
+  one outside `plans/`: `agenda-reviser` and its two
+  copies, the comment in `AdverbHyphen.yml`, `CLI.md`, `CONFIG.md`,
+  `HOUSE-STYLE.md`, `MIGRATION.md`, `PLAGIARISM.md`, `WRITING-STANDARDS.md`.
+  `MIGRATION.md` also says to move the file. Commit.
+
+### Task 10: Documentation and release
 
 - [ ] Docs: `CLI.md` (the verb; `style-fixed.md` and the not-shown line under
   `draft style`), `DOSSIER.md` (the `by` column and the new file),
