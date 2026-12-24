@@ -64,6 +64,7 @@ STYLE_MD = "style.md"
 
 # Outside `FILES`, as `style.md` is.
 STYLE_DISMISSED_MD = "style-dismissed.md"
+STYLE_FIXED_MD = "style-fixed.md"
 # `review feedback` deletes it: never in a snapshot or an export, since a comment is kept nowhere.
 FEEDBACK_JSON = "feedback.json"
 

@@ -52,7 +52,7 @@ CATEGORIES = frozenset(
 )
 
 REGISTER = {
-    "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95, 132),
+    "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95, 115, 116, 117, 132),
     "corpus/discover/__init__.py::_topic_view": (7,),
     "corpus/enrich/_docling_cache.py::_save_cache": (86,),
     "corpus/enrich/_docling_crops.py::_clear_artifacts_dir": (86,),

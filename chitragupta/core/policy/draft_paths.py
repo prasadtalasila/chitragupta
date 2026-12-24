@@ -33,7 +33,7 @@ ASKING_DOSSIER = frozenset({"scope.md"})
 # The person's picks, and what a rollback or a carry's Undo trusts: commands only. `authorship/` is
 # the record of who wrote what, never an agent's own claim.
 COMMAND_DOSSIER = frozenset(
-    {"outline.md", "versions", "style-dismissed.md", "carries", "authorship"}
+    {"outline.md", "versions", "style-dismissed.md", "style-fixed.md", "carries", "authorship"}
 )
 
 

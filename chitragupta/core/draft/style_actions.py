@@ -5,7 +5,7 @@ from typing import TypedDict
 
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft import style_check, style_dismissed, style_fix
+from chitragupta.core.draft import style_check, style_dismissed, style_fix, style_fixed
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_cli_snapshot
@@ -114,6 +114,7 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
     fixed = style_fix.applied(text, edits)
     snapshot = _snapshot(path)
     write_atomically(path, fixed.encode("utf-8"))
+    style_fixed.record(path, text, edits)
     return StyleFixPayload(
         draft=draft,
         changed=_changes(edits, text, fixed),
