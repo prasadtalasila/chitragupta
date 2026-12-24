@@ -66,10 +66,8 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("Prepare › Outline, a passage picked into the outline's cursor section", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-outline-absent] a");
-    await clickIn(page, "[data-outline-absent] a");
-    await page.waitForSelector('[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
-    await page.click("[data-run-form] button[type=submit]");
+    await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-from-headings]:not([disabled])");
+    await clickIn(page, "[data-from-headings]");
     await confirmWrite(page);
     await logged(page, "chitragupta draft dossier skeleton");
     await clearConsole(page);
