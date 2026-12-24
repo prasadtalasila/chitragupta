@@ -3,7 +3,7 @@ import shutil
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier
+from chitragupta.core.draft import dossier, style_dismissed
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style_notes import build_style_notes_show
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
@@ -116,6 +116,17 @@ def test_a_dismissal_shows_in_the_style_view_and_a_restore_undoes_it(project, cl
     assert answer.status_code == 200, answer.text
     (found,) = _findings(client)
     assert (found["count"], found["dismissed"]) == (1, 0)
+
+
+@vale_only
+def test_a_dismissal_on_the_page_is_the_persons_even_when_an_agent_started_the_server(
+    project, client, monkeypatch
+):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
+    answer = confirmed(client, "/api/draft/style/dismiss", _styled_draft(project, client))
+    assert answer.status_code == 200, answer.text
+    (row,) = style_dismissed.read(project / STYLED).values()
+    assert row["by"] == "person"
 
 
 @vale_only

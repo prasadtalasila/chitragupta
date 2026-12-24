@@ -4,7 +4,9 @@ import time
 import pytest
 
 from chitragupta.core.draft.authorship import Run, _files, _store, drain, finish, start
-from chitragupta.core.draft.dossier import _versions
+from chitragupta.core.draft import style_fixed
+from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft.style_occurrences import group_id, occurrence_id
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
@@ -21,8 +23,9 @@ def _read(client, draft=SURVEY):
     return answer.json()
 
 
-def _save(client, text, expect, draft=SURVEY):
-    return client.post(TEXT, json={"draft": draft, "text": text, "expect": expect}, headers=HEADERS)
+def _save(client, text, expect, draft=SURVEY, **more):
+    body = {"draft": draft, "text": text, "expect": expect, **more}
+    return client.post(TEXT, json=body, headers=HEADERS)
 
 
 def _labels(project, draft=SURVEY):
@@ -248,3 +251,100 @@ def test_a_save_during_a_terminal_run_keeps_the_run(project, client, lane):
 
     first, second = _store.load(draft).labels.authors
     assert first == "person" != second
+
+
+LIGHT = "chitragupta.LightVerbs"
+DECISION = {
+    "id": occurrence_id(group_id(LIGHT, "make a decision"), "we make a decision here.", 0),
+    "rule": LIGHT,
+    "match": "make a decision",
+    "replacement": "decide",
+}
+VERY = {
+    "id": occurrence_id(group_id("proselint.Very", "very"), "it is very good.", 0),
+    "rule": "proselint.Very",
+    "match": "very",
+    "replacement": "",
+}
+
+
+def _save_fixing(project, client, text, fixed):
+    (project / SURVEY).write_text("We make a decision here. It is very good.\n", encoding="utf-8")
+    answer = _save(client, text, _read(client)["expect"], fixed=fixed)
+    assert answer.status_code == 200, answer.text
+    assert (project / SURVEY).read_text("utf-8") == text
+
+
+def test_a_save_records_the_fixes_it_names(project, client):
+    _save_fixing(project, client, "We decide here. It is good.\n", [DECISION, VERY])
+    rows = style_fixed.read(project / SURVEY)
+    assert {(row["match"], row["replacement"], row["by"]) for row in rows.values()} == {
+        ("make a decision", "decide", "person"),
+        ("very", "", "person"),
+    }
+    assert rows[DECISION["id"]]["sentence"] == "we make a decision here."
+
+
+def test_the_fixes_are_recorded_after_the_draft_is_written(project, client, monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        draft_text, "record_saved", lambda path, *_: seen.append(path.read_text("utf-8"))
+    )
+    _save_fixing(project, client, "We decide here.\n", [DECISION])
+    assert seen == ["We decide here.\n"]
+
+
+def test_a_fix_undone_before_the_save_is_not_recorded(project, client):
+    _save_fixing(project, client, "We make a decision here. It is good.\n", [DECISION, VERY])
+    assert list(style_fixed.read(project / SURVEY)) == [VERY["id"]]
+
+
+@pytest.mark.parametrize("more", [{}, {"fixed": []}])
+def test_a_save_that_names_no_fix_records_none(project, client, caplog, more):
+    (project / SURVEY).write_text("We make a decision here.\n", encoding="utf-8")
+    answer = _save(client, "We decide here.\n", _read(client)["expect"], **more)
+    assert answer.status_code == 200, answer.text
+    assert not (dossier_dir(project / SURVEY) / "style-fixed.md").exists()
+    assert "were not recorded" not in caplog.text
+
+
+def test_a_fix_record_that_cannot_be_read_is_logged_and_the_save_answers(project, client, caplog):
+    path = dossier_dir(project / SURVEY) / "style-fixed.md"
+    path.write_bytes(b"caf\xe9\n")
+    _save_fixing(project, client, "We decide here.\n", [DECISION])
+    assert path.read_bytes() == b"caf\xe9\n"
+    assert "the style fixes in survey.md were not recorded" in caplog.text
+
+
+def test_a_failure_before_the_record_is_logged_too(project, client, monkeypatch, caplog):
+    def refuse(*_args):
+        raise PermissionError("no entry")
+
+    monkeypatch.setattr(draft_text, "record_saved", refuse)
+    _save_fixing(project, client, "We decide here.\n", [DECISION])
+    assert "the style fixes in survey.md were not recorded: no entry" in caplog.text
+
+
+@pytest.mark.parametrize("change", [{}, {"replacement": ""}, {"match": "x" * 200}])
+def test_a_fix_within_bounds_is_taken(project, client, change):
+    fixed = [{**DECISION, **change}] * 200
+    assert _save(client, "# Mine\n", _read(client)["expect"], fixed=fixed).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "fixed",
+    [
+        [DECISION] * 201,
+        *([{**DECISION, name: ""}] for name in ("id", "rule", "match")),
+        *([{**DECISION, name: "x" * 201}] for name in DECISION),
+        *([{**DECISION, name: f"a{end}b"}] for name in DECISION for end in "\r\n"),
+        [{**DECISION, "match": "a\n"}],
+        [{**DECISION, "more": 1}],
+        [{name: value for name, value in DECISION.items() if name != "replacement"}],
+    ],
+)
+def test_a_fix_of_another_shape_is_422_and_saves_nothing(project, client, fixed):
+    before = tree_state(project)
+    answer = _save(client, "# Mine\n", _read(client)["expect"], fixed=fixed)
+    assert answer.status_code == 422
+    assert tree_state(project) == before

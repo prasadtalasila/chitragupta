@@ -13,12 +13,14 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import Field, StringConstraints
 
+from chitragupta.core import events
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.draft.style_fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.review.feedback import MAX_TEXT as MAX_COMMENT
@@ -32,6 +34,7 @@ from chitragupta.webapp._routes.feedback import MAX_HELD, CommentId, Quote
 # The body cap is the middleware's 1 MiB; the text's own bound sits inside it.
 MAX_TEXT = 1_000_000
 MAX_LABEL = 540
+MAX_FIXES = 200
 MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal."
 WRITING = "The agent is writing this draft. Stop its turn or wait."
 
@@ -70,11 +73,26 @@ class AcceptedBody(Body):
     label: Annotated[str, StringConstraints(max_length=MAX_LABEL)] = ""
 
 
+OneLine = Annotated[str, StringConstraints(max_length=200, pattern=r"^[^\r\n]*$")]
+Named = Annotated[OneLine, StringConstraints(min_length=1)]
+
+
+class FixedBody(Body):
+    """A style fix the person clicked, which this text carries."""
+
+    id: Named
+    rule: Named
+    match: Named
+    # The rule's own word; "" for a removal.
+    replacement: OneLine
+
+
 class SaveBody(Body):
     draft: DraftPath
     text: Annotated[str, StringConstraints(max_length=MAX_TEXT)]
     expect: Expect
     accepted: Annotated[tuple[AcceptedBody, ...], Field(max_length=MAX_HELD)] = ()
+    fixed: Annotated[tuple[FixedBody, ...], Field(max_length=MAX_FIXES)] = ()
 
 
 def _accepted(body: SaveBody) -> list[authorship.Accepted]:
@@ -113,6 +131,22 @@ def _log_accepted(
         log.warning("the rewrites accepted in %s were not logged: %s", path.name, why)
 
 
+def _noted(event: events.Event) -> None:
+    log.warning("%s", event["text"])
+
+
+def _record_fixes(path: Path, before: bytes, after: bytes, fixed: tuple[FixedBody, ...]) -> None:
+    if not fixed:
+        return
+    fixes = [SavedFix(**one.model_dump()) for one in fixed]
+    try:
+        # The core notes a record it cannot write, and a note with no sink is dropped.
+        with events.sink(_noted):
+            record_saved(path, _as_read_text(before), _as_read_text(after), fixes)
+    except (OSError, ValueError, Refusal) as why:
+        log.warning("the style fixes in %s were not recorded: %s", path.name, why)
+
+
 def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> DraftSaved:
     path = Path(draft)
     if fingerprint([path]) != body.expect:
@@ -125,6 +159,7 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
     with authorship.saved(path, before, after, accepted):
         write_atomically(path, after)
     _log_accepted(path, before, after, accepted)
+    _record_fixes(path, before, after, body.fixed)
     saved[draft] = _digest(path)
     return DraftSaved(
         draft=body.draft,
