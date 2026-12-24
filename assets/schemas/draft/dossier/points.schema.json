@@ -64,6 +64,16 @@
         }
       ]
     },
+    "approved": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "entries": {
       "type": "array",
       "items": {
@@ -136,6 +146,12 @@
         "$ref": "#/$defs/HeadingMismatch"
       }
     },
+    "unused_picks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnusedPick"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -152,6 +168,7 @@
     "stage",
     "baseline",
     "read_from",
+    "approved",
     "entries",
     "unparsed",
     "kept",
@@ -164,6 +181,7 @@
     "objectives_unserved",
     "prunable",
     "heading_mismatches",
+    "unused_picks",
     "notes"
   ],
   "additionalProperties": false,
@@ -171,7 +189,7 @@
     "HeadingMismatch": {
       "title": "HeadingMismatch",
       "type": "object",
-      "description": "`draft` is None, and `reason` `no_match`, when no heading of the draft fits.",
+      "description": "`draft` and `line` are None, and `reason` `no_match`, when no heading of the draft fits.",
       "properties": {
         "outline": {
           "type": "string"
@@ -180,6 +198,16 @@
           "anyOf": [
             {
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
             },
             {
               "type": "null"
@@ -199,6 +227,7 @@
       "required": [
         "outline",
         "draft",
+        "line",
         "reason"
       ],
       "additionalProperties": false
@@ -212,11 +241,15 @@
         },
         "text": {
           "type": "string"
+        },
+        "line": {
+          "type": "integer"
         }
       },
       "required": [
         "number",
-        "text"
+        "text",
+        "line"
       ],
       "additionalProperties": false
     },
@@ -259,6 +292,9 @@
         },
         "line": {
           "type": "integer"
+        },
+        "last": {
+          "type": "integer"
         }
       },
       "required": [
@@ -268,7 +304,8 @@
         "citekeys",
         "uncited",
         "section",
-        "line"
+        "line",
+        "last"
       ],
       "additionalProperties": false
     },
@@ -353,6 +390,68 @@
         "entry",
         "fault",
         "missing"
+      ],
+      "additionalProperties": false
+    },
+    "UnusedPick": {
+      "title": "UnusedPick",
+      "type": "object",
+      "description": "`line` is the entry's. `heading` and `digest` are what `dossier drop-pick` names the pick by, and None when no pick of the outline, or more than one, fits the line.",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "citekey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "words": {
+          "type": "string"
+        },
+        "heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "line",
+        "citekey",
+        "page",
+        "words",
+        "heading",
+        "digest"
       ],
       "additionalProperties": false
     }

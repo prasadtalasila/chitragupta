@@ -12,6 +12,7 @@ from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, he
 from chitragupta.core.draft.dossier._points import Entry, Kind, Parsed, objectives, parse
 from chitragupta.core.draft.dossier._points_compare import Comparison, Pair, compare
 from chitragupta.core.draft.dossier._points_objectives import ObjectiveEntry, unserved
+from chitragupta.core.draft.dossier._points_picks import UnusedPick, unused_picks
 from chitragupta.core.draft.dossier._points_settled import answers, read_settled, record
 from chitragupta.core.draft.dossier._stage import (
     Stage,
@@ -32,6 +33,7 @@ class PointEntry(TypedDict):
     uncited: bool
     section: str
     line: int
+    last: int
 
 
 class PointPair(TypedDict):
@@ -59,7 +61,8 @@ class UnsupportedEntry(TypedDict):
 
 class PointsReport(TypedDict):
     """The seven lists of the comparison are empty until there is a `baseline`. `read_from` names
-    the snapshot of the author's version once the draft holds prose, and is None before.
+    the snapshot of the author's version once the draft holds prose, and `approved` when it was
+    taken; both are None before.
     """
 
     draft: str
@@ -67,6 +70,7 @@ class PointsReport(TypedDict):
     stage: Stage | None
     baseline: str | None
     read_from: str | None
+    approved: str | None
     entries: list[PointEntry]
     unparsed: list[UnparsedEntry]
     kept: list[PointPair]
@@ -79,6 +83,7 @@ class PointsReport(TypedDict):
     objectives_unserved: list[ObjectiveEntry]
     prunable: list[str]
     heading_mismatches: list[HeadingMismatch]
+    unused_picks: list[UnusedPick]
 
 
 class DossierPointsPayload(Envelope, PointsReport, results.Noted):
@@ -147,6 +152,7 @@ def points_report(draft: Path) -> PointsReport:
         stage=stage,
         baseline=baseline.path.name if baseline else None,
         read_from=edited.path.name if edited else None,
+        approved=edited.taken_at if edited else None,
         entries=[_entry(entry) for entry in parsed.entries],
         unparsed=[UnparsedEntry(line=line, text=words) for line, words in parsed.unparsed],
         kept=_pairs(changes.kept),
@@ -163,6 +169,7 @@ def points_report(draft: Path) -> PointsReport:
         ),
         prunable=_prunable(old, cited, blocks),
         heading_mismatches=heading_mismatches(draft),
+        unused_picks=unused_picks(dossier, parsed),
     )
 
 

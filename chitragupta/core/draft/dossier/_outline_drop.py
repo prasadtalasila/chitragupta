@@ -127,15 +127,20 @@ def _prunable(draft: Path, citekey: str, outline: str) -> bool:
     return citekey in recorded and citekey not in picked | _cited(draft)
 
 
+def plan_drop(path: Path, heading: str, citekey: str, digest: str) -> Dropped:
+    """A refusal, or what the drop leaves; nothing is written."""
+    if not _DIGEST.fullmatch(digest):
+        raise UsageRefused(NOT_A_DIGEST)
+    return dropped(read_outline(existing_outline(path)), heading, citekey, digest)
+
+
 @results.command(DROP_PICK)
 def build_dossier_drop_pick(
     draft: str, heading: str, citekey: str, digest: str, *, apply: bool = False
 ) -> DossierDropPickPayload:
-    if not _DIGEST.fullmatch(digest):
-        raise UsageRefused(NOT_A_DIGEST)
     path = Path(draft)
+    after = plan_drop(path, heading, citekey, digest)
     outline = existing_outline(path)
-    after = dropped(read_outline(outline), heading, citekey, digest)
     if apply:
         write_atomically(outline, after.text.encode("utf-8"))
     return DossierDropPickPayload(

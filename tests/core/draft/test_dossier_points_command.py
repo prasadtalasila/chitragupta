@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import MANUAL, list_versions, take
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.skeleton_kit import INTEROP, SYNC, baselined, dossier_with, edit, set_line, skeleton
 
@@ -77,7 +77,7 @@ def test_a_textbook_objective_that_nothing_names_is_reported():
     )
     draft = skeleton(text, genre="textbook-chapter")
     assert build_dossier_points(str(draft))["objectives_unserved"] == [
-        {"number": 5, "text": "Five."}
+        {"number": 5, "text": "Five.", "line": 7}
     ]
     survey = skeleton(text, name="topic/other.md")
     assert build_dossier_points(str(survey))["objectives_unserved"] == []
@@ -92,6 +92,7 @@ def test_once_expanded_the_authors_version_is_read_from_its_snapshot():
     draft.write_text("# T\n\nProse now.\n", encoding="utf-8")
     found = build_dossier_points(str(draft))
     assert (found["read_from"], found["unparsed"]) == ("002-skeleton-edited", [])
+    assert found["approved"] == list_versions(draft)[-1].taken_at
     assert found["uncertain"][0]["now"]["text"] == "Mine."
 
 

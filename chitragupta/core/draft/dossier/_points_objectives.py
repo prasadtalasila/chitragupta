@@ -12,6 +12,7 @@ _RANGE = re.compile(r"(\d+)\s*(?:to|-|–)\s*(\d+)")
 class ObjectiveEntry(TypedDict):
     number: int
     text: str
+    line: int
 
 
 def _numbers(text: str) -> set[int]:
@@ -23,14 +24,14 @@ def _numbers(text: str) -> set[int]:
     return found
 
 
-def unserved(objectives: list[str], parsed: Parsed) -> list[ObjectiveEntry]:
+def unserved(objectives: list[tuple[int, str]], parsed: Parsed) -> list[ObjectiveEntry]:
     """An objective is served by a section's `Serves` line or an exercise that names its number."""
     named: set[int] = set()
     for entry in parsed.entries:
         if entry.kind in ("serves", "exercise"):
             named |= _numbers(f"{entry.text} {entry.support}")
     return [
-        ObjectiveEntry(number=number, text=text)
-        for number, text in enumerate(objectives, 1)
+        ObjectiveEntry(number=number, text=text, line=line)
+        for number, (line, text) in enumerate(objectives, 1)
         if number not in named
     ]

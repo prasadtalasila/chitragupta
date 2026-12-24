@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier._stage_command import (
     build_dossier_stage,
     dossier_stage_verdict,
 )
+from chitragupta.core.draft.dossier._steps import steps_entry
 from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, list_versions, take
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.core.draft.authorship.helpers import journal
@@ -318,6 +319,24 @@ class TestSaveEdited:
         _stage.save_edited(draft)
         edit(draft, SHADOW_POINT, "")
         assert _stage.save_edited(draft).label == "skeleton-edited-2"
+
+
+def test_the_steps_say_whether_an_approved_skeleton_is_kept():
+    draft = baselined()
+    assert steps_entry(draft)["skeleton"] is False
+    build_dossier_stage(str(draft), "expanding")
+    assert steps_entry(draft)["skeleton"] is True
+    draft.unlink()
+    assert steps_entry(draft)["skeleton"] is False
+
+
+def test_the_steps_show_though_a_snapshot_cannot_be_read():
+    draft = expanded()
+    folder = held(draft, "versions")
+    next(folder.glob("*/snapshot.json")).write_text("{", encoding="utf-8")
+    with pytest.raises(VersionError):
+        list_versions(draft)
+    assert steps_entry(draft)["skeleton"] is False
 
 
 class TestAuthorship:

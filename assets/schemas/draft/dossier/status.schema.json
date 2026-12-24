@@ -658,7 +658,7 @@
     "HeadingMismatch": {
       "title": "HeadingMismatch",
       "type": "object",
-      "description": "`draft` is None, and `reason` `no_match`, when no heading of the draft fits.",
+      "description": "`draft` and `line` are None, and `reason` `no_match`, when no heading of the draft fits.",
       "properties": {
         "outline": {
           "type": "string"
@@ -667,6 +667,16 @@
           "anyOf": [
             {
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
             },
             {
               "type": "null"
@@ -686,6 +696,7 @@
       "required": [
         "outline",
         "draft",
+        "line",
         "reason"
       ],
       "additionalProperties": false
@@ -1282,6 +1293,9 @@
               "type": "null"
             }
           ]
+        },
+        "skeleton": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -1298,7 +1312,8 @@
         "gate",
         "gate_problem",
         "agenda",
-        "stage"
+        "stage",
+        "skeleton"
       ],
       "additionalProperties": false
     },

@@ -26,10 +26,11 @@ _Sets = Mapping[str, set[str]]
 
 
 class HeadingMismatch(TypedDict):
-    """`draft` is None, and `reason` `no_match`, when no heading of the draft fits."""
+    """`draft` and `line` are None, and `reason` `no_match`, when no heading of the draft fits."""
 
     outline: str
     draft: str | None
+    line: int | None
     reason: Reason
 
 
@@ -125,7 +126,7 @@ def heading_mismatches(draft: Path) -> list[HeadingMismatch]:
         return []
     text = draft.read_text(encoding="utf-8")
     outline = parse_outline(path.read_text(encoding="utf-8"))
-    held = {section.title for section in sections(text)}
+    held = {section.title: section.start for section in reversed(sections(text))}
     missing = [heading for heading in outline.sections if heading not in held]
     if not missing or not titled(text)[1]:
         return []
@@ -138,8 +139,10 @@ def heading_mismatches(draft: Path) -> list[HeadingMismatch]:
         {section.title for section in before},
     )
     return [
-        HeadingMismatch(outline=old, draft=pairs[old][0], reason=pairs[old][1])
+        HeadingMismatch(
+            outline=old, draft=pairs[old][0], line=held[pairs[old][0]], reason=pairs[old][1]
+        )
         if old in pairs
-        else HeadingMismatch(outline=old, draft=None, reason="no_match")
+        else HeadingMismatch(outline=old, draft=None, line=None, reason="no_match")
         for old in missing
     ]

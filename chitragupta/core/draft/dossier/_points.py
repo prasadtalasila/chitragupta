@@ -70,6 +70,7 @@ class Entry:
     uncited: bool
     section: str
     line: int
+    last: int
 
 
 @dataclass(frozen=True)
@@ -196,6 +197,7 @@ def _entry(block: Block, kind: Kind, text: str, cited: list[tuple[int, str]]) ->
         uncited=bool(_UNCITED.search(support or text)),
         section=block.section,
         line=block.line,
+        last=block.line + len(block.lines) - 1,
     )
 
 
@@ -229,8 +231,8 @@ def has_body(draft: Path, text: str) -> bool:
     return next(blocks(draft, text), None) is not None
 
 
-def objectives(draft: Path, text: str) -> list[str]:
-    """The list items of Before You Start or Learning Objectives, in order."""
+def objectives(draft: Path, text: str) -> list[tuple[int, str]]:
+    """The list items of Before You Start or Learning Objectives, each with its line, in order."""
     inside, found = None, []
     text = _normal(text)
     headings = {section.start: section for section in sections(text)}
@@ -240,5 +242,5 @@ def objectives(draft: Path, text: str) -> list[str]:
             inside = head.level if _OBJECTIVES.match(head.title) else None
         item = re.match(r"^\s*(?:[-*+]|\d+[.)]|\\item)\s+(\S.*)$", line)
         if inside is not None and item:
-            found.append(_folded(item.group(1)))
+            found.append((number, _folded(item.group(1))))
     return found

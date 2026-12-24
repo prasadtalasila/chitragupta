@@ -158,6 +158,8 @@ class StepsEntry(TypedDict):
     gate_problem: str | None
     agenda: AgendaEntry | None
     stage: Stage | None
+    # Whether the skeleton the author approved is kept, to read or to roll back to.
+    skeleton: bool
 
 
 def outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:

@@ -88,13 +88,10 @@ def _write(changed: dict[Path, str]) -> list[Unplaced]:
     return outcome.unplaced
 
 
-@results.command(RENAME_HEADING)
-def build_dossier_rename_heading(
-    draft: str, old: str, new: str, *, apply: bool = False
-) -> DossierRenameHeadingPayload:
-    path = Path(draft)
+def plan_rename(path: Path, old: str, new: str) -> tuple[dict[Path, str], int]:
+    """Each file's new text, and how many `figures` lines follow; a refusal, and nothing written."""
     if not path.is_file():
-        raise NotFound(f"No such draft: {draft}")
+        raise NotFound(f"No such draft: {path}")
     outline = existing_outline(path)
     if new not in [section.title for section in sections(path.read_text(encoding="utf-8"))]:
         raise NotFound(NOT_IN_DRAFT.format(draft=draft_relpath(path), new=new))
@@ -104,9 +101,18 @@ def build_dossier_rename_heading(
         text, figures = figures_renamed(read_outline(evidence), old, new)
         if figures:
             changed[evidence] = text
+    return changed, figures
+
+
+@results.command(RENAME_HEADING)
+def build_dossier_rename_heading(
+    draft: str, old: str, new: str, *, apply: bool = False
+) -> DossierRenameHeadingPayload:
+    path = Path(draft)
+    changed, figures = plan_rename(path, old, new)
     return DossierRenameHeadingPayload(
         draft=draft_relpath(path),
-        outline=draft_relpath(outline),
+        outline=draft_relpath(existing_outline(path)),
         old=old,
         new=new,
         applied=apply,

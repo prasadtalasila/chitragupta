@@ -24,6 +24,7 @@ def test_a_point_is_a_paragraph_that_opens_with_the_marker():
         uncited=False,
         section="Why Twins Need Standards",
         line=5,
+        last=6,
     )
     assert kinds(parsed) == ["point", "point", "figure", "point"]
     assert parsed.entries[3].section == "Keeping State"
@@ -88,12 +89,12 @@ def test_before_you_start_is_not_parsed():
     )
     parsed = parse(MD, text)
     assert ([entry.text for entry in parsed.entries], parsed.unparsed) == (["a"], ())
-    assert _points.objectives(MD, text) == ["Say why."]
+    assert _points.objectives(MD, text) == [(11, "Say why.")]
 
 
 def test_the_objectives_are_the_list_items_of_that_section_alone():
     text = "- not one\n\n## Learning Objectives\n\n- One.\n- Two.\n\n## Teaching\n\n- not one\n"
-    assert _points.objectives(MD, text) == ["One.", "Two."]
+    assert _points.objectives(MD, text) == [(5, "One."), (6, "Two.")]
 
 
 def test_headings_references_and_the_title_are_not_unparsed():
