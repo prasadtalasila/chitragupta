@@ -58,22 +58,20 @@ def run(
     """
     # Windows needs no group: `taskkill /T` follows parent to child, and Ctrl-C stays as it was.
     own_session = {} if sys.platform == "win32" else {"start_new_session": True}
-    with _terminating():
-        process = subprocess.Popen(
-            [programs.require_program(program), *args],
-            cwd=cwd,
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            **own_session,
-        )
+    argv = [programs.require_program(program), *args]
+    pipe = subprocess.PIPE
+    with (
+        _terminating(),
+        subprocess.Popen(
+            argv, cwd=cwd, env=env, stdout=pipe, stderr=pipe, text=True, **own_session
+        ) as process,
+    ):
         try:
             out, err = process.communicate(timeout=timeout)
         except BaseException:
             _end_tree(process)
             raise
-    return subprocess.CompletedProcess(process.args, process.returncode, out, err)
+    return subprocess.CompletedProcess(argv, process.returncode, out, err)
 
 
 def _end_tree(process: "subprocess.Popen[str]", platform: str = sys.platform) -> None:
