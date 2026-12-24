@@ -177,6 +177,9 @@ class TestLatexOptionalArguments:
     def test_an_unbalanced_brace_in_a_note_ends_it_at_the_next_bracket(self):
         assert citation_gate.extract_citekeys_from_line(f"\\cite[a{{b]{{{OVERVIEW}}}") == [OVERVIEW]
 
+    def test_a_stray_closing_brace_in_a_note_is_passed_over(self):
+        assert citation_gate.extract_citekeys_from_line(f"\\cite[a}}b]{{{OVERVIEW}}}") == [OVERVIEW]
+
     def test_a_note_that_never_closes_is_no_citation(self):
         assert citation_gate.extract_citekeys_from_line(f"\\cite[a {{{OVERVIEW}}}") == []
 
