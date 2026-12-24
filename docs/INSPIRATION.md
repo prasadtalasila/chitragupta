@@ -196,7 +196,7 @@ machine-written prose.
    is therefore credited transitively.
    Supplies, for `book-assembler` and `textbook-chapter-writer`: the
    front-matter, chapter-element and back-matter tables, which are where
-   a book's front matter, appendices and back matter (#1137) come from.
+   a book's front matter, appendices and back matter come from.
 
 **Ideas, not text, from four scientific-writing references.** Four
 books shaped §4's sentence and paragraph rules, §6's reread questions,
@@ -252,7 +252,7 @@ habits of machine-written prose, written there in its own words,
 and the phrase lists of the seven machine-prose rules in
 `assets/vale/styles/chitragupta/`, which carry humanizer's licence beside
 them. Left out, as wrong for a draft: dashes and curly quotes (the
-typesetter's), stock "AI words" (field-blind until #1181 can calibrate
+typesetter's), stock "AI words" (field-blind until a learnt style can calibrate
 them), "the table below compares" (§13 asks for that sentence), and
 re-explaining what the reader knows (about replies, not drafts).
 
@@ -528,7 +528,7 @@ Mechanisms taken **as concept only**:
 | --- | --- | --- |
 | A flat title-match bonus added on top of the lexical score | Field-weighted BM25, scoring title and abstract above body | Built; [CONFIG.md](CONFIG.md#-retrieval----bm25s-field-weights-cap-and-floor) |
 | Cascade delete: prune a removed source from surviving pages, clean the index, drop dead links | A residue **report** before `sync --remove-stale`'s confirmation prompt: report, never repair | Built; [CLI.md](CLI.md#-what-else-still-references-a-citekey-you-are-about-to-remove) |
-| A pure function dividing the context window into named per-section budgets | A deterministic allocator the genre skills call in place of prose budgets | Not built; [#765](https://github.com/prasadtalasila/chitragupta/issues/765) |
+| A pure function dividing the context window into named per-section budgets | A deterministic allocator the genre skills call in place of prose budgets | Not built |
 | Merging a regenerated page with the existing one | Its *problem*, not its answer: `agenda-reviser` refuses a stale span outright rather than merging into it | Built; R12 in [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md#-the-requirements) |
 | Per-item resolved state, with reopening and a bulk resolve | An acceptance record keyed by an item's existing stable identity, so reopening needs no mechanism of its own | Built; `review agenda --accept` ([CLI.md](CLI.md)) |
 
@@ -556,8 +556,7 @@ A per-task retry counter was declined because `sync_pool`'s
 `failure_kind` already encodes the decision a counter would
 approximate, and two mechanisms for one question is worse than one.
 An **ingest queue persisted to disk**, surviving a restart, was declined
-on measurement beside it
-([#764](https://github.com/prasadtalasila/chitragupta/issues/764)): the
+on measurement beside it: the
 plan it would restore is re-derived in **0.058s** over this corpus's 642
 references, because `ledger_upsert._pdf_identity` trusts an unchanged
 `(size, mtime)` rather than re-hashing, and even a worst case that
@@ -568,7 +567,7 @@ then the whole bibliography; and `failure_kind` already governs retry
 without it.
 
 *Not from here, despite arriving alongside.* Several retrieval issues
-were raised while planning [#762](https://github.com/prasadtalasila/chitragupta/issues/762)
+were raised in the same planning
 and are **not** llm_wiki adaptations: excluding the reference list
 from the index, a passage-level index, caption and table fields, and query
 expansion from this corpus's own topic vocabulary. They are recorded
@@ -591,20 +590,18 @@ unchanged: **no file, function, prompt string, identifier set or
 documentation paragraph moves between the two projects**, and every
 mechanism below is a concept reimplemented here from scratch.
 
-The comparison that led here is
-[#1450](https://github.com/prasadtalasila/chitragupta/issues/1450).
-Its finding was about scope. A dossier is a memory of **one** draft,
-and no surface answered questions across drafts: where a paper is
-used, and why one draft kept it while another rejected it.
+The finding of the comparison that led here was about scope. A dossier is a
+memory of **one** draft, and no surface answered questions across drafts:
+where a paper is used, and why one draft kept it while another rejected it.
 
 Mechanisms taken **as concept only**:
 
 | Upstream mechanism | Taken here as | Where it is |
 | --- | --- | --- |
-| Markdown files stay the source of truth; the index is derived from them | `draft dossier discover` parses every dossier and draft into an in-memory SQLite with FTS5 on each call, then discards it | Building; [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450) |
-| Typed relations between notes | Kept, rejected and cited, read from the dossier's existing `evidence.md`, `rejected.md` and the draft's citations; no new syntax | Building; #1450 |
-| Building context by following a note's relations | The `--paper` and `--draft` views, one hop across every draft | Building; #1450 |
-| MCP tools marked read-only or destructive | Read-only dossier tools for harnesses without hooks | Not built: [#901](https://github.com/prasadtalasila/chitragupta/issues/901) was closed as not planned |
+| Markdown files stay the source of truth; the index is derived from them | `draft dossier discover` parses every dossier and draft into an in-memory SQLite with FTS5 on each call, then discards it | Built |
+| Typed relations between notes | Kept, rejected and cited, read from the dossier's existing `evidence.md`, `rejected.md` and the draft's citations; no new syntax | Built |
+| Building context by following a note's relations | The `--paper` and `--draft` views, one hop across every draft | Built |
+| MCP tools marked read-only or destructive | Read-only dossier tools for harnesses without hooks | Not built, and not planned |
 
 Two of those are **inversions**. Upstream keeps its index on disk and
 runs a file watcher to keep it current. Here the index is rebuilt on
@@ -659,7 +656,6 @@ code from either is copied.
   the Age of Large Language Models: An Empirical Study Involving
   Professional Writers"** (C&C '24,
   <https://doi.org/10.1145/3635636.3656201>): the co-writing epic
-  ([#1482](https://github.com/prasadtalasila/chitragupta/issues/1482))
   takes every item from it. **`review retention`** (CW-5, now `review
   authorship`) was the first to ship, the Source cards (CW-4) the second,
   feedback on one section (CW-1) the third, rewriting selected words
@@ -678,8 +674,7 @@ code from either is copied.
   happens instead, and counts a word as the agent's only when the record
   shows the agent wrote it.
 
-  **The Source cards** (CW-4,
-  [#1486](https://github.com/prasadtalasila/chitragupta/issues/1486))
+  **The Source cards** (CW-4)
   come from §6.2: a non-fiction writer could not check a fact the model
   generated, because nothing showed where it came from. chitragupta
   already found each citation's passage (`review provenance`) and scored
@@ -695,8 +690,7 @@ code from either is copied.
   threshold, since `support` is ranked, never banded
   ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
 
-  **Feedback on one section** (CW-1,
-  [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483))
+  **Feedback on one section** (CW-1)
   comes from §6.1 and §6.2: Get Feedback was the template every writer
   valued, and many wanted it on one section and not the whole story.
   Taken: critique of a section the writer picks, with the writer's own
@@ -707,8 +701,7 @@ code from either is copied.
   sentence, a rewrite may cite only what its section cites, and a comment
   is gone once it is discarded.
 
-  **Rewriting selected words** (CW-2,
-  [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484))
+  **Rewriting selected words** (CW-2)
   comes from §5.3: nine of the ten outputs writers kept most were rewrites
   of text they had selected. Writers refined them in follow-ups (Table 11)
   and turned the templates into their own (Table 5). Taken: actions on a
@@ -720,8 +713,7 @@ code from either is copied.
   is checked before it is shown, and one that is not accepted is kept
   nowhere.
 
-  **Style preferences** (CW-7,
-  [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) come
+  **Style preferences** (CW-7) come
   from §7.3, which proposes inferring a writer's preferences from what they
   did before. Taken: counting the style findings a writer dismisses and the
   fixes they apply across drafts, and asking once a choice recurs.

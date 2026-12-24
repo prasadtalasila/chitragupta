@@ -10,8 +10,8 @@
 # OpenCode in its npm/ prefix, llama.cpp in llama.cpp-b11321/, the model
 # and its vision projector in models/. Only apt packages (cmake, a
 # compiler, the CUDA compiler and the repository's own os-deps) go
-# system-wide, through sudo unless run as root. The versions are pinned to the #1068 bench, so results stay
-# comparable across the #1091 series: change one and every earlier
+# system-wide, through sudo unless run as root. The versions are pinned to the first recorded bench, so results stay
+# comparable across every bench since: change one and every earlier
 # baseline is void.
 #
 # The model's SHA-256 takes about a minute over 22 GB, so a verified hash

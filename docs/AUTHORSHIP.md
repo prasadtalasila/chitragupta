@@ -1,16 +1,11 @@
 # 🧾 Authorship provenance: who wrote each word of a draft
 
-Status: **partly built.** #1533 built the journal, the sidecar and `review
-authorship`, #1545 the labels on carried text, and #1537 named co-authors and
-the merge of their work. #1530 and #1541 built declared authors, #1483
-accepted suggestions from the webapp, and #1484 rewrites of selected words;
-since #1539 no `agent-run` snapshot is taken. What later issues need from the
-record is under [the open co-writing
+Status: **partly built.** Built: the journal, the sidecar and `review
+authorship`; the labels on carried text; named co-authors and the merge of
+their work; declared authors; and the credit for suggestions and rewrites
+accepted in the webapp. No `agent-run` snapshot is taken any more. What later
+work needs from the record is under [the open co-writing
 issues](#-how-the-open-co-writing-issues-meet-this-design).
-The design was discussed on
-[#1530](https://github.com/prasadtalasila/chitragupta/issues/1530),
-[#1532](https://github.com/prasadtalasila/chitragupta/issues/1532) and
-[#1533](https://github.com/prasadtalasila/chitragupta/issues/1533).
 
 **Written for** whoever builds or reviews that work. **Assumed:** you
 know what `review authorship` reports ([REVIEW.md](REVIEW.md)) and what a
@@ -35,7 +30,7 @@ That design had four costs:
 1. **Authorship drives the snapshot count.** Each agent turn takes two
    full snapshots, a start and an end, mainly so that retention can tell
    whose step it was. `dossier versions` then has to hide them.
-2. **Every call re-reads the whole history.** The measurement on #1533
+2. **Every call re-reads the whole history.** The measurement
    was about 2 s per snapshot on a 14,632-word draft: 158.7 s at 80
    snapshots.
 3. **There is one person.** Every word no agent run can be shown to have
@@ -368,8 +363,8 @@ closes the run instead: what follows is the person's.
 **A person editing outside the webapp during a run is not seen.** The
 run's end entry covers everything since its start, so those words become
 the run's. That includes a run that was interrupted, if the same session
-later ends a run it never started again. Only a record of each write, as
-proposed in #1532, would separate them. It was not built: agents also
+later ends a run it never started again. Only a record of each write
+would separate them. It was not built: agents also
 write drafts through the shell, so the record would need a hook before
 and after every shell command as well as every file write.
 
@@ -617,17 +612,17 @@ Either way a warning says so.
 Read against the issues open on 21 December 2026, from the co-writing
 epic onwards.
 
-| Issue | What it needs from this design | What this design needs from it |
+| Item | What it needs from this design | What this design needs from it |
 | --- | --- | --- |
-| [#1482](https://github.com/prasadtalasila/chitragupta/issues/1482), the epic | "Measures of what is kept" are `review authorship`'s | Nothing |
-| [#1483](https://github.com/prasadtalasila/chitragupta/issues/1483), feedback as margin comments | Built: a rewrite accepted in the webapp is credited to the run that wrote it. In a terminal the agent applies it, and that run is credited | Each comment carries its run, and its id goes in `suggestion` |
-| [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), rewrite selected words | Built: each accepted reply is credited to the run that wrote it, and the entry's `action` names what was asked for. `review authorship` has no column for it; a report of what is kept per action can read the field | The page holds each reply with its run and its action, and the Save names both |
-| [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings (closed unbuilt, 23 December) | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
-| [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | Built, and it reads nothing from here: it counts the style findings a person dismissed or fixed, from the dossier's `style-dismissed.md` and `style-fixed.md` | Nothing. Those records never reach this one |
-| [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |
-| [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | `declare-author` run on each existing draft that a skill wrote (#1530) |
-| [#1513](https://github.com/prasadtalasila/chitragupta/issues/1513), the carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its item 2 (report what recovery finished) covers them too |
-| [#1528](https://github.com/prasadtalasila/chitragupta/issues/1528), verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The card read, `review verbatim-cards`, carries the fingerprint, not the scan |
+| The co-writing epic | "Measures of what is kept" are `review authorship`'s | Nothing |
+| Feedback as margin comments | Built: a rewrite accepted in the webapp is credited to the run that wrote it. In a terminal the agent applies it, and that run is credited | Each comment carries its run, and its id goes in `suggestion` |
+| Rewrite selected words | Built: each accepted reply is credited to the run that wrote it, and the entry's `action` names what was asked for. `review authorship` has no column for it; a report of what is kept per action can read the field | The page holds each reply with its run and its action, and the Save names both |
+| Paragraph findings (closed unbuilt, 23 December) | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
+| Learnt preferences | Built, and it reads nothing from here: it counts the style findings a person dismissed or fixed, from the dossier's `style-dismissed.md` and `style-fixed.md` | Nothing. Those records never reach this one |
+| A reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is the margin comments' case | Nothing |
+| A lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint, so that number cannot be measured today | `declare-author` run on each existing draft that a skill wrote |
+| The carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its report of what recovery finished covers them too |
+| Verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The card read, `review verbatim-cards`, carries the fingerprint, not the scan |
 
 One possible reuse is left open: an entry's operations map every word
 position of the old text to the new one, so a comment or thread anchored
@@ -762,14 +757,14 @@ dossier copy, for comparison.
 Caveats: the simulated edits insert more than they delete, so the 10%
 column is too high (the largest draft doubled in length). Random
 positions fragment the labels more than real editing, which stays in a
-few sections. The 2% rate is #1533's figure, not a measurement; no real
+few sections. The 2% rate is an assumption, not a measurement; no real
 draft has more than seven snapshots. The simulated entry had no `id` or
 `prev`, which add a few tens of bytes each.
 
 ## 🔁 What it replaces, and what can be removed
 
-The replacements in the first table are #1533's and the removals in the
-second are #1539's. Both are built.
+The replacements in the first table and the removals in the second are
+both built.
 
 **Replaced: `review retention`, in how it finds its labels and in what
 it reports.** A report on who wrote the draft is still needed, with its
@@ -823,9 +818,9 @@ the version it is going back to.
 
 - A run whose end checkpoint is missing, or an edit between two runs,
   no longer changes who is credited: each entry names its own author.
-- #1532's record of sentence hashes is not needed, and #1532 is closed.
-  Its other proposal, a harness hook that records each write, was not
-  built ([When an entry is written](#-when-an-entry-is-written)).
+- A record of sentence hashes, once proposed, is not needed. A harness hook
+  that records each write was proposed with it and not built ([When an entry
+  is written](#-when-an-entry-is-written)).
 
 **Not touched:** snapshots, rollback and `draft diff`; `revisions.md`;
 `content/tokens.jsonl`; and citation provenance with its
@@ -905,7 +900,7 @@ can be replayed from the first entry.
   old rules, each marked `inferred`. Every draft is converted on its own,
   when first touched. Word labels do not change until a person declares
   otherwise.
-- **Verbatim digests** are skipped, as decided on #1530: their copied
+- **Verbatim digests** are skipped: their copied
   runs are the cited authors' words.
 - **Files outside the draft** (a tutorial's `code/`, a book's `img/`)
   are outside this record, as they are outside a snapshot. Figures the

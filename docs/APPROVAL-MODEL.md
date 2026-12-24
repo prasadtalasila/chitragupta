@@ -135,8 +135,7 @@ format, the scope guard and the terminal's answer
 hook, OpenCode's gate plugin and the agent session, which writes the
 scope file, answers every call with `decide`, and owns the bind, its
 snapshot, the gate after each edit and the rollback. `chitragupta init`
-writes the terminal's hook, plugin and static rules
-([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)).
+writes the terminal's hook, plugin and static rules.
 Every part reads the tier table, [plans/1269-tier-table.md][tiers], as
 data in `core/policy/rows.py`.
 
@@ -316,7 +315,7 @@ between parts is never a chain.
 A read is *allow* when every path it names resolves inside the
 **project root**, by any spelling, link or `..`: the skills'
 `references/` and `skills-common/`, `docs/`, `assets/`, `content/` and
-the rest (owner, #1433). Two kinds of read are *deny*, never asked
+the rest (owner's decision). Two kinds of read are *deny*, never asked
 about: anything in a private directory, and a **secret file**, as
 `secret_file`, with a message naming it. The secret files are the
 root's `config.toml`; any file or directory whose name starts with
@@ -460,7 +459,7 @@ dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
 `figure-conventions.md` and `feedback.json`, which `review feedback`
 deletes; and a `.tex` or `.txt` directly in `figures/`. In the webapp
 `scope.md` asks, as `set-language` and `stamp` write it; in the
-terminal a file tool may write it like the others (owner, #1433).
+terminal a file tool may write it like the others (owner's decision).
 Only commands write `outline.md`
 (the person's picks) and `versions/` (what a rollback trusts). Any other
 write asks.
@@ -662,7 +661,7 @@ another way to do the same work. Refused, though harmless:
   $'content/a.md'`); a `~` inside a quoted path (`cat
   'content/~/a.md'`).
 
-Once the runtime files left the project (#1339), a recursive search of
+Once the runtime files left the project, a recursive search of
 the project went back to asking once (owner, 2026-12-03). The other
 search, glob and move rules stayed.
 
@@ -961,8 +960,7 @@ sign-off without a person answering one. The terminal's limits are in
 An MCP server would allow an agent with no shell and no file tools, only
 chitragupta's own: `run(verb, args)`, `write_draft(path, text)`. Its
 arguments arrive structured, so nothing is parsed.
-[Issue 901](https://github.com/prasadtalasila/chitragupta/issues/901),
-which proposed the server, was closed as not planned. Three rules would
+The server was proposed and not planned. Three rules would
 keep it to one new adapter, with `core/` unchanged, and hold for the
 adapters there are:
 
