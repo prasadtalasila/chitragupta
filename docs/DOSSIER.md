@@ -50,7 +50,8 @@ is not a defect.
 
 A snapshot copies only top-level files (never `feedback.json`), so it holds
 none of the three folders and a rollback does not rewind them. `dossier
-export` bundles them all, less the open run and the lock in `authorship/`.
+export` bundles them all, less the open run and the lock in `authorship/`,
+and `dossier restore` never unpacks those two from any bundle.
 
 Four dossiers written by real drafting runs are committed under
 `docs/examples/sample-project/content/dossiers/dt-overview/`. The
@@ -746,9 +747,15 @@ Scope's `reader` task is done when `scope.md` names the reader and what
 the draft covers. Outline's `covered` task is done when the draft has a
 heading for each `outline.md` section (exact title match), beside the
 declared queries having run; an `outline.md` that is empty or declares no
-section leaves both `not_used`. The check stage counts the filed agenda's
-items, which it reads from `content/review/`, and says when the draft
-changed after the agenda was filed.
+section leaves both `not_used`. Draft's `map` task is done when
+`sections.md` has a row for every heading and a heading for every row,
+read against the draft whether or not it was stamped; a References
+heading added after the map needs no row. The check stage counts the
+filed agenda's items, which it reads from `content/review/`, and its
+`agenda` task is pending when the draft changed after the agenda was
+filed. Output's `references` task is done for a heading titled
+References, Bibliography or Works cited, numbered or not, the titles the
+gate and the renderer read as one.
 
 A stage is `not_used` when it holds nothing but `not_used` and
 `unrecorded` tasks, and `done` when every task is `done`, `not_used` or
@@ -840,6 +847,12 @@ With no `--group-by`, a draft alone gives the draft rows, a topic alone
 the topic rows, a text query alone the matching dossier rows (`find`),
 and anything else the paper rows. `--contested` and `--topics` are
 shortcuts for `--verdict contested` and `--group-by topic`.
+
+In the topic layouts, a paper picks which topics are listed and a draft
+or a text query narrows the counts, but neither a paper nor a verdict
+narrows them: a member counts as unused only when no chosen draft kept,
+rejected or cited it. A verdict given with them is noted as not applied
+to the counts.
 
 A paper no dossier or draft mentions is refused as not found; title words
 or a path that match more than one paper or draft are refused with the

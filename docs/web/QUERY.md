@@ -62,7 +62,8 @@ count: it asks you again before any write.
 
 **Save** keeps the query, every passage shown and the summary in
 `content/queries/`. A summary made after saving is added without another
-click. The **Saved** tab lists what you kept:
+click. Saving the query again keeps its summary only while the passages
+it was written from are still among those saved. The **Saved** tab lists what you kept:
 
 ![The Saved tab: a filter box and one saved query with its date, mode,
 counts and "Summary", and Open, Run again and
