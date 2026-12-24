@@ -1,0 +1,17 @@
+{
+  "leaf": "draft preferences remove",
+  "help": "Take back a preference in force",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "As `list` prints it"
+    }
+  ]
+}

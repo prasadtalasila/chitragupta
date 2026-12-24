@@ -287,7 +287,12 @@ flowchart TB
 The agent is a process of its own too, one harness session per tab
 (`webapp/agent/`). It runs no builder in the server: it types commands as
 a person would, and the server answers each of its tool calls from
-`core/policy/` ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)).
+`core/policy/` ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). Each decision
+runs on a worker thread, off the core thread: the policy reads no
+ledger, corpus or config file, only names on the file system and the
+layout fixed at start-up, and keeps what it walked in a context
+variable that lives for that one decision, so the one-caller rule for
+core reads does not reach it.
 
 ### 🧾 What the page may not supply
 
@@ -315,6 +320,13 @@ text until it passes, and keeps the latest reply for follow-ups in memory,
 until the tab's session ends. `core/draft/actions.py` holds the named
 instructions, and a Save adds what was accepted to `revisions.md` through
 `core/draft/dossier/_revision_log.py`.
+
+**The style preferences are counted, not stored.** `core/draft/preferences.py`
+reads every dossier's `style-dismissed.md` and `style-fixed.md` at each
+call, so no index can go stale. Only the person's answers are kept, in
+`content/style/preferences.json`. `core/draft/style_check.py` leaves out
+what they silence and returns the number, which every report built on it
+shows.
 
 ### 🚦 Routes are data, in four tiers
 
@@ -370,17 +382,21 @@ Each module of `core/policy/`, by what it decides:
   `rejudged.py`: which of those are judged again, a `~/` path and a line
   before its trailer. `sequence.py`: a line split at `;` and `&&`.
 - **What the agent may read or reach.** `reads.py`: the read rule for
-  files, searches and shell reads. `search_options.py`: the options that
-  leave a recursive search a read. `private.py`: the one list of private
-  directories. `reach.py`: which paths and words reach one, or a secret
-  file. `homes.py`: the scope file's and Codex home's variables, the
-  Codex home and the root's instruction files. `opencode.py`: OpenCode's
+  files, searches and shell reads. `operands.py`: the same rule for
+  every word of a chitragupta command. `search_options.py`: the options
+  that leave a recursive search a read. `walks.py`: the one walk of a
+  search's tree that every rule reads, kept for one decision.
+  `private.py`: the one list of private directories. `reach.py`: which
+  paths and words reach one, or a secret file. `homes.py`: the scope
+  file's and Codex home's variables, the Codex home and the root's
+  instruction files. `opencode.py`: OpenCode's
   server password and config files. `state_home.py`: the webapp's
   runtime folders. `network.py`: the programs that reach the network.
 - **What the agent may change.** `scope.py`: the scope file, `read` or
   one draft, and the approved one-shot entries. `draft_paths.py`: the
   bound draft's paths. `binding.py`: which arguments of a write row say
-  where it writes. `guard.py`: the scope guard inside every command.
+  where it writes. `guard.py`: the scope guard inside every command,
+  which also holds three read commands to the content directory.
 - **The terminal.** `terminal.py`: one answer for a terminal harness's
   call. `terminal_rows.py`: which draft rows it lists. `terminal_git.py`
   and `terminal_paths.py`: the git and path rules for Codex and OpenCode,

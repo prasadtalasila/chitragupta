@@ -31,7 +31,7 @@ MODULES = (
     declare_authored,
     skeleton_authored,
 )
-ALSO = {"/api/draft/dossier/init/draft": {103, 114, 152}}
+ALSO = {"/api/draft/dossier/init/draft": {103, 114, 156}}
 ROUTES = [route for module in MODULES for route in module.ROUTES]
 SAMPLES = {
     "draft": "content/drafts/a.md",

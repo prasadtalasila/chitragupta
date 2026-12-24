@@ -17,7 +17,7 @@ vi.mock("@/cards/rewrite/RewriteBar.vue", async (original) => {
 const ASK = "/api/agent/rewrite";
 const LIST = "/api/draft/actions/list";
 const FULL = ["Tighten", "Clarify", "Ground it", "Ask for…", "Edit actions", "Copy to…", "Move to…"];
-const DAMAGED = "content/actions.json is damaged and cannot be read.";
+const DAMAGED = "content/style/actions.json is damaged and cannot be read.";
 const rows = (actions: object[]) => answer({ command: "c", version: "1", notes: [], verb: "draft actions list", actions });
 const turn = () => new Promise((done) => setTimeout(done, 20));
 const lists = () => vi.mocked(fetch).mock.calls.filter(([path]) => path === LIST).length;

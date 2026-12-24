@@ -47,7 +47,7 @@ __all__ = [
 ]
 
 OBSERVED_TEMPLATE = (
-    "<!-- Written by the drafting skill from `content/style-notes/`. "
+    "<!-- Written by the drafting skill from `content/style/citekeys/`. "
     "Each pattern needs two or more papers. -->"
 )
 

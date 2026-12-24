@@ -8,6 +8,7 @@ import sys
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
+from types import MappingProxyType
 
 from chitragupta.core.policy import binding, draft_paths, rows, scope
 from chitragupta.core.refusals import WriteScopeRefused
@@ -17,6 +18,13 @@ Roots = Callable[[], draft_paths.Roots]
 # Inside an admitted run: True when it may write, so nested builders pass;
 # False when it files nothing, so they are checked again.
 _RUN: ContextVar[bool | None] = ContextVar("chitragupta_guard_run", default=None)
+
+
+# The read verbs that open whatever file they are given, by the argument naming it: under a scope
+# each must resolve inside the content directory, as `draft gate`'s own check holds its draft.
+READS = MappingProxyType(
+    {"draft dossier sections": "draft", "draft style": "drafts", "figure check": "figure"}
+)
 
 
 def _mode(row: rows.Row) -> str:
@@ -42,7 +50,37 @@ def _outside(row: rows.Row, current: scope.Scope) -> WriteScopeRefused:
     )
 
 
+def _unread(verb: str, name: str, value: object) -> WriteScopeRefused:
+    return WriteScopeRefused(
+        f"`{verb}` would read `{value}` (its `{name}`), and in this conversation it reads only "
+        "files under the project's content directory. Ask the person to approve exactly this "
+        "command."
+    )
+
+
+def _read_stray(
+    verb: str, arguments: Mapping[str, object], roots: Roots | None
+) -> tuple[str, object] | None:
+    name = READS.get(verb)
+    if name is None:
+        return None
+    value = arguments.get(name)
+    found = roots() if roots else None
+    trees = [found.drafts, found.dossiers, found.rendered, found.review] if found else []
+    kept = [draft_paths.real(tree) for tree in trees]
+    for item in value if isinstance(value, list | tuple) else [value]:
+        if item and not any(draft_paths.real(str(item)).is_relative_to(d) for d in kept):
+            return name, item
+    return None
+
+
 def _elsewhere(row: rows.Row, name: str, value: object, draft: str) -> WriteScopeRefused:
+    if binding.ROLES[row.number].get(name) == "own_file":
+        return WriteScopeRefused(
+            f"`{_mode(row)}` would copy `{value}` (its `{name}`) into the draft's review folder, "
+            f"and this conversation may compare `{draft}` only with one of its snapshots or its "
+            "own files. Ask the person to approve exactly this command."
+        )
     if value is None:
         return WriteScopeRefused(
             f"`{_mode(row)}` with no `{name}` would write beyond `{draft}`, the one draft "
@@ -93,10 +131,13 @@ def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> 
     strays = {row.number: _stray(row, arguments, bound) for row in writes}
     left = [row for row in writes if strays[row.number] is not None]
     needed = sorted((row for row in left if not row.unfiled_under_read), key=lambda row: row.base)
-    if not needed:
+    read = _read_stray(verb, arguments, roots)
+    if not needed and read is None:
         return bool(writes) and not left
     if _use_once(current):
-        return True
+        return bool(needed) or (bool(writes) and not left)
+    if not needed:
+        raise _unread(verb, *read)
     name, value = strays[needed[0].number] or _UNPLACED
     if current.draft and name:
         raise _elsewhere(needed[0], name, value, current.draft)

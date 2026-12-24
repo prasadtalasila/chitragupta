@@ -82,10 +82,16 @@ it: it governs the sentences around every symbol and derivation.
    `.claude/skills/textbook-chapter-writer/references/textbook.md` §4.
    Done when `scope.md` records the reader, what they already know, the
    scope, the glossary and `language:` and, with a `style.md`,
-   `dossier style --check` has run. If the dossier has `style.md`, follow
+   `dossier style --check` has run, and the preferences are listed. If the
+   dossier has `style.md`, follow
    `docs/writing-standards/styles/learnt-style.md` before drafting: its
    `papers:`, `## Measured` ranges, `## Observed` and `## Conflicts` are the
    fields it uses.
+   Then run `python -m chitragupta.draft preferences list` and follow each
+   "Write" and "Leave out" line it prints under `Preferences`. The writing
+   standards win over them, and none of them supports a claim. Its other
+   lines ask nothing of you: a finding not reported is still a fault, and a
+   proposal is the user's to answer.
 1. **Establish the learning objectives** first: 3-5 concrete "students
    will be able to..." statements, each with an observable verb, and
    drop anything in the chapter that serves none of them. Before writing

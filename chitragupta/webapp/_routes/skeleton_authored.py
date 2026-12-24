@@ -90,7 +90,7 @@ def _dropped_said(arguments: dict[str, Any]) -> Confirmation:
 ROUTES = (
     AuthoredRoute(
         "/api/draft/dossier/points/settle",
-        150,
+        154,
         Settled,
         build_dossier_points,
         lambda b: {"draft": draft_of(b), "settle": [word for pair in b.settle for word in pair]},
@@ -103,7 +103,7 @@ ROUTES = (
     ),
     AuthoredRoute(
         "/api/draft/dossier/stage",
-        151,
+        155,
         Staged,
         build_dossier_stage,
         lambda b: {"draft": draft_of(b), "stage": b.stage},
@@ -112,7 +112,7 @@ ROUTES = (
     ),
     AuthoredRoute(
         "/api/draft/dossier/init/skeleton",
-        152,
+        156,
         Planned,
         build_dossier_init,
         lambda b: {"draft": draft_of(b), "genre": b.genre, "skeleton": True},
@@ -121,7 +121,7 @@ ROUTES = (
     ),
     AuthoredRoute(
         "/api/draft/dossier/rename-heading/apply",
-        154,
+        158,
         Renamed,
         build_dossier_rename_heading,
         lambda b: {"draft": draft_of(b), "old": b.old, "new": b.new, "apply": True},
@@ -130,7 +130,7 @@ ROUTES = (
     ),
     AuthoredRoute(
         "/api/draft/dossier/drop-pick/apply",
-        156,
+        160,
         DroppedPick,
         build_dossier_drop_pick,
         lambda b: {

@@ -63,7 +63,6 @@ one from it, when the item is picked up.
 | An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
 | **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
 | The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
-| **CW-7**: standing preferences proposed from the author's repeated accept and dismiss decisions, applied only when the author accepts; the writing standards win ([#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) | Co-writing | One PR | None. For evidence, the authorship journal keeps each accepted rewrite with the action asked for (CW-2, [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484), shipped); a rejected one, and CW-1's comments, are kept nowhere |
 | **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
 | Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
@@ -93,13 +92,15 @@ least as a source of ideas. Writers kept little of its first drafts, and
 they asked for feedback on one section rather than the whole. The `draft
 style` cards the epic builds on, CW-1, CW-2 (rewriting selected words,
 [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)), CW-4,
-CW-5 and CW-9 shipped, and CW-3 and CW-6 are below under closed without
-building. CW-9 ([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491))
+CW-5, CW-7 (style preferences,
+[#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) and CW-9
+shipped, and CW-3 and CW-6 are below under closed without building. CW-9
+([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491))
 was to be built only if authors kept little of a first draft. That share
 was never measured on this project's drafts. It shipped for another
 reason, as a stop where the author cuts and reorders a skeleton of points
-before the prose ([GENRE.md](GENRE.md#-a-skeleton-first)). The suggested
-order of the rest is CW-7 and CW-8. Each ships in the webapp and the
+before the prose ([GENRE.md](GENRE.md#-a-skeleton-first)). CW-8 is what
+is left. Each ships in the webapp and the
 CLI over one core, and each new check is a review aid, never a gate.
 
 Check a new proposal against two rules before costing it. An item that

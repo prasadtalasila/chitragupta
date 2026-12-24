@@ -36,6 +36,7 @@ ORDER = {
         "carry",
         "query",
         "actions",
+        "preferences",
     ],
     "review": [
         "provenance",

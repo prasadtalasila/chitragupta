@@ -51,11 +51,11 @@ LINES = {
     130: f"{PY}.draft spec write {BOOK}",
     131: f"{PY}.draft unit accept-many {BOOK} ch-one ch-two",
     136: f"{PY}.review feedback {{d}} --json",
-    150: f"{PY}.draft dossier points {{d}} --settle 3fa9c21a same",
-    151: f"{PY}.draft dossier stage {{d}} expanding",
-    152: f"{PY}.draft dossier init {{d}} --genre survey --skeleton",
-    154: f"{PY}.draft dossier rename-heading {{d}} --from Old --to New --apply",
-    156: f"{PY}.draft dossier drop-pick {{d}} --heading Gaps --citekey sample_dt_sync_2023"
+    154: f"{PY}.draft dossier points {{d}} --settle 3fa9c21a same",
+    155: f"{PY}.draft dossier stage {{d}} expanding",
+    156: f"{PY}.draft dossier init {{d}} --genre survey --skeleton",
+    158: f"{PY}.draft dossier rename-heading {{d}} --from Old --to New --apply",
+    160: f"{PY}.draft dossier drop-pick {{d}} --heading Gaps --citekey sample_dt_sync_2023"
     " --digest 0a1b2c3d4e5f --apply",
     137: f"{PY}.draft dossier declare-author {{d}} --author agents",
     139: f"{PY}.draft query run twins --save",
@@ -63,9 +63,12 @@ LINES = {
     143: f"{PY}.draft query delete 20261223-twins-0a1b2c",
     147: f"{PY}.draft actions save Mine --instruction Words",
     148: f"{PY}.draft actions delete Mine",
+    150: f"{PY}.draft preferences accept p7adf710",
+    151: f"{PY}.draft preferences decline p7adf710",
+    152: f"{PY}.draft preferences remove p7adf710",
     145: f"{PY}.draft query send 20261223-twins-0a1b2c --draft {{d}} --heading Gaps --apply",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136, 150, 151, 152}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136, 154, 155, 156}
 LOGGED = {34, 36}
 HUMAN = {
     25,
@@ -88,8 +91,11 @@ HUMAN = {
     145,
     147,
     148,
-    154,
-    156,
+    150,
+    151,
+    152,
+    158,
+    160,
 }
 SIGN_OFF = {43, 49}
 SKELETON = [
@@ -126,18 +132,19 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 48
+    assert len(OURS) == 51
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 
-@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131, 137}))
+@pytest.mark.parametrize("number", sorted(OURS - {98, 131, 137}))
 def test_every_tier_4_row_but_the_generator_asks_under_read(layout, number):
     assert _decided(layout, number, READ).verdict == "ask"
 
 
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
-def test_a_figure_sync_reads_as_its_check_and_the_guard_refuses_the_write(layout, scope):
-    assert _decided(layout, 91, scope, OTHER).verdict == "allow"
+def test_a_figure_sync_without_check_is_its_write_and_asks_off_the_bound_draft(layout, scope):
+    decision = _decided(layout, 91, scope, OTHER)
+    assert (decision.verdict, decision.reason, decision.row) == ("ask", "outside_scope", 91)
 
 
 @pytest.mark.parametrize("number", sorted(BOUND_ROWS))

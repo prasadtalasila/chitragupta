@@ -234,16 +234,21 @@ ROWS = (
     # The actions are the project's, not a draft's, so a person decides each change.
     Row(147, "draft actions save", 4, **_HUMAN),
     Row(148, "draft actions delete", 4, **_HUMAN),
-    Row(149, "draft dossier points", 1, **_RD),
+    Row(149, "draft preferences list", 1, **_RD),
+    # Each one is the person's own answer.
+    Row(150, "draft preferences accept", 4, **_HUMAN),
+    Row(151, "draft preferences decline", 4, **_HUMAN),
+    Row(152, "draft preferences remove", 4, **_HUMAN),
+    Row(153, "draft dossier points", 1, **_RD),
     # Bookkeeping in the dossier, as `stamp` is: the agent records what the author answered.
-    Row(150, "draft dossier points", 4, _when(settle=True), flags=("--settle",), **_DD),
-    Row(151, "draft dossier stage", 4, **_DD),
-    Row(152, "draft dossier init", 4, _when(skeleton=True), flags=("--skeleton",), **_DD),
-    Row(153, "draft dossier rename-heading", 1, **_RD),
+    Row(154, "draft dossier points", 4, _when(settle=True), flags=("--settle",), **_DD),
+    Row(155, "draft dossier stage", 4, **_DD),
+    Row(156, "draft dossier init", 4, _when(skeleton=True), flags=("--skeleton",), **_DD),
+    Row(157, "draft dossier rename-heading", 1, **_RD),
     # The outline holds the person's own choices, so each change to it is theirs to allow.
-    Row(154, "draft dossier rename-heading", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
-    Row(155, "draft dossier drop-pick", 1, **_RD),
-    Row(156, "draft dossier drop-pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(158, "draft dossier rename-heading", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(159, "draft dossier drop-pick", 1, **_RD),
+    Row(160, "draft dossier drop-pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

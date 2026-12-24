@@ -65,6 +65,13 @@
         },
         "date": {
           "type": "string"
+        },
+        "by": {
+          "enum": [
+            "person",
+            "agent"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -73,7 +80,8 @@
         "match",
         "sentence",
         "reason",
-        "date"
+        "date",
+        "by"
       ],
       "additionalProperties": false
     }

@@ -32,6 +32,13 @@ def clear_sidecar(citekey: str) -> None:
     sidecar_path(citekey).unlink(missing_ok=True)
 
 
+def clear_enrichment_sidecar(citekey: str) -> None:
+    """Only when the PDF's bytes changed: under `--reparse` of an unchanged PDF the enrichment
+    sidecar is still that PDF's, and the corpus layer cannot rebuild it.
+    """
+    citekey_path(config.DOCLING_DIR, citekey, ".passages.json").unlink(missing_ok=True)
+
+
 class SidecarUnreadable(Exception):
     """It is there, but is not the JSON list a writer produces."""
 

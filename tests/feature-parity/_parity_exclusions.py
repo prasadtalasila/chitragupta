@@ -29,8 +29,8 @@ NO_ROUTE: dict[int, NoRoute] = {
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),
-    153: NoRoute("PREVIEW", "the confirmation of row 154's write shows both headings", shows=154),
-    155: NoRoute("PREVIEW", "the confirmation of row 156's write shows the pick's line", shows=156),
+    157: NoRoute("PREVIEW", "the confirmation of row 158's write shows both headings", shows=158),
+    159: NoRoute("PREVIEW", "the confirmation of row 160's write shows the pick's line", shows=160),
     144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
 }
 

@@ -40,6 +40,8 @@ export interface Choice {
   text: string;
   lead: string;
   trail: string;
+  // The rule's own word, before `text` took the match's capital; "" for a removal.
+  replacement: string;
 }
 
 // One occurrence of a draft style finding: `from` and `to` are its span in the text the style run read, absent for
@@ -60,9 +62,9 @@ const LEVELS: Record<string, Level> = { error: "error", warning: "warning" };
 const SEVERITIES: Record<Level, Severity> = { error: "error", warning: "warning", suggestion: "info" };
 
 function choicesOf(occurrence: Occurrence, text: string, starts: readonly number[], from: number, to: number): Choice[] {
-  return occurrence.fix!.edits.map((edit) => {
+  return occurrence.fix!.edits.map((edit, at) => {
     const range = columnSpan(text, starts, edit.line, edit.column, edit.end_column)!;
-    return { label: edit.label, text: edit.text, lead: text.slice(range.from, from), trail: text.slice(to, range.to) };
+    return { label: edit.label, text: edit.text, lead: text.slice(range.from, from), trail: text.slice(to, range.to), replacement: occurrence.fix!.replacements?.[at] ?? "" };
   });
 }
 

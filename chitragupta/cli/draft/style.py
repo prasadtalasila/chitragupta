@@ -118,6 +118,12 @@ def render_text(payload: StylePayload) -> str:
     return drafts + "".join(f"WARNING: {warning}\n" for warning in payload["warnings"])
 
 
+def _uncounted(by: str | None) -> str:
+    if by != "agent":
+        return ""
+    return "Recorded as an agent's choice, so it does not count towards a preference.\n"
+
+
 def render_fix(payload: StyleFixPayload) -> str:
     lines = [f"{payload['draft']}"]
     for change in payload["changed"]:
@@ -134,12 +140,13 @@ def render_fix(payload: StyleFixPayload) -> str:
     verdict = (
         f"FAIL -- run `python -m chitragupta.draft gate {payload['draft']}`" if failed else "PASS"
     )
-    return "\n".join([*lines, f"  gate: {verdict}"]) + "\n"
+    return "\n".join([*lines, f"  gate: {verdict}"]) + "\n" + _uncounted(payload["by"])
 
 
 def render_dismiss(payload: StyleDismissPayload) -> str:
     row = payload["dismissed"]
-    return f"dismissed {row['id']} ({row['rule']} '{row['match']}') in {payload['draft']}\n"
+    said = f"dismissed {row['id']} ({row['rule']} '{row['match']}') in {payload['draft']}\n"
+    return said + _uncounted(row["by"])
 
 
 def render_restore(payload: StyleRestorePayload) -> str:

@@ -36,3 +36,16 @@ def test_apply_patch_without_a_header_is_refused():
 
 def test_any_other_tool_is_named():
     assert actions("Foo", {}) == (Tool("Foo"),)
+
+
+def test_a_header_codex_0_173_0_applies_when_indented_is_refused():
+    text = PATCH.replace("*** Update File: notes.md", "  *** Update File: notes.md")
+    assert actions("apply_patch", {"command": text}) == Refused(UNREADABLE_PATCH)
+
+
+def test_a_markdown_rule_in_a_hunk_stays_a_write():
+    text = PATCH.replace("-a\n", " ***\n-a\n")
+    assert actions("apply_patch", {"command": text}) == (
+        WriteFile("content/drafts/a/a.md"),
+        WriteFile("notes.md"),
+    )

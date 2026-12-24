@@ -12,7 +12,7 @@ from chitragupta.core.draft.style_actions import (
     build_style_fix,
     build_style_restore,
 )
-from chitragupta.core.draft.style_notes import build_style_notes_write, note_path
+from chitragupta.core.draft.style_notes import build_style_notes_write, note_places
 from chitragupta.webapp._routes._authored import AuthoredRoute
 from chitragupta.webapp._routes._reads import Text
 from chitragupta.webapp._routes._writes import Body
@@ -97,7 +97,7 @@ ROUTES = (
             "Write the style note?",
             "This records your note on {citekey}'s prose, replacing any note it had.",
         ),
-        lambda arguments: [note_path(arguments["citekey"])],
+        lambda arguments: list(note_places(arguments["citekey"])),
     ),
     AuthoredRoute(
         "/api/draft/style/fix",

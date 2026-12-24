@@ -137,7 +137,7 @@ export const FILED = {
   view: "report",
   sources: {
     aids: Object.fromEntries(AIDS.map((aid) => [aid, SOURCE])),
-    style: { available: true, partial: false },
+    style: { available: true, partial: false, silenced: 0 },
     drift: { available: true, corpus_available: true },
     accepted: { available: false, count: 0 },
   },

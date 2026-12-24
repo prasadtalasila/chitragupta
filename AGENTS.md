@@ -149,8 +149,10 @@ One constraint follows from that, enforced in `bib_reader.citekey_problem()`:
 a citekey is also a **filename stem** (`content/parsed/<citekey>.txt`, its
 `.passages.json` sidecar, the enrichment layer's `content/docling/<citekey>.md`),
 so it has to be usable as one. A citekey containing a path separator, a
-character Windows forbids, or a reserved device name is **skipped with a
-warning naming it** instead of being sanitised. This project never rewrites a
+character Windows forbids (a LaTeX escape such as `\"u` or `\_` has a
+backslash), or a reserved device name, one that is not Unicode NFC, or one
+that differs from another only in letter case is **skipped with a warning
+naming it** instead of being sanitised. This project never rewrites a
 citekey, so the only fix is to rename it in the reference manager and
 re-export. Skipping loses one paper and says so; letting it through would
 write outside `content/`.

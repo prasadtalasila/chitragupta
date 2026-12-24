@@ -539,6 +539,24 @@ to M8:
   `CHITRAGUPTA_WRITE_SCOPE_FILE=<other>` prefix does reach its child.
 - **M8.** The scope variable reaches a Bash child and a subagent's.
 
+The webapp also sets `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`, which
+Claude Code 2.1.323 reads as a switch that returns `Bash` to the project
+directory after each command. `can_use_tool` carries no working
+directory, so the server judges every call from the root; without the
+variable, a `cd .git` approved once would make a later `cat config` a
+read of `.git/config` judged as the root's `config`. Its effect is
+[not measured](#not-measured).
+
+**Patch headers, measured without a model.** `codex
+--codex-run-as-apply-patch` (0.173.0) applies a second `*** Add File:`
+header that is indented by spaces or a tab, and refuses one in lower
+case, with no space after the colon, or with two spaces after `***`.
+OpenCode 1.19.6's parser, read from its binary and not run, takes any
+line that starts `*** Add File:`, `*** Delete File:` or `*** Update
+File:` at column 0 and trims what follows, so no space after the colon
+is needed. The policy refuses a patch holding any such near-header
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md#-failing-closed)).
+
 What a driver has to handle: a finished background subagent starts a turn
 with no prompt sent; a subagent's messages arrive on the same stdout with
 its `agent_id`; the model calls the subagent tool `Agent`, which `init`
@@ -708,6 +726,15 @@ stdout, the reason on stderr, and exit 2.
   `|| exit 2`.
 - **A real model**: the stand-in fixes the calls, so how a model behaves
   after a refusal is untested.
+- **That `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` returns the
+  webapp's Claude Code to the project directory after every `Bash`
+  call.** The variable is in the 2.1.323 binary and the webapp sets it,
+  but checking its effect needs a model call. Until it is measured, a
+  `cd` that outlasts its call is mitigated, not closed.
+- **OpenCode's patch parser in a run**: its header rule was read from
+  the 1.19.6 binary.
+- **Windows directory junctions in a search's tree**: the walk treats a
+  junction as a link, and tests for it run on the Windows CI job only.
 - Whether Claude Code's hooks see a command the person types after `!`,
   and hook events for a subagent's call.
 - A stale whole-file write by a shell line; D2 covers the file tools.
@@ -810,6 +837,17 @@ The first three rows are `bench/results/2026-11-13-skill-bench-baseline/`,
 the last two `bench/results/2026-11-21-local-harness-rebaseline/`. Claude
 Code's skill-only arm (`bench/results/2026-11-14-skill-bench-skill-only/`)
 also passed the gate in all 33 runs, with 74% of named commands run.
+
+**Style preferences, December 2026** (`survey-writer` and
+`draft-reviser`, 3 runs an arm,
+`bench/results/2026-12-24-style-preferences/`). Every draft passed the
+gate in both arms. Claude Code and OpenCode list the preferences in every
+run of both skills; Codex with the local model does so in `survey-writer`
+and never in `draft-reviser`. Claude Code passes on `draft-reviser` and is
+inconclusive on `survey-writer`, over a command that skill asks for only
+when there is an outline. Told to write one word for another, Claude Code
+did so wherever it fitted, and the local model did not. The other four
+genre skills hold the same step and were not measured.
 [MODEL-COMPLIANCE.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/MODEL-COMPLIANCE.md)
 lists which steps the local model runs every time, never, or now and
 then.

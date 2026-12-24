@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines, private, spelling
+from chitragupta.core.policy import homes, lines, private, spelling, walks
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
@@ -247,7 +247,7 @@ _UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
 _MOVING = re.compile(
     r"[$`()]|(?:^|[\s;&|'\"\\])(?:-[A-Za-z]*[CD]|--directory\b|(?i:cd|pushd|popd|exec)\b)"
 )
-EXPANSION_LIMIT = 10_000
+EXPANSION_LIMIT = walks.LIMIT
 
 
 def _long_move(word: str) -> bool:
@@ -302,8 +302,7 @@ def search_reaches(path: Path, hidden: Sequence[Path], secret: bool = False) -> 
     folded = Path(str(path).casefold())
     if any(Path(str(d.resolve()).casefold()).is_relative_to(folded) for d in hidden):
         return True
-    tree = Path(glob.escape(str(path)))
-    return _private(path, hidden) or _expansion_reaches(tree, "**", hidden, secret)
+    return _private(path, hidden) or walks.reaches(path, hidden, secret)
 
 
 def _ps_environment(args: list[str]) -> bool:

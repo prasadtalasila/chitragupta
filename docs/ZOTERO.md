@@ -335,7 +335,10 @@ A citekey is also the stem of every file the pipeline writes for that
 paper (`content/parsed/<citekey>.txt`, `content/docling/<citekey>.md`).
 So a citekey containing `/` or `\`, one of `: * ? " < > |`, or a name
 Windows reserves (`CON`, `NUL`, `COM1`...) is **skipped**, with a
-warning naming it:
+warning naming it. So are a key whose accents are stored decomposed (not
+Unicode NFC), and every key that differs from another only in letter case
+(`sample_dt_sync_2023` and `Sample_dt_sync_2023`): both work on Linux, but
+on Windows or macOS one paper's files would overwrite the other's.
 
 ```text
   WARNING skipping citekey 'smith/2024': it contains '/', which cannot
@@ -345,7 +348,16 @@ warning naming it:
 
 You are most likely to hit this with a custom Better BibTeX key pattern.
 This project never rewrites a citekey, so rename it in the reference
-manager and re-export. Accented characters (`naïve_2024`) are fine.
+manager and re-export. Accented characters (`naïve_2024`) are fine; the
+key is read exactly as written, so a LaTeX escape in it (`na\"ive_2024`,
+`sample\_dt\_sync\_2023`) is a backslash, and is skipped.
+
+Earlier versions decoded such a key and stored it under the decoded
+spelling (`naïve_2024`), which matches no key in the `.bib`. That row is
+kept, so drafts and the citation gate see no change, and the warning
+names it. Rename the key in your reference manager, re-export,
+run `sync`, then `chitragupta draft dossier apply-renames <draft>` for
+each draft that cites the old spelling.
 
 The bib file's path is `[bib] path` in `config.toml`, or `BIB_FILE` for
 one run ([CONFIG.md](CONFIG.md)).

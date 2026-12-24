@@ -2,7 +2,7 @@
 
 ## `chitragupta-lualatex.tex`
 
-What chitragupta's own `pdf` render adds to its preamble (#996). A pdf
+What chitragupta's own `pdf` render adds to its preamble. A pdf
 render runs LuaLaTeX with the fonts in `chitragupta/core/pdf_fonts.py`; this
 file makes a character no font in that chain has a build error that
 names the character, instead of a silent gap in the PDF:
@@ -17,18 +17,18 @@ file: whoever compiles those chooses their own engine.
 Tells pdflatex how to print about 1,900 Unicode characters its default
 fonts cannot: math-style letters (𝑡 𝐀 ℝ), Greek, sub- and superscript
 digits (₂), Roman numerals (Ⅳ), circled numbers (①) and the common math
-operators (≤ ∈ →). The rest are the characters the pre-#948 NFKC fold
+operators (≤ ∈ →). The rest are the characters an earlier NFKC fold
 used to turn into plain text (a thin space, `（`, `⑴`, `‼`, `⅓`), printed
 as that text so a draft that compiled before still does. It is
 **generated**: run `python -m scripts.generate_unicode_sty`, never edit
 it by hand. `tests/test_unicode_sty.py` fails when the two disagree.
 
-**Who it is for, since #996.** chitragupta's own `pdf` renders run
+**Who it is for.** chitragupta's own `pdf` renders run
 LuaLaTeX, which prints these characters from its font chain
 (`tests/core/draft/test_render_output_fonts.py` renders all 1,909), so a pdf render
 no longer loads this file. It is kept because a `.tex` output or a
 `--fragment` is compiled later by someone else's document, and many
-university thesis templates are pdflatex. Since #1037 it is the opt-in
+university thesis templates are pdflatex. It is the opt-in
 for that case: LuaLaTeX is the recommended engine for a document that
 assembles a fragment, and a fragment that needs either file gets
 `chitragupta-lualatex.tex` beside it too, for that document to
@@ -40,7 +40,7 @@ fragment loads it with `\usepackage{chitragupta-unicode}`. It costs
 nothing to keep: under LuaLaTeX or XeLaTeX it ends at its `\ifPDFTeX`
 guard.
 
-Three properties a change must keep (#948):
+Three properties a change must keep:
 
 - **It never changes the text.** Each line says how to *draw* a
   character; the draft keeps it.
@@ -71,7 +71,7 @@ it copied beside it, and a book `\input`s it (book-assembler's
 
 ## `chitragupta-index.ist`
 
-The `upmendex` style for a book's index (#1168). `python -m
+The `upmendex` style for a book's index. `python -m
 chitragupta.draft registry index` writes it beside `book.tex` as
 `book.ist`, with `headings_flag` set from `index.toml`'s
 `letter_headings`, and runs `upmendex` with it. Its only other choices

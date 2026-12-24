@@ -116,6 +116,7 @@ class Session:
             entry = {
                 "argv": argv,
                 "scope": os.environ.get("CHITRAGUPTA_WRITE_SCOPE_FILE"),
+                "keeps_directory": os.environ.get("CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR"),
                 "cwd": os.getcwd(),
             }
             with open(Path(STATE) / "runs.jsonl", "a", encoding="utf-8") as runs:

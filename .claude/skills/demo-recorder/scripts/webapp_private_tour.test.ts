@@ -346,7 +346,7 @@ describe.skipIf(!LAYOUT || !OUT)("the webapp tour on a real project's drafts", (
     mkdirSync(join(project, "papers"), { recursive: true });
     mkdirSync(join(project, "content"), { recursive: true });
     cpSync(join(SRC, "papers", "bibliography.bib"), join(project, "papers", "bibliography.bib"));
-    const topics = readdirSync(join(SRC, "content")).filter((name) => /\.toml$|^topics?[_.].*json$|^topics\.json$|^docling_cache\.json$/.test(name));
+    const topics = readdirSync(join(SRC, "content")).filter((name) => /\.toml$|^style$|^topics?[_.].*json$|^topics\.json$|^docling_cache\.json$/.test(name));
     for (const name of ["drafts", "dossiers", "specs", "ledger.sqlite", ...topics]) cpSync(join(SRC, "content", name), join(project, "content", name), { recursive: true });
     const started = startServer(project, { agent: "claude" });
     server = started.server;

@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import replace
 
-from chitragupta.core.policy import cards, lines, rejudged, sequence, spelling
+from chitragupta.core.policy import cards, lines, rejudged, sequence, spelling, walks
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -61,10 +61,11 @@ def decide_all(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decis
     """
     if not actions:
         raise ValueError("decide_all needs at least one action")
-    decided = [_judged(action, scope, layout) for action in actions]
-    if len(decided) == 1:
-        return decided[0]
-    return _joined(actions, decided, scope, layout)
+    with walks.remembered():
+        decided = [_judged(action, scope, layout) for action in actions]
+        if len(decided) == 1:
+            return decided[0]
+        return _joined(actions, decided, scope, layout)
 
 
 # Each command is judged as if it ran alone, which holds only while those before it change nothing:

@@ -3,7 +3,7 @@ import shutil
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier
+from chitragupta.core.draft import dossier, style_dismissed
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style_notes import build_style_notes_show
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
@@ -66,6 +66,23 @@ def test_a_style_note_is_written_and_then_shown_fresh(project, client):
     assert shown.json() == build_style_notes_show(FACTORY)
 
 
+@pytest.mark.parametrize("folder", ["style-notes", "style/citekeys"])
+def test_a_note_changed_in_either_place_after_the_confirmation_is_409(project, client, folder):
+    _hashed(FACTORY)
+    note = project / "content" / folder / f"{FACTORY}.md"
+    note.parent.mkdir(parents=True, exist_ok=True)
+    note.write_text("before", encoding="utf-8")
+    body = {"citekey": FACTORY, "note": "Short declarative sentences; few hedges."}
+    said = confirm(client, "/api/draft/style-notes/write", body)
+    note.write_text("changed since", encoding="utf-8")
+    expect = said.json()["expect"]
+    late = client.post(
+        "/api/draft/style-notes/write", json={**body, "expect": expect}, headers=HEADERS
+    )
+    assert late.status_code == 409, late.text
+    assert note.read_text(encoding="utf-8") == "changed since"
+
+
 def test_a_style_note_never_written_is_missing(project, client):
     shown = client.get("/api/draft/style-notes/show", params={"citekey": SYNC}, headers=AUTH)
     assert shown.json()["state"] == "missing"
@@ -116,6 +133,20 @@ def test_a_dismissal_shows_in_the_style_view_and_a_restore_undoes_it(project, cl
     assert answer.status_code == 200, answer.text
     (found,) = _findings(client)
     assert (found["count"], found["dismissed"]) == (1, 0)
+
+
+@vale_only
+@pytest.mark.parametrize(
+    "name", ["CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CHITRAGUPTA_WRITE_SCOPE_FILE"]
+)
+def test_a_dismissal_on_the_page_is_the_persons_even_when_an_agent_started_the_server(
+    project, client, monkeypatch, name
+):
+    monkeypatch.setenv(name, "s1")
+    answer = confirmed(client, "/api/draft/style/dismiss", _styled_draft(project, client))
+    assert answer.status_code == 200, answer.text
+    (row,) = style_dismissed.read(project / STYLED).values()
+    assert row["by"] == "person"
 
 
 @vale_only

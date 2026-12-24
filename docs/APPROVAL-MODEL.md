@@ -135,8 +135,7 @@ format, the scope guard and the terminal's answer
 hook, OpenCode's gate plugin and the agent session, which writes the
 scope file, answers every call with `decide`, and owns the bind, its
 snapshot, the gate after each edit and the rollback. `chitragupta init`
-writes the terminal's hook, plugin and static rules
-([issue 1332](https://github.com/prasadtalasila/chitragupta/issues/1332)).
+writes the terminal's hook, plugin and static rules.
 Every part reads the tier table, [plans/1269-tier-table.md][tiers], as
 data in `core/policy/rows.py`.
 
@@ -183,7 +182,11 @@ OpenCode's `callID`), which joins one call's events:
 | `hook_failed` | the terminal hook, on a crash or at its deadline | `harness`, `error`, `traceback` (the deadline's is the stack it waited in), `ms` |
 
 A log that cannot be written changes no verdict, and the hook's
-deadline exit never waits on it for more than half a second.
+deadline exit never waits on it for more than half a second. No call
+escapes the log by what it holds: a character that is not valid UTF-8
+(a lone surrogate) is written as its `\u` escape, and an event that
+cannot be written as JSON still leaves a line with its `event`, its
+`id` and `unlogged`, the name of the error.
 
 ### The scope guard, inside the core
 
@@ -203,6 +206,18 @@ variable is set.
   mirror. A refusal names the argument. `figure sync` without a path
   would walk every draft's figures, so it is refused until it names the
   draft's own. An always-filing aid run on another draft files nothing.
+  `draft diff --against` copies what it names into the draft's review
+  folder, so it must be a snapshot (a number, a label, a directory
+  name: anything that is not a file) or a file among the bound draft's
+  own paths.
+- **Under either scope**, the three read commands that open whatever
+  file they are given (`draft dossier sections`, `draft style` and
+  `figure check`) read only files that resolve inside the content
+  directory, links followed. The other read commands check that
+  themselves, under a scope or not.
+
+With no scope set, a person's own command reads and compares any file
+it is given, as it always has.
 
 argparse accepts any unambiguous abbreviation of a flag: `--basel` ran
 `review agenda --baseline`, and `--wri` ran `--write` (measured). No
@@ -271,10 +286,28 @@ mode the scope does not list asks: the option, any abbreviation of it
 from `--` and one letter, or either with `=`. So `review agenda
 --accept`, `draft dossier acronyms-suggest --apply` and `review union
 --write` reach a card, though each shares an entry with an allowed mode.
+`figure sync` is the one write a flag's *absence* selects: without
+`--check`, or with a `--` that could make `--check` a path, it is row
+91's write, and asks unless every path it names is in the figures
+directory of the bound draft (in a terminal, of the draft it names).
 The rule never turns anything into *allow*.
 
-The tier table has 154 rows (108 commands, 46 flag-selected modes) in
-five classes: 65 read, 27 regenerable output, 4 pipeline writers, 54
+**A command's words are reads.** Any word of a chitragupta command may
+name a file it opens: a draft, a `--baseline`, a `--against`, a `--csl`.
+So every word after the entry, and every option's value attached with
+`=` or to a short option, is held to [the read rule](#the-read-rule),
+under every scope and for every row: a word naming a secret file or a
+path in a private directory is *deny* (`draft dossier sections .env`,
+`review digest <draft> --baseline config.toml`), and one that resolves
+outside the project and outside the content directory asks, *Once* or
+*Deny*, with no answer for the conversation, so an earlier answer for
+the command never covers a path it did not name. A sign-off or a mode
+that asks every time keeps its own card. A search query is a word too:
+one spelled exactly `.env`, `.git` or `config.toml` is refused, and
+`"git workflows"` or `environment` is not.
+
+The tier table has 158 rows (112 commands, 46 flag-selected modes) in
+five classes: 66 read, 27 regenerable output, 4 pipeline writers, 57
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
@@ -316,7 +349,7 @@ between parts is never a chain.
 A read is *allow* when every path it names resolves inside the
 **project root**, by any spelling, link or `..`: the skills'
 `references/` and `skills-common/`, `docs/`, `assets/`, `content/` and
-the rest (owner, #1433). Two kinds of read are *deny*, never asked
+the rest (owner's decision). Two kinds of read are *deny*, never asked
 about: anything in a private directory, and a **secret file**, as
 `secret_file`, with a message naming it. The secret files are the
 root's `config.toml`; any file or directory whose name starts with
@@ -397,6 +430,9 @@ line is *allow* when every path it names is inside
 `content/` or a skill directory and the tree under each, walked with
 hidden names and links, stays inside the project, holds no secret file
 and no file with a second hard link, and has at most 10,000 entries.
+A Windows junction or other reparse point is followed as a link is. A
+link back into a directory the walk is already inside, or a name that
+cannot be resolved, counts as a tree over the limit.
 Any other recursive search asks once only, as a read outside the
 roots: `rg`, `rgrep`, a bundle with any other letter (`grep -rnE`) or a
 long recursive option, a `grep` naming a directory, a search from the root
@@ -427,7 +463,10 @@ draft (for `figure new` and `figure look`, the figures directory or a
 file in it). A row whose draft is a flag's value (`retrieve --log`) is
 *allow* when every such value is the bound draft or its dossier
 directory, and asks otherwise, as it does under `read`; the guard holds
-the command to the same paths.
+the command to the same paths. `draft diff --against <file>` is judged
+as a read of that file, and the guard then holds it to the bound
+draft's own paths; in a terminal a path after `--against` must be
+among the named draft's paths, or the line asks.
 
 **These ask every time, under any scope:** `review agenda --accept` and
 `--unaccept`, `review coverage --reject` and `--unreject`,
@@ -437,10 +476,13 @@ the command to the same paths.
 one); `draft query run --save`, `query summary`, `query delete` and
 `query send --apply` (rows 139, 142, 143 and 145: what a person keeps, and
 the outline again, so `send` is refused with no outline too); `draft
-dossier rename-heading --apply` and `drop-pick --apply` (rows 154 and
-156: the outline once more; without `--apply` each is a read); `draft
+dossier rename-heading --apply` and `drop-pick --apply` (rows 158 and
+160: the outline once more; without `--apply` each is a read); `draft
 actions save` and `delete` (rows 147 and 148: the actions are the whole
-project's, not one draft's; `draft actions list`, row 146, is a read); and the
+project's, not one draft's; `draft actions list`, row 146, is a read);
+`draft preferences accept`, `decline` and `remove` (rows 150 to 152: each
+is the person's own answer, for every draft of the project, and approving
+the card is their Yes; `draft preferences list`, row 149, is a read); and the
 book track's `draft spec init` and `seed`, `draft registry
 build` (every mode) and `index`, `draft book assemble` (row 132: it
 writes only regenerable outputs, but it runs the TeX toolchain for
@@ -460,7 +502,7 @@ dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
 `figure-conventions.md` and `feedback.json`, which `review feedback`
 deletes; and a `.tex` or `.txt` directly in `figures/`. In the webapp
 `scope.md` asks, as `set-language` and `stamp` write it; in the
-terminal a file tool may write it like the others (owner, #1433).
+terminal a file tool may write it like the others (owner's decision).
 Only commands write `outline.md`
 (the person's picks) and `versions/` (what a rollback trusts). Any other
 write asks.
@@ -662,7 +704,7 @@ another way to do the same work. Refused, though harmless:
   $'content/a.md'`); a `~` inside a quoted path (`cat
   'content/~/a.md'`).
 
-Once the runtime files left the project (#1339), a recursive search of
+Once the runtime files left the project, a recursive search of
 the project went back to asking once (owner, 2026-12-03). The other
 search, glob and move rules stayed.
 
@@ -676,7 +718,7 @@ The webapp drives the harness and answers every approval request with
 
 | | Every call reaches the webapp through | The webapp answers |
 | --- | --- | --- |
-| Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook answering *ask* for every call, so auto-allowed reads and saved allow rules are covered too | `can_use_tool`: `allow` or `deny` |
+| Claude Code | `--permission-prompt-tool stdio`, plus a `PreToolUse` hook answering *ask* for every call, so auto-allowed reads and saved allow rules are covered too. It is started with `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1`: `can_use_tool` names no working directory and every call is judged from the root, so a `cd` must not outlast its own `Bash` call ([not measured live](HARNESS.md#not-measured)) | `can_use_tool`: `allow` or `deny` |
 | Codex | `codex app-server` with `approvalPolicy: "untrusted"`, which asks for every command and patch, and a Codex home of the webapp's own with web search, image viewing and MCP servers off, since their calls never ask | `accept` or `decline` |
 | OpenCode | `opencode serve` with `"permission": "ask"`, behind its own password that every shell the agent runs sees empty, and a webapp plugin whose `tool.execute.before` refuses every call `decide` denies, even one that never asks | `once` or `reject`, **never `always`**: OpenCode's `always` grants `chitragupta *` and overrides a configured deny |
 
@@ -939,6 +981,22 @@ Codex hook command ends `|| exit 2`, so a vanished interpreter (exit
   call: about 47 ms with `chitragupta.core.config`, about four times
   that for a whole layer. The policy module imports neither a layer nor
   the ledger.
+- **A decision walks each tree once.** The rules that ask what a
+  recursive search reaches share one walk of each place it starts
+  (`core/policy/walks.py`), kept for that decision only and capped at
+  10,001 names. `grep -rn x content` over 9,600 files took 30 s to
+  judge before this and takes about a quarter of a second, inside the
+  terminal hook's 5-second deadline; the webapp judges on a worker
+  thread, so one conversation's search never stalls another tab. A
+  conversation closed while a call is judged refuses it, and a scope
+  that changed meanwhile has the call judged again under the new one,
+  three times at most before it is refused.
+- **A patch is read as either harness would read it.** Codex applies a
+  `*** Add File:` header it finds once the line is trimmed, and
+  OpenCode one with no space after the colon. A patch holding any line
+  that is nearly a header (indented, in another case, spaced
+  differently) but not exactly one is refused whole. A Markdown `***`
+  rule or `***bold***` line in a hunk is not a header.
 
 ## ⚠ What a malicious passage can still do
 
@@ -961,8 +1019,7 @@ sign-off without a person answering one. The terminal's limits are in
 An MCP server would allow an agent with no shell and no file tools, only
 chitragupta's own: `run(verb, args)`, `write_draft(path, text)`. Its
 arguments arrive structured, so nothing is parsed.
-[Issue 901](https://github.com/prasadtalasila/chitragupta/issues/901),
-which proposed the server, was closed as not planned. Three rules would
+The server was proposed and not planned. Three rules would
 keep it to one new adapter, with `core/` unchanged, and hold for the
 adapters there are:
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import opencode, private, reach
+from chitragupta.core.policy import opencode, private, reach, walks
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.private import owned
@@ -542,7 +542,7 @@ def test_a_search_over_a_tree_with_a_link_into_a_private_directory_reaches_it(la
 def test_a_search_over_a_tree_too_large_to_walk_reaches(layout, monkeypatch):
     for index in range(3):
         (layout.content / "drafts" / f"n{index}.md").write_text("x", encoding="utf-8")
-    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 3)
+    monkeypatch.setattr(walks, "LIMIT", 3)
     assert _search(layout, layout.content / "drafts")
 
 

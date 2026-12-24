@@ -2,7 +2,7 @@ export const DRAFT = "content/drafts/dt-overview/survey.md";
 export const TEXT = "# T\n😀 Obviously the twin is comprised of parts.\nWe utilize it.\n";
 export const ENVELOPE = { command: "c", version: "1", notes: [] };
 export const CONFIRMED = { title: "Dismiss?", text: "t", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
-export const ROW = { rule: "Microsoft.Wordiness", match: "utilize", sentence: "we utilize it.", reason: "house usage", date: "2026-12-14" };
+export const ROW = { rule: "Microsoft.Wordiness", match: "utilize", sentence: "we utilize it.", reason: "house usage", date: "2026-12-14", by: "person" };
 export const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 0, unknown: [], outside: null }] };
 
 function edit(label: string, line: number, column: number, end_column: number, text: string) {
@@ -23,6 +23,6 @@ const FINDINGS = [
 ];
 
 export function style(findings: object[] = FINDINGS) {
-  const report = { draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], lapsed: [], findings };
+  const report = { draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], lapsed: [], silenced: 0, findings };
   return { ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [report] };
 }

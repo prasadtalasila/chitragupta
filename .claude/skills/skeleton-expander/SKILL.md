@@ -78,7 +78,13 @@ out: step 1 comes first.
    `outline.md`, read `.claude/skills-common/references/genre-steps.md` §4,
    then the outline for its `brief:` lines and its `picks:`. Do not run
    its queries again. If there is a `style.md`, follow
-   `docs/writing-standards/styles/learnt-style.md`. Done when all are read.
+   `docs/writing-standards/styles/learnt-style.md`. Then run
+   `python -m chitragupta.draft preferences list` and follow each "Write"
+   and "Leave out" line it prints under `Preferences`. The writing standards
+   win over them, and none of them supports a claim. Its other lines ask
+   nothing of you: a finding not reported is still a fault, and a proposal
+   is the user's to answer. Done when all are read and the preferences are
+   listed.
 3. **Settle a renamed heading.** If step 1 named an `outline.md` heading
    that the draft has under a new name, ask the author unless they have
    already said, and once they agree, run:

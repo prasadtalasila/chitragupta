@@ -52,6 +52,7 @@ DRAFT_SUBCOMMANDS = {
     "tokens": {"mark", "show"},
     "query": {"run", "list", "show", "summary", "delete", "send"},
     "actions": {"list", "save", "delete"},
+    "preferences": {"list", "accept", "decline", "remove"},
 }
 DRAFT_FLAT_VERBS = {
     "gate",

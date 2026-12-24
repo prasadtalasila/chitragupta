@@ -149,21 +149,29 @@ A pick `status` lists under a heading the draft lost: ask where it goes.
 
 Then read `scope.md` and `steering.md`. **Always both, always first:**
 they are what stops a revision from undoing a decision the user already
-made. Mark the start of this revision, before any retrieval call or edit:
+made. Mark the start of this revision and list the preferences, before
+any retrieval call or edit:
 
 ```bash
 python -m chitragupta.draft dossier mark-revision content/drafts/<path> --label "<one phrase, e.g. what the user asked for>"
+python -m chitragupta.draft preferences list
 ```
 
 The marker lets `dossier status` total retrieval cost per revision, and
 the snapshot it takes is the baseline "Show what changed" diffs against.
 
-Then, if the dossier has `style.md`, follow
+Follow each "Write" and "Leave out" line the list prints under
+`Preferences`. The writing standards win over them, and none of them
+supports a claim. Its other lines ask nothing of you: a finding not
+reported is still a fault, and a proposal is the user's to answer.
+
+If the dossier has `style.md`, follow
 `docs/writing-standards/styles/learnt-style.md` before editing: its `papers:`,
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
 
 Done when both files are read, each drift finding is offered, the
-revision is marked and, with a `style.md`, `dossier style --check` has run.
+revision is marked and, with a `style.md`, `dossier style --check` has run,
+and the preferences are listed.
 
 ### 2. Check the request against the recorded scope
 

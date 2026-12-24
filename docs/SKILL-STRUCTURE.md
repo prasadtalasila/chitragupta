@@ -55,7 +55,13 @@ The shared references are:
    creates `scope.md`: reader, scope, glossary and `language:`. A survey,
    a thesis chapter and a deep-research report also read the author's own
    argument fields there, and never write them. A dossier with a
-   `style.md` has its learnt style checked and followed.
+   `style.md` has its learnt style checked and followed. Then `draft
+   preferences list` gives the words this author prefers written or left
+   out ([CLI.md](CLI.md#-chitragupta-draft-preferences)). The skill follows
+   them, below the writing standards, and none supports a claim.
+   `deep-research` hands them to its section writers. `review-digest` has no
+   such step. `draft-reviser` and `corpus-reviser` list them before they
+   edit.
 4. **Retrieve and record.** A passing `outline.md` supplies declared
    queries (`--origin declared`); otherwise the skill over-fetches with
    `retrieve search ... --k 15 --log`. Every candidate lands in

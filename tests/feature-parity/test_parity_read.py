@@ -35,7 +35,7 @@ from chitragupta.webapp._routes.read_views import VIEWS
 from tests.webapp.conftest import AUTH
 
 WA1_ROWS = {4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69}
-DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55, 107, 133, 149}
+DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55, 107, 133, 153}
 REVIEW_ROWS = {61, 62, 63, 65, 66, 67, 71, 73, 75, 77, 79, 81, 84, 108, 121, 124, 125, 128, 135}
 PROJECT_ROWS = {5, 89, 92, 96}
 PAPER_ROWS = {104, 105}
@@ -43,12 +43,14 @@ STYLE_ROWS = {99, 102, 110}
 TOPIC_ROWS = {6}
 CITATION_ROWS = {134}
 QUERY_ROWS = {138, 140, 146}
+PREFERENCE_ROWS = {149}
 UNVIEWED = {
     "/api/paper",
     "/api/draft/dossier/pick-targets",
     "/api/draft/query/run",
     "/api/draft/query/list",
     "/api/draft/actions/list",
+    "/api/draft/preferences/list",
 }
 PATH_FIELDS = {"draft", "drafts", "book", "baseline", "figure", "paths"}
 ELSEWHERE = "content/drafts"
@@ -61,9 +63,9 @@ def test_each_read_route_answers_what_the_cli_prints(client, recorder, case):
 
 def test_every_read_row_and_every_view_has_a_case():
     rows = WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS
-    rows = rows | TOPIC_ROWS | CITATION_ROWS | QUERY_ROWS
+    rows = rows | TOPIC_ROWS | CITATION_ROWS | QUERY_ROWS | PREFERENCE_ROWS
     assert {case.row for case in CASES} == rows
-    assert len({case.path for case in CASES}) == 59
+    assert len({case.path for case in CASES}) == 60
     assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
 
 

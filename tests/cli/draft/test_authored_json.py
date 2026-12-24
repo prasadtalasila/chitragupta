@@ -569,7 +569,7 @@ class TestStyleNotes:
         assert list(document) == ["verb", "command", "version", "path", "notes"]
         assert record.changed() == [
             "content/overlap/docs/sample_dt_sync_2023.fpr",
-            f"content/{config.STYLE_NOTES_DIR.name}/sample_dt_sync_2023.md",
+            "content/style/citekeys/sample_dt_sync_2023.md",
         ]
         shown = assert_same_dict("draft style-notes show", ["sample_dt_sync_2023"], capsys)
         assert shown["state"] == "fresh"

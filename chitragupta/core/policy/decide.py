@@ -15,6 +15,7 @@ from chitragupta.core.policy import (
     lines,
     network,
     opencode,
+    operands,
     reach,
     reads,
     rejudged,
@@ -194,7 +195,8 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
     if entry is None:
         return ask("unlisted", ("command", *words))
     call = _Call(rows.ENTRIES[entry], entry, words[len(entry) :], scope, layout)
-    return _write_flags(_entry(rows.base_row(call.verb), call), call)
+    decided = _write_flags(_entry(rows.base_row(call.verb), call), call)
+    return operands.held(call.rest, layout, decided)
 
 
 def _searched(line: str, layout: Layout) -> str | None:
@@ -277,7 +279,7 @@ def _flagged(call: _Call) -> list[tuple[rows.Row, str]]:
     return [
         (row, option)
         for row in rows.rows_of(call.verb)
-        if row.flags and not _listed(row, call) and (option := lines.carried(row, call.rest))
+        if not _listed(row, call) and (option := rejudged.selected(row, call.rest)) is not None
     ]
 
 
@@ -295,4 +297,6 @@ def _write_flags(decided: Decision, call: _Call) -> Decision:
     row, option = flagged[0]
     if row.draft and (bind := _named(row, call)):
         return _rebind(call.scope, bind, None, row.number)
+    if not option:
+        return ask("outside_scope", ("command", *call.entry), row.number)
     return ask("write_flag", ("command", *call.entry, option), row.number)

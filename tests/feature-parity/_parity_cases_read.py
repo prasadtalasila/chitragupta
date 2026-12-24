@@ -122,7 +122,7 @@ DRAFT_CASES = (
     ),
     _draft(23, OUTLINE, {"draft": OUTLINED}, "dossier", "outline", OUTLINED),
     *(
-        _draft(149, "/api/draft/dossier/points", {"draft": d}, "dossier", "points", d)
+        _draft(153, "/api/draft/dossier/points", {"draft": d}, "dossier", "points", d)
         for d in (CHAPTER, OUTLINED)
     ),
     _draft(
@@ -736,6 +736,8 @@ NETWORK_STATE_CASES = (
     _citations({}, setup="older_bibliography"),
 )
 
+PREFERENCES = _get(149, "/api/draft/preferences/list", {}, "draft", "preferences", "list")
+
 QUERY_RUN = "/api/draft/query/run"
 QUERY_CASES = (
     _get(138, QUERY_RUN, {"q": "digital twin"}, "draft", "query", "run", "digital twin"),
@@ -769,4 +771,5 @@ CASES = (
     *STYLE_CASES,
     *TOPIC_CASES,
     *CITATION_CASES,
+    PREFERENCES,
 )

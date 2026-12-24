@@ -484,7 +484,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-134 of the 154 commands and modes have a route in the webapp; 20 do not,
+144 of the 158 commands and modes have a route in the webapp; 14 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -641,14 +641,18 @@ Book screen).
 | `draft actions list` | nothing | `GET /api/draft/actions/list` |
 | `draft actions save` | authored content, at once | `POST /api/draft/actions/save` |
 | `draft actions delete` | authored content, at once | `POST /api/draft/actions/delete` |
-| `draft dossier points` | nothing | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier points --settle` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier stage` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier init --skeleton` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier rename-heading` | nothing | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier rename-heading --apply` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier drop-pick` | nothing | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
-| `draft dossier drop-pick --apply` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft preferences list` | nothing | `GET /api/draft/preferences/list` |
+| `draft preferences accept` | authored content, at once | `POST /api/draft/preferences/accept` |
+| `draft preferences decline` | authored content, at once | `POST /api/draft/preferences/decline` |
+| `draft preferences remove` | authored content, at once | `POST /api/draft/preferences/remove` |
+| `draft dossier points` | nothing | `GET /api/draft/dossier/points` |
+| `draft dossier points --settle` | authored content, after a confirmation | `POST /api/draft/dossier/points/settle` |
+| `draft dossier stage` | authored content, after a confirmation | `POST /api/draft/dossier/stage` |
+| `draft dossier init --skeleton` | authored content, after a confirmation | `POST /api/draft/dossier/init/skeleton` |
+| `draft dossier rename-heading` | nothing | shown as the confirmation of `draft dossier rename-heading --apply` |
+| `draft dossier rename-heading --apply` | authored content, after a confirmation | `POST /api/draft/dossier/rename-heading/apply` |
+| `draft dossier drop-pick` | nothing | shown as the confirmation of `draft dossier drop-pick --apply` |
+| `draft dossier drop-pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/drop-pick/apply` |
 
 ## ⌨ Every command and flag
 
@@ -740,7 +744,7 @@ than waiting.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it |
+| `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it. With the parse backend unavailable it re-extracts nothing, keeps every parsed text, and exits `1` |
 | `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported*, and their rows are kept; `draft gate` fails on them either way |
 
 **Exit codes.** The exit code is all an unattended caller has:
@@ -859,7 +863,10 @@ a `parsed` document whose passage sidecar is missing or unreadable is
 parsed again, once, so a `.txt` or sidecar deleted or damaged by hand is
 restored. An *empty* sidecar is what a parse that found no prose writes,
 and does not trigger a re-parse. `--reparse` forces all of them now
-([PERFORMANCE.md](PERFORMANCE.md) has the cost).
+([PERFORMANCE.md](PERFORMANCE.md) has the cost). A PDF whose bytes
+changed also loses its enrichment sidecar,
+`content/docling/<citekey>.passages.json`, until `enrich` runs again;
+an unchanged one keeps it, under `--reparse` too.
 
 ### 🗄 `chitragupta corpus ledger`
 
@@ -1316,8 +1323,10 @@ No longer cited, so `dossier prune` can remove their evidence.md blocks:
 
 It also lists a paragraph that is neither a point nor a one-line entry, an
 entry kept or moved whose supporting sentence or citekeys changed, a point
-without support, and a textbook objective that no section or exercise
-names. Two texts are compared after folding case, spacing and markup.
+without support, each `**Not grounded:**` line under "Claims without a
+source", each `**Unused pick:**` line under "Picks not used", and a textbook
+objective that no section or exercise names. `**Serves:**` lines are neither
+listed nor counted. Two texts are compared after folding case, spacing and markup.
 Likeness only orders the pairs it asks about; it never decides a cut.
 
 An answer applies until either text changes. Once the draft holds prose,
@@ -1546,9 +1555,9 @@ recorded dialect, acronym drift, and checks computed in plain Python
 (listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`).
 Takes one or more drafts. **A review aid: it exits 0 whatever it
 finds**, and nothing blocks on it; a draft it cannot read is a `WARNING:`
-line, also exit 0. A malformed `content/style_exceptions.toml` is
-refused with exit 2, since reading it as empty would raise again every
-term it declares.
+line, also exit 0. A malformed `content/style/style_exceptions.toml` or
+`content/style/preferences.json` is refused with exit 2, since reading it
+as empty would report again what you set aside.
 
 The rules computed in Python, and what each reports
 ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)
@@ -1573,11 +1582,17 @@ maps every rule, Vale's included, to its standard):
 | `profile.HeadingCase`, `profile.WePerParagraph` | With a `style.md` only: a heading not in the case measured from the example papers, and a paragraph with more "we" than their `high` (`review`) |
 
 `review` marks a finding only a person decides. Terms in
-`content/style_exceptions.toml` are never reported by a prose rule other
+`content/style/style_exceptions.toml` are never reported by a prose rule other
 than `Acronyms`. Findings group per rule and matched words, with a
 count. §14's third rule (a breakable form for a very long token) is
 **not** checked: TeX hyphenates long English words correctly, so there
 is no overflow to prevent.
+
+What your [style preferences](#-chitragupta-draft-preferences) leave out is
+counted at the end of the report, as in `4 findings not shown: your
+preferences`, so a clean report is never mistaken for a clean draft. The
+`--json` document carries the number as `silenced`. `review agenda` and
+`draft book assemble`'s style step say it too.
 
 Each group line ends with the group's id, and beneath it each place it
 occurs, as a line number and an occurrence id (`line 12  3fa9c21.a7b2`).
@@ -1587,7 +1602,7 @@ id, named as the first word; a refusal exits 2:
 
 | Verb | What it does |
 | --- | --- |
-| `fix <draft> <id> [--with TEXT]` | Applies the fix the finding offers (a replacement, or removing the words). A group id fixes each occurrence not dismissed; a `review` group is refused, listing its occurrence ids to fix one at a time. Where several replacements are offered, `--with` picks one, or the occurrence is skipped and named. It refuses an id with no fix, an id no longer found, and any edit that touches a citation. It takes a snapshot first when the draft has a dossier, writes the draft once, then runs the gate and prints each changed line before and after |
+| `fix <draft> <id> [--with TEXT]` | Applies the fix the finding offers (a replacement, or removing the words). A group id fixes each occurrence not dismissed; a `review` group is refused, listing its occurrence ids to fix one at a time. Where several replacements are offered, `--with` picks one, or the occurrence is skipped and named. It refuses an id with no fix, an id no longer found, and any edit that touches a citation. It takes a snapshot first when the draft has a dossier, writes the draft once, then runs the gate and prints each changed line before and after. With a dossier, each place it changed is also a row in `style-fixed.md`, which `draft preferences` counts |
 | `dismiss <draft> <occurrence-id> [--reason TEXT]` | Sets one occurrence aside in the dossier's `style-dismissed.md`, which the draft must have. The listing then leaves it out and the group line says `(1 dismissed)`. A dismissal lapses when its sentence is edited |
 | `restore <draft> <occurrence-id>` | Removes the dismissal |
 
@@ -1794,7 +1809,7 @@ chitragupta draft tldr show smith2024
 
 What one example paper's prose does, in the drafting skill's own words,
 per citekey. Like `tldr`, `write` stores stdin under
-`content/style-notes/<citekey>.md` beside a fingerprint of the current
+`content/style/citekeys/<citekey>.md` beside a fingerprint of the current
 parsed text.
 
 | Command | Does | Exit |
@@ -1905,8 +1920,9 @@ yours. The command keeps the instructions; the webapp's bar and the
 chitragupta draft actions save "Lead with the result" --instruction "Put the finding first."
 ```
 
-They belong to the project and are kept in `content/actions.json`, which
-holds only what differs from the built-in ones. Each command exits 1 when
+They belong to the project and are kept in
+`content/style/actions.json`, which holds only what differs from the
+built-in ones. Each command exits 1 when
 that file is damaged or a later version wrote it, and changes nothing.
 Changing `ground` changes its wording, never what it may cite.
 
@@ -1916,6 +1932,70 @@ webapp your click is the confirmation.
 **`--json`**: the shared envelope plus `actions`, the whole list after the
 change. Each has `id`, `label`, `instruction`, `built_in` and `changed`,
 which is true for a built-in action whose wording you replaced.
+
+### 🧭 `chitragupta draft preferences`
+
+**Webapp twin:** [the question above the Style
+cards](web/DRAFT-ITERATION.md#style).
+
+The style preferences learnt from your own choices. When you dismiss the
+same `draft style` finding, or apply the same fix, at least 5 times across
+at least 2 drafts, it is proposed. None applies until you accept it, and
+one you accept covers every draft of the project.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `list` | print the proposals, then the preferences in force, each with its id | 0 |
+| `accept <id>` | Yes: put a proposal in force | 1 when there is no such proposal |
+| `decline <id>` | Not now: hide a proposal until 5 more such choices are made | 1 when there is no such proposal |
+| `remove <id>` | take back a preference. The same choices do not propose it again until 5 more are made | 1 when there is no such preference |
+
+```text
+$ chitragupta draft preferences list
+Proposals
+pc49fcfa  You fixed “make a decision” → “decide” 5 times in 2 drafts. Tell the skills to write “decide”?
+
+Preferences
+p7adf710  Not reported: “very”
+```
+
+There are two kinds:
+
+- **From dismissals:** the word is no longer reported by that rule, in
+  `draft style`, the Style cards, the review agenda or the book's style
+  step. The report says how many findings it left out. Where no one word
+  accounts for the dismissals, the whole rule is proposed.
+- **From fixes:** the skills are told which words to write or leave out
+  before they draft or revise, and so is the agent that rewrites selected
+  words in the webapp.
+
+**What is counted.** Dismissals and fixes, in the terminal or the webapp,
+that a person made, in drafts that still exist. One an agent made is
+recorded as the agent's and never counted, and `draft style fix` and
+`dismiss` say so. A choice whose words are longer than 200 characters is not
+counted either. Dismissing a word and fixing it cancel each other out. Each
+draft's choices are in its dossier's `style-dismissed.md` and
+`style-fixed.md` ([DOSSIER.md](DOSSIER.md)), and are counted again at each
+run.
+
+**The writing standards still win.** Only a rule that leaves the decision
+to a person can be silenced, and never one about evidence, a citation or
+how a number is reported
+([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
+
+The preferences are in `content/style/preferences.json`, which these
+commands write; do not edit it by hand. When it is damaged, or a later
+version wrote it, each command exits 1 and changes nothing. A silence in it
+for a rule that cannot be silenced has no effect, and `list` says so.
+
+An agent may run `list`. `accept`, `decline` and `remove` ask you every
+time. In the webapp your click is the confirmation.
+
+**`--json`**: the shared envelope plus `proposals` and `preferences`. A
+proposal has the sentences shown for it (`says`, `asks`, `done`), its
+`places`, and `count`, which is the choices less the opposite ones and so
+can be lower than the number of places. A preference has `applies`, which
+is false for one with no effect.
 
 ### 🔀 `chitragupta draft diff`
 
@@ -1930,7 +2010,7 @@ chitragupta draft diff content/drafts/survey.md --against "sent to supervisor" -
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared |
+| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared. In an agent's webapp session the file must be one of the bound draft's own ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-scope-guard-inside-the-core)) |
 | `--format md\|pdf` | `md` | `md` writes the change report; `pdf` also writes a redline, built with latexdiff from both versions rendered with their citations deferred |
 
 The report lists sections added, removed, moved or changed (each with

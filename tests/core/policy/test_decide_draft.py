@@ -35,7 +35,7 @@ def _spellings(layout, path):
 def test_the_draft_rows_are_b4s_rows_whose_first_word_is_the_draft():
     assert {row.number for row in DRAFT_ROWS} == {
         *(11, 12, 14, 15, 16, 18, 20, 21, 22, 37, 38, 39, 59, 60),
-        *(64, 68, 70, 72, 74, 76, 78, 82, 85, 100, 109, 115, 116, 117, 136, 150, 151, 152),
+        *(64, 68, 70, 72, 74, 76, 78, 82, 85, 100, 109, 115, 116, 117, 136, 154, 155, 156),
     }
 
 
@@ -93,8 +93,21 @@ def test_a_figure_row_for_another_directory_asks_with_no_draft_to_bind(layout, r
 
 
 @pytest.mark.parametrize("scope", [READ, SCOPE])
-def test_figure_sync_on_any_directory_is_left_to_the_guard(layout, scope):
-    decision = decide(Command(f"{PY}.figure sync content/drafts/x/figures"), scope, layout)
+@pytest.mark.parametrize("paths", ["content/drafts/x/figures", "", "/etc", "-- --check"])
+def test_figure_sync_without_check_asks_outside_the_bound_drafts_figures(layout, scope, paths):
+    decision = decide(Command(f"{PY}.figure sync {paths}".rstrip()), scope, layout)
+    assert (decision.verdict, decision.row, decision.bind) == ("ask", 91, None)
+    if paths == "/etc":
+        assert (decision.reason, decision.grant) == ("read_outside", None)
+    else:
+        assert decision.reason == "outside_scope"
+        assert decision.grant == ("command", "python", "-m", "chitragupta.figure", "sync")
+
+
+@pytest.mark.parametrize("scope", [READ, SCOPE])
+@pytest.mark.parametrize("check", ["--check", "--che", "--check content/drafts/x/figures"])
+def test_figure_sync_check_stays_a_read(layout, scope, check):
+    decision = decide(Command(f"{PY}.figure sync {check}"), scope, layout)
     assert _shape(decision) == ("allow", "listed")
 
 
