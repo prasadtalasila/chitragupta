@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier._sections import Section, fence, sections
 from chitragupta.core.refusals import UsageRefused
 
 _MARKER = re.compile(r"^#{1,6}\s+")
-_ATTRIBUTE = re.compile(r"\s*\{[^{}\n]*\}$")
+_ATTRIBUTE = re.compile(r"\s*\{[#.-][^{}\n]*\}$")
 _DOLLARS = re.compile(r"^\s*\$\$\s*$")
 _TABLE_CAPTION = re.compile(r"^[ \t]*:[ \t]*\S")
 _RANGE = re.compile(r"^\s*(\d+)\s*-\s*(\d+)\s*$")
