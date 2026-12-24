@@ -120,6 +120,38 @@ class TestSharedPdfIsNotGuessed:
         assert renames == []
         assert shared == {"chapter_2020": ["book_2020"]}
 
+    def test_two_stale_keys_sharing_a_pdf_with_one_new_key_are_shared_not_renamed(self, ledger_con):
+        _row(ledger_con, "chapter_a_2020", "h1")
+        _row(ledger_con, "chapter_b_2020", "h1")
+        _row(ledger_con, "book_2020", "h1")
+        renames, shared = sync_renames.detect(
+            ledger_con, ["chapter_a_2020", "chapter_b_2020"], {"book_2020"}, {}, {"book_2020"}
+        )
+        assert renames == []
+        assert shared == {"chapter_a_2020": ["book_2020"], "chapter_b_2020": ["book_2020"]}
+
+    def test_one_stale_key_with_several_new_keys_on_its_pdf_is_shared(self, ledger_con):
+        _row(ledger_con, "book_2020", "h1")
+        _row(ledger_con, "chapter_a_2020", "h1")
+        _row(ledger_con, "chapter_b_2020", "h1")
+        arrived = {"chapter_a_2020", "chapter_b_2020"}
+        renames, shared = sync_renames.detect(ledger_con, ["book_2020"], arrived, {}, arrived)
+        assert renames == []
+        assert shared == {"book_2020": ["chapter_a_2020", "chapter_b_2020"]}
+
+    def test_several_stale_keys_and_several_new_keys_on_one_pdf_are_shared(self, ledger_con):
+        for key in ("old_a_2020", "old_b_2020", "new_a_2020", "new_b_2020"):
+            _row(ledger_con, key, "h1")
+        arrived = {"new_a_2020", "new_b_2020"}
+        renames, shared = sync_renames.detect(
+            ledger_con, ["old_a_2020", "old_b_2020"], arrived, {}, arrived
+        )
+        assert renames == []
+        assert shared == {
+            "old_a_2020": ["new_a_2020", "new_b_2020"],
+            "old_b_2020": ["new_a_2020", "new_b_2020"],
+        }
+
     def test_a_declared_rename_still_applies_to_a_known_key(self, ledger_con):
         _row(ledger_con, "chapter_2020", "h1")
         _row(ledger_con, "book_2020", "h1")

@@ -99,10 +99,7 @@ def _embed_doc(doc: CorpusDoc, position: int, total: int, collection, model) -> 
         EmbedReached(kind="embed_reached", position=position, total=total, citekey=doc.citekey)
     )
 
-    text = get_text(doc)
-    if not text:
-        return _done("no_text", 0)
-
+    text = get_text(doc) or ""
     text_hash = hash_text(text)
     # Queried by citekey, which every collection carries, so an index built before #57 keeps
     # working.
@@ -110,6 +107,7 @@ def _embed_doc(doc: CorpusDoc, position: int, total: int, collection, model) -> 
     if existing["ids"] and all(m.get("text_hash") == text_hash for m in existing["metadatas"]):
         _refresh_stale_title(collection, doc, existing)
         return _done("unchanged", len(existing["ids"]))
+    # Before the no-text return too: the orphan prune keeps a citekey still in the corpus.
     if existing["ids"]:
         collection.delete(ids=existing["ids"])
 

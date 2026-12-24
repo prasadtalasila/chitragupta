@@ -84,7 +84,20 @@ def stop_words(con=None) -> list:
 
 
 def vectorizer(con=None) -> Any:
-    """`min_df=2`: a term in one paper doesn't describe its topic."""
+    """BERTopic fits this on one document per topic. `min_df=2` keeps a term two topics share and
+    drops one only a single topic holds, so it falls to 1 when there is one topic, which sklearn
+    would otherwise refuse.
+    """
     from sklearn.feature_extraction.text import CountVectorizer
 
-    return CountVectorizer(stop_words=stop_words(con), ngram_range=(1, 2), min_df=2)
+    class _AtMostTheTopics(CountVectorizer):
+        def fit_transform(self, raw_documents, y=None):
+            documents = list(raw_documents)
+            self.min_df = min(2, max(1, len(documents)))
+            return super().fit_transform(documents, y)
+
+        def fit(self, raw_documents, y=None):
+            self.fit_transform(raw_documents, y)
+            return self
+
+    return _AtMostTheTopics(stop_words=stop_words(con), ngram_range=(1, 2), min_df=2)
