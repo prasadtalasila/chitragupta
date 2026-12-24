@@ -77,10 +77,9 @@ class _Container(ContainerText):
             row = self._block(row)
 
     def _block(self, row: int) -> int:
-        """Returns the row after the block. Pandoc's order: a fence, a raw block and a bullet list,
-        then a setext heading and a simple table, and only then indented code and every other
-        container. Reading the later ones first blanks a line pandoc reads as prose.
-        """
+        # Returns the row after the block. Pandoc's order: a fence, a raw block and a bullet list,
+        # then a setext heading and a simple table, and only then indented code and every other
+        # container. Reading the later ones first blanks a line pandoc reads as prose.
         line = self.lines[row]
         if is_blank(line):
             return row + 1
@@ -105,7 +104,7 @@ class _Container(ContainerText):
         return handled
 
     def _alone(self, line: Line) -> None:
-        """Nothing in it pairs with anything outside it."""
+        # Nothing in it pairs with anything outside it.
         InlineScanner(ContainerText([line], self.found)).scan(0, 1)
 
     def _heading(self, row: int) -> "int | None":
