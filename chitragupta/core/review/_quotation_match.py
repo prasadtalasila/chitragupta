@@ -37,8 +37,8 @@ def strip_markers(text: str) -> str:
 
 
 def fragments(quote: str) -> list[str]:
-    """Slivers dropped. One piece can still be an elision at an end (#775); `locate` decides
-    that.
+    """Slivers dropped: they match almost anywhere once flattened, so `locate` checks them as whole
+    words instead. One piece can still be an elision at an end (#775); `locate` decides that.
     """
     pieces = [flatten(piece) for piece in _ELISION.split(quote)]
     return [piece for piece in pieces if len(piece) >= SLIVER]
@@ -122,13 +122,27 @@ def _flat_map(text: str) -> tuple[str, list[int]]:
     return "".join(text[i] for i in at), at
 
 
-def _signed_at(piece: str, flat: str, at: list[int], text: str, start: int) -> int | None:
-    """The end of the first hit at or after `start` whose own span carries `piece`'s signs."""
-    needle, want = flatten(piece), _signs(_inner(_normal(piece)))
+# A piece and whether its hit must start, and end, at a word boundary.
+_Piece = tuple[str, bool, bool]
+
+
+def _bounded(text: str, first: int, last: int, piece: _Piece) -> bool:
+    _, starts, ends = piece
+    if starts and first and text[first - 1].isalnum():
+        return False
+    return not (ends and last + 1 < len(text) and text[last + 1].isalnum())
+
+
+def _signed_at(piece: _Piece, flat: str, at: list[int], text: str, start: int) -> int | None:
+    """The end of the first hit at or after `start` whose own span carries `piece`'s signs, and
+    sits on the word boundaries it needs.
+    """
+    needle, want = flatten(piece[0]), _signs(_inner(_normal(piece[0])))
     found = flat.find(needle, start)
     while found >= 0:
         end = found + len(needle)
-        if _signs(text[at[found] : at[end - 1] + 1]) == want:
+        first, last = at[found], at[end - 1]
+        if _signs(text[first : last + 1]) == want and _bounded(text, first, last, piece):
             return end
         found = flat.find(needle, found + 1)
     return None
@@ -138,7 +152,7 @@ def _normal(text: str) -> str:
     return unicodedata.normalize("NFKD", text).lower()
 
 
-def _signed_in(pieces: list[str], text: str) -> bool:
+def _signed_in(pieces: list[_Piece], text: str) -> bool:
     flat, at = _flat_map(text)
     start: int | None = 0
     for piece in pieces:
@@ -148,26 +162,48 @@ def _signed_in(pieces: list[str], text: str) -> bool:
     return True
 
 
-def _pieces(quote: str, tier: str) -> list[str]:
-    """`fragments` before flattening, so each elided piece's signs are compared on their own."""
+def _pieces(quote: str, tier: str) -> list[_Piece]:
+    """Before flattening, so each elided piece's signs are compared on their own. A sliver is kept,
+    as whole words on each side an elision's space or the quote's own edge leaves open: dropping it
+    would vouch for words nobody found. A bracket touching it mid-word needs no boundary.
+    """
     if tier.startswith("exact"):
-        return [quote]
-    return [piece for piece in _ELISION.split(quote) if len(flatten(piece)) >= SLIVER]
+        return [(quote, False, False)]
+    edges = [0, *(i for cut in _ELISION.finditer(quote) for i in cut.span()), len(quote)]
+    pieces = []
+    for begin, end in zip(edges[::2], edges[1::2]):
+        flat = flatten(quote[begin:end])
+        if flat:
+            short = len(flat) < SLIVER
+            pieces.append(
+                (quote[begin:end], short and _open(quote, begin - 1), short and _open(quote, end))
+            )
+    return pieces
+
+
+def _open(quote: str, at: int) -> bool:
+    """The quote's own edge, or a space an elision left: its word ends there."""
+    return not 0 <= at < len(quote) or quote[at].isspace()
 
 
 def locate(quote: str, passages: list[Passage]) -> tuple[str, list[int]] | None:
     """`_locate`'s hit, kept only where the matched span itself carries the quote's numbers,
-    operators and non-Latin letters: elsewhere on the page proves nothing.
+    operators and non-Latin letters, and an elided quote's short pieces as words: elsewhere on the
+    page proves nothing.
     """
     found = _locate(quote, passages)
-    if found is None or not _signs(_inner(_normal(quote))):
-        return found
+    if found is None:
+        return None
     tier = found[0]
+    pieces = _pieces(quote, tier)
+    slivers = len(pieces) > len(fragments(quote)) and tier.startswith("elided")
+    if not slivers and not _signs(_inner(_normal(quote))):
+        return found
     size = 1 if tier in ("exact", "elided") else ADJACENT
     streams = [(p.page, _normal(strip_markers(p.text or ""))) for p in passages]
     for start in range(len(streams) - size + 1):
         run = streams[start : start + size]
-        if _signed_in(_pieces(quote, tier), "\n".join(text for _, text in run)):
+        if _signed_in(pieces, "\n".join(text for _, text in run)):
             return tier, _windows(run, size)[0][0]
     return None
 
