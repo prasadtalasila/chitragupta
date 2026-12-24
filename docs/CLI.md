@@ -736,7 +736,7 @@ than waiting.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it |
+| `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it. With the parse backend unavailable it re-extracts nothing, keeps every parsed text, and exits `1` |
 | `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported*, and their rows are kept; `draft gate` fails on them either way |
 
 **Exit codes.** The exit code is all an unattended caller has:
@@ -855,7 +855,10 @@ a `parsed` document whose passage sidecar is missing or unreadable is
 parsed again, once, so a `.txt` or sidecar deleted or damaged by hand is
 restored. An *empty* sidecar is what a parse that found no prose writes,
 and does not trigger a re-parse. `--reparse` forces all of them now
-([PERFORMANCE.md](PERFORMANCE.md) has the cost).
+([PERFORMANCE.md](PERFORMANCE.md) has the cost). A PDF whose bytes
+changed also loses its enrichment sidecar,
+`content/docling/<citekey>.passages.json`, until `enrich` runs again;
+an unchanged one keeps it, under `--reparse` too.
 
 ### 🗄 `chitragupta corpus ledger`
 

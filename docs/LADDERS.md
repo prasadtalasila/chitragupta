@@ -263,7 +263,10 @@ Rungs 1 and 2 hold the same record: per prose item and table, its text,
 semantic label, page and bounding box. They are separate files because
 each layer owns its directory and schedule: the corpus layer must
 invalidate *its* sidecar on every re-parse without deleting an enrichment
-sidecar it cannot reproduce. Rung 1 wins when both exist.
+sidecar it cannot reproduce. The one exception is a PDF whose bytes
+changed: `sync` then deletes rung 1 as well, since it describes a file
+that is gone, and the paper falls back to rung 2 until `enrich` runs
+again. Rung 1 wins when both exist.
 
 Rung 2 is self-healing: under `backend = "docling"`, `sync` re-parses a
 `parsed` citekey whose sidecar is missing. An unreadable sidecar is

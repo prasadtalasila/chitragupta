@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 import pytest
 
@@ -20,6 +21,10 @@ class TestCitekeyPath:
     def test_an_unsafe_citekey_is_refused(self, tmp_path, citekey):
         with pytest.raises(UnsafeCitekey, match="cannot name a file"):
             citekey_path(tmp_path, citekey, ".json")
+
+    def test_a_non_nfc_citekey_is_refused(self, tmp_path):
+        with pytest.raises(UnsafeCitekey, match="NFC"):
+            citekey_path(tmp_path, unicodedata.normalize("NFD", "naïve_2024"), ".json")
 
     def test_the_refusal_is_a_value_error(self, tmp_path):
         with pytest.raises(ValueError):

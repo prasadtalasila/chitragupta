@@ -17,7 +17,8 @@ from bibtexparser.model import (
 )
 from bibtexparser.splitter import Splitter
 
-from chitragupta.core.corpus import bib_latex
+from chitragupta.core.citekey_safety import citekey_problem
+from chitragupta.core.corpus import bib_integrity, bib_latex
 
 # A fixed name, not __name__: it is the name in every logs/pipeline.log line.
 logger = logging.getLogger("chitragupta.bib_parse")
@@ -60,7 +61,7 @@ MONTHS = {
 
 _SPACES_AFTER_NEWLINE = re.compile(r"\n[^\S\n]+")
 
-_BLOCK_START = re.compile(r"^[ \t]*@\w+\s*[{(]", re.MULTILINE)
+_BLOCK_START = bib_integrity.ENTRY_START_RE
 _LINE_START_AT = re.compile(r"^[ \t]*@", re.MULTILINE)
 _BACKSLASH_BEFORE_BRACE = re.compile(r"\\(?=[{}])")
 
@@ -101,10 +102,12 @@ def _masked(text: str, mask: _Masks) -> str:
     """
     text = _BACKSLASH_BEFORE_BRACE.sub(mask.backslash, text)
     chars, resume = list(text), 0
-    for start in _BLOCK_START.finditer(text):
+    starts = list(_BLOCK_START.finditer(text))
+    ats = {start.start(1) - 1 for start in starts}
+    for start in starts:
         if start.start() < resume:
             continue
-        end = _closing(text, start.end() - 1)
+        end = _closing(text, start.end() - 1, ats)
         if end is None:
             continue
         for inner in _LINE_START_AT.finditer(text, start.end(), end):
@@ -113,11 +116,13 @@ def _masked(text: str, mask: _Masks) -> str:
     return "".join(chars)
 
 
-def _closing(text: str, opener: int) -> int | None:
-    """None when the braces never balance."""
-    depth = 0
-    for index in range(opener + 1, len(text)):
-        char = text[index]
+def _closing(text: str, opener: int, ats: set[int]) -> int | None:
+    """None when the braces never balance, or when a block start in `ats` comes first outside any
+    value: scanning on past it makes a file of unclosed entries cost quadratic time.
+    """
+    depth, in_quotes = 0, False
+    for token in bib_integrity.BLOCK_TOKEN_RE.finditer(text, opener + 1):
+        index, char = token.start(), token.group()
         if char == "{":
             depth += 1
         elif char == "}":
@@ -126,6 +131,10 @@ def _closing(text: str, opener: int) -> int | None:
             depth -= 1
         elif char == ")" and depth == 0 and text[opener] == "(":
             return index
+        elif char == '"' and depth == 0:
+            in_quotes = not in_quotes
+        elif char == "@" and index in ats and not (depth or in_quotes):
+            return None
     return None
 
 
@@ -152,10 +161,18 @@ def _record(entry: Entry, strings: dict[str, str], mask: _Masks) -> dict | None:
     order.pop("file", None)
     record = {key: _decoded(_value(first[key], strings, mask)) for key in order}
     record["ENTRYTYPE"] = entry_type
-    record["ID"] = _decoded(entry.key)
+    record["ID"] = entry.key
     if "file" in first:
         record["file"] = _decoded_file(_value(first["file"], strings, mask))
     return record
+
+
+def earlier_spelling(citekey: str) -> str | None:
+    """The spelling earlier versions stored this key under, decoded like a field value; None when
+    that is the key itself or could not name a file.
+    """
+    decoded = _decoded(citekey)
+    return decoded if decoded != citekey and citekey_problem(decoded) is None else None
 
 
 def _decoded_file(file_field: str) -> str:

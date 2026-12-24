@@ -278,4 +278,5 @@ compose file mounts `papers/` read-only at `/workspace/papers`, so
 | `enrich` runs Docling on every PDF again | The copy lost the PDFs' modification times | Let it run, or copy again with `rsync -a` |
 | `No chitragupta project here` (in a checkout, `No config file`) | The command ran outside the project | `cd` into the project, or set `CHITRAGUPTA_PROJECT` |
 | The agent's tool calls are all refused, or `doctor` says the policy names another project's root | The policy still names the old directory or Python | Run `chitragupta init` again and answer `y` |
+| After an upgrade, `sync` skips a citekey with a LaTeX escape or a decomposed accent, or two that differ only in letter case, and exits 3 | The key is now read exactly as written, and the project has to work on Windows and macOS too; a row stored under the old spelling is kept | Rename the key in your reference manager, re-export, run `sync`, then `chitragupta draft dossier apply-renames <draft>` ([ZOTERO.md](ZOTERO.md#-citekeys-have-to-work-as-filenames)) |
 | The citation gate cannot confirm citekeys after a restore | `sync` has not built the ledger on this machine yet | Run `chitragupta corpus sync` |
