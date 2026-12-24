@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from chitragupta.core.policy.actions import Layout
-from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline
+from chitragupta.webapp.agent.draft_binding import Binder, Locks, Run, inline, same_draft
 from chitragupta.webapp.agent.draft_watch import DraftWatch
 from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
 from chitragupta.webapp.agent.session import Session, Spawn, Subscriber
@@ -44,7 +44,7 @@ class Sessions:
         self._tabs: dict[str, Session] = {}
         self._timers: dict[str, asyncio.Task] = {}
         self._all: list[Session] = []
-        self._locks = Locks()
+        self._locks = Locks(layout.root)
         self.stopping = False
         # The app sets it to submit to its one core executor.
         self.run: Run = inline
@@ -82,7 +82,8 @@ class Sessions:
 
     def bound_to(self, draft: str) -> list[Session]:
         held = [(session, session.binder.state()) for session in self._all]
-        return [session for session, binding in held if binding and binding["draft"] == draft]
+        root = self._layout.root
+        return [s for s, bound in held if bound and same_draft(root, bound["draft"], draft)]
 
     def detached(self, tab: str, subscriber: Subscriber) -> None:
         session = self._tabs.get(tab)

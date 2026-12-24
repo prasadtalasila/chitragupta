@@ -24,7 +24,7 @@ from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.review.feedback import MAX_TEXT as MAX_COMMENT
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
-from chitragupta.webapp._routes._authored import Expect, dossier_files, fingerprint
+from chitragupta.webapp._routes._authored import WRITING, Expect, dossier_files, fingerprint
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
 from chitragupta.webapp._routes.feedback import MAX_HELD, CommentId, Quote
@@ -33,7 +33,6 @@ from chitragupta.webapp._routes.feedback import MAX_HELD, CommentId, Quote
 MAX_TEXT = 1_000_000
 MAX_LABEL = 540
 MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal."
-WRITING = "The agent is writing this draft. Stop its turn or wait."
 
 log = logging.getLogger(__name__)
 

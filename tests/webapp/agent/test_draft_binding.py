@@ -1,4 +1,5 @@
 import asyncio
+import os
 
 import pytest
 
@@ -217,3 +218,74 @@ def test_choosing_no_draft_waits_for_a_running_rollback_and_leaves_no_watch(made
     assert order == ["rolling", "waiting", "rolled"]
     assert binder.state() is None and binder._watch is None
     locks.take(DRAFT, object())
+
+
+def _folds_case(folder):
+    (folder / "probe").write_text("", encoding="utf-8")
+    return (folder / "PROBE").exists()
+
+
+def _two(tmp_path):
+    (tmp_path / "content" / "drafts" / "rag").mkdir(parents=True)
+    (tmp_path / "content" / "drafts" / "rag" / "a.md").write_text("# A\n", encoding="utf-8")
+    return "content/drafts/rag/a.md"
+
+
+@pytest.mark.parametrize("spelled", ["./{}", "content/../{}", "{root}/{}"])
+def test_one_draft_under_two_spellings_is_one_draft(tmp_path, spelled):
+    draft = _two(tmp_path)
+    other = spelled.format(draft, root=tmp_path)
+    assert draft_binding.same_draft(tmp_path, draft, other)
+    assert draft_binding.same_draft(tmp_path, other, draft)
+    assert not draft_binding.same_draft(tmp_path, other, "content/drafts/rag/b.md")
+
+
+def test_one_draft_in_two_cases_is_one_draft_where_the_file_system_folds_case(tmp_path):
+    if not _folds_case(tmp_path):
+        pytest.skip("this file system keeps case apart")
+    draft = _two(tmp_path)
+    assert draft_binding.same_draft(tmp_path, draft, "content/drafts/RAG/a.md")
+    locks = Locks(tmp_path)
+    locks.take(draft, "one")
+    with pytest.raises(DraftHeld):
+        locks.take("content/drafts/RAG/A.md", "two")
+
+
+def test_two_cases_are_two_drafts_where_the_file_system_keeps_them_apart(tmp_path):
+    if _folds_case(tmp_path):
+        pytest.skip("this file system folds case")
+    draft = _two(tmp_path)
+    assert not draft_binding.same_draft(tmp_path, draft, "content/drafts/RAG/a.md")
+
+
+def test_a_draft_not_yet_written_is_compared_as_the_platform_spells_paths(tmp_path, monkeypatch):
+    monkeypatch.setattr(draft_binding.os.path, "normcase", str.lower)
+    assert draft_binding.same_draft(tmp_path, "content/drafts/new.md", "content/drafts/NEW.md")
+    assert not draft_binding.same_draft(tmp_path, "content/drafts/new.md", "content/drafts/old.md")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a link needs a privilege there")
+def test_a_draft_reached_through_a_link_is_the_draft_it_reaches(tmp_path):
+    draft = _two(tmp_path)
+    (tmp_path / "content" / "drafts" / "RAG").symlink_to("rag")
+    assert draft_binding.same_draft(tmp_path, draft, "content/drafts/RAG/a.md")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a hard link needs a privilege there")
+def test_a_second_name_of_one_file_is_the_same_draft(tmp_path):
+    draft = _two(tmp_path)
+    os.link(tmp_path / draft, tmp_path / "content" / "drafts" / "rag" / "b.md")
+    assert draft_binding.same_draft(tmp_path, draft, "content/drafts/rag/b.md")
+
+
+def test_the_lock_keeps_a_draft_to_one_owner_under_any_spelling(tmp_path):
+    draft = _two(tmp_path)
+    locks, first, second = Locks(tmp_path), object(), object()
+    locks.take(draft, first)
+    locks.take(f"./{draft}", first)
+    for spelled in (f"./{draft}", str(tmp_path / draft), "content/drafts/rag/../rag/a.md"):
+        with pytest.raises(DraftHeld):
+            locks.take(spelled, second)
+    locks.take("content/drafts/rag/b.md", second)
+    locks.release(first)
+    locks.take(str(tmp_path / draft), second)
