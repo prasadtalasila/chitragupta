@@ -9,10 +9,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from chitragupta.core.draft.carry import CarryRefused
-from chitragupta.core.draft.dossier._sections import Section, sections
+from chitragupta.core.draft.dossier._sections import Section, fence, sections
 from chitragupta.core.refusals import UsageRefused
 
-_FENCE = re.compile(r"^\s*(?:```|~~~)")
+_MARKER = re.compile(r"^#{1,6}\s+")
+_ATTRIBUTE = re.compile(r"\s*\{[^{}\n]*\}$")
 _DOLLARS = re.compile(r"^\s*\$\$\s*$")
 _TABLE_CAPTION = re.compile(r"^[ \t]*:[ \t]*\S")
 _RANGE = re.compile(r"^\s*(\d+)\s*-\s*(\d+)\s*$")
@@ -91,18 +92,18 @@ def blocks(lines: list[str]) -> list[Span]:
     """A blank line inside a code fence or a `$$` display does not end a block."""
     found: list[Span] = []
     start: int | None = None
-    fenced = dollars = False
+    mark: str | None = None
+    dollars = False
     for number, line in enumerate(lines, 1):
-        if _blank(line) and not (fenced or dollars):
+        if _blank(line) and not (mark or dollars):
             if start is not None:
                 found.append(Span(start, number - 1))
             start = None
             continue
         if start is None:
             start = number
-        if _FENCE.match(line):
-            fenced = not fenced
-        elif not fenced and _DOLLARS.match(line):
+        was, mark = mark, fence(mark, line)
+        if was is None and mark is None and _DOLLARS.match(line):
             dollars = not dollars
     if start is not None:
         found.append(Span(start, len(lines)))
@@ -110,8 +111,15 @@ def blocks(lines: list[str]) -> list[Span]:
 
 
 def _heading(outline: list[Section], heading: str, name: str) -> Section:
-    wanted = heading.strip().lstrip("#").strip()
-    matches = [section for section in outline if section.title == wanted]
+    """As written first, so a title that starts with `#` is found; a `{#id}` attribute may be left
+    off.
+    """
+    asked = heading.strip()
+    matches: list[Section] = []
+    for wanted in dict.fromkeys((asked, _MARKER.sub("", asked), asked.lstrip("#").strip())):
+        matches = [s for s in outline if wanted in (s.title, _ATTRIBUTE.sub("", s.title))]
+        if matches:
+            break
     if not matches:
         raise CarryRefused(f"{name} has no heading {heading!r}. Name it as the draft writes it.")
     if len(matches) > 1:

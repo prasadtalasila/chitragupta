@@ -140,6 +140,13 @@ def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
     if not draft.is_file():
         raise NotFound(f"No such draft: {draft}")
     snap = resolve(draft, ref)
+    if snap.draft_name != draft.name:
+        # It would write the snapshot's file beside this one and leave this one as it is.
+        raise VersionError(
+            f"{snap.path.name} is a snapshot of {snap.draft_name}, not of {draft.name}; nothing "
+            f"was rolled back. Roll back {snap.draft_name} instead, or "
+            f"carry the text you want from it into {draft.name}."
+        )
     held = _held(snap, draft)
     return RollbackPlan(snap.path.name, held, sorted(_live(draft) - set(held)))
 

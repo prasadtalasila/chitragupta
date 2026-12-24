@@ -1,5 +1,6 @@
 """What carried text refers to, read with the gate's and the renderer's own parsers."""
 
+import itertools
 import re
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
@@ -61,6 +62,21 @@ def _swap(pattern: re.Pattern[str], group: str | int, old: str, new: str) -> Cal
         return match.group(0)[:start] + new + match.group(0)[end:]
 
     return lambda text: pattern.sub(replace, text)
+
+
+def outside_code(change: Callable[[str], str], *, latex: bool = False) -> Callable[[str], str]:
+    """Code as the gate reads it is kept byte for byte: an example of a label is not one."""
+
+    def changed(text: str) -> str:
+        blanked = citation_gate._blank_code(text, latex=latex)
+        pieces = []
+        for code, run in itertools.groupby(range(len(text)), lambda at: text[at] != blanked[at]):
+            at = list(run)
+            piece = text[at[0] : at[-1] + 1]
+            pieces.append(piece if code else change(piece))
+        return "".join(pieces)
+
+    return changed
 
 
 def renamed_figure(text: str, old: str, new: str) -> str:

@@ -86,9 +86,6 @@ _TEX_LEVELS = {
 }
 
 
-_FENCE = re.compile(r"^\s*(?:```|~~~)")
-
-
 _VERBATIM_BEGIN = re.compile(r"\\begin\{(verbatim|lstlisting|minted|Verbatim)\*?\}")
 
 
@@ -118,20 +115,34 @@ def _braced(text: str) -> str:
     return "".join(out)
 
 
+def fence(mark: str | None, line: str) -> str | None:
+    """The open fence's run of backticks or tildes after `line`, or None outside one. A fence closes
+    only on a bare run of its own character at least as long, so a shorter fence inside it is code.
+    """
+    # Deferred: `core.draft.authorship` imports this package.
+    from chitragupta.core.draft.authorship._units import _FENCE, _closes
+
+    row = line.strip()
+    if mark is not None:
+        return None if _closes(row, mark) else mark
+    opener = _FENCE.fullmatch(row)
+    return opener.group(1) if opener else None
+
+
 def _prose_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
     """(line number, line), outside fenced code blocks and LaTeX verbatim environments."""
-    in_fence = False
+    mark = None
     in_verbatim = False
     for number, line in enumerate(lines, 1):
-        if _FENCE.match(line):
-            in_fence = not in_fence
+        was, mark = mark, fence(mark, line)
+        if was is not None or mark is not None:
             continue
         if _VERBATIM_BEGIN.search(line):
             in_verbatim = True
         if _VERBATIM_END.search(line):
             in_verbatim = False
             continue
-        if not in_fence and not in_verbatim:
+        if not in_verbatim:
             yield number, line
 
 

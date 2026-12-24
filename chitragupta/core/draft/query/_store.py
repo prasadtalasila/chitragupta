@@ -199,7 +199,8 @@ def save(
     id: str | None = None,  # pylint: disable=redefined-builtin
     summary: QuerySummary | None = None,
 ) -> SavedQuery:
-    """With `id`, rewrites that file and keeps its summary unless given another; `NotFound` when it
+    """With `id`, rewrites that file and keeps its summary unless given another, or unless `papers`
+    no longer holds a passage it was written from; `NotFound` when it
     was deleted meanwhile, `Conflict` when it holds another query, mode or
     collection. That file's own collection may have left the `.bib`, so it is not looked up again.
     """
@@ -212,7 +213,8 @@ def save(
         within = held["collection"]
         if _asked(held) != (query, mode, collection):
             raise Conflict(ANOTHER.format(id=id))
-        summary = summary or held["summary"]
+        kept = held["summary"]
+        summary = summary or (kept if kept and _written_from(kept, papers) else None)
     return _write(
         SavedQuery(
             v=1,
@@ -239,10 +241,13 @@ def attach_summary(
     summary: QuerySummary,
     asked: Asked | None = None,
 ) -> SavedQuery:
-    """`Conflict` when the file holds another query than `asked`, the one that was summarised."""
+    """`Conflict` when the file holds another query than `asked`, the one that was summarised, or
+    no longer holds the passages it was written from."""
     held = load(id)
     if asked is not None and _asked(held) != asked:
         raise Conflict(ANOTHER.format(id=id))
+    if not _written_from(summary, held["papers"]):
+        raise Conflict(NOT_FROM)
     return _write({**held, "summary": summary})
 
 

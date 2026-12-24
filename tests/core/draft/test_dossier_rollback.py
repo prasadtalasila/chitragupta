@@ -175,6 +175,20 @@ def test_rollback_refuses_a_missing_draft(isolated_config):
     assert not draft.exists()
 
 
+def test_rollback_refuses_a_snapshot_of_another_file_and_writes_nothing(isolated_config):
+    draft = _draft()
+    snap = _bound(draft)
+    draft.unlink()
+    tex = _draft("survey.tex", "\\section{One}\ntex text\n")
+    before = _tree(tex)
+
+    with pytest.raises(VersionError, match=r"survey\.md.*survey\.tex.*carry"):
+        _rollback.rollback(tex, snap.label)
+
+    assert not draft.exists() and _tree(tex) == before
+    assert len(_versions.list_versions(tex)) == 1
+
+
 def test_a_webapp_snapshot_names_its_kind_and_keeps_the_dossier(isolated_config):
     draft = _draft()
     dossier.init(draft, "survey")

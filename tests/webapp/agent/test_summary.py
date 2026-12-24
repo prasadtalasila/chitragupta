@@ -4,8 +4,8 @@ import re
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.query import build_query_run, build_query_show
-from chitragupta.core.draft.query._store import attach_summary, delete
+from chitragupta.core.draft.query import build_query_show
+from chitragupta.core.draft.query._store import attach_summary, delete, save
 from chitragupta.core.draft.query._summary import summary_label, summary_prompt
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent import _summary
@@ -446,7 +446,8 @@ def test_a_prompt_refused_before_it_is_sent_frees_the_draft_choice(kit, monkeypa
 @pytest.fixture
 def saved(isolated_config):
     paper(OVERVIEW, [para("a stale twin", page=4)])
-    return build_query_run(QUERY, save=True)["saved"]
+    shown = [{"citekey": OVERVIEW, "title": None, "year": None, "passages": SHOWN}]
+    return save(QUERY, "keyword", 5, shown)["id"]
 
 
 @pytest.fixture

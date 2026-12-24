@@ -4,7 +4,8 @@ a carried one unique in its target. Every pattern is the renderer's own.
 
 from pathlib import PurePosixPath
 
-from chitragupta.core.draft.carry.refs import _swap
+from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.carry.refs import _swap, outside_code
 from chitragupta.core.draft.carry.selection import by_line, lf
 from chitragupta.core.draft.render_output import _equation_captions, _tables
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
@@ -48,14 +49,17 @@ def without_refs(text: str, ref: Ref) -> str:
 
 
 def _renamed(text: str, kind: str, old: str, new: str) -> str:
-    text = by_line(_swap(_DECLARES[kind], "id", old, new))(text)
-    return _swap(_CITES[kind], "id", old, new)(text)
+    def change(part: str) -> str:
+        part = by_line(_swap(_DECLARES[kind], "id", old, new))(part)
+        return _swap(_CITES[kind], "id", old, new)(part)
+
+    return outside_code(change)(text)
 
 
 def unique(text: str, target_text: str) -> tuple[str, list[str]]:
-    """The references inside `text` follow."""
-    taken = set(declared(target_text))
-    carried = declared(text)
+    """The references inside `text` follow. Code, in either text, declares nothing."""
+    taken = set(declared(citation_gate._blank_code(lf(target_text))))
+    carried = declared(citation_gate._blank_code(lf(text)))
     renames = []
     for kind, ident in carried:
         if kind == "figure" or (kind, ident) not in taken:

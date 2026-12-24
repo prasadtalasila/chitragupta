@@ -304,6 +304,14 @@ def test_an_unknown_answer_is_bad_usage():
         Answers(on_clash="overwrite")
 
 
+def test_a_table_id_shown_in_fenced_code_is_neither_declared_nor_renamed():
+    text = "```markdown\n<!-- table: results -->\n<!-- tableref: results -->\n```\n"
+    assert unique(text, "<!-- table: results -->\n") == (text, [])
+    shown = "<!-- table: results -->\n\n```\n<!-- table: results -->\n```\n"
+    new, renames = unique(shown, "```\n<!-- table: results -->\n```\n")
+    assert (new, renames) == (shown, [])
+
+
 def test_a_table_or_equation_id_the_target_declares_takes_the_first_free_number():
     target = "<!-- table: a -->\n<!-- table: a-2 -->\n<!-- equation: e -->\n"
     text = (
