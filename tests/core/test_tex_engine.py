@@ -60,6 +60,16 @@ def _compile(directory: Path, body: str) -> tuple[subprocess.CompletedProcess, s
     return result, log
 
 
+def _kpse_value(name: str) -> str:
+    found = subprocess.run(
+        [shutil.which("kpsewhich"), f"-var-value={name}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return found.stdout.strip()
+
+
 @pytest.mark.slow
 @needs_lualatex
 class TestARealEngine:
@@ -106,3 +116,34 @@ class TestARealEngine:
         _, log = _compile(draft, body.replace("SECRETABS", str(secret)))
         assert "chitragupta: refused TeX read of" in log
         assert "TOPSECRETWORD" not in log
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "\\input{$CG_OUTSIDE/secret.txt}",
+            "\\input{${CG_OUTSIDE}/secret.txt}",
+            "\\input{\\string~/secret.txt}",
+            "\\openin1=$CG_OUTSIDE/secret.txt \\read1 to\\got \\typeout{GOT:\\got}",
+            "\\openin1=\\string~/secret.txt \\read1 to\\got \\typeout{GOT:\\got}",
+            "\\openin1=!!\\string~/secret.txt \\read1 to\\got \\typeout{GOT:\\got}",
+        ],
+    )
+    def test_a_name_kpathsea_would_expand_is_refused_and_logged(self, tmp_path, monkeypatch, body):
+        secret = tmp_path / "secret.txt"
+        secret.write_text("TOPSECRETWORD\n", encoding="utf-8")
+        for name in ("TEXMFVAR", "TEXMFCONFIG", "TEXMFHOME"):
+            monkeypatch.setenv(name, _kpse_value(name))
+        monkeypatch.setenv("CG_OUTSIDE", str(tmp_path))
+        monkeypatch.setenv("HOME", str(tmp_path))
+        draft = tmp_path / "draft"
+        draft.mkdir()
+        _, log = _compile(draft, body)
+        assert "chitragupta: refused TeX read of" in log
+        assert "TOPSECRETWORD" not in log
+        assert str(secret) not in log
+
+    def test_a_file_named_with_braces_under_the_draft_still_loads(self, tmp_path):
+        (tmp_path / "{a,b}.tex").write_text("BRACESOK\n", encoding="utf-8")
+        result, log = _compile(tmp_path, "\\input{\\string{a,b\\string}.tex}")
+        assert result.returncode == 0, result.stdout[-1500:]
+        assert "chitragupta: refused TeX read of" not in log
