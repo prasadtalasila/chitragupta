@@ -963,7 +963,8 @@ only under `sync --reparse`.
 Note that `stale` deletes nothing. A bib export that comes back short a
 citekey is far more often a botched re-export or a `BIB_FILE` pointing at
 the wrong path than an intentional deletion, so the row survives until you
-re-run with `--remove-stale`.
+re-run with `--remove-stale`. A `stale` key is not citable, though: the
+citation gate fails on it until a corrected export is synced.
 
 ```mermaid
 %%{init: {

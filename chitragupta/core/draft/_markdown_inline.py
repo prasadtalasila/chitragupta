@@ -14,20 +14,19 @@ _EMPTY_COMMENT_RE = re.compile(r"-?>")
 _RAW_TEX_RE = re.compile(r"\{=(?:latex|tex)\}")
 
 
-def _backtick_runs(text: str) -> tuple[list, list]:
+def _backtick_runs(text: str) -> tuple[list, dict]:
+    """(start, length) of each run, and the starts of the runs of each length."""
     runs = [(m.start(), m.end() - m.start()) for m in _BACKTICKS_RE.finditer(text)]
-    following: list = [None] * len(runs)
-    seen: dict = {}
-    for k in range(len(runs) - 1, -1, -1):
-        following[k] = seen.get(runs[k][1])
-        seen[runs[k][1]] = k
-    return runs, following
+    starts: dict = {}
+    for start, length in runs:
+        starts.setdefault(length, []).append(start)
+    return runs, starts
 
 
 class InlineScanner:
     def __init__(self, container) -> None:
         self._box = container
-        self._runs, self._next_run = _backtick_runs(container.text)
+        self._runs, self._run_starts = _backtick_runs(container.text)
         self._comments = Finder(container.text, re.compile("-->"))
         self._parens: "dict[int, int] | None" = None
         self._environments: "dict[int, int] | None" = None
@@ -60,17 +59,20 @@ class InlineScanner:
         return box.row_of(end) + 1 if end < len(text) else len(box.lines)
 
     def _code_span(self, pos: int, end: int) -> int:
-        """Only if it closes inside the paragraph; returns where scanning resumes."""
+        """Only if it closes inside the paragraph; returns where scanning resumes. A run with no
+        closer of its length is retried one backtick shorter, as pandoc does: skipping it whole
+        pairs the later spans differently and hides a citation.
+        """
         run = bisect.bisect_right(self._runs, (pos, len(self._box.text))) - 1
-        start, length = self._runs[run]
-        if start < pos:
-            # Landing inside a run (an escaped backtick began it) leaves the rest of the run
-            # literal.
-            return start + length
-        closing = self._next_run[run]
-        if closing is None or self._runs[closing][0] >= end:
-            return start + length
-        stop = self._runs[closing][0] + length
+        run_end = sum(self._runs[run])
+        for start in range(pos, run_end):
+            closers = self._run_starts.get(run_end - start, ())
+            closing = bisect.bisect_left(closers, run_end)
+            if closing < len(closers) and closers[closing] < end:
+                return self._span(start, closers[closing] + run_end - start)
+        return run_end
+
+    def _span(self, start: int, stop: int) -> int:
         raw = _RAW_TEX_RE.match(self._box.text, stop)
         if raw:
             self._box.mark_raw_tex(start, raw.end(), block=False)

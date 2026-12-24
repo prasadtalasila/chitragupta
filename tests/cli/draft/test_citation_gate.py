@@ -8,7 +8,7 @@ from chitragupta.cli.draft import gate
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 
-from tests.conftest import add_citable, content_draft, make_reference, run_python
+from tests.conftest import add_citable, content_draft, make_reference, run_python, synced
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
@@ -59,6 +59,49 @@ class TestRun:
         assert rc == 1
         assert f"OK    {good}" in out
         assert f"FAIL  {bad}" in out
+
+
+class TestAKeyGoneFromTheBibIsNotCitable:
+    def test_a_stale_key_fails_saying_what_to_do(self, renamed_corpus, capsys):
+        assert synced() == 0
+        capsys.readouterr()
+        path = content_draft(renamed_corpus, "draft.md")
+        path.write_text("Old [@lehner_pattern_2023-1].\n\nNew [@lehner_pattern_2023].\n")
+
+        rc = gate.main([str(path)])
+        out = capsys.readouterr().out
+
+        assert rc == 1
+        assert "1 unresolved citekey(s)" in out
+        assert (
+            f"{path}:1: @lehner_pattern_2023-1 is no longer in the bib file: the last sync found "
+            "it gone. Its ledger row is kept, so nothing is lost -- if the export was cut short, "
+            "export again and run sync; if the paper has a new key, run `chitragupta draft "
+            "dossier apply-renames` on this draft" in out
+        )
+        assert "not found in ledger" not in out
+        assert "no parsed PDF" not in out
+
+    def test_json_carries_the_stale_status(self, renamed_corpus, capsys):
+        assert synced() == 0
+        capsys.readouterr()
+        path = content_draft(renamed_corpus, "draft.md")
+        path.write_text("Old [@lehner_pattern_2023-1].\n")
+
+        assert gate.main(["--json", str(path)]) == 1
+        document = json.loads(capsys.readouterr().out)
+        assert document["files"][0]["unknown"] == [
+            {"line": 1, "citekey": "lehner_pattern_2023-1", "status": "stale"}
+        ]
+
+    def test_a_pruned_key_is_plainly_not_in_the_ledger(self, renamed_corpus, capsys):
+        assert synced(remove_stale=True) == 0
+        capsys.readouterr()
+        path = content_draft(renamed_corpus, "draft.md")
+        path.write_text("Old [@lehner_pattern_2023-1].\n")
+
+        assert gate.main([str(path)]) == 1
+        assert "@lehner_pattern_2023-1 not found in ledger" in capsys.readouterr().out
 
 
 class TestUnparsedRowsAreNotCitable:
