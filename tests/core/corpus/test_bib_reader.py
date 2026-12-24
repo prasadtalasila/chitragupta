@@ -344,11 +344,15 @@ REWRITTEN = [
 
 
 def one_entry(key):
-    return f"@article{{{key},\n  title = {{T}},\n  author = {{Doe, John}},\n  year = {{2024}},\n}}\n"
+    return (
+        f"@article{{{key},\n  title = {{T}},\n  author = {{Doe, John}},\n  year = {{2024}},\n}}\n"
+    )
 
 
 class TestReadLibraryNeverRewritesACitekey:
-    @pytest.mark.parametrize("written, earlier, why", REWRITTEN, ids=["accent", "underscore", "nfd"])
+    @pytest.mark.parametrize(
+        "written, earlier, why", REWRITTEN, ids=["accent", "underscore", "nfd"]
+    )
     def test_a_latex_or_non_nfc_citekey_is_skipped_and_reported(
         self, isolated_config, emitted, written, earlier, why
     ):
@@ -364,7 +368,9 @@ class TestReadLibraryNeverRewritesACitekey:
         assert "draft dossier apply-renames" in out
         assert "reference manager" in out
 
-    @pytest.mark.parametrize("written, earlier, why", REWRITTEN, ids=["accent", "underscore", "nfd"])
+    @pytest.mark.parametrize(
+        "written, earlier, why", REWRITTEN, ids=["accent", "underscore", "nfd"]
+    )
     def test_the_spelling_an_earlier_version_stored_counts_as_seen(
         self, isolated_config, written, earlier, why
     ):
@@ -433,8 +439,12 @@ class TestReadLibrarySkipsCitekeysThatDifferOnlyInCase:
         assert library.seen_citekeys == {"good_2024", "Good_2024", "smith_example_2024"}
         assert library.integrity_problems == {"citekeys skipped as unusable as a filename": 2}
         out = reported(emitted)
-        assert "skipping citekey 'good_2024': it differs only in letter case from 'Good_2024'" in out
-        assert "skipping citekey 'Good_2024': it differs only in letter case from 'good_2024'" in out
+        assert (
+            "skipping citekey 'good_2024': it differs only in letter case from 'Good_2024'" in out
+        )
+        assert (
+            "skipping citekey 'Good_2024': it differs only in letter case from 'good_2024'" in out
+        )
         assert "Windows or macOS" in out
         assert "stored this entry" not in out
 

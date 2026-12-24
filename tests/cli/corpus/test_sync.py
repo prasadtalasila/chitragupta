@@ -891,9 +891,7 @@ class TestLossyBibRead:
         self, basic_corpus, monkeypatch, capsys
     ):
         self._synced_then("", basic_corpus, monkeypatch, capsys)
-        write_bib(
-            basic_corpus.BIB_FILE_PATH, "﻿" + self.UNBALANCED + drop_noauthor(BASIC_BIB)
-        )
+        write_bib(basic_corpus.BIB_FILE_PATH, "﻿" + self.UNBALANCED + drop_noauthor(BASIC_BIB))
         rc = sync.run(remove_stale=True)
         out = capsys.readouterr().out
 
