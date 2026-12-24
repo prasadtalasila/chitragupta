@@ -48,6 +48,8 @@
   --color-feedback-foreground: var(--feedback-foreground);
   --color-rewrite: var(--rewrite);
   --color-rewrite-foreground: var(--rewrite-foreground);
+  --color-skeleton: var(--skeleton);
+  --color-skeleton-foreground: var(--skeleton-foreground);
   --color-verbatim: var(--verbatim);
   --color-verbatim-foreground: var(--verbatim-foreground);
   --color-status-ok: var(--status-ok);

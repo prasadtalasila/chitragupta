@@ -17,6 +17,7 @@ import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
 import { useFeedbackType } from "@/cards/feedbackType";
 import { useRewriteType } from "@/cards/rewriteType";
 import { saveCrediting } from "@/cards/save";
+import { useSkeletonType } from "@/cards/skeletonType";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
 import { useUncitedType } from "@/cards/uncitedType";
@@ -42,8 +43,8 @@ const OFFLINE = "The server is not answering.";
 
 // `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a card, of
 // its type, whose sentence to select once the cards are placed, as Read view's Rephrase asks. `shown`: Edit view is in
-// view, so it may start a provenance re-check.
-const props = withDefaults(defineProps<{ draft: string; name?: string | null; claim?: Claim | null; shown?: boolean }>(), { name: null, claim: null, shown: true });
+// view, so it may start a provenance re-check. `skeleton`: the draft holds points, so what to settle is shown beside them.
+const props = withDefaults(defineProps<{ draft: string; name?: string | null; claim?: Claim | null; shown?: boolean; skeleton?: boolean }>(), { name: null, claim: null, shown: true });
 const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: []; reread: [text: string, expect: string] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
@@ -72,7 +73,7 @@ const source = reactive({ draft: computed(() => props.draft), findings: style, e
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
 const { type: sourcesType, sources } = useSourcesType(source);
-const types = [useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [...(props.skeleton ? [useSkeletonType(source)] : []), useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
 const cites = useCitekeys(sources, view, host);
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 

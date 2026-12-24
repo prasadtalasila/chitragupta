@@ -14,6 +14,7 @@ import { useRewritePart } from "@/carry/useRewritePart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
 import type { Focus } from "@/document/focus";
+import { bufferKey, buffers } from "@/editor/buffers";
 import { tintOf } from "@/document/tint";
 import { PAPER_MIN } from "@/layout/tiers";
 import { OUTLINE_MD } from "@/outline/folds";
@@ -46,8 +47,8 @@ type ReaderApi = Scrolling & {
 };
 type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
-// `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited.
-const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null }>();
+// `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited. `skeleton`: the draft holds points.
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
 const layout = useLayoutStore();
 const gates = useGateMarksStore();
@@ -59,7 +60,8 @@ const text = ref<string | null>(null);
 // The fingerprint of the text on disk that Read view shows, which its Source cards must have been read from.
 const expect = ref("");
 const problem = ref<string | null>(null);
-const dirty = ref(false);
+// Unsaved text kept from an editor taken down is still unsaved, though none shows it yet.
+const dirty = ref(buffers.has(bufferKey(props.draft, props.name)));
 const opened = ref(props.mode !== "read");
 const tab = ref<"edit" | "read">("edit");
 
@@ -211,12 +213,12 @@ function follow(from: Scrolling | null, to: Scrolling | null): void {
 }
 onBeforeUnmount(() => clearTimeout(quiet));
 
-defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.drop() });
+defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
 </script>
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
-    <slot name="toolbar" :fits="fits" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
+    <slot name="toolbar" :fits="fits" :dirty="dirty" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
     <p v-if="carry.note.value" role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
     <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
@@ -236,6 +238,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
           @claimed="claim = null"
           @reread="reread"
           :shown="editShown"
+          :skeleton="skeleton"
           @saved="saved"
           @dirty="(dirty = $event), emit('dirty', $event)"
           @scrolled="follow(editor, reader)"

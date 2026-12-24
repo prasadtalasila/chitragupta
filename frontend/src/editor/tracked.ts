@@ -29,6 +29,16 @@ export interface ClaimSpan {
   to_col: number;
 }
 
+// What a Skeleton card does with its whole paragraph.
+export interface ParagraphApi {
+  // The span's words now; null for a claim no longer tracked.
+  claim(owner: string, id: string): string | null;
+  // The cursor alone, this far into the span.
+  caretIn(owner: string, id: string, offset: number): void;
+  // The paragraph goes with its blank lines, and Undo brings its claim back too.
+  dropClaim(owner: string, id: string): void;
+}
+
 const setBase = StateEffect.define<boolean>();
 const setTracked = StateEffect.define<Map<string, Tracked>>();
 // A replacement moves its claim onto the new words, where mapping alone would leave it an empty range.
@@ -103,6 +113,16 @@ export function topOf(view: EditorView, at: number): number {
   return view.lineBlockAt(at).top + view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
 }
 
+// A paragraph with the blank lines after it, or before it where it is the last: what its going takes along.
+function around(doc: Text, from: number, to: number): { from: number; to: number } {
+  let next = doc.lineAt(to).number + 1;
+  while (next <= doc.lines && !doc.line(next).text.trim()) next++;
+  if (next <= doc.lines) return { from, to: doc.line(next).from };
+  let last = doc.lineAt(from).number - 1;
+  while (last > 0 && !doc.line(last).text.trim()) last--;
+  return { from: last > 0 ? Math.min(doc.line(last).to + 1, from) : 0, to: doc.length };
+}
+
 // Each card type tracks its own sentences: its rows are keyed `${owner}:${id}`, and tracking them again replaces
 // only that owner's.
 export function trackedApi(view: EditorView) {
@@ -133,6 +153,19 @@ export function trackedApi(view: EditorView) {
       const range = setRange.of({ key: `${owner}:${id}`, from: one.from, to: one.from + text.length });
       view.dispatch({ changes: { from: one.from, to: one.to, insert: text }, effects: range });
       return true;
+    },
+    claim(owner: string, id: string): string | null {
+      const one = of(owner, id);
+      return one ? view.state.sliceDoc(one.from, one.to) : null;
+    },
+    caretIn(owner: string, id: string, offset: number): void {
+      view.dispatch({ selection: { anchor: of(owner, id)!.from + offset }, scrollIntoView: true });
+      view.focus();
+    },
+    dropClaim(owner: string, id: string): void {
+      const one = of(owner, id)!;
+      const { from, to } = around(view.state.doc, one.from, one.to);
+      view.dispatch({ changes: { from, to }, effects: setRange.of({ key: `${owner}:${id}`, from, to: from }) });
     },
     reads(owner: string, id: string, match: string): boolean {
       const one = of(owner, id);
