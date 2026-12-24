@@ -330,7 +330,8 @@ class TestTaskRules:
         assert states(entry_of(draft), "output")["references"] == "done"
 
     @pytest.mark.parametrize(
-        "heading", ["## Bibliography", "## 7. References", "## Works cited", "\\section*{References}"]
+        "heading",
+        ["## Bibliography", "## 7. References", "## Works cited", "\\section*{References}"],
     )
     def test_references_follow_any_bibliography_heading(self, draft, heading):
         dossier.init(draft, "survey")

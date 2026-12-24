@@ -33,7 +33,7 @@ def write_scope(path: Path, text: str, ending: str) -> None:
 
 
 def header_end(text: str) -> int:
-    """Where the header bullets end: a `- key:` bullet under a `##` section is the author's prose."""
+    """Where the header bullets end: a `- key:` bullet under a `##` section is the author's."""
     found = _SECTION.search(text)
     return found.start() if found else len(text)
 

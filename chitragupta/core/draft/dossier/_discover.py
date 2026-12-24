@@ -141,6 +141,10 @@ def build_dossier_discover(
         counted = summary(con)
     if not counted["drafts"] and view not in ("topic", "topics"):
         events.note("No dossier row or draft citation matches every filter given.")
+    if ask.verdict and view in ("topic", "topics"):
+        events.note(
+            "The topic counts are over every verdict; a verdict filter does not narrow them."
+        )
     return DossierDiscoverPayload(
         **echo,
         summary=counted,

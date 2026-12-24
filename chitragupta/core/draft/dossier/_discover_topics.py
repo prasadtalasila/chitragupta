@@ -1,4 +1,4 @@
-"""`dossier discover`'s topic views: the topic sets joined to the verdicts of the chosen pairs."""
+"""`dossier discover`'s topic views: the topic sets joined to the verdicts of the counted pairs."""
 
 import difflib
 import sqlite3
@@ -38,14 +38,14 @@ def _verdicts(
     rejected: dict[str, list[str]] = {}
     cited: dict[str, list[str]] = {}
     for r in con.execute(
-        "SELECT citekey, draft, verdict FROM judgements JOIN chosen USING (draft, citekey)"
+        "SELECT citekey, draft, verdict FROM judgements JOIN counted USING (draft, citekey)"
         " ORDER BY draft"
     ):
         side = kept if r["verdict"] == "kept" else rejected
         if r["draft"] not in side.setdefault(r["citekey"], []):
             side[r["citekey"]].append(r["draft"])
     for r in con.execute(
-        "SELECT DISTINCT citekey, draft FROM citations JOIN chosen USING (draft, citekey)"
+        "SELECT DISTINCT citekey, draft FROM citations JOIN counted USING (draft, citekey)"
         " ORDER BY draft"
     ):
         cited.setdefault(r["citekey"], []).append(r["draft"])
