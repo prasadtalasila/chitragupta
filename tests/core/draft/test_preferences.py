@@ -99,6 +99,37 @@ class TestList:
         assert len(row["places"]) == 7
         assert row["places"][0]["draft"] == "dt/one"
 
+    def test_it_says_how_many_choices_were_made_and_counts_the_net(self):
+        for draft in ("one", "two"):
+            chose(draft, VERY, "very", 3)
+        chose("one", VERY, "very", 1, replacement="")
+        row = only_proposal()
+        assert row["says"] == "You dismissed “very” 6 times in 2 drafts."
+        assert (row["count"], len(row["places"])) == (5, 6)
+
+    @pytest.mark.parametrize(
+        ("rule", "match", "replacement", "said"),
+        [
+            (LIGHT, "make a decision", "decide", "You fixed “make a decision” → “decide” 6 times"),
+            (DEFECT, "clearly", "", "You removed “clearly” 6 times"),
+        ],
+    )
+    def test_so_does_a_fix(self, rule, match, replacement, said):
+        for draft in ("one", "two"):
+            chose(draft, rule, match, 3, replacement=replacement)
+        chose("one", rule, match, 1)
+        row = only_proposal()
+        assert row["says"] == f"{said} in 2 drafts."
+        assert row["count"] == 5
+
+    def test_so_does_a_whole_rule(self):
+        dashes()
+        chose("one", DASH, "stretch 0", 1)
+        chose("one", DASH, "stretch 0", 1, replacement="")
+        row = only_proposal()
+        assert row["says"].startswith("You dismissed 7 findings about ")
+        assert row["count"] == 6
+
     def test_five_in_one_draft_are_not_proposed(self):
         chose("one", VERY, "very", 5)
         assert build_preferences_list()["proposals"] == []
@@ -208,14 +239,23 @@ class TestAccept:
         payload = accept_only()
         assert [row["id"] for row in payload["preferences"]] == ["p2", "p3", "p7adf710"]
 
-    def test_a_whole_rule_drops_the_silences_of_its_words_only(self):
+    def test_a_whole_rule_keeps_the_preferences_for_its_words(self):
         word = {**SOUND, "id": "p1", "rule": DASH, "match": "stretch 9"}
         fix = {**word, "id": "p2", "kind": "write", "replacement": "x"}
         other = {**SOUND, "id": "p3"}
         holding(word, fix, other)
         dashes()
         kept = [row["id"] for row in accept_only()["preferences"]]
-        assert kept == ["p2", "p3", saved()["preferences"][-1]["id"]]
+        assert kept == ["p1", "p2", "p3", saved()["preferences"][-1]["id"]]
+
+    def test_taking_a_whole_rule_back_leaves_what_was_there_before_it(self):
+        for draft in ("one", "two"):
+            chose(draft, DASH, "often", 3)
+        before = accept_only()["preferences"]
+        dashes()
+        [_, rule] = accept_only()["preferences"]
+        payload = build_preferences_remove(rule["id"])
+        assert (payload["preferences"], payload["proposals"]) == (before, [])
 
     def test_it_forgets_that_it_was_declined(self):
         very_seven_times()

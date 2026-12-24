@@ -77,10 +77,12 @@ def _drafts(one: Counted) -> int:
 def _asked(one: Counted) -> _Words:
     key, named = one.key, _named(one.key)
     drafts = _many(_drafts(one), "draft")
-    times = f"{_many(one.count, 'time')} in {drafts}."
+    # The choices made: `one.count` is less the opposite ones.
+    made = len(one.places)
+    times = f"{_many(made, 'time')} in {drafts}."
     if key.match is None:
         return _Words(
-            f"You dismissed {_many(one.count, 'finding')} about {named} in {drafts}.",
+            f"You dismissed {_many(made, 'finding')} about {named} in {drafts}.",
             f"Stop reporting {named}?",
             f"No longer reported: {named}.",
         )
@@ -159,9 +161,7 @@ def _declining(ident: str, count: int, declined: list[Declined]) -> list[Decline
 
 
 def _replaces(new: Key, old: Key) -> bool:
-    if old.rule != new.rule:
-        return False
-    return old.match == new.match or (new.match is None and old.kind == "silence")
+    return (old.rule, old.match) == (new.rule, new.match)
 
 
 def _proposal_row(one: Counted) -> ProposalRow:

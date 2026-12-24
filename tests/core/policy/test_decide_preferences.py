@@ -7,17 +7,18 @@ from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 from tests.core.policy.conftest import asks_every_time
 
 PY = "python -m chitragupta.draft preferences"
-SCOPES = [READ, Scope("content/drafts/rag/survey.md")]
+SCOPES = [READ, Scope("content/drafts/rag/survey.md"), TERMINAL]
+NAMES = ["read", "draft", "terminal"]
 ASKS = {150: "accept", 151: "decline", 152: "remove"}
 
 
-@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("scope", SCOPES, ids=NAMES)
 @pytest.mark.parametrize("tail", ["", " --json"])
 def test_an_agent_lists_them_without_a_card(layout, scope, tail):
     assert decide(Command(f"{PY} list{tail}"), scope, layout).verdict == "allow"
 
 
-@pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
+@pytest.mark.parametrize("scope", SCOPES, ids=NAMES)
 @pytest.mark.parametrize("row", sorted(ASKS))
 def test_every_change_asks_every_time_and_says_what_it_does(layout, scope, row):
     asks_every_time(f"{PY} {ASKS[row]} p7adf710", row, scope, layout)
@@ -27,7 +28,7 @@ def test_every_change_asks_every_time_and_says_what_it_does(layout, scope, row):
     )
 
 
-@pytest.mark.parametrize("scope", [*SCOPES, TERMINAL], ids=["read", "draft", "terminal"])
+@pytest.mark.parametrize("scope", SCOPES, ids=NAMES)
 @pytest.mark.parametrize(
     "path", ["content/style/preferences.json", "content/dossiers/rag/survey/style-fixed.md"]
 )
