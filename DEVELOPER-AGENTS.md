@@ -151,9 +151,10 @@ closes. The reference belongs in the PR description, the commit and
 `plans/`.
 
 The only exceptions are the two roadmaps,
-[docs/FEATURE-ROADMAP.md](docs/FEATURE-ROADMAP.md) and
-[docs/FIGURE-ROADMAP.md](docs/FIGURE-ROADMAP.md), which track open work by
-its issue.
+[docs/FEATURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FEATURE-ROADMAP.md)
+and
+[docs/FIGURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FIGURE-ROADMAP.md),
+which track open work by its issue.
 
 ### 📐 The size ceiling and the fix's shape
 
