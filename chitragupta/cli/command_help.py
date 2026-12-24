@@ -61,6 +61,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "carry": "copy or move a section or blocks to another draft, evidence and figures too",
             "query": "ask the corpus: ranked papers and their best passages",
             "actions": "the named actions run on selected text: list, save, delete",
+            "preferences": "style choices you keep making: list, accept, decline, remove",
         },
     ),
     "review": (

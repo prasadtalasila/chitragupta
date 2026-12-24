@@ -26,7 +26,7 @@ Every user skill's Tier 2 task, skill-only prompt, 3 runs each, on:
 
 The rows are in `bench/results/2026-11-21-local-harness-rebaseline/`
 (Codex and OpenCode) and each skill's newest skill-only rows from the
-`#1091` series (Claude Code). The local runs used two versions of the
+skill-shortening series (Claude Code). The local runs used two versions of the
 skills, differing only in the wording of the style step; the results
 folder's README says which run had which. A **step** here is one command a skill
 names, in one skill: `draft gate` in survey-writer and `draft gate` in
@@ -124,7 +124,7 @@ it.
 | Step, in plain terms | Command | Skills | Never run on | Reason |
 | --- | --- | --- | --- | --- |
 | Check the evidence file just written | `draft dossier check-evidence` | survey-writer, thesis-chapter-writer, tutorial-writer | Codex (all three); OpenCode (tutorial) | **Seen:** Codex writes `evidence.md` and `rejected.md` with a heredoc and goes on; the check is the last line of a long step, after "Then:" |
-| Open the dossier | `draft dossier init` | review-digest | Codex | **Seen** in all 6 runs over two arms: `mkdir` the dossier directory, then `scope.md`, `evidence.md`, `rejected.md`, `steering.md` written by hand, following `genre-steps.md` §3's "Fill in `scope.md`". Follow-up: issue 1247 |
+| Open the dossier | `draft dossier init` | review-digest | Codex | **Seen** in all 6 runs over two arms: `mkdir` the dossier directory, then `scope.md`, `evidence.md`, `rejected.md`, `steering.md` written by hand, following `genre-steps.md` §3's "Fill in `scope.md`". |
 | Rebuild the section map | `draft dossier sections` | draft-reviser, agenda-reviser, review-digest | Codex | **Seen** (draft-reviser): "Now update `sections.md` to remove the anomaly section from the map", by hand, though the map is derived and never hand-written |
 | Mark the start of a revision | `draft dossier mark-revision` | draft-reviser, agenda-reviser | Codex | **Seen** (draft-reviser): "Now add a `revisions.md` entry", by hand |
 | Stamp the draft's fingerprint | `draft dossier stamp` | draft-reviser, corpus-reviser | Codex | **Seen** (draft-reviser): the run closes on gate, render, style and a summary; the stamp, a closing bookkeeping line, is left out. Likely the same in corpus-reviser |
@@ -183,8 +183,7 @@ bench first.
 
 - **A command that writes a file is skipped when the model can write the
   file itself.** Saying so in the step ("`init` writes these files; do
-  not write them by hand") is the change proposed for review-digest in
-  issue 1247.
+  not write them by hand") is the change proposed for review-digest.
 - **A check at the end of a long step is the first thing dropped.**
   `check-evidence` after "Then:" is the clearest case.
 - **A command named in parentheses is read as information.** Claude Code
@@ -247,7 +246,7 @@ never-followed table above against the three models:
 
 | Step | Command | Control (Codex / OpenCode) | Qwen3.6-27B | What it shows |
 | --- | --- | --- | --- | --- |
-| Open a digest's dossier | `draft dossier init` (review-digest) | 0/3 / 3/3 | 3/3 / 3/3 | **The model.** The stronger model runs it on Codex; issue 1247's wording may not be needed for it |
+| Open a digest's dossier | `draft dossier init` (review-digest) | 0/3 / 3/3 | 3/3 / 3/3 | **The model.** The stronger model runs it on Codex; that wording may not be needed for it |
 | Rebuild the section map | `draft dossier sections` (review-digest, draft-reviser) | 0/3 / 2/3, 0/3 / 3/3 | 3/3 / 3/3, 2/3 / 3/3 | The model, mostly |
 | Mark a revision | `draft dossier mark-revision` (draft-reviser) | 1/3 / 3/3 | 3/3 / 3/3 | The model |
 | Rebuild the reference list after a revision | `draft references` (corpus-reviser) | 0/3 / 1/3 | 0/3 / 3/3 | The model on OpenCode; Codex still skips it |

@@ -1,11 +1,11 @@
 """`draft style fix`, `dismiss` and `restore`: a person acting on one style finding by its id."""
 
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft import style_check, style_dismissed, style_fix
+from chitragupta.core.draft import style_check, style_dismissed, style_fix, style_fixed
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_cli_snapshot
@@ -35,6 +35,8 @@ class StyleFixPayload(Envelope, results.Noted):
     skipped: list[StyleFixSkip]
     snapshot: str | None
     gate: GatePayload
+    # None when the dossier has no new row of it.
+    by: Literal["person", "agent"] | None
 
 
 class StyleDismissPayload(Envelope, results.Noted):
@@ -65,6 +67,8 @@ RESTORE = Invocation(
     Positional("id"),
 )
 
+_HIDING = " Your preferences may be hiding it; see `python -m chitragupta.draft preferences list`."
+
 
 def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
     """Without Vale, an id is refused for that."""
@@ -76,8 +80,9 @@ def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
         finding["id"] == ident or any(o["id"] == ident for o in finding["occurrences"])
         for finding in report["findings"]
     )
-    if not found and report["vale_error"]:
-        raise UsageRefused(f"No style finding has the id {ident}. {report['vale_error']}")
+    if not found and (report["vale_error"] or report["silenced"]):
+        why = f" {report['vale_error']}" if report["vale_error"] else _HIDING
+        raise UsageRefused(f"No style finding has the id {ident}.{why}")
     return report["findings"]
 
 
@@ -114,12 +119,14 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
     fixed = style_fix.applied(text, edits)
     snapshot = _snapshot(path)
     write_atomically(path, fixed.encode("utf-8"))
+    by = style_fixed.record(path, text, edits)
     return StyleFixPayload(
         draft=draft,
         changed=_changes(edits, text, fixed),
         skipped=[StyleFixSkip(id=s.id, reason=s.reason) for s in skipped],
         snapshot=snapshot,
         gate=build_gate([draft], write_scope=READ),
+        by=by,
     )
 
 

@@ -1,13 +1,15 @@
+import json
 import re
 
 import pytest
 
+from chitragupta.core.draft._preference_store import Unreadable
 from chitragupta.core.review import rewrite
 from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
 from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
-from tests.conftest import add_citable
+from tests.conftest import add_citable, write_preferences
 from tests.core.review.rewrite_kit import (
     DRAFT,
     FACTORY,
@@ -261,6 +263,58 @@ def test_a_missing_or_unfilled_file_leaves_its_part_out(files):
         f"{SENTENCE} It drifts slowly.",
         "It drifts slowly.",
     ]
+
+
+PREFERENCES = "The author's wording preferences; the instruction and the rules below come first:"
+
+
+def prefers(*entries):
+    held = [
+        {
+            "id": "p1",
+            "rule": "Chitragupta.Any",
+            "date": "2026-12-23",
+            "count": 6,
+            "drafts": 2,
+            **each,
+        }
+        for each in entries
+    ]
+    found = {"v": 1, "preferences": held, "declined": []}
+    write_preferences(json.dumps(found))
+
+
+def test_the_wording_preferences_are_quoted_before_the_paragraph():
+    prefers(
+        {"kind": "write", "match": "make a decision", "replacement": "decide"},
+        {"kind": "silence", "match": "very"},
+        {"kind": "write", "match": "clearly", "replacement": ""},
+    )
+    draft = made(steering="# Steering\n\n- British English.\n")
+    prompt = prompt_of(draft, asking(draft, "It drifts slowly."))
+    lines = "Write “decide”, not “make a decision”\nLeave out “clearly”"
+    assert f"\n\n{PREFERENCES}\n```\n{lines}\n```\n\n" in prompt
+    assert [text for _, text in parts(prompt)] == [
+        "- British English.",
+        lines,
+        f"{SENTENCE} It drifts slowly.",
+        "It drifts slowly.",
+    ]
+
+
+@pytest.mark.parametrize("held", [(), ({"kind": "silence", "match": "very"},)])
+def test_without_a_preference_for_words_the_prompt_names_none(held):
+    prefers(*held)
+    draft = made()
+    assert "preferences" not in prompt_of(draft, asking(draft, "It drifts slowly."))
+
+
+def test_a_damaged_preferences_file_refuses_the_ask_with_its_own_reason():
+    draft = made()
+    ask = asking(draft, "It drifts slowly.")
+    prefers({"kind": "write"})
+    with pytest.raises(Unreadable, match="preferences.json is damaged and cannot be read"):
+        asked_now(draft, ask)
 
 
 SHIFTED = f"""# Twins

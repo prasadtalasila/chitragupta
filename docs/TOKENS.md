@@ -146,8 +146,7 @@ packets through Phases 3, 4, 5, 6 and 7: the contradiction map, the
 outline, the section writers, the polish pass and the peer-review
 reconciliation all read them. An estimated ~1k tokens per packet is ~6k
 tokens resident across the longest stretch of the run. This is the
-subject of [the fan-out cost
-issue](https://github.com/prasadtalasila/chitragupta/issues/74), and
+fan-out cost, and
 ["What the dossier actually recovers"](#-what-the-dossier-actually-recovers)
 below is careful about which part of it a dossier can and cannot remove.
 The half that can be removed is removed: Phase 5 dispatches through
@@ -307,9 +306,8 @@ it is recommended, and it is deliberately not taken: `brief` only
 
 ## 💡 Why deep-research has no lever left
 
-The claim in [the fan-out cost issue](https://github.com/prasadtalasila/chitragupta/issues/74),
-that the fan-out payload was the only remaining way to cut
-`deep-research`'s token cost, was reached by elimination, and the
+The claim that the fan-out payload was the only remaining way to cut
+`deep-research`'s token cost was reached by elimination, and the
 eliminations are each recorded elsewhere:
 
 | Lever | Status for this skill |
@@ -386,8 +384,8 @@ reason.
 *Asserted*, in the sense of ["Measured, derived, and
 asserted"](#-measured-derived-and-asserted) below: the resolution order and
 the `inherit` default are properties of the harness, and the size of the
-saving is unmeasured until [the planned
-measurement](https://github.com/prasadtalasila/chitragupta/issues/76) lands.
+saving is unmeasured until the planned
+measurement lands.
 
 ## ✍ Who writes a packet down, and when
 
@@ -478,8 +476,8 @@ else.
 
 ## 📊 Measuring this without writing a survey
 
-Every figure above is derived. Turning them into numbers is [a planned
-measurement](https://github.com/prasadtalasila/chitragupta/issues/76), and
+Every figure above is derived. Turning them into numbers is a planned
+measurement, and
 the obvious way to do it (run a full `standard`-depth `deep-research` on a
 real topic, before and after) is also the most expensive experiment
 available and the least controlled, since two runs on the same topic do
@@ -610,7 +608,7 @@ unrelated engineering sessions, not a `deep-research` or
 skill's own boundary saving. [The dispatch payload, measured on real
 material](#-the-dispatch-payload-measured-on-real-material) below is the
 number that answers that question, for the one boundary it was measured
-on; the rest is [the planned measurement](https://github.com/prasadtalasila/chitragupta/issues/76).
+on; the rest is the planned measurement.
 
 ### 🧪 Cheap: a stub corpus
 
@@ -702,7 +700,7 @@ drafting run.
 What it does **not** measure: any effect on residency (there is none;
 see [what the dossier actually recovers](#-what-the-dossier-actually-recovers)),
 and the turn counts either side of the change. Those still want the
-before/after run in [the planned measurement](https://github.com/prasadtalasila/chitragupta/issues/76).
+before/after run in the planned measurement.
 
 **The field contract this measured.** This measurement was built from
 a `support:`-only dossier, before the `claim:`/`quote:` split,
@@ -826,7 +824,7 @@ a second run. A second run would add confirmation that the turn count
 doesn't itself change with the boundary removed (plausible, since
 `survey-writer`'s numbered steps are unchanged either way, but unmeasured
 here). That is the last piece
-[the planned measurement](https://github.com/prasadtalasila/chitragupta/issues/76)
+the planned measurement
 still owns.
 
 **The field contract this measured.** Like the Phase 5 measurement

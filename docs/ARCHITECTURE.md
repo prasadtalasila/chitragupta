@@ -321,6 +321,13 @@ until the tab's session ends. `core/draft/actions.py` holds the named
 instructions, and a Save adds what was accepted to `revisions.md` through
 `core/draft/dossier/_revision_log.py`.
 
+**The style preferences are counted, not stored.** `core/draft/preferences.py`
+reads every dossier's `style-dismissed.md` and `style-fixed.md` at each
+call, so no index can go stale. Only the person's answers are kept, in
+`content/style/preferences.json`. `core/draft/style_check.py` leaves out
+what they silence and returns the number, which every report built on it
+shows.
+
 ### 🚦 Routes are data, in four tiers
 
 A route is a row naming a builder and its arguments; one handler per tier

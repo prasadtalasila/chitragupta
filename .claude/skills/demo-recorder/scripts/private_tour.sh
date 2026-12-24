@@ -4,7 +4,7 @@
 # (discover.py), and every step is tried: a step that fails is printed as
 # it failed and listed in the report, so trim_cast.py can cut it out.
 # Runs in a throwaway copy of the project's config, bibliography, ledger,
-# drafts, dossiers and specs; nothing in the real project changes.
+# drafts, dossiers, specs and style files; nothing in the real project changes.
 #
 # Environment:
 #   SRC        the real project (default: /workspace)
@@ -29,6 +29,7 @@ cp "$SRC/config.toml" . && sed -i 's#^path = ".*bibliography.bib"#path = "papers
 cp -R "$SRC/content/drafts" "$SRC/content/dossiers" "$SRC/content/specs" content/
 cp "$SRC/content/ledger.sqlite" content/
 for f in "$SRC"/content/*.toml "$SRC"/content/topic*.json "$SRC"/content/docling_cache.json; do [[ -f $f ]] && cp "$f" content/; done
+[[ -d $SRC/content/style ]] && cp -R "$SRC/content/style" content/
 export PYTHONPATH="$REPO" CHITRAGUPTA_PROJECT=. XDG_STATE_HOME="$WORK/state"
 
 get() { "$PY" -c 'import json,sys; v=json.load(open(sys.argv[1])); 

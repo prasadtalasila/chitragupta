@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, style_check, style_profile
+from chitragupta.core.draft import dossier, style_check, style_notes, style_profile
 from chitragupta.core.draft.dossier import _style, _style_doc, _style_scope
 from chitragupta.core.draft.dossier._style import (
     Row,
@@ -539,8 +539,6 @@ def checked(draft, fake):
 
 
 def test_check_reports_a_planted_run_and_each_note_state(checked):
-    from chitragupta.core.draft import style_notes
-
     draft, config = checked
     target = dossier.dossier_dir(draft) / "style.md"
     planted = "the physical asset and its twin grows slowly until the synchronisation"
@@ -562,6 +560,30 @@ def test_check_reports_a_planted_run_and_each_note_state(checked):
     assert list(result["copied"]) == [KEYS[0]]
     assert result["copied"][KEYS[0]][0].startswith("the physical asset and its twin")
     assert target.read_bytes() == before
+
+
+def test_check_reports_a_note_in_the_old_folder_as_fresh(checked):
+    draft, config = checked
+    with ledger.reading() as con:
+        path = style_notes.write(con, KEYS[0], "Plain declaratives.")
+    old = config.CONTENT_DIR / "style-notes" / path.name
+    old.parent.mkdir()
+    path.rename(old)
+    states = _style.check(draft)["notes"]
+    assert states[KEYS[0]] == "fresh"
+    assert {states[key] for key in KEYS[1:]} == {"missing"}
+
+
+def test_a_new_style_md_names_the_notes_folder_and_an_old_comment_still_parses(draft, fake):
+    remeasure(draft, SPEC)
+    path = dossier.dossier_dir(draft) / "style.md"
+    text = path.read_text(encoding="utf-8")
+    assert "from `content/style/citekeys/`. " in text
+    older = text.replace("content/style/citekeys/", "content/style-notes/")
+    path.write_text(older, encoding="utf-8")
+    assert _style_doc.read_doc(path)[1].papers == parse(text).papers == sorted(KEYS)
+    remeasure(draft, SPEC)
+    assert "content/style-notes/" in path.read_text(encoding="utf-8")
 
 
 def test_check_with_nothing_copied_finds_no_runs(checked):

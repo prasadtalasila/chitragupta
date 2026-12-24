@@ -6,24 +6,19 @@ when the sentence changes; the row stays.
 """
 
 import datetime
-import re
 from pathlib import Path
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
-from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.dossier import STYLE_DISMISSED_MD, DossierError, dossier_dir
+from chitragupta.core.draft import _style_table
+from chitragupta.core.draft.dossier import STYLE_DISMISSED_MD
 from chitragupta.core.draft.style_occurrences import Occurrence
 from chitragupta.core.refusals import UsageRefused
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.style_check import StyleFinding
 
-_COLUMNS = ("id", "rule", "match", "sentence", "reason", "date")
-_HEADER = (
-    "# Dismissed style findings\n\n"
-    f"| {' | '.join(_COLUMNS)} |\n| {' | '.join('---' for _ in _COLUMNS)} |\n"
-)
-_CELL = re.compile(r"(?:\\.|[^|\\])*")
+_BEFORE_BY = ("id", "rule", "match", "sentence", "reason", "date")
+_COLUMNS = (*_BEFORE_BY, "by")
 
 
 class DismissedRow(TypedDict):
@@ -33,55 +28,39 @@ class DismissedRow(TypedDict):
     sentence: str
     reason: str | None
     date: str
+    by: Literal["person", "agent"]
 
 
-def _path(draft: Path) -> Path | None:
-    try:
-        return dossier_dir(draft) / STYLE_DISMISSED_MD
-    except DossierError:
-        return None
-
-
-def _escape(text: str) -> str:
-    return " ".join(text.split()).replace("\\", "\\\\").replace("|", "\\|")
-
-
-def _cells(line: str) -> list[str]:
-    body = line.strip()[1:]
-    cells, position = [], 0
-    while position < len(body):
-        cell = _CELL.match(body, position)
-        cells.append(re.sub(r"\\(.)", r"\1", cell.group().strip()))
-        position = cell.end() + 1
-    return cells
+def read_in(dossier: Path) -> dict[str, DismissedRow]:
+    rows = _style_table.read_rows(dossier / STYLE_DISMISSED_MD, _COLUMNS, _BEFORE_BY)
+    return {
+        row["id"]: {  # type: ignore[typeddict-item]
+            **row,
+            "reason": row["reason"] or None,
+            "by": _style_table.maker(row.get("by", "person")),
+        }
+        for row in rows
+    }
 
 
 def read(draft: Path) -> dict[str, DismissedRow]:
-    path = _path(draft)
-    if path is None or not path.is_file():
-        return {}
-    rows: dict[str, DismissedRow] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        cells = _cells(line) if line.startswith("|") else []
-        if len(cells) != len(_COLUMNS) or cells[0] in ("id", "---"):
-            continue
-        rows[cells[0]] = {  # type: ignore[typeddict-item]
-            **dict(zip(_COLUMNS, cells)),
-            "reason": cells[4] or None,
-        }
-    return rows
+    path = _style_table.path_of(draft, STYLE_DISMISSED_MD)
+    return {} if path is None else read_in(path.parent)
 
 
 def _write(path: Path, rows: dict[str, DismissedRow]) -> None:
-    lines = [
-        "| " + " | ".join(_escape(row[column] or "") for column in _COLUMNS) + " |"
+    """A release before `by` reads only a row of six cells and drops any other when it next writes,
+    so a person's has six: it keeps them, and drops the agents', which count for nothing.
+    """
+    shaped = (
+        {column: cell for column, cell in row.items() if (column, cell) != ("by", "person")}
         for row in rows.values()
-    ]
-    write_atomically(path, _HEADER + "\n".join(lines) + ("\n" if lines else ""))
+    )
+    _style_table.write_rows(path, "Dismissed style findings", _COLUMNS, shaped)
 
 
 def _writable(draft: Path) -> Path:
-    path = _path(draft)
+    path = _style_table.path_of(draft, STYLE_DISMISSED_MD)
     if path is None or not path.parent.is_dir():
         raise UsageRefused(
             f"{draft} has no dossier to record a dismissal in. "
@@ -105,9 +84,10 @@ def dismiss(
         "id": occurrence["id"],
         "rule": finding["rule"],
         "match": finding["match"],
-        "sentence": " ".join(sentence.split())[:80].rstrip(),
+        "sentence": _style_table.shortened(sentence),
         "reason": " ".join((reason or "").split()) or None,
         "date": datetime.date.today().isoformat(),
+        "by": _style_table.made_by(),
     }
     _write(path, {**rows, row["id"]: row})
     return row

@@ -57,6 +57,9 @@ LINES = {
     143: f"{PY}.draft query delete 20261223-twins-0a1b2c",
     147: f"{PY}.draft actions save Mine --instruction Words",
     148: f"{PY}.draft actions delete Mine",
+    150: f"{PY}.draft preferences accept p7adf710",
+    151: f"{PY}.draft preferences decline p7adf710",
+    152: f"{PY}.draft preferences remove p7adf710",
     145: f"{PY}.draft query send 20261223-twins-0a1b2c --draft {{d}} --heading Gaps --apply",
 }
 BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136}
@@ -82,6 +85,9 @@ HUMAN = {
     145,
     147,
     148,
+    150,
+    151,
+    152,
 }
 SIGN_OFF = {43, 49}
 SKELETON = [
@@ -118,7 +124,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 43
+    assert len(OURS) == 46
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 

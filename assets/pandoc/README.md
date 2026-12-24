@@ -13,7 +13,7 @@ The filter no-ops (`FORMAT ~= "latex"`) for every other pandoc writer, so
 it is safe to pass unconditionally regardless of the render's requested
 output format.
 
-`bib_raw_tex_as_text.lua` (#996) is loaded on every render that runs
+`bib_raw_tex_as_text.lua` is loaded on every render that runs
 `--citeproc` (all but `--fragment`, which defers citations to the book's
 `bibtex`), right **before** `--citeproc` on the command line and before
 `breakable_inline_code.lua`: pandoc runs citeproc and filters in argv
@@ -34,7 +34,7 @@ reader, so its output is byte-identical with or without the filter. It
 rewrites the entries and not citeproc's output because citeproc merges a
 citation's prefix and suffix, which the author typed, into the same Cite
 node as the `.bib` text: walking that node turned an author's
-`[\emph{cf.} @key]` into visible `\emph{cf.}` (#1022).
+`[\emph{cf.} @key]` into visible `\emph{cf.}`.
 
 `drop_csl_path.lua` is loaded wherever `--citeproc` is, straight
 after it. `--csl` sets the `csl` metadata field, and the Markdown writer
@@ -44,7 +44,7 @@ render ends and named anew each run, or else a path on the rendering
 machine. citeproc has already formatted the citations by then, so the
 field is dropped; no other writer prints it.
 
-`unit_labels.lua` (#1122) is loaded on a `--fragment` render only, via
+`unit_labels.lua` is loaded on a `--fragment` render only, via
 `chitragupta/core/draft/render_output/_unit_labels.py`, which passes the draft's
 stem plus a hyphen as `chitragupta-label-prefix` metadata. It prefixes
 every heading label pandoc derived from the heading's text, and every

@@ -1,6 +1,6 @@
 """Where each `draft style` finding occurs, and the ids a person fixes or dismisses one by.
 
-An occurrence id hashes the normalised sentence around it, not its line, so an edit elsewhere keeps
+An occurrence id hashes the case-folded sentence around it, not its line, so an edit elsewhere keeps
 it. Python-side findings have no columns, so their "sentence" is their whole line, and line 0 (a
 finding about another file) hashes "".
 """
@@ -51,24 +51,25 @@ def group_id(rule: str, match: str) -> str:
 
 
 def occurrence_id(group: str, sentence: str, index: int) -> str:
-    """`index` is the occurrence's place among its group's matches in `sentence`, so two in one
-    sentence differ.
+    """`index` is the occurrence's place among its group's matches in the case-folded `sentence`, so
+    two in one sentence differ.
     """
-    return f"{group}.{_digest(f'{sentence}\x00{index}', 4)}"
+    return f"{group}.{_digest(f'{sentence.casefold()}\x00{index}', 4)}"
 
 
 def sentence_at(text: str, line: int, column: int | None) -> str:
-    """The whole line when `column` is None, "" for a line outside the text. Lines split on the
-    newline alone, as Vale counts them.
+    """As written, white space collapsed. The whole line when `column` is None, "" for a line
+    outside the text. Lines split on the newline alone, as Vale counts them.
     """
-    return _sentence(text.split("\n"), line, column)
+    return sentence_in(text.split("\n"), line, column)
 
 
-def _sentence(lines: list[str], line: int, column: int | None) -> str:
+def sentence_in(lines: list[str], line: int, column: int | None) -> str:
+    """`sentence_at` for a caller that has split the text."""
     if not 1 <= line <= len(lines):
         return ""
     if column is None:
-        return _normalised(lines[line - 1])
+        return _collapsed(lines[line - 1])
     first = last = line - 1
     while first > 0 and lines[first - 1].strip():
         first -= 1
@@ -79,11 +80,11 @@ def _sentence(lines: list[str], line: int, column: int | None) -> str:
     ends = list(_SENTENCE_END.finditer(paragraph))
     start = max((m.end() for m in ends if m.end() <= offset), default=0)
     end = min((m.end() for m in ends if m.start() >= offset), default=len(paragraph))
-    return _normalised(paragraph[start:end])
+    return _collapsed(paragraph[start:end])
 
 
-def _normalised(text: str) -> str:
-    return " ".join(text.split()).casefold()
+def _collapsed(text: str) -> str:
+    return " ".join(text.split())
 
 
 def _kind(action: dict | None) -> tuple[str, list[str | None]] | None:
@@ -160,9 +161,10 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
         if common.get("repair") == "review" and entry["repair"] == "edit":
             entry["repair"], entry["message"] = "review", common["message"]
         place = _occurrence(finding, common["line"], _fix(finding, common["match"], lines, spans))
-        sentence = _sentence(lines, place["line"], place.get("column"))
-        index = seen.get((*key, sentence), 0)
-        seen[(*key, sentence)] = index + 1
+        sentence = sentence_in(lines, place["line"], place.get("column"))
+        same = (*key, sentence.casefold())
+        index = seen.get(same, 0)
+        seen[same] = index + 1
         entry["occurrences"].append({"id": occurrence_id(entry["id"], sentence, index), **place})
         entry["count"] += 1
     return sorted(groups.values(), key=lambda f: (-f["count"], f["line"]))

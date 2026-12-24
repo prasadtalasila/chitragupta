@@ -87,8 +87,13 @@ DOSSIERS_DIR = CONTENT_DIR / "dossiers"
 SPECS_DIR = CONTENT_DIR / "specs"
 TLDR_DIR = CONTENT_DIR / "tldr"
 QUERIES_DIR = CONTENT_DIR / "queries"
-ACTIONS_PATH = CONTENT_DIR / "actions.json"
-STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
+STYLE_DIR = CONTENT_DIR / "style"
+# Each OLD_ path is read when the new place has none.
+ACTIONS_PATH = STYLE_DIR / "actions.json"
+OLD_ACTIONS_PATH = CONTENT_DIR / "actions.json"
+STYLE_NOTES_DIR = STYLE_DIR / "citekeys"
+OLD_STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
+PREFERENCES_PATH = STYLE_DIR / "preferences.json"
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 
 
@@ -143,7 +148,8 @@ OVERLAP_DIR = CONTENT_DIR / "overlap"
 # Hand-edited; absent means no suppressions.
 VERBATIM_ALLOWLIST_PATH = CONTENT_DIR / "verbatim_allowlist.toml"
 # Versioned with the project, unlike the allowlist.
-STYLE_EXCEPTIONS_PATH = CONTENT_DIR / "style_exceptions.toml"
+STYLE_EXCEPTIONS_PATH = STYLE_DIR / "style_exceptions.toml"
+OLD_STYLE_EXCEPTIONS_PATH = CONTENT_DIR / "style_exceptions.toml"
 # Its own file, so locking does not force the ledger's commit points into one transaction.
 PIPELINE_LOCK_PATH = CONTENT_DIR / "pipeline.lock.db"
 

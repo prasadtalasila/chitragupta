@@ -73,6 +73,10 @@ class StyleSource:
     data: dict | None = None
     reason: str | None = None
 
+    @property
+    def silenced(self) -> int:
+        return (self.data or {}).get("silenced", 0)
+
 
 @dataclass
 class DriftSource:
@@ -126,8 +130,8 @@ def _read_style(draft: Path) -> StyleSource:
     try:
         result = style_check.check(draft, propose=False)
     except ValueError as exc:
-        # A broken `style_exceptions.toml` degrades to not run, with the reason, rather than
-        # crashing or reading as "no findings" (#1187).
+        # A broken `style_exceptions.toml` or `preferences.json` degrades to not run, with the
+        # reason, rather than crashing or reading as "no findings" (#1187).
         return StyleSource(reason=str(exc))
     return StyleSource(available=True, partial=bool(result["vale_error"]), data=result)
 

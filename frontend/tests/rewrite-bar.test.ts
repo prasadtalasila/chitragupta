@@ -176,11 +176,11 @@ describe("the rewrite actions in the selection bar", () => {
     expect(names(bar())).toEqual(["Tighten", "Clarify", "Ground it", "My actions ▾", "Ask for…", "Edit actions", ...CARRY]);
     tearDown();
     setUp();
-    world.replies["/api/draft/actions/list"] = [() => refusal("content/actions.json is damaged and cannot be read.")];
+    world.replies["/api/draft/actions/list"] = [() => refusal("content/style/actions.json is damaged and cannot be read.")];
     await opened();
     await select("ends here");
     expect(names(bar())).toEqual(["Ask for…", "Edit actions", ...CARRY]);
-    expect(text(said())).toBe("content/actions.json is damaged and cannot be read.");
+    expect(text(said())).toBe("content/style/actions.json is damaged and cannot be read.");
   });
 
   it("are reached with Tab from the editor, which Shift+Tab and an empty selection leave alone", async () => {

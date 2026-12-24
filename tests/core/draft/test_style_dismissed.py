@@ -5,6 +5,7 @@ import pytest
 from chitragupta.core.draft import dossier, style_check, style_dismissed
 from chitragupta.core.draft.dossier import _status
 from chitragupta.core.draft.style_occurrences import group
+from chitragupta.core.policy import scope
 from chitragupta.core.refusals import UsageRefused
 from tests.core.draft.test_style_occurrences import vale
 
@@ -54,6 +55,12 @@ def dismiss(draft, reason="deliberate"):
     found, occurrence = first(draft)
     sentence = "it is simply good."
     return style_dismissed.dismiss(draft, found, occurrence, sentence, reason)
+
+
+def write_table(draft, row):
+    head = "| id | rule | match | sentence | reason | date |\n|---|---|---|---|---|---|\n"
+    path = dossier.dossier_dir(draft) / dossier.STYLE_DISMISSED_MD
+    path.write_text(f"# Dismissed style findings\n\n{head}{row}\n", encoding="utf-8")
 
 
 class TestDismiss:
@@ -110,7 +117,7 @@ class TestFile:
     def test_it_is_a_readable_markdown_table(self, draft, fake_check):
         dismiss(draft)
         text = (dossier.dossier_dir(draft) / dossier.STYLE_DISMISSED_MD).read_text()
-        assert "| id | rule | match | sentence | reason | date |" in text.splitlines()
+        assert "| id | rule | match | sentence | reason | date | by |" in text.splitlines()
         assert "deliberate" in text
 
     def test_the_sentence_is_cut_at_80_and_pipes_are_escaped(self, draft, fake_check):
@@ -130,6 +137,105 @@ class TestFile:
 
     def test_a_draft_outside_the_drafts_directory_reads_as_empty(self, tmp_path):
         assert style_dismissed.read(tmp_path / "loose.md") == {}
+
+
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+class TestWhoDismissed:
+    def test_a_persons_row_has_the_six_cells_an_earlier_release_reads_and_an_agents_seven(
+        self, draft, fake_check, monkeypatch
+    ):
+        mine = dismiss(draft)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        found = findings(draft)[0]
+        agents = style_dismissed.dismiss(draft, found, found["occurrences"][1], "So.", None)
+        table = (dossier.dossier_dir(draft) / dossier.STYLE_DISMISSED_MD).read_text("utf-8")
+        header, _, *rows = [cells(line) for line in table.splitlines() if line.startswith("|")]
+        assert header == ["id", "rule", "match", "sentence", "reason", "date", "by"]
+        assert rows == [
+            [mine["id"], mine["rule"], mine["match"], mine["sentence"], "deliberate", mine["date"]],
+            [agents["id"], agents["rule"], agents["match"], "So.", "", agents["date"], "agent"],
+        ]
+        assert style_dismissed.read(draft) == {mine["id"]: mine, agents["id"]: agents}
+
+    def test_a_dismissal_outside_any_session_is_the_persons(self, draft, fake_check):
+        row = dismiss(draft)
+        assert row["by"] == "person"
+        assert style_dismissed.read(draft)[row["id"]] == row
+
+    def test_a_dismissal_in_an_agent_session_is_the_agents(self, draft, fake_check, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        row = dismiss(draft)
+        assert row["by"] == "agent"
+        assert style_dismissed.read(draft)[row["id"]] == row
+
+    @pytest.mark.parametrize(
+        "name, value",
+        [
+            ("OPENCODE", "1"),
+            ("CODEX_THREAD_ID", "gone"),
+            ("CLAUDE_CODE_SESSION_ID", "gone"),
+            ("CLAUDECODE", "1"),
+            ("CHITRAGUPTA_WRITE_SCOPE_FILE", "gone"),
+        ],
+    )
+    def test_an_agent_whose_session_cannot_be_found_is_still_the_agent(
+        self, draft, fake_check, monkeypatch, name, value
+    ):
+        monkeypatch.setenv(name, value)
+        assert dismiss(draft)["by"] == "agent"
+
+    @pytest.mark.parametrize(
+        "name", ["OPENCODE", "CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CHITRAGUPTA_WRITE_SCOPE_FILE"]
+    )
+    def test_a_click_in_a_server_started_by_an_agent_is_the_persons(
+        self, draft, fake_check, monkeypatch, name
+    ):
+        monkeypatch.setenv(name, "1")
+        with scope.override(scope.UNRESTRICTED):
+            assert dismiss(draft)["by"] == "person"
+
+    def test_an_agent_the_server_limits_to_reading_is_still_the_agent(
+        self, draft, fake_check, monkeypatch
+    ):
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        with scope.override(scope.READ):
+            assert dismiss(draft)["by"] == "agent"
+
+    def test_a_row_of_six_columns_is_the_persons(self, draft):
+        write_table(draft, "| a.1 | r.Very | very | it is very so. | | 2026-12-01 |")
+        assert style_dismissed.read(draft) == {
+            "a.1": {
+                "id": "a.1",
+                "rule": "r.Very",
+                "match": "very",
+                "sentence": "it is very so.",
+                "reason": None,
+                "date": "2026-12-01",
+                "by": "person",
+            }
+        }
+
+    @pytest.mark.parametrize("by", ["", "Person", "someone"])
+    def test_a_choice_whose_maker_cannot_be_read_is_not_the_persons(self, draft, by):
+        write_table(draft, f"| a.1 | r.Very | very | it is. | why | 2026-12-01 | {by} |")
+        assert style_dismissed.read(draft)["a.1"]["by"] == "agent"
+
+    def test_a_row_of_any_other_length_is_left_out(self, draft):
+        write_table(draft, "| a.1 | r.Very | very |")
+        assert style_dismissed.read(draft) == {}
+
+    def test_a_new_dismissal_keeps_an_older_row_and_its_maker(self, draft, fake_check, monkeypatch):
+        write_table(draft, "| a.1 | r.Very | very | it is very so. | | 2026-12-01 |")
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        row = dismiss(draft)
+        rows = style_dismissed.read(draft)
+        assert {key: value["by"] for key, value in rows.items()} == {
+            "a.1": "person",
+            row["id"]: "agent",
+        }
 
 
 class TestRestore:

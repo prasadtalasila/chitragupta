@@ -14,7 +14,13 @@ WRITES = {
     4: "authored content, after a confirmation",
     "X": "--",
 }
-AT_ONCE = ("draft actions save", "draft actions delete")
+AT_ONCE = (
+    "draft actions save",
+    "draft actions delete",
+    "draft preferences accept",
+    "draft preferences decline",
+    "draft preferences remove",
+)
 
 
 def _where(

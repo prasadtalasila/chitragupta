@@ -106,7 +106,7 @@ overlap, **§9 is the one that governs**.
 
 A user writes many documents over years. A preference with nowhere on
 disk to live is re-stated in chat every time, or silently reverts to the
-model's default. Five preferences have that shape:
+model's default. Six preferences have that shape:
 
 - **Dialect (built) and the rest of the house style (open).** The
   `language:` line is per-draft by design, because a thesis at an Indian
@@ -130,9 +130,14 @@ model's default. Five preferences have that shape:
   in the project's git history." See
   [PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist).
 - **Terms no prose rule should report (built).**
-  `content/style_exceptions.toml` holds them for every draft in the
+  `content/style/style_exceptions.toml` holds them for every draft in the
   project
   ([WRITING-STANDARDS.md §9](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
+- **Style choices you keep making (built).** When you dismiss the same
+  style finding, or apply the same fix, 5 times across 2 drafts,
+  `draft preferences` proposes a preference. `content/style/preferences.json`
+  holds those you accept, for every draft in the project
+  ([CLI.md](CLI.md#-chitragupta-draft-preferences)).
 - **Recurring refusals (open).** A user who declines the same kind of
   source in four drafts has a policy. `rejected.md` records each refusal
   with a reason, and `python -m chitragupta.draft dossier discover
@@ -151,6 +156,14 @@ the same rule: it writes `content/acronyms.toml` only when a person types
 `--apply` or confirms it in the webapp, for the draft they named, in that
 one run, and never on a schedule, inside a revision loop or because a
 threshold was crossed. The person's act is the acceptance.
+
+`draft preferences` follows it too. Crossing the threshold only makes the
+proposal. `accept` writes the preference file when a person types it, clicks
+**Yes** in the webapp or approves the agent's request, each time. Only a
+person's own dismissals and fixes are counted, so a loop cannot create a
+proposal from its own edits. A silence hides only findings that wait for a
+person, never one an unattended repair would have acted on, and every
+report says how many it hid.
 
 ## 🗺 Relationship to the language roadmap
 

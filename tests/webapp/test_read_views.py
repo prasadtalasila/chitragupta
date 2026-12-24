@@ -45,6 +45,7 @@ NO_VIEW = {
     "/api/draft/query/run": "`draft query run`, which the Query page draws its own form for",
     "/api/draft/query/state": "whether semantic search works, which no CLI leaf prints",
     "/api/draft/actions/list": "`draft actions list`, which the selection menu reads",
+    "/api/draft/preferences/list": "`draft preferences list`, which the Style cards read",
     "/api/draft/query/list": "`draft query list`, which the Query page's Saved tab reads",
     "/api/draft/query/show": "`draft query show`, which the Query page's Saved tab opens",
     "/api/draft/carry/list": "the carry records in a draft's dossier, which no CLI leaf prints",
