@@ -77,15 +77,18 @@ def _merged(kept: dict[str, FixedRow], rows: list[FixedRow]) -> dict[str, FixedR
     return kept
 
 
-def _add(draft: Path, rows: list[FixedRow]) -> None:
+def _add(draft: Path, rows: list[FixedRow]) -> bool:
+    """Whether any of them is now in the record."""
     path = _style_table.path_of(draft, STYLE_FIXED_MD)
     if not rows or path is None or not path.parent.is_dir():
-        return
+        return False
     try:
         kept = _merged(read(draft), rows)
         _style_table.write_rows(path, "Applied style fixes", _COLUMNS, kept.values())
     except (OSError, ValueError) as error:
         events.note(f"[warning] the style fixes in {draft.name} were not recorded: {error}")
+        return False
+    return any(kept[row["id"]] is row for row in rows)
 
 
 def _saved(edit: style_fix.Edit) -> SavedFix:
@@ -95,15 +98,17 @@ def _saved(edit: style_fix.Edit) -> SavedFix:
     return SavedFix(edit.occurrence["id"], edit.finding["rule"], edit.finding["match"], replacement)
 
 
-def record(draft: Path, text: str, edits: list[style_fix.Edit]) -> None:
-    """`text` is the draft's before the fixes."""
+def record(
+    draft: Path, text: str, edits: list[style_fix.Edit]
+) -> Literal["person", "agent"] | None:
+    """`text` is the draft's before the fixes. None when nothing was recorded."""
     by = _style_table.made_by()
     rows = []
     for edit in edits:
         place = edit.occurrence
         sentence = sentence_at(text, place["line"], place.get("column"))
         rows.append(_row(_saved(edit), sentence, by))
-    _add(draft, rows)
+    return by if _add(draft, rows) else None
 
 
 def _whole(match: str, flags: int = 0) -> re.Pattern[str]:

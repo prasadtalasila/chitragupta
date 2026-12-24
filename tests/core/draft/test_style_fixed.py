@@ -102,6 +102,17 @@ class TestRecord:
         row = style_fixed.read(draft)[ident]
         assert (row["by"], row["replacement"]) == ("person", "bits")
 
+    def test_it_answers_who_made_what_it_recorded(self, draft, monkeypatch):
+        text = "It is very so.\n"
+        findings = found(text, "very")
+        edits, _ = style_fix.plan(findings, findings[0]["id"], None)
+        monkeypatch.setenv("CLAUDECODE", "1")
+        assert style_fixed.record(draft, text, edits) == "agent"
+        monkeypatch.delenv("CLAUDECODE")
+        assert style_fixed.record(draft, text, edits) == "person"
+        monkeypatch.setenv("CLAUDECODE", "1")
+        assert style_fixed.record(draft, text, edits) is None
+
     def test_a_pipe_and_a_backslash_in_a_match_survive(self, draft):
         match = r"a | \b\\"
         [ident] = record(draft, rf"So {match} it.", match, WORDY, replace(r"c\|d"))

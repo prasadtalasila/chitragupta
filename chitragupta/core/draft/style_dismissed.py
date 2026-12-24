@@ -21,10 +21,6 @@ _BEFORE_BY = ("id", "rule", "match", "sentence", "reason", "date")
 _COLUMNS = (*_BEFORE_BY, "by")
 
 
-class NotDismissed(UsageRefused):
-    pass
-
-
 class DismissedRow(TypedDict):
     id: str
     rule: str
@@ -53,7 +49,14 @@ def read(draft: Path) -> dict[str, DismissedRow]:
 
 
 def _write(path: Path, rows: dict[str, DismissedRow]) -> None:
-    _style_table.write_rows(path, "Dismissed style findings", _COLUMNS, rows.values())
+    """A release before `by` reads only a row of six cells and drops any other when it next writes,
+    so a person's has six: it keeps them, and drops the agents', which count for nothing.
+    """
+    shaped = (
+        {column: cell for column, cell in row.items() if (column, cell) != ("by", "person")}
+        for row in rows.values()
+    )
+    _style_table.write_rows(path, "Dismissed style findings", _COLUMNS, shaped)
 
 
 def _writable(draft: Path) -> Path:
@@ -94,7 +97,7 @@ def restore(draft: Path, occurrence_id: str) -> DismissedRow:
     path = _writable(draft)
     rows = read(draft)
     if occurrence_id not in rows:
-        raise NotDismissed(f"{occurrence_id} is not dismissed.")
+        raise UsageRefused(f"{occurrence_id} is not dismissed.")
     row = rows.pop(occurrence_id)
     _write(path, rows)
     return row

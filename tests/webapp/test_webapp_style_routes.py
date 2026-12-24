@@ -136,10 +136,13 @@ def test_a_dismissal_shows_in_the_style_view_and_a_restore_undoes_it(project, cl
 
 
 @vale_only
+@pytest.mark.parametrize(
+    "name", ["CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CHITRAGUPTA_WRITE_SCOPE_FILE"]
+)
 def test_a_dismissal_on_the_page_is_the_persons_even_when_an_agent_started_the_server(
-    project, client, monkeypatch
+    project, client, monkeypatch, name
 ):
-    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s1")
+    monkeypatch.setenv(name, "s1")
     answer = confirmed(client, "/api/draft/style/dismiss", _styled_draft(project, client))
     assert answer.status_code == 200, answer.text
     (row,) = style_dismissed.read(project / STYLED).values()

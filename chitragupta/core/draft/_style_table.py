@@ -11,6 +11,8 @@ from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.policy import scope
 from chitragupta.core.tokens import _session
 
+_AGENTS = ("CLAUDECODE", scope.VARIABLE)
+
 _CELL = re.compile(r"(?:\\.|[^|\\])*")
 
 
@@ -25,9 +27,10 @@ def made_by() -> Literal["person", "agent"]:
     """A server an agent started inherits its session, so a click is asked about first. An agent
     whose session cannot be found is still one.
     """
-    if scope.clicked() or _session.harness(os.environ) is None:
+    if scope.clicked():
         return "person"
-    return "agent"
+    started = _session.harness(os.environ) or any(name in os.environ for name in _AGENTS)
+    return "agent" if started else "person"
 
 
 def maker(cell: str) -> Literal["person", "agent"]:
@@ -75,6 +78,9 @@ def read_rows(
 def write_rows(
     path: Path, title: str, columns: tuple[str, ...], rows: Iterable[Mapping[str, Any]]
 ) -> None:
+    """A row with no value for a column has no cell there, so only its last columns may lack one."""
     head = f"# {title}\n\n{_line(columns)}{_line('---' for _ in columns)}"
-    body = (_line(_escape(row[column] or "") for column in columns) for row in rows)
+    body = (
+        _line(_escape(row[column] or "") for column in columns if column in row) for row in rows
+    )
     write_atomically(path, head + "".join(body))

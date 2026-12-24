@@ -42,6 +42,20 @@
     "gate": {
       "$ref": "#/$defs/GatePayload"
     },
+    "by": {
+      "anyOf": [
+        {
+          "enum": [
+            "person",
+            "agent"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -58,6 +72,7 @@
     "skipped",
     "snapshot",
     "gate",
+    "by",
     "notes"
   ],
   "additionalProperties": false,

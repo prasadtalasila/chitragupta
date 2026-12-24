@@ -111,7 +111,13 @@ def _no_real_opencode_dirs(tmp_path_factory, monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-HARNESS_SESSION_VARIABLES = ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "OPENCODE")
+HARNESS_SESSION_VARIABLES = (
+    "CLAUDECODE",
+    "CLAUDE_CODE_SESSION_ID",
+    "CODEX_THREAD_ID",
+    "OPENCODE",
+    "CHITRAGUPTA_WRITE_SCOPE_FILE",
+)
 
 
 @pytest.fixture(autouse=True)

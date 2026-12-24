@@ -213,6 +213,7 @@ class TestSetLanguageRoundTrip:
 
 
 ACTION = {"Name": "remove", "Params": None}
+AGENTS_CHOICE = "Recorded as an agent's choice, so it does not count towards a preference."
 
 
 @pytest.fixture
@@ -298,6 +299,26 @@ class TestVerbs:
         assert "restored" in capsys.readouterr().out
         assert style.main([str(vale_draft)]) == 0
         assert occurrences[0] in capsys.readouterr().out
+
+    @pytest.mark.parametrize("verb", ["fix", "dismiss"])
+    def test_an_agents_choice_is_said_not_to_count(self, vale_draft, verb, monkeypatch, capsys):
+        _, (mine, agents) = ids(vale_draft)
+        assert style.main([verb, str(vale_draft), mine]) == 0
+        assert AGENTS_CHOICE not in capsys.readouterr().out
+        monkeypatch.setenv("CLAUDECODE", "1")
+        assert style.main([verb, str(vale_draft), agents]) == 0
+        assert capsys.readouterr().out.endswith(f"{AGENTS_CHOICE}\n")
+
+    def test_an_agents_fix_that_was_not_recorded_says_nothing_of_it(
+        self, vale_draft, monkeypatch, capsys
+    ):
+        group, _ = ids(vale_draft)
+        shutil.rmtree(dossier.dossier_dir(vale_draft))
+        monkeypatch.setenv("CLAUDECODE", "1")
+        assert style.main(["fix", str(vale_draft), group, "--json"]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert (len(payload["changed"]), payload["by"]) == (2, None)
+        assert "Recorded" not in style.render_fix(payload)
 
     def test_fix_text_is_rendered_from_its_document(self, vale_draft, capsys):
         group, _ = ids(vale_draft)

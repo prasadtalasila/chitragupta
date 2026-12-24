@@ -1,7 +1,7 @@
 """`draft style fix`, `dismiss` and `restore`: a person acting on one style finding by its id."""
 
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
@@ -35,6 +35,8 @@ class StyleFixPayload(Envelope, results.Noted):
     skipped: list[StyleFixSkip]
     snapshot: str | None
     gate: GatePayload
+    # None when the dossier has no new row of it.
+    by: Literal["person", "agent"] | None
 
 
 class StyleDismissPayload(Envelope, results.Noted):
@@ -66,14 +68,6 @@ RESTORE = Invocation(
 )
 
 _HIDING = " Your preferences may be hiding it; see `python -m chitragupta.draft preferences list`."
-
-
-def _hiding(draft: Path) -> str:
-    """Empty for a draft that cannot be checked: the caller is already refusing."""
-    try:
-        return _HIDING if style_check.check(draft, propose=False)["silenced"] else ""
-    except (OSError, ValueError):
-        return ""
 
 
 def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
@@ -125,13 +119,14 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
     fixed = style_fix.applied(text, edits)
     snapshot = _snapshot(path)
     write_atomically(path, fixed.encode("utf-8"))
-    style_fixed.record(path, text, edits)
+    by = style_fixed.record(path, text, edits)
     return StyleFixPayload(
         draft=draft,
         changed=_changes(edits, text, fixed),
         skipped=[StyleFixSkip(id=s.id, reason=s.reason) for s in skipped],
         snapshot=snapshot,
         gate=build_gate([draft], write_scope=READ),
+        by=by,
     )
 
 
@@ -150,9 +145,4 @@ def build_style_dismiss(draft: str, id: str, reason: str | None = None) -> Style
 
 @results.command(RESTORE)
 def build_style_restore(draft: str, id: str) -> StyleRestorePayload:  # pylint: disable=redefined-builtin
-    path = Path(draft)
-    try:
-        row = style_dismissed.restore(path, id)
-    except style_dismissed.NotDismissed as exc:
-        raise UsageRefused(f"{exc}{_hiding(path)}") from exc
-    return StyleRestorePayload(draft=draft, restored=row)
+    return StyleRestorePayload(draft=draft, restored=style_dismissed.restore(Path(draft), id))

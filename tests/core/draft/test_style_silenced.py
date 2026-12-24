@@ -156,11 +156,14 @@ class TestTheIdOfASilencedFinding:
         silenced((VERY, "very"))
         assert HIDING in self.refusal(style_actions.build_style_fix, draft, ident)
 
-    def test_restore_says_so_too(self, draft):
+    def test_a_restore_checks_no_style_and_says_only_that_it_is_not_dismissed(
+        self, draft, monkeypatch
+    ):
         ident = occurrence(draft, "very")
         silenced((VERY, "very"))
+        monkeypatch.setattr(style_check, "check", lambda *_a, **_k: pytest.fail("checked"))
         said = self.refusal(style_actions.build_style_restore, draft, ident)
-        assert said == f"{ident} is not dismissed. {HIDING}"
+        assert said == f"{ident} is not dismissed."
 
     def test_a_dismissal_of_one_can_still_be_restored(self, draft):
         ident = occurrence(draft, "very")
@@ -188,11 +191,6 @@ class TestTheIdOfASilencedFinding:
         assert "obviously" not in [
             f["match"] for f in checked(draft)["findings"] if not f["dismissed"]
         ]
-
-    def test_a_restore_in_a_draft_that_cannot_be_checked_keeps_its_own_refusal(self, draft):
-        write_preferences("{")
-        said = self.refusal(style_actions.build_style_restore, draft, "abc.1234")
-        assert said == "abc.1234 is not dismissed."
 
 
 class TestADamagedFile:

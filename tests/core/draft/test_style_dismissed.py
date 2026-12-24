@@ -139,7 +139,27 @@ class TestFile:
         assert style_dismissed.read(tmp_path / "loose.md") == {}
 
 
+def cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
 class TestWhoDismissed:
+    def test_a_persons_row_has_the_six_cells_an_earlier_release_reads_and_an_agents_seven(
+        self, draft, fake_check, monkeypatch
+    ):
+        mine = dismiss(draft)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        found = findings(draft)[0]
+        agents = style_dismissed.dismiss(draft, found, found["occurrences"][1], "So.", None)
+        table = (dossier.dossier_dir(draft) / dossier.STYLE_DISMISSED_MD).read_text("utf-8")
+        header, _, *rows = [cells(line) for line in table.splitlines() if line.startswith("|")]
+        assert header == ["id", "rule", "match", "sentence", "reason", "date", "by"]
+        assert rows == [
+            [mine["id"], mine["rule"], mine["match"], mine["sentence"], "deliberate", mine["date"]],
+            [agents["id"], agents["rule"], agents["match"], "So.", "", agents["date"], "agent"],
+        ]
+        assert style_dismissed.read(draft) == {mine["id"]: mine, agents["id"]: agents}
+
     def test_a_dismissal_outside_any_session_is_the_persons(self, draft, fake_check):
         row = dismiss(draft)
         assert row["by"] == "person"
@@ -153,7 +173,13 @@ class TestWhoDismissed:
 
     @pytest.mark.parametrize(
         "name, value",
-        [("OPENCODE", "1"), ("CODEX_THREAD_ID", "gone"), ("CLAUDE_CODE_SESSION_ID", "gone")],
+        [
+            ("OPENCODE", "1"),
+            ("CODEX_THREAD_ID", "gone"),
+            ("CLAUDE_CODE_SESSION_ID", "gone"),
+            ("CLAUDECODE", "1"),
+            ("CHITRAGUPTA_WRITE_SCOPE_FILE", "gone"),
+        ],
     )
     def test_an_agent_whose_session_cannot_be_found_is_still_the_agent(
         self, draft, fake_check, monkeypatch, name, value
@@ -161,17 +187,13 @@ class TestWhoDismissed:
         monkeypatch.setenv(name, value)
         assert dismiss(draft)["by"] == "agent"
 
-    def test_a_click_in_a_server_opencode_started_is_the_persons(
-        self, draft, fake_check, monkeypatch
-    ):
-        monkeypatch.setenv("OPENCODE", "1")
-        with scope.override(scope.UNRESTRICTED):
-            assert dismiss(draft)["by"] == "person"
-
+    @pytest.mark.parametrize(
+        "name", ["OPENCODE", "CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CHITRAGUPTA_WRITE_SCOPE_FILE"]
+    )
     def test_a_click_in_a_server_started_by_an_agent_is_the_persons(
-        self, draft, fake_check, monkeypatch
+        self, draft, fake_check, monkeypatch, name
     ):
-        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        monkeypatch.setenv(name, "1")
         with scope.override(scope.UNRESTRICTED):
             assert dismiss(draft)["by"] == "person"
 
