@@ -834,7 +834,9 @@ two ways:
 
 A PDF that several keys share, or that a key already in the ledger had
 before this sync (a book and its chapter, one of them deleted), is
-reported as `same PDF as a, b`, never guessed to be a rename. The stale
+reported as `same PDF as a, b`, never guessed to be a rename. So are two
+stale keys whose one PDF a single new key now has (two chapters replaced
+by their book): one key cannot stand for two works. The stale
 line names the new key:
 
 ```text
@@ -877,7 +879,7 @@ a sync is running. With no flags it prints a summary.
 | `--author NAME` | -- | List only this author's items, by the exact "Given Family" name a row's `authors` holds |
 | `--sort COLUMN` | `match` with `--find`, else `citekey` | Order the list by `match`, `citekey`, `title`, `authors`, `year` or `status`; ties fall to the citekey and a missing value sorts last |
 | `--desc` | off | Reverse the order |
-| `--grouped` | off | With `--find`: the matching citekeys, authors and titles as three groups, each counted |
+| `--grouped` | off | With `--find`: the matching citekeys, authors and titles as three groups, each counted and ranked by match. `--author` narrows the rows first; `--sort` and `--desc` exit `2` |
 | `--limit N` | 5 | With `--grouped`: show at most N of each group |
 
 ```bash
@@ -946,12 +948,16 @@ chitragupta corpus discover --compare "digital twin" "physical twin" "applicatio
 chitragupta corpus discover --path "digital twin" "devops" --family overlap
 ```
 
-`--groups`, `--compare`, `--clusters`, `--path` and `--why` are each
-their own view, given without a phrase or `--paper` (exit `2`).
+One view per call: a phrase, `--paper`, `--groups`, `--compare`,
+`--clusters`, `--path` and `--why` each exit `2` beside another. So do
+`--hops` without a phrase, `--family` without `--hops` or `--path`,
+`--out` without a phrase, and `--k` below 1.
 
-Exits `1` when the graph artefact is missing or predates what the view
-needs (naming the stage to run), when a phrase resolves nowhere and even
-the paper-search fallback finds nothing, when two names resolve to one
+Exits `1` when the graph artefact is missing, cannot be read whole, or
+predates what the view needs (naming the stage to run), when a view
+other than the list, a topic or `--paper` finds the graph stale against
+`topic_set.json`, when a phrase resolves nowhere and even the
+paper-search fallback finds nothing, when two names resolve to one
 topic, and when an `--out` target cannot be written. The write failure
 comes after the view has printed, so check the exit status.
 
@@ -1108,9 +1114,12 @@ own cited citekeys. Entries are IEEE-style, numbered by first appearance
 | --- | --- | --- |
 | `--heading HEADING` | `References` | Heading text, e.g. `"6. References"` to match a draft's own numbered headings |
 
-A draft that cites nothing is left as it is. A cited key the ledger does
-not hold exits 1. A ledger row with no `bib_fields`, from a very old
-sync, gives title and year only until the next `corpus sync`.
+A name the bib file braces whole, such as `{World Health Organization}`,
+is one author and prints as written, never as initials. `and` separates
+names in any case. A draft that cites nothing is left as it is. A cited
+key the ledger does not hold exits 1. A ledger row with no
+`bib_fields`, from a very old sync, gives title and year only until the
+next `corpus sync`.
 
 ### 🧾 `chitragupta draft evidence`
 
@@ -2740,7 +2749,8 @@ chitragupta enrich --stages seed-topics        # skipped with no content/seed_to
 ```
 
 The `embed` stage prints one line per document (`embedded`,
-`unchanged` or `no text to embed`) and a closing total. Ctrl+C is
+`unchanged` or `no text to embed`; a document with no text loses the
+vectors an earlier run gave it) and a closing total. Ctrl+C is
 safe: every chunk upserted so far is kept, and a re-run picks up from
 there.
 
