@@ -364,3 +364,20 @@ def test_a_mapped_symbol_in_a_copied_run_matches_the_math_italic_source():
     checked = match.Checked()
     match.check_run(run, a_lookup(passage(4, source)), checked)
     assert checked.findings == [] and checked.words_copied == checked.words_total
+
+
+def test_a_copied_run_with_an_altered_decimal_is_not_an_exact_copy():
+    source = "The filter attenuates the band by 1.5 dB when α ≥ 0.05 holds."
+    run = a_run("The filter attenuates the band by 15 dB when β ≤ 0.05 holds.")
+    checked = match.Checked()
+    match.check_run(run, a_lookup(passage(4, source)), checked)
+    assert checked.spans == []
+    assert checked.words_copied == 0
+
+
+def test_a_faithful_copied_run_with_numbers_and_a_minus_sign_is_an_exact_copy():
+    source = "The gain falls to −3 dB when α ≥ 0.05 holds."
+    run = a_run("The gain falls to −3 dB when α ≥ 0.05 holds.")
+    checked = match.Checked()
+    match.check_run(run, a_lookup(passage(4, source)), checked)
+    assert [span.tier for span in checked.spans] == ["exact"]

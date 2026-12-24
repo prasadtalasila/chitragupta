@@ -67,6 +67,9 @@ REGISTER = {
     ("results.py", "REGISTRY"): REGISTRY,
     ("review/figure_layout/_tips.py", "house_styles"): CONSTANT,
     ("review/overlap_source_text.py", "_PAGES"): MEMO_BY_FINGERPRINT,
+    ("tex_engine.py", "_RUNNING"): (
+        "live children only: a run adds and removes its own under a lock, for stop_running"
+    ),
 }
 
 

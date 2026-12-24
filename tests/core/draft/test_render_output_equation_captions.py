@@ -131,6 +131,46 @@ class TestSubstituteLeavesAlone:
         assert _equation_captions.substitute(text, "md") == text
 
 
+EQUATION_EXAMPLE = """\
+Number an equation like this, and refer to it as `<!-- equationref: energy -->`:
+
+`````markdown
+<!-- equation: demo -->
+<!-- math -->
+```
+a = b
+```
+
+See <!-- equationref: energy -->.
+`````
+
+"""
+
+
+class TestAMarkerShownInCode:
+    def test_a_marker_inside_a_fenced_example_is_neither_numbered_nor_rewritten(self):
+        out = _equation_captions.substitute(EQUATION_EXAMPLE + DRAFT, "md")
+        assert out.startswith(EQUATION_EXAMPLE)
+        assert "**Equation 1:**\n<!-- math -->\n```\nE = m * c^2" in out
+        assert "Equation 1 is the one that matters." in out
+
+    def test_the_latex_bound_forms_leave_the_example_alone_too(self):
+        out = _equation_captions.substitute(EQUATION_EXAMPLE + _mathed(), "pdf")
+        assert out.startswith(EQUATION_EXAMPLE)
+        assert "eq:demo" not in out
+        assert "\\label{eq:energy}" in out
+
+    def test_an_example_equation_takes_no_number_from_the_real_ones(self):
+        found = _equation_captions.equations(EQUATION_EXAMPLE + DRAFT, latex=False)
+        assert [(e.id, e.number) for e in found] == [("energy", 1)]
+
+    def test_an_example_is_not_warned_about(self):
+        example = (
+            "````markdown\n<!-- equation: bare -->\n\nSee <!-- equationref: nowhere -->.\n````\n\n"
+        )
+        assert _equation_captions.warnings(example + DRAFT) == []
+
+
 class TestWarnings:
     def test_an_equation_marker_with_no_math_block_after_it(self):
         text = "<!-- equation: bare -->\n\nprose, no math marker\n"

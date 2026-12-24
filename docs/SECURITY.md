@@ -224,11 +224,23 @@ loaded with `--lua`: after the main file, TeX may not `\input` or
 dot, nor an absolute name outside the directory the main file is in
 (pandoc's own temp directory, where it copies a draft's images); a
 relative name found on the search paths (`TEXINPUTS`, the TeX
-installation) is still allowed. A refusal is written to the log as
+installation) is still allowed. A name kpathsea would expand after the
+callback has judged it (one holding `$`, or starting with `~`) is
+refused as spelled, so `\input{$HOME/.netrc}` and
+`\input{\string~/.netrc}` do not reach outside the draft. A refusal is
+written to the log as
 `chitragupta: refused TeX read of <name>`. A draft whose raw LaTeX says
 `\input{/home/alice/.netrc}` therefore fails to render and names the
 file instead of printing it. Underneath it, kpathsea's `openin_any=r`
 refuses dot files too.
+
+Pandoc chooses a pdf, and an engine of its own, from the ending of the
+output file's name, whatever its case. A render's format is the output's
+suffix, so `render()` refuses one that is not one to sixteen lower-case
+letters and digits (`PDF`, `x.pdf`, `a/b`) before it builds any path,
+and `_pandoc.py::_refuse_unfenced_pdf` refuses, before pandoc starts,
+any output ending in `.pdf` whose command does not name the engine: only
+`--format pdf` names it, with these options.
 
 **Why a callback and not kpathsea's `openin_any=p`.** Since TeX Live
 2024, `p` restricts absolute paths to `TEXMFOUTPUT`, and `luaotfload`
@@ -265,7 +277,18 @@ says `\input{/home/alice/.netrc}` or `\directlua{...}`, in text or
 inside `$...$`, renders with that text visible and nothing read or run.
 Ordinary content is untouched: accents, `\emph`, `\textsubscript` and
 plain mathematics such as `$\alpha \leq \beta$` are left exactly as the
-reader produced them.
+reader produced them. The same filter drops a draft's own `references:`
+metadata block, which citeproc would otherwise prefer to the `.bib`: a
+draft cannot replace the record of a key the citation gate verified.
+
+**A TeX run has a time limit.** TeX in a draft or a figure can loop for
+ever. Pandoc, with the LuaLaTeX it starts, is stopped after 1800 seconds,
+and the figure-layout probe's LuaLaTeX after 300
+(`chitragupta/core/tex_engine.py`); the render is refused, or the figure
+reported as failed. `figure look` and the `draft diff` redline have no
+limit yet (#1610). One residual: when the process running a render is
+killed outright (SIGKILL), nothing stops the pandoc and LuaLaTeX it
+started.
 
 **Accepted residual: Lua in the author's own TeX.** A `pdf` render runs
 LuaLaTeX, which embeds a Lua interpreter, and the read fence and

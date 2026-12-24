@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import render_output
-from chitragupta.core.draft.render_output import _substitution
+from chitragupta.core.draft.render_output import _figure_captions, _substitution
 from tests.conftest import (
     CAPTIONED_MD,
     MARKED_MD,
@@ -128,6 +128,60 @@ class TestSubstituteRefs:
         text = MARKED_MD + "\n<!-- figureref: fig1 --> shows the flow.\n"
         out = render_output._figure_captions.substitute_refs(text, "pdf")
         assert "<!-- figureref: fig1 -->" in out
+
+
+FIGURE_EXAMPLE = """\
+Mark a figure like this, and refer to it as `<!-- figureref: flow -->`:
+
+````markdown
+<!-- figure: figures/demo -->
+An example caption.
+
+See <!-- figureref: flow -->.
+````
+
+"""
+FIGURE_REAL = (
+    "<!-- figure: figures/flow -->\nHow the data flows.\n\nSee <!-- figureref: flow -->.\n"
+)
+
+
+class TestAMarkerShownInCode:
+    def test_a_marker_inside_a_fenced_example_is_neither_numbered_nor_rewritten(self):
+        text = FIGURE_EXAMPLE + FIGURE_REAL
+        declared = _figure_captions.figures(text, latex=False)
+        assert [(f.id, f.number) for f in declared] == [("flow", 1)]
+        out = _figure_captions.substitute_refs(
+            _figure_captions.substitute_captions(text, "md", declared), "md", declared
+        )
+        assert out.startswith(FIGURE_EXAMPLE)
+        assert "**Figure 1:** How the data flows." in out
+        assert out.endswith("See Figure 1.\n")
+
+    def test_the_latex_bound_forms_leave_the_example_alone_too(self):
+        text = FIGURE_EXAMPLE + FIGURE_REAL
+        declared = _figure_captions.figures(text, latex=False)
+        out = _figure_captions.substitute_refs(
+            _figure_captions.substitute_captions(text, "pdf", declared), "pdf", declared
+        )
+        assert out.startswith(FIGURE_EXAMPLE)
+        assert "fig:demo" not in out
+        assert "\\label{fig:flow}" in out
+
+    def test_an_example_is_not_warned_about(self):
+        example = (
+            "````markdown\n<!-- figure: figures/demo -->\nA caption.\nIts next line.\n\n"
+            "See <!-- figureref: nowhere -->.\n````\n\n"
+        )
+        assert _figure_captions.warnings(example + FIGURE_REAL) == []
+
+    def test_a_latex_draft_is_read_by_latex_rules_not_markdown_ones(self):
+        text = (
+            "\\begin{verbatim}\n<!-- figure: figures/demo -->\nAn example.\n\\end{verbatim}\n\n"
+            "    Text.\n\n<!-- figure: figures/flow -->\n    An indented caption.\n"
+        )
+        declared = _figure_captions.figures(text, latex=True)
+        assert [(f.id, f.number) for f in declared] == [("flow", 1)]
 
 
 class TestWarnings:

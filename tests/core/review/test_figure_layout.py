@@ -451,6 +451,24 @@ class TestProbeTexHardening:
         cmd, _ = self._run(tmp_path, monkeypatch)
         assert f"--lua={tex_engine.READ_FENCE}" in cmd
 
+    def test_the_compile_has_a_time_limit(self, tmp_path, monkeypatch):
+        _, kwargs = self._run(tmp_path, monkeypatch)
+        assert kwargs["timeout"] == tex_engine.FIGURE_TIMEOUT
+
+    def test_a_figure_that_does_not_finish_compiling_is_reported_as_failed(
+        self, tmp_path, monkeypatch
+    ):
+        def fake_run(cmd, **kwargs):
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+        monkeypatch.setattr(_probe, "_run", fake_run)
+        figure = tmp_path / "fig.tex"
+        figure.write_text(
+            "\\begin{tikzpicture}\\node (a) {A};\\end{tikzpicture}\n", encoding="utf-8"
+        )
+        with pytest.raises(figure_layout.FigureCompileError, match="did not finish in 300 seconds"):
+            figure_layout.node_boxes(figure)
+
 
 @pytest.mark.slow
 @needs_tikz
@@ -537,6 +555,17 @@ class TestProbeAgainstRealLualatex:
         figure.write_text("\\begin{tikzpicture}\n\\node (a) {\n", encoding="utf-8")
 
         with pytest.raises(figure_layout.FigureCompileError):
+            figure_layout.node_boxes(figure)
+
+    def test_a_figure_whose_tex_loops_is_stopped_at_the_limit(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(tex_engine, "FIGURE_TIMEOUT", 5)
+        figure = tmp_path / "loops.tex"
+        figure.write_text(
+            "\\begin{tikzpicture}\\node (a) {A};\\loop\\iftrue\\repeat\\end{tikzpicture}\n",
+            encoding="utf-8",
+        )
+
+        with pytest.raises(figure_layout.FigureCompileError, match="did not finish in 5 seconds"):
             figure_layout.node_boxes(figure)
 
 

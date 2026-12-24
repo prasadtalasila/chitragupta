@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 # This module's one patch point for external launches (#854): patching the global `subprocess.run`
 # reaches every launch in the process.
+from subprocess import TimeoutExpired
 from subprocess import run as _run
 import tempfile
 from pathlib import Path
@@ -164,22 +165,29 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
     with tempfile.TemporaryDirectory() as tmp:  # pragma: no cover-windows
         probe = Path(tmp) / "probe.tex"
         probe.write_text(scaffold(source, node_names(source), boxed=boxed), encoding="utf-8")
-        result = _run(
-            [
-                programs.require_program("lualatex"),
-                *tex_engine.engine_opts(),
-                "-interaction=nonstopmode",
-                "-halt-on-error",
-                probe.name,
-            ],
-            cwd=tmp,
-            capture_output=True,
-            text=True,
-            check=False,
-            # Draft text may be someone else's (#823): the pdf render's flags, read fence and env;
-            # `max_print_line` keeps CGBOX whole.
-            env=tex_engine.engine_env(),
-        )
+        try:
+            result = _run(
+                [
+                    programs.require_program("lualatex"),
+                    *tex_engine.engine_opts(),
+                    "-interaction=nonstopmode",
+                    "-halt-on-error",
+                    probe.name,
+                ],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=False,
+                # Draft text may be someone else's (#823): the pdf render's flags, read fence and
+                # env; `max_print_line` keeps CGBOX whole.
+                env=tex_engine.engine_env(),
+                timeout=tex_engine.FIGURE_TIMEOUT,
+            )
+        except TimeoutExpired as exc:
+            raise FigureCompileError(
+                f"lualatex did not finish in {tex_engine.FIGURE_TIMEOUT} seconds and was stopped; "
+                "a loop in the figure's TeX is the usual cause"
+            ) from exc
         if result.returncode != 0:
             raise FigureCompileError(_compile_error_detail(result.stdout))
         log = result.stdout

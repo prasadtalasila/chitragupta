@@ -10,13 +10,13 @@ ReportState = Literal["missing", "current", "stale"]
 
 
 def filed(draft: Path, aid: str) -> dict | None:
-    """None when absent or unreadable."""
+    """None when absent, unreadable, or filed for another draft of the same stem."""
     path = review.report_path(draft, aid, "json")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    return data if isinstance(data, dict) and review.filed_for(draft, data) else None
 
 
 def report_state(

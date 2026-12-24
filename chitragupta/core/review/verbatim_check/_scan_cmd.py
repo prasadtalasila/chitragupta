@@ -164,7 +164,8 @@ def _refiled(path: str) -> _Ran:
     findings = scanned.findings + kept
     findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
     formats = review.filed_formats(Path(path), "verbatim")
-    return findings, min_run, gap, scanned.suppressed + allowed, _not_run(filed, changed), formats
+    not_run = _not_run(filed, changed) + scanned.not_run
+    return findings, min_run, gap, scanned.suppressed + allowed, not_run, formats
 
 
 def _shown_at(

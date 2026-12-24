@@ -207,6 +207,45 @@ class TestResolvingWhatTheAssemblyNames:
         assert result.dropped == {}
 
 
+class TestAnIncludeTheBuildSkips:
+    def _book_tex(self, book, body):
+        write_record(book, "ch-model", ["smith_2024"])
+        write_record(book, "ch-data", ["jones_2023"])
+        for unit_id in ("ch-model", "ch-data"):
+            (book / f"{unit_id}.tex").write_text(f"Prose for {unit_id}.\n", encoding="utf-8")
+        assembled = book / "book.tex"
+        assembled.write_text(body, encoding="utf-8")
+        return citekey_union.compute(assembled)
+
+    def test_a_commented_out_input_is_not_included(self, book):
+        result = self._book_tex(book, "\\input{ch-model}\n% \\input{ch-data}\n")
+        assert result.dropped == {"jones_2023": ["ch-data"]}
+
+    def test_an_input_after_a_comment_on_its_line_is_not_included(self, book):
+        result = self._book_tex(book, "\\input{ch-model} % later: \\input{ch-data}\n")
+        assert result.dropped == {"jones_2023": ["ch-data"]}
+
+    def test_an_input_inside_iffalse_is_not_included(self, book):
+        body = "\\input{ch-model}\n\\iffalse\n\\input{ch-data}\n\\fi\n"
+        assert self._book_tex(book, body).dropped == {"jones_2023": ["ch-data"]}
+
+    def test_an_escaped_percent_hides_nothing(self, book):
+        body = "\\input{ch-model} 50\\% done \\input{ch-data}\n"
+        assert self._book_tex(book, body).dropped == {}
+
+    def test_an_input_after_the_fi_is_included(self, book):
+        body = "\\iffalse\n\\input{nothing}\n\\fi\n\\input{ch-model}\n\\input{ch-data}\n"
+        result = self._book_tex(book, body)
+        assert (result.dropped, result.unresolved) == ({}, [])
+
+    def test_a_markdown_link_after_a_percent_is_still_read(self, book):
+        write_record(book, "ch-model", ["smith_2024"])
+        write_record(book, "ch-data", ["jones_2023"])
+        assembled = book / "book.md"
+        assembled.write_text("Half 50% [one](ch-model.md) [two](ch-data.md)\n", encoding="utf-8")
+        assert citekey_union.compute(assembled).dropped == {}
+
+
 class TestAUnitStemWithNoFileBehindIt:
     def test_a_renamed_or_deleted_chapter_file_is_not_read_as_included(self, book):
         write_record(book, "ch-model", ["smith_2024"])

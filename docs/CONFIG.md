@@ -227,7 +227,12 @@ first*, never "this citation is wrong". At or above `good_score` it is
 banded "supported". `review digest` reports a sentence below `weak_score`
 as unsupported text. The defaults are round on purpose: the report sets a
 reading order for a human, not a pass/fail line. Neither is
-range-checked, and nothing enforces `weak_score < good_score`.
+range-checked, and nothing enforces `weak_score < good_score`: a negative
+or infinite value still loads and moves every claim into one band. `nan`
+does not load. It compares false with every score, so `weak_score = nan`
+would band every claim "supported"; this holds for every number setting
+in this file, and the refusal names the key and whether the value came
+from `config.toml` or the environment.
 
 ### 🃏 `[review]` -- the Source cards' check rank
 
