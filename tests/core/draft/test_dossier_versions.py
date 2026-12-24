@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -537,6 +538,20 @@ def test_a_staging_folder_a_killed_snapshot_left_is_swept_once_stale(isolated_co
     snap = _versions.take(draft, trigger="manual", label="next")
 
     assert not stale.exists() and fresh.is_dir() and gone.is_dir()
+    assert snap.ref == "002"
+
+
+def test_a_staging_folder_another_snapshot_just_placed_does_not_stop_the_sweep(
+    isolated_config, monkeypatch
+):
+    draft = _draft()
+    _versions.take(draft, trigger="mark-revision")
+    placed = _versions_dir(draft) / ".tmp-777"
+    real_glob = Path.glob
+    monkeypatch.setattr(Path, "glob", lambda self, pattern: [*real_glob(self, pattern), placed])
+
+    snap = _versions.take(draft, trigger="manual", label="next")
+
     assert snap.ref == "002"
 
 

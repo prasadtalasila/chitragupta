@@ -135,10 +135,9 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
     return slug
 
 
+# Never `versions/`, never a symlink, which a rollback would write back as the file it points
+# at, and never a carry's staged temp.
 def dossier_files(folder: Path) -> list[Path]:
-    """Never `versions/`, never a symlink, which a rollback would write back as the file it points
-    at, and never a carry's staged temp.
-    """
     return sorted(
         child
         for child in folder.iterdir()
@@ -186,7 +185,11 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
 def _sweep(root: Path) -> None:
     # `.tmp-gone-*` is a version `_runs` is deleting, and its own to finish.
     for child in root.glob(f"{_STAGING}*"):
-        stale = time.time() - child.stat().st_mtime > STALE_SECONDS
+        try:
+            stale = time.time() - child.stat().st_mtime > STALE_SECONDS
+        except OSError:
+            # Another snapshot placed or removed it since the listing.
+            continue
         if stale and child.is_dir() and not child.name.startswith(f"{_STAGING}gone-"):
             shutil.rmtree(child, ignore_errors=True)
 
