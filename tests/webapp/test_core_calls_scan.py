@@ -177,7 +177,6 @@ REGISTER = {
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.lines.module_form"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.cards.why"): PURE,
-    ("agent/_approvals.py", "chitragupta.core.policy.several.decide_all"): POLICY,
     ("agent/session.py", "chitragupta.core.tokens.log_size"): TOKEN_OFFSET,
     ("agent/_approval.py", "chitragupta.core.security_log.call"): PURE,
     ("agent/_approvals.py", "chitragupta.core.security_log.write"): RUNTIME,
