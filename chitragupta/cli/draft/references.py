@@ -7,11 +7,11 @@ from chitragupta.core.config import OutsideContentDir
 from chitragupta.core.corpus.ledger import NoLedger
 from chitragupta.core.draft.references import ReferencesPayload, build_references
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import NotFound, Refusal
+from chitragupta.core.refusals import NotFound, Refusal, UsageRefused
 
 BUILD = build_references  # pylint: disable=invalid-name
 
-CATCH = (NotFound, OutsideContentDir, NoLedger)
+CATCH = (NotFound, OutsideContentDir, NoLedger, UsageRefused)
 REFUSALS = {Refusal: ("[error] ", "stderr")}
 
 

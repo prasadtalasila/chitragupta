@@ -122,7 +122,8 @@ def _swap_manual_refs_for_citeproc(text: str) -> str:
     idx = references_section.section_start(lines)
     if idx is None:
         return text
-    heading = lines[idx] if lines[idx].endswith("\n") else lines[idx] + "\n"
+    setext = not lines[idx].lstrip().startswith("#")
+    heading = "".join(lines[idx : idx + 1 + setext]).rstrip("\n") + "\n"
     # A later appendix or acknowledgments section must reach pandoc too.
     tail = "".join(lines[references_section.section_end(lines, idx) :])
     out = "".join(lines[:idx]).rstrip() + f"\n\n{heading}\n{_REFS_ANCHOR}"
