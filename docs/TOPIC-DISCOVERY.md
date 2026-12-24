@@ -198,8 +198,9 @@ articles and case studies, say). Three decisions shape a semantic edge:
   edge survives only when each topic ranks the other within its top k.
   A global floor floods the dense region of topic space or starves the
   sparse one. A pair at or below zero is never an edge: with few topics
-  every pair is in the top k, and an anti-correlated pair is not near. Each edge carries `bridge`, the closest pair of papers
-  across it, which is one paper twice when both topics hold it.
+  every pair is in the top k, and an anti-correlated pair is not near.
+  Each edge carries `bridge`, the closest pair of papers across it,
+  which is one paper twice when both topics hold it.
 
 ## 🌳 The hierarchy
 

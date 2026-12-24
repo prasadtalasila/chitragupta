@@ -1117,8 +1117,9 @@ own cited citekeys. Entries are IEEE-style, numbered by first appearance
 A name the bib file braces whole, such as `{World Health Organization}`,
 is one author and prints as written, never as initials. `and` separates
 names in any case. A draft that cites nothing is left as it is. A cited
-key the ledger does not hold exits 1. A ledger row with no `bib_fields`, from a very old
-sync, gives title and year only until the next `corpus sync`.
+key the ledger does not hold exits 1. A ledger row with no
+`bib_fields`, from a very old sync, gives title and year only until the
+next `corpus sync`.
 
 ### 🧾 `chitragupta draft evidence`
 
