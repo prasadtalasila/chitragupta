@@ -225,6 +225,21 @@ class TestEntriesInsideFieldValues:
         assert bib_integrity.count_raw_entries(text) == 2
 
 
+UNCLOSED_PAREN = ENTRY.format(key="real_2024", extra="").replace("{real_2024", "(real_2024")[:-2]
+
+
+class TestAFileOfUnclosedEntriesIsReadInLinearTime:
+    @pytest.mark.timeout(5)
+    def test_counting_five_thousand_never_closed_paren_entries(self):
+        text = (UNCLOSED_PAREN + "\n") * 5000
+        assert bib_integrity.count_raw_entries(text) == 5000
+
+    @pytest.mark.timeout(5)
+    def test_parsing_five_thousand_never_closed_paren_entries(self):
+        text = (UNCLOSED_PAREN + "\n") * 5000
+        assert isinstance(bib_parse.parse_entries(text), list)
+
+
 class TestVerbatimReadsTheLedgersPdf:
     def test_a_shape_the_old_regex_missed_is_found(self, isolated_config, ledger_con):
         from chitragupta.core.review.verbatim_check import _corpus

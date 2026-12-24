@@ -14,7 +14,7 @@ _NON_ENTRY_TYPES = {"comment", "string", "preamble"}
 # `bib_parse` splits on this same pattern: an entry start one of them misses is a drop the other
 # cannot see.
 ENTRY_START_RE = re.compile(r"^[ \t]*@(\w+)\s*[{(]", re.MULTILINE)
-_BLOCK_TOKEN_RE = re.compile(r'[{}")@]')
+BLOCK_TOKEN_RE = re.compile(r'[{}")@]')
 
 
 def block_has_fields(body: str) -> bool:
@@ -68,10 +68,11 @@ def _entry_starts(text: str) -> list:
 def _quoted_ats(text: str, opener: int, ats: set[int]) -> set[int]:
     """Which of `ats` sit inside a field value of the block opened at `opener`: `bib_parse` hides
     those from the parser, so they are no entries. Empty when the block never closes. An `@`
-    between two fields is not one of them: an unbalanced entry can run on over real ones.
+    between two fields is not one of them: an unbalanced entry can run on over real ones. The scan
+    stops there, or a file of unclosed entries costs quadratic time.
     """
     found, depth, in_quotes = set(), 0, False
-    for token in _BLOCK_TOKEN_RE.finditer(text, opener + 1):
+    for token in BLOCK_TOKEN_RE.finditer(text, opener + 1):
         char = token.group()
         if char == "{":
             depth += 1
@@ -83,7 +84,9 @@ def _quoted_ats(text: str, opener: int, ats: set[int]) -> set[int]:
             return found
         elif char == '"' and depth == 0:
             in_quotes = not in_quotes
-        elif char == "@" and (depth or in_quotes) and token.start() in ats:
+        elif char == "@" and token.start() in ats:
+            if not (depth or in_quotes):
+                return set()
             found.add(token.start())
     return set()
 
