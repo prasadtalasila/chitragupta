@@ -18,11 +18,16 @@ from chitragupta.core.review.agenda import (
     build_agenda,
     build_agenda_recheck,
 )
+from chitragupta.core.review.agenda._accept import RecordUnwritable
 from chitragupta.core.review.agenda._refresh import NOT_RUN
 
 BUILDS = {"agenda": build_agenda, "recheck": build_agenda_recheck}  # pylint: disable=invalid-name
 
-REFUSALS = {UsageRefused: DEFAULT_STYLE, NoLedger: ("[error] ", "stderr")}
+REFUSALS = {
+    UsageRefused: DEFAULT_STYLE,
+    RecordUnwritable: ("[error] ", "stderr"),
+    NoLedger: ("[error] ", "stderr"),
+}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:

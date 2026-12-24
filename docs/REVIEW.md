@@ -123,7 +123,8 @@ paraphrase put in quotation marks is still checked, and comes back
 absent; so does a quotation that drops a "not".
 
 Each is matched against the parsed text of the keys its sentence cites,
-with an ellipsis and square-bracketed insertions allowed. It is found if
+with an ellipsis and square-bracketed insertions allowed; a short piece
+between them must still be in the source as whole words. It is found if
 any cited key contains it, absent if a checkable key lacks it, and not
 checkable otherwise. One equal to a dossier `quote:` of one of its keys
 is checked once, under the dossier, so one error is one finding. The

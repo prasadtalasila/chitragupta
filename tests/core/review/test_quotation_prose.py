@@ -193,6 +193,14 @@ class TestProseQuotesFunction:
         text = f'One "{SPAN}" [@{KEY}]'
         assert _quotation_prose.prose_quotes(text, latex=False) == [(SPAN, (KEY,))]
 
+    @pytest.mark.parametrize(
+        "opening",
+        ["- First item ends here.\n    ", "Text.[^1]\n\n[^1]: A note ends here.\n    "],
+    )
+    def test_a_sentence_opening_on_a_continuation_line_keeps_its_keys(self, opening):
+        text = f'# T\n\n{opening}It says "{SPAN}" [@{KEY}].\n'
+        assert _quotation_prose.prose_quotes(text, latex=False) == [(SPAN, (KEY,))]
+
     def test_a_block_takes_only_its_introducing_sentence(self):
         text = f"First [@{OTHER}]. Then [@{KEY}].\n\n> ISO 23247 defines {SPAN} (p. 7)\n"
         assert _quotation_prose.prose_quotes(text, latex=False) == [
