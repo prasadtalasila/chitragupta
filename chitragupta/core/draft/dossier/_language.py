@@ -17,6 +17,25 @@ _LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
 
 
 _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
+_SECTION = re.compile(r"^## ", re.MULTILINE)
+
+
+def read_scope(path: Path) -> tuple[str, str]:
+    """LF text and the line ending to write it back with: `read_text` and `write_text` would turn a
+    CRLF `scope.md` into LF.
+    """
+    raw = path.read_bytes().decode("utf-8")
+    return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n"
+
+
+def write_scope(path: Path, text: str, ending: str) -> None:
+    path.write_bytes(text.replace("\n", ending).encode("utf-8"))
+
+
+def header_end(text: str) -> int:
+    """Where the header bullets end: a `- key:` bullet under a `##` section is the author's prose."""
+    found = _SECTION.search(text)
+    return found.start() if found else len(text)
 
 
 def check_language(tag: str) -> None:
@@ -35,17 +54,19 @@ def set_language(draft: Path, tag: str) -> Path:
             f"No scope.md for {draft}. Run `python -m chitragupta.draft dossier init "
             f"{draft} --genre <genre>` first."
         )
-    text = scope.read_text(encoding="utf-8")
+    text, ending = read_scope(scope)
+    end = header_end(text)
+    head, rest = text[:end], text[end:]
     line = f"- language: {tag}"
-    if _LANGUAGE_LINE.search(text):
-        text = _LANGUAGE_LINE.sub(line, text, count=1)
+    if _LANGUAGE_LINE.search(head):
+        head = _LANGUAGE_LINE.sub(line, head, count=1)
     else:
-        text = (
-            text.replace("- genre:", f"{line}\n- genre:", 1)
-            if "- genre:" in text
-            else text.replace("# Scope\n", f"# Scope\n\n{line}\n", 1)
+        head = (
+            head.replace("- genre:", f"{line}\n- genre:", 1)
+            if "- genre:" in head
+            else head.replace("# Scope\n", f"# Scope\n\n{line}\n", 1)
         )
-    scope.write_text(text, encoding="utf-8")
+    write_scope(scope, head + rest, ending)
     return scope
 
 

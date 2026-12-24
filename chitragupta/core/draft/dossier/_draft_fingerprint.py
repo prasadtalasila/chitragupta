@@ -15,6 +15,7 @@ from chitragupta.core import results
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
+from chitragupta.core.draft.dossier._language import read_scope, write_scope
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
 from chitragupta.core.envelope import Envelope
@@ -52,12 +53,12 @@ def stamp(draft: Path) -> Path:
     if not scope.is_file():
         raise FileNotFoundError(f"No scope.md at {scope} -- run `dossier init` before stamping.")
     line = f"- draft digest: `{text_digest(draft.read_text(encoding='utf-8'))}`"
-    text = scope.read_text(encoding="utf-8")
+    text, ending = read_scope(scope)
     if _DRAFT_DIGEST_LINE.search(text):
         text = _DRAFT_DIGEST_LINE.sub(lambda _match: line, text, count=1)
     else:
         text = text.rstrip("\n") + "\n" + line + "\n"
-    scope.write_text(text, encoding="utf-8")
+    write_scope(scope, text, ending)
     return scope
 
 

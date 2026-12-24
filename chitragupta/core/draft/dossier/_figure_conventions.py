@@ -12,12 +12,13 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     recorded_genre,
 )
+from chitragupta.core.draft.dossier._language import header_end, read_scope, write_scope
 
 GENRES = ("survey", "thesis-chapter", "textbook-chapter")
 
 _LINE = "- figure-conventions: on"
 _LINE_PATTERN = re.compile(r"^- figure-conventions:.*$", re.MULTILINE)
-_BULLETS = re.compile(r"\A#[^\n]*\n\n(?:- [^\n]*\n)+")
+_BULLETS = re.compile(r"\A#[^\n]*\n\n(?:- [^\n]*\n(?:[ \t]+\S[^\n]*\n)*)+")
 
 _SKELETON = """# Figure conventions
 
@@ -52,13 +53,14 @@ def switch_on(draft: Path, genre: str) -> list[Path]:
         path.write_text(_SKELETON, encoding="utf-8")
         created.append(path)
     scope = target / SCOPE_MD
-    text = scope.read_text(encoding="utf-8")
-    if _LINE_PATTERN.search(text):
-        text = _LINE_PATTERN.sub(lambda _: _LINE, text, count=1)
+    text, ending = read_scope(scope)
+    end = header_end(text)
+    if _LINE_PATTERN.search(text[:end]):
+        text = _LINE_PATTERN.sub(lambda _: _LINE, text[:end], count=1) + text[end:]
     else:
         bullets = _BULLETS.search(text)
         end = bullets.end() if bullets else len(text)
         lead = "" if text[:end].endswith("\n") else "\n"
         text = f"{text[:end]}{lead}{_LINE}\n{text[end:]}"
-    scope.write_text(text, encoding="utf-8")
+    write_scope(scope, text, ending)
     return created
