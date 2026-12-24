@@ -180,6 +180,8 @@ def isolated_config(tmp_path, monkeypatch):
         "QUERIES_DIR": "queries",
         "ACTIONS_PATH": "actions.json",
         "STYLE_NOTES_DIR": "style-notes",
+        "STYLE_DIR": "style",
+        "PREFERENCES_PATH": "style/preferences.json",
         "RETRIEVAL_INDEX_PATH": "retrieval_index.json",
         "RETRIEVAL_PASSAGE_INDEX_PATH": "retrieval_passage_index.json",
         "OVERLAP_DIR": "overlap",

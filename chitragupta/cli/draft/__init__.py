@@ -16,6 +16,7 @@ from chitragupta.cli.draft import (
     figures,
     gate,
     paper,
+    preferences,
     query,
     references,
     registry,
@@ -56,6 +57,7 @@ VERBS = {
         "carry": carry,
         "query": query,
         "actions": actions,
+        "preferences": preferences,
     }.items()
 }
 

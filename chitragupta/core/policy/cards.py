@@ -104,6 +104,11 @@ MESSAGES: dict[str, str] = {
 SHOWN_WORD = 80
 
 
+_PREFERENCES = (
+    "It changes what the style check reports and what the skills are told, in every draft of "
+    "this project."
+)
+
 ROW_NOTES: dict[int, str] = {
     106: "It is refused if the draft has no outline yet: only a person starts one.",
     139: "It keeps this query and its results on the Query page's Saved tab.",
@@ -113,6 +118,7 @@ ROW_NOTES: dict[int, str] = {
     "if the draft has no outline yet: only a person starts one.",
     147: "It changes the actions offered on a selection, for everyone who uses this project.",
     148: "It deletes a saved action, or gives a built-in one its first wording back.",
+    **dict.fromkeys((150, 151, 152), _PREFERENCES),
 }
 
 

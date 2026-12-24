@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/preferences/remove",
+  "title": "PreferencesPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft preferences remove",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProposalRow"
+      }
+    },
+    "preferences": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PreferenceRow"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "proposals",
+    "preferences",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Place": {
+      "title": "Place",
+      "type": "object",
+      "properties": {
+        "draft": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "draft",
+        "date",
+        "sentence",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "PreferenceRow": {
+      "title": "PreferenceRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "silence",
+            "write"
+          ],
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replacement": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "type": "integer"
+        },
+        "drafts": {
+          "type": "integer"
+        },
+        "date": {
+          "type": "string"
+        },
+        "says": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "rule",
+        "match",
+        "replacement",
+        "count",
+        "drafts",
+        "date",
+        "says"
+      ],
+      "additionalProperties": false
+    },
+    "ProposalRow": {
+      "title": "ProposalRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "silence",
+            "write"
+          ],
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replacement": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "type": "integer"
+        },
+        "drafts": {
+          "type": "integer"
+        },
+        "says": {
+          "type": "string"
+        },
+        "asks": {
+          "type": "string"
+        },
+        "done": {
+          "type": "string"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Place"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "rule",
+        "match",
+        "replacement",
+        "count",
+        "drafts",
+        "says",
+        "asks",
+        "done",
+        "places"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

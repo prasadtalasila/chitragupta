@@ -441,6 +441,12 @@ the file changes only when you accept and save
 `draft actions` lists, saves and deletes the actions from a terminal
 ([CLI.md](CLI.md#-chitragupta-draft-actions)).
 
+### 🧭 Style preferences you teach by choosing
+
+When you dismiss the same style finding, or make the same fix, 5 times
+across 2 drafts, `draft preferences` proposes it as a preference. None
+applies until you accept it, and each can be removed.
+
 ## 🧠 Enrichment layer: optional depth
 
 Nothing above needs it, and a skill never runs it on your behalf,

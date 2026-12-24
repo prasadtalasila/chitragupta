@@ -30,6 +30,10 @@ NO_ROUTE: dict[int, NoRoute] = {
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),
     144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
+    **dict.fromkeys(
+        (149, 150, 151, 152),
+        NoRoute("POSTPONED", "its question above the Style cards is being built", "#1489"),
+    ),
 }
 
 SAVE_PROOF = "tests/webapp/test_webapp_draft_text.py::test_a_save_is_written_as_sent_and_gated"
