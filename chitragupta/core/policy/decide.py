@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from chitragupta.core.policy import (
+    binding,
     cards,
     draft_paths,
     homes,
@@ -202,9 +203,33 @@ def _searched(line: str, layout: Layout) -> str | None:
     return search_options.judged(line, opencode.recursive, layout)
 
 
+def _flag_values(rest: tuple[str, ...], flag: str) -> list[str | None]:
+    found: list[str | None] = []
+    for at, word in enumerate(rest):
+        if lines.abbreviates(word, flag):
+            _, equals, value = word.partition("=")
+            found.append(value if equals else next(iter(rest[at + 1 : at + 2]), None))
+    return found
+
+
+# A row whose draft is its flag's value (`--log`): every value must be the bound draft or its
+# dossier, as the guard holds it, so another draft asks here and is not refused there.
+def _flag_bound(row: rows.Row, call: _Call, bound: str) -> bool:
+    if not row.flags:
+        return True
+    paths = draft_paths.of(call.layout.roots, bound)
+    named = [(flag[2:], value) for flag in row.flags for value in _flag_values(call.rest, flag)]
+    if paths is None or not all(value for _, value in named):
+        return False
+    return all(
+        binding.unbound(row.number, {name: str(reads.resolved(call.layout, value))}, paths) is None
+        for name, value in named
+    )
+
+
 def _bound(row: rows.Row, call: _Call, bound: str) -> bool:
     if row.draft_arg is None:
-        return True
+        return _flag_bound(row, call, bound)
     if not call.rest:
         return False
     first = reads.resolved(call.layout, call.rest[0])

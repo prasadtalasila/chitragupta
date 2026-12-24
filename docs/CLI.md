@@ -663,9 +663,11 @@ Scaffolds a project directory: `config.toml` (from
 `content/{drafts,dossiers,specs,review,rendered}/`,
 `content/acronyms.toml`, `assets/`, the prose docs, and every harness's
 folders (`.claude/`, `.codex/`, `.agents/`, `.opencode/`) with
-chitragupta's terminal policy in each harness's config
+chitragupta's hooks and terminal policy in each harness's config
 ([LLM-AGENTS.md](LLM-AGENTS.md)). A harness config that already exists
-gets the policy only if you say yes when asked, on a terminal. Exits `1`,
+gets them only if you say yes when asked, on a terminal: the shipped
+hook entries it does not already name, the citation gate's among them,
+after your own entries, and the policy, in one write. Exits `1`,
 writing nothing, when the installation lacks a file to scaffold or the
 target already holds a name that would shadow the installed package.
 
@@ -679,7 +681,8 @@ target already holds a name that would shadow the installed package.
 
 Probes and reports: OS binaries, the optional `pdflatex` and `ripgrep`,
 the enrich extra, torch against the GPU driver, a competing
-distribution, the hook launchers, the terminal policy each harness's
+distribution, the hook launchers and a launcher config that registers
+no citation-gate hook, the terminal policy each harness's
 config carries, the security log and any hook failure it records,
 OpenCode's skill copies, the PDF fonts, and whether the webapp is built
 (and, in a checkout, older than `frontend/src/`). Installs nothing and

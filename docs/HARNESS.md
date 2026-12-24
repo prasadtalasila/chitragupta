@@ -105,13 +105,12 @@ exits 0.
 
 **A project scaffolded before 9.14.0** has none of this. Run
 `chitragupta init` in it again: it creates the two files it lacks, which
-is all OpenCode needs, and leaves every existing file as it was. Its
-merge prompt adds only the terminal policy, so for Claude Code and Codex
-scaffold a fresh project elsewhere (`chitragupta init ../fresh`) and copy
-the `"Stop"` entry under `"hooks"` from its `.claude/settings.json` and
-`.codex/hooks.json` into yours. `init --force` would write them too, but
-it overwrites every scaffolded file, your edited skills, docs and
-settings included.
+is all OpenCode needs. For Claude Code and Codex, answer `y` where it
+asks to add the hooks and terminal policy to `.claude/settings.json` and
+`.codex/hooks.json`: it appends each shipped hook entry your config does
+not already name, the `"Stop"` entry among them, after your own entries,
+and leaves every other file as it was. Codex then needs its hooks
+trusted again.
 
 **A session with no hook reads as a lower bound**, printed with `≥`: the
 calls after its last `mark` are missing. On Codex and OpenCode a `mark`
@@ -566,7 +565,8 @@ real gate hook ran:
 `codex app-server` over stdio, in a Codex home of the webapp's own, one
 per project. Its `config.toml` is built from the person's model and
 provider keys and the webapp's fixed ones, and their `auth.json` is linked
-in (copied where a link cannot be made); none of their rules, hooks, MCP
+in (copied where a link cannot be made, and the copy removed once they
+delete theirs); none of their rules, hooks, MCP
 servers or profiles reaches it. Every thread starts with
 `approvalPolicy: "untrusted"`, `approvalsReviewer: "user"` and
 `sandbox: "danger-full-access"`. Facts CX1 to CX11:
@@ -626,7 +626,8 @@ What a driver has to handle:
 `opencode serve` on `127.0.0.1` with a random port and password, in an
 OpenCode home of the webapp's own, one for every project, reached through
 the three XDG variables. Its config holds the person's model and provider
-keys and the webapp's fixed ones; their login is linked in, and the
+keys, read from their config files merged key by key as OpenCode merges
+them, and the webapp's fixed ones; their login is linked in, and the
 webapp's plugin refuses what `decide` denies. Facts OC1 to OC10:
 
 - **OC1.** Text deltas precede the part's end, and `session.idle` ends a

@@ -1,8 +1,11 @@
-"""The terminal policy `chitragupta init` and the release zip write for each harness."""
+"""The terminal policy `chitragupta init` and the release zip write for each harness, and the
+shipped hook entries `init` adds to a config a person already had.
+"""
 
 import copy
 import json
 import os
+import re
 import shlex
 from pathlib import Path
 
@@ -147,6 +150,32 @@ def _hooked(rel: str, out: dict, entry: dict, event: str = "PreToolUse") -> dict
     events = _shaped(rel, out, "hooks", dict, {})
     kept = [old for old in _shaped(rel, events, event, list, []) if not ours(old)]
     events[event] = [*kept, entry]
+    return out
+
+
+_SCRIPT = re.compile(r"[\w-]+_hook\.py")
+
+
+def _registered(hook: object, text: str) -> bool:
+    scripts = _SCRIPT.findall(json.dumps(hook))
+    if scripts:
+        return all(script in text for script in scripts)
+    return json.dumps(hook, sort_keys=True) in text
+
+
+# Appended after the person's own entries, which are never moved or dropped. A hook counts as
+# registered by its script's name, so an entry the person edited is not added a second time.
+def with_shipped_hooks(rel: str, current: dict, shipped: dict) -> dict:
+    if not isinstance(current, dict):
+        raise ProfileUnmergeable(f"{rel}: the top level is not an object; left as it is")
+    out = copy.deepcopy(current)
+    for event, entries in shipped.get("hooks", {}).items():
+        mine = _shaped(rel, _shaped(rel, out, "hooks", dict, {}), event, list, [])
+        text = json.dumps(mine, sort_keys=True)
+        for entry in entries:
+            hooks = [hook for hook in entry["hooks"] if not _registered(hook, text)]
+            if hooks:
+                mine.append({**entry, "hooks": hooks})
     return out
 
 

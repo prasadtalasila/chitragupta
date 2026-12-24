@@ -145,6 +145,11 @@ OPENCODE_SUFFIX = "-opencode"
 
 def _check_launchers(root: Path) -> list[str]:
     found = [f"[launcher] {fault}" for fault in launcher_configs.faults(root)]
+    found += [
+        f"[launcher] {rel} registers no citation-gate hook, so its harness writes drafts "
+        "ungated -- chitragupta init"
+        for rel in launcher_configs.ungated(root)
+    ]
     plugin = launcher_configs.OPENCODE_PLUGIN
     if (root / ".opencode").is_dir() and not (root / plugin).is_file():
         found.append(
