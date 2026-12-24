@@ -64,7 +64,7 @@ It overrides the issue's text.
 | `core/draft/style_check.py`, `style_report.py` | Leave out what is silenced, and say how much |
 | `webapp/_routes/preferences.py` (new), `_routes/draft_text.py` | The routes, and the fixes in a Save |
 | `frontend/src/cards/style/Preferences.vue`, `PreferencesList.vue`, `preferences.ts`, `held.ts`, `frontend/src/api/preferences.ts` (new) | The question, the list, the fixes a Save carries |
-| `core/draft/style_exceptions.py`, `core/config.py` | The exceptions file's new place, and the old one read with a note |
+| `core/draft/style_exceptions.py`, `actions.py`, `core/config.py` | Both files' new place, and the old one read with a note |
 | `core/review/rewrite.py`, five skills | Where the wording lines are read |
 
 `core/`, `cli/` and `webapp/` are in `chitragupta/`. `style_check.py` imports the
@@ -464,7 +464,7 @@ only while Style is on. Copy the layout from the wireframes in
   on Claude Code. Expected: the command runs in each "after" run, and the gate
   passes as often. Report the numbers to the owner. Commit.
 
-### Task 9: Move `style_exceptions.toml`
+### Task 9: Move `style_exceptions.toml` and `actions.json`
 
 **Produces:** `config.STYLE_EXCEPTIONS_PATH = STYLE_DIR /
 "style_exceptions.toml"`, `config.OLD_STYLE_EXCEPTIONS_PATH = CONTENT_DIR /
@@ -494,6 +494,23 @@ Its notes go through `events.note`, once a process with `results.once`, as
   copies, the comment in `AdverbHyphen.yml`, `CLI.md`, `CONFIG.md`,
   `HOUSE-STYLE.md`, `MIGRATION.md`, `PLAGIARISM.md`, `WRITING-STANDARDS.md`.
   `MIGRATION.md` also says to move the file. Commit.
+
+**Then `actions.json`,** to `config.ACTIONS_PATH = STYLE_DIR / "actions.json"`,
+with `config.OLD_ACTIONS_PATH = CONTENT_DIR / "actions.json"`. The old one is
+read, with the same two notes, when the new place has none. Unlike the
+exceptions, the program writes this file, so the first save or delete writes
+the whole list to the new place, under its lock, and then deletes the old file.
+A failure to delete it is a note. The lock moves to `STYLE_DIR` with it.
+
+- [ ] Write the failing tests in `test_actions.py`: the old alone is listed, with
+  one note; a save after that keeps every old action, writes the new place and
+  leaves no old file; so does a delete; both present, the new one is read and the
+  old one is left alone; a damaged old file refuses a save and is not deleted.
+- [ ] Run: `pytest tests/core/draft/test_actions.py -q`. Expected: the new ones
+  fail. Implement. Add the old path to `tests/conftest.py`. Name the new place in
+  `CLI.md`, `MIGRATION.md`, `SECURITY.md`, `cli/draft/actions.py` and the module's
+  own docstring. Run it again with `tests/webapp/test_actions_routes.py` and
+  `tests/feature-parity/test_parity_actions.py`: pass. Commit.
 
 ### Task 10: Documentation and release
 

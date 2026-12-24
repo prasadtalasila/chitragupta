@@ -36,7 +36,8 @@ a finding about evidence.
 2. Dismissals **and** applied fixes are counted (approach B).
 3. The button says **Yes**, not Add.
 4. Preferences are in `content/style/preferences.json`, and
-   `style_exceptions.toml` moves beside it (2026-12-24).
+   `style_exceptions.toml` and `actions.json` move beside it. `acronyms.toml`
+   and `style-notes/` stay (2026-12-24).
 
 ## Approaches considered
 
@@ -140,7 +141,7 @@ is called.
 
 **The preferences: `content/style/preferences.json`.** One file for the
 project, so it covers every draft in it. It is written atomically under a lock,
-like #1484's `content/actions.json`, and never by hand.
+like #1484's `actions.json`, and never by hand.
 
 ```json
 {
@@ -173,6 +174,10 @@ An agent writes neither file directly; both are commands only.
 has it in `content/` keeps working: it is read there when the new place has
 none, with a note naming the move. With both, the new one is read and the note
 says the old one is not. No command moves it, since `draft style` only reads.
+
+**`actions.json` moves there as well**, read from the old place in the same way.
+The next save or delete of an action writes it to the new place and removes the
+old file, since the program owns this one.
 
 **A preference does not go in `style_exceptions.toml`**, which the issue
 suggests. A term there is hidden from every rule, and the plagiarism scan
@@ -226,8 +231,8 @@ has a route for each, over the same core. Policy rows start at 149.
 - **Page:** the proposal and the list above the Style cards. They load with the
   workspace, not on first load.
 - **CLI and policy:** the verbs, their rows, parity entries.
-- **`style_exceptions.toml`'s new place**, wherever a page, a skill or a rule
-  names the old one.
+- **The new place of `style_exceptions.toml` and `actions.json`**, wherever a
+  page, a skill or a rule names the old one.
 - **Skills:** the five genre skills and two revisers.
 - **Docs:** CLI.md, DOSSIER.md, WRITING-STANDARDS.md §9, HOUSE-STYLE.md,
   MIGRATION.md's table of `content/`, CARRY-TEXT.md (a fix record is not carried,
@@ -263,6 +268,6 @@ each skill.
 - [ ] A fix undone before the Save is not recorded.
 - [ ] A skill told to write "decide" is shown the line before it drafts.
 - [ ] Remove brings the findings back, and does not propose the same thing at once.
-- [ ] `style_exceptions.toml` works from `content/style/`, and still from
-      `content/` with a note.
+- [ ] `style_exceptions.toml` and `actions.json` work from `content/style/`, and
+      still from `content/` with a note. No saved action is lost.
 - [ ] 100 % line and branch coverage.
