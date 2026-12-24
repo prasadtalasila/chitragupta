@@ -71,7 +71,11 @@ class TestRun:
     def test_a_finished_run_returns_its_output_and_exit_code(self):
         code = "import sys; print('out'); print('err', file=sys.stderr); sys.exit(3)"
         result = tex_engine.run(sys.executable, ["-c", code], timeout=30)
-        assert (result.returncode, result.stdout.strip(), result.stderr.strip()) == (3, "out", "err")
+        assert (result.returncode, result.stdout.strip(), result.stderr.strip()) == (
+            3,
+            "out",
+            "err",
+        )
 
     def test_the_program_is_launched_by_absolute_path(self, monkeypatch):
         monkeypatch.setenv("PATH", str(Path(sys.executable).parent))

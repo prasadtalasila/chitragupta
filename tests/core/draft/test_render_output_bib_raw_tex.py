@@ -175,9 +175,7 @@ def test_a_markdown_render_says_the_references_block_was_ignored(isolated_config
 
 def test_a_references_block_shown_in_a_fenced_example_is_not_reported(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
-    draft.write_text(
-        "# Title\n\n```yaml\n---\nreferences:\n- id: x\n---\n```\n", encoding="utf-8"
-    )
+    draft.write_text("# Title\n\n```yaml\n---\nreferences:\n- id: x\n---\n```\n", encoding="utf-8")
     render_output.render(str(draft), "md")
     assert _IGNORED not in reported(emitted, "note")
 

@@ -141,7 +141,9 @@ See <!-- figureref: flow -->.
 ````
 
 """
-FIGURE_REAL = "<!-- figure: figures/flow -->\nHow the data flows.\n\nSee <!-- figureref: flow -->.\n"
+FIGURE_REAL = (
+    "<!-- figure: figures/flow -->\nHow the data flows.\n\nSee <!-- figureref: flow -->.\n"
+)
 
 
 class TestAMarkerShownInCode:

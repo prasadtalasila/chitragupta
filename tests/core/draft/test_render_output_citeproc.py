@@ -162,7 +162,6 @@ class TestSafeRenderInputs:
         assert "@article{zech_digital-twins-as-x2d-service_2024," in bib_text
         assert "@article{zech_digital-twins-as--service_2024-1," in bib_text
 
-
     def test_a_double_hyphen_key_in_code_is_left_as_written(self, tmp_path):
         key = "zech_digital-twins-as--service_2024"
         md = tmp_path / "in.md"
