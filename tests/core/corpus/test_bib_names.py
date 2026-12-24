@@ -84,12 +84,43 @@ class TestSplitAuthors:
     def test_nested_braces_close_before_the_split(self):
         assert bib_names.split_authors("{A {and} B} and C") == (["{A {and} B}", "C"], False)
 
+    @pytest.mark.parametrize("separator", ["AND", "And", "aNd"])
+    def test_and_in_any_case_separates_authors(self, separator):
+        assert bib_names.split_authors(f"Ludwig van Beethoven {separator} Bob Stone") == (
+            ["Ludwig van Beethoven", "Bob Stone"],
+            False,
+        )
+
+    def test_and_in_capitals_inside_braces_does_not_split(self):
+        assert bib_names.split_authors("{Barnes AND Noble} AND Doe, Jane") == (
+            ["{Barnes AND Noble}", "Doe, Jane"],
+            False,
+        )
+
     def test_an_empty_field_has_no_authors(self):
         assert bib_names.split_authors("") == ([], False)
         assert bib_names.split_authors("  and  ") == ([], False)
 
     def test_others_alone_is_no_author(self):
         assert bib_names.split_authors("others") == ([], True)
+
+
+class TestIsBraced:
+    @pytest.mark.parametrize(
+        "name, braced",
+        [
+            ("{World Health Organization}", True),
+            ("{A {and} B}", True),
+            ("{\\'E}mile {Zola}", False),
+            ("{D}oe, Jane", False),
+            ("Doe, {Jane}", False),
+            ("Doe, Jane", False),
+            ("{unclosed", False),
+            ("", False),
+        ],
+    )
+    def test_only_a_name_that_is_one_braced_group_counts(self, name, braced):
+        assert bib_names.is_braced(name) is braced
 
 
 class TestFullName:

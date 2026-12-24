@@ -438,3 +438,133 @@ class TestBuild:
     def test_a_missing_artefact_is_not_found(self, isolated_config, emitted):
         with pytest.raises(NotFound, match="topic-graph"):
             build_discover()
+
+
+class TestAnUnreadableArtefact:
+    @pytest.mark.parametrize(
+        "path, loader, stage",
+        [
+            ("TOPIC_GRAPH_PATH", _data.load_graph, "topic-graph"),
+            ("TOPIC_SET_PATH", _data.load_topic_set, "converge"),
+        ],
+    )
+    @pytest.mark.parametrize("text", ['{"topics": [{"lab', "[1, 2]", '{"n_docs": 4}', "\xff"])
+    def test_a_torn_or_misshapen_artefact_names_the_stage(
+        self, isolated_config, path, loader, stage, text
+    ):
+        isolated_config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
+        getattr(isolated_config, path).write_bytes(text.encode("latin-1"))
+        with pytest.raises(_data.MissingArtefact, match=stage):
+            loader()
+
+    def test_a_torn_topics_json_names_bertopic(self, isolated_config):
+        write_artefacts(isolated_config)
+        isolated_config.TOPICS_PATH.write_text('{"topic_info": [', encoding="utf-8")
+        with pytest.raises(_data.MissingArtefact, match="bertopic"):
+            _data.top_terms(TOPIC_SET)
+
+    def test_the_command_exits_one_not_a_traceback(self, isolated_config, emitted):
+        prepare(isolated_config)
+        isolated_config.TOPIC_GRAPH_PATH.write_text('{"topics": [', encoding="utf-8")
+        with pytest.raises(NotFound) as raised:
+            build_discover()
+        assert raised.value.exit_code == 1
+
+
+def renamed_topic_set():
+    renamed = json.loads(json.dumps(TOPIC_SET))
+    renamed["topics"][0]["label"] = "digital twins"
+    return renamed
+
+
+class TestAGraphStaleAgainstTheTopicSet:
+    def prepare_stale(self, cfg):
+        from chitragupta.core.corpus.enrich import topic_mcl
+
+        labels = [topic["label"] for topic in GRAPH["topics"]]
+        graph = {
+            **GRAPH,
+            "communities": topic_mcl.communities(
+                labels, GRAPH["edges_overlap"], GRAPH["edges_semantic"]
+            ),
+            "hierarchy": [
+                {"id": "node-0", "a": labels[0], "b": labels[1], "distance": 0.5},
+            ],
+        }
+        write_artefacts(cfg, graph=graph, topic_set=renamed_topic_set(), topics=TOPICS_JSON)
+        make_ledger(cfg, ["p1", "p2", "p3", "p4"])
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"clusters": True},
+            {"groups": 2},
+            {"why": ["digital twins", "machine learning"]},
+            {"compare": ["digital twins", "machine learning"]},
+            {"path": ["digital twins", "machine learning"], "family": "overlap"},
+            {"phrase": ["machine learning"], "hops": "1"},
+        ],
+    )
+    def test_every_analytics_view_refuses_and_names_the_stage(
+        self, isolated_config, emitted, options
+    ):
+        self.prepare_stale(isolated_config)
+        with pytest.raises(_data.MissingArtefact, match="topic-graph") as raised:
+            build_discover(**options)
+        assert "stale" in str(raised.value)
+        assert not [event for event in emitted if event["kind"] == "discover_shown"]
+
+
+class TestOneViewAtATime:
+    @pytest.mark.parametrize(
+        "options, said",
+        [
+            ({"clusters": True, "groups": 2}, "--groups is its own view"),
+            ({"phrase": ["digital twin"], "paper": "p1"}, "--paper is its own view"),
+            ({"paper": "p1", "clusters": True}, "--clusters is its own view"),
+            ({"groups": 2, "path": ["a", "b"], "family": "overlap"}, "--groups is its own view"),
+            ({"compare": ["a", "b"], "clusters": True}, "--compare is its own view"),
+            ({"hops": "2"}, "--hops needs a phrase"),
+            ({"paper": "p1", "hops": "2"}, "--hops needs a phrase"),
+            ({"phrase": ["digital twin"], "family": "overlap"}, "--family"),
+            ({"out": "overview.md"}, "--out"),
+            ({"groups": 2, "out": "overview.md"}, "--out"),
+            ({"phrase": ["digital twin"], "k": 0}, "--k"),
+            ({"phrase": ["digital twin"], "k": -3}, "--k"),
+        ],
+    )
+    def test_a_combination_that_drops_a_flag_is_refused(
+        self, isolated_config, emitted, options, said
+    ):
+        prepare(isolated_config)
+        with pytest.raises(UsageRefused, match=said) as raised:
+            build_discover(**options)
+        assert raised.value.exit_code == 2
+        assert not emitted
+
+    @pytest.mark.parametrize(
+        "options, view",
+        [
+            ({"phrase": ["digital twin"], "hops": "1", "family": "overlap"}, "hops"),
+            ({"clusters": True, "inflation": 2.0}, "clusters"),
+            ({"phrase": ["digital twin"], "k": 3}, "topic"),
+        ],
+    )
+    def test_a_modifier_with_its_view_still_runs(self, isolated_config, options, view):
+        from chitragupta.core.corpus.enrich import topic_mcl
+
+        prepare(isolated_config)
+        labels = [topic["label"] for topic in GRAPH["topics"]]
+        graph = {
+            **GRAPH,
+            "communities": topic_mcl.communities(
+                labels, GRAPH["edges_overlap"], GRAPH["edges_semantic"]
+            ),
+        }
+        write_artefacts(isolated_config, graph=graph)
+        assert build_discover(**options)["view"] == view
+
+    def test_a_path_with_its_family_reaches_its_view(self, isolated_config):
+        prepare(isolated_config)
+        with pytest.raises(NotFound, match="path matrices"):
+            build_discover(path=["digital twin", "machine learning"], family="semantic")

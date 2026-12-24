@@ -365,6 +365,22 @@ class TestBuildIndexIncremental:
         remaining = collection.get(where={"citekey": "a2024"})
         assert len(remaining["ids"]) == counts["a2024"] == 1
 
+    @pytest.mark.parametrize("now", ["", None])
+    def test_a_document_that_lost_its_text_loses_its_vectors(
+        self, isolated_config, fake_enrich_deps, tmp_path, now
+    ):
+        doc = self.make_doc(tmp_path, "word " * 300)
+        embed_index.build_index([doc])
+        if now is None:
+            doc = CorpusDoc(citekey="a2024", title="A", pdf_path=None)
+        else:
+            doc = self.make_doc(tmp_path, now)
+
+        assert embed_index.build_index([doc]) == {"a2024": 0}
+
+        collection = FakeChromaClient.instances[-1].collections[embed_index.collection_name()]
+        assert collection.get(where={"citekey": "a2024"})["ids"] == []
+
 
 class TestBuildIndexPrunesDepartedCitekeys:
     def make_doc(self, tmp_path, text, citekey="a2024"):

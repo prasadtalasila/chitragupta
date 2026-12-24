@@ -325,6 +325,23 @@ class TestGrouped:
         assert [row["citekey"] for row in payload["citekeys"]] == [SYNC]
         assert payload["limit"] == 5
 
+    def test_grouped_keeps_to_the_author(self, authored):
+        payload = build_ledger(find="twin", author="Nobody Here", grouped=True)
+        assert payload["counts"] == {"citekeys": 0, "authors": 0, "titles": 0}
+        payload = build_ledger(find="twin", author="A. Author", grouped=True)
+        assert [row["citekey"] for row in payload["titles"]] == [OVERVIEW]
+        assert payload["command"] == (
+            "python -m chitragupta.corpus ledger --find twin --author 'A. Author' --grouped --json"
+        )
+
+    @pytest.mark.parametrize(
+        "options",
+        [{"sort": "year"}, {"desc": True}],
+    )
+    def test_grouped_refuses_an_order_it_cannot_honour(self, authored, options):
+        with pytest.raises(UsageRefused, match="--grouped"):
+            build_ledger(find="twin", grouped=True, **options)
+
     def test_grouped_needs_find(self, authored):
         with pytest.raises(UsageRefused, match="--grouped needs --find"):
             build_ledger(grouped=True)

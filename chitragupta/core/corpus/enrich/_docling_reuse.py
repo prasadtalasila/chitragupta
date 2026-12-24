@@ -43,6 +43,17 @@ def _corpus_parse_available(doc: CorpusDoc) -> bool:
         return False
 
 
+def _corpus_reparsed_since(doc: CorpusDoc) -> bool:
+    """An adoptable corpus parse written after this stage's copy, as by `sync --reparse`: the
+    fingerprint sees only the PDF. In `mtime_ns` like `_corpus_parse_available`, with no slack.
+    """
+    if not _corpus_parse_available(doc):
+        return False
+    copied = citekey_path(config.DOCLING_DIR, doc.citekey, ".md").stat().st_mtime_ns
+    written = (Path(doc.text_path), passages.sidecar_path(doc.citekey))
+    return max(path.stat().st_mtime_ns for path in written) > copied
+
+
 def _reuse_corpus_parse(doc: CorpusDoc, out_path: Path, stem: str) -> bool:
     """Enrichment reads corpus artefacts, never the reverse. A usable parse has the settings this
     stage wants, so the sidecar is the same records and the Markdown differs only by form feeds,

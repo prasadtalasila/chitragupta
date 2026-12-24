@@ -26,6 +26,7 @@ from chitragupta.core.corpus.enrich._docling_pool import (
 )
 from chitragupta.core.corpus.enrich._docling_reuse import (
     _corpus_parse_available,
+    _corpus_reparsed_since,
     _outputs_present,
     _reuse_corpus_parse,
 )
@@ -95,7 +96,11 @@ def _is_cached(doc: CorpusDoc, cache: dict) -> bool:
     for nothing.
     """
     try:
-        return cache.get(doc.citekey) == _fingerprint(doc) and _outputs_present(doc.citekey)
+        return (
+            cache.get(doc.citekey) == _fingerprint(doc)
+            and _outputs_present(doc.citekey)
+            and not _corpus_reparsed_since(doc)
+        )
     except OSError:
         return False
 
@@ -149,7 +154,7 @@ def parse_doc(doc: CorpusDoc, cache: dict | None = None, converter=None) -> Path
     out_path = citekey_path(config.DOCLING_DIR, stem, ".md")
 
     fingerprint = _fingerprint(doc)
-    if cache.get(doc.citekey) == fingerprint and _outputs_present(stem):
+    if _is_cached(doc, cache):
         return out_path
 
     # Before the converter: an already-parsed document costs a file copy.
@@ -219,14 +224,24 @@ def parse_corpus(docs: list[CorpusDoc]) -> dict[str, str]:
     if workers > 1:
         _parse_with_pool(docs, pending, cache, status, workers, long)
     else:
-        converter = _LazyConverter()
-        for i, doc in enumerate(docs, 1):
-            # Opened before the slow call, or a serial run looks hung (#50).
-            progress(i, len(docs), doc.citekey)
-            try:
-                out_path = parse_doc(doc, cache=cache, converter=converter)
-                status[doc.citekey] = f"ok: {out_path}"
-            except Exception as exc:  # noqa: BLE001  # report per-doc, don't abort the batch
-                status[doc.citekey] = _failure_status(doc, exc)
+        _parse_serially(docs, cache, status)
     _save_cache(cache)
     return status
+
+
+def _parse_serially(docs: list[CorpusDoc], cache: dict, status: dict) -> None:
+    """Saved after each document that changed the cache, as the pool does: an interrupt keeps
+    what was parsed.
+    """
+    converter = _LazyConverter()
+    for i, doc in enumerate(docs, 1):
+        # Opened before the slow call, or a serial run looks hung (#50).
+        progress(i, len(docs), doc.citekey)
+        before = cache.get(doc.citekey)
+        try:
+            out_path = parse_doc(doc, cache=cache, converter=converter)
+            status[doc.citekey] = f"ok: {out_path}"
+        except Exception as exc:  # noqa: BLE001  # report per-doc, don't abort the batch
+            status[doc.citekey] = _failure_status(doc, exc)
+        if cache.get(doc.citekey) != before:
+            _save_cache(cache)

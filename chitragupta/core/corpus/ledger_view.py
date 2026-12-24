@@ -202,6 +202,8 @@ class _Search:  # pylint: disable=too-many-instance-attributes
             raise UsageRefused(f"--sort must be one of {', '.join(ledger_find.SORTS)}.")
         if self.grouped and self.find is None:
             raise UsageRefused("--grouped needs --find.")
+        if self.grouped and (self.sort is not None or self.desc):
+            raise UsageRefused("--grouped ranks each group itself: drop --sort and --desc.")
         if self.limit < 1:
             raise UsageRefused("--limit must be 1 or more.")
 
@@ -243,6 +245,8 @@ def _items(
     found, collection = _filtered(con, status, collection)
     rows = [_row(row) for row in found]
     if search.grouped:
+        if search.author is not None:
+            rows = ledger_find.by_author(rows, search.author)
         groups = ledger_find.grouped(rows, search.find, search.limit)
         return {"view": "found", "find": search.find, "limit": search.limit, **groups}
     return {

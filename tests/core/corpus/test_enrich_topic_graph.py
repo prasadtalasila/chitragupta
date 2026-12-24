@@ -102,12 +102,41 @@ class TestSemanticEdges:
     def test_a_singleton_corpus_of_topics_has_no_edges(self):
         assert topic_graph.semantic_edges({"a": {"p1": [1.0, 0.0]}}, neighbors=3) == []
 
-    def test_a_zero_vector_scores_zero_instead_of_poisoning_the_json(self):
+    def test_a_zero_vector_is_near_nothing_instead_of_poisoning_the_json(self):
         edges = topic_graph.semantic_edges(
-            {"a": {"p1": [0.0, 0.0]}, "b": {"p2": [1.0, 0.0]}}, neighbors=1
+            {"a": {"p1": [0.0, 0.0]}, "b": {"p2": [1.0, 0.0]}, "c": {"p3": [0.9, 0.1]}},
+            neighbors=2,
         )
-        assert edges[0]["similarity"] == 0.0
-        json.dumps(edges)
+        assert [(e["a"], e["b"]) for e in edges] == [("b", "c")]
+        json.dumps(edges, allow_nan=False)
+
+    def test_two_topics_of_one_paper_are_never_nearer_than_identical(self):
+        edges = topic_graph.semantic_edges(
+            {"a": {"p1": [1.0, 0.1]}, "b": {"p1": [1.0, 0.1]}}, neighbors=1
+        )
+        assert edges[0]["similarity"] == 1.0
+
+    def test_two_topics_of_one_paper_still_get_their_paths(self):
+        from chitragupta.core.corpus.enrich import topic_paths
+
+        edges = topic_graph.semantic_edges(
+            {"a": {"p1": [1.0, 0.1]}, "b": {"p1": [1.0, 0.1]}, "c": {"p2": [0.9, 0.3]}},
+            neighbors=2,
+        )
+        paths = topic_paths.next_hop_matrices(["a", "b", "c"], [], edges)
+        assert paths["semantic"]["next"][0][1] == 0
+
+    def test_anti_correlated_topics_get_no_edge_however_few_topics_there_are(self):
+        edges = topic_graph.semantic_edges(
+            {
+                "a": {"p1": [1.0, 0.0]},
+                "b": {"p2": [-1.0, 0.1]},
+                "c": {"p3": [0.7, 0.7]},
+            },
+            neighbors=2,
+        )
+        assert [(e["a"], e["b"]) for e in edges] == [("a", "c")]
+        assert all(e["similarity"] > 0.0 for e in edges)
 
 
 class TestHierarchy:
@@ -218,6 +247,19 @@ class TestBuild:
                 assert stats["degree"] == 1
                 assert stats["effective_size"] == 1.0
 
+    def test_the_semantic_edges_are_computed_once(self, isolated_config, monkeypatch):
+        topic_set, vectors = self.prepare()
+        calls = []
+        real = topic_graph.semantic_edges
+        monkeypatch.setattr(
+            topic_graph,
+            "semantic_edges",
+            lambda *args: calls.append(args) or real(*args),
+        )
+        result = topic_graph.build(topic_set, vectors, p_value=0.9, neighbors=2)
+        assert len(calls) == 1
+        assert result["edges_semantic"] == real(*calls[0])
+
     def test_the_stamps_travel_with_the_artefact(self, isolated_config):
         topic_set, vectors = self.prepare()
         result = topic_graph.build(topic_set, vectors, p_value=0.9, neighbors=2)
@@ -289,6 +331,29 @@ class TestRunTopicGraph:
         written = json.loads(config.TOPIC_GRAPH_PATH.read_text(encoding="utf-8"))
         assert written["n_topics"] == result["n_topics"] == 2
         assert {t["label"] for t in written["topics"]} == {"alpha", "beta"}
+
+    def test_a_failed_write_leaves_the_previous_graph_whole(self, isolated_config, monkeypatch):
+        from chitragupta.core import _atomic_write
+
+        self.prepare(
+            isolated_config,
+            monkeypatch,
+            vectors={"p1": [1.0, 0.0], "p2": [0.9, 0.1], "p3": [0.8, 0.2]},
+        )
+        config.TOPIC_GRAPH_PATH.write_text('{"before": true}', encoding="utf-8")
+
+        replace = _atomic_write.os.replace
+
+        def interrupted(src, dst):
+            if dst == config.TOPIC_GRAPH_PATH:
+                raise KeyboardInterrupt
+            replace(src, dst)
+
+        monkeypatch.setattr(_atomic_write.os, "replace", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            topic_graph.run_topic_graph([])
+        assert config.TOPIC_GRAPH_PATH.read_text(encoding="utf-8") == '{"before": true}'
+        assert [p.name for p in config.TOPIC_GRAPH_PATH.parent.iterdir() if ".tmp" in p.name] == []
 
     def test_it_refuses_without_a_topic_set(self, isolated_config, monkeypatch):
         with pytest.raises(ValueError, match="converge"):

@@ -101,6 +101,8 @@ class FakeDocumentConverter:
             raise RuntimeError("CUDA out of memory. Tried to allocate 20.00 MiB")
         if "explode" in str(pdf_path):
             raise RuntimeError("simulated docling failure")
+        if "ctrlc_here" in str(pdf_path):
+            raise KeyboardInterrupt
         return FakeConversionResult(
             f"# Parsed content of {pdf_path}",
             FakeDocumentConverter.pictures,
@@ -610,6 +612,45 @@ class TestReusingTheCorpusLayersParse:
         docling_parse.parse_doc(doc)
         assert FakeDocumentConverter.call_count == 1
 
+    def _adopted_then_reparsed(self, tmp_path, shift_ns):
+        doc = self._corpus_parsed(tmp_path, pages=("old words",))
+        out = docling_parse.parse_doc(doc)
+        Path(doc.text_path).write_text("new words", encoding="utf-8")
+        passages.write_sidecar(
+            doc.citekey, [{"text": "New paragraph.", "label": "text", "page": 1}]
+        )
+        copied = out.stat().st_mtime_ns
+        for path in (Path(doc.text_path), passages.sidecar_path(doc.citekey)):
+            os.utime(path, ns=(copied + shift_ns, copied + shift_ns))
+        return doc, out
+
+    def test_a_corpus_reparse_since_the_copy_is_adopted_again(
+        self, isolated_config, fake_docling, tmp_path
+    ):
+        doc, out = self._adopted_then_reparsed(tmp_path, 10**9)
+        assert docling_parse.parse_corpus([doc])["a2024"].startswith("ok:")
+        assert out.read_text() == "new words"
+        records = json.loads((isolated_config.DOCLING_DIR / "a2024.passages.json").read_text())
+        assert [r["text"] for r in records] == ["New paragraph."]
+        assert FakeDocumentConverter.call_count == 0
+
+    def test_a_corpus_parse_older_than_the_copy_keeps_the_copy(
+        self, isolated_config, fake_docling, tmp_path
+    ):
+        doc, out = self._adopted_then_reparsed(tmp_path, -1)
+        docling_parse.parse_doc(doc)
+        assert out.read_text() == "old words"
+        assert FakeDocumentConverter.call_count == 0
+
+    def test_an_own_parse_is_kept_while_the_corpus_parse_stays_older(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch
+    ):
+        doc = self._corpus_parsed(tmp_path)
+        monkeypatch.setattr(docling_parse, "_reuse_corpus_parse", lambda *args: False)
+        docling_parse.parse_doc(doc)
+        docling_parse.parse_corpus([doc])
+        assert FakeDocumentConverter.call_count == 1
+
     def test_a_torn_sidecar_falls_back_to_a_real_parse(
         self, isolated_config, fake_docling, tmp_path
     ):
@@ -864,6 +905,37 @@ class TestIncrementalSkip:
         docling_parse.parse_corpus(docs)
         assert FakeDocumentConverter.call_count == 2
         assert FakeDocumentConverter.build_count == 0
+
+    def test_an_interrupted_serial_run_keeps_what_it_parsed(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(docling_parse, "_workers_for", lambda pending: (1, {}))
+        docs = []
+        for citekey, name in (("a2024", "a"), ("b2024", "b"), ("c2024", "ctrlc_here")):
+            pdf = tmp_path / f"{name}.pdf"
+            pdf.write_bytes(f"%PDF {citekey}".encode())
+            docs.append(CorpusDoc(citekey=citekey, title="t", pdf_path=str(pdf)))
+
+        with pytest.raises(KeyboardInterrupt):
+            docling_parse.parse_corpus(docs)
+
+        cache = json.loads(isolated_config.DOCLING_CACHE_PATH.read_text())
+        assert set(cache["items"]) == {"a2024", "b2024"}
+        docling_parse.parse_corpus(docs[:2])
+        assert FakeDocumentConverter.call_count == 3
+
+    def test_a_serial_run_with_nothing_new_writes_no_cache(
+        self, isolated_config, fake_docling, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(docling_parse, "_workers_for", lambda pending: (1, {}))
+        pdf = tmp_path / "a.pdf"
+        pdf.write_bytes(b"%PDF a")
+        docs = [CorpusDoc(citekey="a2024", title="t", pdf_path=str(pdf))]
+        docling_parse.parse_corpus(docs)
+        saves = []
+        monkeypatch.setattr(docling_parse, "_save_cache", saves.append)
+        docling_parse.parse_corpus(docs)
+        assert len(saves) == 1
 
     def test_a_narrowed_corpus_does_not_evict_the_rest_of_the_cache(
         self, isolated_config, fake_docling, tmp_path

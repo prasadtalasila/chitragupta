@@ -12,7 +12,6 @@ PROVIDED BY THE AUTHOR "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAI
 import functools
 import itertools
 import json
-import re
 import unicodedata
 from pathlib import Path
 
@@ -34,12 +33,16 @@ def _replace_latex(string: str, latex: str, unicod: str) -> str:
         return string
     if not unicodedata.combining(unicod):
         return string.replace(latex, unicod)
-    for match in re.finditer(re.escape(latex), string):
-        i, j = match.span()
+    # Searched afresh after each replacement, unlike 1.x, whose stale spans misplaced a repeat.
+    at = string.find(latex)
+    while at != -1:
+        j = at + len(latex)
         if j < len(string):
-            string = "".join([string[:i], string[j], unicod, string[(j + 1) :]])
+            string = "".join([string[:at], string[j], unicod, string[(j + 1) :]])
+            at = string.find(latex, at + 2)
         else:
-            string = string[:i]
+            string = string[:at]
+            at = -1
     return string
 
 
