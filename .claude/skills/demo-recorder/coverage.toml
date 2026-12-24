@@ -21,3 +21,5 @@
 "review verbatim-cards" = "no tour shows the Verbatim cards yet; tests and the webapp run it"
 "draft dossier points" = "no tour writes a skeleton yet; tests run it"
 "draft dossier stage" = "no tour writes a skeleton yet; tests run it"
+"draft dossier rename-heading" = "no tour renames a heading yet; tests run it"
+"draft dossier drop-pick" = "a person's edit to outline.md, and no tour makes one yet; tests run it"
