@@ -91,7 +91,8 @@ def _key(choice: _Choice) -> Key | None:
     if choice.replacement is None:
         taught = choice.rule in SILENCEABLE
         return Key("silence", choice.rule, choice.match, None) if taught else None
-    if choice.replacement in REPORTED:
+    # `scope.md` sets the dialect.
+    if choice.replacement in REPORTED or choice.rule.startswith("chitragupta.Dialect"):
         return None
     return Key("write", choice.rule, choice.match, choice.replacement)
 

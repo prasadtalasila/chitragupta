@@ -122,6 +122,12 @@ class TestWhatIsNeverProposed:
             chose(draft, "chitragupta.DefectMarkers", "clearly", 3, replacement="")
         assert proposed() == [(write("clearly", "", "chitragupta.DefectMarkers"), 6)]
 
+    @pytest.mark.parametrize("rule", ["chitragupta.DialectGB", "chitragupta.DialectUS"])
+    def test_a_dialect_rules_fixes(self, rule):
+        for draft in ("one", "two"):
+            chose(draft, rule, "color", 5, replacement="colour")
+        assert proposed() == []
+
     def test_a_replacement_another_rule_reports(self):
         for draft in ("one", "two"):
             chose(draft, NONWORDS, "undoubtably", 5, replacement="undoubtedly")
@@ -159,6 +165,12 @@ class TestAWholeRule:
         assert proposed() == [(silence("often", DASH), 6)]
         chose("one", DASH, "stretch 4", 1)
         assert proposed() == [(silence("often", DASH), 6), (silence(None, DASH), 5)]
+
+    def test_a_word_often_dismissed_in_one_draft_only_still_counts_for_it(self):
+        chose("one", DASH, "often", 5)
+        for number in range(2):
+            chose("two", DASH, f"stretch {number}", 1)
+        assert proposed() == [(silence(None, DASH), 7)]
 
     def test_nor_is_a_held_word(self):
         for number in range(5):
