@@ -9,15 +9,22 @@ SKILLS = (
     "thesis-chapter-writer",
     "tutorial-writer",
     "deep-research",
-    "draft-reviser",
+)
+RULES = (
+    "under `Preferences`. The writing standards win over them, and "
+    "none of them supports a claim. Its other lines ask nothing of you: a finding not reported is "
+    "still a fault, and a proposal is the user's to answer."
 )
 STEP = (
     "`## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses. "
     'Then run `python -m chitragupta.draft preferences list` and follow each "Write" and '
-    '"Leave out" line it prints under `Preferences`. The writing standards win over them, and '
-    "none of them supports a claim. Its other lines ask nothing of you: a finding not reported is "
-    "still a fault, and a proposal is the user's to answer."
+    f'"Leave out" line it prints {RULES}'
 )
+REVISER_COMMANDS = (
+    '--label "<one phrase, e.g. what the user asked for>" '
+    "python -m chitragupta.draft preferences list ```"
+)
+REVISER_STEP = f'Follow each "Write" and "Leave out" line the list prints {RULES} If the dossier'
 DONE = "`dossier style --check` has run"
 
 
@@ -30,6 +37,18 @@ def _text(harness, name):
 def test_the_step_that_reads_the_dossier_lists_the_preferences(name, harness):
     text = _text(harness, name)
     assert text.count(STEP) == 1
+    _done_when_names_the_list(text)
+
+
+@pytest.mark.parametrize("harness", sorted(ROOTS))
+def test_the_draft_reviser_lists_them_in_the_block_that_marks_the_revision(harness):
+    text = _text(harness, "draft-reviser")
+    assert text.count(REVISER_COMMANDS) == 1
+    assert text.count(REVISER_STEP) == 1
+    _done_when_names_the_list(text)
+
+
+def _done_when_names_the_list(text):
     done = text[: text.index(DONE)].rindex("Done when")
     end = text.index(".", text.index(DONE))
     assert "and the preferences are listed" in text[done:end]
