@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import pytest
@@ -315,3 +316,24 @@ def test_without_that_heading_the_last_list_of_before_you_start_is_counted():
     )
     assert objectives(TEX, tex) == [(6, "One.")]
     assert objectives(MD, "## Before You Start\n\nNone.\n") == objectives(MD, "## A\n") == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "**Exercise " + "1" * 400,
+        "**Exercise" + " 1" * 400,
+        "\\a*" * 400 + "x",
+        "abcd)" * 400,
+        "**Point" + "(a)" * 400,
+        "**Point" + " " * 4000 + "x",
+        "\\label{x}" * 400 + "x",
+        "> - 1. " * 400 + "x",
+        "*" * 4000 + "x",
+    ],
+)
+def test_no_line_makes_the_markers_slow(line):
+    started = time.perf_counter()
+    parse(Path("s.md"), f"# T\n\n{line}\n")
+    parse(Path("s.tex"), f"\\section{{T}}\n\n{line}\n")
+    assert time.perf_counter() - started < 5

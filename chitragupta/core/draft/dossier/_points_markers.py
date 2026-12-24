@@ -46,13 +46,14 @@ _TEX_MARKER = re.compile(rf"^\s*(?:\\noindent\s*)?\\textbf\{{({_NAMES}):\}}(.*)$
 # Python's `\s` holds the non-breaking spaces; the rest print nothing and are pasted unseen.
 _SPACE = r"[\s­​⁠﻿]"
 _LOOSE = "|".join(name.replace(" ", f"{_SPACE}+") for name in LABELS)
+# Possessive where two parts could share a run of text: matched in every split, a long one hangs.
 # `Exercise 3 (Objective 1, easy)` is how finished prose names one.
-_NAME = rf"(?P<name>{_LOOSE})s?(?P<numbered>{_SPACE}*(?:\d+|\([^()]*\)))*"
+_NAME = rf"(?P<name>{_LOOSE})s?(?P<numbered>{_SPACE}*(?:\d++|\([^()]*+\)))*+"
 _COLON = rf"(?:{_SPACE}|[*_}}\]]|</?\w+>)*[:：]"
-_MARKUP = rf"(?:\*{{2,3}}|(?<!\w)[*_]{{1,3}}|<\w+>|\\[A-Za-z]+\*?{_SPACE}*\{{?){_SPACE}*"
+_MARKUP = rf"(?:\*{{2,3}}|(?<!\w)[*_]{{1,3}}|<\w+>|\\[A-Za-z]++\*?{_SPACE}*+\{{?){_SPACE}*+"
 _LIST_OR_QUOTE = (
     rf"(?:{_SPACE}|[->*_+|~\"'{{\[\]•·–—“‘]|\(?\w{{1,3}}[.)]"
-    rf"|\[\^[^\]]*\]:|</?\w+>|\\label\{{[^}}]*\}}|\\[A-Za-z]+\*?)*"
+    rf"|\[\^[^\]]*\]:|</?\w+>|\\label\{{[^}}]*\}}|\\[A-Za-z]++)*"
 )
 _BOLD = re.compile(rf"{_MARKUP}{_NAME}{_COLON}", re.IGNORECASE)
 _LEADING = re.compile(rf"^{_LIST_OR_QUOTE}{_NAME}{_COLON}", re.IGNORECASE)
