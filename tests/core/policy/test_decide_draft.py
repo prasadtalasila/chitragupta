@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.policy import cards, rows
+from chitragupta.core.policy import binding, cards, rows
 from chitragupta.core.policy.actions import Command, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
@@ -36,6 +36,13 @@ def test_the_draft_rows_are_b4s_rows_whose_first_word_is_the_draft():
         *(11, 12, 14, 15, 16, 18, 20, 21, 22, 37, 38, 39, 59, 60),
         *(64, 68, 70, 72, 74, 76, 78, 82, 85, 100, 109, 115, 116, 117, 136),
     }
+
+
+def test_the_rows_whose_draft_is_a_flags_value_each_have_that_flag_as_their_one_role():
+    flagged = [row for row in rows.ROWS if row.draft and not row.read and row.draft_arg is None]
+    assert {row.number for row in flagged} == {34, 36}
+    for row in flagged:
+        assert [f"--{name}" for name in binding.ROLES[row.number]] == list(row.flags)
 
 
 @pytest.mark.parametrize("row", DRAFT_ROWS, ids=lambda row: f"row{row.number}")
@@ -94,13 +101,40 @@ def test_figure_sync_on_any_directory_is_left_to_the_guard(layout, scope):
     "line",
     [
         f"{PY}.draft retrieve search q --log {BOUND}",
-        f"{PY}.draft retrieve evidence q --log={OTHER}",
+        f"{PY}.draft retrieve search q --log ./{BOUND}",
+        f"{PY}.draft retrieve search --log {BOUND} q",
+        f"{PY}.draft retrieve evidence q --log={BOUND}",
+        f"{PY}.draft retrieve evidence q --lo content/dossiers/rag/survey",
     ],
 )
-def test_a_draft_named_by_a_flag_is_left_to_the_guard(layout, line):
+def test_a_log_flag_naming_the_bound_draft_allows(layout, line):
     assert _shape(decide(Command(line), SCOPE, layout)) == ("allow", "listed")
     decision = decide(Command(line), READ, layout)
     assert _shape(decision) == ("ask", "write_flag") and decision.bind is None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"{PY}.draft retrieve search q --log {OTHER}",
+        f"{PY}.draft retrieve evidence q --log={OTHER}",
+        f"{PY}.draft retrieve search q --lo {TOPIC}",
+        f"{PY}.draft retrieve search q --log {BOUND} --log {OTHER}",
+        f"{PY}.draft retrieve search q --log content/dossiers/rag/other",
+        f"{PY}.draft retrieve search q --log",
+        f"{PY}.draft retrieve search q --log=",
+    ],
+)
+def test_a_log_flag_naming_another_draft_asks(layout, line):
+    decision = decide(Command(line), SCOPE, layout)
+    assert _shape(decision) == ("ask", "write_flag")
+    assert (decision.bind, decision.row) == (None, 36 if "evidence" in line else 34)
+
+
+def test_a_log_flag_under_a_draft_outside_the_drafts_asks(layout):
+    line = f"{PY}.draft retrieve search q --log notes/a.md"
+    decision = decide(Command(line), Scope("notes/a.md"), layout)
+    assert _shape(decision) == ("ask", "write_flag")
 
 
 @pytest.mark.parametrize(
