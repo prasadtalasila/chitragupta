@@ -1,6 +1,5 @@
 """`dossier stage`: the bookkeeping of a skeleton's two steps, so an agent has none to forget."""
 
-from datetime import date
 from pathlib import Path
 
 from chitragupta.core import results
@@ -8,41 +7,38 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
-    STEERING_MD,
     DossierError,
     dossier_dir,
     draft_relpath,
     recorded_genre,
 )
-from chitragupta.core.draft.dossier._create import _STEERING_TEMPLATE
-from chitragupta.core.draft.dossier._points import LABELS
 from chitragupta.core.draft.dossier._points_command import (
-    PointEntry,
     PointsReport,
     points_report,
 )
+from chitragupta.core.draft.dossier._stage_cuts import record_cuts
 from chitragupta.core.draft.dossier._stage import (
-    SKELETON_LABEL,
     Stage,
     check_genre,
     expandable,
     save_edited,
     set_stage,
     stage_of,
-    take_labelled,
+    take_skeleton,
 )
+from chitragupta.core.draft.dossier._versions import SKELETON
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
 SETTABLE = ("skeleton", "expanding")
 
-_LABEL_OF = {kind: label for label, kind in LABELS.items()}
-
 
 class DossierStagePayload(Envelope, results.Noted):
-    """`stage` stays behind `asked` when the author has something to answer first: nothing was
-    written, and `points` holds the questions. `recorded` are the lines added to `steering.md`.
+    """`stage` stays behind `asked` when the author has something to answer first: `snapshot` then
+    keeps the author's version, nothing else was written, and `points` holds the questions.
+    `recorded` are the lines added to `steering.md`, and `withdrawn` those taken out of it, their
+    points being back.
     """
 
     draft: str
@@ -51,6 +47,7 @@ class DossierStagePayload(Envelope, results.Noted):
     stage: Stage | None
     snapshot: str | None
     recorded: list[str]
+    withdrawn: list[str]
     points: PointsReport
 
 
@@ -72,9 +69,17 @@ def _gate(draft: Path) -> None:
         )
 
 
+def _no_point(report: PointsReport) -> DossierError:
+    draft = report["draft"]
+    return DossierError(
+        f"{draft} holds no point. If its prose is written instead, `python -m chitragupta.draft "
+        f"dossier stamp {draft}` records it as a draft. Nothing was written."
+    )
+
+
 def _check_points(report: PointsReport) -> None:
     if not any(entry["kind"] == "point" for entry in report["entries"]):
-        raise DossierError(f"{report['draft']} holds no point. Nothing was written.")
+        raise _no_point(report)
     problems = [
         f"line {one['line']} is neither a point nor a one-line entry" for one in report["unparsed"]
     ]
@@ -105,49 +110,28 @@ def _to_skeleton(draft: Path, was: Stage | None) -> str:
     # The line first, so a rollback to this snapshot lands on a skeleton.
     set_stage(dossier, "skeleton")
     try:
-        return take_labelled(draft, SKELETON_LABEL).path.name
+        return take_skeleton(draft, SKELETON).path.name
     except BaseException:
         write_atomically(scope, before)
         raise
 
 
-def _cut_line(entry: PointEntry) -> str:
-    """No backtick and no `@`: a citekey in either reads as evidence about the paper, and only a
-    point was turned down.
+def _to_expanding(draft: Path) -> tuple[str, list[str], list[str]]:
+    """The author's version is saved before anything else, a question included: settling one edits
+    the draft.
     """
-    keys = f" (cited {', '.join(entry['citekeys'])})" if entry["citekeys"] else ""
-    where = f" under {entry['section']}" if entry["section"] else ""
-    said = f"- {_LABEL_OF[entry['kind']]}{where}: {entry['text']}{keys}"
-    return said.replace("`", "").replace("@", "")
-
-
-def _record_cuts(dossier: Path, cut: list[PointEntry]) -> list[str]:
-    """A cut recorded before, by an expansion that was rolled back, is not recorded again."""
-    steering = dossier / STEERING_MD
-    text = steering.read_bytes().decode("utf-8") if steering.is_file() else _STEERING_TEMPLATE
-    held = set(text.splitlines())
-    fresh = [line for line in dict.fromkeys(map(_cut_line, cut)) if line not in held]
-    if fresh:
-        ending = "\r\n" if "\r\n" in text else "\n"
-        heading = f"## Cut from the skeleton ({date.today().isoformat()})"
-        block = [text.rstrip(), "", heading, "", *fresh, ""]
-        write_atomically(steering, ending.join(block).encode("utf-8"))
-    return fresh
-
-
-def _to_expanding(draft: Path) -> tuple[str | None, list[str]]:
     stage, edited = expandable(draft)
     if edited and stage == "expanding":
-        return edited.path.name, []
+        return edited.path.name, [], []
     report = points_report(draft)
     if not report["entries"]:
-        raise DossierError(f"{report['draft']} holds no point. Nothing was written.")
+        raise _no_point(report)
+    saved = save_edited(draft).path.name
     if report["uncertain"] or report["unparsed"]:
-        return None, []
-    recorded = _record_cuts(dossier_dir(draft), report["cut"])
-    saved = save_edited(draft)
+        return saved, [], []
+    recorded, withdrawn = record_cuts(dossier_dir(draft), report)
     set_stage(dossier_dir(draft), "expanding")
-    return saved.path.name, recorded
+    return saved, recorded, withdrawn
 
 
 @results.command(STAGE)
@@ -164,8 +148,8 @@ def build_dossier_stage(draft: str, stage: str) -> DossierStagePayload:
             f"chitragupta.draft dossier init {draft} --genre <genre> --skeleton`."
         )
     was = stage_of(dossier)
-    snapshot, recorded = (
-        (_to_skeleton(path, was), []) if stage == "skeleton" else _to_expanding(path)
+    snapshot, recorded, withdrawn = (
+        (_to_skeleton(path, was), [], []) if stage == "skeleton" else _to_expanding(path)
     )
     return DossierStagePayload(
         draft=draft_relpath(path),
@@ -174,6 +158,7 @@ def build_dossier_stage(draft: str, stage: str) -> DossierStagePayload:
         stage=stage_of(dossier),
         snapshot=snapshot,
         recorded=recorded,
+        withdrawn=withdrawn,
         points=points_report(path),
     )
 

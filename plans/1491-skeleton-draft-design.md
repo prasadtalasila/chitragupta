@@ -209,21 +209,35 @@ The command does the bookkeeping, so that an agent has nothing to forget:
 - **`skeleton`** runs the citation gate and refuses on a failure. It refuses
   a draft with no points. It then takes a snapshot labelled `skeleton` and
   writes the line. It never stamps.
-- **`expanding`** compares the draft with the newest skeleton snapshot. If
-  anything is uncertain (a possible rewording, or a paragraph that does not
-  parse), it writes nothing, lists the cases and exits 1. The agent asks the
+- **`expanding`** takes a snapshot of the author's version labelled
+  `skeleton-edited`, then compares the draft with the newest skeleton
+  snapshot. If anything is uncertain (a possible rewording, or a paragraph
+  that does not parse), it changes nothing else, leaves the stage as it is,
+  says which snapshot holds the author's version, lists the cases and exits 1.
+  Settling a case edits the draft, so the copy comes first. Run again on the
+  same text, it takes no second one. The agent asks the
   author once about the whole list, and records each answer with `dossier
   points <draft> --settle <id> same|cut`. Answers the author already gave in
   the webapp are used and not asked again. Only then does it append the cut
-  points to `steering.md`, take a snapshot of the author's version labelled
-  `skeleton-edited`, write the line and print the comparison. Run again while
+  points to `steering.md`, write the line and print the comparison. It also
+  takes out of `steering.md` each line it wrote there for a point that is
+  present again, and does not record a cut point whose words another point
+  still has. Run again while
   already `expanding`, it prints the recorded comparison and writes nothing,
   so an interrupted session can resume.
 
-**`dossier stamp`** gains two refusals. It refuses a draft at
-`skeleton-planned` or `skeleton`. At `expanding` it refuses while any
-skeleton marker is left, and names the lines; `**Your result:**` is the
-exception, reported and allowed.
+**`dossier stamp`** has one rule at `skeleton-planned`, `skeleton` and
+`expanding`. It refuses while the draft holds only a title and headings, or
+while any skeleton marker, or anything near one, is left, and names the lines
+and what to do; `**Your result:**` is the exception, reported and allowed.
+Otherwise the draft becomes `draft`. So an author who changes their mind and
+writes prose instead of the points is not stuck. In finished prose
+`**Exercise 3 (Objective 1, easy).**` and `**Worked example.**` are labels,
+not markers.
+
+**The pipeline knows its own snapshots by the `trigger` in their manifest**,
+`skeleton` or `skeleton-edited`, and never by the label. An author's own
+`dossier snapshot --label "skeleton 3"` is therefore never the baseline.
 
 ### `draft dossier points <draft>`
 
@@ -235,17 +249,54 @@ and compares them with the newest skeleton snapshot:
 | --- | --- |
 | Kept | Same text, same section, same relative order |
 | Moved | Same text, in another section or another order |
-| Uncertain | A section has both an unmatched old point and an unmatched new one, so the new one may be a rewording. Printed in likeliest pairs for the author to settle |
-| Cut | In the snapshot and matched by nothing, with no new point in that section |
-| New | In the draft and matched by nothing, with no missing point in that section |
+| Uncertain | A section has both an unmatched old point and an unmatched new one, so the new one may be a rewording; or an unmatched new point in another section is like the old one; or the old one's words are still in the file, in another entry or in Before You Start. Printed in likeliest pairs for the author to settle |
+| Cut | In the snapshot, matched by nothing and in no question |
+| New | In the draft, matched by nothing and in no question |
 
 It also reports a kept point whose supporting sentence or citekeys changed,
 a cited key with no `evidence.md` block, a heading that
 `outline.md` has and the draft does not, and a textbook objective that no
 section or exercise names any more.
 
-Text is compared after folding case, spacing and markup. Similarity only
-orders the suggested pairs. It never decides that a point was cut.
+Text is compared after folding case, spacing and markup. Similarity orders
+the suggested pairs and decides whether to ask about two in different
+sections. It never decides that a point was cut.
+
+**When two points in different sections are alike.** Any one of these is
+enough:
+
+- they share at least 0.3 of their words (Dice, on the first five letters of
+  each word of four letters or more);
+- 0.6 of their letters match (`difflib`'s ratio), for short points;
+- they have the same supporting sentence, beyond a bare citation.
+
+The numbers come from the owner's trial skeleton on digital twin standards.
+Its 51 entries give 1,113 pairs of entries from different sections, all
+unrelated. Against them stand 17 real rewordings: 16 of its points beside the
+sentence that replaced each in the expanded chapter, and one pair from a trial
+over the sample corpus.
+
+| Threshold | Rewordings asked about | Unrelated pairs asked about |
+| --- | --- | --- |
+| words >= 0.4 | 14 of 17 | 1 of 1,113 |
+| words >= 0.33 | 14 of 17 | 8 of 1,113 |
+| **words >= 0.3** | **16 of 17** | **15 of 1,113** |
+| words >= 0.25 | 16 of 17 | 30 of 1,113 |
+| letters >= 0.6 | 7 of 17 | 0 of 1,113 |
+| letters >= 0.4 | 15 of 17 | 88 of 1,113 |
+
+It is set low because the two mistakes cost differently: a needless question
+costs one answer, and a missed rewording forbids a point the author kept. The
+one missed shares no word with its rewording ("Published architectures cover
+only part of the reference architecture" and "Few systems implement all of
+it"), so such a pair is still recorded as cut. The 17 are few, and from one
+author's chapter.
+
+**A point is never lost in silence.** A paragraph that does not parse is
+listed, however it was typed: indented, in a list or a quotation, with the
+bold, the colon or the blank line wrong, after a LaTeX heading or `\label` on
+the same line, or in Before You Start. Only a complete fence, a verbatim
+environment, a comment and front matter made of `key: value` lines are text.
 
 ### Keeping the author's version
 
@@ -258,7 +309,8 @@ but an agent could skip that command. So:
    unavailable while the open text has unsaved edits. If the snapshot fails, no
    request is written.
 2. **In the terminal** there is no button, so `stage expanding` is the
-   expander's first step, before it reads anything else.
+   expander's first step, before it reads anything else. It takes the snapshot
+   before it asks anything.
 
 `stage expanding` uses a `skeleton-edited` snapshot that already matches the
 draft, and does not take a second one.

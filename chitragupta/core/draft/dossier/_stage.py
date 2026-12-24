@@ -22,7 +22,8 @@ from chitragupta.core.draft.dossier._points import has_body, marker_lines
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
 from chitragupta.core.draft.dossier._runs import mark_run, run_session
 from chitragupta.core.draft.dossier._versions import (
-    MANUAL,
+    SKELETON,
+    SKELETON_EDITED,
     Snapshot,
     label_slug,
     list_versions,
@@ -35,9 +36,6 @@ Stage = Literal["skeleton-planned", "skeleton", "expanding", "draft", "revised"]
 UNWRITTEN: frozenset[Stage] = frozenset({"skeleton-planned", "skeleton", "expanding"})
 
 SKELETON_GENRES = ("survey", "thesis-chapter", "textbook-chapter")
-
-SKELETON_LABEL = "skeleton"
-EDITED_LABEL = "skeleton-edited"
 
 _LINE = re.compile(r"^-[ \t]*stage:([^\r\n]*)", re.MULTILINE)
 _GENRE = re.compile(r"^[ \t]*- genre:[^\r\n]*", re.MULTILINE)
@@ -105,20 +103,18 @@ def set_stage(dossier: Path, stage: Stage) -> None:
     write_atomically(dossier / SCOPE_MD, text.encode("utf-8"))
 
 
-def _newest(draft: Path, label: str) -> Snapshot | None:
-    # Exactly the label, or one numbered because it was taken: `skeleton-edited` is no `skeleton`.
-    wanted = re.compile(rf"{label}(?:-\d+)?")
-    found = [snap for snap in list_versions(draft) if wanted.fullmatch(label_slug(snap.label))]
+def _newest(draft: Path, trigger: str) -> Snapshot | None:
+    found = [snap for snap in list_versions(draft) if snap.trigger == trigger]
     return next((snap for snap in reversed(found) if snap.source.is_file()), None)
 
 
 def newest_skeleton(draft: Path) -> Snapshot | None:
-    return _newest(draft, SKELETON_LABEL)
+    return _newest(draft, SKELETON)
 
 
 def newest_edited(draft: Path) -> Snapshot | None:
     """The author's version of the newest skeleton; an older skeleton's does not count."""
-    skeleton, edited = newest_skeleton(draft), _newest(draft, EDITED_LABEL)
+    skeleton, edited = newest_skeleton(draft), _newest(draft, SKELETON_EDITED)
     if skeleton is None or edited is None or edited.number < skeleton.number:
         return None
     return edited
@@ -132,22 +128,20 @@ def authors_version(draft: Path) -> Snapshot | None:
     return newest_edited(draft) if written else None
 
 
-def take_labelled(
-    draft: Path, label: str, *, edited: bool = False, in_session: bool = True
-) -> Snapshot:
-    """With its dossier, for a rollback; `label` gets a number when it is taken. `edited` text is
-    the author's, so an agent's run starts after it.
+def take_skeleton(draft: Path, trigger: str, *, in_session: bool = True) -> Snapshot:
+    """With its dossier, for a rollback; the label gets a number when it is taken. The text of
+    `skeleton-edited` is the author's, so an agent's run starts after it.
     """
     held = {label_slug(snap.label) for snap in list_versions(draft)}
-    free, number = label, 1
+    free, number = trigger, 1
     while free in held:
         number += 1
-        free = f"{label}-{number}"
-    where = run_session() if edited and in_session else None
+        free = f"{trigger}-{number}"
+    where = run_session() if trigger == SKELETON_EDITED and in_session else None
     mark_run(draft, "start", None, where)
     snap = take(
         draft,
-        trigger=MANUAL,
+        trigger=trigger,
         label=free,
         with_dossier=True,
         in_session=in_session,
@@ -163,7 +157,7 @@ def expandable(draft: Path) -> tuple[Stage, Snapshot | None]:
     if stage not in ("skeleton", "expanding"):
         raise Conflict(f"{name} is not a skeleton, so there is nothing to expand.")
     if newest_skeleton(draft) is None or (stage == "expanding" and edited is None):
-        lost = SKELETON_LABEL if stage == "skeleton" else EDITED_LABEL
+        lost = SKELETON if stage == "skeleton" else SKELETON_EDITED
         raise NotFound(
             f"{name} has no `{lost}` snapshot to compare with: `dossier versions` lists the ones "
             "it has. Nothing was written."
@@ -178,7 +172,7 @@ def save_edited(draft: Path, *, in_session: bool = True) -> Snapshot:
     stage, edited = expandable(draft)
     if edited and (stage == "expanding" or edited.source.read_bytes() == draft.read_bytes()):
         return edited
-    return take_labelled(draft, EDITED_LABEL, edited=True, in_session=in_session)
+    return take_skeleton(draft, SKELETON_EDITED, in_session=in_session)
 
 
 def check_genre(genre: str | None) -> None:
@@ -207,21 +201,34 @@ def results_left(draft: Path, text: str) -> list[int]:
     return [line for line, kind in marker_lines(draft, text) if kind == "result"]
 
 
-def stamped_stage(draft: Path, text: str) -> Stage:
-    """The stage a stamp writes, or a refusal: a skeleton is not finished text, and stamping one
-    would make the author's cuts read as drift.
+def _check_written(draft: Path, text: str, stage: Stage) -> None:
+    """A stamp says that the text is finished, and stamping points would make the author's cuts read
+    as drift. What the author wrote instead of them is as good as an expansion.
     """
-    dossier, name = dossier_dir(draft), draft_relpath(draft)
+    name, at = draft_relpath(draft), f"is at {stage}"
+    left = dict.fromkeys(str(at) for at, kind in marker_lines(draft, text) if kind != "result")
+    if left:
+        lines = f"line{'s' if len(left) > 1 else ''} {', '.join(left)}"
+        problem = f"{name} {at} and still has skeleton markers on {lines}. Write each as prose or "
+        problem += "delete it, then stamp again."
+    elif not has_body(draft, text):
+        problem = (
+            f"{name} {at} and holds only a title and headings. Write its prose, then stamp it."
+        )
+    else:
+        return
+    # An expansion has no other way on.
+    other = next_step(name, stage) if stage != "expanding" else None
+    more = f" To go on with the skeleton instead, {other}." if other else ""
+    raise Conflict(f"{problem}{more} Nothing was changed.")
+
+
+def stamped_stage(draft: Path, text: str) -> Stage:
+    """The stage a stamp writes, or a refusal."""
+    dossier = dossier_dir(draft)
     stage = stage_of(dossier)
-    if stage in ("skeleton-planned", "skeleton"):
-        raise Conflict(f"{name} is at {stage}: only finished text is stamped. Nothing was changed.")
-    if stage == "expanding":
-        left = [str(line) for line, kind in marker_lines(draft, text) if kind != "result"]
-        if left:
-            raise Conflict(
-                f"{name} still has skeleton markers on line{'s' if len(left) > 1 else ''} "
-                f"{', '.join(left)}. Write each as prose or delete it, then stamp again."
-            )
+    if stage in UNWRITTEN:
+        _check_written(draft, text, stage)
         return "draft"
     revised = any(row[1] == _REVISION_MARKER_MODE for row in _retrieval_rows(dossier))
     return "revised" if revised else "draft"

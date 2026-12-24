@@ -18,8 +18,8 @@ def _add_stage_parser(sub) -> None:
     p_stage.add_argument(
         "stage",
         choices=SETTABLE,
-        help="skeleton: check the points and snapshot them. expanding: record what the author "
-        "cut, and snapshot the author's version",
+        help="skeleton: check the points and snapshot them. expanding: snapshot the author's "
+        "version, then record what the author cut",
     )
     p_stage.add_argument("--json", action="store_true", help=JSON_HELP)
 
@@ -32,7 +32,10 @@ def add_skeleton_draft_parsers(sub) -> None:
 def stage_lines(payload: DossierStagePayload) -> Iterator[Line]:
     points = payload["points"]
     if payload["stage"] != payload["asked"]:
-        yield out(f"{payload['draft']} stays at {payload['stage']}: nothing was written.\n")
+        yield out(f"{payload['draft']} stays at {payload['stage']}. ")
+        yield out(
+            f"The author's version is saved as {payload['snapshot']}; nothing else changed.\n"
+        )
         yield out("The author settles what is below first.\n")
     else:
         again = "already " if payload["was"] == payload["stage"] else ""
@@ -44,6 +47,10 @@ def stage_lines(payload: DossierStagePayload) -> Iterator[Line]:
     if payload["recorded"]:
         yield out("  recorded in steering.md, never to be written again:\n")
     for line in payload["recorded"]:
+        yield out(f"    {line}\n")
+    if payload["withdrawn"]:
+        yield out("  taken out of steering.md, since the point is back:\n")
+    for line in payload["withdrawn"]:
         yield out(f"    {line}\n")
     yield from changes_lines(points)
 

@@ -25,7 +25,7 @@
       ],
       "default": null,
       "default_from": null,
-      "help": "skeleton: check the points and snapshot them. expanding: record what the author cut, and snapshot the author's version"
+      "help": "skeleton: check the points and snapshot them. expanding: snapshot the author's version, then record what the author cut"
     }
   ]
 }

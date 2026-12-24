@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import SKELETON_EDITED, take
 from tests.cli._same_dict import assert_same_dict
 from tests.skeleton_kit import INTEROP, OVERVIEW, baselined, edit, skeleton
 
@@ -107,7 +107,7 @@ def test_a_point_from_before_any_heading_says_so(capsys):
 def test_objectives_missing_evidence_and_the_snapshot_read_are_printed(capsys):
     text = f"## Before You Start\n\n1. One.\n\n## T\n\n**Point:** a [@{OVERVIEW}]\n"
     draft = baselined(text, genre="textbook-chapter")
-    take(draft, trigger=MANUAL, label="skeleton-edited")
+    take(draft, trigger=SKELETON_EDITED, label="skeleton-edited")
     edit(dossier_dir(draft) / "scope.md", "- stage: skeleton", "- stage: draft")
     edit(dossier_dir(draft) / "evidence.md", f"## `{OVERVIEW}`", "## gone")
     text = printed(capsys, draft)

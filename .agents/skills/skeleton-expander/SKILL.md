@@ -51,8 +51,9 @@ out: step 1 comes first.
    - **It says the draft is at `expanding`**: go on. If it says `already`,
      an earlier session began this: keep the sections already in prose,
      and carry on with those that still hold markers.
-   - **It exits 1 and says nothing was written**: it lists what only the
-     author can settle. Ask **once**, about the whole list: for each pair
+   - **It exits 1 and says the author's version is saved**: nothing else
+     changed, and it lists what only the author can settle. Ask **once**,
+     about the whole list: for each pair
      under "Reworded, or cut?", whether it is the same point or the old
      one was cut; for each paragraph under "Neither a point nor a one-line
      entry", whether it is a point or goes; and for each outline heading

@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from chitragupta.cli.draft._dossier_headings import mismatch_lines
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
-from chitragupta.core.draft.dossier._points import LABELS, Kind
+from chitragupta.core.draft.dossier._points_markers import LABELS, Kind
 from chitragupta.core.draft.dossier._points_command import (
     DossierPointsPayload,
     PointEntry,

@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft.dossier import _points
-from chitragupta.core.draft.dossier._points import Entry, parse
+from chitragupta.core.draft.dossier._points import Entry, has_body, marker_lines, parse
+from chitragupta.core.draft.dossier._points_markers import LABELS
+from chitragupta.core.draft.dossier._points_objectives import objectives
 from tests.skeleton_kit import INTEROP, OVERVIEW, SURVEY, SYNC
 
 MD, TEX = Path("a.md"), Path("a.tex")
@@ -30,7 +31,7 @@ def test_a_point_is_a_paragraph_that_opens_with_the_marker():
     assert parsed.entries[3].section == "Keeping State"
 
 
-@pytest.mark.parametrize("label, kind", _points.LABELS.items())
+@pytest.mark.parametrize("label, kind", LABELS.items())
 def test_every_marker_has_its_kind(label, kind):
     assert kinds(parse(MD, f"**{label}:** words\n")) == [kind]
     assert kinds(parse(TEX, f"\\textbf{{{label}:}} words\n")) == [kind]
@@ -58,7 +59,8 @@ def test_tex_markers_parse_like_markdown():
         "```\n**Point:** x\n```",
         "~~~\n**Point:** x\n~~~",
         "  ```\n  **Point:** x\n  ```",
-        "    **Point:** x",
+        "    x = 1\n    y = 2",
+        "    ```\n    **Point:** x\n    ```",
         "<!-- a note\n**Point:** x\n-->",
     ],
 )
@@ -89,12 +91,12 @@ def test_before_you_start_is_not_parsed():
     )
     parsed = parse(MD, text)
     assert ([entry.text for entry in parsed.entries], parsed.unparsed) == (["a"], ())
-    assert _points.objectives(MD, text) == [(11, "Say why.")]
+    assert objectives(MD, text) == [(11, "Say why.")]
 
 
 def test_the_objectives_are_the_list_items_of_that_section_alone():
     text = "- not one\n\n## Learning Objectives\n\n- One.\n- Two.\n\n## Teaching\n\n- not one\n"
-    assert _points.objectives(MD, text) == [(5, "One."), (6, "Two.")]
+    assert objectives(MD, text) == [(5, "One."), (6, "Two.")]
 
 
 def test_headings_references_and_the_title_are_not_unparsed():
@@ -139,3 +141,177 @@ def test_uncited_ends_the_supporting_sentence_or_the_point():
 def test_a_key_cited_twice_is_listed_once():
     parsed = parse(MD, f"**Point:** a [@{SYNC}]\nb [@{SYNC}; @{OVERVIEW}]\n")
     assert parsed.entries[0].citekeys == (SYNC, OVERVIEW)
+
+
+TYPED = [
+    "    **Point:** left",
+    "\t**Point:** left",
+    "2. **Point:** left",
+    "2) Point: left",
+    "- - **Point:** left",
+    "- [ ] **Point:** left",
+    "> **Point:** left",
+    "> > **Point:** left",
+    ">     **Point:** left",
+    "**Points:** left",
+    "**Point 3:** left",
+    "**Point (new):** left",
+    "**Point :** left",
+    "**Point** : left",
+    "**Point\uff1a** left",
+    "**Point.** left",
+    "**Point** left",
+    "__Point:__ left",
+    "_Point:_ left",
+    "***Point:*** left",
+    "** Point:** left",
+    "**POINT:** left",
+    "\u00a0**Point:** left",
+    "\u200b**Point:** left",
+    "**Figure\u00a0idea:** left",
+    "**Figure  idea:** left",
+    "<b>Point:</b> left",
+    "| **Point:** left | x |",
+    "[^1]: **Point:** left",
+    "## **Point:** left",
+]
+TYPED_TEX = [
+    "\\paragraph{Shadows} \\textbf{Point:} left",
+    "\\paragraph{Shadows}\\label{p:s} \\textbf{Point:} left",
+    "\\label{x}\\textbf{Point:} left",
+    "\\textbf{Point}: left",
+    "\\textbf{Point :} left",
+    "\\textbf{\\emph{Point:}} left",
+    "\\emph{Point:} left",
+    "{\\bf Point:} left",
+    "\\item \\textbf{Point:} left",
+    "\\item[Point:] left",
+    "\\noindent \\textbf{Points:} left",
+    "\\section{\\textbf{Point:} left}",
+    "\\paragraph{X} An added sentence, left",
+]
+
+
+@pytest.mark.parametrize("above", ["", "**Gap:** g\n", "**Gap:** g\n\n"])
+@pytest.mark.parametrize("line", TYPED)
+def test_a_marker_typed_another_way_is_reported(above, line):
+    parsed = parse(MD, f"## A\n\n{above}{line}\nIts support.\n")
+    assert all("left" not in entry.text + entry.support for entry in parsed.entries)
+    assert any("left" in words for _, words in parsed.unparsed)
+
+
+@pytest.mark.parametrize("above", ["", "\\textbf{Gap:} g\n", "\\textbf{Gap:} g\n\n"])
+@pytest.mark.parametrize("line", TYPED_TEX)
+def test_a_tex_marker_typed_another_way_is_reported(above, line):
+    parsed = parse(TEX, f"\\section{{A}}\n\n{above}{line}\nIts support.\n")
+    assert all("left" not in entry.text + entry.support for entry in parsed.entries)
+    assert any("left" in words for _, words in parsed.unparsed)
+
+
+def test_an_indented_paragraph_is_reported_whole():
+    text = "**Point:** a\n\n    **Point:** b\n    Its support.\n\n    code\n"
+    assert parse(MD, text).unparsed == ((3, "**Point:** b Its support."),)
+
+
+def test_a_tex_heading_with_nothing_but_a_label_or_a_comment_after_it_is_a_heading():
+    text = "\\section{A}\\label{a}\n\\paragraph{B} % \\textbf{Point:} x\n\\subsection{Long\n"
+    assert parse(TEX, text) == parse(TEX, "")
+    assert not has_body(TEX, text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "**Point:** a **Point:** b\n",
+        "**Point:** a\nIts support. **Gap**: b\n",
+        "**Point:** a\nIts support.**Gap:** b\n",
+    ],
+)
+def test_a_marker_joined_to_the_entry_before_it_is_reported(text):
+    parsed = parse(MD, text)
+    assert (kinds(parsed), len(parsed.unparsed)) == (["point"], 1)
+    assert parsed.unparsed[0][1].endswith("b")
+
+
+def test_a_marker_set_as_code_or_commented_out_is_text():
+    text = "**Point:** Open with `**Point:**` <!-- **Gap:** b -->\nx\n"
+    assert (kinds(parse(MD, text)), parse(MD, text).unparsed) == (["point"], ())
+    tex = "\\textbf{Point:} a % \\textbf{Gap:} b\n"
+    assert (kinds(parse(TEX, tex)), parse(TEX, tex).unparsed) == (["point"], ())
+
+
+@pytest.mark.parametrize(
+    "opener",
+    [
+        "---\n\n**Point:** a\n\n---\n",
+        "---\n**Point:** a\n---\n",
+        "---\nPoint: a\n---\n",
+        "---\nJust a sentence, a.\n---\n",
+        "---\nbad: [a\n---\n",
+    ],
+)
+def test_what_stands_between_two_rules_is_not_front_matter(opener):
+    parsed = parse(MD, f"{opener}\n**Point:** b\n")
+    said = [entry.text for entry in parsed.entries] + [words for _, words in parsed.unparsed]
+    assert any("a" in words for words in said)
+
+
+def test_front_matter_at_the_end_of_the_file_is_all_of_it():
+    assert not has_body(MD, "---\ntitle: a\n---")
+
+
+def test_a_marker_in_before_you_start_is_reported_and_its_prose_is_not():
+    text = "## Before You Start\n\nProse.\n\n**Point:** a\n\n- **Gap**: b\n\nExercise 1: c\n"
+    parsed = parse(MD, text)
+    assert (parsed.entries, [line for line, _ in parsed.unparsed]) == ((), [5, 7])
+
+
+@pytest.mark.parametrize(
+    "path, line, kind",
+    [
+        (MD, "**Point**: left", "point"),
+        (MD, "- **Point:** left", "point"),
+        (MD, "    **Point:** left", "point"),
+        (MD, "Point: left", "point"),
+        (MD, "Prose. **Gap:** left", "gap"),
+        (MD, "## **Point:** left", "point"),
+        (MD, "- **Your result:** r", "result"),
+        (TEX, "\\paragraph{X} \\textbf{Point:} left", "point"),
+    ],
+)
+def test_a_marker_left_in_prose_is_found(path, line, kind):
+    assert marker_lines(path, f"Prose.\n\n{line}\n") == [(3, kind)]
+
+
+@pytest.mark.parametrize(
+    "path, text",
+    [
+        (MD, "**Exercise 3 (Objective 1, easy).** Do it.\n\n**Exercise 4:** Do it.\n"),
+        (MD, "**Worked example.** Take a printer.\n\n**Worked example 2: Sort.**\n"),
+        (MD, "## Worked example: a printer\n\nThis makes one\npoint: it drifts.\n"),
+        (MD, "```\n**Point:** x\n```\n\nThe **point** is this: go.\n"),
+        (TEX, "\\paragraph{Gap:} No paper says so.\n"),
+    ],
+)
+def test_finished_prose_holds_no_marker(path, text):
+    assert marker_lines(path, text) == []
+
+
+def test_only_the_list_under_learning_objectives_is_counted():
+    text = (
+        "## Before You Start\n\n### Background\n\n- A twin.\n- A shadow.\n\n"
+        "### Learning Objectives\n\nYou will:\n\n1. One.\n   - inside\n2. Two\n   on.\n\n## B\n"
+    )
+    assert objectives(MD, text) == [(12, "One."), (14, "Two")]
+
+
+def test_without_that_heading_the_last_list_of_before_you_start_is_counted():
+    text = "## Before You Start\n\n- A twin.\n- A shadow.\n\nYou will:\n\n1. One.\nlazy\n2. Two.\n"
+    assert objectives(MD, text) == [(8, "One."), (10, "Two.")]
+    assert objectives(MD, text.replace("You will:\n\n", "")) == [(6, "One."), (8, "Two.")]
+    tex = (
+        "\\section{Before You Start}\n\\begin{itemize}\n\\item A.\n\\end{itemize}\n"
+        "\\begin{enumerate}\n  \\item One.\n\\end{enumerate}\n"
+    )
+    assert objectives(TEX, tex) == [(6, "One.")]
+    assert objectives(MD, "## Before You Start\n\nNone.\n") == objectives(MD, "## A\n") == []

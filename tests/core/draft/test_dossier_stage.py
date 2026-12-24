@@ -16,6 +16,7 @@ from chitragupta.core.draft.dossier._stage_command import (
 )
 from chitragupta.core.draft.dossier._steps import steps_entry
 from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, list_versions, take
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.core.draft.authorship.helpers import journal
 from tests.skeleton_kit import (
@@ -51,7 +52,8 @@ def labels(draft):
 
 def snapshot_of_files(draft):
     folder = dossier.dossier_dir(draft)
-    return {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()}
+    files = (path for path in folder.rglob("*") if path.is_file())
+    return {path: path.read_bytes() for path in files if "authorship" not in path.parts}
 
 
 def expanded(text=SURVEY, **where):
@@ -183,17 +185,23 @@ class TestToExpanding:
         [(SHADOW, "A shadow is no twin."), ("## Keeping State\n", "## Keeping State\n\nStray.\n")],
         ids=["uncertain", "unparsed"],
     )
-    def test_an_open_question_writes_nothing_and_fails(self, old, new):
+    def test_an_open_question_saves_the_authors_version_alone_and_fails(self, old, new):
         draft = baselined()
         edit(draft, old, new)
         before = snapshot_of_files(draft)
         found = build_dossier_stage(str(draft), "expanding")
-        assert snapshot_of_files(draft) == before
+        after = snapshot_of_files(draft)
+        assert {path: after[path] for path in before} == before
+        saved = list_versions(draft)[-1]
+        assert saved.source.read_bytes() == draft.read_bytes()
+        assert all(path.is_relative_to(saved.path) for path in set(after) - set(before))
         assert (found["stage"], found["snapshot"], dossier_stage_verdict(found)) == (
             "skeleton",
-            None,
+            "002-skeleton-edited",
             1,
         )
+        build_dossier_stage(str(draft), "expanding")
+        assert snapshot_of_files(draft) == after
         assert found["points"]["uncertain"] or found["points"]["unparsed"]
 
     @pytest.mark.parametrize("answer, recorded", [("same", 0), ("cut", 1)])
@@ -263,10 +271,12 @@ class TestToExpanding:
         draft.write_text(PROSE, encoding="utf-8")
         build_dossier_rollback(str(draft), "skeleton-edited", force=True)
         assert stage_of(draft) == "skeleton"
+        assert SHADOW not in held(draft, "steering.md").read_text("utf-8")
         edit(draft, "**Figure idea:** The levels as a ladder.\n", "")
         found = build_dossier_stage(str(draft), "expanding")
-        assert found["recorded"] == [
-            "- Figure idea under Why Twins Need Standards: The levels as a ladder."
+        assert [line.partition(":")[2][:9] for line in found["recorded"]] == [
+            " A shadow",
+            " The leve",
         ]
         assert found["snapshot"].endswith("-skeleton-edited-2")
         assert held(draft, "steering.md").read_text("utf-8").count(SHADOW) == 1
@@ -298,6 +308,65 @@ class TestToExpanding:
         for name in ("scope.md", "steering.md"):
             raw = held(draft, name).read_bytes()
             assert raw.count(b"\n") == raw.count(b"\r\n") > 0
+
+
+    @pytest.mark.parametrize("mangled", ["    {}", "2. {}", "> {}", "text {}"])
+    def test_a_point_still_in_the_file_is_never_recorded_as_cut(self, mangled):
+        draft = baselined()
+        edit(draft, f"**Point:** {SHADOW}", mangled.format(f"**Point:** {SHADOW}"))
+        found = build_dossier_stage(str(draft), "expanding")
+        assert (found["stage"], found["recorded"], found["points"]["cut"]) == ("skeleton", [], [])
+        assert SHADOW not in held(draft, "steering.md").read_text("utf-8")
+
+    @pytest.mark.parametrize("label", ["skeleton 3", "skeleton", "skeleton-edited"])
+    def test_a_persons_snapshot_named_like_ours_is_not_the_baseline(self, label):
+        draft = skeleton()
+        if label == "skeleton 3":
+            build_dossier_stage(str(draft), "skeleton")
+            edit(draft, SHADOW_POINT, "")
+        build_dossier_snapshot(str(draft), label)
+        if stage_of(draft) is None:
+            build_dossier_stage(str(draft), "skeleton")
+            edit(draft, SHADOW_POINT, "")
+        found = build_dossier_stage(str(draft), "expanding")
+        assert (len(found["recorded"]), found["stage"]) == (1, "expanding")
+        assert list_versions(draft)[-1].trigger == "skeleton-edited"
+        assert build_dossier_points(str(draft))["read_from"] == found["snapshot"]
+
+    def test_a_restored_point_is_no_longer_listed_as_cut(self):
+        draft = baselined()
+        edit(draft, SHADOW_POINT, "")
+        (line,) = build_dossier_stage(str(draft), "expanding")["recorded"]
+        steering = held(draft, "steering.md").read_text("utf-8")
+        build_dossier_rollback(str(draft), "skeleton-edited", force=True)
+        mine = f"\n## Mine\n\n{line}\n"
+        held(draft, "steering.md").write_text(f"{steering}- my own line\n{mine}", "utf-8")
+        edit(draft, "**Figure idea:**", f"{SHADOW_POINT}**Figure idea:**")
+        found = build_dossier_stage(str(draft), "expanding")
+        assert (found["recorded"], found["withdrawn"]) == ([], [line])
+        after = held(draft, "steering.md").read_text("utf-8")
+        assert after == f"{steering}- my own line\n{mine}".replace(f"{line}\n", "", 1)
+
+    def test_a_heading_left_with_no_cut_goes_with_its_last_line(self):
+        draft = baselined()
+        before = held(draft, "steering.md").read_text("utf-8")
+        edit(draft, SHADOW_POINT, "")
+        (line,) = build_dossier_stage(str(draft), "expanding")["recorded"]
+        steering = held(draft, "steering.md").read_text("utf-8")
+        build_dossier_rollback(str(draft), "skeleton", force=True)
+        edit(draft, "**Figure idea:** The levels as a ladder.\n\n", "")
+        held(draft, "steering.md").write_text(f"{steering}\n## After\n", "utf-8")
+        found = build_dossier_stage(str(draft), "expanding")
+        assert found["withdrawn"] == [line]
+        after = held(draft, "steering.md").read_text("utf-8")
+        assert after.startswith(f"{before.rstrip()}\n\n## After\n\n## Cut from the skeleton (")
+        assert SHADOW not in after
+
+    def test_a_cut_duplicate_is_not_forbidden_while_the_other_is_kept(self):
+        draft = baselined(f"{SURVEY}\n{SHADOW_POINT}")
+        edit(draft, SHADOW_POINT, "")
+        found = build_dossier_stage(str(draft), "expanding")
+        assert (len(found["points"]["cut"]), found["recorded"]) == (1, [])
 
 
 class TestSaveEdited:
@@ -384,14 +453,43 @@ class TestStamp:
         mark_revision(draft)
         assert build_dossier_stamp(str(draft))["stage"] == "revised"
 
-    @pytest.mark.parametrize("at", ["skeleton-planned", "skeleton"])
-    def test_a_skeleton_is_refused(self, at):
-        draft = skeleton()
+    @pytest.mark.parametrize("at", ["skeleton-planned", "skeleton", "expanding"])
+    @pytest.mark.parametrize(
+        "text, problem",
+        [
+            (SURVEY, "markers on lines 5, 8, 11, 15"),
+            (f"{PROSE}\n**Point**: left\n", "markers on line 7"),
+            (f"{PROSE}\n- **Point:** left\n", "markers on line 7"),
+            ("# T\n\n## A\n", "only a title and headings"),
+        ],
+    )
+    def test_a_draft_that_is_not_written_is_refused(self, at, text, problem):
+        draft = skeleton(text)
         set_line(draft, at)
         before = held(draft, "scope.md").read_bytes()
-        with pytest.raises(Conflict, match=f"at {at}"):
+        with pytest.raises(Conflict, match=f"is at {at} and .*{problem}") as refused:
             build_dossier_stamp(str(draft))
+        assert ("dossier stage" in str(refused.value)) is (at != "expanding")
         assert held(draft, "scope.md").read_bytes() == before
+
+    def test_a_marker_after_a_tex_heading_is_refused(self):
+        draft = skeleton("\\paragraph{X} \\textbf{Point:} left\n", name="topic/c.tex")
+        set_line(draft, "expanding")
+        with pytest.raises(Conflict, match="line 1"):
+            build_dossier_stamp(str(draft))
+
+    @pytest.mark.parametrize("at", ["skeleton-planned", "skeleton", "expanding"])
+    def test_prose_written_instead_of_the_points_is_a_draft(self, at):
+        draft = skeleton() if at == "skeleton-planned" else baselined()
+        if at != "skeleton":
+            set_line(draft, at)
+        draft.write_text(PROSE, encoding="utf-8")
+        if at == "skeleton":
+            with pytest.raises(DossierError, match="holds no point.*dossier stamp"):
+                build_dossier_stage(str(draft), "expanding")
+        assert build_dossier_stamp(str(draft))["stage"] == stage_of(draft) == "draft"
+        found = build_dossier_points(str(draft))
+        assert (found["baseline"], found["cut"]) == (None, [])
 
     def test_a_marker_left_is_refused_with_its_line_and_your_result_is_allowed(self):
         draft = expanded()
@@ -439,6 +537,32 @@ class TestRefusals:
         held(draft, "scope.md").unlink()
         with pytest.raises(NotFound, match="--skeleton"):
             build_dossier_stage(str(draft), "skeleton")
+
+
+@pytest.mark.parametrize("at", ["skeleton", "draft"])
+def test_a_restored_archive_can_be_compared_and_rolled_back(at, tmp_path):
+    draft = baselined()
+    edit(draft, SHADOW_POINT, "")
+    build_dossier_stage(str(draft), "expanding")
+    if at == "draft":
+        draft.write_text(PROSE, encoding="utf-8")
+        build_dossier_stamp(str(draft))
+    else:
+        build_dossier_rollback(str(draft), "skeleton-edited", force=True)
+    before = build_dossier_points(str(draft))
+    archive, _ = export(["topic/survey"], out=tmp_path / "a.tar.gz")
+    shutil.rmtree(config.DOSSIERS_DIR)
+    restore(archive, force=True)
+    after = build_dossier_points(str(draft))
+    assert (stage_of(draft), after) == (at, before)
+    assert [entry["text"] for entry in after["cut"]] == [SHADOW]
+    build_dossier_rollback(str(draft), "skeleton-edited", force=True)
+    assert (stage_of(draft), draft.read_text("utf-8")) == (
+        "skeleton",
+        SURVEY.replace(SHADOW_POINT, ""),
+    )
+    build_dossier_rollback(str(draft), "skeleton", force=True)
+    assert (stage_of(draft), draft.read_text("utf-8")) == ("skeleton", SURVEY)
 
 
 def test_an_export_carries_the_stage_the_answers_and_the_snapshots(tmp_path):

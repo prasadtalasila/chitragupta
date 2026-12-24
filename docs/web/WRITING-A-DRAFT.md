@@ -174,7 +174,7 @@ list them. **N to settle** counts the **Skeleton** cards beside the text:
 | --- | --- |
 | **Claim without a source**: a claim of your outline the agent found nothing for | **Find a source** opens the [Query page](QUERY.md) with its words. **Keep as uncited** makes it a point, in a textbook chapter only. **Drop** deletes the line; the outline keeps the claim |
 | **Pick not used** | **Add as a point** starts a point that cites it. **Drop here and in outline…** removes it from both files |
-| **Reworded, or cut?**: a new point may be an old one in other words | **Same point**, or **I cut the old one** |
+| **Reworded, or cut?**: a new point may be an old one in other words, or an old one's words are still in the text | **Same point**, or **I cut the old one** |
 | **Heading differs** from the outline's | **Use the draft's heading**, **Use the outline's heading** or **Leave both** ([Outline and retrieval](OUTLINE-AND-RETRIEVAL.md#-when-a-heading-differs-from-the-draft)) |
 | **Objective with no section**, in a textbook chapter | **Go to objectives** |
 | **Point without support**: it cites nothing, or a paper with no `evidence.md` block | **Find a source** or **Drop**; in a textbook chapter, **Keep as uncited** for a point that cites nothing |

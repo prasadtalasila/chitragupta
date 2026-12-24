@@ -42,6 +42,10 @@ describe("the edits a card makes", () => {
     const pick = { line: 1, citekey: SYNC, page: 1, words: LOOP, heading: null, digest: null };
     expect(addPoint(pick, false)).toEqual({ text: `**Point:** \n“${LOOP}” [@${SYNC}, p. 1].`, caret: 11 });
     expect(addPoint(pick, true).text).toBe(`\\textbf{Point:} \n\`\`${LOOP}'' \\citep[p.~1]{${SYNC}}.`);
+    expect(addPoint({ ...pick, words: "a 50% drop & 3_b {x} \\ ~^ #1 $2" }, true).text).toBe(
+      `\\textbf{Point:} \n\`\`a 50\\% drop \\& 3\\_b \\{x\\} \\textbackslash{} \\textasciitilde{}\\textasciicircum{} \\#1 \\$2'' \\citep[p.~1]{${SYNC}}.`,
+    );
+    expect(addPoint({ ...pick, words: "a 50% drop" }, false).text).toContain("“a 50% drop”");
     expect(addPoint({ ...pick, page: null, words: "" }, false).text).toBe(`**Point:** \n[@${SYNC}].`);
   });
 

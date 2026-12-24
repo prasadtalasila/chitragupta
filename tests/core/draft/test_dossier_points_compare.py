@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from chitragupta.core.draft.dossier._points import parse
 from chitragupta.core.draft.dossier._points_compare import compare, question_id
 
@@ -151,3 +153,84 @@ def test_the_writers_notes_are_never_compared():
     )
     found = diff(old, parse(Path("a.md"), "## A\n\n**Point:** a\n\n**Point:** c\n"))
     assert (found.cut, found.uncertain, texts(found.new)) == ((), (), ["c"])
+
+
+LEVELS = "Interoperability has levels, and each level fails in its own way."
+
+
+@pytest.mark.parametrize(
+    "was, now",
+    [
+        ("A stale twin must say that it is stale.", "A twin that is stale says so on every read."),
+        (
+            "Following the framework does not show that a twin's results can be trusted.",
+            "The framework does not cover whether a twin's results are correct.",
+        ),
+        (
+            "Translating between two description formats can lose information.",
+            "Translating between them can lose a distinction without causing an error.",
+        ),
+        ("DTs drift.", "The DTs drift."),
+    ],
+)
+def test_a_point_moved_and_reworded_is_uncertain(was, now):
+    old = points(("A", [was, "kept"]), ("B", ["three"]))
+    found = diff(old, points(("A", ["kept"]), ("B", ["three", now])))
+    ((asked,), cut, new) = found.uncertain, found.cut, found.new
+    assert (asked.was.text, asked.now.text, cut, new) == (was, now, (), ())
+    settled = diff(old, points(("A", ["kept"]), ("B", ["three", now])), {asked.id: "cut"})
+    assert (texts(settled.cut), texts(settled.new)) == ([was], [now])
+
+
+@pytest.mark.parametrize(
+    "was, now",
+    [
+        (LEVELS, "Start from the exchanges your twin needs, not from a list of standards."),
+        ("A packaged model can be shared.", "The framework leaves the technology to you."),
+        ("A standard has a status and a version.", "No single standard covers digital twins."),
+    ],
+)
+def test_an_unrelated_point_in_another_section_is_not_asked_about(was, now):
+    old = points(("A", [was, "kept"]), ("B", ["three"]))
+    found = diff(old, points(("A", ["kept"]), ("B", ["three", now])))
+    assert (found.uncertain, texts(found.cut), texts(found.new)) == ((), [was], [now])
+
+
+def test_the_likely_rewording_elsewhere_is_asked_about_before_an_unlike_one_in_the_section():
+    old = points(("A", [LEVELS, "kept"]), ("B", ["three"]))
+    now = "Each level of interoperability fails its own way."
+    found = diff(old, points(("A", ["kept", "zzz"]), ("B", ["three", now])))
+    assert [pair.now.text for pair in found.uncertain] == [now]
+    assert texts(found.new) == ["zzz"]
+
+
+@pytest.mark.parametrize("support, asked", [("Two of the forty readings differ.", 1), ("[@a_b]", 0)])
+def test_the_same_supporting_sentence_makes_two_points_alike(support, asked):
+    kept = "## A\n\n**Gap:** h\n\n{}## B\n\n**Gap:** g\n\n{}"
+    old = parse(Path("a.md"), kept.format(f"**Point:** xxxx\n{support}\n\n", ""))
+    new = parse(Path("a.md"), kept.format("", f"**Point:** yyyy\n{support}\n"))
+    assert len(diff(old, new).uncertain) == asked
+
+
+@pytest.mark.parametrize(
+    "new",
+    [
+        "**Gap:** kept\nA shadow is not a twin.\n",
+        "**Gap:** kept\n\n**Not grounded:** A shadow is *not* a twin.\n",
+        "**Gap:** kept\n\n## Before You Start\n\nMind that a shadow is not a twin.\n",
+    ],
+    ids=["swallowed", "a note", "background"],
+)
+def test_a_point_whose_words_are_still_in_the_file_is_asked_about(new):
+    old = parse(Path("a.md"), "**Gap:** kept\n\n**Point:** A shadow is not a twin.\n")
+    parsed = parse(Path("a.md"), new)
+    (asked,) = diff(old, parsed).uncertain
+    assert diff(old, parsed).cut == ()
+    assert texts(diff(old, parsed, {asked.id: "cut"}).cut) == ["A shadow is not a twin."]
+    assert diff(old, parsed, {asked.id: "same"}).cut == ()
+
+
+def test_a_point_in_an_unparsed_paragraph_is_no_cut():
+    old = parse(Path("a.md"), "**Gap:** kept\n\n**Point:** A shadow is not a twin.\n")
+    new = parse(Path("a.md"), "**Gap:** kept\n\n- A shadow is not a twin.\n")
+    assert (diff(old, new).cut, len(new.unparsed)) == ((), 1)

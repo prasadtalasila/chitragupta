@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
-from chitragupta.core.draft.dossier._versions import MANUAL, list_versions, take
+from chitragupta.core.draft.dossier._versions import SKELETON, SKELETON_EDITED, list_versions, take
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.skeleton_kit import INTEROP, SYNC, baselined, dossier_with, edit, set_line, skeleton
 
@@ -86,7 +86,7 @@ def test_a_textbook_objective_that_nothing_names_is_reported():
 def test_once_expanded_the_authors_version_is_read_from_its_snapshot():
     draft = baselined()
     edit(draft, f"**Point:** {SHADOW}\n", "**Point:** Mine.\n")
-    take(draft, trigger=MANUAL, label="skeleton-edited", with_dossier=True)
+    take(draft, trigger=SKELETON_EDITED, label="skeleton-edited", with_dossier=True)
     scope = dossier.dossier_dir(draft) / "scope.md"
     edit(scope, "- stage: skeleton", "- stage: expanding")
     draft.write_text("# T\n\nProse now.\n", encoding="utf-8")
@@ -98,8 +98,8 @@ def test_once_expanded_the_authors_version_is_read_from_its_snapshot():
 
 def test_an_older_skeletons_edited_version_is_not_the_newest_ones():
     draft = baselined()
-    for label in ("skeleton-edited", "skeleton-2"):
-        take(draft, trigger=MANUAL, label=label)
+    for trigger, label in ((SKELETON_EDITED, "skeleton-edited"), (SKELETON, "skeleton-2")):
+        take(draft, trigger=trigger, label=label)
     edit(dossier.dossier_dir(draft) / "scope.md", "- stage: skeleton", "- stage: expanding")
     found = build_dossier_points(str(draft))
     assert (found["baseline"], found["read_from"]) == ("003-skeleton-2", None)

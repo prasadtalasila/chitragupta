@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft.dossier._points import LABELS, parse
+from chitragupta.core.draft.dossier._points import parse
+from chitragupta.core.draft.dossier._points_markers import LABELS
 from chitragupta.core.draft.dossier._stage import SKELETON_GENRES, UNWRITTEN
 from chitragupta.core.draft.dossier._steps_table import SKILLS as GENRE_SKILLS
 from tests.conftest import REPO_ROOT

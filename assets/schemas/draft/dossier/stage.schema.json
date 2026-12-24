@@ -3,7 +3,7 @@
   "$id": "urn:chitragupta:schema:draft/dossier/stage",
   "title": "DossierStagePayload",
   "type": "object",
-  "description": "`stage` stays behind `asked` when the author has something to answer first: nothing was written, and `points` holds the questions. `recorded` are the lines added to `steering.md`.",
+  "description": "`stage` stays behind `asked` when the author has something to answer first: `snapshot` then keeps the author's version, nothing else was written, and `points` holds the questions. `recorded` are the lines added to `steering.md`, and `withdrawn` those taken out of it, their points being back.",
   "properties": {
     "verb": {
       "const": "draft dossier stage",
@@ -78,6 +78,12 @@
         "type": "string"
       }
     },
+    "withdrawn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "points": {
       "$ref": "#/$defs/PointsReport"
     },
@@ -98,6 +104,7 @@
     "stage",
     "snapshot",
     "recorded",
+    "withdrawn",
     "points",
     "notes"
   ],

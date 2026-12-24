@@ -1162,7 +1162,7 @@ read-only.
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md`. Not a [skeleton of points](#-a-skeleton-of-points-first) |
 | `points <draft>` | A [skeleton](#-a-skeleton-of-points-first)'s points, and what the author kept, moved, cut and added since it was written. Read-only without `--settle` |
 | `stage <draft> skeleton` | Check a skeleton's points, run the citation gate, keep a `skeleton` snapshot and record the stage. **Exits 1**, writing nothing, for a draft with no point, a point without support, a paragraph that is no entry, a citekey the gate refuses, or a draft already at `skeleton` or later |
-| `stage <draft> expanding` | Record the author's cuts in `steering.md`, keep a `skeleton-edited` snapshot and record the stage, before any prose is written. **Exits 1**, writing nothing and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded and writes nothing |
+| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded and writes nothing |
 | `rename-heading <draft> --from OLD --to NEW [--apply]` | Give one `outline.md` section the heading the draft has now, and its `figures (OLD):` lines in `evidence.md` with it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the draft has no heading `NEW`, or the outline lacks `OLD`, holds it twice, or already has `NEW` |
 | `drop-pick <draft> --heading H --citekey K --digest D [--apply]` | Remove one pick's line from section `H` of `outline.md`, and its `picks:` label when nothing is left under it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the section has no such pick or holds it twice, **2** for a digest of the wrong shape |
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
@@ -1171,7 +1171,7 @@ read-only.
 | `versions <draft>` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to |
 | `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy |
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
-| `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before. Also sets the draft's [stage](DOSSIER.md#-the-stage-of-a-draft) to `draft`, or `revised` after a revision. **Exits 1** for a skeleton, and at `expanding` while a skeleton marker is left |
+| `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before. Also sets the draft's [stage](DOSSIER.md#-the-stage-of-a-draft) to `draft`, or `revised` after a revision. **Exits 1** at `skeleton-planned`, `skeleton` or `expanding` while a skeleton marker is left or the draft holds only a title and headings |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
 | `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml` |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)). **Exits 1 if nothing resolves** |
@@ -1327,7 +1327,8 @@ without support, each `**Not grounded:**` line under "Claims without a
 source", each `**Unused pick:**` line under "Picks not used", and a textbook
 objective that no section or exercise names. `**Serves:**` lines are neither
 listed nor counted. Two texts are compared after folding case, spacing and markup.
-Likeness only orders the pairs it asks about; it never decides a cut.
+Likeness orders the pairs it asks about, and decides whether to ask about two
+in different sections; it never decides a cut.
 
 An answer applies until either text changes. Once the draft holds prose,
 `points` reads the author's skeleton from the `skeleton-edited` snapshot.

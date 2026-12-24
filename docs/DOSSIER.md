@@ -785,8 +785,10 @@ change the stage; `status` reports those as `CHANGED since last stamp`.
 At the first three stages, `draft unit accept` refuses the draft for a
 book, and `draft render` says that the draft is not finished while any
 point is left to write.
-`dossier stamp` refuses the first two, and refuses `expanding` while any
-skeleton marker but `**Your result:**` is left.
+There `dossier stamp` refuses a draft that holds only a title and headings,
+or any skeleton marker but `**Your result:**`, and names the lines. Once
+neither is so, it records `draft`: if you write the prose yourself instead
+of the points, stamp it and carry on.
 
 ### What a skeleton looks like
 
@@ -813,7 +815,9 @@ They cut transmitted volume by 71 percent against one-second polling [@sample_dt
   turn it into a point. The expansion writes up neither.
 - In a thesis chapter's `.tex` file the marker is `\textbf{Point:}`.
 - A blank line separates entries. Apart from headings and a textbook
-  chapter's Before You Start, nothing else belongs in the file.
+  chapter's Before You Start, nothing else belongs in the file. A marker
+  typed another way, such as `- **Point:**` or an indented one, is listed
+  for you to correct, not taken for a cut.
 
 To cut an entry, delete its paragraph. To reorder, move it. To add a
 point, write one, with or without a source.
@@ -827,9 +831,12 @@ with its dossier:
 | Snapshot | Holds | Taken by |
 | --- | --- | --- |
 | `skeleton` | The points as the skill wrote them | `dossier stage <draft> skeleton` |
-| `skeleton-edited` | The points as you left them | `dossier stage <draft> expanding`, before any prose, or the webapp's **Expand to a full draft** |
+| `skeleton-edited` | The points as you left them | `dossier stage <draft> expanding`, before it asks or records anything, or the webapp's **Expand to a full draft** |
 
-A label already taken gets a number, such as `skeleton-edited-2`.
+A label already taken gets a number, such as `skeleton-edited-2`. A
+snapshot you take yourself is never used for the comparison, whatever you
+call it. What you change in the file after `expanding` is neither compared
+nor saved again.
 
 `stage expanding` also appends what you cut to `steering.md`, under a
 dated heading, so that no later session writes it again:
@@ -841,12 +848,14 @@ dated heading, so that no later session writes it again:
 ```
 
 It does not go in `rejected.md`, which turns down a *paper*. Here only a
-point was dropped.
+point was dropped. If you put the point back and expand again, its line is
+taken out.
 
-When an old point is gone and a new one may be its rewording, the command
-does not guess. It writes nothing, lists the pairs and exits 1 until each
-is settled ([CLI.md](CLI.md#-a-skeleton-of-points-first)). The answers are
-kept in `skeleton-settled.json`:
+When an old point is gone and a new one may be its rewording, in the same
+section or like it in another, the command does not guess. It keeps your
+version as the snapshot, changes nothing else, lists the pairs and exits 1
+until each is settled ([CLI.md](CLI.md#-a-skeleton-of-points-first)). The
+answers are kept in `skeleton-settled.json`:
 
 ```json
 {

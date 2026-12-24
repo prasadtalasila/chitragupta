@@ -198,9 +198,12 @@ genres have none, and `init --skeleton` refuses them.
   write a point you cut, and to name in its report any other point it left
   out. The cuts are recorded in `steering.md`.
 - **Your version is kept.** The expansion overwrites the file, so its first
-  command saves what you left as the `skeleton-edited` snapshot.
+  command saves what you left as the `skeleton-edited` snapshot, before it
+  asks you anything.
 - **You are asked once** about what the command cannot settle: a new point
   that may be an old one reworded, and a paragraph that is no entry.
+- **You can change your mind.** Write the prose yourself instead, and
+  `dossier stamp` records it as a draft once no marker is left.
 - **A point needs a source**, except where the genre lets it stay
   `(uncited)`. A claim from your outline with none becomes a
   `**Not grounded:**` line, for you to delete or turn into a point.

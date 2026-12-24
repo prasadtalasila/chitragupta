@@ -9,9 +9,14 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, heading_mismatches
-from chitragupta.core.draft.dossier._points import Entry, Kind, Parsed, objectives, parse
+from chitragupta.core.draft.dossier._points import Entry, Parsed, parse
 from chitragupta.core.draft.dossier._points_compare import Comparison, Pair, compare
-from chitragupta.core.draft.dossier._points_objectives import ObjectiveEntry, unserved
+from chitragupta.core.draft.dossier._points_markers import Kind
+from chitragupta.core.draft.dossier._points_objectives import (
+    ObjectiveEntry,
+    objectives,
+    unserved,
+)
 from chitragupta.core.draft.dossier._points_picks import UnusedPick, unused_picks
 from chitragupta.core.draft.dossier._points_settled import answers, read_settled, record
 from chitragupta.core.draft.dossier._stage import (
@@ -138,6 +143,9 @@ def points_report(draft: Path) -> PointsReport:
     stage, genre = stage_of(dossier), recorded_genre(dossier)
     baseline = newest_skeleton(draft)
     edited = authors_version(draft)
+    if stage in ("draft", "revised") and edited is None:
+        # Prose the author wrote in place of the points: none of them was cut.
+        baseline = None
     source = edited.source if edited else draft
     text = source.read_text(encoding="utf-8")
     parsed, blocks = parse(source, text), set(evidence_blocks(dossier))

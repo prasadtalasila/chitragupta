@@ -45,9 +45,9 @@ class DroppedPick(OnDraft):
 STAGE_WORDS = {
     "skeleton": "This checks that every point of `{draft}` is supported, runs the citation gate, "
     "keeps a snapshot labelled skeleton and records that the skeleton is ready for you.",
-    "expanding": "This records the points you cut in `{draft}`'s steering.md, keeps a snapshot "
-    "labelled skeleton-edited and records that the full draft is being written. A point it "
-    "cannot place is listed instead, and nothing is written.",
+    "expanding": "This keeps a snapshot of `{draft}` labelled skeleton-edited, records the points "
+    "you cut in its steering.md and records that the full draft is being written. If it cannot "
+    "place a point, it lists the point instead and keeps only the snapshot.",
 }
 
 

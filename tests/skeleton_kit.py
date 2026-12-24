@@ -2,7 +2,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import SKELETON, take
 from tests._ledger_items import add_item
 
 SYNC = "sample_dt_sync_2023"
@@ -55,7 +55,7 @@ def set_line(draft: Path, stage: str) -> None:
 def baselined(text: str = SURVEY, **where) -> Path:
     draft = skeleton(text, **where)
     set_line(draft, "skeleton")
-    take(draft, trigger=MANUAL, label="skeleton", with_dossier=True)
+    take(draft, trigger=SKELETON, label="skeleton", with_dossier=True)
     return draft
 
 

@@ -30,11 +30,21 @@ def test_the_cuts_are_printed_as_they_were_recorded(capsys):
     assert "is already at expanding.\n" in run(capsys, "stage", draft, "expanding")
 
 
+def test_a_cut_that_came_back_is_said(capsys):
+    draft = baselined()
+    line = "- Figure idea under Why Twins Need Standards: The levels as a ladder."
+    steering = dossier_dir(draft) / "steering.md"
+    steering.write_text(f"# S\n\n## Cut from the skeleton (2026-12-24)\n\n{line}\n", "utf-8")
+    text = run(capsys, "stage", draft, "expanding")
+    assert f"  taken out of steering.md, since the point is back:\n    {line}\n" in text
+
+
 def test_an_open_question_exits_1_and_the_json_lists_it(capsys):
     draft = baselined()
     edit(draft, "A shadow is not a twin.", "A shadow is no twin.")
     text = run(capsys, "stage", draft, "expanding", code=1)
-    assert "stays at skeleton: nothing was written.\n" in text
+    assert "stays at skeleton. The author's version is saved as 002-skeleton-edited; " in text
+    assert "nothing else changed.\n" in text
     assert "\nReworded, or cut? 1\n" in text
     document = json.loads(run(capsys, "stage", draft, "expanding", "--json", code=1))
     assert (document["asked"], document["stage"]) == ("expanding", "skeleton")
@@ -98,4 +108,4 @@ def test_a_refused_stamp_is_on_stderr(capsys):
     draft = skeleton(SURVEY)
     set_line(draft, "skeleton")
     assert dossier_cli.main(["stamp", str(draft)]) == 1
-    assert "only finished text is stamped" in capsys.readouterr().err
+    assert "still has skeleton markers on lines 5, 8, 11, 15." in capsys.readouterr().err

@@ -26,7 +26,9 @@ from chitragupta.core.draft.dossier._outline_add import (
     existing_outline,
     read_outline,
 )
-from chitragupta.core.draft.dossier._points import _normal, blocks, marker
+from chitragupta.core.draft.dossier._points import blocks
+from chitragupta.core.draft.dossier._points_markers import marker
+from chitragupta.core.draft.dossier._points_text import normal
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
@@ -109,7 +111,7 @@ def _cited(draft: Path) -> set[str]:
     """Not by an `**Unused pick:**` entry, which goes with its pick."""
     if not draft.is_file():
         return set()
-    text, latex = _normal(draft.read_text(encoding="utf-8")), citation_gate.is_latex(draft)
+    text, latex = normal(draft.read_text(encoding="utf-8")), citation_gate.is_latex(draft)
     unused = {
         line
         for block in blocks(draft, text)
