@@ -167,7 +167,7 @@ damaged file, or one from a later version, is an error and never read as empty.
 
 | File | Holds | Change |
 | --- | --- | --- |
-| `style-dismissed.md` | each dismissal | gains a `by` column: `person` or `agent`. A row without one is the person's |
+| `style-dismissed.md` | each dismissal | gains a `by` column, filled only for an `agent`. A row without one is the person's |
 | `style-fixed.md` | each applied fix: `id`, `rule`, `match`, `replacement`, `sentence`, `date`, `by`. The server fills `sentence` from the text before the fix | new |
 
 An agent writes neither file directly; both are commands only.
@@ -277,6 +277,13 @@ has a route for each, over the same core. Policy rows start at 149.
    and when to ask again.
 4. The agenda and the book's style step also say how many findings were hidden,
    not only `draft style`.
+5. A person's row in `style-dismissed.md` has no `by`, so that 9.43, which reads
+   only rows of six cells, keeps it. It drops an agent's, which counts for
+   nothing.
+6. The words of a preference are one line of at most 200 characters, since they
+   reach a skill. A file with others is damaged, and a choice with others is not
+   counted.
+7. A dossier whose draft is gone is not counted.
 
 ## Left to the builder
 

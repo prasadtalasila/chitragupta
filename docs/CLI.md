@@ -1863,8 +1863,10 @@ There are two kinds:
   words in the webapp.
 
 **What is counted.** Dismissals and fixes, in the terminal or the webapp,
-that a person made. One an agent made is recorded as the agent's and never
-counted. Dismissing a word and fixing it cancel each other out. Each
+that a person made, in drafts that still exist. One an agent made is
+recorded as the agent's and never counted, and `draft style fix` and
+`dismiss` say so. A choice whose words are longer than 200 characters is not
+counted either. Dismissing a word and fixing it cancel each other out. Each
 draft's choices are in its dossier's `style-dismissed.md` and
 `style-fixed.md` ([DOSSIER.md](DOSSIER.md)), and are counted again at each
 run.

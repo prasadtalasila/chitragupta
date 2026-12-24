@@ -66,6 +66,12 @@ only the new one is read.
 | `content/actions.json` | `content/style/actions.json` | Nothing, or move the file: the next `draft actions save` or `delete` writes the whole list to the new place and deletes the old file |
 | `content/style-notes/<citekey>.md` | `content/style/citekeys/<citekey>.md` | Move the files. `draft style-notes write` puts a paper's note in the new folder and deletes its old one. If a paper has a note in both folders, only the new one is read: delete the old one |
 
+### Going back to an earlier release
+
+A release before 9.44 drops an agent's rows from a dossier's
+`style-dismissed.md` when it next writes that file. It reads yours, and
+keeps them.
+
 ## 💾 Backing up drafts: dossier export and restore
 
 A bundle is how to back drafts up: `content/` is not in version control,
