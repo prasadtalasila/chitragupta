@@ -6,7 +6,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core.draft import citation_gate
 from chitragupta.core import config, references_section
 
 # C0 controls other than tab, newline and carriage return, plus DEL.
@@ -27,6 +27,11 @@ def _alias_for(citekey: str) -> str:
     return re.sub(r"-{2,}", lambda m: "-" + "x2d-" * (len(m.group()) - 1), citekey)
 
 
+def unaliased(alias: str) -> str:
+    """For a message: the key as the `.bib` spells it."""
+    return re.sub(r"(?<=-)x2d-", "-", alias)
+
+
 def _safe_render_inputs(
     input_path: Path,
     bib_path: Path,
@@ -39,8 +44,8 @@ def _safe_render_inputs(
     on_disk = input_path.read_text(encoding="utf-8")
     original = on_disk if text is None else text
     text = _sanitize_for_latex(_swap_manual_refs_for_citeproc(original))
-    bad_keys = {key for _, _, key in _pandoc_cites.citations(text) if "--" in key}
-    if not bad_keys:
+    places = _double_hyphen_places(text, citation_gate.is_latex(input_path))
+    if not places:
         # Against the disk, not `original`: a caller's figure substitutions already differ from the
         # file, and returning `input_path` would drop them.
         if text == on_disk:
@@ -50,27 +55,33 @@ def _safe_render_inputs(
         return safe_md, bib_path  # pragma: no cover-windows
 
     bib_text = bib_path.read_text(encoding="utf-8")
-    for key in bad_keys:
-        alias = _alias_for(key)
-        text = re.sub(
-            r"(?<![A-Za-z0-9._%+-])(-?@)" + re.escape(key) + r"(?![A-Za-z0-9_-])",
-            r"\1" + alias,
-            text,
-        )
+    for key in {place.citekey for place in places}:
         # Anchored on the entry header's trailing "," so aliasing a key does not also touch a
         # separate entry whose key extends it.
         bib_text = re.sub(
-            r"(@\w+\{)" + re.escape(key) + r"(,)",
-            r"\1" + alias + r"\2",
+            r"(@\w+\{\s*)" + re.escape(key) + r"(\s*,)",
+            r"\1" + _alias_for(key) + r"\2",
             bib_text,
             count=1,
         )
+    for place in sorted(places, key=lambda place: place.start, reverse=True):
+        key_at = place.end - len(place.citekey)
+        text = text[:key_at] + _alias_for(place.citekey) + text[place.end :]
 
     safe_md = tmp_dir / input_path.name
     safe_bib = tmp_dir / bib_path.name
     safe_md.write_text(text, encoding="utf-8")
     safe_bib.write_text(bib_text, encoding="utf-8")
     return safe_md, safe_bib
+
+
+def _double_hyphen_places(text: str, latex: bool) -> "list[citation_gate.CitationPlace]":
+    """Only where the gate reads a Pandoc citation, so a key shown in code stays as written."""
+    return [
+        place
+        for place in citation_gate.citation_places(text, latex=latex)
+        if "--" in place.citekey and text[place.start : place.end].endswith("@" + place.citekey)
+    ]
 
 
 def drop_manual_refs(text: str) -> str:
@@ -93,7 +104,7 @@ def aliased_bib_text(bib_text: str) -> str:
     over every separately rendered chapter.
     """
     return re.sub(
-        r"(@\w+\{)([^,\s]*--[^,\s]*)(,)",
+        r"(@\w+\{\s*)([^,\s]*--[^,\s]*)(\s*,)",
         lambda m: m.group(1) + _alias_for(m.group(2)) + m.group(3),
         bib_text,
     )

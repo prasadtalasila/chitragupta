@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core import tex_engine
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _floats
 from tests.conftest import reported
@@ -115,7 +116,7 @@ def test_a_pdf_render_prints_the_report_once_pandoc_returns(monkeypatch, tmp_pat
     pdf = tmp_path / "out.pdf"
     pdf.write_bytes(_info("2\t1\n"))
     monkeypatch.setattr(
-        subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", "")
+        tex_engine, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", "")
     )
     render_output._run_pandoc(["pandoc", "in.md", "--pdf-engine", "lualatex", "-o", str(pdf)], {})
     assert reported(emitted, "note").startswith("[float-page] p. 2 holds Figure 1 and no text.")

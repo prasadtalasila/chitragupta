@@ -6,14 +6,26 @@ fence is the LuaTeX callback `assets/latex/chitragupta-read-fence.lua`, with `op
 underneath it.
 """
 
+import contextlib
 import os
+import signal
+import subprocess
+import sys
+import threading
+from collections.abc import Iterator
 
-from chitragupta.core import config
+from chitragupta.core import config, programs
 
 READ_FENCE = config.shipped("assets", "latex", "chitragupta-read-fence.lua")
 
 # TeX wraps its log at `max_print_line`, breaking a one-line `\typeout` parse.
 _MAX_PRINT_LINE = "1000"
+
+# Seconds. A draft's TeX can loop for ever; `draft book assemble` gives a whole book the first.
+TIMEOUT = 1800
+FIGURE_TIMEOUT = 300
+# The kill has a limit of its own, so a tree that will not end cannot hold the caller.
+_KILL_TIMEOUT = 30
 
 
 def engine_opts() -> list[str]:
@@ -29,3 +41,73 @@ def engine_env(extra: dict[str, str] | None = None) -> dict[str, str]:
         "max_print_line": _MAX_PRINT_LINE,
         "openin_any": "r",
     }
+
+
+def run(
+    program: str,
+    args: list[str],
+    *,
+    timeout: float,
+    cwd: "str | os.PathLike[str] | None" = None,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """For a program that starts the engine itself (pandoc): killing that program alone leaves its
+    LuaLaTeX running. The whole tree is ended at the limit (`subprocess.TimeoutExpired`), on an
+    interrupt and on SIGTERM, since a terminal's Ctrl-C no longer reaches a child in its own
+    session.
+    """
+    # Windows needs no group: `taskkill /T` follows parent to child, and Ctrl-C stays as it was.
+    own_session = {} if sys.platform == "win32" else {"start_new_session": True}
+    with _terminating():
+        process = subprocess.Popen(
+            [programs.require_program(program), *args],
+            cwd=cwd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            **own_session,
+        )
+        try:
+            out, err = process.communicate(timeout=timeout)
+        except BaseException:
+            _end_tree(process)
+            raise
+    return subprocess.CompletedProcess(process.args, process.returncode, out, err)
+
+
+def _end_tree(process: "subprocess.Popen[str]", platform: str = sys.platform) -> None:
+    if platform == "win32":
+        quiet = subprocess.DEVNULL
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            subprocess.run(
+                [programs.require_program("taskkill"), "/PID", str(process.pid), "/T", "/F"],
+                stdin=quiet,
+                stdout=quiet,
+                stderr=quiet,
+                check=False,
+                timeout=_KILL_TIMEOUT,
+            )
+    else:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)  # pylint: disable=no-member
+    process.kill()
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.communicate(timeout=_KILL_TIMEOUT)
+
+
+def _stop_on_sigterm(signum: int, frame: object) -> None:
+    raise KeyboardInterrupt
+
+
+@contextlib.contextmanager
+def _terminating() -> Iterator[None]:
+    """SIGTERM's default ends this process at once, with the child's session still running."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    before = signal.signal(signal.SIGTERM, _stop_on_sigterm)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, before)
