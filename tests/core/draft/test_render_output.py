@@ -138,9 +138,20 @@ class TestRunPandoc:
             (
                 "pandoc",
                 ["in.md", "--pdf-engine", "/usr/bin/lualatex", "-o", str(pdf)],
-                {"timeout": tex_engine.TIMEOUT, "env": {"A": "b"}},
+                {"timeout": tex_engine.TIMEOUT, "env": {"A": "b"}, "starts_engine": True},
             )
         ]
+
+    def test_a_pandoc_that_starts_no_engine_stays_in_the_callers_session(self, monkeypatch):
+        launched = []
+
+        def fake_run(program, args, **kwargs):
+            launched.append(kwargs["starts_engine"])
+            return self._fake_completed()
+
+        monkeypatch.setattr(tex_engine, "run", fake_run)
+        render_output._run_pandoc(["pandoc", "in.md", "-o", "out.tex"], {})
+        assert launched == [False]
 
 
 class TestRenderMarkdown:

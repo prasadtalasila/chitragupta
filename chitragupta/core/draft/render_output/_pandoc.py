@@ -284,11 +284,14 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
     # cwd before PATH. Resolved here, not where `cmd` is built, because tests build it on hosts
     # with no TeX.
     argv = list(cmd)
-    if "--pdf-engine" in argv:
+    to_pdf = "--pdf-engine" in argv
+    if to_pdf:
         engine = argv.index("--pdf-engine") + 1
         argv[engine] = programs.require_program(argv[engine])
     try:
-        result = tex_engine.run(argv[0], argv[1:], timeout=tex_engine.TIMEOUT, env=env)
+        result = tex_engine.run(
+            argv[0], argv[1:], timeout=tex_engine.TIMEOUT, env=env, starts_engine=to_pdf
+        )
     except subprocess.TimeoutExpired as exc:
         raise ConversionError(
             f"pandoc did not finish in {tex_engine.TIMEOUT} seconds, so it and the TeX engine it "
@@ -308,5 +311,5 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
             events.note(f"[pandoc] {line}")
     _refuse_unresolved(result.stderr, argv)
     # Advisory: printed, never raised.
-    if "--pdf-engine" in argv:
+    if to_pdf:
         _floats.note_float_pages(_output_path(argv))
