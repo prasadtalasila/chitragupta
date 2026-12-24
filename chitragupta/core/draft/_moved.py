@@ -17,7 +17,7 @@ def same(new: Path, old: Path) -> bool:
     """One file under both names, as when a person linked one folder to the other."""
     try:
         return new.samefile(old)
-    except FileNotFoundError:
+    except OSError:
         return False
 
 

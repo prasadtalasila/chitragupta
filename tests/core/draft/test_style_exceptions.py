@@ -175,6 +175,12 @@ class TestTheMove:
         assert style_exceptions.file_terms() == ("New Name",)
         assert notes == [OLD_NOT_READ]
 
+    def test_a_file_where_the_folder_belongs_leaves_the_old_place_read(self, notes):
+        _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Rational Rose")
+        config.STYLE_DIR.write_text("not a folder", encoding="utf-8")
+        assert style_exceptions.file_terms() == ("Rational Rose",)
+        assert notes == [OLD_READ]
+
     @pytest.mark.parametrize("body, found", [("", ()), ("terms = [", None)])
     def test_an_empty_or_malformed_new_file_never_falls_back(self, body, found):
         _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Old Name")
