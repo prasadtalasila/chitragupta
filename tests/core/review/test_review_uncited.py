@@ -69,6 +69,19 @@ class TestWhatIsAndIsNotAFinding:
         draft = a_draft("Twins close the loop \\citep{Kritzinger2018}.\n", name="thesis.tex")
         assert found_text(draft) == []
 
+    def test_latex_quotes_around_a_citation_leave_the_sentence_cited(self, isolated_config):
+        sentence = (
+            "The ``twin model'' idea \\citep{sample_dt_overview_2024} is a ``mirror'' of the plant."
+        )
+        draft = a_draft(f"{sentence}\nA bare claim.\n", name="thesis.tex")
+        assert found_text(draft) == ["A bare claim."]
+        assert [s.text for s in report_for(draft).sentences][0] == sentence
+
+    def test_claim_sentences_reads_markdown_unless_told_otherwise(self):
+        text = "A ``term'' \\citep{sample_dt_overview_2024} and ``more''.\n"
+        assert [s.cites for s in _claims.claim_sentences(text)] == [False]
+        assert [s.cites for s in _claims.claim_sentences(text, latex=True)] == [True]
+
 
 class TestBlockCites:
     def test_it_is_false_when_nothing_in_the_block_cites(self, isolated_config):
@@ -97,6 +110,15 @@ class TestTheExclusions:
             '[1] W. Kritzinger et al., "Digital Twin in manufacturing," 2018.\n'
         )
         assert found_text(draft) == ["A bare claim."]
+
+    @pytest.mark.parametrize("underline", ["==========", "---"])
+    def test_a_setext_reference_list_is_excluded(self, isolated_config, underline):
+        draft = a_draft(f"A bare claim.\n\nReferences\n{underline}\n\n[1] A paper, 2018.\n")
+        assert found_text(draft) == ["A bare claim."]
+
+    def test_a_setext_heading_in_a_latex_draft_is_not_read_as_markdown(self, isolated_config):
+        draft = a_draft("A bare claim.\n\nReferences\n---\n\nAnother claim.\n", name="t.tex")
+        assert "Another claim." in found_text(draft)
 
     def test_a_numbered_references_heading_still_matches(self, isolated_config):
         draft = a_draft("## 7. References\n\n[1] A paper.\n")

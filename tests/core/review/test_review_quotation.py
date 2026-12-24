@@ -345,6 +345,50 @@ class TestElisionAtAnEnd:
         a_source(KEY, (2, "ISO 23247 defines four interconnected layers of domains."))
         assert checked(draft)[0].verdict == "absent"
 
+    @pytest.mark.parametrize(
+        "quote",
+        [
+            "It is not ... shown that the method works",
+            "do[es] not ... shown that the method works",
+            "We have shown that the method ... fails",
+            "a ... shown that the method works",
+        ],
+    )
+    def test_a_short_piece_the_source_lacks_is_absent(self, quote):
+        source = passages("We have shown that the method works in every case we tried.")
+        assert match.check_one(KEY, quote, source, None).verdict == "absent"
+
+    @pytest.mark.parametrize(
+        ("quote", "source"),
+        [
+            (
+                "do[es] not ... include an active connection",
+                "They do not yet include an active connection.",
+            ),
+            (
+                "discuss[es] using a system-of-systems twin",
+                "Both discuss using a system-of-systems twin.",
+            ),
+            ("We have shown that the [algorithm] works", "We have shown that the method works."),
+            (
+                "lack ... ways to describe the deployment",
+                "Platforms lack clear ways to describe the deployment.",
+            ),
+            ("used [the standard] to develop a twin", "They used ISO 23247 to develop a twin."),
+        ],
+    )
+    def test_a_short_piece_the_source_has_as_whole_words_is_found(self, quote, source):
+        assert match.locate(quote, passages(source))[0] == "elided"
+
+    def test_a_short_piece_must_be_a_whole_word_not_part_of_one(self):
+        assert (
+            match.locate(
+                "not ... shown that the method works",
+                passages("Another result: we have shown that the method works."),
+            )
+            is None
+        )
+
     def test_fragments_drops_slivers_but_keeps_a_lone_survivor(self, isolated_config):
         assert match.fragments("the topic is [unresolved]") == ["thetopicis"]
         assert match.fragments("no elision here at all") == ["noelisionhereatall"]

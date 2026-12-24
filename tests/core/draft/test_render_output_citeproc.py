@@ -36,6 +36,13 @@ class TestSwapManualRefsForCiteproc:
         out = render_output._swap_manual_refs_for_citeproc(text)
         assert out.endswith("## References\n\n::: {#refs}\n:::\n")
 
+    @pytest.mark.parametrize("underline", ["==========", "---"])
+    def test_a_setext_heading_keeps_its_underline(self, underline):
+        text = f"A claim [@k].\n\nReferences\n{underline}\n\n[1] A Paper, 2024. `k`\n"
+        assert render_output._swap_manual_refs_for_citeproc(text) == (
+            f"A claim [@k].\n\nReferences\n{underline}\n\n::: {{#refs}}\n:::\n"
+        )
+
     def test_leaves_a_draft_without_one_alone(self):
         text = "# Title\n\nA claim [@k].\n"
         assert render_output._swap_manual_refs_for_citeproc(text) == text

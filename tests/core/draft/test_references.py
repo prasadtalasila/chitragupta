@@ -3,7 +3,7 @@ import pytest
 from chitragupta.core.corpus import ledger
 from chitragupta.core import reference_entries, references_ieee, references_section
 from chitragupta.core.draft import references, references_renumber
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 from tests.conftest import content_draft, make_reference
 from tests.ledger_faults import damage_past_the_header
@@ -132,6 +132,39 @@ class TestSectionEnd:
         start = references_section.section_start(lines)
         end = references_section.section_end(lines, start)
         assert end == len(lines)
+
+    @pytest.mark.parametrize("underline", ["=====", "---", "==  "])
+    def test_a_setext_heading_ends_the_section(self, underline):
+        draft = f"## References\n\n[1] old\n\nAppendix A: Proofs\n{underline}\n\nKept.\n"
+        lines = draft.splitlines(keepends=True)
+        end = references_section.section_end(lines, references_section.section_start(lines))
+        assert lines[end] == "Appendix A: Proofs\n"
+
+    @pytest.mark.parametrize(
+        "tail",
+        [
+            "\n---\n\nstill references\n",
+            "[2] next\n---\n",
+            "\nNot a heading\n   ---\n",
+            "\n```\nFenced\n---\n```\n",
+        ],
+    )
+    def test_a_line_pandoc_does_not_read_as_a_setext_heading_does_not_end_it(self, tail):
+        draft = f"## References\n\n[1] old\n{tail}"
+        lines = draft.splitlines(keepends=True)
+        end = references_section.section_end(lines, references_section.section_start(lines))
+        assert end == len(lines)
+
+    @pytest.mark.parametrize("underline", ["==========", "---"])
+    def test_a_setext_references_heading_is_found(self, underline):
+        draft = f"# D\n\nProse.\n\nReferences\n{underline}\n\n[1] old\n\nAppendix\n===\n\nKept.\n"
+        lines = draft.splitlines(keepends=True)
+        start = references_section.section_start(lines)
+        end = references_section.section_end(lines, start)
+        assert (lines[start], lines[end]) == ("References\n", "Appendix\n")
+
+    def test_a_setext_references_title_needs_its_blank_line_before(self):
+        assert not references_section.has_section("# D\n\nProse.\nReferences\n===\n")
 
 
 class TestFormatEntry:
@@ -640,6 +673,47 @@ class TestApply:
         assert "## Appendix" in text
         assert "Supplementary material." in text
         assert text.index("## References") < text.index("## Appendix")
+
+    def test_a_setext_appendix_after_the_section_survives(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(
+            "A claim [@sample_dt_overview_2024].\n\n## References\n\n[1] old\n\n"
+            "Appendix A: Proofs\n=====\n\nImportant appendix text.\n"
+        )
+        references.build_references(str(draft))
+
+        text = draft.read_text()
+        assert text.endswith("\n\nAppendix A: Proofs\n=====\n\nImportant appendix text.\n")
+        assert "[1] old" not in text
+
+    def test_a_setext_references_section_is_replaced_not_followed_by_another(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(
+            "A claim [@sample_dt_overview_2024].\n\nReferences\n==========\n\n[1] old\n"
+        )
+        references.build_references(str(draft))
+
+        text = draft.read_text()
+        assert text.count("References") == 1
+        assert "[1] old" not in text and "`sample_dt_overview_2024`" in text
+
+    def test_a_tex_draft_is_refused_and_left_unchanged(self, isolated_config):
+        draft = _cited_draft(isolated_config, "chapter.tex")
+        body = "A claim \\citep{sample_dt_overview_2024}.\n"
+        draft.write_text(body)
+        with pytest.raises(UsageRefused, match="LaTeX") as refused:
+            references.build_references(str(draft))
+        assert refused.value.exit_code == 2
+        assert draft.read_text() == body
+
+
+def _cited_draft(isolated_config, name="draft.md"):
+    con = ledger.connect()
+    ledger.upsert_reference(
+        con, make_reference(citekey="sample_dt_overview_2024", title="A Paper", year="2024")
+    )
+    con.close()
+    return content_draft(isolated_config, name)
 
 
 class TestInputsAreConfinedToContent:

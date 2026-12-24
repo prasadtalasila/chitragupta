@@ -15,7 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.refusals import UsageRefused
+from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.refusals import Refusal, UsageRefused
 
 # Not derived from `Item.unattended`, which says whether a tool may act,
 # not whether a person has a judgement to record.
@@ -41,6 +42,11 @@ class RecordUnreadable(NotAcceptable):
     REASON = "record_unreadable"
 
 
+class RecordUnwritable(Refusal):
+    REASON = "not_written"
+    http_status = 500
+
+
 @dataclass
 class AcceptedSource:
     """Degrades to absent: an unreadable record suppresses nothing, so the cost is a re-judgement,
@@ -62,7 +68,7 @@ def load(draft: Path) -> AcceptedSource:
         return AcceptedSource()
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         return AcceptedSource(reason=f"{path}: {exc}")
     records = payload.get(SUFFIX) if isinstance(payload, dict) else None
     if not isinstance(records, list):
@@ -161,12 +167,17 @@ def apply(draft: Path, agenda, ids: Sequence[str]) -> list[str]:
 
 
 def write(draft: Path, records: list[dict], command: str) -> Path:
-    """No date, so identical histories produce byte-identical files."""
+    """No date, so identical histories produce byte-identical files. Whole or not at all: a torn
+    record would put every accepted judgement back on the worklist.
+    """
     payload = review.envelope(draft, "agenda", command)
     payload[SUFFIX] = records
     path = accepted_path(draft)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_atomically(path, json.dumps(payload, indent=2) + "\n")
+    except OSError as exc:
+        raise RecordUnwritable(f"The acceptance record {path} was not written: {exc}") from exc
     return path
 
 

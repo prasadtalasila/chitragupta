@@ -110,25 +110,27 @@ def _raw_column(line: str, column: int, ending: bool) -> int:
     return column + delta
 
 
-def _body(text: str) -> list[str]:
+def _body(text: str, latex: bool) -> list[str]:
     """Up to the reference list and no further, as every genre puts the bibliography last. Code is
     blanked, so a fenced markup example is not a claim.
     """
     lines = [
         line if COMMENT.match(line) else _substituted(line)[0]
-        for line in citation_gate._blank_code(text).splitlines()
+        for line in citation_gate._blank_code(text, latex=latex).splitlines()
     ]
+    # A setext heading is Markdown's alone, and `references_section` finds it as the gate reads it.
+    setext = None if latex else references_section.section_start(text.splitlines(keepends=True))
     for index, line in enumerate(lines):
-        if _opens_the_reference_list(line):
+        if _opens_the_reference_list(line) or index == setext:
             return lines[:index]
     return lines
 
 
-def claim_blocks(text: str) -> list[tuple[int, list[str], str]]:
+def claim_blocks(text: str, *, latex: bool = False) -> list[tuple[int, list[str], str]]:
     """(first line, raw lines, prose text), in document order. `_digest_runs.py` must read exactly
-    these blocks.
+    these blocks. `latex` as `citation_gate.is_latex` says, or LaTeX's ``` `` ``` reads as code.
     """
-    lines = _body(text)
+    lines = _body(text, latex)
     found = []
     for start, end, block in _blocks.spans(lines):
         after = lines[end] if end < len(lines) else ""
@@ -152,18 +154,18 @@ def _without_markers(start: int, raw_block: list[str]) -> tuple[int, list[str]]:
     return start + first, raw_block[first:last]
 
 
-def claim_sentences(text: str) -> list[Sentence]:
+def claim_sentences(text: str, *, latex: bool = False) -> list[Sentence]:
     """In document order. A row or list item is its own claim."""
     found = []
     original = text.splitlines()
-    for start, raw_block, block in claim_blocks(text):
-        block_cites = bool(citation_gate.extract_citekeys(block))
+    for start, raw_block, block in claim_blocks(text, latex=latex):
+        block_cites = bool(citation_gate.extract_citekeys(block, latex=latex))
         for sent_start, sent_end in sentences.spans(block):
             found.append(
                 Sentence(
                     _blocks.line_of_offset(start, raw_block, sent_start),
                     block[sent_start:sent_end],
-                    bool(citation_gate.extract_citekeys(block[sent_start:sent_end])),
+                    bool(citation_gate.extract_citekeys(block[sent_start:sent_end], latex=latex)),
                     block_cites,
                     _claim_span.sentence_span(
                         start, raw_block, original, sent_start, sent_end, _raw_column

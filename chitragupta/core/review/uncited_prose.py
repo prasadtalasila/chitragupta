@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from chitragupta.core import results, review
-from chitragupta.core.draft import dossier
+from chitragupta.core.draft import citation_gate, dossier
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.review import _claim_span, _claims, _uncited_cards, _uncited_render, _units
@@ -76,7 +76,8 @@ def build_report(
     words.
     """
     text = Path(draft).read_text(encoding="utf-8") if text is None else text
-    return Report(Path(draft), genre, genre_source, standing, _claims.claim_sentences(text), text)
+    sentences = _claims.claim_sentences(text, latex=citation_gate.is_latex(draft))
+    return Report(Path(draft), genre, genre_source, standing, sentences, text)
 
 
 def finding_id(section: str | None, sentence: str) -> str:

@@ -19,7 +19,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.reference_entries import entries
 from chitragupta.core.draft.references_renumber import renumber
 from chitragupta.core.references_section import section_end, section_start
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 
 def used_citekeys(text: str, *, latex: bool = False) -> list[str]:
@@ -102,8 +102,8 @@ INVOCATION = Invocation(
 
 @results.command(INVOCATION)
 def build_references(draft: str, heading: str = "References") -> ReferencesPayload:
-    """Raises `NotFound` with exit code 2 when `draft` names no file, and `NotFound` for a cited key
-    the ledger lacks.
+    """Raises `NotFound` with exit code 2 when `draft` names no file, `UsageRefused` for a `.tex`
+    draft, and `NotFound` for a cited key the ledger lacks.
     """
     require_files("references", [draft])
     try:
@@ -114,8 +114,13 @@ def build_references(draft: str, heading: str = "References") -> ReferencesPaylo
 
 def _apply(path: Path, heading: str) -> ReferencesPayload:
     path = config.require_inside_content(path)
+    if citation_gate.is_latex(path):
+        raise UsageRefused(
+            f"{path} is a LaTeX draft: `draft references` writes a Markdown section, and the "
+            "document that inputs a LaTeX draft owns its bibliography."
+        )
     text = path.read_text(encoding="utf-8")
-    keys = used_citekeys(text, latex=citation_gate.is_latex(path))
+    keys = used_citekeys(text)
     if not keys:
         return ReferencesPayload(path=str(path), citekeys=[])
 
