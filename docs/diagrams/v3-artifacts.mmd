@@ -21,11 +21,11 @@ flowchart TB
 
   L1["<b>corpus sync</b> writes<br/><code>ledger.sqlite</code><br/><code>parsed/*.txt</code>, <code>*.passages.json</code><br/><code>pipeline.lock.db</code> while running"]
 
-  L2["<b>enrichment</b> writes, opt-in<br/><code>docling/</code> · <code>chroma/</code><br/><code>topics.json</code> · <code>topic_set.json</code><br/><code>topic_seeds.json</code> · <code>topic_graph.json</code>"]
+  L2["<b>enrichment</b> writes, opt-in<br/><code>docling/</code> · <code>chroma/</code><br/><code>topics.json</code> · <code>keywords.toml</code><br/><code>topic_seeds.json</code> · <code>topic_set.json</code><br/><code>topic_graph.json</code>"]
 
-  L3["<b>caches</b>, safe to delete<br/><code>retrieval_index.json</code><br/><code>retrieval_passage_index.json</code><br/><code>docling_cache.json</code><br/><code>topic_embed_cache.json</code>"]
+  L3["<b>caches</b>, safe to delete<br/><code>retrieval_index.json</code><br/><code>retrieval_passage_index.json</code><br/><code>docling_cache.json</code><br/><code>topic_embed_cache.json</code> · <code>overlap/</code>"]
 
-  L4["<b>through a skill</b><br/><code>drafts/</code> · <code>rendered/</code> · <code>review/</code>"]
+  L4["<b>through a skill</b><br/><code>drafts/</code> · <code>dossiers/</code><br/><code>rendered/</code> · <code>review/</code>"]
 
 
   IN -- "bib_reader, pdf_text" --> L1
