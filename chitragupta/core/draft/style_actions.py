@@ -65,6 +65,16 @@ RESTORE = Invocation(
     Positional("id"),
 )
 
+_HIDING = " Your preferences may be hiding it; see `python -m chitragupta.draft preferences list`."
+
+
+def _hiding(draft: Path) -> str:
+    """Empty for a draft that cannot be checked: the caller is already refusing."""
+    try:
+        return _HIDING if style_check.check(draft, propose=False)["silenced"] else ""
+    except (OSError, ValueError):
+        return ""
+
 
 def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
     """Without Vale, an id is refused for that."""
@@ -76,8 +86,9 @@ def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
         finding["id"] == ident or any(o["id"] == ident for o in finding["occurrences"])
         for finding in report["findings"]
     )
-    if not found and report["vale_error"]:
-        raise UsageRefused(f"No style finding has the id {ident}. {report['vale_error']}")
+    if not found and (report["vale_error"] or report["silenced"]):
+        why = f" {report['vale_error']}" if report["vale_error"] else _HIDING
+        raise UsageRefused(f"No style finding has the id {ident}.{why}")
     return report["findings"]
 
 
@@ -139,4 +150,9 @@ def build_style_dismiss(draft: str, id: str, reason: str | None = None) -> Style
 
 @results.command(RESTORE)
 def build_style_restore(draft: str, id: str) -> StyleRestorePayload:  # pylint: disable=redefined-builtin
-    return StyleRestorePayload(draft=draft, restored=style_dismissed.restore(Path(draft), id))
+    path = Path(draft)
+    try:
+        row = style_dismissed.restore(path, id)
+    except style_dismissed.NotDismissed as exc:
+        raise UsageRefused(f"{exc}{_hiding(path)}") from exc
+    return StyleRestorePayload(draft=draft, restored=row)

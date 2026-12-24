@@ -11,10 +11,12 @@ from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from chitragupta.core import _file_lock, config
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft._preference_rules import SILENCEABLE
 from chitragupta.core.refusals import Conflict
 
 if TYPE_CHECKING:
     from chitragupta.core.draft._preference_counts import Kind
+    from chitragupta.core.draft.style_check import StyleFinding
 
 VERSION = 1
 
@@ -95,6 +97,30 @@ def read() -> Lists:
     if not _sound(found):
         raise Unreadable(DAMAGED.format(path=path))
     return found["preferences"], found["declined"]
+
+
+def _word(match: str) -> str:
+    """Spaces as a dossier's table keeps them, which is where a held match came from."""
+    return " ".join(match.split()).casefold()
+
+
+def silence(findings: "list[StyleFinding]") -> "tuple[list[StyleFinding], int]":
+    """The findings to report, and how many live occurrences the others had. A rule outside
+    `SILENCEABLE` is reported whatever the file says.
+    """
+    held = {
+        (each["rule"], _word(each["match"]) if "match" in each else None)
+        for each in read()[0]
+        if each["kind"] == "silence" and each["rule"] in SILENCEABLE
+    }
+    shown, silenced = [], 0
+    for finding in findings:
+        rule = finding["rule"]
+        if held.isdisjoint({(rule, None), (rule, _word(finding["match"]))}):
+            shown.append(finding)
+        else:
+            silenced += finding["count"]
+    return shown, silenced
 
 
 def _lock_path() -> Path:

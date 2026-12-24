@@ -23,6 +23,6 @@ const FINDINGS = [
 ];
 
 export function style(findings: object[] = FINDINGS) {
-  const report = { draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], lapsed: [], findings };
+  const report = { draft: DRAFT, language: "en-GB", language_source: "scope.md", proposed_language: null, vale_error: null, profile_warnings: [], lapsed: [], silenced: 0, findings };
   return { ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [report] };
 }

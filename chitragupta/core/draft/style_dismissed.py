@@ -21,6 +21,10 @@ _BEFORE_BY = ("id", "rule", "match", "sentence", "reason", "date")
 _COLUMNS = (*_BEFORE_BY, "by")
 
 
+class NotDismissed(UsageRefused):
+    pass
+
+
 class DismissedRow(TypedDict):
     id: str
     rule: str
@@ -90,7 +94,7 @@ def restore(draft: Path, occurrence_id: str) -> DismissedRow:
     path = _writable(draft)
     rows = read(draft)
     if occurrence_id not in rows:
-        raise UsageRefused(f"{occurrence_id} is not dismissed.")
+        raise NotDismissed(f"{occurrence_id} is not dismissed.")
     row = rows.pop(occurrence_id)
     _write(path, rows)
     return row

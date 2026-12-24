@@ -73,6 +73,14 @@ def _dismissed(findings: list[dict], lapsed: list[dict]) -> list[str]:
     ]
 
 
+def _not_shown(payload: dict) -> list[str]:
+    silenced = payload.get("silenced", 0)
+    if not silenced:
+        return []
+    noun = "finding" if silenced == 1 else "findings"
+    return [f"  {silenced} {noun} not shown: your preferences."]
+
+
 def report(draft: Path, payload: dict, view: str = "live") -> list[str]:
     """Includes what was *not* checked. The `dismissed` view lists only what a person dismissed."""
     lines = [f"{draft}"] + _dialect_lines(payload)
@@ -94,6 +102,6 @@ def report(draft: Path, payload: dict, view: str = "live") -> list[str]:
         )
     findings = [f for f in payload["findings"] if f["count"]]
     if not findings:
-        return lines + ["  no findings."]
+        return [*lines, "  no findings.", *_not_shown(payload)]
     closing = f"  {len(findings)} finding(s). A review aid, not a gate: nothing here blocks"
-    return lines + _live(findings) + [f"{closing} the draft."]
+    return [*lines, *_live(findings), f"{closing} the draft.", *_not_shown(payload)]
