@@ -75,6 +75,31 @@ class TestCheckTerminalPolicy:
             f"[policy] the hook interpreter {gone} cannot be run -- run chitragupta init again"
         ]
 
+    @pytest.mark.parametrize("harness", ["claude", "codex", "opencode"])
+    def test_a_missing_interpreter_in_any_one_config_is_named(
+        self, tmp_path, monkeypatch, harness
+    ):
+        gone = str(tmp_path / "gone" / "python")
+        self.profile(tmp_path, sys.executable)
+        self.profile(tmp_path, gone, (harness,))
+        self.trust(tmp_path, monkeypatch, tmp_path)
+        assert check(tmp_path) == [
+            f"[policy] the hook interpreter {gone} cannot be run -- run chitragupta init again"
+        ]
+
+    def test_one_interpreter_in_three_configs_is_reported_once(self, tmp_path, monkeypatch):
+        gone = str(tmp_path / "gone" / "python")
+        self.profile(tmp_path, gone)
+        self.trust(tmp_path, monkeypatch, tmp_path)
+        assert check(tmp_path) == [
+            f"[policy] the hook interpreter {gone} cannot be run -- run chitragupta init again"
+        ]
+
+    def test_every_recorded_interpreter_is_listed_once_in_order(self, tmp_path):
+        self.profile(tmp_path, "/a/python", ("claude", "opencode"))
+        self.profile(tmp_path, "/b/python", ("codex",))
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == ["/a/python", "/b/python"]
+
     @pytest.mark.skipif(os.name == "nt", reason="every file is executable")
     def test_an_interpreter_that_is_not_executable_is_named(self, tmp_path):
         plain = tmp_path / "python"
@@ -109,7 +134,7 @@ class TestCheckTerminalPolicy:
         ]
 
     def test_an_empty_recorded_interpreter_is_not_checked(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(terminal_policy_check, "_recorded_interpreter", lambda root: "")
+        monkeypatch.setattr(terminal_policy_check, "_recorded_interpreters", lambda root: [""])
         self.profile(tmp_path, None, ("claude",))
         assert check(tmp_path)[0].startswith("[ok]")
 
@@ -188,7 +213,7 @@ class TestCheckTerminalPolicy:
     def test_no_interpreter_is_recorded_without_a_usable_claude_hook(self, tmp_path, settings):
         (tmp_path / ".claude").mkdir()
         (tmp_path / ".claude" / "settings.json").write_text(settings, encoding="utf-8")
-        assert terminal_policy_check._recorded_interpreter(tmp_path) is None
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == []
 
     def test_a_hook_that_is_not_ours_is_skipped_when_finding_the_interpreter(self, tmp_path):
         self.profile(tmp_path, "/some/python", ("claude",))
@@ -197,19 +222,19 @@ class TestCheckTerminalPolicy:
         theirs = {"matcher": "*", "hooks": [{"type": "command", "command": "other"}]}
         data["hooks"]["PreToolUse"].insert(0, theirs)
         path.write_text(json.dumps(data), encoding="utf-8")
-        assert terminal_policy_check._recorded_interpreter(tmp_path) == "/some/python"
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == ["/some/python"]
 
     def test_a_claude_file_with_only_foreign_hooks_records_no_interpreter(self, tmp_path):
         (tmp_path / ".claude").mkdir()
         theirs = {"hooks": {"PreToolUse": [{"hooks": [{"command": "other"}]}]}}
         (tmp_path / ".claude" / "settings.json").write_text(json.dumps(theirs), encoding="utf-8")
-        assert terminal_policy_check._recorded_interpreter(tmp_path) is None
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == []
 
     def test_a_policy_file_that_is_not_json_falls_back_to_the_claude_command(self, tmp_path):
         self.profile(tmp_path, "/some/python", ("claude",))
         (tmp_path / ".opencode" / "chitragupta").mkdir(parents=True)
         (tmp_path / ".opencode" / "chitragupta" / "policy.json").write_text("x", encoding="utf-8")
-        assert terminal_policy_check._recorded_interpreter(tmp_path) == "/some/python"
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == ["/some/python"]
 
     def test_a_trust_key_is_compared_as_the_platform_spells_paths(self, tmp_path, monkeypatch):
         self.profile(tmp_path, None, ("codex",))
@@ -342,7 +367,7 @@ class TestRecordedInterpreterAndRoot:
         command = "/some/python 'chitragupta.terminal_hook --root /x"
         settings = {"hooks": {"PreToolUse": [{"hooks": [{"command": command}]}]}}
         (tmp_path / ".claude" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
-        assert terminal_policy_check._recorded_interpreter(tmp_path) == "/some/python"
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == ["/some/python"]
         assert terminal_policy_check._recorded_roots(tmp_path) == ["/x"]
 
     def test_a_windows_quoted_command_is_read_by_its_quotes(self, tmp_path, monkeypatch):
@@ -354,9 +379,9 @@ class TestRecordedInterpreterAndRoot:
         settings = {"hooks": {"PreToolUse": [{"hooks": [{"command": command}]}]}}
         (tmp_path / ".claude" / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
         monkeypatch.setattr(terminal_policy_check.os, "name", "nt")
-        assert terminal_policy_check._recorded_interpreter(tmp_path) == (
+        assert terminal_policy_check._recorded_interpreters(tmp_path) == [
             "C:\\Program Files\\Python\\python.exe"
-        )
+        ]
         assert terminal_policy_check._recorded_roots(tmp_path) == ["C:\\proj"]
 
     @pytest.mark.skipif(os.name == "nt", reason="symbolic links")

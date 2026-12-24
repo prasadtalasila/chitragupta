@@ -73,18 +73,20 @@ def _hook_commands(root: Path, rel: str) -> list[str]:
         return []
 
 
-def _recorded_interpreter(root: Path) -> str | None:
-    argv = _policy_argv(root)
-    if argv is not None:
-        return argv[0]
-    commands = _hook_commands(root, terminal_profile.PROFILED[0])
-    return _words(commands[0])[0] if commands else None
-
-
-def _recorded_roots(root: Path) -> list[str]:
+def _recorded_argvs(root: Path) -> list[list[str]]:
     argvs = [_policy_argv(root) or []]
     for rel in terminal_profile.PROFILED[:2]:
         argvs.extend(_words(command) for command in _hook_commands(root, rel))
+    return argvs
+
+
+# Every config's, not the first found: each harness starts its own hook.
+def _recorded_interpreters(root: Path) -> list[str]:
+    return list(dict.fromkeys(argv[0] for argv in _recorded_argvs(root) if argv))
+
+
+def _recorded_roots(root: Path) -> list[str]:
+    argvs = _recorded_argvs(root)
     return list(
         dict.fromkeys(
             argv[at + 1] for argv in argvs for at, word in enumerate(argv[:-1]) if word == "--root"
@@ -207,9 +209,8 @@ def check(root: Path) -> list[str]:
         return []
     found, present = _configs(root)
     found.extend(_root_faults(root))
-    fault = _launch_fault(_recorded_interpreter(root))
-    if fault:
-        found.append(fault)
+    faults = [_launch_fault(interpreter) for interpreter in _recorded_interpreters(root)]
+    found.extend(fault for fault in faults if fault)
     if "Codex" in present and not _codex_trusted(root):
         found.append(
             "[policy] Codex has not trusted the PreToolUse hook in .codex/hooks.json -- "
