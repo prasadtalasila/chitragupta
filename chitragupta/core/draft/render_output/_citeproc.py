@@ -131,9 +131,11 @@ def _swap_manual_refs_for_citeproc(text: str) -> str:
     return out
 
 
-# Pandoc's metadata block: the line after the opening `---` is not blank, which tells it from two
-# horizontal rules.
-_YAML_BLOCK_RE = re.compile(r"^---[ \t]*\n(?=\S)(.*?)^(?:---|\.\.\.)[ \t]*$", re.M | re.S)
+# Pandoc's metadata block opens the document or follows a blank line, which tells it from a
+# heading's underline, and its next line is not blank, which tells it from a horizontal rule.
+_YAML_BLOCK_RE = re.compile(
+    r"(?:\A|\n[ \t]*\n)---[ \t]*\n(?=\S)(.*?)^(?:---|\.\.\.)[ \t]*$", re.M | re.S
+)
 _REFERENCES_KEY_RE = re.compile(r"^references[ \t]*:", re.M)
 
 

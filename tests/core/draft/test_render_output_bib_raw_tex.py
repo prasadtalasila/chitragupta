@@ -180,6 +180,20 @@ def test_a_references_block_shown_in_a_fenced_example_is_not_reported(isolated_c
     assert _IGNORED not in reported(emitted, "note")
 
 
+def test_a_heading_underlined_with_dashes_is_not_a_references_block(isolated_config, emitted):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("Title\n---\nreferences: see below.\n\n---\n", encoding="utf-8")
+    render_output.render(str(draft), "md")
+    assert _IGNORED not in reported(emitted, "note")
+
+
+def test_a_references_block_after_the_first_paragraph_is_reported(isolated_config, emitted):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("# Title\n\n---\nreferences:\n- id: x\n...\n", encoding="utf-8")
+    render_output.render(str(draft), "md")
+    assert _IGNORED in reported(emitted, "note")
+
+
 def test_a_paragraph_between_two_rules_is_not_a_references_block(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\n---\n\nreferences: see below.\n\n---\n", encoding="utf-8")
