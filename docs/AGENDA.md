@@ -239,7 +239,9 @@ cannot accept away a misquotation or a missing citekey. `--unaccept`
 takes an acceptance back, and the agenda raises the item again. Both
 flags repeat, and one run may hold both. An id that neither the record
 nor this run's `--accept` holds exits **2**, and nothing is written, the
-run's `--accept` ids included.
+run's `--accept` ids included. The record is written whole or not at
+all: one that cannot be written exits **1** with the earlier record
+intact.
 
 ## ✅ Accepting a citation from its card
 

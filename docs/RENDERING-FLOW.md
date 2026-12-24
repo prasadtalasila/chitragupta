@@ -216,13 +216,15 @@ heading, so citeproc's numbered list lands there instead of as a second,
 untitled list at the end.
 
 `references_section.py` finds the section by any title `REFERENCE_TITLE`
-names (References, Bibliography, Works cited), numbered or not, so
-`draft references` replaces a hand-titled `## Bibliography` too. The
-uncited-prose report and the typeset check use the same pattern.
+names (References, Bibliography, Works cited), numbered or not, under a
+`#` heading or a setext one, so `draft references` replaces a
+hand-titled `## Bibliography` too. The section ends at the next heading
+of either kind. The uncited-prose report and the typeset check use the
+same title pattern.
 
-`thesis-chapter-writer` skips the step: `references.py` takes a Markdown
-draft, and a `.tex` fragment has no Markdown heading, so the swap changes
-nothing there.
+`thesis-chapter-writer` skips the step: `draft references` refuses a
+`.tex` draft (exit 2), and a `.tex` fragment has no Markdown heading, so
+the swap changes nothing there.
 
 ## 🖼 Figure substitution: four combinations, one left to LaTeX
 

@@ -1108,9 +1108,13 @@ own cited citekeys. Entries are IEEE-style, numbered by first appearance
 | --- | --- | --- |
 | `--heading HEADING` | `References` | Heading text, e.g. `"6. References"` to match a draft's own numbered headings |
 
-A draft that cites nothing is left as it is. A cited key the ledger does
-not hold exits 1. A ledger row with no `bib_fields`, from a very old
-sync, gives title and year only until the next `corpus sync`.
+The section is found by a `#` heading or a setext one (a title
+underlined with `===` or `---`), and ends at the next heading of either
+kind, so an appendix after it is kept. A draft that cites nothing is
+left as it is. A `.tex` draft exits 2 and is not changed: the document
+that inputs it owns its bibliography. A cited key the ledger does not
+hold exits 1. A ledger row with no `bib_fields`, from a very old sync,
+gives title and year only until the next `corpus sync`.
 
 ### 🧾 `chitragupta draft evidence`
 
@@ -2377,7 +2381,9 @@ on its own, and the report names it as `quote N of M`.
 | not checkable | The source has no reading-ordered passages, only `pdftotext -layout` text, whose column splicing makes a correct quotation non-contiguous | no |
 
 Matching is exact over a normalised `[a-z0-9]` stream, with elided
-fragments required **in order**; there is no similarity score. The
+fragments required **in order**; there is no similarity score. An
+elided piece under eight letters, such as `not` in `not ... shown`,
+must appear as whole words in that order too. The
 report's `- Universe:` line is `no-dossier`, `no-quotes` or `checked`,
 and `- Prose universe:` is `no-prose-quotes`, `digest` or `checked`; only
 `checked` means a quote was looked at.
