@@ -206,6 +206,82 @@ class TestNormalisation:
         assert match.strip_markers("layers [sic] here") == "layers [sic] here"
 
 
+SENTENCE = "The filter attenuates the band by 1.5 dB when α ≥ 0.05 holds."
+ELSEWHERE = "A second stage adds 15 dB when β ≤ 0.05 is met."
+
+
+def passages(*texts: str, page: int = 4) -> list:
+    return [match.Passage(page=page, words=set(), text=text) for text in texts]
+
+
+class TestNumbersAndSymbols:
+    @pytest.mark.parametrize(
+        "quote",
+        [
+            "attenuates the band by 15 dB when α ≥ 0.05 holds",
+            "attenuates the band by 1.5 dB when β ≥ 0.05 holds",
+            "attenuates the band by 1.5 dB when α ≤ 0.05 holds",
+            "attenuates the band by 1.5 dB when α ≥ 0.5 holds",
+            "attenuates the band by 1.5 dB when α ≥ 00.5 holds",
+        ],
+    )
+    def test_an_altered_number_letter_or_operator_is_not_found(self, quote):
+        assert match.locate(quote, passages(SENTENCE)) is None
+
+    @pytest.mark.parametrize(
+        ("quote", "located"),
+        [
+            ("the gain falls to 3 dB at the edge", None),
+            ("the gain falls to −3 dB at the edge", ("exact", [4])),
+            ("the gain falls to -3 dB at the edge", ("exact", [4])),
+        ],
+    )
+    def test_a_dropped_minus_sign_is_caught_and_a_hyphen_minus_is_one(self, quote, located):
+        assert match.locate(quote, passages("So the gain falls to −3 dB at the edge.")) == located
+
+    def test_the_right_numbers_elsewhere_on_the_page_do_not_rescue_it(self):
+        quote = "attenuates the band by 15 dB when α ≥ 0.05 holds"
+        assert match.locate(quote, passages(f"{SENTENCE} {ELSEWHERE}")) is None
+
+    def test_the_right_numbers_in_another_passage_of_the_page_do_not_rescue_it(self):
+        quote = "attenuates the band by 15 dB when α ≥ 0.05 holds"
+        assert match.locate(quote, passages(SENTENCE, ELSEWHERE)) is None
+
+    def test_a_faithful_quote_with_numbers_is_found(self):
+        quote = "attenuates the band by 1.5 dB when α ≥ 0.05 holds"
+        assert match.locate(quote, passages(f"{ELSEWHERE} {SENTENCE}")) == ("exact", [4])
+
+    def test_a_faithful_quote_is_found_at_its_second_flattened_twin(self):
+        twin = "The filter attenuates the band by 15 dB when α ≥ 0.05 holds."
+        quote = "attenuates the band by 1.5 dB when α ≥ 0.05 holds"
+        assert match.locate(quote, passages(twin, SENTENCE, page=6)) == ("exact", [6])
+
+    def test_a_faithful_quote_across_two_passages_is_found(self):
+        quote = "by 1.5 dB when α ≥ 0.05 holds. A second stage adds 15 dB"
+        assert match.locate(quote, passages(SENTENCE, ELSEWHERE)) == ("exact-pair", [4])
+
+    def test_a_quote_with_no_number_or_symbol_is_unchanged(self):
+        assert match.locate("the band by", passages(SENTENCE)) == ("exact", [4])
+
+    def test_a_thousands_comma_reads_as_the_same_number(self):
+        source = passages("The corpus holds 1,200 papers on twins in total.")
+        assert match.locate("holds 1200 papers on twins", source) == ("exact", [4])
+
+    def test_an_elided_piece_with_an_altered_number_is_not_found(self):
+        quote = "attenuates the band by 15 dB ... a second stage adds 15 dB"
+        assert match.locate(quote, passages(f"{SENTENCE} {ELSEWHERE}")) is None
+
+    def test_a_faithful_elided_quote_with_numbers_is_found(self):
+        quote = "attenuates the band by 1.5 dB ... a second stage adds 15 dB"
+        assert match.locate(quote, passages(f"{SENTENCE} {ELSEWHERE}")) == ("elided", [4])
+
+    def test_the_report_says_absent_for_an_altered_number(self, isolated_config):
+        draft = a_draft()
+        a_dossier(draft, block(KEY, "attenuates the band by 15 dB when α ≥ 0.05 holds"))
+        a_source(KEY, (4, f"{SENTENCE} {ELSEWHERE}"))
+        assert verdict_of(draft) == "absent"
+
+
 class TestElision:
     def test_an_elided_quote_whose_fragments_are_in_order_is_found(self, isolated_config):
         draft = a_draft()

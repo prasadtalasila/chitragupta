@@ -69,7 +69,7 @@ def _windows(streams: list[tuple[int | None, str]], size: int) -> list[tuple[lis
     return found
 
 
-def locate(quote: str, passages: list[Passage]) -> tuple[str, list[int]] | None:
+def _locate(quote: str, passages: list[Passage]) -> tuple[str, list[int]] | None:
     """Every exact tier precedes every elided one: a span contiguous across two passages must not be
     reported as an alignment around an ellipsis.
     """
@@ -93,6 +93,82 @@ def locate(quote: str, passages: list[Passage]) -> tuple[str, list[int]] | None:
         for pages, haystack in windows[size]:
             if _ordered_in(pieces, haystack):
                 return tier, pages
+    return None
+
+
+# What flattening discards and a misquote can change: numbers with their decimal point and sign,
+# comparison and arithmetic operators, and letters outside a-z (`β` for `α`).
+_SIGN = re.compile(r"(?<![a-z0-9])[-−–]?\d+(?:[.,]\d+)*|[<>=≤≥≠≈±×÷%+]|[^\W\d_a-z]")
+_ALNUM = re.compile(r"[a-z0-9]")
+
+
+def _signs(text: str) -> list[str]:
+    """Of NFKD text, so an accent (a combining mark) is no sign; `1,200` is `1200`, every minus
+    `-`.
+    """
+    tokens = _SIGN.findall(text)
+    return [re.sub(r"^[−–]", "-", token).replace(",", "") for token in tokens]
+
+
+def _inner(text: str) -> str:
+    """From the first to the last character flattening keeps: the stretch a hit can vouch for."""
+    kept = [m.start() for m in _ALNUM.finditer(text)]
+    return text[kept[0] : kept[-1] + 1] if kept else ""
+
+
+def _flat_map(text: str) -> tuple[str, list[int]]:
+    """`flatten`'s stream of an NFKD-lowered text, and where each of its characters sits in it."""
+    at = [m.start() for m in _ALNUM.finditer(text)]
+    return "".join(text[i] for i in at), at
+
+
+def _signed_at(piece: str, flat: str, at: list[int], text: str, start: int) -> int | None:
+    """The end of the first hit at or after `start` whose own span carries `piece`'s signs."""
+    needle, want = flatten(piece), _signs(_inner(_normal(piece)))
+    found = flat.find(needle, start)
+    while found >= 0:
+        end = found + len(needle)
+        if _signs(text[at[found] : at[end - 1] + 1]) == want:
+            return end
+        found = flat.find(needle, found + 1)
+    return None
+
+
+def _normal(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).lower()
+
+
+def _signed_in(pieces: list[str], text: str) -> bool:
+    flat, at = _flat_map(text)
+    start: int | None = 0
+    for piece in pieces:
+        start = _signed_at(piece, flat, at, text, start)
+        if start is None:
+            return False
+    return True
+
+
+def _pieces(quote: str, tier: str) -> list[str]:
+    """`fragments` before flattening, so each elided piece's signs are compared on their own."""
+    if tier.startswith("exact"):
+        return [quote]
+    return [piece for piece in _ELISION.split(quote) if len(flatten(piece)) >= SLIVER]
+
+
+def locate(quote: str, passages: list[Passage]) -> tuple[str, list[int]] | None:
+    """`_locate`'s hit, kept only where the matched span itself carries the quote's numbers,
+    operators and non-Latin letters: elsewhere on the page proves nothing.
+    """
+    found = _locate(quote, passages)
+    if found is None or not _signs(_inner(_normal(quote))):
+        return found
+    tier = found[0]
+    size = 1 if tier in ("exact", "elided") else ADJACENT
+    streams = [(p.page, _normal(strip_markers(p.text or ""))) for p in passages]
+    for start in range(len(streams) - size + 1):
+        run = streams[start : start + size]
+        if _signed_in(_pieces(quote, tier), "\n".join(text for _, text in run)):
+            return tier, _windows(run, size)[0][0]
     return None
 
 

@@ -139,13 +139,18 @@ with no citation is not checked.
 `dangling-reference` and `repeated-text` move no fraction: the run is
 still the source's words.
 
-- **`dangling-reference`.** Cross-references and opening words are read
-  in copied runs only, since the drafter's own "Section 2 compares them"
-  points into the digest; a reference marker is read everywhere. A figure
-  the digest shows, captioned `Figure N of [@key]`, is not dangling for a
-  run citing that key; a paragraph directly after a displayed equation
-  may open on "where"; and a run right after a sentence citing its
-  source, such as the drafter's own `[see @a; @b]`, has its antecedent.
+- **`dangling-reference`.** A cross-reference is a figure, equation,
+  section, chapter, table, algorithm, listing, appendix, theorem, lemma,
+  corollary, proposition or definition followed by its number: an Arabic
+  number (`Table 2`, `Eq. (5.1)`, `eq. (5)`), a Roman numeral (`Table II`)
+  or a single capital letter (`Appendix A`). Cross-references and
+  opening words are read in copied runs only, since the drafter's own
+  "Section 2 compares them" points into the digest; a reference marker
+  is read everywhere. A figure the digest shows, captioned
+  `Figure N of [@key]`, is not dangling for a run citing that key; a
+  paragraph directly after a displayed equation may open on "where"; and
+  a run right after a sentence citing its source, such as the drafter's
+  own `[see @a; @b]`, has its antecedent.
   On the digest that prompted it, the class found 43 cross-references, 43
   reference markers and 4 openers, every one a real pointer to nothing.
 - **`repeated-text`** compares the copied spans with each other: a

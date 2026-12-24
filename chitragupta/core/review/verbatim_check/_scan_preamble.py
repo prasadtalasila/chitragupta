@@ -1,5 +1,6 @@
 """The verbatim report's standing preamble."""
 
+from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
 from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
 
 
@@ -86,7 +87,29 @@ def _how_to_read(not_run: list[dict]) -> list[str]:
     ] + _completeness_paragraph(not_run)
 
 
+def _lexical_paragraph(not_run: list[dict]) -> list[str]:
+    """One line per reason: both lexical tiers read the same text, so they miss the same things."""
+    reasons = dict.fromkeys(e["reason"] for e in not_run if e.get("tier") in LEXICAL_TIERS)
+    if not reasons:
+        return []
+    return (
+        [
+            "**The exact and skip-gram tiers did not compare everything.** An empty",
+            "list below says nothing about wording they could not read:",
+            "",
+        ]
+        + [f"- {reason}" for reason in reasons]
+        + [""]
+    )
+
+
 def _completeness_paragraph(not_run: list[dict]) -> list[str]:
+    lexical = _lexical_paragraph(not_run)
+    rest = [entry for entry in not_run if entry.get("tier") not in LEXICAL_TIERS]
+    return lexical + _restatement_paragraph(rest, complete=not lexical)
+
+
+def _restatement_paragraph(not_run: list[dict], complete: bool) -> list[str]:
     """ "Ran and found nothing", "never ran" and "ran on part" (#499) are different states of
     knowledge, only one a clean bill: a scan must say what it cannot see.
     """
@@ -130,6 +153,8 @@ def _completeness_paragraph(not_run: list[dict]) -> list[str]:
                 "",
             ]
         )
+    if not complete:
+        return []
     return [
         "**A clean run is not a clean bill of health.** This draft has been",
         "checked against all three tiers, but they do not cover the same",

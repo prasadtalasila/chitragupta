@@ -82,6 +82,27 @@ run: the entry's `partial` is false, and the cards do not count the scan
 as a full run. Without a ledger no tier has anything to compare with, so
 `scan` exits 1 and files nothing.
 
+The exact and skip-gram tiers name what *they* could not read, one entry
+for each tier with the same reason, so an empty findings list is never
+mistaken for a checked draft:
+
+- **Parsed text missing.** A ledger with no parsed source, or one whose
+  `content/parsed/` text files are gone, leaves nothing to compare with:
+  `partial` is false. Some files gone is `partial` true, naming up to
+  three of the citekeys and how many more. Restore `content/parsed/`, or
+  re-parse with `chitragupta corpus sync --reparse`.
+- **Letters outside a-z.** Both tiers read only `a-z` and `0-9`, so a
+  Cyrillic, Greek or CJK passage gives them no words to compare. When at
+  least a fifth of the draft's letters are outside a-z, the entry gives
+  the share; `partial` is false if the draft gave them no word at all. An
+  accented word splits at the accent (`café` reads as `caf`), the same
+  way on both sides, so it still matches and raises no entry.
+
+These entries come after tier 3's in `tiers_not_run`, and every scan,
+`--lexical` included, works them out afresh rather than carrying a filed
+one forward. The webapp's Verbatim cards build their quick half live and
+show only tier 3's entries.
+
 ## ⚖ The two tools, and when each is right
 
 | | `overlap` | `scan` |
@@ -271,7 +292,11 @@ because rewording them cannot repair anything:
   the way a Markdown `[@key]` marker is, so the key is not read as words
   and a run that cites its source is seen to cite it.
 - **Bare citekeys.** A token equal to a corpus citekey is blanked, so a
-  reference-list line or a prose mention cannot form a run.
+  reference-list line or a prose mention cannot form a run. A key that is
+  a plain word (letters only, such as `theta`) is blanked only after `@`,
+  as in `@theta`, or inside a cite command: anywhere else it is that word,
+  and blanking it would cut a copied run short. A key with a digit, `_`,
+  `:` or `-` is blanked wherever it stands.
 - **Declared terms.** Every phrase in
   `content/style/style_exceptions.toml`'s `terms`, and every acronym
   expansion in the vocabulary, is masked like an allowlist phrase: a run
@@ -391,7 +416,18 @@ It refuses, with exit 2, a baseline it cannot compare against:
   `tier` or `end_page`;
 - one from a different `major.minor` release, since what counts as one
   finding can change between them;
+- one filed for another draft: the baseline's `draft` names a different
+  file. Only the file name is compared, so a project moved or restored
+  elsewhere still rechecks against its own baselines, and a baseline with
+  no `draft` is read as before. `a.md` and `a.tex` are different drafts
+  here;
 - one that is unreadable or not JSON.
+
+A baseline finding whose source has no parsed text to scan now (its
+`content/parsed/` file is gone, or the paper left the corpus) is neither
+`resolved` nor counted in `objective_before`, and a warning names its
+citekey: its absence from the rescan is the corpus's doing, not a
+repair.
 
 It warns, rather than refusing, when the baseline's `tiers_not_run` or
 `corpus_key` (the Chroma collection tier 3 reads, named for

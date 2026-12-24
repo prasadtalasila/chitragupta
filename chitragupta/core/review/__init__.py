@@ -7,11 +7,13 @@ with a not-a-verdict banner.
 """
 
 import json
+import re
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import _private_use
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core import events, results
 from chitragupta.core.envelope import Envelope, version
 from chitragupta.core.review._paths import report_dir, require_reviewable, reviewable
@@ -114,8 +116,32 @@ def write_json(draft: Path, aid: str, payload: dict) -> Path:
     """
     path = report_path(draft, aid, "json")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    # Whole or not at all: a torn sidecar would be read back by `agenda` and every later recheck.
+    write_atomically(path, json.dumps(payload, indent=2) + "\n")
     return path
+
+
+def recorded_name(payload: Mapping[str, object]) -> str | None:
+    """The file name a filed payload says it is of, in either path style; None if it names none."""
+    recorded = payload.get("draft")
+    return re.split(r"[\\/]", recorded)[-1] if isinstance(recorded, str) else None
+
+
+def filed_for(draft: Path, payload: Mapping[str, object]) -> bool:
+    """By file name alone, never by path: a moved or restored project still reads its own reports.
+    `a.md` and `a.tex` share one report file, so the name is what tells their reports apart.
+    """
+    name = recorded_name(payload)
+    return name is None or name == Path(draft).name
+
+
+def require_baseline_for(draft: Path, payload: Mapping[str, object], path: str | Path) -> None:
+    """Another draft's baseline would report every one of its findings as repaired."""
+    if not filed_for(draft, payload):
+        raise ValueError(
+            f"{path} is a baseline of {recorded_name(payload)}, not of {Path(draft).name}: "
+            "compare a draft only against a baseline filed for that draft."
+        )
 
 
 def _note(text: str) -> None:

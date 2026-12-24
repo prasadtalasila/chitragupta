@@ -67,6 +67,39 @@ class TestGetHelpers:
         with pytest.raises(ValueError, match="must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
 
+    @pytest.mark.parametrize("raw", ["nan", "NaN", " -nan "])
+    def test_a_nan_float_from_the_environment_is_refused_naming_it(self, monkeypatch, raw):
+        monkeypatch.setattr(config_load, "_toml", {})
+        monkeypatch.setenv("PROVENANCE_WEAK_SCORE", raw)
+        with pytest.raises(ValueError) as excinfo:
+            config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
+        message = str(excinfo.value)
+        assert "PROVENANCE_WEAK_SCORE" in message and "environment" in message
+        assert "[provenance].weak_score" in message and "\n" not in message
+
+    def test_a_nan_float_in_config_toml_is_refused_naming_it(self, monkeypatch):
+        monkeypatch.setattr(config_load, "_toml", {"provenance": {"weak_score": float("nan")}})
+        monkeypatch.delenv("PROVENANCE_WEAK_SCORE", raising=False)
+        with pytest.raises(ValueError) as excinfo:
+            config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
+        message = str(excinfo.value)
+        assert "[provenance].weak_score" in message and "config.toml" in message
+        assert "PROVENANCE_WEAK_SCORE" not in message and "\n" not in message
+
+    @pytest.mark.parametrize("raw", ["inf", "-inf", "-0.5", "1e9"])
+    def test_an_infinite_or_negative_float_still_loads(self, monkeypatch, raw):
+        monkeypatch.setattr(config_load, "_toml", {})
+        monkeypatch.setenv("PROVENANCE_WEAK_SCORE", raw)
+        value = config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
+        assert value == float(raw)
+
+    def test_an_infinite_float_in_config_toml_still_loads(self, monkeypatch):
+        monkeypatch.setattr(config_load, "_toml", {"provenance": {"weak_score": float("inf")}})
+        monkeypatch.delenv("PROVENANCE_WEAK_SCORE", raising=False)
+        assert config._get_float(
+            "PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2
+        ) == float("inf")
+
     def test_float_raises_named_error_on_unparseable_env_var(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": 3.0}})
         monkeypatch.setenv("MY_TIMEOUT", "not-a-number")

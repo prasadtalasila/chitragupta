@@ -60,3 +60,21 @@ def _ledger_items() -> list[tuple[str, str, str]]:
     finally:
         con.close()
     return [(ck, h, present) for ck, h, p in rows if (present := _present_path(p))]
+
+
+def parsed_reach() -> tuple[int, list[str]]:
+    """`(parsed rows, citekeys of those whose text is not on disk)`: `_ledger_items` skips the
+    second silently, so a scan must ask, or it reads a corpus it never saw as clean.
+    """
+    con = _ledger_connect_ro()
+    if con is None:
+        return 0, []
+    try:
+        rows = con.execute(
+            "SELECT citekey, parsed_path FROM items "
+            "WHERE status = 'parsed' AND pdf_hash IS NOT NULL AND parsed_path IS NOT NULL "
+            "ORDER BY citekey"
+        ).fetchall()
+    finally:
+        con.close()
+    return len(rows), [ck for ck, p in rows if _present_path(p) is None]

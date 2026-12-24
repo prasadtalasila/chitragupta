@@ -95,7 +95,12 @@ it in quotation marks.
 Every `quote:` in a block is checked on its own; a block with several
 names each as `quote N of M`. There are three outcomes:
 
-- **found** gives the page and how it matched;
+- **found** gives the page and how it matched. Spacing, hyphenation,
+  ligatures and quote style are ignored in the comparison; numbers (with
+  their decimal point and sign), operators such as `≤` and letters
+  outside a-z such as `β` are not: the matched span itself must carry the
+  quote's, so "15 dB when β ≤ 0.05" is not found in a source reading
+  "1.5 dB when α ≥ 0.05", even when "15 dB" appears elsewhere on the page;
 - **absent** is the finding, with the page its distinctive words
   concentrate on, so you can tell a fabrication from an edited quotation;
 - **not checkable**: where the only text is `pdftotext -layout` output, a
@@ -162,7 +167,9 @@ compared against**; if it was also left out, the report says both, since
 the fixes differ. The appeared direction is **withheld entirely while any
 unit is unchecked**, because that unit may record the citekey after all.
 The report also names every non-unit file it read and every include it
-could not find.
+could not find. An `\input` the build skips is not an include: one in a
+TeX comment (`% \input{ch2}`) or between `\iffalse` and `\fi` leaves its
+unit omitted, so the sources only it stood on are reported dropped.
 
 **`review authorship`: who wrote the words, equations, code and
 figures?** The only aid about authorship rather than evidence, and a
@@ -484,6 +491,15 @@ content/rendered/<book>/book.tex
 
 `review provenance`, `review agenda` and `review digest` write by
 default; the rest print, and write only under `--write`.
+
+The name is the draft's stem, so `a.md` and `a.tex` in one folder **share
+every report file**, and a dossier too: running an aid on one replaces
+the other's report. Each report records the draft it is of (`draft` in
+the `.json`), and every reader, the agenda and the cards included, treats
+a report filed for the other draft as absent rather than reading it as
+this draft's. A report filed before that field existed is read as
+before. Keep one draft per stem in a folder to keep both sets of
+reports.
 
 Other files sit beside them: `<stem>.accepted.json`, the acceptance
 record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card));

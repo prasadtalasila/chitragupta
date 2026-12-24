@@ -2178,7 +2178,7 @@ without knowing 62% *of what*.
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--query QUERY` | the recorded queries | A retrieval query to check coverage against. Repeatable. Without one, the distinct queries the draft's `retrieval.md` recorded; a draft with none is refused, since coverage never makes one up |
-| `--k K` | `5` | Top-k results per query |
+| `--k K` | `5` | Top-k results per query. Below 1 is refused with exit 2, since it would rank nothing or a truncated list |
 | `--section HEADING` | -- | Print a section's Coverage card from the filed report: its uncited candidates (rank, citekey, the query that found it) and what `rejected.md` already turned down there. Two sections with the same heading are all printed |
 | `--reject CITEKEY` | -- | Record in the dossier's `rejected.md` that this candidate was considered and left out. The draft is not changed |
 | `--reason TEXT` | none | With `--reject`: why. Given for a key only the cards rejected, it replaces that row's reason |
@@ -2447,9 +2447,10 @@ the embedding tier runs only where the enrichment layer, the Docling
 sidecars and the draft's dossier are all present. Read a clean run as
 "nothing found by the tiers that ran"; every form of the output names
 any tier that did not run or skipped a cited source, and why
-(`tiers_not_run` in `--json`). With no ledger `scan` and `recheck`
-refuse and exit 1. Both paraphrase tiers are advisory only; treat
-skip-gram findings with *more* scrutiny than exact ones.
+(`tiers_not_run` in `--json`), the exact and skip-gram tiers included
+when parsed text is missing or much of the draft is outside a-z. With
+no ledger `scan` and `recheck` refuse and exit 1. Both paraphrase tiers
+are advisory only; treat skip-gram findings with *more* scrutiny than exact ones.
 
 **Editing from the JSON.** `line`, `char_start`, `char_end` and
 `draft_text` index the draft as written, from the first matched word to
@@ -2472,7 +2473,10 @@ excluding a quoted-and-cited run and every `embedding` finding. Read
 leaves the delta at 0. It exits 2, naming the remedy, on a baseline it
 cannot compare against: another aid's payload, one written under
 `--limit`, one missing a field, one from a different `major.minor`
-release, or one that is not JSON. The `agenda-reviser` skill
+release, one filed for another draft (by file name), or one that is not
+JSON. A baseline finding whose source has no parsed text now is left out
+of both sides with a warning, never counted as resolved. The
+`agenda-reviser` skill
 ([GENRE.md](GENRE.md#-working-the-agenda-agenda-reviser)) is the
 intended caller.
 

@@ -120,7 +120,13 @@ An aid's line in `## Sources` says one of:
 
 - **read**: its report was found and merged.
 - **not run**: no report exists, or it could not be read, with the
-  reason. Its absence is not evidence of anything.
+  reason. Its absence is not evidence of anything. A report that is not
+  valid UTF-8 JSON, is not an object, lists findings that are not
+  objects, or holds a finding field of the wrong type (a `line` that is
+  text, say) is not run with that reason, rather than half-read; so is a
+  report whose `draft` names another file, such as `a.md`'s report read
+  for `a.tex`, which share report files
+  ([REVIEW.md](REVIEW.md#-what-every-report-looks-like)).
 - **read, no item class defined**: `synthesis` and `figure` are for a
   human and deliberately add no item.
 - **read, nothing checked**: the quotation aid had no dossier, or no
@@ -344,7 +350,10 @@ queries, or not at all when it has none) and reports each finding as
 `resolved`, `persisting`, `new` or `accepted`, with `objective_before`,
 `objective_after` and `objective_delta`. Without a synced ledger it says
 to run `chitragupta corpus sync` and exits 1, changing nothing; plain
-`review agenda` needs no ledger.
+`review agenda` needs no ledger. A baseline filed for another draft (its
+`draft` names a different file name) is refused with exit 2 before any
+aid re-runs; a baseline with no `draft`, or one naming this draft from
+another checkout, is read as before.
 
 **Read `not_refreshed` first**: the aids whose refresh failed (a refusal,
 an exit 0 that wrote nothing, as `support` does without the enrich stack,
@@ -355,6 +364,23 @@ refreshed** in its header. A driver must stop or surface such an aid,
 never count its missing items as progress; `verbatim` matters most, being
 the only aid with unattended items. An aid that raised does not stop the
 run: `refresh_errors` gives the exception's one-line reason.
+
+**Read `notes` too**: two classes can be left out of the comparison
+although every aid refreshed, and `notes` says which and why. They are
+left out of all four groups and both counts on both sides, as an
+unrefreshed aid's are, but they are not named in `not_refreshed`, which
+lists only aids whose refresh failed:
+
+- **`prose`**, when the style check ran a different rule set for the
+  baseline than now: `vale` on `PATH` for one run only, or the check
+  unavailable on one side. Vale's findings would otherwise vanish and read
+  as repaired. With `vale` absent on both sides the house rules are
+  compared as usual.
+- **`verbatim-run`**, when this run's verbatim scan says its exact and
+  skip-gram tiers could not read everything (parsed text missing, or a
+  draft largely outside a-z; see
+  [PLAGIARISM.md](PLAGIARISM.md)): a run can vanish from
+  that scan without an edit.
 
 **Read `objective_new` too**: a repair that resolves one finding and adds
 another leaves `objective_delta` at 0, but `objective_new` (the

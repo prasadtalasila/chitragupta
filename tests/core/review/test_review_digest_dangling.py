@@ -27,10 +27,26 @@ class TestCrossReferences:
             ("The values are in Table 2.", "Table 2"),
             ("See Figure 3 for the loop.", "Figure 3"),
             ("These loops (recall Section 4.3.2) are solved.", "Section 4.3.2"),
+            ("The values are in Table II.", "Table II"),
+            ("The proof is in Appendix A.", "Appendix A"),
+            ("By Theorem 2 the loop is stable.", "Theorem 2"),
+            ("Lemma 3 bounds the error.", "Lemma 3"),
+            ("Corollary 4.1 follows.", "Corollary 4.1"),
+            ("As in Proposition 5 the map is onto.", "Proposition 5"),
+            ("Definition 2.3 names the state.", "Definition 2.3"),
+            ("As in eq. (5) the flux is conserved.", "eq. (5)"),
+            ("Summing eqs. 3 gives the total.", "eqs. 3"),
         ],
     )
     def test_a_numbered_item_is_named(self, sentence, match):
         assert ("cross-reference", match) in kinds(a_run(sentence, follows=(KEY,)))
+
+    @pytest.mark.parametrize(
+        "sentence",
+        ["The Table Is in the hall.", "Section Ahead of the rest.", "A Lemma In use here."],
+    )
+    def test_a_capitalised_word_after_a_kind_is_not_a_number(self, sentence):
+        assert kinds(a_run(sentence, follows=(KEY,))) == []
 
     def test_a_figure_the_digest_shows_is_not_dangling(self):
         run = a_run("The parts are shown in Fig. 3.6.", follows=(KEY,))

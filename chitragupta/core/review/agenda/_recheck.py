@@ -5,8 +5,11 @@ earlier run's. "objective" here means `unattended`.
 
 from pathlib import Path
 
-from chitragupta.core import review
+from chitragupta.core import events, review
+from chitragupta.core.review import _filed_reports
 from chitragupta.core.review.agenda._sources import AID_NAMES, unverified_classes
+
+_LEXICAL = ("exact", "skip-gram")
 
 
 def load_baseline(path: str | Path) -> dict:
@@ -34,6 +37,7 @@ def compare(
     baseline_items: list[dict],
     accepted_ids: "set[str] | frozenset[str]" = frozenset(),
     unverified: "set[str] | frozenset[str]" = frozenset(),
+    uncompared: "set[str] | frozenset[str]" = frozenset(),
 ) -> tuple[list[dict], list[dict], list[dict], list[dict], int, int]:
     """`(resolved, persisting, new, accepted, before, after)`. Matching is on the content-addressed
     `id` alone, so an edit above an item does not read as resolved-and-new. `before` and `after`
@@ -42,7 +46,7 @@ def compare(
     # `accepted_ids` keeps an accepted item from reading as resolved by set difference; one
     # genuinely gone still lands in `resolved`. Aids unrefreshed on either side leave both lists
     # first (#837): dropping only the new side would show progress nobody made.
-    skipped = unverified_classes(unverified)
+    skipped = unverified_classes(unverified) | set(uncompared)
     new_items = [item for item in new_items if item["class"] not in skipped]
     baseline_items = [item for item in baseline_items if item["class"] not in skipped]
     new_ids = {item["id"] for item in new_items}
@@ -54,6 +58,31 @@ def compare(
 
     before, after = _unattended(baseline_items), _unattended(new_items)
     return resolved, persisting, appeared, accepted, before, after
+
+
+def _style(payload: dict) -> tuple[object, object] | None:
+    style = (payload.get("sources") or {}).get("style")
+    return (style.get("available"), style.get("partial")) if isinstance(style, dict) else None
+
+
+def uncompared(draft: Path, report: dict, baseline: dict) -> dict[str, str]:
+    """`{class: why}` for classes no recheck can compare honestly; both sides drop them. Prose, when
+    the style check ran a different rule set for the baseline (Vale on one side only); verbatim
+    runs, when this scan's lexical tiers missed text, so a run can vanish unrepaired (#1602).
+    """
+    reasons = {}
+    then, now = _style(baseline), _style(report)
+    if then is not None and now is not None and then != now:
+        reasons["prose"] = (
+            "prose not compared: the style check ran differently for the baseline than now "
+            "(Vale on PATH for one only, or not at all), so its items are neither resolved nor new"
+        )
+    entries = (_filed_reports.filed(Path(draft), "verbatim") or {}).get("tiers_not_run")
+    entries = entries if isinstance(entries, list) else []
+    blind = [e for e in entries if isinstance(e, dict) and e.get("tier") in _LEXICAL]
+    if blind:
+        reasons["verbatim-run"] = f"verbatim-run not compared: {blind[0].get('reason')}"
+    return reasons
 
 
 def _unattended(items: list[dict]) -> int:
@@ -106,8 +135,11 @@ def recheck(
     suppressed_ids = {row["id"] for row in report["accepted"] if row["suppressed"]}
     failed, errors = not_refreshed(report), refresh_errors(report)
     unverified = {*failed, *not_refreshed(baseline)}
+    skipped = uncompared(draft, report, baseline)
+    for why in skipped.values():
+        events.emit(events.Notice(kind="notice", channel="note", text=why))
     resolved, persisting, appeared, accepted, before, after = compare(
-        report["items"], baseline["items"], suppressed_ids, unverified
+        report["items"], baseline["items"], suppressed_ids, unverified, set(skipped)
     )
     groups, counts = (resolved, persisting, appeared, accepted), (before, after)
     return recheck_payload(draft, baseline_path, groups, counts, failed, errors, command=command)

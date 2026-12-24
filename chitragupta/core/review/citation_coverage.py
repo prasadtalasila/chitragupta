@@ -245,6 +245,8 @@ def build_coverage(
     flags = {"section": section, "reject": reject, "reason": reason, "unreject": unreject}
     if section or reject or unreject:
         return _flagged(draft_path, flags, envelope, notes)
+    if k < 1:
+        raise UsageRefused(f"--k must be >= 1, not {k}: it is how many candidates to rank.")
     queries = list(queries or ()) or recorded_queries(dossier_dir(draft_path))
     if not queries:
         raise NotFound(
