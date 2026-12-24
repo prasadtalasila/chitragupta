@@ -178,7 +178,9 @@ A genre skill goes from retrieval straight to finished prose, so you
 find out which points were not worth making only once they are written
 out. A **skeleton** stops before the prose. Each paragraph is one point
 and one supporting sentence, with its citekeys. You cut and reorder the
-points in any editor, then ask for the full draft. It is a stop for your
+points in any editor, or [in the
+webapp](web/WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first), then
+ask for the full draft. It is a stop for your
 review and is not meant to save tokens: retrieval runs in full, and the
 expansion is a second session.
 

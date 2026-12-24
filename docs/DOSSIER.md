@@ -402,11 +402,11 @@ person's first pick on a draft writes one first (an agent's pick there
 is refused, and an agent's pick anywhere asks the person first): the
 draft's title as the level-1 line and one heading per section,
 References left out, with nothing declared. `draft dossier skeleton
-<draft>` writes the same file, and so does **Prepare › Skeleton** in the
-webapp. It refuses when `outline.md` exists: an outline is never
-regenerated. It is a person's command, always denied to the agent. It
-has nothing to do with a [skeleton of points](#-the-stage-of-a-draft),
-which is a draft.
+<draft>` writes the same file, and so does **Start from the draft's
+headings** under **Prepare › Outline** in the webapp. It refuses when
+`outline.md` exists: an outline is never regenerated. It is a person's
+command, always denied to the agent. It has nothing to do with a
+[skeleton of points](#-the-stage-of-a-draft), which is a draft.
 
 ### `math.md`: how the draft's mathematics is set, and what each symbol means
 
@@ -827,7 +827,7 @@ with its dossier:
 | Snapshot | Holds | Taken by |
 | --- | --- | --- |
 | `skeleton` | The points as the skill wrote them | `dossier stage <draft> skeleton` |
-| `skeleton-edited` | The points as you left them | `dossier stage <draft> expanding`, before any prose |
+| `skeleton-edited` | The points as you left them | `dossier stage <draft> expanding`, before any prose, or the webapp's **Expand to a full draft** |
 
 A label already taken gets a number, such as `skeleton-edited-2`.
 

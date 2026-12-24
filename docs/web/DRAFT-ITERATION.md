@@ -51,6 +51,7 @@ Every step that shows a file has these buttons, in this order:
 | Stamp | runs `draft dossier stamp`, after a confirmation |
 | Hand to agent | lets the agent write this draft |
 | Carry… | on a Markdown draft's Content step, [carries a section to another draft](#-carrying-a-section-to-another-draft) |
+| Revise… | once the draft holds prose, [asks the agent for a change](#-asking-for-a-revision) |
 
 Gate and Stamp show their mark from the draft's steps.
 
@@ -93,6 +94,10 @@ it from its strip. There are seven kinds:
 | **Coverage** | each section heading | `review candidates` |
 | **Uncited** | each sentence with no citation | `review uncited-cards` |
 | **Verbatim** | each passage copied or restated from a source | `review verbatim-cards` |
+
+**Draft › Skeleton** has an eighth, **Skeleton**, for [what is left to
+settle](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first) before a
+skeleton is expanded.
 
 Findings on nearby lines share one card, worst first. Click a line to
 open it in place. The header above the cards holds:
@@ -377,6 +382,20 @@ your next message. A draft cannot be handed over until the rewrite is done.
 On a Markdown draft the bar also offers [Copy to… and Move
 to…](#-carrying-a-section-to-another-draft), and in Read it offers those
 alone. On a `.tex` draft it has only the rewrite buttons, and only in Edit.
+
+## 💬 Asking for a revision
+
+**Revise…**, on the toolbar, is there once the draft holds prose, and
+waits while it has unsaved text. Say what should change, then choose how
+far the agent looks:
+
+| Choice | Skill | Cost |
+| --- | --- | --- |
+| **Only what this change needs** | `draft-reviser` | works from the saved evidence; the default |
+| **Re-check against the whole corpus** | `corpus-reviser` | searches every sub-theme again, and costs much more |
+
+**Add to prompt** puts the request in the agent's box. Edit it if you
+like, then press Send.
 
 ## 🗂 Step 2: leave the dossier alone
 
