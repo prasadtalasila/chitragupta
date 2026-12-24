@@ -104,6 +104,11 @@ def occurrence(draft, match):
     return found["occurrences"][0]["id"]
 
 
+def prose(draft):
+    items = agenda.build_agenda(draft, formats=["md"])["items"]
+    return sorted(i["summary"].split(" (")[0] for i in items if i["class"] == "prose")
+
+
 def text_report(draft, capsys, *flags):
     assert style.main([str(draft), "--language", "en-GB", *flags]) == 0
     return capsys.readouterr().out.splitlines()
@@ -187,6 +192,34 @@ class TestDismissals:
         silenced((VERY, "very"))
         draft.write_text(TEXT.replace("method", "approach"), encoding="utf-8")
         assert [row["id"] for row in checked(draft)["lapsed"]] == [ident]
+
+    def test_it_stays_in_its_group_without_the_live_ones(self, draft):
+        draft.write_text("It is very good.\n\nThis is very bad.\n", encoding="utf-8")
+        ident = checked(draft)["findings"][0]["occurrences"][1]["id"]
+        style_actions.build_style_dismiss(str(draft), ident)
+        silenced((VERY, "very"))
+        report = checked(draft)
+        [found] = report["findings"]
+        assert (found["count"], found["dismissed"], found["line"]) == (0, 1, 3)
+        assert [o["id"] for o in found["occurrences"]] == [ident]
+        assert (report["lapsed"], report["silenced"]) == ([], 1)
+
+    def test_it_is_listed_as_dismissed_and_not_reported(self, draft, capsys):
+        ident = occurrence(draft, "very")
+        style_actions.build_style_dismiss(str(draft), ident)
+        silenced((VERY, "very"))
+        listed = text_report(draft, capsys, "--dismissed")
+        assert any(line.startswith(f"           line 3  {ident}  dismissed ") for line in listed)
+        assert listed[-1].startswith("  1 dismissed.")
+        live = text_report(draft, capsys)
+        assert ident not in "\n".join(live)
+        assert live[-2].startswith("  2 finding(s).")
+        assert live[-1] == "  1 finding not shown: your preferences."
+
+    def test_the_agenda_has_no_item_for_it(self, draft):
+        style_actions.build_style_dismiss(str(draft), occurrence(draft, "very"))
+        silenced((VERY, "very"))
+        assert prose(draft) == [f"{DEFECT}: `obviously`", f"{JUST}: `just`"]
 
 
 class TestTheReport:
@@ -297,14 +330,18 @@ class TestADamagedFile:
 
 
 class TestTheOtherReaders:
-    def prose(self, draft):
-        items = agenda.build_agenda(draft, formats=["md"])["items"]
-        return sorted(i["summary"].split(" (")[0] for i in items if i["class"] == "prose")
-
     def test_the_agenda_has_no_item_for_it(self, draft):
-        assert f"{VERY}: `very`" in self.prose(draft)
+        assert f"{VERY}: `very`" in prose(draft)
         silenced((VERY, "very"))
-        assert self.prose(draft) == [f"{DEFECT}: `obviously`", f"{JUST}: `just`"]
+        assert prose(draft) == [f"{DEFECT}: `obviously`", f"{JUST}: `just`"]
+
+    def test_the_agenda_says_how_many_it_left_out(self, draft):
+        silenced((VERY, "very"))
+        payload = agenda.build_agenda(draft, formats=["md"])
+        assert payload["sources"]["style"] == {"available": True, "partial": False, "silenced": 2}
+        [report] = config.REVIEW_DIR.rglob("*.agenda.md")
+        said = report.read_text(encoding="utf-8").splitlines()
+        assert "- Prose (style_check): read, 2 findings not shown: your preferences" in said
 
     def test_the_verbatim_scan_allows_the_same_phrases(self, draft):
         config.STYLE_EXCEPTIONS_PATH.write_text('terms = ["digital twin"]\n', encoding="utf-8")

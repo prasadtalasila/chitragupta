@@ -3,6 +3,7 @@ cannot disagree.
 """
 
 from chitragupta.core import review
+from chitragupta.core.draft.style_report import not_shown
 from chitragupta.core.review.agenda._items import CLASSES
 from chitragupta.core.review.agenda._payload import AcceptedRecord, AgendaItem, AgendaSources
 from chitragupta.core.review.agenda._sources import AID_NAMES
@@ -50,16 +51,20 @@ def _aid_note(aid: str, label: str, source) -> str:
     return f"- {label}: {state}"
 
 
+def _style_note(style) -> str:
+    # A broken exceptions or preferences file reads as not run, not as absent Vale (#1187).
+    if style.reason:
+        return f"- Prose (style_check): not run -- {style.reason}"
+    state = "**partial** -- vale not on PATH" if style.partial else "read"
+    hidden = not_shown(style.silenced)
+    return f"- Prose (style_check): {state}{f', {hidden}' if hidden else ''}"
+
+
 def _source_notes(agenda) -> list[str]:
     notes = [
         _aid_note(aid, label, agenda.sources.aids[aid]) for aid, label in _SOURCE_LABELS.items()
     ]
-
-    style = agenda.sources.style
-    # A broken exceptions file reads as not run, not as absent Vale (#1187).
-    state = "**partial** -- vale not on PATH" if style.partial else "read"
-    state = f"not run -- {style.reason}" if style.reason else state
-    notes.append(f"- Prose (style_check): {state}")
+    notes.append(_style_note(agenda.sources.style))
 
     drift = agenda.sources.drift
     if not drift.available:
@@ -206,6 +211,7 @@ def _sources_dict(agenda) -> AgendaSources:
         "style": {
             "available": agenda.sources.style.available,
             "partial": agenda.sources.style.partial,
+            "silenced": agenda.sources.style.silenced,
         },
         "drift": {
             "available": agenda.sources.drift.available,

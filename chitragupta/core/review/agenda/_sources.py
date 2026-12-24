@@ -73,6 +73,10 @@ class StyleSource:
     data: dict | None = None
     reason: str | None = None
 
+    @property
+    def silenced(self) -> int:
+        return (self.data or {}).get("silenced", 0)
+
 
 @dataclass
 class DriftSource:

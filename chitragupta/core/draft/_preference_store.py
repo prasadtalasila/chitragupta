@@ -104,9 +104,15 @@ def _word(match: str) -> str:
     return " ".join(match.split()).casefold()
 
 
+def _dismissed_only(finding: "StyleFinding") -> "StyleFinding":
+    places = [place for place in finding["occurrences"] if "dismissed" in place]
+    return {**finding, "occurrences": places, "count": 0, "line": places[0]["line"]}
+
+
 def silence(findings: "list[StyleFinding]") -> "tuple[list[StyleFinding], int]":
-    """The findings to report, and how many live occurrences the others had. A rule outside
-    `SILENCEABLE` is reported whatever the file says.
+    """The findings to report, and how many live occurrences were left out. Dismissed ones stay, so
+    they can be listed and restored. A rule outside `SILENCEABLE` is reported whatever the file
+    says.
     """
     held = {
         (each["rule"], _word(each["match"]) if "match" in each else None)
@@ -118,8 +124,10 @@ def silence(findings: "list[StyleFinding]") -> "tuple[list[StyleFinding], int]":
         rule = finding["rule"]
         if held.isdisjoint({(rule, None), (rule, _word(finding["match"]))}):
             shown.append(finding)
-        else:
-            silenced += finding["count"]
+            continue
+        silenced += finding["count"]
+        if finding["dismissed"]:
+            shown.append(_dismissed_only(finding))
     return shown, silenced
 
 
