@@ -169,12 +169,12 @@ export const focusedHere = (page: Page) =>
 
 export const selected = (page: Page) => page.evaluate(() => String(document.getSelection()));
 
-// Words of the title, by a drag: a double click in Read view opens Edit view. Dragged again until words are selected,
-// as a page that shifts between the measuring and the drag leaves it on nothing.
+// Words by a drag, since a double click in Read view opens Edit view; dragged again until some are selected. Not the
+// title's: on a hosted runner Chrome selects nothing there, whatever the draft cites.
 export async function selectWords(page: Page, mode: "read" | "edit"): Promise<void> {
-  const title = (await page.waitForSelector(`[data-${mode}-side] ${mode === "read" ? "h1" : ".cm-line"}`, { visible: true }))!;
+  const words = (await page.waitForSelector(`[data-${mode}-side] ${mode === "read" ? "[data-read] > p" : ".cm-line"}`, { visible: true }))!;
   await vi.waitFor(async () => {
-    const { x, y } = await title.evaluate((found) => {
+    const { x, y } = await words.evaluate((found) => {
       found.scrollIntoView({ block: "center" });
       return found.getBoundingClientRect().toJSON() as DOMRect;
     });
