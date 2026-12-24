@@ -11,6 +11,7 @@ from chitragupta.core.draft import citation_gate, spec
 from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
+from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.draft.unit import (
@@ -127,6 +128,11 @@ def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) ->
     if not draft.is_file():
         raise UnitError(
             f"no draft at {draft}. Generate the unit from its contract before accepting it."
+        )
+    stage = stage_of_draft(draft)
+    if stage in UNWRITTEN:
+        raise UnitError(
+            f"{draft} is at {stage}: its full draft is not written yet, so it cannot be accepted."
         )
 
 

@@ -4,6 +4,8 @@ import type { HTTPRequest, Page } from "puppeteer-core";
 // again. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
 const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/provenance/recheck"];
 const LEAVING = "chitragupta-e2e: leaving";
+// How long before a navigation's own request Firefox may report the aborts it causes.
+const LEAVING_MS = 1_000;
 
 // Whether a test said it expects this status from this path and query.
 export function asked(expected: readonly string[], status: string | number | undefined, at: string | undefined): boolean {
@@ -61,7 +63,7 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
   let documents = 0;
   let leftFrom = -1;
   const startedIn = new WeakMap<HTTPRequest, number>();
-  let leaving: string[] = [];
+  let leaving: { problem: string; at: number }[] = [];
   page.on("console", (message) => {
     if (message.text() === LEAVING) {
       leftFrom = documents;
@@ -74,20 +76,19 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
   page.on("pageerror", (error) => problems.push(`exception: ${String(error)}`));
   // Firefox aborts what a document still has in flight as a navigation leaves it, and reports those aborts
   // either side of the navigation's own request. One reported after it is the navigation's when its request
-  // began in the document left behind; one reported before it is withdrawn only when nothing but other
-  // aborts comes between them.
+  // began in the document left behind; one reported just before it is withdrawn, whatever else arrives
+  // between them: a loaded runner delivers other answers in the gap.
   page.on("request", (request) => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
       documents += 1;
-      for (const problem of leaving) {
+      for (const { problem } of leaving.filter(({ at }) => Date.now() - at < LEAVING_MS)) {
         const at = problems.lastIndexOf(problem);
         if (at >= 0) problems.splice(at, 1);
       }
+      leaving = [];
     }
     startedIn.set(request, documents);
-    leaving = [];
   });
-  page.on("requestfinished", () => (leaving = []));
   page.on("requestfailed", (request) => {
     // A reload or a closed page ends the agent's stream on purpose; Chrome and Firefox name it differently.
     const reason = request.failure()?.errorText ?? "";
@@ -96,10 +97,9 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
     if (aborted && ((startedIn.get(request) ?? documents) < documents || leftFrom === documents)) return;
     const problem = `failed (${reason}): ${request.url()}`;
     problems.push(problem);
-    leaving = aborted ? [...leaving, problem] : [];
+    if (aborted) leaving.push({ problem, at: Date.now() });
   });
   page.on("response", (response) => {
-    leaving = [];
     const status = response.status();
     if (status >= 400 && !asked(expected, status, response.url())) problems.push(`${status}: ${response.url()}`);
   });

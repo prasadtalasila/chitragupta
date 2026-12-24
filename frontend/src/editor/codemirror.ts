@@ -12,9 +12,9 @@ import { type CiteApi, citeEditing } from "./cited";
 import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
 import { heldSelection } from "./heldSelection";
 import { foldPicks, markLedger, outlineFolding } from "./outline";
-import { baseField, type ClaimSpan, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
+import { baseField, type ClaimSpan, type ParagraphApi, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
 
-export interface Editor extends CiteApi {
+export interface Editor extends CiteApi, ParagraphApi {
   text(): string;
   replace(text: string): void;
   show(findings: readonly Finding[]): void;

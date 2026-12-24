@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_bare_citekeys, style_check
 from tests.conftest import add_citable, draft_with, make_reference
+from tests.skeleton_kit import set_line, skeleton
 
 RULE = "chitragupta.BareCitekey"
 
@@ -159,3 +160,30 @@ class TestAKeyInsideAQuotation:
         (finding,) = [f for f in report["findings"] if f["rule"] == RULE]
         assert (finding["count"], finding["line"], finding["repair"]) == (2, 1, "review")
         assert "quotation" in finding["message"]
+
+
+class TestASkeletonsMarkerLines:
+    TEXT = (
+        "## A\n\n**Unused pick:** doe_2024, p. 3\ngil_survey_2024 agrees.\n\n"
+        "**Not grounded:** `obaidat_hubcap_2022` has none\n\nStray doe_2024.\n\n"
+        "**Serves:** 1\n\n```\n**Unused pick:** x\n```\n"
+    )
+
+    @pytest.mark.parametrize("stage", ["skeleton-planned", "skeleton", "expanding"])
+    def test_only_the_line_that_opens_an_entry_is_skipped(self, corpus, stage):
+        draft = skeleton(self.TEXT)
+        set_line(draft, stage)
+        assert found(draft) == [(4, "gil_survey_2024", "edit"), (8, "doe_2024", "edit")]
+
+    def test_a_tex_skeletons_are_skipped_too(self, corpus):
+        text = "\\section{A}\n\n\\textbf{Unused pick:} doe\\_2024\n\nStray doe\\_2024.\n"
+        draft = skeleton(text, name="topic/c.tex", genre="thesis-chapter")
+        set_line(draft, "skeleton")
+        assert found(draft) == [(5, "doe_2024", "edit")]
+
+    @pytest.mark.parametrize("stage", ["draft", "revised", None])
+    def test_a_draft_that_is_no_skeleton_reports_every_line(self, corpus, stage):
+        draft = skeleton("**Exercise:** Read doe_2024.\n")
+        if stage:
+            set_line(draft, stage)
+        assert found(draft) == [(1, "doe_2024", "edit")]

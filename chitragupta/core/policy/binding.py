@@ -34,7 +34,10 @@ _LOOK = _roles(figure="figure", draft="draft_if_set", output_dir="mirror")
 
 ROLES: Mapping[int, Mapping[str, Role]] = MappingProxyType(
     {
-        **dict.fromkeys((11, 12, 14, 15, 16, 18, 20, 22, 37, 100, 109, 115, 116, 117, 136), _DRAFT),
+        **dict.fromkeys(
+            (11, 12, 14, 15, 16, 18, 20, 22, 37, 100, 109, 115, 116, 117, 136, 154, 155, 156),
+            _DRAFT,
+        ),
         59: _DIFF,
         60: _DIFF,
         34: _LOG,

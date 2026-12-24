@@ -43,6 +43,12 @@ the skill runs those verbatim instead of inventing sub-themes.
 [DOSSIER.md](DOSSIER.md) has the format, and what the dossier holds: the
 working state a later session reloads instead of re-running everything.
 
+For a survey, a thesis chapter or a textbook chapter you can put a stop
+between steps 2 and 3. Ask for a skeleton ("write a survey skeleton on
+...") and you get one point per paragraph, with its sources and no prose.
+Cut and reorder the points, then ask to "expand the skeleton"
+([GENRE.md](GENRE.md#-a-skeleton-first)).
+
 ## 🔁 Phase 3: revise a draft
 
 **Never re-run the genre skill that wrote it.** Ask for the change in

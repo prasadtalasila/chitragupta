@@ -587,6 +587,89 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/dossier/points/settle",
+    "leaf": "draft dossier points",
+    "label": "Record your answer",
+    "fields": {
+      "draft": "draft",
+      "settle": "settle"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/stage",
+    "leaf": "draft dossier stage",
+    "label": "Move the skeleton on",
+    "fields": {
+      "draft": "draft",
+      "stage": "stage"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/init/skeleton",
+    "leaf": "draft dossier init",
+    "label": "Ask for a skeleton first",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/rename-heading/apply",
+    "leaf": "draft dossier rename-heading",
+    "label": "Use the draft's heading",
+    "fields": {
+      "draft": "draft",
+      "old": "old",
+      "new": "new"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/dossier/drop-pick/apply",
+    "leaf": "draft dossier drop-pick",
+    "label": "Drop the pick",
+    "fields": {
+      "draft": "draft",
+      "heading": "heading",
+      "citekey": "citekey",
+      "digest": "digest"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/dossier/skeleton",
     "leaf": "draft dossier skeleton",
     "label": "Write the outline",
@@ -1096,6 +1179,7 @@
       "style_from": "style_from",
       "style_like": "style_like",
       "figure_conventions": "figure_conventions",
+      "skeleton": "skeleton",
       "scope": "prepare",
       "sections": "prepare"
     },

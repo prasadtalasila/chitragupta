@@ -306,8 +306,8 @@ that asks every time keeps its own card. A search query is a word too:
 one spelled exactly `.env`, `.git` or `config.toml` is refused, and
 `"git workflows"` or `environment` is not.
 
-The tier table has 150 rows (108 commands, 42 flag-selected modes) in
-five classes: 63 read, 27 regenerable output, 4 pipeline writers, 52
+The tier table has 158 rows (112 commands, 46 flag-selected modes) in
+five classes: 66 read, 27 regenerable output, 4 pipeline writers, 57
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
@@ -448,7 +448,8 @@ running is not checked again.
 Under `draft:<path>`, for the bound draft only, the agent may also run:
 
 - the authored writes: `draft dossier init` (with or without
-  `--outline`), `mark-revision`, `snapshot`, `stamp`, `prune --apply`,
+  `--outline` or `--skeleton`), `mark-revision`, `snapshot`, `stamp`,
+  `stage`, `points --settle` (what the author answered), `prune --apply`,
   `apply-renames`, `sections --write` and `style --from`; `draft
   retrieve search --log` and `evidence --log`; `draft references`;
   `figure new` and `figure sync`;
@@ -475,6 +476,8 @@ among the named draft's paths, or the line asks.
 one); `draft query run --save`, `query summary`, `query delete` and
 `query send --apply` (rows 139, 142, 143 and 145: what a person keeps, and
 the outline again, so `send` is refused with no outline too); `draft
+dossier rename-heading --apply` and `drop-pick --apply` (rows 158 and
+160: the outline once more; without `--apply` each is a read); `draft
 actions save` and `delete` (rows 147 and 148: the actions are the whole
 project's, not one draft's; `draft actions list`, row 146, is a read);
 `draft preferences accept`, `decline` and `remove` (rows 150 to 152: each

@@ -87,3 +87,17 @@ def test_a_label_nobody_holds_is_left_alone():
 def test_the_labels_a_target_holds_outside_a_book_are_its_own(tmp_path):
     target = config.DRAFTS_DIR / "loose.md"
     assert labels.taken(target, "x {#fig:a} \\label{tab:b}") == {"fig:a", "tab:b"}
+
+
+def test_a_label_shown_in_fenced_code_is_neither_defined_nor_renamed():
+    text = "## One {#sec-one}\n\n```markdown\nSee {#sec-one} and [x](#sec-one), {#sec-two}\n```\n"
+    renamed, notes = labels.unique(text, {"sec-one", "sec-two"})
+    assert renamed == (
+        "## One {#sec-one-2}\n\n```markdown\nSee {#sec-one} and [x](#sec-one), {#sec-two}\n```\n"
+    )
+    assert notes == ["The carried label `sec-one` is `sec-one-2`: `sec-one` is defined already."]
+
+
+def test_a_label_the_target_shows_only_in_code_is_not_taken(tmp_path):
+    target = config.DRAFTS_DIR / "loose.md"
+    assert labels.taken(target, "x {#fig:a}\n\n```\n{#fig:b}\n```\n") == {"fig:a"}

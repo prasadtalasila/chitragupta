@@ -27,6 +27,29 @@
         }
       ]
     },
+    "stage": {
+      "anyOf": [
+        {
+          "enum": [
+            "skeleton-planned",
+            "skeleton",
+            "expanding",
+            "draft",
+            "revised"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "results_left": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -40,6 +63,8 @@
     "version",
     "draft",
     "digest",
+    "stage",
+    "results_left",
     "notes"
   ],
   "additionalProperties": false

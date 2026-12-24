@@ -33,6 +33,7 @@ A survey or literature review is `survey-writer`'s, a textbook chapter
 `textbook-chapter-writer`'s, a hands-on tutorial `tutorial-writer`'s,
 and a change to a chapter in `content/drafts/` is `draft-reviser`'s:
 never re-run this skill to make one.
+A skeleton of points is `skeleton-writer`'s.
 
 ## Collection scoping
 

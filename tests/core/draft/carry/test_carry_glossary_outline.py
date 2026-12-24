@@ -149,3 +149,13 @@ def test_a_title_the_carried_text_repeats_appends_its_outline_entry_once(sample)
     written = edit.files[sample.dossier(sample.chapter) / "outline.md"]
     assert edit.entries == [FOUR, FIVE]
     assert written.count(f"## {FIVE}\n") == 1
+
+
+@pytest.mark.parametrize(
+    "target_text", [None, "## 4. Integrating with everything else\n\nbrief: x\n"]
+)
+def test_a_move_keeps_the_source_entry_nothing_carried(sample, target_text):
+    _outlines(sample, target_text)
+    plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR, move=True))
+    assert plan.outline == []
+    assert sample.dossier(sample.survey) / "outline.md" not in plan.writes

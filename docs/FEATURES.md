@@ -95,7 +95,7 @@ needs it. [ARCHITECTURE.md](ARCHITECTURE.md) explains the split.
 flowchart TB
   L1["<b>Layer 1 · Corpus</b> — deterministic, safe unattended<br/><small>sync · ledger · topics · discover · citations</small>"]:::flow
   L3["<b>Layer 3 · Enrichment</b> — optional, extends the corpus<br/><small>docling · embeddings · topic model · seed topics · topic graph</small>"]:::absent
-  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>14 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
+  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>16 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
   GATE{{"<b>chitragupta draft gate</b><br/><small>this layer's only exit</small>"}}:::key
   OUT["rendered document"]:::alt
   L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>12 aids, each exits 0 whatever it finds</small>"]:::flow
@@ -172,7 +172,7 @@ are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
 
-### 🤖 Fourteen skills
+### 🤖 Sixteen skills
 
 Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 
@@ -184,6 +184,8 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `tutorial-writer` | a hands-on lesson to a working result | a learner at a keyboard |
 | `deep-research` | multi-perspective report, heaviest by design | someone who needs perspectives reconciled |
 | `review-digest` | a verbatim digest: a survey in the papers' own words, a citation on every run | someone studying privately ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) |
+| `skeleton-writer` | the points of a survey or a chapter, one a paragraph with its citekeys, and no prose | an author who wants to cut and reorder before the prose exists ([GENRE.md](GENRE.md#-a-skeleton-first)) |
+| `skeleton-expander` | the full draft, from the points the author kept | the same author, afterwards |
 | `draft-reviser` | edits an existing draft, from its dossier | the cheap, default path for any change |
 | `corpus-reviser` | edits an existing draft, re-searching everything | explicit request only |
 | `agenda-reviser` | repairs the unattended findings of a review agenda | one item at a time |
@@ -257,6 +259,13 @@ each file. `chitragupta draft dossier` works with one by hand:
   whether the draft ran the queries its outline declared.
 - `init --outline` lets you declare the structure and queries before
   drafting.
+- `init --skeleton`, `stage` and `points` take a draft through a skeleton
+  of points: they keep the author's version as a snapshot and list what
+  was kept, moved, cut and added
+  ([DOSSIER.md](DOSSIER.md#-the-stage-of-a-draft)).
+- `rename-heading` and `drop-pick` change one heading or remove one pick
+  in `outline.md`. Each is a dry run unless `--apply`, which only a
+  person can approve.
 - `export` and `restore` back a draft up and bring it back
   ([MIGRATION.md](MIGRATION.md)), and carry it to a co-author
   ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)).

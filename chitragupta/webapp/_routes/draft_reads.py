@@ -10,6 +10,7 @@ from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_sugg
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
+from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.dossier._style import build_dossier_style
 from chitragupta.core.draft.dossier._versions_commands import (
@@ -98,6 +99,12 @@ class Contract(Unit):
 
 
 ROUTES = (
+    ReadRoute(
+        "/api/draft/dossier/points",
+        Draft,
+        build_dossier_points,
+        lambda q: {"draft": draft(q)},
+    ),
     ReadRoute(
         "/api/draft/dossier/versions",
         Draft,

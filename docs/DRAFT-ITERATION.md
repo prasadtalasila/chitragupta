@@ -231,6 +231,11 @@ editor. A webapp turn keeps none. To go back past a turn, roll back to an
 earlier snapshot, or take one yourself with `dossier snapshot --label`
 when you like a result.
 
+**A skeleton keeps two snapshots**, `skeleton` as the skill wrote the
+points and `skeleton-edited` as you left them. Rolling back to either puts
+the draft at that stage again
+([DOSSIER.md](DOSSIER.md#the-two-snapshots)).
+
 **`agent-run` snapshots from an older release** are listed until the next
 agent run on that draft. That run first records who wrote what in them,
 then deletes them, and says how many. To keep one, `dossier export` the
@@ -493,8 +498,10 @@ unpacks a backup file into the project.
 | After the project is lost | No help: the snapshots are lost with it | Works, if the archive is kept elsewhere |
 
 Both are a dry run unless `--force`, and neither deletes a file made
-since. `draft style restore` is unrelated: it brings back a style finding
-you dismissed.
+since. A rollback refuses a version taken of another file of the draft's
+name, such as `survey.md`'s for `survey.tex`: roll back the file it was
+taken of, or carry the text across. `draft style restore` is unrelated:
+it brings back a style finding you dismissed.
 
 ## 📦 Carrying a section to another draft
 

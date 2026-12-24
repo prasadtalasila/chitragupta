@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
+from chitragupta.core.draft.dossier._stage import UNWRITTEN, newest_edited
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
@@ -23,11 +24,20 @@ from chitragupta.core.draft.dossier._status_entries import (
     StepTask,
     TaskState,
 )
-from chitragupta.core.draft.dossier._steps_facts import local_time, read_agenda, read_gate
+from chitragupta.core.draft.dossier._steps_facts import (
+    local_time,
+    read_agenda,
+    read_gate,
+    references_state,
+    sections_state,
+)
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
+from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.style_language import language_of
 
 UNRECORDED = "Not recorded by any file."
+# What only the full draft can finish.
+PROSE_RULES: frozenset[Rule] = frozenset({"drafted", "references", "rendered", "stamped"})
 
 
 @dataclass
@@ -116,13 +126,8 @@ def _drafted(facts: _Facts) -> tuple[TaskState, str]:
 
 
 def _sections(facts: _Facts) -> tuple[TaskState, str]:
-    rows = facts.entries(SECTIONS_MD)
-    stale = facts.report.fingerprint.stale_section_rows if facts.report.fingerprint else []
-    if not rows:
-        return "pending", "sections.md has no row."
-    if stale:
-        return "pending", f"sections.md has a row for no heading: {', '.join(stale)}."
-    return "done", f"sections.md has {_plural(rows, 'row', 'rows')}."
+    report = facts.report
+    return sections_state(facts.entries(SECTIONS_MD), report.dossier, report.outline)
 
 
 def _gate_task(facts: _Facts) -> tuple[TaskState, str]:
@@ -143,13 +148,14 @@ def _agenda_task(facts: _Facts) -> tuple[TaskState, str]:
     if facts.agenda is None:
         return "not_used", "No agenda filed."
     items = len(facts.agenda["items"])
-    return "done", f"Filed {facts.agenda['filed_at']} with {_plural(items, 'item', 'items')}."
+    filed = f"Filed {facts.agenda['filed_at']} with {_plural(items, 'item', 'items')}"
+    if facts.agenda["older_than_draft"]:
+        return "pending", f"{filed}; the draft has changed since."
+    return "done", f"{filed}."
 
 
 def _references(facts: _Facts) -> tuple[TaskState, str]:
-    if any(section.title.strip() == "References" for section in facts.report.outline):
-        return "done", "The draft has a References heading."
-    return "pending", "No References heading."
+    return references_state(facts.report.outline)
 
 
 def _rendered(facts: _Facts) -> tuple[TaskState, str]:
@@ -195,6 +201,8 @@ _RULES: dict[Rule, Callable[[_Facts], tuple[TaskState, str]]] = {
 
 
 def _task_state(rule: Rule, facts: _Facts) -> tuple[TaskState, str]:
+    if rule in PROSE_RULES and facts.report.stage in UNWRITTEN:
+        return "pending", f"The full draft is not written yet: it is at {facts.report.stage}."
     return _RULES[rule](facts)
 
 
@@ -264,6 +272,14 @@ def _reason(dossier: Path, genre: str | None) -> str | None:
     return None
 
 
+def _keeps_skeleton(draft: Path | None) -> bool:
+    try:
+        return draft is not None and newest_edited(draft) is not None
+    except VersionError:
+        # The steps must show on a dossier whose snapshots cannot be read.
+        return False
+
+
 def steps_entry(draft_or_dossier: Path) -> StepsEntry:
     report = status(draft_or_dossier)
     draft = report.draft or Path(draft_or_dossier)
@@ -286,4 +302,6 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
         gate=gate,
         gate_problem=gate_problem,
         agenda=facts.agenda,
+        stage=report.stage,
+        skeleton=_keeps_skeleton(report.draft),
     )

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft import acronyms
 from chitragupta.core import config, results
+from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._glossary import glossary_terms
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
@@ -18,7 +19,8 @@ def suggest_acronyms(draft: Path) -> dict[str, str]:
     """
     body = draft.read_text(encoding="utf-8") if draft.is_file() else ""
     merged = {**acronyms.body_candidates(body), **glossary_terms(draft)}
-    return acronyms.suggest(merged)
+    # A definition wrapped onto a second line is one value, and a TOML string holds no newline.
+    return {key: " ".join(value.split()) for key, value in acronyms.suggest(merged).items()}
 
 
 class NoUserAcronymsFile(RuntimeError):
@@ -59,7 +61,12 @@ def apply_suggestions(draft: Path) -> dict[str, str]:
         lines.append(f'{acronym} = "{_toml_escape(expansion)}"\n')
     existing = "" if is_new else path.read_text(encoding="utf-8")
     # Nothing here could undo a bad write.
-    tomllib.loads(existing + "".join(lines))
+    try:
+        tomllib.loads(existing + "".join(lines))
+    except tomllib.TOMLDecodeError as exc:
+        raise DossierError(
+            f"{path} would not be valid TOML with these entries ({exc}); nothing was written."
+        ) from exc
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.writelines(lines)

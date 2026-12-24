@@ -14,6 +14,12 @@ from chitragupta.core.draft.dossier._figure_conventions import check_genre, swit
 from chitragupta.core.draft.dossier._init_prepare import load as load_prepare
 from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier._init_create import NewScope, NewSection, create
+from chitragupta.core.draft.dossier._stage import (
+    Stage,
+    check_plannable,
+    set_stage,
+    stage_of,
+)
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
@@ -28,6 +34,7 @@ class DossierInitPayload(Envelope, results.Noted):
     language_set: str | None
     draft_created: str | None
     figure_conventions: bool
+    stage: Stage | None
 
 
 INIT = Invocation(
@@ -41,6 +48,7 @@ INIT = Invocation(
     Option("title", "--title"),
     Option("topic", "--topic", default=""),
     Option("prepare", "--prepare"),
+    Flag("skeleton", "--skeleton"),
 )
 
 
@@ -58,8 +66,11 @@ def build_dossier_init(
     sections: list[NewSection] | None = None,
     style_like: str | None = None,
     prepare: str | None = None,
+    skeleton: bool = False,
 ) -> DossierInitPayload:
     path = Path(draft)
+    if skeleton:
+        check_plannable(path, genre)
     if title is None:
         if topic or scope or sections or style_like or prepare:
             raise UsageRefused("--topic, --prepare and --style-like need --title.")
@@ -71,6 +82,8 @@ def build_dossier_init(
             written, style, language_set = init_styled(path, genre, outline, style_from)
         if figure_conventions:
             written = [*written, *switch_on(path, genre)]
+        if skeleton:
+            set_stage(dossier_dir(path), "skeleton-planned")
     else:
         if prepare is not None:
             scope, sections = load_prepare(prepare)
@@ -85,6 +98,7 @@ def build_dossier_init(
             topic=topic,
             scope=scope,
             sections=sections,
+            skeleton=skeleton,
         )
     mark_run(path, "start", None, run_session())
     return DossierInitPayload(
@@ -96,4 +110,5 @@ def build_dossier_init(
         language_set=language_set,
         draft_created=draft if title is not None else None,
         figure_conventions=figure_conventions,
+        stage=stage_of(dossier_dir(path)),
     )

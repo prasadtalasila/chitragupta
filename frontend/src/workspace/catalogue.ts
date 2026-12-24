@@ -1,9 +1,9 @@
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
-import { type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/steps/marks";
+import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/steps/marks";
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions" | "carries";
+export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions" | "carries";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -45,7 +45,11 @@ export const OVERLAP: Run = "GET /api/review/verbatim/overlap";
 
 export const CATALOGUE: readonly Step[] = [
   step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"] }),
-  step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], { ...GUIDED, marks: ["outline"] }),
+  step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], {
+    ...GUIDED,
+    marks: ["outline"],
+    also: ["POST /api/draft/dossier/skeleton", "POST /api/draft/dossier/rename-heading/apply"],
+  }),
   step("sections", "prepare", "Sections", "document", ["GET /api/draft/dossier/sections", "POST /api/draft/dossier/sections/write"], {
     file: "sections.md",
     marks: ["draft.map"],
@@ -58,8 +62,11 @@ export const CATALOGUE: readonly Step[] = [
     ["GET /api/draft/retrieve/search", "GET /api/draft/retrieve/evidence", "POST /api/draft/retrieve/search/log", "POST /api/draft/retrieve/evidence/log"],
     { marks: ["evidence"] },
   ),
-  step("skeleton", "prepare", "Skeleton", "runs", ["POST /api/draft/dossier/skeleton"]),
   step("language", "prepare", "Language", "runs", ["POST /api/draft/dossier/set-language"], { marks: ["scope.language"] }),
+  step("skeleton", "draft", "Skeleton", "skeleton", [], {
+    ...GUIDED,
+    also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton"],
+  }),
   step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"] }),
   step("references", "draft", "References", "runs", ["POST /api/draft/references"], { ...GUIDED, marks: ["output.references"] }),
   step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
@@ -127,6 +134,7 @@ export const CATALOGUE: readonly Step[] = [
     "POST /api/draft/dossier/apply-renames",
   ]),
   step("prune", "dossier", "Prune", "runs", ["POST /api/draft/dossier/prune/apply"]),
+  step("stage", "dossier", "Skeleton stage", "runs", ["POST /api/draft/dossier/stage"]),
   step("style-sample", "dossier", "Style sample", "runs", ["GET /api/draft/dossier/style", "POST /api/draft/dossier/style/from"]),
   step("steering", "dossier", "Steering", "document", [], { file: "steering.md" }),
   step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
@@ -162,9 +170,35 @@ export function stepOf(id: string): Step | null {
   return CATALOGUE.find((found) => found.id === id) ?? null;
 }
 
+type Stage = StepsEntry["stage"];
+
+// The draft file holds points, or prose that is not finished: it is never shown as the full draft.
+export function unwritten(stage: Stage | undefined): boolean {
+  return stage === "skeleton-planned" || stage === "skeleton" || stage === "expanding";
+}
+
+export const STAGE_NAMES: Readonly<Record<NonNullable<Stage>, string>> = {
+  "skeleton-planned": "Skeleton planned",
+  skeleton: "Skeleton",
+  expanding: "Expanding",
+  draft: "Draft",
+  revised: "Revised",
+};
+
+const NOT_WRITTEN: Mark = { icon: TASK_MARKS.pending.icon, words: "not written" };
+
+function skeletonMark({ stage, skeleton }: StepsEntry): Mark {
+  if (stage === "skeleton-planned") return NOT_WRITTEN;
+  if (stage === "skeleton") return { icon: FILLED_MARK.icon, words: "ready to expand" };
+  if (!skeleton) return TASK_MARKS.not_used;
+  return { icon: TASK_MARKS.done.icon, words: stage === "expanding" ? "expanding" : "expanded" };
+}
+
 // The step's mark from the steps payload, or null where it maps to nothing the payload holds.
 export function markOf(found: Step, entry: StepsEntry | null, staleRender = false): Mark | null {
   if (staleRender && found.id === "render") return STALE_MARK;
+  if (entry && found.id === "skeleton") return skeletonMark(entry);
+  if (entry && found.id === "content" && unwritten(entry.stage)) return NOT_WRITTEN;
   for (const id of found.marks) {
     const [stageId, taskId] = id.split(".");
     const stage = entry?.stages.find((each) => each.id === stageId);

@@ -9,7 +9,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 
 from chitragupta.core import quote_spans
-from chitragupta.core.draft import citation_gate, references
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._evidence_check import normalise_quote
 from chitragupta.core.draft.style_quotes import LATEX_QUOTED
 from chitragupta.core.review._quotation_match import Checked
@@ -57,8 +57,19 @@ def _sentence_stop(text: str, at: int, quote: str) -> int:
     return found.end() if found else len(text)
 
 
+def _keys(places: list[citation_gate.CitationPlace], begin: int, stop: int) -> list[str]:
+    """Read off the gate's places for the whole draft, never by re-parsing a slice: a slice opening
+    on an indented continuation line would read as code.
+    """
+    return list(dict.fromkeys(p.citekey for p in places if begin <= p.start < stop))
+
+
 def _inline(
-    text: str, prose: str, latex: bool, ends: list[int], blocks: list[tuple[int, int]]
+    prose: str,
+    latex: bool,
+    ends: list[int],
+    blocks: list[tuple[int, int]],
+    places: list[citation_gate.CitationPlace],
 ) -> Iterator[tuple[int, str, list[str]]]:
     """(offset, inner text, keys)."""
     spans = [(start, end, 1) for start, end in quote_spans.double_quoted(prose, latex=latex)]
@@ -71,11 +82,11 @@ def _inline(
         if _QUESTION.search(quote):
             continue
         begin, stop = _last(ends, start), _sentence_stop(prose, end, quote)
-        yield start, quote, references.used_citekeys(text[begin:stop], latex=latex)
+        yield start, quote, _keys(places, begin, stop)
 
 
 def _blocks(
-    text: str, prose: str, latex: bool, ends: list[int]
+    prose: str, latex: bool, ends: list[int], places: list[citation_gate.CitationPlace]
 ) -> Iterator[tuple[int, int, str, list[str]]]:
     """(offset, end, inner text, keys)."""
     if latex:
@@ -89,8 +100,7 @@ def _blocks(
         # Strictly before: the end of the introducing sentence itself must not start the context,
         # or its citation is lost.
         intro = len(prose[:start].rstrip())
-        context = text[_last(ends, intro, inclusive=False) : end]
-        yield start, end, inner, references.used_citekeys(context, latex=latex)
+        yield start, end, inner, _keys(places, _last(ends, intro, inclusive=False), end)
 
 
 def prose_quotes(text: str, latex: bool) -> list[tuple[str, tuple[str, ...]]]:
@@ -99,10 +109,11 @@ def prose_quotes(text: str, latex: bool) -> list[tuple[str, tuple[str, ...]]]:
     """
     prose = citation_gate._blank_code(text, latex=latex, prose_only=True)
     ends = [m.end() for m in _SENTENCE_END.finditer(prose)]
-    blocks = list(_blocks(text, prose, latex, ends))
+    places = citation_gate.citation_places(text, latex=latex)
+    blocks = list(_blocks(prose, latex, ends, places))
     regions = [(start, end) for start, end, _, _ in blocks]
     candidates = [(start, inner, keys) for start, _, inner, keys in blocks]
-    candidates += _inline(text, prose, latex, ends, regions)
+    candidates += _inline(prose, latex, ends, regions, places)
     found: dict[str, dict[str, None]] = {}
     for _, raw, keys in sorted(candidates, key=lambda c: c[0]):
         quote = _cleaned(raw, latex)

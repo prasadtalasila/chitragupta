@@ -3,6 +3,7 @@
 import re
 
 from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft._markdown_lines import _SETEXT_RE
 
 
 # The References heading, bare or numbered, at any heading level; multi-level, or a book's
@@ -18,8 +19,22 @@ REFERENCE_TITLE = (
 _HEADING_RE = re.compile(rf"^#{{1,6}}[ \t]*{REFERENCE_TITLE}[ \t]*$", re.IGNORECASE)
 
 
+_TITLE_RE = re.compile(REFERENCE_TITLE, re.IGNORECASE)
+
 # Any level: a heading nested under References still ends it.
 _ANY_HEADING_RE = re.compile(r"^#{1,6}\s")
+
+
+def _setext(blanked: list[str], row: int) -> bool:
+    """Pandoc reads `row` as a setext heading's text only after a blank line, so a rule under a
+    wrapped line is not one.
+    """
+    return (
+        bool(blanked[row].strip())
+        and (row == 0 or not blanked[row - 1].strip())
+        and row + 1 < len(blanked)
+        and bool(_SETEXT_RE.match(blanked[row + 1]))
+    )
 
 
 def has_section(text: str) -> bool:
@@ -32,7 +47,9 @@ def section_start(lines: list[str]) -> int | None:
     """
     blanked = citation_gate._blank_code("".join(lines)).splitlines()
     for i, line in enumerate(blanked):
-        if _HEADING_RE.match(line.strip()):
+        if _HEADING_RE.match(line.strip()) or (
+            _setext(blanked, i) and _TITLE_RE.fullmatch(line.strip())
+        ):
             return i
     return None
 
@@ -43,6 +60,6 @@ def section_end(lines: list[str], start: int) -> int:
     """
     blanked = citation_gate._blank_code("".join(lines)).splitlines()
     for i in range(start + 1, len(blanked)):
-        if _ANY_HEADING_RE.match(blanked[i].strip()):
+        if _ANY_HEADING_RE.match(blanked[i].strip()) or _setext(blanked, i):
             return i
     return len(lines)

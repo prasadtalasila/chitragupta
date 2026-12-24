@@ -1,8 +1,8 @@
 [
-  { "id": "survey", "label": "Survey", "hint": "A literature survey with a comparison table and a gap analysis", "suffix": ".md", "skill": "survey-writer", "figures": true, "style": true },
-  { "id": "thesis-chapter", "label": "Thesis chapter", "hint": "A chapter framed by a research question, in LaTeX", "suffix": ".tex", "skill": "thesis-chapter-writer", "figures": true, "style": true },
-  { "id": "textbook-chapter", "label": "Textbook chapter", "hint": "Learning objectives, worked examples and exercises", "suffix": ".md", "skill": "textbook-chapter-writer", "figures": true, "style": true },
-  { "id": "tutorial", "label": "Tutorial", "hint": "A hands-on lesson followed at a keyboard", "suffix": ".md", "skill": "tutorial-writer", "figures": false, "style": true },
-  { "id": "deep-research", "label": "Deep research", "hint": "A multi-perspective report from the corpus", "suffix": ".md", "skill": "deep-research", "figures": false, "style": true },
-  { "id": "digest", "label": "Digest", "hint": "Study notes in the papers' own words", "suffix": ".md", "skill": "review-digest", "figures": false, "style": false }
+  { "id": "survey", "label": "Survey", "hint": "A literature survey with a comparison table and a gap analysis", "suffix": ".md", "skill": "survey-writer", "figures": true, "style": true, "skeleton": true },
+  { "id": "thesis-chapter", "label": "Thesis chapter", "hint": "A chapter framed by a research question, in LaTeX", "suffix": ".tex", "skill": "thesis-chapter-writer", "figures": true, "style": true, "skeleton": true },
+  { "id": "textbook-chapter", "label": "Textbook chapter", "hint": "Learning objectives, worked examples and exercises", "suffix": ".md", "skill": "textbook-chapter-writer", "figures": true, "style": true, "skeleton": true },
+  { "id": "tutorial", "label": "Tutorial", "hint": "A hands-on lesson followed at a keyboard", "suffix": ".md", "skill": "tutorial-writer", "figures": false, "style": true, "skeleton": false },
+  { "id": "deep-research", "label": "Deep research", "hint": "A multi-perspective report from the corpus", "suffix": ".md", "skill": "deep-research", "figures": false, "style": true, "skeleton": false },
+  { "id": "digest", "label": "Digest", "hint": "Study notes in the papers' own words", "suffix": ".md", "skill": "review-digest", "figures": false, "style": false, "skeleton": false }
 ]

@@ -24,14 +24,15 @@ import { useHand } from "./useHand";
 
 // Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
 const AuthorToggles = defineAsyncComponent(() => import("./AuthorToggles.vue"));
+const ReviseForm = defineAsyncComponent(() => import("./ReviseForm.vue"));
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; carry?: (() => void) | null; carryBlocked?: string | null }>();
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
-const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft);
+const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
 const gates = useGateMarksStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
@@ -49,6 +50,10 @@ const tint = computed(() => tintOf(props.draft));
 const named = computed(() => namesPeople(tint.value));
 const tex = computed(() => props.draft.endsWith(".tex"));
 const gateTask = computed(() => taskOf("check", "gate"));
+const writtenTask = computed(() => taskOf("draft", "write"));
+// Prose: a stage that says so, or, for a draft from before stages were recorded, its headings.
+const prose = computed(() => props.entry?.stage === "draft" || props.entry?.stage === "revised" || (props.entry?.stage === null && writtenTask.value?.state === "done"));
+const revising = ref(false);
 const stampTask = computed(() => taskOf("output", "stamp"));
 
 function taskOf(stage: string, id: string): StepTask | null {
@@ -197,6 +202,14 @@ onUpdated(roving);
         <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry()">Carry…</Button>
         <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
       </template>
+      <Popover v-if="prose" v-model:open="revising">
+        <PopoverTrigger as-child>
+          <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? 'Save first: the agent reads the saved file' : undefined">Revise…</Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
+          <ReviseForm :draft="draft" @done="revising = false" />
+        </PopoverContent>
+      </Popover>
     </div>
     <AuthorToggles v-if="named && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>

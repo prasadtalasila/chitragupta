@@ -43,6 +43,14 @@ class TestMainCli:
         assert "[error]" in err
         assert "fabricated2024" in err
 
+    def test_a_tex_draft_is_a_usage_refusal(self, isolated_config, capsys, monkeypatch):
+        draft = content_draft(isolated_config, "chapter.tex")
+        draft.write_text("A claim \\citep{sample_dt_overview_2024}.\n")
+
+        monkeypatch.setattr(sys, "argv", ["references.py", str(draft)])
+        assert references.main() == 2
+        assert "LaTeX draft" in capsys.readouterr().err
+
     def test_runs_with_bare_system_python3(self, system_python, isolated_config, tmp_path):
         con = ledger.connect()
         ledger.upsert_reference(

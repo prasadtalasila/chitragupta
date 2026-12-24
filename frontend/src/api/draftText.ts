@@ -27,7 +27,7 @@ export function getStyle(draft: string): Promise<StylePayload> {
 
 // A card's click is the person's confirmation, so the server's confirmation is asked for and the write posted back
 // to back, with no dialog between them.
-async function confirmed<T>(route: string, body: Record<string, unknown>, validate: Validator<T>): Promise<T> {
+export async function confirmed<T>(route: string, body: Record<string, unknown>, validate: Validator<T>): Promise<T> {
   const { askConfirm, postAuthored } = await import("@/api/authored");
   const { payload } = await postAuthored(route, body, (await askConfirm(route, body)).expect);
   if (!validate(payload)) throw new Refusal("shape", firstErrorPath(validate));

@@ -2,6 +2,7 @@
 by a genre skill. Reads and validates only; it never applies to a book unit.
 """
 
+import hashlib
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -187,6 +188,7 @@ class PickEntry(TypedDict):
     citekey: str
     page: int | None
     span: str
+    digest: str
 
 
 class OutlineSectionEntry(TypedDict):
@@ -209,6 +211,16 @@ class DossierOutlinePayload(Envelope, results.Noted):
     problems: list[OutlineProblemEntry]
 
 
+def span_digest(span: str) -> str:
+    """What `dossier drop-pick` names a pick by, with its citekey."""
+    return hashlib.sha256(span.encode("utf-8")).hexdigest()[:12]
+
+
+def _entry(section: OutlineSection) -> OutlineSectionEntry:
+    picks = [PickEntry(**asdict(pick), digest=span_digest(pick.span)) for pick in section.picks]
+    return OutlineSectionEntry(**asdict(section) | {"picks": picks})
+
+
 OUTLINE = Invocation(
     "draft dossier outline", Positional("draft", kind="path"), Flag("check", "--check")
 )
@@ -227,7 +239,7 @@ def build_dossier_outline(draft: str, *, check: bool = False) -> DossierOutlineP
     return DossierOutlinePayload(
         outline=draft_relpath(path),
         check=check,
-        sections=[OutlineSectionEntry(**asdict(s)) for s in outline.sections.values()],
+        sections=[_entry(section) for section in outline.sections.values()],
         problems=[OutlineProblemEntry(**asdict(problem)) for problem in outline.problems],
     )
 

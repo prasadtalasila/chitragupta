@@ -17,10 +17,10 @@ search ranks.
 The new-draft dialog's **4 Outline** writes `outline.md` with the
 dossier. For a draft without one:
 
-1. Open **Prepare › Outline**, and follow its link to **Prepare ›
-   Skeleton**.
-2. Confirm. `draft dossier skeleton` writes an outline from the draft's
-   headings, and never over an existing one.
+1. Open **Prepare › Outline**, and press **Start from the draft's
+   headings**, or **Start empty** for an outline with no sections yet.
+2. Confirm. Neither changes the draft, and neither writes over an outline
+   that exists.
 
 Prepare › Outline then splits the pane: a paper on the left, the outline
 on the right. For each section, the outline shows its brief, claims,
@@ -49,6 +49,22 @@ folded again when you next open the outline.
 
 Click a section to make it the cursor. Every Pick files into the cursor
 section.
+
+### 🔀 When a heading differs from the draft
+
+Queries and picks belong to a section by its heading, so a heading you
+rename in one file only cuts them off. **This heading differs from the
+draft** then shows under that section, with both headings and three
+choices:
+
+- **Use the draft's heading** changes `outline.md`, after a confirmation,
+  and keeps the section's brief, claims, queries and picks.
+- **Use the outline's heading** changes the draft, in the editor only. It
+  opens the draft in Edit with the change unsaved, so press **Save**.
+- **Leave both** folds the note to one line. This browser remembers it
+  until either heading changes.
+
+The first two wait while the outline has unsaved edits.
 
 ## 📌 Step 2: pick passages from a paper
 

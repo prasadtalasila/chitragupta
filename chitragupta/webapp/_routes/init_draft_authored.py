@@ -5,14 +5,14 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, StringConstraints
 
-from chitragupta.core.draft.dossier import GENRES, dossier_dir, recorded_genre
+from chitragupta.core.draft.dossier import GENRES, SCOPE_MD, dossier_dir, recorded_genre
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.style_authored import MAX_NOTE
-from chitragupta.webapp._routes.draft_authored import OnDraft, draft_of, said, watched
+from chitragupta.webapp._routes.draft_authored import INIT, Init, OnDraft, draft_of, said, watched
 
 Free = Annotated[str, StringConstraints(max_length=MAX_NOTE)]
 Terms = Annotated[tuple[Free, ...], Field(max_length=MAX_ITEMS)]
@@ -46,6 +46,7 @@ class InitDraftBody(OnDraft):
     style_from: Text | None = None
     style_like: Text | None = None
     figure_conventions: bool = False
+    skeleton: bool = False
 
 
 def _scope(body: InitDraftBody) -> dict[str, Any] | None:
@@ -76,8 +77,21 @@ def _created(arguments: dict[str, Any]) -> Confirmation:
         "This creates `{draft}` and its dossier for a {genre}"
         + (", with a learnt style" if styled else "")
         + (", with figure conventions" if arguments["figure_conventions"] else "")
+        + (", to be written as a skeleton first" if arguments["skeleton"] else "")
         + ". Nothing goes to the agent.",
     )(arguments)
+
+
+def _outline_said(arguments: dict[str, Any]) -> Confirmation:
+    if (dossier_dir(Path(arguments["draft"])) / SCOPE_MD).is_file():
+        return said(
+            "Start an empty outline?",
+            "This adds an empty outline.md to `{draft}`'s dossier, for you to fill in. The draft "
+            "does not change.",
+        )(arguments)
+    return said("Create the dossier and its outline?", INIT + " It adds an empty outline.md.")(
+        arguments
+    )
 
 
 def _figures(body: OnDraft) -> dict[str, Any]:
@@ -89,6 +103,15 @@ def _figures(body: OnDraft) -> dict[str, Any]:
 
 
 ROUTES = (
+    AuthoredRoute(
+        "/api/draft/dossier/init/outline",
+        12,
+        Init,
+        build_dossier_init,
+        lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": True},
+        _outline_said,
+        watched,
+    ),
     AuthoredRoute(
         "/api/draft/dossier/init/draft",
         113,
@@ -104,6 +127,7 @@ ROUTES = (
             "style_from": b.style_from,
             "style_like": b.style_like,
             "figure_conventions": b.figure_conventions,
+            "skeleton": b.skeleton,
         },
         _created,
         watched,

@@ -15,6 +15,11 @@ class TestCitedCitekeys:
         draft.write_text("Digital twins [@smith_2024] enable X. \\citep{jones_2023}\n")
         assert citation_coverage.cited_citekeys(draft) == {"smith_2024", "jones_2023"}
 
+    def test_a_citation_between_latex_quotes_in_a_tex_draft_is_cited(self, tmp_path):
+        draft = tmp_path / "chapter.tex"
+        draft.write_text("A ``term'' \\citep{sample_dt_overview_2024} and ``more''.\n")
+        assert citation_coverage.cited_citekeys(draft) == {"sample_dt_overview_2024"}
+
     def test_empty_draft_has_no_citations(self, tmp_path):
         draft = tmp_path / "draft.md"
         draft.write_text("No citations here.\n")

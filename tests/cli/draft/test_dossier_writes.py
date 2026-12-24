@@ -254,6 +254,7 @@ def test_every_split_write_builds_and_renders():
 
 def test_every_subcommand_runs_through_one_table():
     commands = set(_dossier_reads.BUILDS) | set(_dossier_writes.BUILDS) | {"pick"}
+    commands |= {"rename-heading", "drop-pick"}
     assert set(_dossier_run.BUILDS) == set(_dossier_run.RENDERS) == commands
     assert dossier_cli.BUILDS is _dossier_run.BUILDS
     assert set(_dossier_reads.BUILDS).isdisjoint(_dossier_writes.BUILDS)

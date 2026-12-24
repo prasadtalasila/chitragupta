@@ -17,6 +17,8 @@ MARKED = (
     "corpus-reviser",
     "agenda-reviser",
     "book-assembler",
+    "skeleton-writer",
+    "skeleton-expander",
 )
 HARNESSES = ("claude", "codex", "opencode")
 FENCE = re.compile(r"^( *)```bash\n(.*?)^\1```\n(.*?)(?=^ *```|^#|^ *\d+\. \*\*|\Z)", re.M | re.S)

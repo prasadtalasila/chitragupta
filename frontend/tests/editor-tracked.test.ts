@@ -44,7 +44,7 @@ describe("a cited sentence's place in the editor, from the span the core sent", 
     expect([made.unsaved("Sources", "s"), made.unsaved("Sources", "f"), made.unsaved("Sources", "i")]).toEqual([false, true, false]);
     expect(made.placeTracked("Sources", "i").from).toBe(TEXT.indexOf("with quantum") + 6);
     expect(made.placeTracked("Sources", "gone")).toEqual({ from: 0, top: 0 });
-    expect([made.unsaved("Sources", "gone"), made.saved("Sources", "gone")]).toEqual([false, false]);
+    expect([made.unsaved("Sources", "gone"), made.saved("Sources", "gone"), made.claim("Sources", "gone")]).toEqual([false, false, null]);
   });
 
   it("dashes a card the core sent no span for", () => {

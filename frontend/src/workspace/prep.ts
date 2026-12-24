@@ -1,3 +1,4 @@
+import { skillFor } from "@/agent/skill";
 import { GENRES } from "@/landing/genres";
 
 export function titleOnly(text: string): boolean {
@@ -13,8 +14,10 @@ export function topicOf(steering: string): string | null {
   return found.at(-1)?.[1] || null;
 }
 
-export function handRequest(draft: string, genre: string, topic: string | null): string | null {
+// A planned skeleton is asked for from its own skill, which stops once the points are written.
+export function handRequest(draft: string, genre: string, topic: string | null, planned = false): string | null {
   const found = GENRES.find((each) => each.id === genre);
   if (!found) return null;
-  return `Start a ${found.label} in ${draft} with the ${found.skill} skill.${topic ? ` Topic: ${topic}.` : ""}`;
+  const asked = planned ? `Write the skeleton of a ${found.label} in` : `Start a ${found.label} in`;
+  return `${asked} ${draft} with the ${skillFor(planned ? "skeleton-writer" : found.skill)} skill.${topic ? ` Topic: ${topic}.` : ""}`;
 }

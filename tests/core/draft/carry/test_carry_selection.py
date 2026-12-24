@@ -59,6 +59,23 @@ def test_blocks_keep_fences_displays_and_table_captions_whole():
     ]
 
 
+def test_a_shorter_fence_inside_a_longer_one_does_not_end_the_block():
+    text = "````markdown\n```bash\n\necho\n```\n````\n\nafter\n"
+    assert blocks(lines_of(text)) == [Span(1, 6), Span(8, 8)]
+
+
+def test_a_title_that_starts_with_a_hash_names_its_section():
+    text = "## #1 priority\n\ntext\n\n## Two\n"
+    assert select(text, "d.md", "#1 priority", None).span == Span(1, 4)
+    assert select(text, "d.md", "## #1 priority", None).span == Span(1, 4)
+
+
+@pytest.mark.parametrize("named", ["One", "One {#sec-one}", "## One"])
+def test_a_heading_with_an_attribute_is_named_with_or_without_it(named):
+    text = "## One {#sec-one}\n\ntext\n\n## Two\n"
+    assert select(text, "d.md", named, None).span == Span(1, 4)
+
+
 def test_a_section_takes_its_subsections_and_stops_at_its_own_level():
     chosen = select(DRAFT, "d.md", "One", None)
     assert chosen.span == Span(3, 11)

@@ -79,8 +79,11 @@ def test_each_option_is_the_kind_and_has_the_literal_default_its_parser_gives(ve
             stored = argparse._StoreFalseAction if argument.negated else argparse._StoreTrueAction
             assert isinstance(action, stored), argument.flag
         elif isinstance(argument, Option):
-            assert isinstance(action, argparse._AppendAction) == (argument.kind == "append")
-            assert (action.nargs not in (None, "?")) == (argument.kind == "words"), argument.flag
+            assert isinstance(action, argparse._AppendAction) == (
+                argument.kind in ("append", "pairs")
+            )
+            many = argument.kind in ("words", "pairs")
+            assert (action.nargs not in (None, "?")) == many, argument.flag
             if argument.config_default is not None or argument.resolved:
                 assert action.default is None, argument.flag
             else:

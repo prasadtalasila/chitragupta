@@ -9,10 +9,10 @@ import type { PrepMark } from "./catalogue";
 import HandMoveDialog from "./HandMoveDialog.vue";
 import { useHand } from "./useHand";
 
-const props = defineProps<{ draft: string; marks: Record<"scope" | "outline" | "evidence", PrepMark>; titleOnly: boolean; bound: boolean }>();
+const props = defineProps<{ draft: string; marks: Record<"scope" | "outline" | "evidence", PrepMark>; titleOnly: boolean; bound: boolean; planned?: boolean }>();
 const emit = defineEmits<{ select: [step: string] }>();
 const agent = useAgentStore();
-const { hand, handOrAsk, moving, bound: boundTo, problem } = useHand(() => props.draft);
+const { hand, handOrAsk, moving, bound: boundTo, problem } = useHand(() => props.draft, () => props.planned);
 
 const STEPS = [
   { id: "scope", label: "Scope", mark: "scope", step: "scope" },
@@ -25,7 +25,7 @@ const WORDS = { done: ", done", filled: `, ${FILLED_MARK.words}`, empty: ", not 
 
 const DONE = { done: "true", filled: "filled", empty: "false" } as const;
 
-const shown = computed(() => props.titleOnly && !props.bound);
+const shown = computed(() => (props.titleOnly || props.planned) && !props.bound);
 </script>
 
 <template>

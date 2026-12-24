@@ -82,7 +82,7 @@ version.
 | --- | --- |
 | `gate`, `references`, `evidence`, `render`, `style`, `figures`, `paper`, `diff`, `carry` | none; `gate` is the hard gate |
 | `retrieve` | `search`, `evidence` |
-| `dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `declare-author`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `rollback`, `style`, `pick` |
+| `dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `points`, `stage`, `rename-heading`, `drop-pick`, `declare-author`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `rollback`, `style`, `pick` |
 | `spec` | `init`, `show`, `sign`, `status`, `align`, `seed`, `write` |
 | `unit` | `contract`, `accept`, `accept-many`, `status` |
 | `registry` | `build`, `check`, `excerpt`, `index` |
@@ -110,7 +110,7 @@ names.
 
 That is 4 layers and 45 verbs and aids (5 + 21 + 18 + 1), plus 4
 package-level commands beside `webapp`, giving
-**104 invocable leaf commands**: 7 + 5 + (9 + 61) + (17 + 4) + 1. A test
+**108 invocable leaf commands**: 7 + 5 + (9 + 65) + (17 + 4) + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 

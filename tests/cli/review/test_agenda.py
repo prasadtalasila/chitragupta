@@ -590,6 +590,20 @@ class TestAcceptedAgendaEndToEnd:
         assert built.items == []
         assert [item.id for item in built.suppressed] == [item_id]
 
+    def test_a_record_that_cannot_be_written_is_a_refusal(
+        self, isolated_config, monkeypatch, capsys
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        item_id = self._only_id(draft)
+
+        def no_replace(*args):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(os, "replace", no_replace)
+        assert agenda_cli.main([str(draft), "--accept", item_id]) == 1
+        assert "was not written: disk full" in capsys.readouterr().err
+        assert not _accept.accepted_path(draft).exists()
+
     def test_the_help_names_every_class_that_may_be_accepted(self):
         text = " ".join(agenda_cli.build_parser().format_help().split())
         [named] = re.findall(r"Only ([\w ,-]+) may be accepted", text)

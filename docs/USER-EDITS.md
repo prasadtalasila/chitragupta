@@ -83,6 +83,12 @@ checks:
 | You deleted a heading | a `sections.md` row with no matching heading | the same command. A rename shows up as one row of each kind |
 | You reworded or deleted text `math.md` maps to LaTeX | a `math.md` row appearing nowhere in the draft or its glossary | update the row's key to the new span text, or drop the row if the quantity was cut |
 
+A renamed heading that `outline.md` still has under its old name is
+reported too, on any draft and whether or not it was stamped.
+`draft-reviser` offers `dossier rename-heading`, which carries the new
+name into the outline once you approve it
+([DOSSIER.md](DOSSIER.md#outlinemd-the-humans-own-structure-declared-instead-of-guessed)).
+
 Moving a section without renaming it reports nothing, because the check
 compares the set of heading titles, not their order.
 
@@ -119,7 +125,7 @@ Declining, or having no `outline.md`, is the common case.
 | Your edit | What the dossier records about it | What notices | The repair |
 | --- | --- | --- | --- |
 | Delete a sentence or passage that cites a source | the citekey's `evidence.md` block and its `sections.md` entry; both stay | `dossier status` (stamped draft only) and `review agenda` (any draft). `draft gate` never reads the dossier | `dossier prune`, then `dossier sections --citekeys --write`. `rejected.md` is never touched |
-| Move a section or a subsection | `sections.md` rows, keyed by heading title alone; `evidence.md` has no section field | nothing, if the titles are unchanged. A figure, table or equation moved away from the sentence that refers to it shows as `*RefOutsideSection` in `draft style` | optional `dossier sections --citekeys --write`, which puts the rows back in draft order; `outline.md` headings by hand, since nothing checks them. To move a section to another draft, use [`draft carry`](CARRY-TEXT.md) |
+| Move a section or a subsection | `sections.md` rows, keyed by heading title alone; `evidence.md` has no section field | nothing, if the titles are unchanged. A figure, table or equation moved away from the sentence that refers to it shows as `*RefOutsideSection` in `draft style` | optional `dossier sections --citekeys --write`, which puts the rows back in draft order; the order in `outline.md` by hand, since nothing checks it. To move a section to another draft, use [`draft carry`](CARRY-TEXT.md) |
 | Add, delete or change a figure | nothing: a figure lives in the draft's `<!-- figure: name -->` marker and `figures/<name>.tex` / `figures/<name>.txt` | `draft style` (`FigureNoCaption`, `FigureUnreferenced`, `FigureUnknownRef`, `FigureDuplicateId`), `draft render` (a marker whose file is missing) and `figure check` (a label, edge tag or panel letter one form has and the other lacks). Nothing reports a figure file no marker uses | update both forms by hand, or ask for the change in words: `draft-reviser` logs it and `figure-drawer` redraws it ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | Add, delete or change an equation | `math.md` rows mapping exact span text to LaTeX; numbered equations are draft markers, not dossier rows | `dossier status` reports a `math.md` row whose span is gone. `draft render` warns on that and on a span with no row, and fails outright on a displayed `<!-- math -->` block with no row or no `math.md` at all. `draft style` checks `<!-- equation: id -->` markers | edit the `math.md` row; there is no command for it |
 
