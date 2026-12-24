@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core.draft import render_output
+from chitragupta.core.draft import citation_gate, render_output
 from chitragupta.core.draft.render_output import _tables
 from tests.conftest import reported
 
@@ -126,6 +126,71 @@ class TestWarnings:
 
     def test_a_clean_draft_warns_about_nothing(self):
         assert _tables.warnings(DRAFT) == []
+
+
+EXAMPLE = """\
+Write a table like this, and refer to it as `<!-- tableref: costs -->`:
+
+````markdown
+| A |
+|---|
+| 1 |
+
+: An example caption.
+<!-- table: demo -->
+
+See <!-- tableref: start-here -->.
+````
+
+"""
+
+
+class TestAMarkerShownInCode:
+    def test_a_marker_inside_a_fenced_example_is_neither_numbered_nor_rewritten(self):
+        out = _tables.substitute(EXAMPLE + DRAFT, "md")
+        assert out.startswith(EXAMPLE)
+        assert "**Table 1:** Where to start when building a first twin." in out
+        assert "**Table 2:** What each retention tier costs." in out
+
+    def test_the_latex_bound_forms_leave_the_example_alone_too(self):
+        out = _tables.substitute(EXAMPLE + DRAFT, "pdf")
+        assert out.startswith(EXAMPLE)
+        assert "tab:demo" not in out
+        assert "\\label{tab:start-here}" in out
+
+    def test_an_example_table_takes_no_number_from_the_real_ones(self):
+        found = _tables.tables(EXAMPLE + DRAFT, latex=False)
+        assert [(t.id, t.number) for t in found] == [("start-here", 1), ("costs", 2)]
+
+    def test_the_render_numbers_what_the_style_check_numbers(self):
+        text = EXAMPLE + DRAFT
+        checked = _tables.tables(citation_gate._blank_code(text))
+        assert _tables.tables(text, latex=False) == checked
+
+    def test_an_example_of_a_bare_marker_or_an_unknown_reference_is_not_warned_about(self):
+        example = "````markdown\n<!-- table: bare -->\n\nSee <!-- tableref: nowhere -->.\n````\n\n"
+        assert _tables.warnings(example + DRAFT) == []
+
+    def test_a_latex_draft_is_read_by_latex_rules_not_markdown_ones(self):
+        text = (
+            "\\begin{verbatim}\n: An example caption.\n<!-- table: demo -->\n\\end{verbatim}\n\n"
+            "    : An indented caption.\n    <!-- table: real -->\n"
+        )
+        found = _tables.tables(text, latex=True)
+        assert [(t.id, t.number) for t in found] == [("real", 1)]
+        assert "tab:real" in _tables.substitute(text, "pdf", latex=True)
+        assert "tab:demo" not in _tables.substitute(text, "pdf", latex=True)
+
+    def test_the_render_leaves_the_example_as_written(self, isolated_config, emitted):
+        draft = config.DRAFTS_DIR / "survey.md"
+        draft.parent.mkdir(parents=True, exist_ok=True)
+        draft.write_text(EXAMPLE + DRAFT, encoding="utf-8")
+
+        rendered = render_output.render(str(draft), output_format="md").read_text(encoding="utf-8")
+
+        assert rendered.startswith(EXAMPLE)
+        assert "The platforms in Table 1 differ" in rendered
+        assert "[table]" not in reported(emitted, "note")
 
 
 class TestRenderIntegration:
