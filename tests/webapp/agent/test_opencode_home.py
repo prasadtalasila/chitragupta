@@ -83,6 +83,38 @@ def test_the_later_person_file_wins(person):
     assert written["small_model"] == "local/small"
 
 
+def test_the_person_files_are_merged_key_by_key_as_opencode_merges_them(tmp_path):
+    files = {
+        "config.json": {
+            "enabled_providers": ["alpha"],
+            "provider": {"alpha": {"models": {"m1": {"name": "one"}}}, "kept": {"npm": "x"}},
+            "model": "alpha/m1",
+        },
+        "opencode.json": {
+            "enabled_providers": ["beta"],
+            "provider": {"alpha": {"models": {"m1": {"name": "two"}, "m3": {}}}},
+            "model": "alpha/m3",
+        },
+        "opencode.jsonc": {"provider": {"alpha": {"models": {"m4": {}}, "npm": {"a": 1}}}},
+    }
+    for name, data in files.items():
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
+    assert opencode_home.read_person(tmp_path) == {
+        "enabled_providers": ["beta"],
+        "provider": {
+            "alpha": {"models": {"m1": {"name": "two"}, "m3": {}, "m4": {}}, "npm": {"a": 1}},
+            "kept": {"npm": "x"},
+        },
+        "model": "alpha/m3",
+    }
+
+
+def test_a_later_value_of_another_kind_replaces_the_earlier_one(tmp_path):
+    (tmp_path / "config.json").write_text('{"provider": {"a": {"x": 1}}, "model": {"m": 1}}')
+    (tmp_path / "opencode.json").write_text('{"provider": {"a": "off"}, "model": "b/c"}')
+    assert opencode_home.read_person(tmp_path) == {"provider": {"a": "off"}, "model": "b/c"}
+
+
 def test_an_unreadable_person_file_gives_no_copied_keys_and_a_notice(person, capsys):
     (person[0] / "opencode.jsonc").write_text("{ not json", encoding="utf-8")
     assert _written(opencode_home.prepare()) == opencode_home.FIXED
