@@ -1197,7 +1197,8 @@ What remains, and what to do about it:
   `chitragupta doctor` reports an untrusted Codex hook, a harness config
   without the policy, a hook interpreter in any harness's config that is
   missing or is not the one chitragupta runs under, and a release-zip
-  project with no `python` on `PATH`. A Claude Code or Codex hook whose interpreter is
+  project with no `python` on `PATH`. A Claude Code or Codex hook whose
+  interpreter is
   gone refuses every call, since its command ends `|| exit 2`.
 
 ### Optional external AI sessions may create egress

@@ -894,7 +894,8 @@ rules; it has no `--agent` option.
 
 `chitragupta doctor` reports a harness config without the policy; an
 interpreter recorded in any harness's config that cannot run or is not
-the one `doctor` runs under (compared by path, and through links only within one directory,
+the one `doctor` runs under (compared by path, and through links only
+within one directory,
 so `python` and `python3` in one environment match and two
 environments' `python` do not; it never runs it); a running chitragupta
 with no `terminal_hook.py`; a recorded `--root` naming another project;
