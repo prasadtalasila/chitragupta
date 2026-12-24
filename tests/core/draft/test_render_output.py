@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 import pytest
+from chitragupta.core import tex_engine
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from tests.conftest import content_draft, pdf_text, reported
@@ -24,34 +25,29 @@ from tests.conftest import (
 
 @pytest.mark.usefixtures("programs_on_path")
 class TestRunPandoc:
-    def _fake_completed(self, stdout="", stderr=""):
+    def _fake_completed(self, stdout="", stderr="", returncode=0):
         return subprocess.CompletedProcess(
-            args=["pandoc"], returncode=0, stdout=stdout, stderr=stderr
+            args=["pandoc"], returncode=returncode, stdout=stdout, stderr=stderr
         )
+
+    def _pandoc_prints(self, monkeypatch, stderr):
+        monkeypatch.setattr(tex_engine, "run", lambda *a, **k: self._fake_completed(stderr=stderr))
 
     def test_forwards_stderr_on_a_successful_exit(self, monkeypatch, emitted):
-        monkeypatch.setattr(
-            subprocess,
-            "run",
-            lambda *a, **k: self._fake_completed(
-                stderr="[WARNING] Citeproc: citation X not found\n"
-            ),
-        )
+        self._pandoc_prints(monkeypatch, "[WARNING] Could not fetch resource x.png\n")
         render_output._run_pandoc(["pandoc"], {})
         err = reported(emitted, "note")
-        assert "[pandoc] [WARNING] Citeproc: citation X not found" in err
+        assert "[pandoc] [WARNING] Could not fetch resource x.png" in err
 
     def test_multiple_stderr_lines_are_each_prefixed(self, monkeypatch, emitted):
-        monkeypatch.setattr(
-            subprocess, "run", lambda *a, **k: self._fake_completed(stderr="line one\nline two\n")
-        )
+        self._pandoc_prints(monkeypatch, "line one\nline two\n")
         render_output._run_pandoc(["pandoc"], {})
         err = reported(emitted, "note")
         assert "[pandoc] line one" in err
         assert "[pandoc] line two" in err
 
     def test_empty_stderr_prints_nothing(self, monkeypatch, emitted):
-        monkeypatch.setattr(subprocess, "run", lambda *a, **k: self._fake_completed(stderr=""))
+        self._pandoc_prints(monkeypatch, "")
         render_output._run_pandoc(["pandoc"], {})
         assert reported(emitted, "note") == ""
 
@@ -67,35 +63,117 @@ class TestRunPandoc:
                 "  Defaulting to html\n"
             )
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(tex_engine, "run", fake_run)
         with pytest.raises(render_output._pandoc.ConversionError, match="'xyz'"):
             render_output._run_pandoc(["pandoc", "in.md", "-o", str(out)], {})
         assert not out.exists()
 
-    def test_a_nonzero_exit_still_raises(self, monkeypatch):
-        def fake_run(*a, **k):
-            raise subprocess.CalledProcessError(1, ["pandoc"], stderr="fatal error")
+    def test_a_citation_citeproc_cannot_find_refuses_the_render_and_leaves_no_file(
+        self, monkeypatch, tmp_path, emitted
+    ):
+        out = tmp_path / "survey.tex"
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
-        with pytest.raises(subprocess.CalledProcessError):
+        def fake_run(*a, **k):
+            out.write_text("(\\textbf{key?})", encoding="utf-8")
+            return self._fake_completed(
+                stderr="[WARNING] Citeproc: citation zech_digital-twins-as-x2d-service_2024 "
+                "not found\n[WARNING] Citeproc: citation tygesen_state-x2d-x2d-art_2019 not found\n"
+            )
+
+        monkeypatch.setattr(tex_engine, "run", fake_run)
+        with pytest.raises(render_output._pandoc.ConversionError) as refused:
+            render_output._run_pandoc(["pandoc", "in.md", "-o", str(out)], {})
+        message = str(refused.value)
+        assert "`zech_digital-twins-as--service_2024`" in message
+        assert "`tygesen_state---art_2019`" in message
+        assert "python -m chitragupta.corpus sync" in message
+        assert "no longer holds" in message
+        assert not out.exists()
+        assert "[pandoc] [WARNING] Citeproc: citation" in reported(emitted, "note")
+
+    def test_a_warning_that_only_mentions_not_found_does_not_refuse(self, monkeypatch, tmp_path):
+        out = tmp_path / "survey.tex"
+        out.write_text("fine", encoding="utf-8")
+        self._pandoc_prints(
+            monkeypatch,
+            "[WARNING] Could not fetch resource citation.png: not found\n",
+        )
+        render_output._run_pandoc(["pandoc", "in.md", "-o", str(out)], {})
+        assert out.exists()
+
+    def test_a_nonzero_exit_still_raises(self, monkeypatch):
+        monkeypatch.setattr(
+            tex_engine,
+            "run",
+            lambda *a, **k: self._fake_completed(stderr="fatal error", returncode=1),
+        )
+        with pytest.raises(subprocess.CalledProcessError) as failed:
+            render_output._run_pandoc(["pandoc"], {})
+        assert failed.value.stderr == "fatal error"
+
+    def test_a_pandoc_that_does_not_finish_is_refused(self, monkeypatch):
+        def fake_run(*a, **k):
+            raise subprocess.TimeoutExpired("pandoc", k["timeout"])
+
+        monkeypatch.setattr(tex_engine, "run", fake_run)
+        with pytest.raises(render_output._pandoc.ConversionError, match="1800 seconds"):
             render_output._run_pandoc(["pandoc"], {})
 
-    def test_pandoc_and_its_engine_are_launched_by_absolute_path(self, monkeypatch, tmp_path):
+    def test_pandoc_runs_under_the_limit_with_its_engine_by_absolute_path(
+        self, monkeypatch, tmp_path
+    ):
         launched = []
         pdf = tmp_path / "out.pdf"
         pdf.write_bytes(b"")
 
-        def fake_run(argv, **kwargs):  # pylint: disable=unused-argument
-            launched.append(argv)
+        def fake_run(program, args, **kwargs):
+            launched.append((program, args, kwargs))
             return self._fake_completed()
 
-        monkeypatch.setattr(subprocess, "run", fake_run)
+        monkeypatch.setattr(tex_engine, "run", fake_run)
         render_output._run_pandoc(
-            ["pandoc", "in.md", "--pdf-engine", "lualatex", "-o", str(pdf)], {}
+            ["pandoc", "in.md", "--pdf-engine", "lualatex", "-o", str(pdf)], {"A": "b"}
         )
         assert launched == [
-            ["/usr/bin/pandoc", "in.md", "--pdf-engine", "/usr/bin/lualatex", "-o", str(pdf)]
+            (
+                "pandoc",
+                ["in.md", "--pdf-engine", "/usr/bin/lualatex", "-o", str(pdf)],
+                {"timeout": tex_engine.TIMEOUT, "env": {"A": "b"}},
+            )
         ]
+
+    @pytest.mark.parametrize("name", ["out.PDF", "out.Pdf", "out.x.pdf", ".pdf", "out..PDF"])
+    def test_a_pdf_under_another_spelling_is_refused_before_pandoc_starts(
+        self, monkeypatch, tmp_path, name
+    ):
+        launched = []
+        monkeypatch.setattr(tex_engine, "run", lambda *a, **k: launched.append(a))
+        with pytest.raises(render_output._pandoc.ConversionError, match="--format pdf"):
+            render_output._run_pandoc(["pandoc", "in.md", "-o", str(tmp_path / name)], {})
+        assert not launched
+
+
+@pytest.mark.parametrize(
+    "output_format",
+    [
+        "PDF", "Pdf", "x.pdf", ".pdf", "pdf.", "pdf ", "pdf/x", "../x.pdf", "x/.pdf", "x/../.pdf",
+        "pdf\n", "p\ndf", "a\\b", "md,tex", "markdown_mmd", "a" * 17, "",
+    ],
+)  # fmt: skip
+def test_a_format_that_is_not_a_plain_extension_is_refused_before_any_path_is_built(
+    isolated_config, monkeypatch, output_format
+):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("# Title\n\nText.\n", encoding="utf-8")
+    monkeypatch.setattr(render_output, "_target_dir", lambda *a: pytest.fail("built a path"))
+    with pytest.raises(render_output._pandoc.ConversionError, match="is not an output format"):
+        render_output.render(str(draft), output_format=output_format)
+    assert not isolated_config.RENDERED_DIR.exists()
+
+
+@pytest.mark.parametrize("output_format", ["md", "tex", "latex", "pdf", "docx", "html", "epub3"])
+def test_a_plain_extension_is_let_through(output_format):
+    render_output._refuse_miscalled(output_format, False, False)
 
 
 class TestRenderMarkdown:

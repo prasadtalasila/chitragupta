@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
+from chitragupta.core.draft import render_output
 from chitragupta.core.draft.dossier._archive import default_archive_name
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
@@ -337,3 +338,8 @@ def test_formats_are_a_list_or_the_clis_comma_separated_text(root, given, format
     route = _route("/api/review/agenda")
     body = route.body(draft=DRAFT, **({} if given is None else {"formats": given}))
     assert route.arguments(body)["formats"] == formats
+
+
+def test_the_webapp_and_the_core_render_accept_the_same_formats():
+    (constraint,) = draft_writes.Format.__metadata__
+    assert constraint.pattern == f"^{render_output._PLAIN_FORMAT_RE.pattern}$"

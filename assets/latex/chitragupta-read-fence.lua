@@ -37,7 +37,17 @@ local function climbs_or_hides(name)
   return false
 end
 
+-- kpathsea expands `$VAR`, `${VAR}` and a leading `~` after this callback
+-- has judged the name, so a name it would rewrite is refused as spelled.
+-- Not `kpse.expand_braces`: a file may be named `{a,b}.tex`.
+local function expands(name)
+  return name:find("$", 1, true) or name:match("^!*~") or kpse.expand_var(name) ~= name
+end
+
 local function outside_the_draft(name)
+  if expands(name) then
+    return true
+  end
   if is_absolute(name) then
     if not (compile_dir and name:sub(1, #compile_dir) == compile_dir) then
       return true

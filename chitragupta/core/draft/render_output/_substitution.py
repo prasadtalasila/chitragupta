@@ -15,7 +15,7 @@ from chitragupta.core.draft.render_output import (
     _tables,
     _tex_preview,
 )
-from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
+from chitragupta.core.draft.render_output._citeproc import drop_manual_refs, ignored_references
 from chitragupta.core.draft.render_output._figure_captions import figures as _declared_figures
 from chitragupta.core.draft.render_output._figure_captions import (
     substitute_captions,
@@ -55,9 +55,19 @@ def _draft_warnings(draft_text: str, input_path: Path) -> "list[tuple[str, str]]
     return (
         [("figure", w) for w in _figure_warnings(draft_text, input_path)]
         + [("figure", w) for w in _figure_style.warnings(draft_text, input_path)]
-        + [("table", w) for w in _tables.warnings(draft_text)]
-        + [("equation", w) for w in _equation_captions.warnings(draft_text)]
+        + [("table", w) for w in _tables.warnings(draft_text, _is_latex(input_path))]
+        + [("equation", w) for w in _equation_captions.warnings(draft_text, _is_latex(input_path))]
+        + [("bibliography", w) for w in _own_references(draft_text, input_path)]
     )
+
+
+def _is_latex(input_path: Path) -> bool:
+    return input_path.suffix.lower() not in _paths._MARKDOWN_SUFFIXES
+
+
+def _own_references(draft_text: str, input_path: Path) -> "list[str]":
+    # Only Markdown carries a metadata block.
+    return [] if _is_latex(input_path) else ignored_references(draft_text)
 
 
 # The order is load-bearing. The figure list is computed once off the pristine `draft_text`: once
@@ -77,24 +87,24 @@ def _substituted(
     """`fragment` also drops the References section, as the including document resolves citations
     once, and a self-stated chapter number. `defer_citations` drops the References only.
     """
+    latex = _is_latex(input_path)
     if defer_citations:
         draft_text = drop_manual_refs(draft_text)
     if fragment:
         # `latex` off the `.tex` suffix, not `output_format`: a `.tex` draft's backticks are
         # quotes.
-        draft_text = _chapter_number.unnumbered(
-            drop_manual_refs(draft_text),
-            input_path.suffix.lower() not in _paths._MARKDOWN_SUFFIXES,
-        )
+        draft_text = _chapter_number.unnumbered(drop_manual_refs(draft_text), latex)
     # A `.tex` draft's preview only; `_tex_preview` has why.
     draft_text = _tex_preview.rewrite(draft_text, input_path, output_format, fragment)
-    declared = _declared_figures(draft_text)
-    with_captions = substitute_captions(draft_text, output_format, declared)
-    with_refs = substitute_refs(with_captions, output_format, declared)
+    declared = _declared_figures(draft_text, latex)
+    with_captions = substitute_captions(draft_text, output_format, declared, latex)
+    with_refs = substitute_refs(with_captions, output_format, declared, latex)
     with_figures = _with_figures_for(with_refs, input_path, output_format)
-    mathed = _math.substitute(_tables.substitute(with_figures, output_format), math_mapping)
-    numbered = _equation_captions.substitute(mathed, output_format)
+    tabled = _tables.substitute(with_figures, output_format, latex)
+    numbered = _equation_captions.substitute(
+        _math.substitute(tabled, math_mapping), output_format, latex
+    )
     # Last in the chain, so it catches a raw span from any pass above too.
-    if output_format == "md" and input_path.suffix.lower() in _paths._MARKDOWN_SUFFIXES:
+    if output_format == "md" and not latex:
         return _raw_tex.dropped(numbered)
     return numbered

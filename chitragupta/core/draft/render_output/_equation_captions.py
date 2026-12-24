@@ -9,6 +9,7 @@ import itertools
 import re
 from typing import NamedTuple
 
+from chitragupta.core.draft.render_output._markers import live, sub_live
 from chitragupta.core.draft.render_output._tables import line_of
 
 # A deliberate third copy of `_tables._LATEX_BOUND` (see that module).
@@ -43,13 +44,13 @@ class Equation(NamedTuple):
     line: int
 
 
-def equations(text: str) -> "list[Equation]":
+def equations(text: str, latex: "bool | None" = None) -> "list[Equation]":
     """In document order. Matches the shape before substitution, shared by `style_equations.py` and
-    the `md` path.
+    the `md` path. `latex` is `_markers.live`'s: `None` filters nothing.
     """
     return [
         Equation(m.group("id"), number, line_of(text, m.start()))
-        for number, m in enumerate(_EQUATION_ASCII_RE.finditer(text), start=1)
+        for number, m in enumerate(live(_EQUATION_ASCII_RE, text, latex), start=1)
     ]
 
 
@@ -58,7 +59,7 @@ def references(text: str) -> "list[tuple[str, int]]":
     return [(m.group("id"), line_of(text, m.start())) for m in _REF_RE.finditer(text)]
 
 
-def _substitute_ascii(text: str) -> str:
+def _substitute_ascii(text: str, latex: bool) -> str:
     # Numbered by position, not a dict keyed on id, so two equations sharing an id do not both
     # render the last-written number.
     counter = itertools.count(1)
@@ -68,10 +69,10 @@ def _substitute_ascii(text: str) -> str:
         number = next(counter)
         return f"{indent}**Equation {number}:**\n{match.group('block')}"
 
-    return _EQUATION_ASCII_RE.sub(_replace, text)
+    return sub_live(_EQUATION_ASCII_RE, _replace, text, latex)
 
 
-def _substitute_dollar(text: str, output_format: str) -> str:
+def _substitute_dollar(text: str, output_format: str, latex: bool) -> str:
     # Numbered by position as above. A shared id still makes a duplicate label, which `warnings`
     # reports.
     counter = itertools.count(1)
@@ -86,7 +87,7 @@ def _substitute_dollar(text: str, output_format: str) -> str:
             )
         return f"{indent}**Equation {number}:**\n{match.group('block')}"
 
-    return _EQUATION_DOLLAR_RE.sub(_replace, text)
+    return sub_live(_EQUATION_DOLLAR_RE, _replace, text, latex)
 
 
 def _reference_for(number: "int | None", eq_id: str, raw: str, output_format: str) -> str:
@@ -98,28 +99,31 @@ def _reference_for(number: "int | None", eq_id: str, raw: str, output_format: st
     return f"Equation {number}"
 
 
-def substitute(text: str, output_format: str) -> str:
+def substitute(text: str, output_format: str, latex: bool = False) -> str:
     """Must run after mathematics substitution."""
     is_md = output_format == "md"
     pattern = _EQUATION_ASCII_RE if is_md else _EQUATION_DOLLAR_RE
-    numbers = {m.group("id"): n for n, m in enumerate(pattern.finditer(text), start=1)}
-    text = _substitute_ascii(text) if is_md else _substitute_dollar(text, output_format)
+    numbers = {m.group("id"): n for n, m in enumerate(live(pattern, text, latex), start=1)}
+    if is_md:
+        text = _substitute_ascii(text, latex)
+    else:
+        text = _substitute_dollar(text, output_format, latex)
 
     def _reference(match: "re.Match[str]") -> str:
         eq_id = match.group("id")
         return _reference_for(numbers.get(eq_id), eq_id, match.group(0), output_format)
 
-    return _REF_RE.sub(_reference, text)
+    return sub_live(_REF_RE, _reference, text, latex)
 
 
-def warnings(text: str) -> "list[str]":
+def warnings(text: str, latex: bool = False) -> "list[str]":
     """None of these stops a render."""
-    ids = [equation.id for equation in equations(text)]
+    ids = [equation.id for equation in equations(text, latex)]
     declared_starts = {m.start() for m in _EQUATION_ASCII_RE.finditer(text)}
     found = [
         f"`{marker.group('id')}` names no `<!-- math -->` block directly below it, "
         "so nothing numbers it"
-        for marker in _MARKER_RE.finditer(text)
+        for marker in live(_MARKER_RE, text, latex)
         if marker.start() not in declared_starts
     ]
     found += [
@@ -129,6 +133,6 @@ def warnings(text: str) -> "list[str]":
     ]
     found += [
         f"`{ref}` is referred to but no equation declares it"
-        for ref in sorted({m.group("id") for m in _REF_RE.finditer(text)} - set(ids))
+        for ref in sorted({m.group("id") for m in live(_REF_RE, text, latex)} - set(ids))
     ]
     return found

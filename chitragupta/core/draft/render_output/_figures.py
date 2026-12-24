@@ -185,7 +185,7 @@ def _figure_warnings(text: str, input_path: Path) -> list[str]:
             for ref in _local_tex_include_refs(text)
             if ref not in paired
         ]
-    return found + _caption_warnings(text)
+    return found + _caption_warnings(text, not is_markdown)
 
 
 def _with_figures_for(text: str, input_path: Path, output_format: str) -> str:

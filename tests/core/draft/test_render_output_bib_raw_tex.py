@@ -15,6 +15,7 @@ from tests.conftest import (
     pandoc_available,
     pdf_text,
     pdftotext_available,
+    reported,
 )
 
 _FILTER = "bib_raw_tex_as_text.lua"
@@ -117,20 +118,87 @@ def test_the_authors_own_citation_prefix_and_suffix_are_left_alone(tmp_path):
     assert "\\texttt{\\textbackslash{}directlua" in latex  # the .bib side still guarded
 
 
+_YAML_RECORD = (
+    "---\nreferences:\n- id: smith_2024\n  type: article-journal\n"
+    "  title: A Title Only The Draft States\n"
+    "  issued: {date-parts: [[1999]]}\n---\n\n"
+)
+
+
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
-def test_inline_yaml_references_are_rewritten_too(tmp_path):
-    (tmp_path / "x.md").write_text(
-        "---\nreferences:\n- id: smith_2024\n  type: article-journal\n"
-        "  title: 'Flow `\\directlua{x}`{=latex} here'\n"
-        "  issued: {date-parts: [[2024]]}\n---\n\nSee [@smith_2024].\n",
-        encoding="utf-8",
+def test_a_drafts_references_block_cannot_replace_a_bibliography_record(tmp_path):
+    latex = _latex_of(
+        tmp_path, "An Example Paper", bib_filter=True, body=_YAML_RECORD + "See [@smith_2024].\n"
     )
-    cmd = [
-        "pandoc", "x.md", *_BIB_FILTER, "--citeproc",
-        "--csl", str(config.shipped("assets", "csl", "ieee.csl")), "-t", "latex",
-    ]  # fmt: skip
-    latex = subprocess.run(cmd, cwd=tmp_path, capture_output=True, text=True, check=True).stdout
-    assert "directlua" in latex and "\\directlua{x}" not in latex.replace("\\textbackslash{}", "")
+    assert "an example paper" in latex.lower()
+    assert "A Title Only The Draft States" not in latex
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_references_block_with_no_bibliography_reaches_citeproc_as_nothing(tmp_path):
+    (tmp_path / "x.md").write_text(_YAML_RECORD + "See [@smith_2024].\n", encoding="utf-8")
+    meta = json.loads(
+        subprocess.run(
+            ["pandoc", "x.md", *_BIB_FILTER, "-t", "json"],
+            cwd=tmp_path, capture_output=True, text=True, check=True,
+        ).stdout
+    )["meta"]  # fmt: skip
+    assert "references" not in meta
+
+
+def _draft_with_its_own_record(isolated_config) -> Path:
+    draft = _cited_draft(isolated_config, "An Example Paper")
+    draft.write_text(_YAML_RECORD + draft.read_text(encoding="utf-8"), encoding="utf-8")
+    return draft
+
+
+_IGNORED = "[bibliography] the draft's `references:` block was ignored"
+
+
+@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+def test_a_render_prints_the_bibliographys_record_and_says_the_block_was_ignored(
+    isolated_config, emitted
+):
+    out = render_output.render(str(_draft_with_its_own_record(isolated_config)), "tex")
+    latex = out.read_text(encoding="utf-8")
+    assert "an example paper" in latex.lower()
+    assert "A Title Only The Draft States" not in latex
+    note = reported(emitted, "note")
+    assert _IGNORED in note
+    assert "entries come only from the project's bibliography" in note
+
+
+def test_a_markdown_render_says_the_references_block_was_ignored(isolated_config, emitted):
+    render_output.render(str(_draft_with_its_own_record(isolated_config)), "md")
+    assert _IGNORED in reported(emitted, "note")
+
+
+def test_a_references_block_shown_in_a_fenced_example_is_not_reported(isolated_config, emitted):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("# Title\n\n```yaml\n---\nreferences:\n- id: x\n---\n```\n", encoding="utf-8")
+    render_output.render(str(draft), "md")
+    assert _IGNORED not in reported(emitted, "note")
+
+
+def test_a_heading_underlined_with_dashes_is_not_a_references_block(isolated_config, emitted):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("Title\n---\nreferences: see below.\n\n---\n", encoding="utf-8")
+    render_output.render(str(draft), "md")
+    assert _IGNORED not in reported(emitted, "note")
+
+
+def test_a_references_block_after_the_first_paragraph_is_reported(isolated_config, emitted):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("# Title\n\n---\nreferences:\n- id: x\n...\n", encoding="utf-8")
+    render_output.render(str(draft), "md")
+    assert _IGNORED in reported(emitted, "note")
+
+
+def test_a_paragraph_between_two_rules_is_not_a_references_block(isolated_config, emitted):
+    draft = content_draft(isolated_config, "draft.md")
+    draft.write_text("# Title\n\n---\n\nreferences: see below.\n\n---\n", encoding="utf-8")
+    render_output.render(str(draft), "md")
+    assert _IGNORED not in reported(emitted, "note")
 
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")

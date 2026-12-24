@@ -1,5 +1,6 @@
 """Imports nothing from FastAPI or uvicorn at module level: the CLI imports this."""
 
+import asyncio
 import importlib.util
 import os
 import sys
@@ -7,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from chitragupta.core import agent_layout, config, webapp_build, webapp_runtime
+from chitragupta.core import agent_layout, config, tex_engine, webapp_build, webapp_runtime
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal, WriteScopeRefused
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
@@ -135,11 +136,18 @@ def _serve_agent(sock, port, token, app_dir, opener, sessions) -> None:
     app = build_app(port=port, token=token, static_dir=app_dir, sessions=sessions)
     jobs = app.app.state.jobs
     try:
-        _server.serve(app, sock, on_started=opener, on_stopping=[sessions.stop_all, jobs.stop_all])
+        stopping = [sessions.stop_all, jobs.stop_all, _stop_renders]
+        _server.serve(app, sock, on_started=opener, on_stopping=stopping)
     finally:
         # Any process the stopping callbacks did not end, such as after a forced exit.
         sessions.kill_all()
         jobs.kill_all()
+
+
+async def _stop_renders() -> None:
+    # Before uvicorn waits on the request: a core-thread render's pandoc is in a session of its own,
+    # which the stop signal never reaches.
+    await asyncio.to_thread(tex_engine.stop_running)
 
 
 def _scope_directory() -> "ScopeDirectory":
