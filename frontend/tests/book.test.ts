@@ -47,6 +47,7 @@ describe("the book at 1440px", () => {
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Digital Twin Basics · Book");
     expect(text()).toContain("Chapters changed: ch-staleness");
     expect(text()).toContain("No longer in the outline: ch-old");
+    expect(text()).toContain("Chapters whose part changed: ch-vocabulary");
     expect(button("Sign the outline…").disabled).toBe(false);
     expectNoNumberedReference();
   });

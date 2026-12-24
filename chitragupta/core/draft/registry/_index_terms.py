@@ -182,7 +182,7 @@ def _entry(key: str, base: dict, doc: dict, linked: dict) -> dict:
 
 
 def _shared_abbreviations(doc: dict, glossary: dict, indexed: "set[str]") -> "list[str]":
-    """Reported, never settled here: which term an abbreviation sends a reader to is the author's."""
+    """Reported, never settled here: the term an abbreviation points to is the author's."""
     owners: dict[str, list[str]] = {}
     for key in sorted(indexed):
         abbreviation = glossary[key]["abbreviation"]
