@@ -4,6 +4,7 @@ from chitragupta.core import config
 from chitragupta.core.draft._preference_store import DAMAGED
 from chitragupta.core.draft.book import _scans
 from chitragupta.core.refusals import NotFound
+from tests.conftest import write_preferences
 from tests.core.draft import book_kit
 
 BOOK_SPEC = book_kit.OUTLINE
@@ -54,8 +55,7 @@ def test_a_chapter_says_how_many_findings_the_preferences_hid(ctx, monkeypatch):
 
 def test_a_damaged_preferences_file_leaves_the_verbatim_scan_to_run(ctx, monkeypatch):
     ctx.status.doc["options"].update(style=True, verbatim=True)
-    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.PREFERENCES_PATH.write_text("{", encoding="utf-8")
+    write_preferences("{")
     monkeypatch.setattr(_scans, "build_dossier_sections", lambda draft, citekeys, write: None)
     monkeypatch.setattr(_scans, "build_verbatim_scan", lambda draft: {"findings": []})
     lines = _scans.scan(ctx).lines

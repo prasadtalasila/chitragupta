@@ -37,8 +37,8 @@ BUDGET = {
         "closing steps' commands and tested text (plans/1091-ledger-corpus-reviser.md)",
     ),
     "deep-research": (
-        21_200,
-        "#1489: +200 to list the author's wording preferences where the dossier is read, "
+        21_300,
+        "#1489: +300 to list the author's wording preferences where the dossier is read, "
         "and to name them in each writer's brief. "
         "#1460: +500 for the closing step that records the session's tokens against the draft. "
         "#1393: +500 to name the five argument fields in the steps that read "
@@ -84,8 +84,8 @@ BUDGET = {
         "guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "textbook-chapter-writer": (
-        17_300,
-        "#1489: +300 to list the author's wording preferences where the dossier is read. "
+        17_400,
+        "#1489: +400 to list the author's wording preferences where the dossier is read. "
         "#1132: +500 for the Check yourself step, its rules behind a reference file. "
         "#1139: +500 to name the Solutions and hints subsection a book moves or hides. "
         "#1091: deduplicated from 32 KB, with the critique loop behind its pointer; "

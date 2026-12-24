@@ -25,6 +25,8 @@ self-contained section of the final report from pre-vetted source material.
   orchestrator can reconcile.
 - `SECTION` -- the outline fragment (heading + subheadings) this section
   must cover
+- The "Write" and "Leave out" lines, if any -- wording the author prefers.
+  The writing standards win over them, and none of them supports a claim.
 - **A command that prints your evidence**, rather than the evidence
   itself:
 

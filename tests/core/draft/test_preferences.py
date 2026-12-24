@@ -13,6 +13,7 @@ from chitragupta.core.draft.preferences import (
     build_preferences_remove,
 )
 from chitragupta.core.refusals import Conflict, NotFound
+from tests.conftest import write_preferences
 from tests.core.draft._chosen import chose
 
 VERY = "proselint.Very"
@@ -39,13 +40,8 @@ def without(entry, *names):
     return {name: value for name, value in entry.items() if name not in names}
 
 
-def wrote(text):
-    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.PREFERENCES_PATH.write_text(text, encoding="utf-8")
-
-
 def holding(*entries, declined=()):
-    wrote(json.dumps({"v": 1, "preferences": entries, "declined": declined}))
+    write_preferences(json.dumps({"v": 1, "preferences": entries, "declined": declined}))
 
 
 def saved():
@@ -415,13 +411,13 @@ DAMAGED = [
 
 class TestTheFile:
     def test_the_sound_entries_the_damaged_ones_are_made_from_are_read(self):
-        wrote(file_of(SOUND, DECLINED))
+        write_preferences(file_of(SOUND, DECLINED))
         assert store.read() == ([SOUND], [DECLINED])
 
     @pytest.mark.parametrize("text", DAMAGED)
     def test_a_damaged_one_is_refused_and_left_alone(self, text):
         very_seven_times()
-        wrote(text)
+        write_preferences(text)
         for call in every_call():
             with pytest.raises(store.Unreadable) as refused:
                 call()
@@ -432,7 +428,7 @@ class TestTheFile:
         assert config.PREFERENCES_PATH.read_text("utf-8") == text
 
     def test_bytes_that_are_not_text_are_damage(self):
-        wrote("")
+        write_preferences("")
         config.PREFERENCES_PATH.write_bytes(b"\xff")
         with pytest.raises(store.Unreadable):
             build_preferences_list()
@@ -440,7 +436,7 @@ class TestTheFile:
     def test_one_from_a_later_version_is_refused_and_left_alone(self):
         very_seven_times()
         text = '{"v": 2, "other": 1}'
-        wrote(text)
+        write_preferences(text)
         for call in every_call():
             with pytest.raises(store.Unreadable) as refused:
                 call()
@@ -451,7 +447,7 @@ class TestTheFile:
         assert config.PREFERENCES_PATH.read_text("utf-8") == text
 
     def test_a_reader_may_catch_it_as_a_value_error(self):
-        wrote("not json")
+        write_preferences("not json")
         with pytest.raises(ValueError, match="damaged"):
             store.read()
 

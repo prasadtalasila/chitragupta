@@ -1,6 +1,6 @@
 import pytest
 
-from tests.skill_text import collapsed
+from tests.skill_text import REPO_ROOT, collapsed
 from tests.test_skill_harness_copies import ROOTS, folder
 
 SKILLS = (
@@ -15,7 +15,8 @@ STEP = (
     "`## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses. "
     'Then run `python -m chitragupta.draft preferences list` and follow each "Write" and '
     '"Leave out" line it prints under `Preferences`. The writing standards win over them, and '
-    "none of them supports a claim. Leave its proposals to the user."
+    "none of them supports a claim. Its other lines ask nothing of you: a finding not reported is "
+    "still a fault, and a proposal is the user's to answer."
 )
 DONE = "`dossier style --check` has run"
 
@@ -46,3 +47,12 @@ def test_each_deep_research_writer_is_given_the_lines(harness):
 def test_the_corpus_reviser_takes_the_step_from_the_draft_reviser(harness):
     text = _text(harness, "corpus-reviser")
     assert "## The loop`, steps 1 through 7, unchanged except for the two steps below" in text
+
+
+def test_the_section_writers_own_file_names_the_lines_it_is_given():
+    text = (REPO_ROOT / ".claude" / "agents" / "deep-research-writer.md").read_text(
+        encoding="utf-8"
+    )
+    given = collapsed(text[text.index("## Input") : text.index("## Writing standards")])
+    assert 'The "Write" and "Leave out" lines, if any' in given
+    assert "The writing standards win over them, and none of them supports a claim." in given

@@ -506,6 +506,19 @@ def survey_draft(isolated_config):
     return path
 
 
+def with_dossier(draft: Path, text: str) -> Path:
+    from chitragupta.core.draft import dossier
+
+    draft.write_text(text, encoding="utf-8", newline="\n")
+    dossier.init(draft, "survey")
+    return draft
+
+
+def write_preferences(text: str) -> None:
+    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.PREFERENCES_PATH.write_text(text, encoding="utf-8")
+
+
 @pytest.fixture
 def paper_draft(isolated_config):
     draft = config.DRAFTS_DIR / "tool-paper" / "main.tex"

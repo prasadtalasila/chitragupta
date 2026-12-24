@@ -161,8 +161,9 @@ Then, if the dossier has `style.md`, follow
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
 Then run `python -m chitragupta.draft preferences list` and follow each
 "Write" and "Leave out" line it prints under `Preferences`. The writing
-standards win over them, and none of them supports a claim. Leave its
-proposals to the user.
+standards win over them, and none of them supports a claim. Its other
+lines ask nothing of you: a finding not reported is still a fault, and a
+proposal is the user's to answer.
 
 Done when both files are read, each drift finding is offered, the
 revision is marked and, with a `style.md`, `dossier style --check` has run,

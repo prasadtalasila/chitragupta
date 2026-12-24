@@ -3,14 +3,13 @@ import re
 
 import pytest
 
-from chitragupta.core import config
 from chitragupta.core.draft._preference_store import Unreadable
 from chitragupta.core.review import rewrite
 from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
 from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
-from tests.conftest import add_citable
+from tests.conftest import add_citable, write_preferences
 from tests.core.review.rewrite_kit import (
     DRAFT,
     FACTORY,
@@ -281,9 +280,8 @@ def prefers(*entries):
         }
         for each in entries
     ]
-    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
     found = {"v": 1, "preferences": held, "declined": []}
-    config.PREFERENCES_PATH.write_text(json.dumps(found), encoding="utf-8")
+    write_preferences(json.dumps(found))
 
 
 def test_the_wording_preferences_are_quoted_before_the_paragraph():

@@ -16,6 +16,7 @@ from chitragupta.webapp.agent._rewrite import BESIDE, GONE
 from chitragupta.webapp.agent._session_kit import Busy, HandingOver, RewriteRuns, Starting
 from chitragupta.webapp.agent.adapter import Background, Unprompted
 from chitragupta.webapp.agent.draft_binding import inline
+from tests.conftest import write_preferences
 from tests.document_schemas import mismatch
 from tests.webapp.agent.agent_app import eventually
 from tests.webapp.agent.rewrite_kit import OTHER, REPLY, WORDS, Kit, end, new, ran, said, text
@@ -542,8 +543,7 @@ def test_a_check_that_breaks_fails_the_rewrite_without_its_text(kit, monkeypatch
 
 
 def test_a_damaged_preferences_file_refuses_the_ask_and_sends_nothing(kit):
-    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.PREFERENCES_PATH.write_text("not json", encoding="utf-8")
+    write_preferences("not json")
 
     async def body(kit):
         with pytest.raises(Unreadable, match="preferences.json is damaged and cannot be read"):

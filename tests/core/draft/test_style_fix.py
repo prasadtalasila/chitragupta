@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core.draft import dossier, style_actions, style_check, style_fix, style_fixed
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import UsageRefused
+from tests.conftest import with_dossier
 
 
 TEXT = "It is obviously true.\n\nThe set is comprised of parts. Utilize it \\citep{sample_dt_overview_2024}.\n"
@@ -42,9 +43,7 @@ RULES = [
 
 @pytest.fixture
 def draft(survey_draft):
-    survey_draft.write_text(TEXT, encoding="utf-8", newline="\n")
-    dossier.init(survey_draft, "survey")
-    return survey_draft
+    return with_dossier(survey_draft, TEXT)
 
 
 @pytest.fixture(autouse=True)

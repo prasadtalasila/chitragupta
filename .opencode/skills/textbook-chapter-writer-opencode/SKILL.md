@@ -87,8 +87,9 @@ it: it governs the sentences around every symbol and derivation.
    fields it uses.
    Then run `python -m chitragupta.draft preferences list` and follow each
    "Write" and "Leave out" line it prints under `Preferences`. The writing
-   standards win over them, and none of them supports a claim. Leave its
-   proposals to the user.
+   standards win over them, and none of them supports a claim. Its other
+   lines ask nothing of you: a finding not reported is still a fault, and a
+   proposal is the user's to answer.
 1. **Establish the learning objectives** first: 3-5 concrete "students
    will be able to..." statements, each with an observable verb, and
    drop anything in the chapter that serves none of them. Before writing

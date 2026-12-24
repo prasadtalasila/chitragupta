@@ -90,8 +90,9 @@ If asked what bears on a thesis chapter, read
    fields it uses.
    Then run `python -m chitragupta.draft preferences list` and follow each
    "Write" and "Leave out" line it prints under `Preferences`. The writing
-   standards win over them, and none of them supports a claim. Leave its
-   proposals to the user.
+   standards win over them, and none of them supports a claim. Its other
+   lines ask nothing of you: a finding not reported is still a fault, and a
+   proposal is the user's to answer.
 1. **Clarify the research question** the chapter serves: `question:` if
    the author filled it, otherwise ask, if the user has not given it.
    Done when it is stated in one sentence.

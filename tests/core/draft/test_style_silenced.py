@@ -1,117 +1,43 @@
 import json
-import subprocess
 
 import pytest
 
-from chitragupta.cli.draft import style
 from chitragupta.core import config
-from chitragupta.core.draft import dossier, style_actions, style_check
+from chitragupta.core.draft import style_actions, style_check
 from chitragupta.core.draft._preference_rules import PROTECTED
 from chitragupta.core.draft._preference_store import Unreadable
 from chitragupta.core.draft.preferences import build_preferences_accept, build_preferences_list
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import agenda
 from chitragupta.core.review.verbatim_check import _lexical
+from tests.conftest import write_preferences
 from tests.core.draft._chosen import chose
+from tests.core.draft.silenced_kit import (  # noqa: F401
+    DEFECT,
+    JUST,
+    RULES,
+    TEXT,
+    VERY,
+    checked,
+    draft,
+    found_by_vale,
+    held,
+    occurrence,
+    silenced,
+)
 from tests.core.draft.test_style_occurrences import python
 
-VERY = "proselint.Very"
 UNCOMPARABLES = "proselint.Uncomparables"
-JUST = "chitragupta.Just"
-DEFECT = "chitragupta.DefectMarkers"
 HIDING = "Your preferences may be hiding it; see `python -m chitragupta.draft preferences list`."
-NOT_SHOWN = "not shown: your preferences."
-TEXT = (
-    "Very good results came.\n\nThe method is very good, and just as fast.\n\nIt works obviously.\n"
-)
-RULES = (("Very", VERY), ("very", VERY), ("just", JUST), ("obviously", DEFECT))
-
-
-def alerts(text, rules):
-    return [
-        {
-            "Check": check,
-            "Match": match,
-            "Line": text[:at].count("\n") + 1,
-            "Span": [column := at - text.rfind("\n", 0, at), column + len(match) - 1],
-            "Message": f"'{match}' flagged.",
-            "Severity": "warning",
-            "Action": {"Name": "remove", "Params": None},
-        }
-        for match, check in rules
-        for at in range(len(text))
-        if text.startswith(match, at)
-    ]
-
-
-@pytest.fixture
-def found_by_vale(monkeypatch):
-    rules = list(RULES)
-
-    def _run(argv, **_kwargs):
-        with open(argv[-1], encoding="utf-8") as draft:
-            found = json.dumps({"draft": alerts(draft.read(), rules)})
-        return subprocess.CompletedProcess(argv, 0, stdout=found, stderr="")
-
-    monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-    monkeypatch.setattr(style_check, "_run", _run)
-    monkeypatch.setattr(style_check, "PYTHON_CHECKS", ())
-    return rules
-
-
-@pytest.fixture
-def draft(survey_draft, found_by_vale):
-    survey_draft.write_text(TEXT, encoding="utf-8", newline="\n")
-    dossier.init(survey_draft, "survey")
-    return survey_draft
-
-
-def silenced(*choices):
-    kept = [
-        {
-            "id": f"p{number}",
-            "kind": "silence",
-            "rule": rule,
-            "date": "2026-12-23",
-            "count": 7,
-            "drafts": 3,
-            **({} if match is None else {"match": match}),
-        }
-        for number, (rule, match) in enumerate(choices)
-    ]
-    held(*kept)
-
-
-def held(*entries):
-    wrote(json.dumps({"v": 1, "preferences": entries, "declined": []}))
-
-
-def wrote(text):
-    config.PREFERENCES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.PREFERENCES_PATH.write_text(text, encoding="utf-8")
-
-
-def checked(draft):
-    return style_check.check(draft, "en-GB", propose=False)
 
 
 def shown(draft):
     return sorted((f["rule"], f["match"]) for f in checked(draft)["findings"])
 
 
-def occurrence(draft, match):
-    [found] = [f for f in checked(draft)["findings"] if f["match"] == match]
-    return found["occurrences"][0]["id"]
-
-
 def prose(draft):
     items = agenda.build_agenda(draft, formats=["md"])["items"]
     return sorted(i["summary"].split(" (")[0] for i in items if i["class"] == "prose")
-
-
-def text_report(draft, capsys, *flags):
-    assert style.main([str(draft), "--language", "en-GB", *flags]) == 0
-    return capsys.readouterr().out.splitlines()
 
 
 class TestWhatIsLeftOut:
@@ -204,49 +130,10 @@ class TestDismissals:
         assert [o["id"] for o in found["occurrences"]] == [ident]
         assert (report["lapsed"], report["silenced"]) == ([], 1)
 
-    def test_it_is_listed_as_dismissed_and_not_reported(self, draft, capsys):
-        ident = occurrence(draft, "very")
-        style_actions.build_style_dismiss(str(draft), ident)
-        silenced((VERY, "very"))
-        listed = text_report(draft, capsys, "--dismissed")
-        assert any(line.startswith(f"           line 3  {ident}  dismissed ") for line in listed)
-        assert listed[-1].startswith("  1 dismissed.")
-        live = text_report(draft, capsys)
-        assert ident not in "\n".join(live)
-        assert live[-2].startswith("  2 finding(s).")
-        assert live[-1] == "  1 finding not shown: your preferences."
-
     def test_the_agenda_has_no_item_for_it(self, draft):
         style_actions.build_style_dismiss(str(draft), occurrence(draft, "very"))
         silenced((VERY, "very"))
         assert prose(draft) == [f"{DEFECT}: `obviously`", f"{JUST}: `just`"]
-
-
-class TestTheReport:
-    def test_it_ends_with_how_many(self, draft, capsys):
-        silenced((VERY, "very"))
-        lines = text_report(draft, capsys)
-        assert lines[-2].startswith("  2 finding(s).")
-        assert lines[-1] == "  2 findings not shown: your preferences."
-
-    def test_one_is_singular(self, draft, capsys):
-        silenced((JUST, "just"))
-        assert text_report(draft, capsys)[-1] == "  1 finding not shown: your preferences."
-
-    def test_it_follows_no_findings(self, draft, found_by_vale, capsys):
-        del found_by_vale[2:]
-        silenced((VERY, "very"))
-        assert text_report(draft, capsys)[-2:] == [
-            "  no findings.",
-            "  2 findings not shown: your preferences.",
-        ]
-
-    def test_nothing_is_said_when_nothing_was_left_out(self, draft, capsys):
-        assert NOT_SHOWN not in "\n".join(text_report(draft, capsys))
-
-    def test_the_dismissed_view_does_not_say_it(self, draft, capsys):
-        silenced((VERY, "very"))
-        assert NOT_SHOWN not in "\n".join(text_report(draft, capsys, "--dismissed"))
 
 
 class TestTheIdOfASilencedFinding:
@@ -303,25 +190,20 @@ class TestTheIdOfASilencedFinding:
         ]
 
     def test_a_restore_in_a_draft_that_cannot_be_checked_keeps_its_own_refusal(self, draft):
-        wrote("{")
+        write_preferences("{")
         said = self.refusal(style_actions.build_style_restore, draft, "abc.1234")
         assert said == "abc.1234 is not dismissed."
 
 
 class TestADamagedFile:
     def test_the_check_refuses_it_with_or_without_findings(self, draft, found_by_vale):
-        wrote("{")
+        write_preferences("{")
         found_by_vale.clear()
         with pytest.raises(Unreadable, match="damaged"):
             checked(draft)
 
-    def test_draft_style_exits_two_and_says_why(self, draft, capsys):
-        wrote("{")
-        assert style.main([str(draft)]) == 2
-        assert "preferences.json is damaged" in capsys.readouterr().err
-
     def test_the_agenda_lists_the_check_as_not_run_with_the_reason(self, draft):
-        wrote("{")
+        write_preferences("{")
         payload = agenda.build_agenda(draft, formats=["md"])
         assert [item for item in payload["items"] if item["class"] == "prose"] == []
         [report] = config.REVIEW_DIR.rglob("*.agenda.md")
