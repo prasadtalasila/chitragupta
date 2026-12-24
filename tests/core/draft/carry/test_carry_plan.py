@@ -383,7 +383,9 @@ NESTED = "````markdown\n```bash\n# Setup\n```\n````\n"
 
 def test_a_move_takes_a_nested_fence_whole(sample):
     text = sample.survey.read_text(encoding="utf-8")
-    sample.survey.write_text(text.replace(f"## {FOUR}\n", f"## {FOUR}\n\n{NESTED}"), "utf-8")
+    sample.survey.write_text(
+        text.replace(f"## {FOUR}\n", f"## {FOUR}\n\n{NESTED}"), "utf-8", newline="\n"
+    )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR, move=True))
     assert NESTED in plan.text
     source = _written(plan, sample.survey)
@@ -396,7 +398,7 @@ def test_a_move_lists_each_link_to_a_label_it_took(sample):
     text = text.replace(
         "## 5. Gaps\n", "## 5. Gaps\n\nSee [four](#sec-four).\n\n```\n[x](#sec-four)\n```\n"
     )
-    sample.survey.write_text(text, "utf-8")
+    sample.survey.write_text(text, "utf-8", newline="\n")
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR, move=True))
     left = [item for item in plan.checklist if "#sec-four" in item]
     assert left == [
@@ -414,6 +416,7 @@ def test_a_footnote_carried_with_its_definition_is_not_listed(sample):
             f"## {FOUR}\n\nNote[^n] and [x][y].\n\n[^n]: the note\n\n[y]: https://example.org\n",
         ),
         "utf-8",
+        newline="\n",
     )
     plan = plan_carry(sample.survey, sample.chapter, Request(section=FOUR))
     assert not any(item.startswith(("[^n]", "[x][y]")) for item in plan.checklist)
