@@ -165,6 +165,49 @@ def test_a_copied_login_that_changed_goes_back(person, monkeypatch):
     assert (person[1] / "auth.json").read_text(encoding="utf-8") == '{"k": "refreshed"}'
 
 
+def _refuse_links(monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise OSError("no links here")
+
+    monkeypatch.setattr(opencode_home.os, "symlink", refuse)
+
+
+def test_a_first_login_made_in_the_webapp_reaches_a_person_who_had_none(person, monkeypatch):
+    (person[1] / "auth.json").unlink()
+    _refuse_links(monkeypatch)
+    home = opencode_home.prepare()
+    auth = home.path / "data" / "opencode" / "auth.json"
+    assert not auth.exists()
+    auth.write_text('{"k": "new"}', encoding="utf-8")
+    assert opencode_home.settle(home) is None
+    assert (person[1] / "auth.json").read_text(encoding="utf-8") == '{"k": "new"}'
+
+
+def test_a_login_the_person_deleted_is_never_copied_back(person, monkeypatch):
+    _refuse_links(monkeypatch)
+    home = opencode_home.prepare()
+    auth = home.path / "data" / "opencode" / "auth.json"
+    (person[1] / "auth.json").unlink()
+    assert opencode_home.settle(home) is None
+    assert not auth.exists() and not (person[1] / "auth.json").exists()
+    opencode_home.prepare()
+    assert opencode_home.settle(home) is None
+    assert not auth.exists() and not (person[1] / "auth.json").exists()
+
+
+def test_a_login_deleted_while_the_server_was_down_is_removed_at_the_next_start(
+    person, monkeypatch
+):
+    _refuse_links(monkeypatch)
+    home = opencode_home.prepare()
+    auth = home.path / "data" / "opencode" / "auth.json"
+    (person[1] / "auth.json").unlink()
+    opencode_home._auth_link.link(auth.parent, person[1])
+    assert not auth.exists()
+    assert opencode_home.settle(home) is None
+    assert not (person[1] / "auth.json").exists()
+
+
 def test_both_logins_changed_keeps_the_persons_and_names_opencode(person, monkeypatch, capsys):
     monkeypatch.setattr(opencode_home.os, "symlink", lambda *_: (_ for _ in ()).throw(OSError()))
     home = opencode_home.prepare()

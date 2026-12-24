@@ -1,5 +1,6 @@
 """A webapp home's `auth.json`: a symbolic link to the person's, or a copy where a link cannot be
-made, copied back when only the webapp's changed.
+made, copied back when only the webapp's changed. A login the person deleted is never copied back:
+the copy is removed.
 """
 
 import contextlib
@@ -54,6 +55,10 @@ def settle(directory: Path, person: Path, title: str) -> str | None:
     if copy.is_symlink() or not copy.exists():
         return None
     base = (directory / BASE).read_text(encoding="utf-8") if (directory / BASE).exists() else ""
+    # A recorded base means the person had a login: gone now, they deleted it.
+    if base and not theirs.exists():
+        copy.unlink()
+        return None
     if digest(copy) == base:
         return None
     if digest(theirs) != base:
@@ -73,8 +78,12 @@ def link(directory: Path, person: Path) -> None:
     try:
         os.symlink(theirs, temporary)
     except OSError:
+        # With no login of the person's, a copy left here would read as a new one and be copied
+        # back to them.
         if theirs.exists():
             replace(target, theirs.read_bytes())
+        else:
+            target.unlink(missing_ok=True)
         return
     try:
         os.replace(temporary, target)
