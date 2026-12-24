@@ -530,6 +530,43 @@ class TestTokenizeDraft:
         words, _ = vc._tokenize_draft(text, citekeys=frozenset({"fixture_key_2000"}))
         assert [w.text for w in words] == ["x", "fixture", "key", "2000b", "and", "end"]
 
+    def test_an_all_letter_citekey_in_prose_is_read_as_a_word(self):
+        text = "The theta wave and theta again.\n"
+        words, _ = vc._tokenize_draft(text, citekeys=frozenset({"theta"}))
+        assert [w.text for w in words] == ["the", "theta", "wave", "and", "theta", "again"]
+
+    @pytest.mark.parametrize(
+        "text", ["As @theta shows, it holds.\n", "As [@theta] shows, it holds.\n"]
+    )
+    def test_an_all_letter_citekey_beside_citation_syntax_is_blanked(self, text):
+        words, _ = vc._tokenize_draft(text, citekeys=frozenset({"theta"}))
+        assert [w.text for w in words] == ["as", "shows", "it", "holds"]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "As \\citet{theta} shows, it holds.\n",
+            "As \\cite[p.~3]{theta} shows, it holds.\n",
+            "As \\citep{other_2024, theta} shows, it holds.\n",
+        ],
+    )
+    def test_an_all_letter_citekey_inside_a_latex_cite_is_blanked(self, text):
+        words, _ = vc._tokenize_draft(text, latex=True, citekeys=frozenset({"theta", "other_2024"}))
+        assert [w.text for w in words] == ["as", "shows", "it", "holds"]
+
+    @pytest.mark.parametrize("key", ["sample_dt_sync_2023", "Smith2024", "doe:twins", "a-b"])
+    def test_a_key_shaped_citekey_is_blanked_anywhere(self, key):
+        words, _ = vc._tokenize_draft(f"Before {key} after.\n", citekeys=frozenset({key}))
+        assert [w.text for w in words] == ["before", "after"]
+
+    def test_an_all_letter_key_no_longer_cuts_a_copied_run(self, ledger_con, tmp_path):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        add_parsed_item(ledger_con, tmp_path, "theta", "unrelated words only here")
+        draft = content_draft(config, "draft.md")
+        draft.write_text(f"First: {TestRecheck.SOURCE}.\n")
+        findings, *_ = vc.scan_findings(str(draft))
+        assert [(f["citekey"], f["span_words"]) for f in findings] == [("uncited_2024", 20)]
+
     def test_no_ledger_means_no_keys(self, monkeypatch):
         def no_ledger():
             raise ledger.NoLedger("none")
@@ -1345,6 +1382,93 @@ class TestRecheck:
 
         assert result["warnings"] == []
 
+    def test_a_finding_whose_source_left_the_index_is_not_resolved(
+        self, ledger_con, tmp_path, capsys
+    ):
+        draft = self._planted(ledger_con, tmp_path)
+        baseline = self._baseline(draft, tmp_path)
+        (config.PARSED_DIR / "other_2024.txt").unlink()
+
+        result = self._recheck(draft, baseline, capsys)
+
+        assert result["resolved"] == []
+        assert result["objective_delta"] == 0
+        assert [f["citekey"] for f in result["persisting"]] == ["uncited_2024"]
+        assert any("other_2024" in w and "not compared" in w for w in result["warnings"])
+
+    def test_with_every_source_gone_nothing_is_resolved(self, ledger_con, tmp_path, capsys):
+        draft = self._planted(ledger_con, tmp_path)
+        baseline = self._baseline(draft, tmp_path)
+        shutil.move(str(config.PARSED_DIR), str(tmp_path / "away"))
+
+        result = self._recheck(draft, baseline, capsys)
+
+        assert (result["resolved"], result["new"], result["objective_delta"]) == ([], [], 0)
+        assert (result["objective_before"], result["objective_after"]) == (0, 0)
+
+    def test_a_baseline_finding_with_a_malformed_citekey_reads_as_resolved_not_a_crash(
+        self, ledger_con, tmp_path, capsys
+    ):
+        draft = self._planted(ledger_con, tmp_path)
+        baseline = self._baseline(draft, tmp_path)
+        payload = json.loads(baseline.read_text())
+        payload["findings"].append({**payload["findings"][0], "id": "odd", "citekey": ["x"]})
+        baseline.write_text(json.dumps(payload))
+
+        result = self._recheck(draft, baseline, capsys)
+
+        assert [f["id"] for f in result["resolved"]] == ["odd"]
+
+    def test_a_real_repair_beside_a_gone_source_is_still_resolved(
+        self, ledger_con, tmp_path, capsys
+    ):
+        draft = self._planted(ledger_con, tmp_path)
+        baseline = self._baseline(draft, tmp_path)
+        (config.PARSED_DIR / "other_2024.txt").unlink()
+        draft.write_text(f"Second: {self.OTHER}.\n")
+
+        result = self._recheck(draft, baseline, capsys)
+
+        assert [f["citekey"] for f in result["resolved"]] == ["uncited_2024"]
+        assert result["objective_delta"] == -1
+
+    def test_a_baseline_of_another_draft_is_refused(self, ledger_con, tmp_path):
+        draft = self._planted(ledger_con, tmp_path)
+        other = content_draft(config, "other.md")
+        other.write_text("Nothing copied here at all.\n")
+        baseline = self._baseline(draft, tmp_path)
+
+        with pytest.raises(UsageRefused) as exc:
+            vc.build_verbatim_recheck(other, str(baseline))
+        assert exc.value.exit_code == 2
+        assert "draft.md" in str(exc.value) and "other.md" in str(exc.value)
+
+    def test_a_baseline_of_the_same_stem_with_another_suffix_is_refused(self, ledger_con, tmp_path):
+        draft = self._planted(ledger_con, tmp_path)
+        latex = draft.with_suffix(".tex")
+        latex.write_text("Nothing copied here at all.\n")
+        baseline = self._baseline(draft, tmp_path)
+
+        with pytest.raises(UsageRefused):
+            vc.build_verbatim_recheck(latex, str(baseline))
+
+    @pytest.mark.parametrize(
+        "recorded", ["/moved/elsewhere/content/draft.md", "content\\draft.md", None]
+    )
+    def test_a_baseline_of_this_draft_from_elsewhere_or_older_is_accepted(
+        self, ledger_con, tmp_path, capsys, recorded
+    ):
+        draft = self._planted(ledger_con, tmp_path)
+        baseline = self._baseline(draft, tmp_path)
+        payload = json.loads(baseline.read_text())
+        if recorded is None:
+            del payload["draft"]
+        else:
+            payload["draft"] = recorded
+        baseline.write_text(json.dumps(payload))
+
+        assert self._recheck(draft, baseline, capsys)["objective_delta"] == 0
+
     def test_a_capped_baseline_is_refused(self, ledger_con, tmp_path):
         draft = self._planted(ledger_con, tmp_path)
         baseline = self._baseline(draft, tmp_path, limit=1)
@@ -1987,7 +2111,7 @@ class TestEmbeddingTier:
         findings, _, _, not_run = vc.scan_findings(str(draft))
 
         assert findings == []
-        assert [entry["tier"] for entry in not_run] == ["embedding"]
+        assert [entry["tier"] for entry in not_run] == ["embedding", *LEXICAL]
         assert "no dossier" in not_run[0]["reason"]
 
     def test_a_dossier_naming_no_section_of_this_draft_says_how_to_fix_it(
@@ -2223,6 +2347,122 @@ class TestReportingWhatDidNotRun:
     def test_a_score_rides_inside_the_tier_note_only_when_there_is_one(self):
         assert vc._tier_note({"tier": "exact", "score": None}) == "tier=exact"
         assert vc._tier_note({"tier": "embedding", "score": 0.41}) == ("tier=embedding, score=0.41")
+
+
+LEXICAL = ("exact", "skip-gram")
+
+
+def lexical_not_run(not_run):
+    return [entry for entry in not_run if entry["tier"] in LEXICAL]
+
+
+class TestLexicalReach:
+    def _scan(self, draft):
+        return vc.scan_findings(str(draft))
+
+    def test_a_scan_with_its_parsed_text_moved_away_says_the_lexical_tiers_did_not_run(
+        self, ledger_con, tmp_path
+    ):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        draft = content_draft(config, "draft.md")
+        draft.write_text(f"First: {TestRecheck.SOURCE}.\n")
+        assert lexical_not_run(self._scan(draft)[3]) == []
+        shutil.move(str(config.PARSED_DIR), str(tmp_path / "away"))
+        findings, _, _, not_run = self._scan(draft)
+        assert findings == []
+        entries = lexical_not_run(not_run)
+        assert [entry["tier"] for entry in entries] == list(LEXICAL)
+        assert all(entry["partial"] is False for entry in entries)
+        assert "none of the ledger's 1 parsed source" in entries[0]["reason"]
+
+    def test_a_scan_missing_some_parsed_text_says_it_ran_on_part(self, ledger_con, tmp_path):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        gone = add_parsed_item(ledger_con, tmp_path, "other_2024", TestRecheck.OTHER)
+        Path(gone).unlink()
+        draft = content_draft(config, "draft.md")
+        draft.write_text(f"First: {TestRecheck.SOURCE}.\n")
+        findings, _, _, not_run = self._scan(draft)
+        assert [f["citekey"] for f in findings] == ["uncited_2024"]
+        entries = lexical_not_run(not_run)
+        assert all(entry["partial"] is True for entry in entries)
+        assert "1 of the ledger's 2 parsed sources" in entries[0]["reason"]
+        assert "other_2024" in entries[0]["reason"]
+
+    def test_many_missing_sources_are_named_in_part(self, ledger_con, tmp_path):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        for n in range(5):
+            Path(add_parsed_item(ledger_con, tmp_path, f"gone_{n}_2024", "x y z")).unlink()
+        draft = content_draft(config, "draft.md")
+        draft.write_text("Anything.\n")
+        reason = lexical_not_run(self._scan(draft)[3])[0]["reason"]
+        assert "5 of the ledger's 6 parsed sources" in reason
+        assert "gone_0_2024, gone_1_2024, gone_2_2024 and 2 more" in reason
+
+    def test_a_ledger_with_nothing_parsed_says_nothing_was_compared(self, ledger_con):
+        draft = content_draft(config, "draft.md")
+        draft.write_text("Plain words only.\n")
+        entries = lexical_not_run(self._scan(draft)[3])
+        assert [(e["tier"], e["partial"]) for e in entries] == [(t, False) for t in LEXICAL]
+        assert "no parsed source" in entries[0]["reason"]
+
+    def test_a_mostly_non_latin_draft_says_the_lexical_tiers_could_not_read_it(
+        self, ledger_con, tmp_path
+    ):
+        text = "Быстрая бурая лиса перепрыгивает через ленивую собаку и бежит домой к реке"
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", text)
+        draft = content_draft(config, "draft.md")
+        draft.write_text(f"{text}.\n", encoding="utf-8")
+        entries = lexical_not_run(self._scan(draft)[3])
+        assert [(e["tier"], e["partial"]) for e in entries] == [(t, False) for t in LEXICAL]
+        assert "100% of the draft's letters are outside a-z" in entries[0]["reason"]
+
+    def test_a_partly_non_latin_draft_says_it_read_part(self, ledger_con, tmp_path):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        draft = content_draft(config, "draft.md")
+        draft.write_text(
+            "Plain English words here. Быстрая бурая лиса перепрыгивает собаку.\n", encoding="utf-8"
+        )
+        entries = lexical_not_run(self._scan(draft)[3])
+        assert [e["partial"] for e in entries] == [True, True]
+        assert "% of the draft's letters are outside a-z" in entries[0]["reason"]
+
+    @pytest.mark.parametrize(
+        "text", ["The café serves crème brûlée to the naïve.\n", "When α ≥ 0.05 the gain holds.\n"]
+    )
+    def test_accents_and_a_symbol_raise_no_entry(self, ledger_con, tmp_path, text):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        draft = content_draft(config, "draft.md")
+        draft.write_text(text, encoding="utf-8")
+        assert lexical_not_run(self._scan(draft)[3]) == []
+
+    def test_a_lexical_refile_says_so_from_this_run_not_the_filed_one(
+        self, ledger_con, tmp_path, capsys
+    ):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        draft = content_draft(config, "drafts/d.md")
+        draft.write_text(f"First: {TestRecheck.SOURCE}.\n")
+        vc.build_verbatim_scan(draft, write=True, formats=["md"])
+        shutil.move(str(config.PARSED_DIR), str(tmp_path / "away"))
+        refiled = printed(vc.build_verbatim_scan(draft, write=True, lexical=True))
+        assert [e["tier"] for e in lexical_not_run(refiled["tiers_not_run"])] == list(LEXICAL)
+        shutil.move(str(tmp_path / "away"), str(config.PARSED_DIR))
+        again = printed(vc.build_verbatim_scan(draft, write=True, lexical=True))
+        assert lexical_not_run(again["tiers_not_run"]) == []
+
+    def test_the_written_report_says_the_lexical_tiers_did_not_read_everything(self):
+        entry = {"reason": "none of the ledger's 3 parsed sources has text", "partial": False}
+        body = vc.render_scan_markdown(
+            Path("content/drafts/d.md"),
+            [],
+            8,
+            None,
+            "cmd",
+            0,
+            [{"tier": "exact", **entry}, {"tier": "skip-gram", **entry}],
+        )
+        assert "The exact and skip-gram tiers did not compare" in body
+        assert body.count("none of the ledger's 3 parsed sources has text") == 1
+        assert "checked against all three tiers" not in body
 
 
 class TestNamesHeavy:

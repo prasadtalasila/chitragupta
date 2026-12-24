@@ -17,6 +17,7 @@ from tests.core.policy.test_guard import REFUSED_ROWS, _call, _snapshot
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 DRAFT = Path("content", "drafts", "twin-basics", "ch-staleness.md")
 BASELINE = Path("content", "review", "dt-overview", "survey.agenda.json")
+BASELINED = Path("content", "drafts", "dt-overview", "survey.md")
 REFUSED = "may only read"
 
 
@@ -46,8 +47,8 @@ def _run(project, args, read_scope=None):
 
 
 ABBREVIATED = [
-    ["chitragupta.review", "agenda", str(DRAFT), "--basel", str(BASELINE)],
-    ["chitragupta.review", "agenda", str(DRAFT), f"--baseline={BASELINE}"],
+    ["chitragupta.review", "agenda", str(BASELINED), "--basel", str(BASELINE)],
+    ["chitragupta.review", "agenda", str(BASELINED), f"--baseline={BASELINE}"],
     ["chitragupta.review", "coverage", str(DRAFT), "--query", "twin", "--wri"],
     ["chitragupta.corpus", "discover", "twin", "--ou", "x.json"],
 ]

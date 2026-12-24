@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.core import config, envelope, events, review
-from chitragupta.core.refusals import NotFound, OutsideProject
+from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 from chitragupta.core.review import citation_coverage
 
 from tests.conftest import add_citable, content_draft
@@ -134,6 +134,17 @@ class TestBuildCoverage:
             )
         report = {key: value for key, value in payload.items() if key not in ("written", "notes")}
         assert seen == [({"kind": review.REPORT_READY, "report": report}, False)]
+
+    @pytest.mark.parametrize("k", [0, -3])
+    def test_k_below_one_is_refused_and_nothing_is_filed(self, isolated_config, ledger_con, k):
+        draft = self._draft(isolated_config, ledger_con)
+        with pytest.raises(UsageRefused, match="--k must be >= 1"):
+            citation_coverage.build_coverage(draft, ["digital twin"], k=k, write=True)
+        assert not review.report_path(draft, "coverage", "json").exists()
+
+    def test_k_of_one_still_runs(self, isolated_config, ledger_con):
+        draft = self._draft(isolated_config, ledger_con)
+        assert citation_coverage.build_coverage(draft, ["digital twin"], k=1)["k"] == 1
 
     def test_the_command_records_json_and_write(self, isolated_config, ledger_con, emitted):
         draft = self._draft(isolated_config, ledger_con)

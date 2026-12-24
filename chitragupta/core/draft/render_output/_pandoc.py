@@ -8,6 +8,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core import events, install, pdf_fonts, programs, tex_engine
+from chitragupta.core.draft.render_output._citeproc import unaliased
 from chitragupta.core.draft.render_output._csl import _collapsed_csl, _resolve_csl
 from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary, _require
 from chitragupta.core.draft.render_output import (
@@ -254,21 +255,64 @@ def _require_tex_readable_tmpdir() -> None:
 # What pandoc warns, exiting 0, before it writes HTML under an unknown extension.
 _UNKNOWN_FORMAT = "Could not deduce format from file extension"
 
+# What citeproc warns, exiting 0, for a citation it prints as a bold `key?`.
+_NOT_FOUND_RE = re.compile(r"^\[WARNING\] Citeproc: citation (\S+) not found$", re.MULTILINE)
+
+
+def _output_path(argv: list[str]) -> Path:
+    return Path(argv[argv.index("-o") + 1])
+
+
+def _refuse_unresolved(stderr: str, argv: list[str]) -> None:
+    """The gate passed every key from the ledger, so the `.bib` and the ledger disagree."""
+    keys = [unaliased(key) for key in _NOT_FOUND_RE.findall(stderr)]
+    if not keys:
+        return
+    _output_path(argv).unlink(missing_ok=True)
+    named = ", ".join(f"`{key}`" for key in keys)
+    raise ConversionError(
+        f"pandoc could not find {named} in {config.BIB_FILE_PATH}, so nothing was rendered. "
+        "The citation gate passed each key from the ledger, so the .bib no longer holds it or "
+        "spells its entry in a way pandoc cannot read. Re-export the bibliography, then run "
+        "`python -m chitragupta.corpus sync`."
+    )
+
+
+# Pandoc chooses a pdf, and an engine of its own, from the output's suffix in any case (`.PDF`,
+# `x.pdf`). Only `_pandoc_command`'s `pdf` branch names the engine with no shell escape and the
+# read fence, so any other route to a pdf is refused.
+def _refuse_unfenced_pdf(argv: list[str]) -> None:
+    if "-o" in argv and "--pdf-engine" not in argv:
+        name = _output_path(argv).name
+        # The name's ending, which is pandoc's rule: `Path.suffix` is empty for `.pdf`.
+        if name.lower().endswith(".pdf"):
+            raise ConversionError(
+                f"an output ending in {name[-4:]} is a pdf, and a pdf is rendered only with "
+                "`--format pdf`, so nothing was rendered."
+            )
+
 
 def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
-    """Forwards any stderr pandoc printed even though it exited 0: citeproc's "citation not found"
-    and missing images exit 0.
-    """
-    # Both programs by absolute path: on Windows the engine named by `--pdf-engine` is looked up in
+    """Forwards any stderr pandoc printed even though it exited 0, such as a missing image."""
+    _refuse_unfenced_pdf(cmd)
+    # The engine by absolute path too: on Windows the one named by `--pdf-engine` is looked up in
     # cwd before PATH. Resolved here, not where `cmd` is built, because tests build it on hosts
     # with no TeX.
-    argv = [programs.require_program(cmd[0]), *cmd[1:]]
+    argv = list(cmd)
     if "--pdf-engine" in argv:
         engine = argv.index("--pdf-engine") + 1
         argv[engine] = programs.require_program(argv[engine])
-    result = subprocess.run(argv, check=True, capture_output=True, text=True, env=env)
+    try:
+        result = tex_engine.run(argv[0], argv[1:], timeout=tex_engine.TIMEOUT, env=env)
+    except subprocess.TimeoutExpired as exc:
+        raise ConversionError(
+            f"pandoc did not finish in {tex_engine.TIMEOUT} seconds, so it and the TeX engine it "
+            "started were stopped and nothing was rendered. A loop in the draft's raw LaTeX or in "
+            "a figure is the usual cause."
+        ) from exc
+    result.check_returncode()
     if _UNKNOWN_FORMAT in result.stderr:
-        out_path = Path(argv[argv.index("-o") + 1])
+        out_path = _output_path(argv)
         out_path.unlink(missing_ok=True)
         raise ConversionError(
             f"pandoc writes no format named {out_path.suffix[1:]!r}, so nothing was "
@@ -277,6 +321,7 @@ def _run_pandoc(cmd: list[str], env: dict[str, str] | None) -> None:
     if result.stderr.strip():
         for line in result.stderr.splitlines():
             events.note(f"[pandoc] {line}")
+    _refuse_unresolved(result.stderr, argv)
     # Advisory: printed, never raised.
     if "--pdf-engine" in argv:
-        _floats.note_float_pages(Path(argv[argv.index("-o") + 1]))
+        _floats.note_float_pages(_output_path(argv))

@@ -162,6 +162,65 @@ class TestSafeRenderInputs:
         assert "@article{zech_digital-twins-as-x2d-service_2024," in bib_text
         assert "@article{zech_digital-twins-as--service_2024-1," in bib_text
 
+    def test_a_double_hyphen_key_in_code_is_left_as_written(self, tmp_path):
+        key = "zech_digital-twins-as--service_2024"
+        md = tmp_path / "in.md"
+        md.write_text(
+            f"Citing [@{key}] here; the key is `@{key}` in code.\n\n```\n[@{key}]\n```\n",
+            encoding="utf-8",
+        )
+        bib = tmp_path / "bibliography.bib"
+        bib.write_text(f"@article{{{key},\n  title={{T}},\n}}\n", encoding="utf-8")
+        tmp_dir = tmp_path / "tmp"
+        tmp_dir.mkdir()
+
+        safe_md, _ = render_output._safe_render_inputs(md, bib, tmp_dir)
+
+        alias = "zech_digital-twins-as-x2d-service_2024"
+        assert safe_md.read_text(encoding="utf-8") == (
+            f"Citing [@{alias}] here; the key is `@{key}` in code.\n\n```\n[@{key}]\n```\n"
+        )
+
+    def test_a_double_hyphen_key_shown_only_in_code_changes_neither_file(self, tmp_path):
+        key = "zech_digital-twins-as--service_2024"
+        md = tmp_path / "in.md"
+        md.write_text(f"The key is `@{key}` in code.\n", encoding="utf-8")
+        bib = tmp_path / "bibliography.bib"
+        bib.write_text(f"@article{{{key},\n  title={{T}},\n}}\n", encoding="utf-8")
+        tmp_dir = tmp_path / "tmp"
+        tmp_dir.mkdir()
+
+        assert render_output._safe_render_inputs(md, bib, tmp_dir) == (md, bib)
+
+    def test_a_suppressed_author_citation_of_a_double_hyphen_key_is_aliased(self, tmp_path):
+        key = "zech_digital-twins-as--service_2024"
+        md = tmp_path / "in.md"
+        md.write_text(f"Zech says so [-@{key}].\n", encoding="utf-8")
+        bib = tmp_path / "bibliography.bib"
+        bib.write_text(f"@article{{{key},\n  title={{T}},\n}}\n", encoding="utf-8")
+        tmp_dir = tmp_path / "tmp"
+        tmp_dir.mkdir()
+
+        safe_md, _ = render_output._safe_render_inputs(md, bib, tmp_dir)
+
+        assert safe_md.read_text(encoding="utf-8") == (
+            "Zech says so [-@zech_digital-twins-as-x2d-service_2024].\n"
+        )
+
+    def test_a_bib_header_with_spaces_around_the_key_is_aliased(self, tmp_path):
+        key = "zech_digital-twins-as--service_2024"
+        md = tmp_path / "in.md"
+        md.write_text(f"Citing [@{key}] here.\n", encoding="utf-8")
+        bib = tmp_path / "bibliography.bib"
+        bib.write_text(f"@article{{ {key} ,\n  title={{T}},\n}}\n", encoding="utf-8")
+        tmp_dir = tmp_path / "tmp"
+        tmp_dir.mkdir()
+
+        _, safe_bib = render_output._safe_render_inputs(md, bib, tmp_dir)
+
+        assert "zech_digital-twins-as-x2d-service_2024" in safe_bib.read_text(encoding="utf-8")
+        assert "--service" not in safe_bib.read_text(encoding="utf-8")
+
 
 class TestDeferringCitationsToTheConsumingDocument:
     def test_the_references_section_goes_entirely_heading_and_all(self):
@@ -198,6 +257,14 @@ class TestDeferringCitationsToTheConsumingDocument:
         assert "@article{tygesen_state-x2d-x2d-art_2019," in out
         assert "@book{lim_state-x2d-art_2020," in out
         assert "@misc{plain_2021," in out, "a key with no -- is left exactly as it was"
+
+    def test_a_spaced_header_in_the_books_bib_is_aliased_too(self):
+        out = render_output._citeproc.aliased_bib_text(
+            "@book{ lim_state--art_2020 ,\n  title={B}}\n@misc{plain_2021 , title={C}}\n"
+        )
+
+        assert "lim_state-x2d-art_2020" in out and "--" not in out
+        assert "@misc{plain_2021 ," in out
 
     def test_aliasing_a_bib_with_no_bad_key_changes_nothing(self):
         bib = "@article{smith_2024, title={A}}\n"

@@ -135,6 +135,107 @@ class TestReadAidJson:
         assert source.data is None
         assert source.reason is not None
 
+    @pytest.mark.parametrize(
+        ("raw", "said"),
+        [
+            (b"[]", "not a JSON object"),
+            (b'"text"', "not a JSON object"),
+            (b'{"findings": {}}', "findings is not a list of objects"),
+            (b'{"findings": ["x"]}', "findings is not a list of objects"),
+            (b'{"findings": [{"id": "a", "line": "7"}]}', "line is not a whole number or null"),
+            (b'{"findings": [{"id": "a", "line": true}]}', "line is not a whole number or null"),
+            (b'{"findings": [], "x": "\xff"}', "utf-8"),
+            (b'{"findings": [], "universe": {}}', "universe is not text"),
+            (b'{"findings": [{"id": "a", "claim": null}]}', "claim is not text"),
+            (b'{"findings": [{"id": "a", "of": null}]}', "of is not a whole number"),
+            (b'{"findings": [{"id": "a", "score": "x"}]}', "score is not a number or null"),
+            (b'{"findings": [{"id": "a", "block_cites": []}]}', "block_cites is not true"),
+            (b'{"findings": [{"id": "a", "tier": []}]}', "tier is not text or null"),
+        ],
+    )
+    def test_a_malformed_sidecar_degrades_to_unavailable_with_a_reason(
+        self, isolated_config, raw, said
+    ):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        review.write_json(draft, "provenance", {"findings": []}).write_bytes(raw)
+        source = _sources._read_aid_json(draft, "provenance")
+        assert (source.available, source.data) == (False, None)
+        assert said in source.reason
+
+    def test_an_unreadable_sidecar_degrades_to_unavailable(self, isolated_config, monkeypatch):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        review.write_json(draft, "provenance", {"findings": []})
+
+        def unreadable(*args, **kwargs):
+            raise PermissionError("denied")
+
+        monkeypatch.setattr(Path, "read_text", unreadable)
+        source = _sources._read_aid_json(draft, "provenance")
+        assert (source.available, "denied" in source.reason) == (False, True)
+
+    def test_a_null_line_and_a_whole_number_line_are_read(self, isolated_config):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        rows = [{"id": "a", "line": None}, {"id": "b", "line": 3}, {"id": "c"}]
+        review.write_json(draft, "provenance", {"findings": rows})
+        assert _sources._read_aid_json(draft, "provenance").available is True
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            b"[]",
+            b'{"findings": [{"id": "x", "line": "7", "citekey": "k", "severity": "long"}]}',
+            b'{"findings": [], "x": "\xff"}',
+        ],
+    )
+    @pytest.mark.parametrize("aid", ["verbatim", "provenance", "quotation", "uncited", "support"])
+    def test_a_malformed_sidecar_does_not_take_the_agenda_down(self, isolated_config, raw, aid):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n\nText.\n")
+        review.write_json(draft, aid, {"findings": []}).write_bytes(raw)
+        assert agenda.collect_agenda(draft).sources.aids[aid].available is False
+
+    def test_a_sidecar_filed_for_another_draft_of_the_same_stem_is_unavailable(
+        self, isolated_config
+    ):
+        markdown = content_draft(isolated_config, "drafts/t/survey.md")
+        markdown.write_text("# Survey\n")
+        latex = markdown.with_suffix(".tex")
+        latex.write_text("\\section{Survey}\n")
+        review.write_json(markdown, "provenance", {"draft": str(markdown), "findings": []})
+        source = _sources._read_aid_json(latex, "provenance")
+        assert (source.available, source.data) == (False, None)
+        assert "survey.md" in source.reason and "survey.tex" in source.reason
+        assert _sources._read_aid_json(markdown, "provenance").available is True
+
+    def test_a_sidecar_naming_its_draft_from_another_checkout_is_read(self, isolated_config):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        moved = {"draft": "/elsewhere/old/content/drafts/t/survey.md", "findings": []}
+        review.write_json(draft, "provenance", moved)
+        assert _sources._read_aid_json(draft, "provenance").available is True
+        windows = {"draft": "content\\drafts\\t\\survey.md", "findings": []}
+        review.write_json(draft, "provenance", windows)
+        assert _sources._read_aid_json(draft, "provenance").available is True
+
+
+class TestWriteJson:
+    def test_the_sidecar_is_replaced_whole_never_written_in_place(
+        self, isolated_config, monkeypatch
+    ):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        path = review.write_json(draft, "provenance", {"findings": []})
+        replaced = []
+        real = os.replace
+        monkeypatch.setattr(os, "replace", lambda src, dst: (replaced.append(dst), real(src, dst)))
+        assert review.write_json(draft, "provenance", {"findings": [1]}) == path
+        assert [Path(p) for p in replaced] == [path]
+        assert json.loads(path.read_text(encoding="utf-8")) == {"findings": [1]}
+        assert path.read_text(encoding="utf-8").endswith("}\n")
+
 
 class TestReadStyle:
     def test_clean_run_is_not_partial(self, isolated_config, monkeypatch):
@@ -2231,6 +2332,68 @@ class TestBuilders:
         filed = json.loads(Path(payload["written"]["json"]).read_text(encoding="utf-8"))
         assert filed["view"] == "report"
 
+    def _styled(self, monkeypatch, findings, vale_error):
+        monkeypatch.setattr(
+            agenda._sources.style_check,
+            "check",
+            lambda d, override=None, propose=True: {"findings": findings, "vale_error": vale_error},
+        )
+
+    def test_prose_is_not_resolved_when_vale_ran_only_for_the_baseline(
+        self, isolated_config, monkeypatch, tmp_path, aid_stubs
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        found = {"rule": "Vale.Spelling", "match": "prose", "line": 3, "message": "Spelling"}
+        self._styled(monkeypatch, [found], None)
+        filed = agenda.build_agenda(draft, formats=["md"])
+        assert [item["class"] for item in filed["items"]] == ["prose"]
+        baseline = tmp_path / "before.agenda.json"
+        baseline.write_text(json.dumps(filed), encoding="utf-8")
+        self._styled(monkeypatch, [], "vale is not on PATH")
+        payload = agenda.build_agenda_recheck(draft, baseline, formats=["md"])
+        assert (payload["resolved"], payload["objective_delta"]) == ([], 0)
+        assert any("prose" in note and "Vale" in note for note in payload["notes"])
+        assert payload["not_refreshed"] == []
+
+    def test_verbatim_runs_are_not_resolved_when_the_scan_had_no_parsed_text(
+        self, isolated_config, monkeypatch, tmp_path, aid_stubs
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        run = _item_dict("v", cls="verbatim-run")
+        blind = {"tier": "exact", "reason": "no parsed text on disk", "partial": False}
+        aid_stubs["verbatim"].payload = {"tiers_not_run": [blind], "findings": []}
+        payload = agenda.build_agenda_recheck(
+            draft, self._baseline(tmp_path, [run]), formats=["md"]
+        )
+        assert (payload["resolved"], payload["objective_delta"]) == ([], 0)
+        assert any("verbatim-run" in note for note in payload["notes"])
+
+    def test_a_baseline_of_another_draft_is_refused_before_any_refresh(
+        self, isolated_config, monkeypatch, tmp_path, aid_stubs
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        other = {"aid": "agenda", "draft": "content/drafts/t/other.md", "items": []}
+        baseline = tmp_path / "other.agenda.json"
+        baseline.write_text(json.dumps(other), encoding="utf-8")
+        with pytest.raises(UsageRefused) as caught:
+            agenda.build_agenda_recheck(draft, baseline, formats=["md"])
+        assert caught.value.exit_code == 2
+        assert "other.md" in str(caught.value) and "survey.md" in str(caught.value)
+        assert all(stub.calls == [] for stub in aid_stubs.values())
+
+    @pytest.mark.parametrize(
+        "recorded", ["/moved/project/content/drafts/t/survey.md", "content\\drafts\\t\\survey.md"]
+    )
+    def test_a_baseline_of_this_draft_filed_elsewhere_is_accepted(
+        self, isolated_config, monkeypatch, tmp_path, aid_stubs, recorded
+    ):
+        draft = self._draft(isolated_config, monkeypatch)
+        baseline = tmp_path / "moved.agenda.json"
+        baseline.write_text(
+            json.dumps({"aid": "agenda", "draft": recorded, "items": []}), encoding="utf-8"
+        )
+        assert agenda.build_agenda_recheck(draft, baseline, formats=["md"])["view"] == "recheck"
+
     def test_a_report_filed_without_view_still_reads_as_a_baseline(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
@@ -2346,6 +2509,81 @@ class TestCompare:
         run = _item_dict("v", cls="verbatim-run")
         *_, before, after = _recheck.compare([run], [run], set(), {"support"})
         assert (before, after) == (1, 1)
+
+    def test_an_uncompared_class_is_in_no_group_and_no_count(self):
+        prose = _item_dict("p", cls="prose")
+        kept = _item_dict("k", cls="uncited-claim")
+        resolved, persisting, appeared, accepted, before, after = _recheck.compare(
+            [kept], [prose, kept], set(), set(), {"prose"}
+        )
+        assert (resolved, persisting, appeared, accepted) == ([], [kept], [], [])
+        assert (before, after) == (1, 1)
+
+
+class TestUncompared:
+    @staticmethod
+    def _style(available=True, partial=False):
+        return {"sources": {"style": {"available": available, "partial": partial}}}
+
+    @pytest.mark.parametrize(
+        ("then", "now"),
+        [
+            ((True, False), (True, True)),
+            ((True, True), (True, False)),
+            ((True, False), (False, False)),
+            ((False, False), (True, True)),
+        ],
+    )
+    def test_prose_is_uncompared_when_the_style_check_ran_differently(
+        self, isolated_config, then, now
+    ):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        reasons = _recheck.uncompared(draft, self._style(*now), self._style(*then))
+        assert list(reasons) == ["prose"]
+        assert "vale" in reasons["prose"].lower()
+
+    @pytest.mark.parametrize("both", [(True, False), (True, True), (False, False)])
+    def test_prose_stays_compared_when_the_same_rules_ran_both_times(self, isolated_config, both):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        assert _recheck.uncompared(draft, self._style(*both), self._style(*both)) == {}
+
+    def test_a_baseline_with_no_style_flags_is_compared_as_before(self, isolated_config):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        assert _recheck.uncompared(draft, self._style(True, True), {"items": []}) == {}
+
+    @pytest.mark.parametrize(
+        ("entry", "uncompared"),
+        [
+            ({"tier": "exact", "reason": "no text", "partial": True}, True),
+            ({"tier": "skip-gram", "reason": "no text", "partial": False}, True),
+            ({"tier": "embedding", "reason": "no model", "partial": False}, False),
+        ],
+    )
+    def test_verbatim_runs_are_uncompared_when_the_lexical_tiers_missed_text(
+        self, isolated_config, entry, uncompared
+    ):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        review.write_json(draft, "verbatim", {"tiers_not_run": [entry], "findings": []})
+        reasons = _recheck.uncompared(draft, self._style(), self._style())
+        assert ("verbatim-run" in reasons) is uncompared
+        if uncompared:
+            assert "no text" in reasons["verbatim-run"]
+
+    def test_no_verbatim_report_leaves_verbatim_runs_compared(self, isolated_config):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        assert _recheck.uncompared(draft, self._style(), self._style()) == {}
+
+    @pytest.mark.parametrize("entries", [{"tier": "exact"}, ["exact", None], "exact"])
+    def test_a_malformed_tiers_not_run_is_read_as_none(self, isolated_config, entries):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        review.write_json(draft, "verbatim", {"tiers_not_run": entries, "findings": []})
+        assert _recheck.uncompared(draft, self._style(), self._style()) == {}
 
 
 class TestNotRefreshed:

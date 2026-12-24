@@ -49,7 +49,8 @@ def scan_findings(
 
     findings = lexical.findings + embed_findings
     suppressed = lexical.suppressed + embed_suppressed
-    not_run = [{"tier": "embedding", **entry} for entry in embed_reasons]
+    # Embedding first: readers take `tiers_not_run[0]` as the restatement tier's.
+    not_run = [{"tier": "embedding", **entry} for entry in embed_reasons] + lexical.not_run
 
     # Longest first, no silent truncation unless --limit asks.
     for f in embed_findings:
@@ -150,7 +151,7 @@ class VerbatimFinding(TypedDict):
 
 
 class TierNotRun(TypedDict):
-    tier: Literal["embedding"]
+    tier: Literal["embedding", "exact", "skip-gram"]
     reason: str
     partial: bool
     earlier: NotRequired[bool]

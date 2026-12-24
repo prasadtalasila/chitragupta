@@ -116,12 +116,70 @@ def _read_aid_json(draft: Path, aid: str) -> AidSource:
         return AidSource()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        # A truncated or hand-edited sidecar degrades to absent with its reason, rather than taking
-        # the agenda down.
+    except (OSError, ValueError) as exc:
+        # A truncated, hand-edited or undecodable sidecar degrades to absent with its reason, rather
+        # than taking the agenda down.
         return AidSource(reason=f"{path}: {exc}")
+    problem = _shape_problem(draft, data)
+    if problem is not None:
+        return AidSource(reason=f"{path}: {problem}")
     stale = path.stat().st_mtime < draft.stat().st_mtime
     return AidSource(available=True, stale=stale, data=data)
+
+
+def _whole(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+# The finding fields the item builders read, and what each must be when present. A field absent
+# from a finding is the builders' own business; a wrong type would raise inside them.
+_FIELDS = (
+    ("text", lambda v: isinstance(v, str), ("id", "citekey", "claim", "quote", "sentence")),
+    (
+        "text or null",
+        lambda v: v is None or isinstance(v, str),
+        ("draft_text", "source_text", "fragment", "tier", "band", "severity", "verdict"),
+    ),
+    ("a whole number", _whole, ("of", "index", "span_words", "matched_words")),
+    (
+        "a whole number or null",
+        lambda v: v is None or _whole(v),
+        ("line", "page", "near_miss_page"),
+    ),
+    ("a number or null", lambda v: v is None or _number(v), ("score", "near_miss_score")),
+    ("true, false or null", lambda v: v is None or isinstance(v, bool), ("block_cites",)),
+)
+
+
+def _field_problem(findings: list[dict]) -> str | None:
+    for kind, fits, names in _FIELDS:
+        for name in names:
+            if not all(fits(f[name]) for f in findings if name in f):
+                return f"a finding's {name} is not {kind}"
+    return None
+
+
+def _shape_problem(draft: Path, data: object) -> str | None:
+    """What every item builder assumes of a sidecar: an object, a list of finding objects whose
+    fields have the types `_FIELDS` names. Anything else is absent, never half-read.
+    """
+    if not isinstance(data, dict):
+        return "not a JSON object"
+    findings = data.get("findings", [])
+    if not isinstance(findings, list) or not all(isinstance(f, dict) for f in findings):
+        return "findings is not a list of objects"
+    if not (data.get("universe") is None or isinstance(data["universe"], str)):
+        return "universe is not text"
+    problem = _field_problem(findings)
+    if problem is not None:
+        return problem
+    if not review.filed_for(draft, data):
+        return f"filed for {review.recorded_name(data)}, not {draft.name}"
+    return None
 
 
 def _read_style(draft: Path) -> StyleSource:

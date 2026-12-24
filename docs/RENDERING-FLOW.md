@@ -73,12 +73,29 @@ Fixups run first, on temp copies only (`_citeproc.py`); neither the draft
 nor `papers/bibliography.bib` is ever written to:
 
 - **A citekey containing `--` is aliased**, because pandoc's tokenizer
-  truncates it there and drops the citation. The `.bib` beside a fragment
+  truncates it there and drops the citation. Only the places the
+  citation gate reads as citations are rewritten
+  (`citation_gate.citation_places`), so the same key shown in a code
+  span or a fenced block prints as written. The `.bib` beside a fragment
   aliases every such key, not just one draft's, so the result does not
   depend on which unit rendered last.
 - **Control characters are stripped and decomposed accents joined**
   (NFC), since `content/parsed/` text can carry them and LaTeX cannot.
   Every other character reaches pandoc as written.
+
+Two things keep the rendered bibliography the one the gate checked:
+
+- **A draft's own `references:` metadata block is ignored.** citeproc
+  prefers such a block to the `.bib`, so it could print another title and
+  author under a key the gate verified. `bib_raw_tex_as_text.lua` drops
+  it before citeproc runs, and every render of a Markdown draft that
+  carries one prints a `[bibliography]` note saying so.
+- **A citation citeproc cannot find refuses the render.** Pandoc exits
+  `0` and prints the key in bold with a question mark; `_run_pandoc`
+  reads the warning, deletes the output and names the key. The gate
+  passed it from the ledger, so the `.bib` no longer holds it, or spells
+  its entry in a way pandoc cannot read: re-export, then run
+  `python -m chitragupta.corpus sync`.
 
 ## 🔤 The pdf engine and its fonts
 
@@ -96,6 +113,26 @@ pandoc templates (Ubuntu 24.04's pandoc 3.1.3) silently drop pandoc's
 `chitragupta-unicode.sty` prints under pdflatex
 (`tests/core/draft/test_render_output_fonts.py`), plus Telugu, Devanagari
 and Chinese.
+
+Pandoc runs under a limit of 1800 seconds (`tex_engine.TIMEOUT`), since
+TeX in a draft or a figure can loop for ever. At the limit, on Ctrl-C and
+on SIGTERM, `tex_engine.run` ends pandoc and the LuaLaTeX it started
+together, and the render is refused. Pandoc's `tex2pdf.*` folder stays in
+the temp directory after such a stop. If the process running the render
+is killed outright (SIGKILL, which the webapp sends its slow-command
+processes when it stops), pandoc and LuaLaTeX are left running, as they
+were before the limit existed.
+
+SIGTERM is caught only on the main thread, where it ends the render as
+Ctrl-C does: `draft render` then exits with status 130, not 143. The
+webapp renders off the main thread when a call runs on its core thread
+(`draft evidence`, `figure look`, `draft diff` and the review aids'
+written formats), where no signal reaches pandoc's own session. The
+stopping server's first step, before it waits on any request, is
+`tex_engine.stop_running()`, which ends every tree a `run()` has open;
+the render then fails as for any killed pandoc and the route answers.
+A process with no such step that SIGTERM ends while a render runs off
+its main thread leaves pandoc and LuaLaTeX running.
 
 **A character no font has stops the build, by name**
 (`! Missing character: There is no X (U+XXXX) ...`), with a `[unicode]`
@@ -295,6 +332,13 @@ with. Measured on pandoc 3.1.11.1:
 - **Pandoc has no caption-attribute syntax**: `: Caption {#tbl:x}` sets
   the literal text `\{\#tbl:x\}`. Nor is pandoc-crossref's `@tbl:x`
   available, since `citation_gate.py` reads a bare `@key` as a citekey.
+
+A figure-caption, table or equation marker shown inside code (a fenced
+example in a tutorial, an inline code span) is left as written and takes
+no number: `_markers.py` keeps only the markers
+`citation_gate._blank_code` leaves unblanked, which is what
+`style_tables.py` and `style_figures.py` number too. The `figure:` and
+`math` markers themselves are still resolved inside code (#1609).
 
 The order in `_substituted` is figures, tables, mathematics, equations: a
 figure can insert a fenced ASCII block, which the mathematics rules read,

@@ -94,6 +94,13 @@ def test_a_reject_with_no_filed_report_is_refused_in_one_line(isolated_config, c
     _refused([str(draft), "--reject", INTEROP], capsys, as_json, (1, "not_found", "--write"))
 
 
+@pytest.mark.parametrize("as_json", [False, True])
+@pytest.mark.parametrize("k", ["0", "-3"])
+def test_k_below_one_is_refused_in_one_line(isolated_config, capsys, as_json, k):
+    draft = _draft()
+    _refused([str(draft), "--k", k], capsys, as_json, (2, "usage", "--k must be >= 1"))
+
+
 def _refused(argv, capsys, as_json, expected):
     code, reason, said = expected
     assert coverage.main([*argv, *(["--json"] if as_json else [])]) == code

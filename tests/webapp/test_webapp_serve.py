@@ -389,3 +389,11 @@ def test_a_start_deletes_an_older_versions_runtime_files_and_folder_under_conten
         (legacy / name).write_text("{}", encoding="utf-8")
     assert serve.serve(port=0, open_browser=False) == 0
     assert not legacy.exists()
+
+
+def test_the_server_ends_core_thread_renders_when_it_stops(served, monkeypatch):
+    stopped = []
+    monkeypatch.setattr(serve.tex_engine, "stop_running", lambda: stopped.append(True))
+    assert serve.serve(port=0, open_browser=False) == 0
+    asyncio.run(served["on_stopping"][-1]())
+    assert stopped == [True]

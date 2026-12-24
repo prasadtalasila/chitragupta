@@ -14,6 +14,8 @@ from chitragupta.core.review.verbatim_check._allowlist import (
 from chitragupta.core.review.verbatim_check._citekeys import _known_citekeys
 from chitragupta.core.review.verbatim_check._corpus import norm
 from chitragupta.core.review.verbatim_check._exact import _exact_tier_findings
+from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
+from chitragupta.core.review.verbatim_check._lexical_reach import not_run as reach_not_run
 from chitragupta.core.review.verbatim_check._masking import _DraftWord, _tokenize_draft
 from chitragupta.core.review.verbatim_check._names import names_heavy
 from chitragupta.core.review.verbatim_check._shared import (
@@ -35,6 +37,8 @@ class Scanned:
     text: str
     allowlist: list[tuple[str, ...]]
     min_run: int
+    # What these two tiers could not read (`_lexical_reach`), in `tiers_not_run`'s shape.
+    not_run: list[dict]
 
 
 def _not_contained(skipgram: list[dict], exact: list[dict]) -> list[dict]:
@@ -84,6 +88,7 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
         text,
         allowlist,
         min_run,
+        reach_not_run(text, bool(words)),
     )
 
 
@@ -93,8 +98,11 @@ def filed_int(filed: dict | None, key: str, fallback: int) -> int:
 
 
 def filed_not_run(filed: dict) -> list[dict]:
-    """Older reports say no `partial`: they named only a tier that did not run at all."""
-    return [{"partial": False, **entry} for entry in filed.get("tiers_not_run") or []]
+    """Older reports say no `partial`: they named only a tier that did not run at all. The lexical
+    tiers' entries are left out: every scan that runs those tiers says afresh what they missed.
+    """
+    entries = [{"partial": False, **entry} for entry in filed.get("tiers_not_run") or []]
+    return [entry for entry in entries if entry.get("tier") not in LEXICAL_TIERS]
 
 
 def filed_changed(filed: dict | None) -> int:

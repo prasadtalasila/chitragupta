@@ -7,6 +7,7 @@ is raised. `--format md` on a Markdown draft skips pandoc, whose Markdown writer
 """
 
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -41,7 +42,12 @@ from chitragupta.core.draft.render_output._csl import (
     _collapsed_csl,
     _resolve_csl,
 )
-from chitragupta.core.draft.render_output._errors import MissingBinary, OutsideContentDir, _require
+from chitragupta.core.draft.render_output._errors import (
+    ConversionError,
+    MissingBinary,
+    OutsideContentDir,
+    _require,
+)
 from chitragupta.core.draft.render_output._figure_captions import figures as _declared_figures
 from chitragupta.core.draft.render_output._figure_captions import (
     substitute_captions,
@@ -92,6 +98,23 @@ def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False)
     _copy_local_tex_includes(input_path, dest_dir)
     if deferred:
         _assets._copy_book_bibliography(dest_dir)
+
+
+# The format becomes the output file's suffix, so anything but a plain extension could name another
+# file or folder. Lower case only: pandoc reads `.PDF` as a pdf, and the engine's fences are chosen
+# by the exact word `pdf`. The webapp's `Format` holds the same rule.
+_PLAIN_FORMAT_RE = re.compile(r"[a-z0-9]{1,16}")
+
+
+def _refuse_miscalled(
+    output_format: str, fragment: bool, defer_citations: bool, omit_solutions: bool = False
+) -> None:
+    if not _PLAIN_FORMAT_RE.fullmatch(output_format):
+        raise ConversionError(
+            f"{output_format!r} is not an output format, so nothing was rendered. Use one "
+            "extension pandoc writes, in lower case, such as pdf, tex, docx, md or html."
+        )
+    _refuse_misdeferred(output_format, fragment, defer_citations, omit_solutions)
 
 
 def _refuse_misdeferred(
@@ -177,7 +200,7 @@ def render(
     chapter. `defer_citations=True` keeps the standalone article but leaves citations to bibtex; the
     gate runs as for any render.
     """
-    _refuse_misdeferred(output_format, fragment, defer_citations, omit_solutions)
+    _refuse_miscalled(output_format, fragment, defer_citations, omit_solutions)
     input_path = config.require_inside_content(Path(input_path))
     out_dir = _target_dir(input_path, output_dir)
     # Read once and threaded through: separate reads could disagree.
