@@ -17,7 +17,9 @@ from chitragupta.cli.corpus import sync
 from chitragupta.core import runlock
 from chitragupta.core.draft import passages
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import fake_extract_text_factory, run_python, sync_payload
+from tests.conftest import fake_extract_text_factory, plant_sidecar, run_python, sync_payload
+
+REAL_IS_AVAILABLE = pdf_text.is_available
 
 
 def write_bib(path, body):
@@ -1473,6 +1475,72 @@ class TestReparse:
 
         sync.run(reparse=True)
         assert "2 parsed, 0 unchanged" in capsys.readouterr().out
+
+    @staticmethod
+    def _parsed_rows():
+        con = ledger.connect()
+        try:
+            return {
+                row["citekey"]: (row["status"], row["parsed_path"])
+                for row in ledger.all_items(con)
+                if row["status"] != "no_pdf"
+            }
+        finally:
+            con.close()
+
+    def test_reparse_without_a_parser_demotes_nothing_and_exits_1(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text_factory())
+        sync.run()
+        before = self._parsed_rows()
+        capsys.readouterr()
+        monkeypatch.setattr(pdf_text, "is_available", lambda: False)
+
+        rc = sync.run(reparse=True)
+        out = capsys.readouterr().out
+
+        assert rc == core_sync.EXIT_PARSE_FAILURE
+        assert self._parsed_rows() == before
+        assert {status for status, _path in before.values()} == {"parsed"}
+        assert "--reparse re-extracted nothing; parsed text is kept" in out
+        assert "2 skipped (pdftotext unavailable)" in out
+
+    def test_reparse_with_docling_missing_takes_the_same_path(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        import importlib.util
+
+        monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text_factory())
+        sync.run()
+        for citekey in self._parsed_rows():
+            plant_sidecar(citekey, [], docling=False)
+        before = self._parsed_rows()
+        capsys.readouterr()
+        real_find_spec = importlib.util.find_spec
+        monkeypatch.setattr(
+            importlib.util,
+            "find_spec",
+            lambda name, *rest: None if name == "docling" else real_find_spec(name, *rest),
+        )
+        monkeypatch.setattr(pdf_text, "is_available", REAL_IS_AVAILABLE)
+        monkeypatch.setattr(config, "PARSER", "docling")
+        monkeypatch.setattr(config, "PARSER_WORKERS", 1)
+
+        rc = sync.run(reparse=True)
+        out = capsys.readouterr().out
+
+        assert rc == core_sync.EXIT_PARSE_FAILURE
+        assert self._parsed_rows() == before
+        assert "--reparse re-extracted nothing; parsed text is kept" in out
+        assert "2 skipped (docling unavailable)" in out
+
+    def test_a_plain_run_without_a_parser_says_nothing_about_reparse(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(pdf_text, "is_available", lambda: False)
+        sync.run()
+        assert "--reparse" not in capsys.readouterr().out
 
     def test_reparse_is_registered_on_the_cli(self, isolated_config):
 

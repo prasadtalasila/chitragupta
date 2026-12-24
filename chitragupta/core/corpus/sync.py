@@ -152,7 +152,7 @@ def _run(remove_stale: bool, reparse: bool) -> SyncPayload:
     events.emit(BibFound(kind="bib_found", count=len(references)))
     sync_report.preflight_warnings(references)
 
-    parser_available = _parser_available()
+    parser_available = _parser_available(reparse)
     tally = _Tally(bib_problems=library.integrity_problems)
     with ledger.connection() as con:
         had, to_parse = sync_decide._plan(con, references, reparse, parser_available, tally)
@@ -270,13 +270,14 @@ def _report_result(citekey, out_path, exc, tally) -> None:
         logger.error("FAILED  %s: %s", citekey, exc)
 
 
-def _parser_available() -> bool:
+def _parser_available(reparse: bool) -> bool:
     available = pdf_text.is_available()
     if not available:
+        kept = " --reparse re-extracted nothing; parsed text is kept." if reparse else ""
         events.report(
             f"  WARNING: {pdf_text.unavailable_reason()} Parsing will be skipped "
             "for every item that needs it this run. Bibliographic metadata is "
-            "still synced to the ledger."
+            f"still synced to the ledger.{kept}"
         )
     return available
 
