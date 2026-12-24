@@ -446,8 +446,8 @@ What follows:
 - **A rollback does not bring back review reports.** `<stem>.accepted.json`
   and the reports stay as they are; only an export keeps them.
 - **Neither keeps** the ledger, the parsed text, the bibliography, specs,
-  acronyms, seed topics, the allowlist, TL;DRs, style notes or
-  `config.toml` ([MIGRATION.md](MIGRATION.md#what-stays-out-of-the-bundle)
+  acronyms, seed topics, the allowlist, TL;DRs, style notes, style
+  preferences or `config.toml` ([MIGRATION.md](MIGRATION.md#what-stays-out-of-the-bundle)
   lists them all).
 - **An export refuses a symlink**, naming the file, and writes nothing,
   since `restore` refuses an archive with a link in it.
