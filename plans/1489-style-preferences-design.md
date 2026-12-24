@@ -285,19 +285,19 @@ each skill.
 
 ## Success
 
-- [ ] Five dismissals of "very" across two drafts give a proposal in the webapp
+- [x] Five dismissals of "very" across two drafts give a proposal in the webapp
       and the CLI; four, or five in one draft, give none.
-- [ ] Five fixes to "decide" across two drafts do the same, made in either.
-- [ ] Nothing changes before Yes. After it, "very" is gone from `draft style`, the
+- [x] Five fixes to "decide" across two drafts do the same, made in either.
+- [x] Nothing changes before Yes. After it, "very" is gone from `draft style`, the
       cards and the agenda, and the report says how many findings it left out.
-- [ ] An agent's dismissals and fixes give no proposal, and an agent cannot accept
+- [x] An agent's dismissals and fixes give no proposal, and an agent cannot accept
       one without the person's approval.
-- [ ] No evidence rule and no `edit` rule can be silenced.
-- [ ] A fix undone before the Save is not recorded.
-- [ ] A skill told to write "decide" is shown the line before it drafts.
-- [ ] Remove brings the findings back, and does not propose the same thing at once.
-- [ ] `style_exceptions.toml` and `actions.json` work from `content/style/`, and
+- [x] No evidence rule and no `edit` rule can be silenced.
+- [x] A fix undone before the Save is not recorded.
+- [x] A skill told to write "decide" is shown the line before it drafts.
+- [x] Remove brings the findings back, and does not propose the same thing at once.
+- [x] `style_exceptions.toml` and `actions.json` work from `content/style/`, and
       still from `content/` with a note. No saved action is lost.
-- [ ] A style note works from `content/style/citekeys/`, and still from
+- [x] A style note works from `content/style/citekeys/`, and still from
       `content/style-notes/` with a note.
-- [ ] 100 % line and branch coverage.
+- [x] 100 % line and branch coverage.
