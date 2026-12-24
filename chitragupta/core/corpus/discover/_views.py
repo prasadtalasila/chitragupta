@@ -9,6 +9,7 @@ from chitragupta.core.corpus.discover import (
     _absence,
     _clusters,
     _compare,
+    _data,
     _groups,
     _hops,
     _paths,
@@ -60,8 +61,42 @@ def _resolve_names(phrases, graph, topic_set, terms) -> "tuple[list, list]":
     return labels, vias
 
 
+# In dispatch order; the first one given names itself in the refusal.
+_VIEWS = (
+    ("groups", "--groups", "give it a target count"),
+    ("why", "--why", "give it two topics"),
+    ("compare", "--compare", "give it topics"),
+    ("clusters", "--clusters", "give it an --inflation at most"),
+    ("path", "--path", "give it two topics, --family,"),
+    ("paper", "--paper", "give it a citekey"),
+)
+
+
+def _given(value) -> bool:
+    return value is not None and value is not False
+
+
+def check_one_view(args) -> None:
+    """Before any artefact is read: a flag no view reads would otherwise be dropped in silence."""
+    phrase = bool(" ".join(args.phrase).strip())
+    given = [(flag, how) for name, flag, how in _VIEWS if _given(getattr(args, name))]
+    if len(given) + phrase > 1:
+        flag, how = given[0]
+        raise UsageRefused(f"{flag} is its own view: {how} and nothing else.")
+    if args.hops is not None and not phrase:
+        raise UsageRefused("--hops needs a phrase: it rings one topic's neighbourhood.")
+    if args.family is not None and args.hops is None and args.path is None:
+        raise UsageRefused("--family chooses the edges of --hops or --path; give one of them.")
+    if args.out is not None and not phrase:
+        raise UsageRefused("--out writes a topic's overview; give it a phrase and no other view.")
+    if args.k < 1:
+        raise UsageRefused("--k must be 1 or more.")
+
+
 def own_view(args, graph, topic_set, terms) -> "dict | None":
     """None when no such view was asked for."""
+    if any(_given(getattr(args, name)) for name, _flag, _how in _VIEWS[:5]):
+        _data.check_fresh(graph, topic_set)
     if args.groups is not None:
         return groups_view(args, graph)
     if args.why:
@@ -76,8 +111,6 @@ def own_view(args, graph, topic_set, terms) -> "dict | None":
 
 
 def why_view(args, graph, topic_set, terms) -> dict:
-    if args.phrase or args.paper or args.compare:
-        raise UsageRefused("--why is its own view: give it two topics and nothing else.")
     labels, vias = _resolve_names(args.why, graph, topic_set, terms)
     if labels[0] == labels[1]:
         raise UsageRefused(
@@ -91,8 +124,6 @@ def why_view(args, graph, topic_set, terms) -> dict:
 
 
 def groups_view(args, graph) -> dict:
-    if args.phrase or args.paper or args.why or args.compare:
-        raise UsageRefused("--groups is its own view: give it a target count and nothing else.")
     if args.groups < 1:
         raise UsageRefused("--groups needs a target of at least one group.")
     if not graph["hierarchy"]:
@@ -119,10 +150,6 @@ def hops_view(args, resolution, graph) -> dict:
 
 def clusters_view(args, graph, topic_set) -> dict:
     """Read from the stored partitions; an artefact without them is refused, never recomputed."""
-    if args.phrase or args.paper or args.why or args.groups is not None or args.compare:
-        raise UsageRefused(
-            "--clusters is its own view: give it an --inflation at most and nothing else."
-        )
     data = _clusters.build_clusters(graph, topic_set, args.inflation)
     if data is None:
         raise NotFound(
@@ -135,10 +162,6 @@ def clusters_view(args, graph, topic_set) -> dict:
 
 def path_view(args, graph, topic_set, terms) -> dict:
     """The family flag is required: a fused distance over both families is uninterpretable."""
-    if args.phrase or args.paper or args.why or args.groups is not None or args.compare:
-        raise UsageRefused(
-            "--path is its own view: give it two topics, --family, and nothing else."
-        )
     if args.family is None:
         raise UsageRefused(
             "--path needs --family overlap or --family semantic -- never one fused weight."
@@ -161,8 +184,6 @@ def path_view(args, graph, topic_set, terms) -> dict:
 
 
 def compare_view(args, graph, topic_set, terms) -> dict:
-    if args.phrase or args.paper or args.why or args.groups is not None:
-        raise UsageRefused("--compare is its own view: give it topics and nothing else.")
     if len(args.compare) > _compare.CAP:
         raise UsageRefused(
             f"--compare reads best under {_compare.CAP + 1} topics; "

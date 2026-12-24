@@ -2,14 +2,15 @@
 removal and remembered. Recorded before any prune; nothing here edits a draft.
 
 The importer's `cg-renames` table wins whenever its new key is in the bib. Otherwise `pdf_hash`: a
-stale row whose hash exactly one bib key holds, that key new this sync. Two entries already sharing
-a file (a book and its chapter) are two works: deleting one is a removal, never a rename.
+stale row whose hash exactly one bib key holds, that key new this sync, and no other stale row
+holds. Two entries already sharing a file (a book and its chapter) are two works: deleting one is a
+removal, never a rename.
 """
 
 from __future__ import annotations
 
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
 
@@ -53,6 +54,7 @@ def detect(
         if value and key in seen:
             holders[value].append(key)
     renames, shared = [], {}
+    stale_holders = Counter(hashes.get(old) for old in stale)
     for old in stale:
         value = hashes.get(old)
         new = _declared_target(declared, old, seen)
@@ -61,7 +63,7 @@ def detect(
             renames.append(Rename(old, new, CG_RENAMES, same))
             continue
         keys = sorted(holders.get(value, [])) if value else []
-        if len(keys) == 1 and keys[0] in arrived:
+        if len(keys) == 1 and keys[0] in arrived and stale_holders[value] == 1:
             renames.append(Rename(old, keys[0], PDF_HASH, True))
         elif keys:
             shared[old] = keys

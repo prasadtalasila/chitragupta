@@ -94,6 +94,22 @@ class TestVectorizer:
     def test_single_document_terms_are_dropped(self, ledger_con):
         assert topic_labels.vectorizer(ledger_con).min_df == 2
 
+    def test_one_topic_still_gets_terms(self, ledger_con):
+        vec = topic_labels.vectorizer(ledger_con)
+        counts = vec.fit_transform(["digital twin sensor model digital twin"])
+        assert counts.shape[0] == 1
+        assert "digital twin" in set(vec.vocabulary_)
+
+    def test_one_topic_fits_through_fit_as_well(self, ledger_con):
+        vec = topic_labels.vectorizer(ledger_con).fit(["digital twin sensor model"])
+        assert "sensor" in set(vec.vocabulary_)
+
+    def test_two_topics_still_drop_a_term_only_one_holds(self, ledger_con):
+        vec = topic_labels.vectorizer(ledger_con)
+        vec.fit(["digital twin sensor", "digital twin battery"])
+        assert "digital twin" in set(vec.vocabulary_)
+        assert "sensor" not in set(vec.vocabulary_)
+
     def test_it_excludes_the_corpus_own_authors(self, ledger_con):
         add_item(ledger_con, "a_2020", "Kritzinger, Werner")
         assert "kritzinger" in set(topic_labels.vectorizer(ledger_con).stop_words)

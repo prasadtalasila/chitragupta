@@ -50,6 +50,23 @@ def test_a_combining_accent_at_the_very_end_is_dropped():
     assert bib_latex.latex_to_unicode("abc\\'") == "abc"
 
 
+@pytest.mark.parametrize(
+    ("latex", "expected"),
+    [
+        ("Jos\\'e Mart\\'inez", "José Martínez"),
+        ("\\'a\\'e\\'i", "áéí"),
+        ('\\"o\\"o\\"o', "ööö"),
+        ('M\\"uller G\\"odel \\\'Avila', "Müller Gödel Ávila"),
+    ],
+)
+def test_a_repeated_accent_lands_on_each_of_its_letters(latex, expected):
+    assert bib_latex.latex_to_unicode(latex) == expected
+
+
+def test_a_repeated_accent_at_the_very_end_is_dropped_after_the_earlier_one_lands():
+    assert bib_latex.latex_to_unicode("\\'e and Mart\\'") == "é and Mart"
+
+
 def test_the_table_ships_with_its_licence_note_and_all_three_tables(tmp_path):
     table = json.loads(bib_latex.TABLE_PATH.read_text(encoding="utf-8"))
     assert "Francois Boulogne" in table["_source"]

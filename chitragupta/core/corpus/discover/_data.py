@@ -15,13 +15,29 @@ class MissingArtefact(NotFound, ValueError):
     """The message names the command that produces the artefact, not just what is absent."""
 
 
+def _read(path, key: str, stage: str) -> dict:
+    """A torn or misshapen artefact is refused like a missing one, naming the stage that rewrites
+    it.
+    """
+    try:
+        found = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        found = None
+    if not isinstance(found, dict) or not isinstance(found.get(key), list):
+        raise MissingArtefact(
+            f"{path} cannot be read whole. Re-run `python -m chitragupta.enrich "
+            f"--stages {stage}` to write it again."
+        )
+    return found
+
+
 def load_graph() -> dict:
     if not config.TOPIC_GRAPH_PATH.exists():
         raise MissingArtefact(
             f"No {config.TOPIC_GRAPH_PATH}. Run `python -m chitragupta.enrich "
             "--stages topic-graph` (after the earlier stages) to derive the topic graph."
         )
-    return json.loads(config.TOPIC_GRAPH_PATH.read_text(encoding="utf-8"))
+    return _read(config.TOPIC_GRAPH_PATH, "topics", "topic-graph")
 
 
 def load_topic_set() -> dict:
@@ -30,7 +46,21 @@ def load_topic_set() -> dict:
             f"No {config.TOPIC_SET_PATH}. Run `python -m chitragupta.enrich "
             "--stages converge` to join the topic artefacts first."
         )
-    return json.loads(config.TOPIC_SET_PATH.read_text(encoding="utf-8"))
+    return _read(config.TOPIC_SET_PATH, "topics", "converge")
+
+
+def check_fresh(graph: dict, topic_set: dict) -> None:
+    """The graph and the topic set name the same topics, or one stage was re-run without the
+    other.
+    """
+    in_graph = {topic["label"] for topic in graph["topics"]}
+    in_set = {topic["label"] for topic in topic_set["topics"]}
+    if in_graph != in_set:
+        raise MissingArtefact(
+            "topic_graph.json is stale against topic_set.json: "
+            f"{', '.join(sorted(in_graph ^ in_set))} in one and not the other. Re-run "
+            "`python -m chitragupta.enrich --stages topic-graph`."
+        )
 
 
 def top_terms(topic_set: dict) -> dict:
@@ -39,7 +69,7 @@ def top_terms(topic_set: dict) -> dict:
     """
     if not config.TOPICS_PATH.exists():
         return {}
-    info = json.loads(config.TOPICS_PATH.read_text(encoding="utf-8")).get("topic_info", [])
+    info = _read(config.TOPICS_PATH, "topic_info", "bertopic")["topic_info"]
     by_id = {record.get("Topic"): record.get("Representation") or [] for record in info}
     return {
         topic["label"]: by_id[topic["topic_id"]]

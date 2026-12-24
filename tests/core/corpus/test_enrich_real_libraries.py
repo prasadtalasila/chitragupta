@@ -100,6 +100,19 @@ class TestBuildIndexAgainstRealChromadb:
         collection = client.get_or_create_collection(embed_index.collection_name())
         assert collection.get(where={"citekey": "b2024"})["ids"] == []
 
+    def test_a_document_that_lost_its_text_loses_its_vectors(
+        self, real_chromadb, isolated_config, tmp_path
+    ):
+        doc = doc_with_text(tmp_path, "a2024", " ".join(["twin"] * 40))
+        embed_index.build_index([doc])
+        doc_with_text(tmp_path, "a2024", "")
+
+        assert embed_index.build_index([doc]) == {"a2024": 0}
+
+        client, _model = embed_index.get_client_and_model()
+        collection = client.get_or_create_collection(embed_index.collection_name())
+        assert collection.get(where={"citekey": "a2024"})["ids"] == []
+
     def test_the_prune_reads_a_collection_that_spans_several_pages(
         self, real_chromadb, isolated_config, tmp_path, monkeypatch
     ):
