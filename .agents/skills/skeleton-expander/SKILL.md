@@ -108,6 +108,7 @@ out: step 1 comes first.
    python -m chitragupta.draft retrieve search "<the point's words>" --k 15 --collection "<from scope.md>" --log content/drafts/<path>
    ```
 
+   Leave `--collection` out when `scope.md` says `(whole corpus)`.
    Before recording a source or a rejection, read
    `.claude/skills-common/references/genre-steps.md` §5; if the search is
    thin, §6. If nothing supports the point, leave it out and report it. A

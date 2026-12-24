@@ -132,10 +132,11 @@ A construction study takes its levels from a cloud standard [@key].
    ```
 
    If it passes, read `.claude/skills-common/references/genre-steps.md` §4
-   and then `outline.md` itself. Its sections, in its order and with its
-   headings word for word, become the skeleton's; the genre's own sections
-   go around them. Never write `outline.md`. Done when you have read the
-   outline, or know that there is none to follow.
+   and then `outline.md` itself. Its title, and its sections in its order
+   and with their headings word for word, become the skeleton's; the
+   genre's own sections go around them. Never write `outline.md`.
+   Done when you have read the outline, or know that there is none to
+   follow.
 5. **Retrieve, score and record.** With an outline, run each declared
    query word for word before any other search:
 
@@ -143,8 +144,10 @@ A construction study takes its levels from a cloud standard [@key].
    python -m chitragupta.draft retrieve search "<declared query>" --k 15 --collection "<from scope.md>" --origin declared --log content/drafts/<path>
    ```
 
+   Leave `--collection` out when `scope.md` says `(whole corpus)`.
    Search for each `claim:` they leave without a source, and for a thin
-   section, with `--origin extended --section "<its heading>"` instead.
+   section, with `--origin extended --section "<its heading>"` instead;
+   for a section the outline lacks, with `--origin extended` alone.
    With no outline, break the topic into 2 to 4 sub-themes and search
    for each with neither option. If a result is thin, or two sources
    disagree, read
@@ -155,7 +158,8 @@ A construction study takes its levels from a cloud standard [@key].
    textbook chapter,
    `.claude/skills/textbook-chapter-writer/references/textbook.md` §4.
    Every candidate goes into `evidence.md` or `rejected.md`. **Each pick's
-   span is copied, unchanged, into its paper's block as a `quote:`.** Then:
+   span is copied, unchanged, into its paper's block as a `quote:`.**
+   Where a pick supports no point, its `relevance:` says so. Then:
 
    ```bash
    python -m chitragupta.draft dossier check-evidence content/drafts/<path>
@@ -178,8 +182,10 @@ A construction study takes its levels from a cloud standard [@key].
    claims only when one sentence states them together. Never write a
    citekey you did not get from a retrieval result or a pick. A textbook
    chapter's Before You Start is ordinary text: a Background of at most
-   150 words, then the objectives as a numbered list. Done when every
-   section has its points.
+   150 words, then the objectives as a numbered list. What the genre rules
+   put in a draft's opening (scope, exclusions, thin areas) goes in
+   `scope.md`, `**Gap:**` lines and step 10's message instead. Done when
+   every section has its points.
 8. **Check the points against the outline.** With one, go through
    `outline.md` line by line:
 

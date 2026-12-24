@@ -79,7 +79,11 @@ BUDGET = {
         "commands and the genre table of step titles to read stay inline, and so do the "
         "rules on the author's cuts, which no shared reference holds",
     ),
-    "skeleton-writer": (12_000, None),
+    "skeleton-writer": (
+        12_500,
+        "#1491: a trial run found the search options, an unused pick's block and the genre's "
+        "opening rules unclear for a skeleton; each is now said in the step that needs it",
+    ),
     "skill-bench": (5_000, None),
     "survey-writer": (
         15_500,
