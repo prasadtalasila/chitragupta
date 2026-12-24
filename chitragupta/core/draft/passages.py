@@ -20,6 +20,7 @@ from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 from chitragupta.core.draft._passage_records import PASSAGE_LABELS, passage_records
 from chitragupta.core.draft._passage_sidecar import (
     SidecarUnreadable,
+    clear_enrichment_sidecar,
     clear_sidecar,
     read_records,
     sidecar_path,
@@ -33,6 +34,7 @@ __all__ = [
     "PASSAGE_LABELS",
     "SidecarUnreadable",
     "Source",
+    "clear_enrichment_sidecar",
     "clear_sidecar",
     "corpus_passages",
     "distinctive",

@@ -13,7 +13,7 @@ from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger, ledger_bib_fields, ledger_upsert
 from chitragupta.core.draft import passages
 
-from tests.conftest import make_reference, parsed_file, reported
+from tests.conftest import make_reference, parsed_file, plant_sidecar, reported
 
 
 class TestConnect:
@@ -569,6 +569,50 @@ class TestUpsertReferenceParsedPathOnHashChange:
             "SELECT parsed_path FROM items WHERE citekey = ?", (ref.citekey,)
         ).fetchone()
         assert parsed_path == out.name
+
+
+class TestUpsertReferenceEnrichmentSidecar:
+    def _parsed(self, ledger_con, tmp_path):
+        pdf = tmp_path / "paper.pdf"
+        pdf.write_bytes(b"v1 content")
+        ref = make_reference(pdf_path=str(pdf))
+        ledger.upsert_reference(ledger_con, ref)
+        ledger.mark_parsed(ledger_con, ref.citekey, parsed_file("out"))
+        sidecar = plant_sidecar(ref.citekey, [{"text": "old"}])
+        return pdf, ref, sidecar
+
+    def test_a_replaced_pdf_clears_it(self, ledger_con, tmp_path):
+        pdf, ref, sidecar = self._parsed(ledger_con, tmp_path)
+        pdf.write_bytes(b"v2 content, totally different")
+        ledger.upsert_reference(ledger_con, ref)
+        assert not sidecar.exists()
+        assert passages.structural_passages(ref.citekey) is None
+
+    def test_a_pdf_gone_this_run_keeps_it(self, ledger_con, tmp_path):
+        pdf, ref, sidecar = self._parsed(ledger_con, tmp_path)
+        pdf.unlink()
+        ledger.upsert_reference(ledger_con, ref)
+        assert sidecar.exists()
+
+    @pytest.mark.parametrize("force", [False, True])
+    def test_an_unchanged_pdf_keeps_it_even_under_reparse(self, ledger_con, tmp_path, force):
+        _pdf, ref, sidecar = self._parsed(ledger_con, tmp_path)
+        ledger.upsert_reference(ledger_con, ref, force=force)
+        assert sidecar.exists()
+
+    def test_a_failed_removal_is_logged_and_the_upsert_goes_on(
+        self, ledger_con, tmp_path, monkeypatch, caplog
+    ):
+        pdf, ref, sidecar = self._parsed(ledger_con, tmp_path)
+        pdf.write_bytes(b"v2 content, totally different")
+
+        def denied(citekey):
+            raise PermissionError(f"denied: {citekey}")
+
+        monkeypatch.setattr(passages, "clear_enrichment_sidecar", denied)
+        assert ledger.upsert_reference(ledger_con, ref) is True
+        assert sidecar.exists()
+        assert f"denied: {ref.citekey}" in caplog.text
 
 
 class TestStoredPaths:

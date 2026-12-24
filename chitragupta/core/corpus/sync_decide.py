@@ -22,8 +22,13 @@ def _to_parse(con, references, reparse, parser_available, tally) -> list:
             # reader to see a half-written ledger. `vanished` catches a PDF gone since the bib read
             # (#556).
             vanished = []
+            # With no parser a forced row would be demoted and its parsed text written off.
             needs_parse = ledger.upsert_reference(
-                con, ref, force=reparse, commit=False, on_missing_pdf=vanished.append
+                con,
+                ref,
+                force=reparse and parser_available,
+                commit=False,
+                on_missing_pdf=vanished.append,
             )
             resolution = _lost_pdf_reason(vanished[0]) if vanished else ref.pdf_resolution
             if vanished or not ref.pdf_path:
@@ -31,7 +36,7 @@ def _to_parse(con, references, reparse, parser_available, tally) -> list:
                 tally.no_pdf_reasons[resolution] += 1
                 _listed("no_pdf", ref.citekey, bib_reader.PDF_RESOLUTION_LABELS[resolution])
                 continue
-            if not needs_parse:
+            if not needs_parse and not reparse:
                 tally.skipped += 1
                 continue
             if not parser_available:
