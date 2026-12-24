@@ -35,6 +35,7 @@ from chitragupta.cli.draft._dossier_declare_author import (
     declare_author_lines,
     render_declare_author,
 )
+from chitragupta.cli.draft._dossier_points import points_lines, render_points
 from chitragupta.cli.draft._dossier_style import render_style, style_lines
 from chitragupta.cli.draft._dossier_skeleton import render_skeleton, skeleton_lines
 from chitragupta.core.draft.dossier import DossierError, build_dossier_list
@@ -43,6 +44,7 @@ from chitragupta.core.draft.dossier._declare_author import build_dossier_declare
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._language import build_dossier_set_language
+from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import (
     NOT_YET_PRINTED as RENAMES_NOT_YET_PRINTED,
@@ -68,6 +70,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "style": build_dossier_style,
     "skeleton": build_dossier_skeleton,
     "declare-author": build_dossier_declare_author,
+    "points": build_dossier_points,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
@@ -84,6 +87,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "style": render_style,
     "skeleton": render_skeleton,
     "declare-author": render_declare_author,
+    "points": render_points,
 }
 
 LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
@@ -100,6 +104,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "style": style_lines,
     "skeleton": skeleton_lines,
     "declare-author": declare_author_lines,
+    "points": points_lines,
 }
 
 
@@ -133,6 +138,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "declare-author": lambda a: build_dossier_declare_author(
         a.draft, a.author, at=a.at, unrecorded=a.unrecorded
     ),
+    "points": lambda a: build_dossier_points(a.draft, sum(a.settle or [], [])),
 }
 
 NOT_YET_PRINTED = {"apply-renames": RENAMES_NOT_YET_PRINTED}
@@ -154,4 +160,5 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "style": {DossierError: _ERROR, UsageRefused: _ERROR},
     "skeleton": {NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
     "declare-author": {Refusal: _ERROR},
+    "points": {Refusal: _ERROR},
 }

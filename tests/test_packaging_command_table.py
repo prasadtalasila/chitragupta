@@ -23,6 +23,7 @@ DRAFT_SUBCOMMANDS = {
         "skeleton",
         "declare-author",
         "pick",
+        "points",
         "versions",
         "stamp",
         "sections",

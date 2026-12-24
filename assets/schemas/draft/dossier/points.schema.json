@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/points",
+  "title": "DossierPointsPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier points",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "genre": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "enum": [
+            "skeleton-planned",
+            "skeleton",
+            "expanding",
+            "draft",
+            "revised"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "baseline": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "read_from": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PointEntry"
+      }
+    },
+    "unparsed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnparsedEntry"
+      }
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PointPair"
+      }
+    },
+    "moved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PointPair"
+      }
+    },
+    "cut": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PointEntry"
+      }
+    },
+    "new": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PointEntry"
+      }
+    },
+    "uncertain": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UncertainPair"
+      }
+    },
+    "support_changed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PointPair"
+      }
+    },
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UnsupportedEntry"
+      }
+    },
+    "objectives_unserved": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ObjectiveEntry"
+      }
+    },
+    "prunable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "genre",
+    "stage",
+    "baseline",
+    "read_from",
+    "entries",
+    "unparsed",
+    "kept",
+    "moved",
+    "cut",
+    "new",
+    "uncertain",
+    "support_changed",
+    "unsupported",
+    "objectives_unserved",
+    "prunable",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ObjectiveEntry": {
+      "title": "ObjectiveEntry",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "number",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "PointEntry": {
+      "title": "PointEntry",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "point",
+            "figure",
+            "table",
+            "example",
+            "exercise",
+            "gap",
+            "result",
+            "serves",
+            "not_grounded",
+            "unused_pick"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "support": {
+          "type": "string"
+        },
+        "citekeys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "uncited": {
+          "type": "boolean"
+        },
+        "section": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "support",
+        "citekeys",
+        "uncited",
+        "section",
+        "line"
+      ],
+      "additionalProperties": false
+    },
+    "PointPair": {
+      "title": "PointPair",
+      "type": "object",
+      "properties": {
+        "was": {
+          "$ref": "#/$defs/PointEntry"
+        },
+        "now": {
+          "$ref": "#/$defs/PointEntry"
+        }
+      },
+      "required": [
+        "was",
+        "now"
+      ],
+      "additionalProperties": false
+    },
+    "UncertainPair": {
+      "title": "UncertainPair",
+      "type": "object",
+      "properties": {
+        "was": {
+          "$ref": "#/$defs/PointEntry"
+        },
+        "now": {
+          "$ref": "#/$defs/PointEntry"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "was",
+        "now",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "UnparsedEntry": {
+      "title": "UnparsedEntry",
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "UnsupportedEntry": {
+      "title": "UnsupportedEntry",
+      "type": "object",
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/PointEntry"
+        },
+        "fault": {
+          "enum": [
+            "no_source",
+            "uncited_in_survey",
+            "no_evidence"
+          ],
+          "type": "string"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "entry",
+        "fault",
+        "missing"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

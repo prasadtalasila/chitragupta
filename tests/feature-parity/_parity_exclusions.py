@@ -1,6 +1,7 @@
 from _parity_cases import JobCase, NoRoute, Only
 
 NOT_IN_A_RUNNING_WEBAPP = "the server refuses to start outside a project, so there is none yet"
+SKELETON_ROUTES = "the skeleton routes come in Task 5 of the plan"
 
 NO_ROUTE: dict[int, NoRoute] = {
     87: NoRoute("CLI_ONLY", f"it scaffolds a project, and {NOT_IN_A_RUNNING_WEBAPP}"),
@@ -29,6 +30,8 @@ NO_ROUTE: dict[int, NoRoute] = {
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),
+    149: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
+    150: NoRoute("POSTPONED", SKELETON_ROUTES, "#1491"),
     144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
 }
 

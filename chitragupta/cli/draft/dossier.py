@@ -16,6 +16,7 @@ from chitragupta.cli.draft._dossier_declare_author_parser import add_declare_aut
 from chitragupta.cli.draft._dossier_discover_parser import add_discover_parser
 from chitragupta.cli.draft._dossier_init_parser import add_init_parser
 from chitragupta.cli.draft._dossier_pick import add_pick_parser
+from chitragupta.cli.draft._dossier_points import add_points_parser
 from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
@@ -223,6 +224,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_outline_parser(sub)
     add_brief_parser(sub)
     add_skeleton_parser(sub)
+    add_points_parser(sub)
     add_declare_author_parser(sub)
     add_pick_parser(sub)
     _add_set_language_parser(sub)

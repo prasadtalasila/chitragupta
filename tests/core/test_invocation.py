@@ -88,6 +88,13 @@ def test_options_follow_the_declaration_not_the_order_given():
     )
 
 
+def test_a_pairs_option_repeats_its_flag_for_every_two_values():
+    points = Invocation("draft dossier points", Option("settle", "--settle", kind="pairs"))
+    assert points.command({"settle": ["a", "same", "b", "cut"]}).endswith(
+        " points --settle a same --settle b cut --json"
+    )
+
+
 def test_a_literal_default_is_left_out_and_any_other_value_written():
     assert discover(inflation=2.0, k=5) == discover()
     assert discover(inflation=2.5).endswith(" --inflation 2.5 --json")

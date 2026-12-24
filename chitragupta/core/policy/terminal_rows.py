@@ -12,6 +12,8 @@ FIGURE_NAME = re.compile(r"\w[\w-]*")
 # Names no path.
 STYLE_ID = re.compile(r"[0-9a-f]{7}(?:\.[0-9a-f]{4})?")
 STYLE_VERBS = frozenset({"draft style fix", "draft style dismiss", "draft style restore"})
+# Arguments a parser takes from a fixed list, so none can name a path.
+CHOICES = {"draft dossier points": frozenset({"same", "cut"})}
 
 
 def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:
@@ -22,7 +24,7 @@ def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:
 def after_id(row: rows.Row, words: tuple[str, ...]) -> tuple[str, ...]:
     if row.verb in STYLE_VERBS and words and STYLE_ID.fullmatch(words[0]):
         return words[1:]
-    return words
+    return tuple(word for word in words if word not in CHOICES.get(row.verb, ()))
 
 
 def listed(row: rows.Row, layout: Layout, first: Path | tuple, words: tuple[str, ...]) -> bool:

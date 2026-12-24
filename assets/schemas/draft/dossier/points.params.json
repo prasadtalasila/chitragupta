@@ -1,0 +1,28 @@
+{
+  "leaf": "draft dossier points",
+  "help": "A skeleton draft's points, and what the author kept, moved, cut and added",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "settle",
+      "flag": "--settle",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Record the author's answer about one possible rewording: the same point, or the old one was cut (repeatable)"
+    }
+  ]
+}

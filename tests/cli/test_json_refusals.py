@@ -77,6 +77,7 @@ ARGV = {
     "draft figures": ["k"],
     "draft paper": ["k"],
     "draft dossier pick": ["d.md"],
+    "draft dossier points": [DRAFT],
     "draft tldr write": ["k"],
     "draft style-notes show": ["k"],
     "draft style-notes write": ["k"],

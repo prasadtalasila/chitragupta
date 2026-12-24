@@ -234,6 +234,9 @@ ROWS = (
     # The actions are the project's, not a draft's, so a person decides each change.
     Row(147, "draft actions save", 4, **_HUMAN),
     Row(148, "draft actions delete", 4, **_HUMAN),
+    Row(149, "draft dossier points", 1, **_RD),
+    # Bookkeeping in the dossier, as `stamp` is: the agent records what the author answered.
+    Row(150, "draft dossier points", 4, _when(settle=True), flags=("--settle",), **_DD),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.
