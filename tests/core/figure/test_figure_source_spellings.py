@@ -238,6 +238,9 @@ class TestUnnamedNodeWords:
     def test_an_overlong_path_node_is_reported_by_name(self):
         assert overlong_nodes(f"\\path node[cgbox] (z) at (0,0) {{{TWENTY}}};\n") == [("z", 20)]
 
+    def test_a_node_whose_label_never_opens_declares_nothing(self):
+        assert node_names("\\path node (a);\n\\node (b) {B};\n") == ["b"]
+
     def test_a_macro_definitions_label_is_not_counted(self):
         source = f"\\newcommand\\card[1]{{\\node {{#1 {TWENTY}}};}}\n"
 
