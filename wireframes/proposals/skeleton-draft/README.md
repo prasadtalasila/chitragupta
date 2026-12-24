@@ -1,6 +1,6 @@
 # A skeleton before the full draft (#1491)
 
-The real webapp at 9.43.0 on the sample project, with the proposed parts added and outlined in orange. The skeleton's text and counts are made up. Not approved yet. Source of 2, 5, 8 and 9: `wireframes/src/skeleton-draft/`.
+The real webapp at 9.43.0 on the sample project, with the proposed parts added and outlined in orange. The skeleton's text and counts are made up. Not approved yet. Sources of 2, 5 and 8 to 12: `wireframes/src/skeleton-draft/`.
 
 Three steps, one artefact each: **Outline** is the plan, **Skeleton** the points, **Content** the prose.
 
@@ -14,4 +14,7 @@ Three steps, one artefact each: **Outline** is the plan, **Skeleton** the points
 | `6-heading-differs` | An existing outline with one heading that differs from the draft |
 | `8-content-not-written` | The Content step while the draft is still a skeleton |
 | `9-skeleton-after-expanding` | The Skeleton step once the full draft exists: a read-only record |
+| `10-claims-in-outline` | Each claim in the outline says how many points it backs |
+| `11-drop-claim` | Dropping a claim: a point that only it backs goes, a shared point stays |
+| `12-several-claims-one-point` | A survey point backed by three claims, each with its own source |
 | `3-revise` | The stage beside the title, and the Revise… form for the two reviser skills |
