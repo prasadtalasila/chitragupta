@@ -7,8 +7,11 @@ from collections.abc import Iterator
 # At most one newline, as TeX allows between arguments: more could bridge a blanked-out block.
 WS = r"[ \t]*(?:\n[ \t]*)?"
 # Matched by substring ("contains cite"): a missed command reads a fabricated key as no citation.
-# The parenthesised groups are a biblatex multicite's notes.
-_COMMAND_RE = re.compile(rf"\\[A-Za-z]*[Cc]ite[A-Za-z]*(?:{WS}\*)?(?:{WS}\([^()]*\)){{0,2}}")
+# Only the name and star, so the scan resumes inside the command's own notes and a command there
+# is read too.
+_COMMAND_RE = re.compile(rf"\\[A-Za-z]*[Cc]ite[A-Za-z]*(?:{WS}\*)?")
+# A biblatex multicite's notes. No two WS atoms are adjacent, which keeps the one-newline cap real.
+_NOTES_RE = re.compile(rf"(?:{WS}\([^()]*\)){{0,2}}")
 _OPTION_RE = re.compile(rf"{WS}\[")
 _KEYS_RE = re.compile(rf"{WS}\{{([^}}]+)\}}")
 _NEXT_KEYS_RE = re.compile(r"\{([^}]+)\}")
@@ -17,7 +20,7 @@ _GROUPING_RE = re.compile(r"\\[\s\S]|[{}\[\]]")
 
 class _Brackets:
     """Where each `[` closes: the first `]` outside any brace group opened after it, as TeX ends an
-    optional argument. Built in one pass, on first use.
+    optional argument. Built in one pass, on first use, so a run of unclosed `[` stays linear.
     """
 
     def __init__(self, text: str) -> None:
@@ -66,7 +69,8 @@ def key_groups(text: str) -> Iterator[tuple[int, "re.Match"]]:
     """
     brackets = _Brackets(text)
     for command in _COMMAND_RE.finditer(text):
-        group = _KEYS_RE.match(text, brackets.after(command.end()))
+        notes = _NOTES_RE.match(text, command.end())
+        group = _KEYS_RE.match(text, brackets.after(notes.end()))
         while group:
             yield command.start(), group
             at = group.end()

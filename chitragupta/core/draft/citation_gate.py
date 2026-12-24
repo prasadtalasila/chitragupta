@@ -49,12 +49,15 @@ _CITE_KEYS_RE = re.compile(r"\[[^\]]*\]|\{([^}]+)\}")
 # - The escape pair tracks backslash parity, so `\%` is literal but `\\%` starts a comment; a
 # one-character lookbehind lets a commented-out citekey through.
 _OPTIONS = r"(?:\[[^\]\n]*\])?"
-# In braces, one level nested, or between two of any other delimiter; possessive, so one parse.
-_VERBATIM = r"(?:\{(?:[^{}\n]|\{[^{}\n]*\})*+\}|(?P<%s>[^A-Za-z\s\[{])[^\n]*?(?P=%s))"
+# In braces, one level nested, or between two of one delimiter; possessive, so one parse. Never a
+# backslash, which would end the region inside `\%` and hide what follows, nor `(`: TikZ's `\path`
+# takes `(a) -- (b)` and `[draw]`, and is not verbatim.
+_VERBATIM = r"(?:\{(?:[^{}\n]|\{[^{}\n]*\})*+\}|(?P<%s>[^A-Za-z\s\[{(\\])[^\n]*?(?P=%s))"
 _LATEX_INERT_RE = re.compile(
     r"\\verb\*?([^A-Za-z\s])[^\n]*?\1"
     r"|(?P<esc>\\(?:url|href|nolinkurl)\{[^}\n]*\}"  # a URL argument: `%` is ordinary there
-    rf"|\\(?:lstinline|path)(?![A-Za-z]){_OPTIONS}{_VERBATIM % ('d', 'd')}"
+    rf"|\\lstinline(?![A-Za-z]){_OPTIONS}{_VERBATIM % ('d', 'd')}"
+    rf"|\\path(?![A-Za-z]){_VERBATIM % ('p', 'p')}"
     rf"|\\mintinline{_OPTIONS}\{{[^{{}}\n]*\}}{_VERBATIM % ('m', 'm')}"
     r"|\\[\s\S])"  # an escaped character: not a comment start
     r"|%[^\n]*"

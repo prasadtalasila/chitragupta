@@ -1,3 +1,7 @@
+import sqlite3
+
+import pytest
+
 from chitragupta.core.corpus import ledger
 from chitragupta.core import ledger_citable, ledger_tables
 
@@ -45,8 +49,13 @@ class TestStale:
         ledger_tables.replace_stale(ledger_con, {"parsed_a_2024", "nopdf_b_2024", "pruned_f_2024"})
         assert ledger_citable.stale_citekeys(ledger_con) == {"parsed_a_2024", "nopdf_b_2024"}
 
-    def test_a_ledger_without_the_stale_table_has_no_stale_key(self, ledger_con, tmp_path):
+    @pytest.mark.parametrize(
+        "read", [ledger_citable.citable_citekeys, ledger_citable.stale_citekeys]
+    )
+    def test_a_stale_table_that_cannot_be_read_raises_and_passes_no_key(
+        self, ledger_con, tmp_path, read
+    ):
         _seed_every_status(ledger_con, tmp_path)
         ledger_con.execute("DROP TABLE stale_citekeys")
-        assert ledger_citable.citable_citekeys(ledger_con) == {"parsed_a_2024"}
-        assert ledger_citable.stale_citekeys(ledger_con) == set()
+        with pytest.raises(sqlite3.OperationalError, match="stale_citekeys"):
+            read(ledger_con)

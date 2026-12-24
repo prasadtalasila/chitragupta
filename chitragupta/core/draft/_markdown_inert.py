@@ -23,6 +23,7 @@ from chitragupta.core.draft._markdown_lines import (
     indent,
     is_blank,
     is_setext,
+    is_term,
     simple_table,
     unquote,
 )
@@ -41,9 +42,10 @@ class _Container(ContainerText):
         self._tables = TableBorders(lines)
         self._inline = InlineScanner(self)
         self._raw_closers: dict = {}
+        self._defining = False
 
     def fence_at(self, row: int) -> "int | None":
-        """None when the fence is not complete."""
+        # None when the fence is not complete.
         line = self.lines[row]
         columns, chars = indent(line)
         match = openers.FENCE_RE.match(line.text, chars) if columns < 4 else None
@@ -85,13 +87,16 @@ class _Container(ContainerText):
             return row + 1
         columns, chars = indent(line)
         rest = line.text[chars:]
-        handled = self._before_heading(row, chars, rest) if columns < 4 else None
+        defining, self._defining = self._defining, False
+        handled = self._term(row) if defining and columns < 4 else None
+        handled = handled or (self._before_heading(row, chars, rest) if columns < 4 else None)
         handled = handled or self._heading(row) or self._table(row)
         if handled is not None:
             return handled
         if columns >= 4:
             return self._indented(row)
-        handled = self._container(row, chars, rest) or self._reference(row, rest)
+        handled = self._container(row, chars, rest) or self._term(row)
+        handled = handled or self._reference(row, rest)
         if handled is not None:
             return handled
         end = row + 1 if openers.ATX_RE.match(rest) else self.paragraph_end(row)
@@ -106,6 +111,15 @@ class _Container(ContainerText):
     def _alone(self, line: Line) -> None:
         # Nothing in it pairs with anything outside it.
         InlineScanner(ContainerText([line], self.found)).scan(0, 1)
+
+    def _term(self, row: int) -> "int | None":
+        # Inside a definition list any line may be the next term, a bullet's included; elsewhere a
+        # term is read after the lists and before a reference definition.
+        if not is_term(self.lines, row):
+            return None
+        self._alone(self.lines[row])
+        self._defining = True
+        return row + 1
 
     def _heading(self, row: int) -> "int | None":
         if not is_setext(self.lines, row):
@@ -132,9 +146,8 @@ class _Container(ContainerText):
         return end
 
     def _yaml(self, row: int, rest: str) -> "int | None":
-        """Skipped, not blanked: pandoc reads its values as Markdown, so a `nocite` list there is
-        citations.
-        """
+        # Skipped, not blanked: pandoc reads its values as Markdown, so a `nocite` list there is
+        # citations.
         if self.depth or rest.rstrip() != "---" or rest != self.lines[row].text:
             return None
         if row and not is_blank(self.lines[row - 1]):
@@ -147,7 +160,7 @@ class _Container(ContainerText):
         return None
 
     def _fence(self, row: int) -> "int | None":
-        """Code only with its closer: blanking an unclosed fence hides every later citation."""
+        # Code only with its closer: blanking an unclosed fence hides every later citation.
         end = self.fence_at(row)
         if end is None:
             return None
@@ -170,15 +183,15 @@ class _Container(ContainerText):
         match = openers.ITEM_RE.match(rest)
         if match:
             example = openers.EXAMPLE_RE.fullmatch(match.group())
-            underlined = row + 1 < len(self.lines) and openers.UNDERLINE_RE.match(self.lines[row + 1].text)
-            if example and not underlined:
+            below = self.lines[row + 1].text if row + 1 < len(self.lines) else ""
+            if example and not openers.UNDERLINE_RE.match(below):
                 self.found.labels.add(example.group(1) or example.group(2))
-            listed = self.in_item or match.group() not in (":", "~")
-            return self._item(row, chars + match.end(), False, listed)
+            defines = self._defining = match.group() in (":", "~")
+            return self._item(row, chars + match.end(), defines, self.in_item or not defines)
         return None
 
     def _quote(self, row: int) -> int:
-        """Includes the lazy lines pandoc lets follow a non-blank one."""
+        # Includes the lazy lines pandoc lets follow a non-blank one.
         inner = [unquote(self.lines[row])]
         end = row + 1
         while end < len(self.lines):
@@ -194,17 +207,17 @@ class _Container(ContainerText):
         _Container(inner, self.depth + 1, self.in_item, self.found).scan()
         return end
 
-    def _item(self, row: int, marker_end: int, footnote: bool, listed: bool) -> int:
-        """The content column is the first non-space after the marker, or one past it when 5+ spaces
-        open indented code; a footnote's is four. Indented and lazy continuation lines belong to the
-        item. A list marker interrupts a paragraph inside only when `listed`: a footnote or
-        definition outside a list keeps such a line as text, so `@key.` there is a citation.
-        """
+    def _item(self, row: int, marker_end: int, four: bool, listed: bool) -> int:
+        # The content column is the first non-space after the marker, or one past it when 5+ spaces
+        # open indented code; a footnote's or a definition's is four (`four`). Indented and lazy
+        # continuation lines belong to the item. A list marker interrupts a paragraph inside only
+        # when `listed`: a footnote or definition outside a list keeps such a line as text, so
+        # `@key.` there is a citation.
         line = self.lines[row]
         after = drop(line, marker_end)
         gap, gap_chars = indent(after)
         marker = after.col - line.col
-        if footnote:
+        if four:
             column, first = 4, drop(after, gap_chars)
         elif 0 < gap <= 4 and not is_blank(after):
             column, first = marker + gap, drop(after, gap_chars)

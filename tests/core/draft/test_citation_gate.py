@@ -114,7 +114,9 @@ class TestLatexCiteRegexBacktracking:
         assert citation_gate.extract_citekeys("\\citep\n\n{smith2024}\n") == []
 
     @pytest.mark.timeout(20)
-    @pytest.mark.parametrize("opener", ["\\cite[", "\\cite[{", "\\cite[{{", "\\cite(", "\\cite{a}[{"])
+    @pytest.mark.parametrize(
+        "opener", ["\\cite[", "\\cite[{", "\\cite[{{", "\\cite(", "\\cite{a}[{"]
+    )
     def test_a_run_of_unclosed_arguments_completes_fast(self, opener):
         text = opener * 30_000 + f" \\citep{{{OVERVIEW}}}"
         assert citation_gate.extract_citekeys(text)[-1] == (1, OVERVIEW)
@@ -130,7 +132,7 @@ class TestLatexOptionalArguments:
         "text",
         [
             f"\\citep[see][{{p.~3]}}]{{{OVERVIEW}}}",
-            f"\\cite[{{\\emph{{a}} ]}}]{{{OVERVIEW}}}",
+            f"\\cite[see {{\\emph{{a}} ]}}]{{{OVERVIEW}}}",
             f"\\cite[a{{]}}b][c]{{{OVERVIEW}}}",
             f"\\cite[\\]]{{{OVERVIEW}}}",
             f"\\cite [{{]}}]\n{{{OVERVIEW}}}",
@@ -139,8 +141,11 @@ class TestLatexOptionalArguments:
     def test_a_bracket_inside_braces_does_not_end_an_optional_argument(self, text):
         assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
 
-    def test_a_wholly_braced_note_reports_the_key_though_a_natbib_compile_cites_the_bracket(self):
-        text = f"\\citep[{{[p.~3]}}]{{{OVERVIEW}}}"
+    @pytest.mark.parametrize("note", ["{[p.~3]}", "{\\emph{a} ]}"])
+    def test_a_wholly_braced_note_reports_the_key_though_kernel_and_natbib_compiles_cite_a_bracket(
+        self, note
+    ):
+        text = f"\\citep[{note}]{{{OVERVIEW}}}"
         assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
 
     def test_a_braced_bracket_between_two_key_groups_is_a_note(self):
@@ -169,6 +174,22 @@ class TestLatexOptionalArguments:
     def test_a_citation_inside_another_citations_note_is_read(self):
         text = f"Shown\n\\citep[see also\n\\citealt{{{SYNC}}}]{{{OVERVIEW}}} and\n"
         assert citation_gate.extract_citekeys(text, latex=True) == [(2, OVERVIEW), (3, SYNC)]
+
+    def test_a_citation_inside_a_parenthesised_note_is_read(self):
+        text = f"\\cites(see \\cite{{{SYNC}}})(){{{OVERVIEW}}}"
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"\\citeauthor (see \\cite{{{SYNC}}})",
+            f"\\cite[see \\citealt{{{SYNC}}}] and no key",
+            f"\\cite[see \\citealt{{{SYNC}}}",
+            f"\\cites(a)(b)(see \\cite{{{SYNC}}})",
+        ],
+    )
+    def test_a_citation_inside_the_note_of_a_command_with_no_key_is_read(self, text):
+        assert citation_gate.extract_citekeys_from_line(text) == [SYNC]
 
     def test_a_citation_in_a_footnote_inside_a_note_is_read_with_the_outer_key(self):
         text = f"\\citep[\\textit{{cf.}} \\footnote{{\\citep[p]{{{SYNC}}}}}]{{{OVERVIEW}}}"
@@ -501,6 +522,25 @@ class TestLatexCommentsAndVerb:
     def test_a_comment_outside_a_closed_verbatim_argument_still_comments(self, text):
         assert citation_gate.extract_citekeys(text, latex=True) == []
 
+    @pytest.mark.parametrize(
+        "before",
+        [
+            "\\path\\foo 50\\%",
+            "\\lstinline\\foo 50\\%",
+            "\\mintinline{tex}\\foo 50\\%",
+            "\\path (a) -- (b); 50\\%",
+            "\\path[draw] (a) node {50\\%} (b);",
+            "\\path(a)--(b); 50\\%",
+        ],
+    )
+    def test_a_backslash_or_a_tikz_path_opens_no_verbatim_argument(self, before):
+        text = f"{before} \\cite{{{OVERVIEW}}}\n"
+        assert citation_gate.extract_citekeys(text, latex=True) == [(1, OVERVIEW)]
+
+    def test_a_comment_on_a_tikz_path_line_is_still_a_comment(self):
+        text = f"\\path[draw] (a) -- (b); % (see \\cite{{{OVERVIEW}}})\n"
+        assert citation_gate.extract_citekeys(text, latex=True) == []
+
     @pytest.mark.timeout(20)
     @pytest.mark.parametrize(
         "opener", ["\\lstinline{", "\\lstinline|", "\\mintinline{a}{", "\\path{{"]
@@ -654,6 +694,20 @@ class TestBuildGate:
         path.write_text("x\n", encoding="utf-8")
 
         with pytest.raises(ledger.UnreadableLedger, match="disk I/O error") as raised:
+            citation_gate.build_gate([str(path)])
+
+        assert raised.value.exit_code == ledger.EXIT_UNREADABLE
+
+    def test_a_stale_table_that_cannot_be_read_is_exit_3_and_never_a_pass(self, isolated_config):
+        con = ledger.connect()
+        add_citable(con, "smith2024")
+        con.execute("DROP TABLE stale_citekeys")
+        con.commit()
+        con.close()
+        path = content_draft(isolated_config, "draft.md")
+        path.write_text("[@smith2024]\n", encoding="utf-8")
+
+        with pytest.raises(ledger.UnreadableLedger, match="stale_citekeys") as raised:
             citation_gate.build_gate([str(path)])
 
         assert raised.value.exit_code == ledger.EXIT_UNREADABLE

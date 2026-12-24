@@ -247,6 +247,37 @@ LIST_MARKERS_OUTSIDE_A_LIST = [
     (f"Term\n: def\n  1. b\n\n         @{ANOMALY}\n", set()),
 ]
 
+DEFINITION_CONTINUATIONS = [
+    (f"Term\n: def\n\n     @{OVERVIEW} five\n", {OVERVIEW}),
+    (f"Term\n: def\n\n      @{OVERVIEW} six\n", {OVERVIEW}),
+    (f"Term\n\n: def\n\n      @{SYNC} loose six\n", {SYNC}),
+    (f"Term\n~ def\n\n      @{FACTORY} tilde six\n", {FACTORY}),
+    (f"Term\n: def\n\n        @{ANOMALY} eight\n", set()),
+    (f"Term\n:   def\n\n      @{INTEROP} six\n", {INTEROP}),
+    (f"Term\n:   def\n\n        @{INTEROP} eight\n", set()),
+    (f"Term\n:    def\n\n         @{OVERVIEW} nine\n", set()),
+    (f"Term\n: def\n      @{SYNC} lazy six\n", {SYNC}),
+    (f"Term\n: def\n\n  - item\n\n    @{FACTORY} in item\n", {FACTORY}),
+    (f"Term\n: def\n\n    - item\n\n      @{ANOMALY} in item\n", {ANOMALY}),
+    (f"Term\n: def\n\n    - item\n\n          @{INTEROP} deep\n", set()),
+    (f"Term\n: def\n\n      ```\n      @{OVERVIEW}\n      ```\n", set()),
+    (f"Term\n: def\n\n\t@{SYNC} tab\n", {SYNC}),
+    (f"Term\n: def\n\n\t\t@{FACTORY} two tabs\n", set()),
+    (f"Term\n:     code first\n\n    @{ANOMALY} four\n", {ANOMALY}),
+    (f"[ref]: http://x/@{OVERVIEW}\n: def\n", {OVERVIEW}),
+    (f"[ref]: http://x/@{SYNC}\n\n: def\n", {SYNC}),
+    (f"[ref]: http://x/@{FACTORY}\n~ def\n", {FACTORY}),
+    (f"- [ref]: http://x/@{ANOMALY}\n  : def\n", {ANOMALY}),
+    (f"a <!-- b\n: @{INTEROP} --> c\n", {INTEROP}),
+    (f"`a\n: @{OVERVIEW}` b\n", {OVERVIEW}),
+    (f"<pre>@{SYNC}</pre>\n: def\n", set()),
+    (f"    @{FACTORY}\n: def\n", set()),
+    (f"Term\n: def\n\n* Term\n  : def\n\n        @{ANOMALY} eight\n", set()),
+    (f"Term\n: def\n\n* Term\n  : def\n\n      @{INTEROP} six\n", {INTEROP}),
+    (f"Term\n: def\n\n* a\n\n      @{OVERVIEW} six\n", set()),
+    (f"* Term\n  : def\n\n        @{SYNC} eight\n", {SYNC}),
+]
+
 UNMATCHED_BACKTICK_RUNS = [
     (f"Run ``` to open a fence, then `pip install @{OVERVIEW}` works.", {OVERVIEW}),
     (f"a ``` b `` c @{SYNC} `` d", {SYNC}),
@@ -298,9 +329,15 @@ SIMPLE_TABLES = [
     (f"a | b\n--- | ---\n`x | @{FACTORY}` | 2\n\nx", set()),
     (f"@{INTEROP}  Value\n-------------------------- -------\naa    b\n\nx", {INTEROP}),
     (f"Name\n -----\n`a @{OVERVIEW}` b\n\nx", {OVERVIEW}),
+    (f"Name  Value\n----- -------\ná b  `@{SYNC}`\n\nx", {SYNC}),
+    (f"Name  Value\n----- -------\néééé `@{FACTORY}`\n\nx", {FACTORY}),
+    (f"Name  Value\n----- -------\néééée`@{ANOMALY}`\n\nx", {ANOMALY}),
+    (f"Name  Value\n----- -------\n日本 `c @{INTEROP}`\n\nx", {INTEROP}),
+    (f"名前  Value\n----- -------\naa `c @{OVERVIEW}`\n\nx", {OVERVIEW}),
 ]
 
-FRAGMENTS += LIST_MARKERS_OUTSIDE_A_LIST + UNMATCHED_BACKTICK_RUNS + SETEXT_HEADINGS + SIMPLE_TABLES
+FRAGMENTS += LIST_MARKERS_OUTSIDE_A_LIST + DEFINITION_CONTINUATIONS + UNMATCHED_BACKTICK_RUNS
+FRAGMENTS += SETEXT_HEADINGS + SIMPLE_TABLES
 
 
 @pytest.mark.parametrize("fragment, resolved", FRAGMENTS)
@@ -430,6 +467,20 @@ class TestDeliberateDisagreements:
     def test_a_key_a_table_column_cuts_is_reported_whole_where_pandoc_cites_its_start(self, text):
         cut = pandoc_citation_ids(text)
         assert cut and all(ANOMALY.startswith(key) and key != ANOMALY for key in cut)
+        assert gate_ids(text) == {ANOMALY}
+
+    @needs_pandoc
+    @pytest.mark.parametrize(
+        "row",
+        [
+            f"日本語 `@{ANOMALY}`",
+            f"日本  `@{ANOMALY}`",
+            f"日本語 [t](http://x/@{ANOMALY})",
+        ],
+    )
+    def test_a_table_row_with_a_character_not_one_column_wide_is_read_as_prose(self, row):
+        text = f"Name  Value\n----- -------\n{row}\n\nx"
+        assert pandoc_citation_ids(text) == set()
         assert gate_ids(text) == {ANOMALY}
 
 

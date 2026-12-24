@@ -11,6 +11,7 @@ _CLOSER_RE = re.compile(r"(`{3,}|~{3,})[ \t]*\r?$")
 # A dashed table border, which is also a rule.
 _BORDER_RE = re.compile(r" {0,3}-+(?:[ \t]+-+)*[ \t]*\r?$")
 _DASHES_RE = re.compile(r"-+")
+_DEFINITION_RE = re.compile(r"[:~](?=[ \t])")
 _SETEXT_RE = re.compile(r"(?:=+|-+)[ \t]*\r?$")
 
 
@@ -212,7 +213,8 @@ def _columns(line: Line) -> list[int]:
 def simple_table(lines: list[Line], row: int) -> "tuple[int, list[Line]] | None":
     """(row after it, cells) of the table `row` heads: a dashed border under it, then rows to the
     next blank line. Pandoc cuts every line at the border's columns and reads each piece alone, so
-    a code span or a link cannot cross a cut.
+    a code span or a link cannot cross a cut. It cuts by display width, so a line with a character
+    outside ASCII yields no cell and stays prose: a cut guessed wrong would hide a citation.
     """
     if row + 2 >= len(lines) or is_blank(lines[row + 2]):
         return None
@@ -226,8 +228,21 @@ def simple_table(lines: list[Line], row: int) -> "tuple[int, list[Line]] | None"
         end += 1
     cells = []
     for line in lines[row:end]:
+        if not line.text.isascii():
+            continue
         columns = _columns(line)
         cuts = [bisect.bisect_left(columns, start) for start in starts] + [len(line.text)]
         for first, last in zip(cuts, cuts[1:]):
             cells.append(Line(line.start + first, drop(line, first).col, line.text[first:last]))
     return end, cells
+
+
+def is_term(lines: list[Line], row: int) -> bool:
+    """A definition marker follows, straight away or after one blank line: the line is a term,
+    which pandoc reads alone.
+    """
+    after = row + 2 if row + 1 < len(lines) and is_blank(lines[row + 1]) else row + 1
+    if after >= len(lines):
+        return False
+    columns, chars = indent(lines[after])
+    return columns < 4 and bool(_DEFINITION_RE.match(lines[after].text, chars))
