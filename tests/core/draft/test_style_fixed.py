@@ -90,6 +90,18 @@ class TestRecord:
         [second] = record(draft, "And very good.\n", "very")
         assert list(style_fixed.read(draft)) == [first, second]
 
+    @pytest.mark.parametrize("first, second", [("person", "agent"), ("agent", "person")])
+    def test_a_persons_row_is_never_an_agents_and_an_agents_gives_way(
+        self, draft, monkeypatch, first, second
+    ):
+        text, kept = "Its parts.\n", {"person": "bits", "agent": "pieces"}
+        for by in (first, second):
+            monkeypatch.setattr(style_fixed._style_table, "made_by", lambda by=by: by)
+            action = replace("pieces", "bits")
+            [ident] = record(draft, text, "parts", WORDY, action, with_=kept[by])
+        row = style_fixed.read(draft)[ident]
+        assert (row["by"], row["replacement"]) == ("person", "bits")
+
     def test_a_pipe_and_a_backslash_in_a_match_survive(self, draft):
         match = r"a | \b\\"
         [ident] = record(draft, rf"So {match} it.", match, WORDY, replace(r"c\|d"))
@@ -147,6 +159,33 @@ class TestRecordSaved:
         fixes = saved(before, "very")
         style_fixed.record_saved(draft, before, after, fixes)
         assert list(style_fixed.read(draft)) == [fixes[kept].id]
+
+    def test_an_undone_fix_is_not_recorded_when_the_word_went_elsewhere(self, draft):
+        before = "It is very so.\n\nAnd very good.\n"
+        undone = saved(before, "very")[0]
+        style_fixed.record_saved(draft, before, "It is very so.\n\nAnd good.\n", [undone])
+        assert style_fixed.read(draft) == {}
+
+    def test_an_undone_fix_in_a_sentence_with_the_word_twice_is_not_recorded(self, draft):
+        before = "It is very good and very bad.\n\nAnd very so.\n"
+        undone = saved(before, "very")[:1]
+        after = "It is very good and very bad.\n\nAnd so.\n"
+        style_fixed.record_saved(draft, before, after, undone)
+        assert style_fixed.read(draft) == {}
+
+    @pytest.mark.parametrize("named", [0, 1])
+    def test_a_fix_in_one_of_two_equal_sentences_is_recorded(self, draft, named):
+        before = "It is very so.\n\nIt is very so.\n"
+        fix = saved(before, "very")[named]
+        style_fixed.record_saved(draft, before, "It is so.\n\nIt is very so.\n", [fix])
+        assert list(style_fixed.read(draft)) == [fix.id]
+
+    def test_only_as_many_equal_sentences_are_recorded_as_went(self, draft):
+        before = "It is very so.\n\nIt is very so.\n\nAnd very good.\n"
+        fixes = saved(before, "very")[:2]
+        after = "It is so.\n\nIt is very so.\n\nAnd good.\n"
+        style_fixed.record_saved(draft, before, after, fixes)
+        assert len(style_fixed.read(draft)) == 1
 
     def test_two_fixes_in_one_sentence_are_both_recorded(self, draft):
         before = "It is very good and very bad.\n"

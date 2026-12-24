@@ -61,10 +61,11 @@ def sentence_at(text: str, line: int, column: int | None) -> str:
     """The whole line when `column` is None, "" for a line outside the text. Lines split on the
     newline alone, as Vale counts them.
     """
-    return _sentence(text.split("\n"), line, column)
+    return sentence_in(text.split("\n"), line, column)
 
 
-def _sentence(lines: list[str], line: int, column: int | None) -> str:
+def sentence_in(lines: list[str], line: int, column: int | None) -> str:
+    """`sentence_at` for a caller that has split the text."""
     if not 1 <= line <= len(lines):
         return ""
     if column is None:
@@ -160,7 +161,7 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
         if common.get("repair") == "review" and entry["repair"] == "edit":
             entry["repair"], entry["message"] = "review", common["message"]
         place = _occurrence(finding, common["line"], _fix(finding, common["match"], lines, spans))
-        sentence = _sentence(lines, place["line"], place.get("column"))
+        sentence = sentence_in(lines, place["line"], place.get("column"))
         index = seen.get((*key, sentence), 0)
         seen[(*key, sentence)] = index + 1
         entry["occurrences"].append({"id": occurrence_id(entry["id"], sentence, index), **place})

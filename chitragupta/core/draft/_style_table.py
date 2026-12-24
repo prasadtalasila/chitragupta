@@ -1,13 +1,15 @@
 """The Markdown tables a dossier keeps a person's and an agent's style choices in."""
 
+import os
 import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Literal
 
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.dossier import DossierError, _runs, dossier_dir
+from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.policy import scope
+from chitragupta.core.tokens import _session
 
 _CELL = re.compile(r"(?:\\.|[^|\\])*")
 
@@ -20,8 +22,10 @@ def path_of(draft: Path, name: str) -> Path | None:
 
 
 def made_by() -> Literal["person", "agent"]:
-    """A server an agent started inherits its session, so a click is asked about first."""
-    if scope.clicked() or _runs.run_session() is None:
+    """A server an agent started inherits its session, so a click is asked about first. An agent
+    whose session cannot be found is still one.
+    """
+    if scope.clicked() or _session.harness(os.environ) is None:
         return "person"
     return "agent"
 

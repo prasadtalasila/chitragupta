@@ -8,13 +8,19 @@ import datetime
 import re
 from collections import Counter
 from collections.abc import Sequence
+from functools import cache
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
 
 from chitragupta.core import events
 from chitragupta.core.draft import _style_table, style_fix
 from chitragupta.core.draft.dossier import STYLE_FIXED_MD
-from chitragupta.core.draft.style_occurrences import group_id, occurrence_id, sentence_at
+from chitragupta.core.draft.style_occurrences import (
+    group_id,
+    occurrence_id,
+    sentence_at,
+    sentence_in,
+)
 
 _COLUMNS = ("id", "rule", "match", "replacement", "sentence", "date", "by")
 
@@ -58,12 +64,21 @@ def _row(fix: SavedFix, sentence: str, by: Literal["person", "agent"]) -> FixedR
     }
 
 
+def _merged(kept: dict[str, FixedRow], rows: list[FixedRow]) -> dict[str, FixedRow]:
+    """An agent's fix never replaces a person's of the same place."""
+    for row in rows:
+        old = kept.get(row["id"])
+        if old is None or old["by"] == "agent" or row["by"] == "person":
+            kept[row["id"]] = row
+    return kept
+
+
 def _add(draft: Path, rows: list[FixedRow]) -> None:
     path = _style_table.path_of(draft, STYLE_FIXED_MD)
     if not rows or path is None or not path.parent.is_dir():
         return
     try:
-        kept = {**read(draft), **{row["id"]: row for row in rows}}
+        kept = _merged(read(draft), rows)
         _style_table.write_rows(path, "Applied style fixes", _COLUMNS, kept.values())
     except (OSError, ValueError) as error:
         events.note(f"[warning] the style fixes in {draft.name} were not recorded: {error}")
@@ -94,15 +109,21 @@ def _whole(match: str, flags: int = 0) -> re.Pattern[str]:
     return re.compile(before + re.escape(match) + after, flags)
 
 
-def _places(text: str, rule: str, match: str) -> dict[str, str]:
-    """The sentence of each place `match` has in `text`, by the id a finding there would have."""
-    group, seen, places = group_id(rule, match), Counter[str](), {}
-    for found in _whole(match).finditer(text):
-        line = text.count("\n", 0, found.start()) + 1
-        column = found.start() - text.rfind("\n", 0, found.start())
-        sentence = sentence_at(text, line, column)
-        places[occurrence_id(group, sentence, seen[sentence])] = sentence
-        seen[sentence] += 1
+class _Places(NamedTuple):
+    # By the id a finding there would have.
+    sentences: dict[str, str]
+    # How many of the word each sentence has, its copies counted together, as an id's index is.
+    held: Counter[str]
+
+
+def _places(lines: list[str], rule: str, match: str) -> _Places:
+    group, word, places = group_id(rule, match), _whole(match), _Places({}, Counter())
+    for number, line in enumerate(lines, 1):
+        for found in word.finditer(line):
+            sentence = sentence_in(lines, number, found.start() + 1)
+            ident = occurrence_id(group, sentence, places.held[sentence])
+            places.sentences[ident] = sentence
+            places.held[sentence] += 1
     return places
 
 
@@ -112,21 +133,22 @@ def _gone(before: str, after: str, match: str) -> int:
 
 
 def record_saved(draft: Path, before: str, after: str, fixes: Sequence[SavedFix]) -> None:
-    """`fixes` is a page's word, so each is believed only where `before` has its place and no more
-    of one word than `after` has lost of it.
+    """`fixes` is a page's word, so each is believed only where `before` has its place, and no more
+    of them than the place's sentence, and the whole text, lost of the word.
     """
-    believed: dict[str, tuple[bool, SavedFix, str]] = {}
-    for fix in fixes:
-        sentence = _places(before, fix.rule, fix.match).get(fix.id) if fix.match.strip() else None
-        if sentence is not None:
-            undone = fix.id in _places(after, fix.rule, fix.match)
-            believed[fix.id] = (undone, fix, sentence)
-    recorded: Counter[str] = Counter()
+    old, new = before.split("\n"), after.split("\n")
+    places = cache(lambda rule, match: (_places(old, rule, match), _places(new, rule, match)))
+    gone = cache(lambda match: _gone(before, after, match))
+    recorded: Counter[tuple[str, ...]] = Counter()
     rows = []
-    # Those whose place is gone first: they are the ones still made.
-    for _, fix, sentence in sorted(believed.values(), key=lambda found: found[0]):
-        word = fix.match.casefold()
-        if recorded[word] < _gone(before, after, fix.match):
-            recorded[word] += 1
+    for fix in {fix.id: fix for fix in fixes if fix.match.strip()}.values():
+        was, now = places(fix.rule, fix.match)
+        sentence = was.sentences.get(fix.id)
+        if sentence is None:
+            continue
+        word, place = (fix.match.casefold(),), (fix.rule, fix.match, sentence)
+        lost = was.held[sentence] - now.held[sentence]
+        if recorded[place] < lost and recorded[word] < gone(fix.match):
+            recorded.update((place, word))
             rows.append(_row(fix, sentence, "person"))
     _add(draft, rows)

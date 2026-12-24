@@ -151,6 +151,23 @@ class TestWhoDismissed:
         assert row["by"] == "agent"
         assert style_dismissed.read(draft)[row["id"]] == row
 
+    @pytest.mark.parametrize(
+        "name, value",
+        [("OPENCODE", "1"), ("CODEX_THREAD_ID", "gone"), ("CLAUDE_CODE_SESSION_ID", "gone")],
+    )
+    def test_an_agent_whose_session_cannot_be_found_is_still_the_agent(
+        self, draft, fake_check, monkeypatch, name, value
+    ):
+        monkeypatch.setenv(name, value)
+        assert dismiss(draft)["by"] == "agent"
+
+    def test_a_click_in_a_server_opencode_started_is_the_persons(
+        self, draft, fake_check, monkeypatch
+    ):
+        monkeypatch.setenv("OPENCODE", "1")
+        with scope.override(scope.UNRESTRICTED):
+            assert dismiss(draft)["by"] == "person"
+
     def test_a_click_in_a_server_started_by_an_agent_is_the_persons(
         self, draft, fake_check, monkeypatch
     ):
