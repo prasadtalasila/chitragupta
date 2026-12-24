@@ -166,7 +166,7 @@ async function outlineWithClaims(page: Page): Promise<void> {
 it("claims in the outline, and dropping one", { timeout: 200_000 }, async () => {
   const page = app.page;
   await outlineWithClaims(page);
-  await page.evaluate(() => (window as unknown as Tools).wfCaption("10 · Outline: each claim says how many points it backs"));
+  await page.evaluate(() => (window as unknown as Tools).wfCaption("10 · Outline: each claim says how many points came from it"));
   await page.screenshot({ path: `${OUT}/10-claims-in-outline.png` });
   await outlineWithClaims(page);
   await page.evaluate(() => {
@@ -176,13 +176,13 @@ it("claims in the outline, and dropping one", { timeout: 200_000 }, async () => 
       wfMake(`<div class="wf" style="position:fixed;z-index:100;left:50%;top:130px;transform:translateX(-50%);width:640px;background:#fff;padding:22px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:12px">
         <b style="font-size:17px">Drop this claim?</b>
         <span>“Threshold updates miss slow drift.” <span class="wf-m">· 2. Keeping the twin true</span></span>
-        <div class="wf-card" style="border-inline-start-color:#b3261e;font-size:13.5px"><b style="color:#b3261e">Will be dropped</b> <span class="wf-m">· no other claim backs it</span><br>Threshold updates fail when a value drifts slowly.</div>
-        <div class="wf-card" style="border-inline-start-color:#1b7a43;font-size:13.5px"><b style="color:#1b7a43">Will stay</b> <span class="wf-m">· 2 other claims back it</span><br>Event-driven updates send less than polling and miss less than thresholds.<br>
+        <div class="wf-card" style="border-inline-start-color:#b3261e;font-size:13.5px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked style="margin-top:4px"><span><b style="color:#b3261e">Drop this point too</b> <span class="wf-m">· came from this claim alone</span><br>Threshold updates fail when a value drifts slowly.<br><span class="wf-m" style="font-size:12px">It has its own source, sample_dt_factory_2022. Untick to keep it as a point of its own.</span></span></label></div>
+        <div class="wf-card" style="border-inline-start-color:#1b7a43;font-size:13.5px"><b style="color:#1b7a43">Will stay</b> <span class="wf-m">· 2 other claims ask for it</span><br>Event-driven updates send less than polling and miss less than thresholds.<br>
           <span style="color:#9a4a00">Check its wording: it may still say what the dropped claim said. You get a card for it.</span></div>
         <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked style="margin-top:4px"><span>Also remove the claim from outline.md<br><span class="wf-m" style="font-size:12px">Untick to keep it in your plan. It is then marked as dropped for this skeleton.</span></span></label>
         <div style="display:flex;gap:8px;justify-content:flex-end"><button class="wf-b wf-big">Cancel</button><button class="wf-b wf-p wf-big">Drop claim and 1 point</button></div></div>`),
     );
-    wfCaption("11 · Dropping a claim drops the points that only it backs");
+    wfCaption("11 · Dropping a claim: its own points go unless you keep them");
   });
   await page.screenshot({ path: `${OUT}/11-drop-claim.png` });
 });
@@ -214,18 +214,18 @@ it("a point with several claims", { timeout: 200_000 }, async () => {
     const row = (text: string, key: string) =>
       `<div style="display:flex;gap:6px;align-items:flex-start;border-top:1px solid #eee;padding:5px 0"><span style="flex:1">${text}<br><span class="wf-m" style="font-size:11.5px">${key}</span></span><button class="wf-b" style="padding:1px 7px">Drop…</button></div>`;
     const list = wfMake(`<div class="wf" style="position:fixed;z-index:20;display:flex;flex-direction:column;gap:7px;background:#fafafa">
-      <div class="wf-card"><span class="wf-kind">Point backed by 3 claims</span> <span class="wf-m">· line 5</span>
+      <div class="wf-card"><span class="wf-kind">Point from 3 claims</span> <span class="wf-m">· line 5</span>
         ${row("Polling wastes bandwidth when little changes.", "sample_dt_sync_2023")}
         ${row("Event-driven updates cut the data sent.", "sample_dt_sync_2023")}
         ${row("Threshold updates miss slow drift.", "sample_dt_factory_2022")}
         <div class="wf-row"><button class="wf-b">Split into 3 points</button></div></div>
-      <div class="wf-card"><span class="wf-kind">Point backed by 1 claim</span> <span class="wf-m">· line 9</span>
+      <div class="wf-card"><span class="wf-kind">Point from 1 claim</span> <span class="wf-m">· line 9</span>
         ${row("Threshold updates miss slow drift.", "sample_dt_factory_2022")}</div>
       <div class="wf-card"><span class="wf-kind">Claim without a source</span><br>“Operators notice a stale dashboard within a minute.”
         <div class="wf-row"><button class="wf-b">Find a source</button><button class="wf-b">Drop…</button></div></div></div>`);
     Object.assign(list.style, { left: `${box.left + 6}px`, width: `${box.width - 12}px`, top: `${head.getBoundingClientRect().bottom + 8}px` });
     document.body.append(list);
-    wfCaption("12 · Several claims behind one point, usual in a survey: each keeps its own source");
+    wfCaption("12 · Several claims, one point: usual in a survey, and each claim keeps its own source");
   });
   await pause(300);
   await page.screenshot({ path: `${OUT}/12-several-claims-one-point.png` });
