@@ -184,8 +184,10 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
 
 
 def _sweep(root: Path) -> None:
+    # `.tmp-gone-*` is a version `_runs` is deleting, and its own to finish.
     for child in root.glob(f"{_STAGING}*"):
-        if child.is_dir() and time.time() - child.stat().st_mtime > STALE_SECONDS:
+        stale = time.time() - child.stat().st_mtime > STALE_SECONDS
+        if stale and child.is_dir() and not child.name.startswith(f"{_STAGING}gone-"):
             shutil.rmtree(child, ignore_errors=True)
 
 

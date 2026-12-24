@@ -525,16 +525,18 @@ def test_a_snapshot_taken_while_another_is_written_takes_the_next_number(
 def test_a_staging_folder_a_killed_snapshot_left_is_swept_once_stale(isolated_config):
     draft = _draft()
     _versions.take(draft, trigger="mark-revision")
-    stale, fresh = _versions_dir(draft) / ".tmp-002", _versions_dir(draft) / ".tmp-abcd1234"
-    for folder in (stale, fresh):
+    root = _versions_dir(draft)
+    stale, fresh, gone = root / ".tmp-002", root / ".tmp-abcd1234", root / ".tmp-gone-001"
+    for folder in (stale, fresh, gone):
         folder.mkdir()
         (folder / draft.name).write_text("half\n", encoding="utf-8")
     hour_ago = stale.stat().st_mtime - _versions.STALE_SECONDS - 1
-    os.utime(stale, (hour_ago, hour_ago))
+    for folder in (stale, gone):
+        os.utime(folder, (hour_ago, hour_ago))
 
     snap = _versions.take(draft, trigger="manual", label="next")
 
-    assert not stale.exists() and fresh.is_dir()
+    assert not stale.exists() and fresh.is_dir() and gone.is_dir()
     assert snap.ref == "002"
 
 
