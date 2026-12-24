@@ -282,6 +282,25 @@ def test_a_login_deleted_while_the_server_was_down_is_removed_at_the_next_start(
     assert not (person / "auth.json").exists()
 
 
+def test_a_first_login_survives_a_start_that_never_settled_it(person, root, monkeypatch):
+    (person / "auth.json").unlink()
+    home = _copied(monkeypatch, root)
+    (home.path / "auth.json").write_text('{"token": "new"}', encoding="utf-8")
+    _auth_link.link(home.path, person)
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+    assert codex_home.settle(home) is None
+    assert (person / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+
+
+def test_a_first_login_reaches_the_person_at_the_start_after_a_crash(person, root, monkeypatch):
+    (person / "auth.json").unlink()
+    home = _copied(monkeypatch, root)
+    (home.path / "auth.json").write_text('{"token": "new"}', encoding="utf-8")
+    codex_home.prepare(root)
+    assert (person / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "new"}'
+
+
 def test_a_deleted_login_the_webapp_refreshed_meanwhile_is_not_copied_back(
     person, root, monkeypatch, capsys
 ):

@@ -215,6 +215,8 @@ def _flag_values(rest: tuple[str, ...], flag: str) -> list[str | None]:
 # A row whose draft is its flag's value (`--log`): every value must be the bound draft or its
 # dossier, as the guard holds it, so another draft asks here and is not refused there.
 def _flag_bound(row: rows.Row, call: _Call, bound: str) -> bool:
+    if not row.flags:
+        return True
     paths = draft_paths.of(call.layout.roots, bound)
     named = [(flag[2:], value) for flag in row.flags for value in _flag_values(call.rest, flag)]
     if paths is None or not all(value for _, value in named):

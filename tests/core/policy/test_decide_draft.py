@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core.policy import binding, cards, rows
+from chitragupta.core.policy import binding, cards, draft_paths, rows
+from chitragupta.core.policy import decide as policy_decide
 from chitragupta.core.policy.actions import Command, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
@@ -129,6 +130,23 @@ def test_a_log_flag_naming_another_draft_asks(layout, line):
     decision = decide(Command(line), SCOPE, layout)
     assert _shape(decision) == ("ask", "write_flag")
     assert (decision.bind, decision.row) == (None, 36 if "evidence" in line else 34)
+
+
+UNPLACED = Scope("notes/a.md")
+
+
+def test_a_draft_scope_whose_paths_do_not_resolve_still_allows_a_read_row(layout):
+    assert draft_paths.of(layout.roots, UNPLACED.draft) is None
+    for line in (f"{PY}.draft gate {BOUND}", f"{PY}.draft retrieve search q"):
+        assert _shape(decide(Command(line), UNPLACED, layout)) == ("allow", "listed")
+
+
+@pytest.mark.parametrize("number", [10, 33])
+def test_a_row_with_no_flag_is_bound_before_the_drafts_paths_are_read(layout, number):
+    row = rows.BY_NUMBER[number]
+    assert row.draft_arg is None and not row.flags
+    call = policy_decide._Call(row.verb, ("python",), ("q",), UNPLACED, layout)
+    assert policy_decide._bound(row, call, UNPLACED.draft) is True
 
 
 def test_a_log_flag_under_a_draft_outside_the_drafts_asks(layout):

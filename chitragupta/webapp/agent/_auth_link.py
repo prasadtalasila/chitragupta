@@ -47,6 +47,10 @@ def digest(path: Path) -> str:
         return ""
 
 
+def _base(directory: Path) -> str:
+    return (directory / BASE).read_text(encoding="utf-8") if (directory / BASE).exists() else ""
+
+
 def settle(directory: Path, person: Path, title: str) -> str | None:
     """Copies a changed copy of the login back, unless the person's changed too since it was copied
     in; then keeps the person's and warns.
@@ -54,7 +58,7 @@ def settle(directory: Path, person: Path, title: str) -> str | None:
     copy, theirs = directory / AUTH, person / AUTH
     if copy.is_symlink() or not copy.exists():
         return None
-    base = (directory / BASE).read_text(encoding="utf-8") if (directory / BASE).exists() else ""
+    base = _base(directory)
     # A recorded base means the person had a login: gone now, they deleted it.
     if base and not theirs.exists():
         copy.unlink()
@@ -73,16 +77,17 @@ def settle(directory: Path, person: Path, title: str) -> str | None:
 
 def link(directory: Path, person: Path) -> None:
     target, theirs = directory / AUTH, person / AUTH
+    had = _base(directory)
     replace(directory / BASE, digest(theirs).encode("utf-8"))
     temporary = target.with_name(f"{AUTH}.{secrets.token_hex(8)}.link")
     try:
         os.symlink(theirs, temporary)
     except OSError:
-        # With no login of the person's, a copy left here would read as a new one and be copied
-        # back to them.
+        # A copy left after the person deleted their login would read as a new one and be copied
+        # back. With no base they never had one: the copy is a login made here, not yet settled.
         if theirs.exists():
             replace(target, theirs.read_bytes())
-        else:
+        elif had:
             target.unlink(missing_ok=True)
         return
     try:
