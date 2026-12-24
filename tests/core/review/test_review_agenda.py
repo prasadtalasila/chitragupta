@@ -2908,6 +2908,46 @@ class TestAcceptRecord:
         assert (source.available, source.records) == (False, [])
         assert str(path) in source.reason
 
+    def test_an_undecodable_record_degrades_to_unreadable(self, isolated_config):
+        draft = self._draft(isolated_config)
+        path = _accept.accepted_path(draft)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'{"accepted": [\xff]}')
+        source = _accept.load(draft)
+        assert (source.available, source.records) == (False, [])
+        assert str(path) in source.reason
+
+    def test_a_record_that_cannot_be_read_degrades_to_unreadable(
+        self, isolated_config, monkeypatch
+    ):
+        draft = self._draft(isolated_config)
+        _accept.accept(draft, [_acceptable_item()], ["aaa"], "cmd")
+
+        def denied(*args, **kwargs):
+            raise PermissionError("denied")
+
+        monkeypatch.setattr(Path, "read_text", denied)
+        source = _accept.load(draft)
+        assert (source.available, "denied" in source.reason) == (False, True)
+
+    def test_a_failed_write_leaves_the_old_record_whole(self, isolated_config, monkeypatch):
+        draft = self._draft(isolated_config)
+        _accept.accept(draft, [_acceptable_item()], ["aaa"], "cmd")
+        before = _accept.accepted_path(draft).read_bytes()
+
+        def no_replace(*args):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(os, "replace", no_replace)
+        item = _acceptable_item("bbb", cls="claim-support")
+        with pytest.raises(_accept.RecordUnwritable, match="disk full") as refused:
+            _accept.accept(draft, [item], ["bbb"], "cmd")
+        assert (refused.value.REASON, refused.value.exit_code) == ("not_written", 1)
+        assert _accept.accepted_path(draft).read_bytes() == before
+        assert [p.name for p in _accept.accepted_path(draft).parent.iterdir()] == [
+            _accept.accepted_path(draft).name
+        ]
+
     def test_a_payload_that_is_not_an_acceptance_record_is_unreadable(self, isolated_config):
         draft = self._draft(isolated_config)
         path = _accept.accepted_path(draft)
