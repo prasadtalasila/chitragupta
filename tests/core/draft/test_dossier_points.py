@@ -337,3 +337,21 @@ def test_no_line_makes_the_markers_slow(line):
     parse(Path("s.md"), f"# T\n\n{line}\n")
     parse(Path("s.tex"), f"\\section{{T}}\n\n{line}\n")
     assert time.perf_counter() - started < 5
+
+
+def test_a_header_with_a_line_of_prose_is_not_front_matter():
+    found = parse(Path("s.md"), "---\ntitle: x\nA sentence of prose.\n---\n\n# T\n")
+    assert any("A sentence of prose." in text for _, text in found.unparsed)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "# T\n\n    ```\n    a\n\nProse.\n\n    **Point:** A claim.\n",
+        "# T\n\n**Point:** A claim.\n\n    ```\n    a\n",
+    ],
+)
+def test_a_point_beside_a_fence_that_never_closes_is_not_lost(text):
+    found = parse(Path("s.md"), text)
+    said = [entry.text for entry in found.entries] + [text for _, text in found.unparsed]
+    assert any("A claim." in one for one in said)
