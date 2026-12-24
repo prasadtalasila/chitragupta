@@ -121,6 +121,10 @@ DRAFT_CASES = (
         23, OUTLINE, {"draft": OUTLINED, "check": "true"}, "dossier", "outline", OUTLINED, "--check"
     ),
     _draft(23, OUTLINE, {"draft": OUTLINED}, "dossier", "outline", OUTLINED),
+    *(
+        _draft(153, "/api/draft/dossier/points", {"draft": d}, "dossier", "points", d)
+        for d in (CHAPTER, OUTLINED)
+    ),
     _draft(
         23, OUTLINE, {"draft": SURVEY, "check": "true"}, "dossier", "outline", SURVEY, "--check"
     ),

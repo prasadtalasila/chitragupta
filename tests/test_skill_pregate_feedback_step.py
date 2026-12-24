@@ -15,10 +15,12 @@ _GENRE_SKILLS = {
     "textbook-chapter-writer",
     "tutorial-writer",
     "deep-research",
+    "skeleton-expander",
 }
 
 _POINTER_FORM = {
     "deep-research",
+    "skeleton-expander",
     "survey-writer",
     "textbook-chapter-writer",
     "thesis-chapter-writer",
@@ -36,6 +38,7 @@ _EXCLUDED_SKILLS = {
     "book-assembler",
     "figure-drawer",
     "review-digest",
+    "skeleton-writer",
 }
 
 _CRITIQUE = re.compile(r"[Cc]ritique against the evidence packet")
@@ -92,7 +95,7 @@ def _genre_skill_files():
     return [p for p in _skill_files() if p.parent.name in _GENRE_SKILLS]
 
 
-def test_only_the_five_genre_skills_carry_the_step():
+def test_only_the_skills_that_draft_fresh_prose_carry_the_step():
     present = {p.parent.name for p in _skill_files() if _CRITIQUE.search(_normalised(p))}
     missing = _GENRE_SKILLS - present
     extra = present - _GENRE_SKILLS
@@ -102,7 +105,7 @@ def test_only_the_five_genre_skills_carry_the_step():
     )
     assert not extra, (
         f"these skills carry the pre-gate critique step and should not: {sorted(extra)}. "
-        "It belongs only to the five genre skills that draft fresh prose from an "
+        "It belongs only to the five genre skills and skeleton-expander, which draft fresh prose from an "
         "evidence packet -- a reviser already gate-and-rechecks per section, and "
         "book-assembler writes no prose of its own."
     )

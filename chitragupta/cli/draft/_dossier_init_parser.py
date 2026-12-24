@@ -47,4 +47,10 @@ def add_init_parser(sub) -> None:
         help='A JSON file {"scope": {...}, "sections": [...]} to fill scope.md and '
         "outline.md (needs --title)",
     )
+    p_init.add_argument(
+        "--skeleton",
+        action="store_true",
+        help="Plan a skeleton of points before the full draft. Survey, thesis and textbook "
+        "chapters only; works on an existing dossier whose draft holds no text yet",
+    )
     p_init.add_argument("--json", action="store_true", help=JSON_HELP)

@@ -6,12 +6,12 @@ import os
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal
 
 from chitragupta.core import config, results
 from chitragupta.core._journal import paths_in_flight
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
-from chitragupta.core.draft.dossier._versions_summary import VersionsSummary, versions_summary
+from chitragupta.core.draft.dossier._versions_summary import versions_summary
 from chitragupta.core.draft.dossier import (
     FILES,
     OUTLINE_MD,
@@ -25,18 +25,17 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
+from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, heading_mismatches
 from chitragupta.core.draft.dossier._outline import Outline, parse
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift, declared_vs_actual
 from chitragupta.core.draft.dossier._picks import PicksReport, picks_entry
 from chitragupta.core.draft.dossier._retrieval import RevisionCost, retrieval_cost_by_revision
 from chitragupta.core.draft.dossier._sections import Section, sections
+from chitragupta.core.draft.dossier._stage import Stage, stage_of
 from chitragupta.core.draft.dossier._status_entries import (
     DriftStatusEntry,
-    FileEntry,
-    FingerprintEntry,
-    OutlineEntry,
     PicksEntry,
-    RevisionEntry,
+    StatusEntry,
     StepsEntry,
     fingerprint_entry,
     outline_entry,
@@ -72,6 +71,8 @@ class Status:
     picks: PicksEntry | None = None
     declared: Outline | None = None
     unfinished: list[str] = field(default_factory=list)
+    stage: Stage | None = None
+    mismatches: list[HeadingMismatch] = field(default_factory=list)
 
     @property
     def drifted(self) -> bool:
@@ -132,12 +133,14 @@ def status(draft_or_dossier: Path) -> Status:
     if draft is not None:
         report.outline = sections(draft.read_text(encoding="utf-8"))
         report.fingerprint = staleness(draft)
+        report.mismatches = heading_mismatches(draft)
     # Boundary rows are already excluded, so lifetime totals are the sum of the segments.
     report.revisions = retrieval_cost_by_revision(dossier)
     report.retrieval_calls = sum(segment.calls for segment in report.revisions)
     report.retrieval_chars = sum(segment.chars for segment in report.revisions)
 
     report.recorded = recorded_corpus(dossier)
+    report.stage = stage_of(dossier)
     _fill_outline(report, dossier, _fill_corpus_drift(report, dossier))
     return report
 
@@ -159,25 +162,6 @@ def _fill_corpus_drift(report: Status, dossier: Path) -> set[str] | None:
         known = corpus_keys | declared_citekeys(dossier)
         report.unconsidered = corpus_keys - cited_citekeys(dossier, known)
     return corpus_keys
-
-
-class StatusEntry(TypedDict):
-    dossier: str
-    draft: str | None
-    sections: int
-    files: list[FileEntry]
-    versions: VersionsSummary | None
-    retrieval_calls: int
-    retrieval_chars: int
-    revisions: list[RevisionEntry]
-    outline: OutlineEntry | None
-    recorded: list[int | str] | None
-    current: list[int | str] | None
-    drifted: bool
-    unconsidered: list[str]
-    fingerprint: FingerprintEntry | None
-    picks: PicksEntry | None
-    unfinished_carries: list[str]
 
 
 class DossierStatusPayload(Envelope, results.Noted):
@@ -208,6 +192,8 @@ STATUS_FIELDS = (
     "fingerprint",
     "picks",
     "unfinished_carries",
+    "stage",
+    "heading_mismatches",
 )
 
 
@@ -293,4 +279,6 @@ def _status_entry(report: Status) -> StatusEntry:
         fingerprint=fingerprint_entry(report.fingerprint),
         picks=report.picks,
         unfinished_carries=report.unfinished,
+        stage=report.stage,
+        heading_mismatches=report.mismatches,
     )

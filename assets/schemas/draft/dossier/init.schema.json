@@ -62,6 +62,23 @@
     "figure_conventions": {
       "type": "boolean"
     },
+    "stage": {
+      "anyOf": [
+        {
+          "enum": [
+            "skeleton-planned",
+            "skeleton",
+            "expanding",
+            "draft",
+            "revised"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -81,6 +98,7 @@
     "language_set",
     "draft_created",
     "figure_conventions",
+    "stage",
     "notes"
   ],
   "additionalProperties": false

@@ -32,6 +32,7 @@ A thesis chapter is `thesis-chapter-writer`'s, a textbook chapter
 `textbook-chapter-writer`'s, a keyboard tutorial `tutorial-writer`'s,
 and a change to a survey in `content/drafts/` is `draft-reviser`'s:
 never re-run this skill to make one.
+A skeleton of points is `skeleton-writer`'s.
 
 ## Collection scoping
 

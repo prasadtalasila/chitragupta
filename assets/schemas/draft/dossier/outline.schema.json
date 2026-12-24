@@ -125,12 +125,16 @@
         },
         "span": {
           "type": "string"
+        },
+        "digest": {
+          "type": "string"
         }
       },
       "required": [
         "citekey",
         "page",
-        "span"
+        "span",
+        "digest"
       ],
       "additionalProperties": false
     }

@@ -13,6 +13,7 @@ import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { saidOf } from "@/paper/pick";
 import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
 import { useLandingStore } from "@/stores/landing";
+import { usePointsStore } from "@/stores/points";
 import { useShellStore } from "@/stores/shell";
 
 import { OUTLINE_MD } from "./folds";
@@ -25,6 +26,8 @@ export interface Outline {
   draft: Readonly<Ref<string | null>>;
   payload: Ref<DossierOutlinePayload | null>;
   absent: Ref<boolean>;
+  // How many headings of the draft an outline would start with, while there is none.
+  headings: Ref<number>;
   problem: Ref<string | null>;
   section: ComputedRef<string | null>;
   dirty: Ref<boolean>;
@@ -37,6 +40,8 @@ export interface Outline {
   setSection(heading: string): void;
   setDirty(now: boolean): void;
   reload(): Promise<void>;
+  // A write of this page changed outline.md: every reader of it reads again.
+  wrote(): Promise<void>;
   pick(citekey: string, index: number, text: string): Promise<void>;
   // The refusal's words, or null once the query is in the cursor section's queries.
   addQuery(query: string): Promise<string | null>;
@@ -51,6 +56,8 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
   const shell = useShellStore();
   const payload = ref<DossierOutlinePayload | null>(null);
   const absent = ref(false);
+  const headings = ref(0);
+  const points = usePointsStore();
   const problem = ref<string | null>(null);
   const dirty = ref(false);
   const busy = ref(false);
@@ -75,10 +82,14 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     }
     try {
       // Asked first, so a draft with no outline costs no refused read.
-      const exists = (await getPickTargets(wanted)).targets?.outline_exists === true;
+      const { targets } = await getPickTargets(wanted);
+      const exists = targets?.outline_exists === true;
       const found = exists ? await getOutline(wanted) : null;
       if (draft.value !== wanted) return;
       [payload.value, absent.value, problem.value] = [found, !exists, null];
+      headings.value = targets?.sections.length ?? 0;
+      // Only an outline has a heading to differ from the draft's.
+      if (exists) void points.refresh(wanted);
     } catch (error) {
       if (draft.value !== wanted) return;
       payload.value = null;
@@ -92,6 +103,12 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     dirty.value = found !== null && buffers.has(bufferKey(found, OUTLINE_MD));
     void reload();
   }, { immediate: true });
+
+  async function wrote(): Promise<void> {
+    written.value += 1;
+    onPicked();
+    await reload();
+  }
 
   function setSection(heading: string): void {
     void router.replace({ path: route.path, query: { ...route.query, section: heading } });
@@ -141,5 +158,5 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     discarded.value += 1;
   }
 
-  return { draft, payload, absent, problem, section, dirty, busy, written, discarded, why, setSection, setDirty: (now) => (dirty.value = now), reload, pick, addQuery, discard };
+  return { draft, payload, absent, headings, wrote, problem, section, dirty, busy, written, discarded, why, setSection, setDirty: (now) => (dirty.value = now), reload, pick, addQuery, discard };
 }

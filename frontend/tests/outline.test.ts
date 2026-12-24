@@ -5,7 +5,6 @@ import { bufferKey, buffers } from "@/editor/buffers";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { NO_SECTION, UNSAVED } from "@/outline/useOutline";
 import { useConsoleStore } from "@/stores/console";
-import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 import { stepOf } from "@/workspace/catalogue";
 import StepView from "@/workspace/StepView.vue";
@@ -62,21 +61,11 @@ describe("the outline pane", () => {
     expect(document.querySelector("[data-outline]")!.textContent).toContain("Picks land in this section.");
   });
 
-  it("offers no Skeleton link for a draft the dossier list does not name", async () => {
-    outlineServer({ outline: () => answer({ refusal: { reason: "not_found", message: "No outline.md", exit_code: 1 } }, 404) });
-    useLandingStore().$patch({ dossiers: [], listed: "ready" });
-    await mountWithApp(OutlineSplit, { draft: "content/drafts/loose.md", left: "paper" }, "/");
-    useLandingStore().$patch({ dossiers: [], listed: "ready" });
-    await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")).not.toBeNull());
-    await settle();
-    expect(document.querySelector("[data-outline-absent] a")).toBeNull();
-  });
-
-  it("offers Prepare › Skeleton when there is no outline, and says another refusal", async () => {
+  it("says there is no outline yet, and says another refusal", async () => {
     outlineServer({ outline: () => answer({ refusal: { reason: "not_found", message: "No outline.md", exit_code: 1 } }, 404) });
     await split();
     await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")).not.toBeNull());
-    expect(document.querySelector("[data-outline-absent] a")!.getAttribute("href")).toBe("#/drafts/survey?step=skeleton");
+    expect(document.querySelector("[data-outline-absent]")!.textContent).toContain("No outline yet");
     expect(document.querySelector('[aria-label="Show the outline as"]')).toBeNull();
     unmountAll();
     for (const exists of [false, null]) {

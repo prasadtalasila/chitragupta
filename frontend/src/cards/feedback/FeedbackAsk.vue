@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
+import { skillFor } from "@/agent/skill";
 import { getSections } from "@/api/feedback";
 import type { DossierSectionsPayload } from "@/api/generated/draft/dossier/sections";
 import { writeProblem } from "@/api/problems";
@@ -44,10 +45,9 @@ async function opened(now: boolean): Promise<void> {
 
 function request(): string {
   const { title, start } = sections.value[chosen.value]!;
-  const skill = agent.session?.harness === "opencode" ? "section-feedback-opencode" : "section-feedback";
   const asked = words.value.trim();
   return [
-    `Give me feedback on one section with the ${skill} skill.`,
+    `Give me feedback on one section with the ${skillFor("section-feedback")} skill.`,
     `Draft: ${props.draft}`,
     `Section: ${start ? `${title} (line ${start})` : "the text above the first section"}`,
     ...(asked ? [`Look for: ${asked}`] : []),

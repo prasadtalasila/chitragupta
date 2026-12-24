@@ -29,7 +29,12 @@ DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
 MANUAL = "manual"
-TRIGGERS = (MARK_REVISION, MANUAL)
+# `dossier stage`'s own. A baseline is found by these and never by its label, which a person may
+# give to a snapshot too.
+SKELETON = "skeleton"
+SKELETON_EDITED = "skeleton-edited"
+LABELLED = (MANUAL, SKELETON, SKELETON_EDITED)
+TRIGGERS = (MARK_REVISION, *LABELLED)
 # No longer taken; one an older release took is still read.
 AGENT_RUN = "agent-run"
 
@@ -192,7 +197,7 @@ def _place(draft: Path, raw: bytes, snap: Snapshot, with_dossier: bool) -> None:
 def _checked(trigger: str, label: str) -> None:
     if trigger not in TRIGGERS:
         raise VersionError(f"Unknown snapshot trigger {trigger!r}; expected one of {TRIGGERS}.")
-    if trigger != MANUAL and label:
+    if trigger not in LABELLED and label:
         raise VersionError(
             "An automatic snapshot is numbered only; pass the label as revision_label."
         )
@@ -238,7 +243,7 @@ def take(
     raw = draft.read_bytes()
     fingerprint = digest(_as_read_text(raw))
     versions = list_versions(draft)
-    slug = _checked_slug(label, versions) if trigger == MANUAL else ""
+    slug = _checked_slug(label, versions) if trigger in LABELLED else ""
     skippable = skips_unchanged or trigger == MARK_REVISION
     if skippable and _unchanged(draft, versions, fingerprint, with_dossier):
         return None

@@ -36,6 +36,8 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
     ],
     current: "draft",
     drifted: false,
+    stage: null,
+    skeleton: false,
     gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null },
     gate_problem: null,
     agenda: {
@@ -162,7 +164,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
   "/api/draft/dossier/skeleton": SKELETONED,
-  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64) }, snapshot: null, gate: null },
+  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [] }, snapshot: null, gate: null },
   "/api/draft/dossier/declare-author": {
     payload: { ...ENVELOPE, verb: "draft dossier declare-author", draft: DRAFT, author: "agents", snapshot: null, units: 3, steps: 1 },
     snapshot: null,
@@ -192,6 +194,7 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/paper")) return served(path);
     if (path.includes("steps=true")) return pick(plan.steps, stepsAnswer());
     if (path.startsWith("/api/draft/dossier/status")) return answer({ ...stepsAnswer(), dossiers: [] });
+    if (path.startsWith("/api/draft/dossier/pick-targets")) return answer({ targets: { draft: DRAFT, dossier: true, outline: "o", outline_exists: false, draft_exists: true, sections: [{ number: 1, heading: "One", picks: 0, in_outline: false, in_draft: true }] }, expect: "e".repeat(64), undossiered: [] });
     if (path.startsWith("/api/draft/dossier/outline")) return pick(plan.outline, OUTLINE);
     if (path.startsWith("/api/draft/gate")) return pick(plan.gate, GATE);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);

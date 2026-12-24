@@ -148,6 +148,19 @@ def _markdown_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
     return hits
 
 
+def _marker_lines(draft: Path, text: str) -> set[int]:
+    """The lines that open a skeleton's entries. In finished prose `**Exercise:**` opens ordinary
+    text, so only a draft whose prose is not written has any.
+    """
+    # Deferred: the dossier package imports the style rules.
+    from chitragupta.core.draft.dossier._points import marker_lines
+    from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
+
+    if stage_of_draft(draft) not in UNWRITTEN:
+        return set()
+    return {line for line, _ in marker_lines(draft, text)}
+
+
 def findings(draft: Path) -> "list[dict]":
     ledger_keys = _ledger_keys()
     if ledger_keys is None:
@@ -158,4 +171,10 @@ def findings(draft: Path) -> "list[dict]":
     if not latex:
         text = _without_references(text)
     hits = sorted(_tex_hits(text, keys) if latex else _markdown_hits(text, keys))
-    return [_finding(key, line_of(text, at), where, unparsed, latex) for at, key, where in hits]
+    placed = [(line_of(text, at), key, where) for at, key, where in hits]
+    markers = _marker_lines(draft, text) if placed else set()
+    return [
+        _finding(key, line, where, unparsed, latex)
+        for line, key, where in placed
+        if line not in markers
+    ]

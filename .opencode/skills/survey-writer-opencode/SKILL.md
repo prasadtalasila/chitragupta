@@ -33,6 +33,7 @@ chapter `textbook-chapter-writer-opencode`'s, a keyboard tutorial
 `tutorial-writer-opencode`'s, and a change to a survey in
 `content/drafts/` is `draft-reviser-opencode`'s: never re-run this skill
 to make one.
+A skeleton of points is `skeleton-writer-opencode`'s.
 
 ## Collection scoping
 

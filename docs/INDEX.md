@@ -24,7 +24,7 @@ that switch.
 | [GLOSSARY.md](GLOSSARY.md) | The working vocabulary (citekey, ledger, dossier, gate, topic, review aid), each defined by what it is *to you*, grouped by when you first meet it. Read it once and every other document gets easier |
 | [MIGRATION.md](MIGRATION.md) | How do I back up my drafts, restore them, or move a project to another directory, another computer or a container without parsing my library again? |
 | [ZOTERO.md](ZOTERO.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
-| [GENRE.md](GENRE.md) | Which of the fourteen skills writes what? How to pick a genre, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
+| [GENRE.md](GENRE.md) | Which of the sixteen skills writes what? How to pick a genre, how to get a skeleton of points before the prose, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
 | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) | How do I get a figure into a draft? What to ask for, what the `figure-drawer` skill writes, a worked example, and what to do when a figure breaks the PDF |
 | [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | How do I correct a figure with a pen, or add one from a hand sketch? What to photograph, the read-back of your marks, and how unclear marks are handled |
 | [ARTWORK.md](ARTWORK.md) | How do I make a cover or an illustration, repeat it exactly, or refine it from a reference image? The `ai-images` skill, the settings each PNG records, and `--from` and `--ref` |

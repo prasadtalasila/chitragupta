@@ -64,7 +64,7 @@ export const LIST = {
 
 const CONFIRMED = { title: "Create the draft?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
 const CREATED = {
-  payload: { verb: "draft dossier init", command: "c", version: "7.7.9", dossier: "content/dossiers/twin", created: [], fingerprinted: true, ledger: "l", style: null, language_set: null, draft_created: "content/drafts/twin.md", figure_conventions: false, notes: [] },
+  payload: { verb: "draft dossier init", command: "c", version: "7.7.9", dossier: "content/dossiers/twin", created: [], fingerprinted: true, ledger: "l", style: null, language_set: null, draft_created: "content/drafts/twin.md", figure_conventions: false, stage: null, notes: [] },
   snapshot: null,
   gate: null,
 };

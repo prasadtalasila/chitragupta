@@ -1,0 +1,50 @@
+{
+  "leaf": "draft dossier rename-heading",
+  "help": "Give an outline.md section the heading the draft has now (dry run unless --apply)",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "old",
+      "flag": "--from",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The heading in outline.md"
+    },
+    {
+      "dest": "new",
+      "flag": "--to",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The heading in the draft"
+    },
+    {
+      "dest": "apply",
+      "flag": "--apply",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Actually write"
+    }
+  ]
+}

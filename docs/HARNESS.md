@@ -765,7 +765,8 @@ llama.cpp dropped `apply_patch` and the model wrote through the shell
 A shrink can leave a step's command in a skill and still make a model
 stop running it, and no unit test sees that. The `skill-bench` skill
 measures it. Each Tier 2 run of `bench/bench_skill_harnesses.py` gives one
-task of one user skill (every one but `ai-images`) to one harness, and
+task of one user skill (every one but `ai-images`, `skeleton-writer` and
+`skeleton-expander`, which have no task) to one harness, and
 records:
 
 - `expected`: every `chitragupta` command the harness's copy of

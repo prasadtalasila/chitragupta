@@ -7,6 +7,8 @@ OTHER_TARGET = 8_000
 SLACK = 1_000
 GENRES = {
     "review-digest",
+    "skeleton-expander",
+    "skeleton-writer",
     "survey-writer",
     "textbook-chapter-writer",
     "thesis-chapter-writer",
@@ -52,8 +54,10 @@ BUDGET = {
     "dossier-explorer": (4_000, None),
     "section-feedback": (4_000, None),
     "draft-reviser": (
-        24_600,
+        25_200,
         "#1489: +100 to list the author's wording preferences where the dossier is read. "
+        "#1491: +500 to route a skeleton to the skill that expands it, and to offer "
+        "rename-heading for a heading that outline.md names differently. "
         "#1460: +500 for the closing step that records the session's tokens against the draft. "
         "#1272: +500 to read outline.md's picks: as evidence the person chose. "
         "#1174: +500 for the person-requested quote: line. "
@@ -72,9 +76,22 @@ BUDGET = {
         "commands, the digest format and tested text, and the target is a guideline "
         "(plans/1091-skill-shrink.md, Decision 1)",
     ),
+    "skeleton-expander": (
+        13_700,
+        "#1489: +200 to list the author's wording preferences where the dossier is read. "
+        "#1491: it closes three genres' drafts, so the gate, render, scan and stamp "
+        "commands and the genre table of step titles to read stay inline, and so do the "
+        "rules on the author's cuts, which no shared reference holds",
+    ),
+    "skeleton-writer": (
+        12_500,
+        "#1491: a trial run found the search options, an unused pick's block and the genre's "
+        "opening rules unclear for a skeleton; each is now said in the step that needs it",
+    ),
     "skill-bench": (5_000, None),
     "survey-writer": (
-        15_600,
+        15_700,
+        "#1491: +100 to send a request for a skeleton to skeleton-writer. "
         "#1489: +100 to list the author's wording preferences where the dossier is read. "
         "#1460: +500 for the closing step that records the session's tokens against the draft. "
         "#1393: +1000 to name the five argument fields in the steps that read "
