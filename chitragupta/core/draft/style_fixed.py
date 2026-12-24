@@ -43,13 +43,17 @@ class SavedFix(NamedTuple):
     replacement: str
 
 
-def read(draft: Path) -> dict[str, FixedRow]:
-    path = _style_table.path_of(draft, STYLE_FIXED_MD)
-    rows = [] if path is None else _style_table.read_rows(path, _COLUMNS)
+def read_in(dossier: Path) -> dict[str, FixedRow]:
+    rows = _style_table.read_rows(dossier / STYLE_FIXED_MD, _COLUMNS)
     return {
         row["id"]: {**row, "by": _style_table.maker(row["by"])}  # type: ignore[typeddict-item]
         for row in rows
     }
+
+
+def read(draft: Path) -> dict[str, FixedRow]:
+    path = _style_table.path_of(draft, STYLE_FIXED_MD)
+    return {} if path is None else read_in(path.parent)
 
 
 def _row(fix: SavedFix, sentence: str, by: Literal["person", "agent"]) -> FixedRow:

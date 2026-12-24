@@ -31,9 +31,8 @@ class DismissedRow(TypedDict):
     by: Literal["person", "agent"]
 
 
-def read(draft: Path) -> dict[str, DismissedRow]:
-    path = _style_table.path_of(draft, STYLE_DISMISSED_MD)
-    rows = [] if path is None else _style_table.read_rows(path, _COLUMNS, _BEFORE_BY)
+def read_in(dossier: Path) -> dict[str, DismissedRow]:
+    rows = _style_table.read_rows(dossier / STYLE_DISMISSED_MD, _COLUMNS, _BEFORE_BY)
     return {
         row["id"]: {  # type: ignore[typeddict-item]
             **row,
@@ -42,6 +41,11 @@ def read(draft: Path) -> dict[str, DismissedRow]:
         }
         for row in rows
     }
+
+
+def read(draft: Path) -> dict[str, DismissedRow]:
+    path = _style_table.path_of(draft, STYLE_DISMISSED_MD)
+    return {} if path is None else read_in(path.parent)
 
 
 def _write(path: Path, rows: dict[str, DismissedRow]) -> None:
