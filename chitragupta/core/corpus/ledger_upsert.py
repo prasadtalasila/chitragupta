@@ -134,7 +134,8 @@ def upsert_reference(
         # current (#490); a same-hash update keeps it.
         old_hash = row[0]
         parsed_path = None if pdf_hash != old_hash else row[5]
-        if pdf_hash != old_hash:
+        # Not for a PDF unreadable this run: its sidecar may still be its own.
+        if pdf_hash is not None and pdf_hash != old_hash:
             _clear_enrichment_sidecar(ref.citekey)
         con.execute(
             """

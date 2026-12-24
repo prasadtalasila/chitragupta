@@ -127,7 +127,7 @@ def duplicated_citekeys(entries, bib_name: str) -> tuple[str, ...]:
     return duplicated
 
 
-def unfilenameable_citekeys(entries, duplicated, earlier=None) -> tuple[str, ...]:
+def unfilenameable_citekeys(entries, duplicated, earlier) -> tuple[str, ...]:
     """Checked first: such a key would fail much later as an OSError, or write outside content/.
     Duplicated keys are already reported. `earlier` maps a key to the spelling an earlier version
     stored it under, so the warning can name the row that is kept meanwhile.
@@ -145,7 +145,7 @@ def unfilenameable_citekeys(entries, duplicated, earlier=None) -> tuple[str, ...
             "It is used directly as a filename (content/parsed/<citekey>.txt "
             "and the enrichment layer's own outputs), and this project never "
             "rewrites a citekey -- the bib file is the source of truth. "
-            + _remedy(key, (earlier or {}).get(key))
+            + _remedy(key, earlier.get(key))
         )
     return tuple(skipped)
 

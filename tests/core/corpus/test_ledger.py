@@ -588,6 +588,12 @@ class TestUpsertReferenceEnrichmentSidecar:
         assert not sidecar.exists()
         assert passages.structural_passages(ref.citekey) is None
 
+    def test_a_pdf_gone_this_run_keeps_it(self, ledger_con, tmp_path):
+        pdf, ref, sidecar = self._parsed(ledger_con, tmp_path)
+        pdf.unlink()
+        ledger.upsert_reference(ledger_con, ref)
+        assert sidecar.exists()
+
     @pytest.mark.parametrize("force", [False, True])
     def test_an_unchanged_pdf_keeps_it_even_under_reparse(self, ledger_con, tmp_path, force):
         _pdf, ref, sidecar = self._parsed(ledger_con, tmp_path)
