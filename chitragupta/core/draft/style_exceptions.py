@@ -1,5 +1,4 @@
-"""The terms no prose rule should report, from
-`content/style/style_exceptions.toml`.
+"""The terms no prose rule should report, from `content/style/style_exceptions.toml`.
 
 Absent means no terms, but a malformed file raises ValueError: silently loading as empty would turn
 suppressed findings back into unattended edits.

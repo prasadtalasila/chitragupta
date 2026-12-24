@@ -87,11 +87,12 @@ DOSSIERS_DIR = CONTENT_DIR / "dossiers"
 SPECS_DIR = CONTENT_DIR / "specs"
 TLDR_DIR = CONTENT_DIR / "tldr"
 QUERIES_DIR = CONTENT_DIR / "queries"
-STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 STYLE_DIR = CONTENT_DIR / "style"
 # Each OLD_ path is read when the new place has none.
 ACTIONS_PATH = STYLE_DIR / "actions.json"
 OLD_ACTIONS_PATH = CONTENT_DIR / "actions.json"
+STYLE_NOTES_DIR = STYLE_DIR / "citekeys"
+OLD_STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 PREFERENCES_PATH = STYLE_DIR / "preferences.json"
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 

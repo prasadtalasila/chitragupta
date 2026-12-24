@@ -66,6 +66,23 @@ def test_a_style_note_is_written_and_then_shown_fresh(project, client):
     assert shown.json() == build_style_notes_show(FACTORY)
 
 
+@pytest.mark.parametrize("folder", ["style-notes", "style/citekeys"])
+def test_a_note_changed_in_either_place_after_the_confirmation_is_409(project, client, folder):
+    _hashed(FACTORY)
+    note = project / "content" / folder / f"{FACTORY}.md"
+    note.parent.mkdir(parents=True, exist_ok=True)
+    note.write_text("before", encoding="utf-8")
+    body = {"citekey": FACTORY, "note": "Short declarative sentences; few hedges."}
+    said = confirm(client, "/api/draft/style-notes/write", body)
+    note.write_text("changed since", encoding="utf-8")
+    expect = said.json()["expect"]
+    late = client.post(
+        "/api/draft/style-notes/write", json={**body, "expect": expect}, headers=HEADERS
+    )
+    assert late.status_code == 409, late.text
+    assert note.read_text(encoding="utf-8") == "changed since"
+
+
 def test_a_style_note_never_written_is_missing(project, client):
     shown = client.get("/api/draft/style-notes/show", params={"citekey": SYNC}, headers=AUTH)
     assert shown.json()["state"] == "missing"

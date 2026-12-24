@@ -1696,7 +1696,7 @@ chitragupta draft tldr show smith2024
 
 What one example paper's prose does, in the drafting skill's own words,
 per citekey. Like `tldr`, `write` stores stdin under
-`content/style-notes/<citekey>.md` beside a fingerprint of the current
+`content/style/citekeys/<citekey>.md` beside a fingerprint of the current
 parsed text.
 
 | Command | Does | Exit |

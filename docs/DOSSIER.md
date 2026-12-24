@@ -402,7 +402,7 @@ orphans among its `[math]` warnings.
 `dossier style --from`, both of which write `## Measured` and the
 `found-by: table` conflicts; the drafting skill writes `## Observed`
 and the `found-by: skill` conflicts, from the per-paper notes in
-`content/style-notes/<citekey>.md`. **Read** by the genre writers and
+`content/style/citekeys/<citekey>.md`. **Read** by the genre writers and
 both revisers, which follow
 [learnt-style.md](writing-standards/styles/learnt-style.md), and by
 `draft style`, which checks a draft against it.
@@ -460,7 +460,7 @@ warning. `dossier style --from` refuses a file that does not parse,
 because it keeps `## Observed`: fix the line it names, or delete
 `style.md` and run it again.
 
-`content/style-notes/<citekey>.md` is shared by every draft: a header
+`content/style/citekeys/<citekey>.md` is shared by every draft: a header
 with a fingerprint of the paper's parsed text, then observations in the
 skill's words, never measured numbers. `style-notes show` reports a note
 `fresh`, `stale` (the paper was re-parsed) or `missing`.
