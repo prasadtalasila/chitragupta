@@ -93,6 +93,7 @@ def test_a_scope_changed_during_judging_is_judged_again_under_the_new_one(
 def test_a_scope_that_keeps_changing_is_refused_after_a_bounded_number_of_tries(
     made,  # noqa: F811
     monkeypatch,
+    caplog,
 ):
     found, adapter = made
     calls = []
@@ -111,7 +112,7 @@ def test_a_scope_that_keeps_changing_is_refused_after_a_bounded_number_of_tries(
         await _drained(adapter)
 
     asyncio.run(body())
-    assert len(calls) == approvals_module.JUDGE_TRIES
+    assert len(calls) == approvals_module.JUDGE_TRIES, "DIAG " + caplog.text
     assert adapter.answers == [("r1", False, approvals_module.UNJUDGED)]
     assert not found.pending
 
