@@ -23,6 +23,7 @@ user gave in chat. If unsure what one of its files is for, read
 | --- | --- |
 | User asks to shorten, expand, restructure, correct or update an existing draft | This skill: `## The loop` |
 | User asks for a grammar pass, a spelling fix, a dialect conversion (en-US -> en-GB/en-IN), or rephrasing to meet a style guideline | This skill, in **copy-edit mode** (below) -- the loop's search and evidence steps short-circuit |
+| `scope.md` says `- stage: skeleton` or `expanding`: "expand" here means write the prose | Hand off to `skeleton-expander`; at `skeleton-planned`, to `skeleton-writer`. Run no step of this loop: its stamp refuses a skeleton. If the user only wants a point cut, moved or reworded, edit that entry and stop |
 | A sync moved the corpus, or `dossier status --all` names this draft | Re-grounding mode (below), not the ordinary loop |
 | The draft exists but has no dossier | Bootstrap one (below), then continue here |
 | User asks to re-target the draft at a **different reader** | Hand off to `corpus-reviser` -- what counts as support changes with the reader, so the kept set has to be re-judged, not extended |
@@ -122,6 +123,7 @@ one (`docs/USER-EDITS.md` has why each arises):
 | an `evidence.md` block for a citekey no longer cited | `python -m chitragupta.draft dossier prune <draft> --citekey <key> --apply` (dry-run without `--apply`), or note that the citation belongs back in the draft. Log the run in `revisions.md`: the command does not |
 | a heading with no row in `sections.md` | run `dossier sections --citekeys --write` |
 | a `sections.md` row with no matching heading | the same command; a rename and a deletion both show up here |
+| an `outline.md` heading the draft now has under another name | `python -m chitragupta.draft dossier rename-heading <draft> --from "<old>" --to "<new>" --apply`; its approval prompt asks the user, so do not ask in chat too. If declined, leave both |
 | a `math.md` row appearing nowhere in the draft or its glossary | update the row's key to the reworded span, or drop it (and its `## Symbols` row) if the quantity was cut |
 
 A `not recorded` fingerprint means this draft has never been stamped:

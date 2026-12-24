@@ -35,7 +35,9 @@ A hands-on lesson the reader follows at a keyboard is
 `survey-writer-opencode`'s, a thesis chapter
 `thesis-chapter-writer-opencode`'s, and a change to a chapter in
 `content/drafts/` is `draft-reviser-opencode`'s: never re-run this skill to
-make one. If the request is ambiguous ("write something teaching X"), ask
+make one.
+A skeleton of points is `skeleton-writer-opencode`'s.
+If the request is ambiguous ("write something teaching X"), ask
 one question: *will the reader be reading this, or doing it?* Reading is
 this skill; doing is `tutorial-writer-opencode`. Don't guess.
 
