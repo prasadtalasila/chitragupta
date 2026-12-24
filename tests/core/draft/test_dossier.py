@@ -445,7 +445,6 @@ class TestApplySuggestions:
         with user_path.open("rb") as handle:
             assert tomllib.load(handle) == {"JIT": expected}
 
-
     def test_a_wrapped_definition_is_written_on_one_line(self, draft, tmp_path, monkeypatch):
         user_path = tmp_path / "content" / "acronyms.toml"
         monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})

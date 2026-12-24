@@ -550,3 +550,13 @@ def test_a_failed_write_leaves_no_staging_folder(isolated_config, monkeypatch):
     with pytest.raises(OSError, match="disk full"):
         _versions.take(draft, trigger="manual", label="x")
     assert _numbers(draft) == []
+
+
+def test_no_free_number_within_the_tries_is_refused(isolated_config, monkeypatch):
+    draft = _draft()
+    monkeypatch.setattr(_versions, "_TRIES", 2)
+    for name in (".tmp-001", ".tmp-002"):
+        (_versions_dir(draft) / name).mkdir(parents=True)
+    with pytest.raises(VersionError, match="No free snapshot number"):
+        _versions.take(draft, trigger="manual", label="x")
+    assert _numbers(draft) == [".tmp-001", ".tmp-002"]
