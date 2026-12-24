@@ -27,22 +27,21 @@ class ObjectiveEntry(TypedDict):
 def _lists(lines: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
     """Each list's top-level items with their lines: an item inside an item is part of it."""
     found: list[list[tuple[int, str]]] = []
-    # Whether a list is numbered and where its items start; None between lists.
-    at: tuple[bool, int] | None = None
+    inside, numbered, indent = False, False, 0
     blank = True
     for number, line in lines:
         item = _ITEM.match(line)
         if item:
-            here = item[2][0].isdigit(), len(item[1])
-            if at is None or (here[1] <= at[1] and here[0] != at[0]):
+            digit, start = item[2][0].isdigit(), len(item[1])
+            if not inside or (start <= indent and digit != numbered):
                 found.append([])
-                at = here
-            if here[1] <= at[1]:
+                inside, numbered, indent = True, digit, start
+            if start <= indent:
                 found[-1].append((number, folded(item[3])))
         elif line.lstrip().startswith("\\end{") or (
             blank and line.strip() and line == line.lstrip()
         ):
-            at = None
+            inside = False
         blank = not line.strip()
     return found
 

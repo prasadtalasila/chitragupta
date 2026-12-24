@@ -204,7 +204,9 @@ def test_the_likely_rewording_elsewhere_is_asked_about_before_an_unlike_one_in_t
     assert texts(found.new) == ["zzz"]
 
 
-@pytest.mark.parametrize("support, asked", [("Two of the forty readings differ.", 1), ("[@a_b]", 0)])
+@pytest.mark.parametrize(
+    "support, asked", [("Two of the forty readings differ.", 1), ("[@a_b]", 0)]
+)
 def test_the_same_supporting_sentence_makes_two_points_alike(support, asked):
     kept = "## A\n\n**Gap:** h\n\n{}## B\n\n**Gap:** g\n\n{}"
     old = parse(Path("a.md"), kept.format(f"**Point:** xxxx\n{support}\n\n", ""))

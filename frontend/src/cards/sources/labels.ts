@@ -8,10 +8,10 @@ export const TONES: Record<SourceState, string> = {
   "no support": "bg-destructive/10 text-destructive",
   check: "bg-rejected text-rejected-foreground",
   weak: "bg-rejected text-rejected-foreground",
-  edited: "bg-muted text-muted-foreground",
-  unchecked: "bg-muted text-muted-foreground",
+  edited: "bg-muted text-foreground",
+  unchecked: "bg-muted text-foreground",
   supported: "bg-kept text-kept-foreground",
-  accepted: "bg-muted text-muted-foreground",
+  accepted: "bg-muted text-foreground",
 };
 
 export const stateText = (state: SourceState) => (state === "unchecked" ? "not checked yet" : state);

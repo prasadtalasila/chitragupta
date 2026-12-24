@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import SKELETON_EDITED, take
 from tests.cli._same_dict import assert_same_dict
 from tests.skeleton_kit import INTEROP, OVERVIEW, baselined, edit, skeleton
@@ -17,8 +17,9 @@ def printed(capsys, *argv):
 
 
 def test_with_no_snapshot_the_points_are_listed(capsys):
-    text = printed(capsys, skeleton("**Point:** alone\n"))
-    assert "topic/survey.md: 1 entry\n" in text
+    draft = skeleton("**Point:** alone\n")
+    text = printed(capsys, draft)
+    assert f"{draft_relpath(draft)}: 1 entry\n" in text
     assert "nothing to compare with" in text
     assert "\nEntries: 1\n  line 1  (no heading): Point: alone\n" in text
     assert "alone -- cites nothing and is not marked (uncited)\n" in text
@@ -33,23 +34,26 @@ PICK = f"\nPicks not used: 1\n  line 9  A: `{OVERVIEW}`, p. 1: a shadow\n"
 
 
 def test_claims_and_picks_have_headings_of_their_own(capsys):
-    text = printed(capsys, skeleton(NOTED))
-    assert "topic/survey.md: 3 entries\n" in text
+    draft = skeleton(NOTED)
+    text = printed(capsys, draft)
+    assert f"{draft_relpath(draft)}: 3 entries\n" in text
     assert "\nEntries: 1\n  line 5  A: Gap: one\n" in text
     assert CLAIM in text
     assert PICK in text
 
 
 def test_claims_and_picks_are_listed_beside_a_comparison(capsys):
-    text = printed(capsys, baselined(NOTED))
-    assert "topic/survey.md: 3 entries\n" in text
+    draft = baselined(NOTED)
+    text = printed(capsys, draft)
+    assert f"{draft_relpath(draft)}: 3 entries\n" in text
     assert "\nKept: 1\n" in text
     assert CLAIM in text
     assert PICK in text
 
 
 def test_an_entry_that_only_serves_an_objective_is_not_counted(capsys):
-    assert "topic/survey.md: 0 entries\n" in printed(capsys, skeleton("**Serves:** Objective 1\n"))
+    draft = skeleton("**Serves:** Objective 1\n")
+    assert f"{draft_relpath(draft)}: 0 entries\n" in printed(capsys, draft)
 
 
 def test_the_changes_are_grouped_by_class(capsys):

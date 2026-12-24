@@ -300,7 +300,8 @@ class TestToExpanding:
         draft = baselined()
         edit(draft, SHADOW_POINT, "")
         for path in (draft, held(draft, "scope.md"), held(draft, "steering.md")):
-            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            raw = path.read_bytes().replace(b"\r\n", b"\n")
+            path.write_bytes(raw.replace(b"\n", b"\r\n"))
         found = build_dossier_stage(str(draft), "expanding")
         assert (found["stage"], len(found["recorded"])) == ("expanding", 1)
         draft.write_bytes(PROSE.replace("\n", "\r\n").encode())
@@ -308,7 +309,6 @@ class TestToExpanding:
         for name in ("scope.md", "steering.md"):
             raw = held(draft, name).read_bytes()
             assert raw.count(b"\n") == raw.count(b"\r\n") > 0
-
 
     @pytest.mark.parametrize("mangled", ["    {}", "2. {}", "> {}", "text {}"])
     def test_a_point_still_in_the_file_is_never_recorded_as_cut(self, mangled):

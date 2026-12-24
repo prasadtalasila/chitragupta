@@ -1,4 +1,5 @@
 import json
+import shlex
 
 import pytest
 
@@ -36,7 +37,7 @@ def test_a_mismatch_prints_the_command_that_renames_it(draft, capsys, verb):
     assert "\nOutline headings the draft does not have: 1\n" in text
     assert "  Keeping State -- now Author's State? To rename it in the outline:\n" in text
     assert (
-        f"    python -m chitragupta.draft dossier rename-heading {draft_relpath(draft)} "
+        f"    python -m chitragupta.draft dossier rename-heading {shlex.quote(draft_relpath(draft))} "
         "--from 'Keeping State' --to 'Author'\"'\"'s State' --apply\n"
     ) in text
 

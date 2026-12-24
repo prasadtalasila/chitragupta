@@ -7,5 +7,5 @@ const SAYS = { bare: "bare", "in-block": "in a citing block", accepted: "accepte
 
 <template>
   <span class="truncate font-semibold">{{ row.card.sentence }}</span>
-  <span :class="['ms-auto shrink-0 rounded px-1 font-medium', row.state === 'accepted' ? 'bg-muted text-muted-foreground' : 'bg-uncited text-uncited-foreground']">{{ SAYS[row.state] }}</span>
+  <span :class="['ms-auto shrink-0 rounded px-1 font-medium', row.state === 'accepted' ? 'bg-muted text-foreground' : 'bg-uncited text-uncited-foreground']">{{ SAYS[row.state] }}</span>
 </template>

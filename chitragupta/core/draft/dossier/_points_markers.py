@@ -44,7 +44,7 @@ _MD_MARKER = re.compile(rf"^ {{0,3}}\*\*({_NAMES}):\*\*(.*)$")
 _TEX_MARKER = re.compile(rf"^\s*(?:\\noindent\s*)?\\textbf\{{({_NAMES}):\}}(.*)$")
 
 # Python's `\s` holds the non-breaking spaces; the rest print nothing and are pasted unseen.
-_SPACE = r"[\s­​⁠﻿]"
+_SPACE = r"[\s\u00ad\u200b\u2060\ufeff]"
 _LOOSE = "|".join(name.replace(" ", f"{_SPACE}+") for name in LABELS)
 # Possessive where two parts could share a run of text: matched in every split, a long one hangs.
 # `Exercise 3 (Objective 1, easy)` is how finished prose names one.
