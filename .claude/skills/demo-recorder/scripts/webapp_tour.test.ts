@@ -306,12 +306,9 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await page.waitForFunction(() => !document.querySelector("[data-step-palette]"));
   await tap(page, `${MENU} [data-menu-mode="guided"]`);
 
-  await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-outline-absent] a");
-  await caption(page, r, "Prepare › Outline: this survey has no outline yet", 2.5);
-  await tap(page, "[data-outline-absent] a");
-  await page.waitForSelector('[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
-  await caption(page, r, "Its Skeleton step writes one from the draft's headings", 2.5);
-  await tap(page, "[data-run-form] button[type=submit]");
+  await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-from-headings]:not([disabled])");
+  await caption(page, r, "Prepare › Outline: this survey has no outline yet, so start one from its headings", 2.5);
+  await tap(page, "[data-from-headings]");
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier skeleton");
   await quietConsole(page);
@@ -532,12 +529,9 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await go(page, `#/drafts/dt-overview/survey?step=outline`, '[role="tab"]');
   await onDraftTab(page, '[role="tab"]::-p-text(Outline)');
   await tapText(page, '[role="tab"]', "Outline");
-  await page.waitForSelector("[data-outline-absent] a", { visible: true });
-  await caption(page, r, "Prepare › Outline: no outline yet, so write one from the headings", 2.5);
-  await tap(page, "[data-outline-absent] a");
-  await onDraftTab(page, '[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
-  await caption(page, r, "Prepare › Skeleton writes outline.md from the draft's headings", 2.5);
-  await tap(page, '[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
+  await page.waitForSelector("[data-from-headings]:not([disabled])", { visible: true });
+  await caption(page, r, "Prepare › Outline: no outline yet, so start one from the draft's headings", 2.5);
+  await tap(page, "[data-from-headings]");
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier skeleton");
   await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section]");
