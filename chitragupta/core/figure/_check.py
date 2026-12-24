@@ -155,7 +155,7 @@ def evaluate(
         housed, more = house_check(source, figure)
         findings += contrasted + housed
         not_measured += unmeasured + more
-    findings += source_rules(source) + _static(figure) + wording_rules(source)[0]
+    findings += source_rules(source, figure.drawn) + _static(figure) + wording_rules(source)[0]
     return _in_rule_order(findings), not_measured
 
 

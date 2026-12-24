@@ -85,6 +85,36 @@ class TestFigures:
         with pytest.raises(draft_figures.FigureIndexError, match="outside"):
             draft_figures.figures("a2024")
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            '[{"page": 7, "cap',
+            '{"page": 7}',
+            "[1, 2]",
+            '[{"page": 7, "caption": null, "image": null}]',
+            '[{"page": "7", "caption": null, "cite": "c", "image": null}]',
+            '[{"page": 7, "caption": 3, "cite": "c", "image": null}]',
+            '[{"page": 7, "caption": null, "cite": "c", "image": 5}]',
+            '[{"page": true, "caption": null, "cite": "c", "image": null}]',
+        ],
+    )
+    def test_a_damaged_index_is_refused_naming_the_file_and_the_stage(self, figured_paper, text):
+        (config.DOCLING_DIR / "a2024.figures.json").write_text(text, encoding="utf-8")
+        with pytest.raises(draft_figures.FigureIndexError) as raised:
+            draft_figures.figures("a2024")
+        assert "a2024.figures.json" in str(raised.value)
+        assert "--stages docling" in str(raised.value)
+
+    def test_an_index_that_is_not_utf8_is_refused(self, figured_paper):
+        (config.DOCLING_DIR / "a2024.figures.json").write_bytes(b'[{"cite": "\xff"}]')
+        with pytest.raises(draft_figures.FigureIndexError, match="a2024.figures.json"):
+            draft_figures.figures("a2024")
+
+    def test_a_record_without_the_optional_keys_is_accepted(self, figured_paper):
+        _write_index([{"cite": "the figure on p.9 of [@a2024]"}])
+        found, _ = draft_figures.figures("a2024")
+        assert found[0]["image_path"] is None
+
     def test_a_nested_name_inside_the_directory_is_not_refused(self, figured_paper):
         _write_index(RECORDS)
         found, _ = draft_figures.figures("a2024")

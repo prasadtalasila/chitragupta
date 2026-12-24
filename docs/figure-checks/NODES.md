@@ -11,7 +11,8 @@ how to read a report and record an exception. The figures are files in
 ### `node-overlap`
 
 **Catches.** Two nodes whose boxes intersect. Target: the pair,
-`a+b`. A zone containing its nodes is not an overlap, nor is a tag on a
+`a+b`. A zone containing its nodes is not an overlap, though two nodes
+stacked on one place are, each box holding the other. Nor is a tag on a
 line (that is [`c6-tag-covered`](CONNECTORS.md#c6-tag-covered)), a round
 node under 7mm, such as a step badge, or an undrawn node that is empty or
 only groups others. Every other node TikZ drew is measured; an unnamed one
@@ -49,7 +50,8 @@ measured as set; text at any other angle is not.
 ### `node-text-overload`
 
 **Catches.** A node whose label runs past 15 words, counted from the
-source with commands and braces stripped. Target: the node. A sentence
+source with commands and braces stripped. Target: the node, or
+`(unnamed)`. A sentence
 in a box makes the reader stop scanning the figure and start reading.
 
 Faulty: the whole indexing step is spelled out in the box.
@@ -82,7 +84,10 @@ Fixed: the box names the step; the prose explains it.
 
 **Catches.** A line drawn in pieces where an earlier piece ends in an
 arrowhead at a bare coordinate and the next continues from it, so a
-head sits mid-line pointing at nothing. Target: the point. The check
+head sits mid-line pointing at nothing. The junction is a bare
+coordinate or a name given by `\coordinate`. A relative point
+(`+(1,0)`, `++(1,0)`) is not read, since its text is not where it lands.
+Target: the point. The check
 reads a head from `->`, an `arrows.meta` tip, or a style that sets one
 (`cgedge`), defined in the figure or in the house block.
 
@@ -116,7 +121,9 @@ carries the head.
 
 **Catches.** More than one accented node: `cgkey`, `cgkeystate` on a
 state, or `cgfocus` on a timeline tick. It is read from the source, so
-an accent reached only through the figure's own style is not seen. The
+an accent reached only through the figure's own style is not seen. An
+accented node drawn by a `\foreach` counts once per node TikZ drew,
+where the figure compiled, and once otherwise. The
 accent marks what the figure is about, and two of them leave that
 unclear.
 
@@ -149,8 +156,8 @@ timeline tick) on the one node the figure is about.
 
 ### `unnamed-pic`
 
-**Catches.** A house shape (`\pic`) not placed `at` a node the figure
-declares with `cgwell`. Target: the pic and its place,
+**Catches.** A house shape (`\pic`, or a path's `pic` operation) not
+placed at a node the figure declares with `cgwell`. Target: the pic and its place,
 `"cgstore at (6.6,0)"`. No rule measures a pic's paths, so one at a
 bare coordinate can cover a label unreported. A pic in a named well is
 a node: the overlap rules see it, and a zone can `fit` it.

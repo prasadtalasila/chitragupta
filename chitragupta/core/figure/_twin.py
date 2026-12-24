@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.figure._labels import arguments, drawing, macro_calls, nodes
 from chitragupta.core.figure._rules import Finding
+from chitragupta.core.review.figure_layout._scan import blank_groups
 
 NO_TWIN = "no twin"
 COMPARISONS = ("t1-labels", "t2-tags", "t3-panels")
@@ -27,6 +28,14 @@ _COMMAND_RE = re.compile(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?")
 _WORD_RE = re.compile(r"[^\W_]+")
 _PANEL_LINE_RE = re.compile(r"^\(([a-z])\)")
 _PANEL_TOKEN_RE = re.compile(r"(?<![\w(])\(([a-z])\)(?![\w)])")
+# Read with every brace group emptied, so a label's own text cannot match.
+_UNREAD = (
+    ("t1-labels", "label=", re.compile(r"\blabel\s*=")),
+    ("t1-labels", "pin=", re.compile(r"\bpin\s*=")),
+    ("t1-labels", "node contents=", re.compile(r"\bnode contents\s*=")),
+    ("t1-labels", "matrix of nodes", re.compile(r"\bmatrix of nodes\b")),
+    ("t2-tags", "quotes", re.compile(r"\[[^\]\[]*\"")),
+)
 
 
 @dataclass(frozen=True)
@@ -122,7 +131,20 @@ def agree(
         findings.append(
             Finding("t3-panels", "figure", f"tex {_letters(tex)}; twin {_letters(ascii_)}")
         )
-    return findings, []
+    return findings, unread(source)
+
+
+def unread(source: str) -> list[tuple[str, str]]:
+    """The rules whose comparison skips text the figure sets some other way than a node's label."""
+    text = blank_groups(drawing(source))
+    found = {}
+    for rule, spelling, pattern in _UNREAD:
+        if pattern.search(text):
+            found.setdefault(rule, []).append(spelling)
+    return [
+        (rule, f"text set by {', '.join(spellings)} is not compared")
+        for rule, spellings in found.items()
+    ]
 
 
 def _absent(rule: str, texts: list[Text], present: set[str]) -> list[Finding]:

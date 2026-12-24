@@ -15,11 +15,8 @@ from chitragupta.core.review.figure_layout._scan import (
     declaration,
     path_spans,
 )
-from chitragupta.core.review.figure_layout._source import _NODE_KEYWORD
+from chitragupta.core.review.figure_layout._source import node_keywords
 
-_NODE_START_RE = re.compile(_NODE_KEYWORD)
-# Inside a path, `node` may follow any operator, which `_source.py`'s lookbehind leaves out.
-_PATH_NODE_RE = re.compile(r"(?<!\\)\bnode\b(?=\s*(?:[\[({]|at\b))")
 _LOOP_VAR_RE = re.compile(r"(?:\\foreach\s*|/\s*)(\\[a-zA-Z]+)(?=[\s/]|in\b)")
 
 
@@ -46,14 +43,12 @@ def nodes(text: str) -> list[Node]:
     paths = path_spans(text)
     variables = "|".join(map(re.escape, _LOOP_VAR_RE.findall(text)))
     loop = re.compile(rf"(?:{variables})(?![a-zA-Z])" if variables else r"(?!)")
-    keywords = {match.end() for match in _NODE_START_RE.finditer(text)}
-    keywords |= {m.end() for s, e in paths for m in _PATH_NODE_RE.finditer(text, s, e)}
-    found, covered = [], 0
-    for end in sorted(keywords):
+    found = []
+    for end in node_keywords(text):
         declared = declaration(text, end)
-        if end < covered or declared is None:
+        if declared is None:
             continue
-        name, label, covered = declared
+        name, label, _ = declared
         # A macro parameter, or a loop variable whose every pass sets a different label: the source
         # text is none of them.
         if "#" in label or loop.search(label):

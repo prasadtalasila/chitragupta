@@ -8,9 +8,8 @@ figure-defined style is not seen.
 import re
 
 from chitragupta.core._tex_comments import strip_comments
-from chitragupta.core.review.figure_layout._source import _NODE_KEYWORD
+from chitragupta.core.review.figure_layout._source import node_keywords
 
-_NODE_START_RE = re.compile(_NODE_KEYWORD)
 # A whole style name, not `cgkeyish`.
 _CGKEY_RE = re.compile(r"(?<![\w-])(?:cgkey(?:state)?|cgfocus)(?![\w-])")
 _AT_RE = re.compile(r"at\b")
@@ -25,8 +24,8 @@ def styled_nodes(source: str, style: re.Pattern[str]) -> list[str]:
     """`(unnamed)` for a node with no name."""
     text = strip_comments(source)
     found = []
-    for match in _NODE_START_RE.finditer(text):
-        options, name, _ = declaration(text, match.end())
+    for end in node_keywords(text):
+        options, name, _ = declaration(text, end)
         if style.search(options):
             found.append(name or "(unnamed)")
     return found
