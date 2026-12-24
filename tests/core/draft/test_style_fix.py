@@ -236,7 +236,7 @@ class TestBuildStyleDismissAndRestore:
     def test_a_dismissal_is_recorded_with_its_sentence_and_reason(self, draft):
         occurrence = group_of(draft, "obviously")["occurrences"][0]["id"]
         payload = style_actions.build_style_dismiss(str(draft), occurrence, "on purpose")
-        assert payload["dismissed"]["sentence"] == "it is obviously true."
+        assert payload["dismissed"]["sentence"] == "It is obviously true."
         assert payload["dismissed"]["reason"] == "on purpose"
         assert group_of(draft, "obviously")["dismissed"] == 1
 

@@ -54,6 +54,7 @@ describe("style preferences on a copy of the sample project's survey", () => {
     expect(existsSync(join(app.project, KEPT))).toBe(false);
     await press(page, QUESTION, "Show the 5 places");
     expect(await page.$$eval(`${QUESTION} li`, (found) => found.length)).toBe(5);
+    expect(await flat(page, `${QUESTION} li p[title]`)).toBe("“Operators act on very recent readings.”");
     expect(await seriousViolations(page, "[data-cards]")).toEqual([]);
   });
 
@@ -95,7 +96,7 @@ describe("style preferences on a copy of the sample project's survey", () => {
     expect(readFileSync(join(app.project, SURVEY), "utf8")).toContain(SEEDED.replace("make a decision", "decide"));
     const [row, ...more] = readFileSync(join(app.project, FIXED), "utf8").trim().split("\n").slice(4);
     expect(more).toEqual([]);
-    expect(row).toMatch(/^\| \S+ \| chitragupta\.LightVerbs \| make a decision \| decide \| operators act on very recent readings, and they make a decision within seconds\. \| \d{4}-\d\d-\d\d \| person \|$/);
+    expect(row).toMatch(/^\| \S+ \| chitragupta\.LightVerbs \| make a decision \| decide \| Operators act on very recent readings, and they make a decision within seconds\. \| \d{4}-\d\d-\d\d \| person \|$/);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

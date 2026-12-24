@@ -116,7 +116,8 @@ def _whole(match: str, flags: int = 0) -> re.Pattern[str]:
 class _Places(NamedTuple):
     # By the id a finding there would have.
     sentences: dict[str, str]
-    # How many of the word each sentence has, its copies counted together, as an id's index is.
+    # How many of the word each case-folded sentence has, its copies counted together, as an id's
+    # index is.
     held: Counter[str]
 
 
@@ -125,9 +126,10 @@ def _places(lines: list[str], rule: str, match: str) -> _Places:
     for number, line in enumerate(lines, 1):
         for found in word.finditer(line):
             sentence = sentence_in(lines, number, found.start() + 1)
-            ident = occurrence_id(group, sentence, places.held[sentence])
+            same = sentence.casefold()
+            ident = occurrence_id(group, sentence, places.held[same])
             places.sentences[ident] = sentence
-            places.held[sentence] += 1
+            places.held[same] += 1
     return places
 
 
@@ -150,8 +152,9 @@ def record_saved(draft: Path, before: str, after: str, fixes: Sequence[SavedFix]
         sentence = was.sentences.get(fix.id)
         if sentence is None:
             continue
-        word, place = (fix.match.casefold(),), (fix.rule, fix.match, sentence)
-        lost = was.held[sentence] - now.held[sentence]
+        same = sentence.casefold()
+        word, place = (fix.match.casefold(),), (fix.rule, fix.match, same)
+        lost = was.held[same] - now.held[same]
         if recorded[place] < lost and recorded[word] < gone(fix.match):
             recorded.update((place, word))
             rows.append(_row(fix, sentence, "person"))

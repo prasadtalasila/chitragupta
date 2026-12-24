@@ -16,17 +16,17 @@ export interface Dismissed {
 }
 
 export const VERY: Dismissed[] = [
-  { draft: "survey", sentence: "operators act on very recent readings.", reason: "emphasis intended", date: "2026-12-22" },
-  { draft: "survey", sentence: "a very small delay is tolerable.", date: "2026-12-22" },
-  { draft: "staleness-chapter", sentence: "the drift was very slow at first.", reason: "emphasis intended", date: "2026-12-19" },
-  { draft: "staleness-chapter", sentence: "this happens very rarely in practice.", date: "2026-12-19" },
-  { draft: "staleness-chapter", sentence: "two very different clocks are in play.", date: "2026-12-18" },
+  { draft: "survey", sentence: "Operators act on very recent readings.", reason: "emphasis intended", date: "2026-12-22" },
+  { draft: "survey", sentence: "A very small delay is tolerable.", date: "2026-12-22" },
+  { draft: "staleness-chapter", sentence: "The drift was very slow at first.", reason: "emphasis intended", date: "2026-12-19" },
+  { draft: "staleness-chapter", sentence: "This happens very rarely in practice.", date: "2026-12-19" },
+  { draft: "staleness-chapter", sentence: "Two very different clocks are in play.", date: "2026-12-18" },
 ];
 
 export function seedDismissals(project: string, choices: readonly Dismissed[], { rule = "proselint.Very", match = () => "very" }: { rule?: string; match?: (at: number) => string } = {}): void {
   for (const draft of new Set(choices.map((one) => one.draft))) {
     const rows = choices.flatMap((one, at) =>
-      one.draft === draft ? [`| aaaaaaa.${String(at).padStart(4, "0")} | ${rule} | ${match(at)} | ${one.sentence} | ${one.reason ?? ""} | ${one.date} | person |\n`] : [],
+      one.draft === draft ? [`| aaaaaaa.${String(at).padStart(4, "0")} | ${rule} | ${match(at)} | ${one.sentence} | ${one.reason ?? ""} | ${one.date} |\n`] : [],
     );
     writeFileSync(join(project, "content", "dossiers", "dt-overview", draft, "style-dismissed.md"), `# Dismissed style findings\n\n${COLUMNS}${rows.join("")}`);
   }

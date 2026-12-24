@@ -283,7 +283,17 @@ def test_a_save_records_the_fixes_it_names(project, client):
         ("make a decision", "decide", "person"),
         ("very", "", "person"),
     }
-    assert rows[DECISION["id"]]["sentence"] == "we make a decision here."
+    assert rows[DECISION["id"]]["sentence"] == "We make a decision here."
+
+
+@pytest.mark.parametrize("name", ["CLAUDECODE", "CHITRAGUPTA_WRITE_SCOPE_FILE"])
+def test_a_save_in_a_server_an_agent_started_records_the_persons_fix(
+    project, client, monkeypatch, name
+):
+    monkeypatch.setenv(name, "1")
+    _save_fixing(project, client, "We decide here.\n", [DECISION])
+    [row] = style_fixed.read(project / SURVEY).values()
+    assert row["by"] == "person"
 
 
 def test_the_fixes_are_recorded_after_the_draft_is_written(project, client, monkeypatch):

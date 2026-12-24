@@ -58,7 +58,7 @@ class TestRecord:
                 "rule": WORDY,
                 "match": "Utilize",
                 "replacement": "use",
-                "sentence": "we utilize it now.",
+                "sentence": "We Utilize it now.",
                 "date": datetime.date.today().isoformat(),
                 "by": "person",
             }
@@ -78,7 +78,7 @@ class TestRecord:
 
     def test_a_long_sentence_is_cut_at_80(self, draft):
         [ident] = record(draft, "It is very " + "long " * 30 + "\n", "very")
-        assert style_fixed.read(draft)[ident]["sentence"] == ("it is very " + "long " * 14)[:80]
+        assert style_fixed.read(draft)[ident]["sentence"] == ("It is very " + "long " * 14)[:80]
 
     def test_a_second_fix_of_the_same_id_keeps_one_row(self, draft):
         text = "It is very so.\n"
@@ -138,7 +138,7 @@ class TestRecordSaved:
                 "rule": WORDY,
                 "match": "utilize",
                 "replacement": "use",
-                "sentence": "we utilize it.",
+                "sentence": "We utilize it.",
                 "date": datetime.date.today().isoformat(),
                 "by": "person",
             }
@@ -186,6 +186,16 @@ class TestRecordSaved:
         after = "It is so.\n\nIt is very so.\n\nAnd good.\n"
         style_fixed.record_saved(draft, before, after, fixes)
         assert len(style_fixed.read(draft)) == 1
+
+    def test_equal_sentences_with_other_capitals_keep_their_ids(self, draft):
+        before = "It is very so.\n\nIT IS very SO.\n"
+        fixes = saved(before, "very")
+        style_fixed.record_saved(draft, before, "It is so.\n\nIT IS SO.\n", fixes)
+        rows = style_fixed.read(draft)
+        assert [(ident, row["sentence"]) for ident, row in rows.items()] == [
+            (fixes[0].id, "It is very so."),
+            (fixes[1].id, "IT IS very SO."),
+        ]
 
     def test_two_fixes_in_one_sentence_are_both_recorded(self, draft):
         before = "It is very good and very bad.\n"
@@ -259,7 +269,7 @@ class TestRecordSaved:
         crlf = before.replace("\n", "\r\n")
         style_fixed.record_saved(draft, crlf, crlf.replace("very ", ""), fixes)
         [row] = style_fixed.read(draft).values()
-        assert (row["id"], row["sentence"]) == (fixes[0].id, "it is very so.")
+        assert (row["id"], row["sentence"]) == (fixes[0].id, "It is very so.")
 
     def test_a_draft_with_no_dossier_records_nothing(self, survey_draft):
         before = "It is very so.\n"
