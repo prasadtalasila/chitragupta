@@ -23,17 +23,25 @@ const many = (count: number, one: string, more: string) => `${count} ${count ===
 const madeOf = ({ kind, count }: PreferenceRow) => (kind === "silence" ? many(count, "dismissal", "dismissals") : many(count, "fix", "fixes"));
 const startOf = (sentence: string) => (/[.?!]$/.test(sentence) ? sentence : `${sentence}…`);
 
-// The button pressed has gone, and the focus with it.
+// The button pressed may have gone, and the focus with it, to the body or the dialog itself. A person who has moved it
+// elsewhere meanwhile keeps it there.
+const fell = (pressed: EventTarget | null) => [null, document.body, pressed, document.querySelector("[data-preference-list]")].includes(document.activeElement);
+
 async function answered(event: Event, answer: Promise<boolean>): Promise<void> {
+  const pressed = event.currentTarget;
   if (!(await answer)) return;
   await nextTick();
+  if (!fell(pressed)) return;
   if (said.value) said.value.focus();
   else toFilters(event);
 }
 
-async function remove(id: string, at: number): Promise<void> {
+async function remove(event: Event, id: string, at: number): Promise<void> {
+  const pressed = event.currentTarget;
   if (!(await preferences.remove(id))) return;
   await nextTick();
+  if (!fell(pressed)) return;
+  if (!preferences.listing) return toFilters(event);
   const left = list.value?.querySelectorAll<HTMLElement>("button");
   (left?.[Math.min(at, left.length - 1)] ?? none.value!).focus();
 }
@@ -58,7 +66,7 @@ function closed(event: Event): void {
           type="button"
           class="ms-auto underline underline-offset-2"
           :aria-expanded="placed === preferences.proposal.id"
-          @click="placed = placed ? null : preferences.proposal.id"
+          @click="placed = placed === preferences.proposal.id ? null : preferences.proposal.id"
         >
           {{ placed === preferences.proposal.id ? "Hide the places" : `Show the ${preferences.proposal.places.length} places` }}
         </button>
@@ -96,10 +104,10 @@ function closed(event: Event): void {
         <li v-for="(row, at) in preferences.inForce" :key="row.id" data-preference class="flex items-center gap-3 py-2">
           <span class="min-w-0 flex-1">
             <span class="block font-medium">{{ row.says }}</span>
-            <span class="text-muted-foreground block text-xs">{{ row.rule }} · {{ madeOf(row) }} in {{ many(row.drafts, "draft", "drafts") }} · {{ row.date }}</span>
+            <span class="text-muted-foreground block text-xs">{{ row.rule.split(".").pop() }} · {{ madeOf(row) }} in {{ many(row.drafts, "draft", "drafts") }} · {{ row.date }}</span>
             <span v-if="preferences.refused?.id === row.id" role="alert" class="text-destructive block text-xs">{{ preferences.refused.text }}</span>
           </span>
-          <Button size="xs" variant="outline" :aria-label="`Remove “${row.says}”`" @click="remove(row.id, at)">Remove</Button>
+          <Button size="xs" variant="outline" :aria-label="`Remove “${row.says}”`" @click="remove($event, row.id, at)">Remove</Button>
         </li>
       </ul>
       <p v-else ref="none" tabindex="-1" class="text-sm">No preference is in force.</p>

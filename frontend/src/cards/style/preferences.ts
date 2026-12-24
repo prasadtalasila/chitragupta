@@ -9,9 +9,9 @@ import type { StyleSource } from "./context";
 
 type Named = Pick<StyleFinding, "rule" | "match">;
 
-// As the core compares a match.
-const folded = (match: string) => match.trim().split(/\s+/).join(" ").toLowerCase();
-const silences = (row: PreferenceRow, one: Named) => row.kind === "silence" && row.rule === one.rule && (row.match === null || folded(row.match) === folded(one.match));
+// As the core compares a match: up and down again spells out "ß" as Python's casefold does. Only "ı" differs, read as "i".
+const folded = (match: string) => match.trim().split(/\s+/).join(" ").toLowerCase().toUpperCase().toLowerCase();
+const silences = (row: PreferenceRow, one: Named) => row.kind === "silence" && row.applies && row.rule === one.rule && (row.match === null || folded(row.match) === folded(one.match));
 
 // `live`: neither dismissed nor fixed, so its card and underline are a preference's to hide.
 export function usePreferences(source: StyleSource, live: (finding: StyleFinding) => boolean) {
@@ -24,6 +24,7 @@ export function usePreferences(source: StyleSource, live: (finding: StyleFinding
   const listing = ref(false);
   let turn = 0;
   let writing = false;
+  let wanted = false;
 
   const silenced = (one: Named) => inForce.value.some((row) => silences(row, one));
   const hides = (one: StyleFinding) => live(one) && silenced(one);
@@ -35,8 +36,9 @@ export function usePreferences(source: StyleSource, live: (finding: StyleFinding
     for (const one of before) if (!now.includes(one) && live(one) && source.findings.includes(one)) source.editor!.quiet(one.id, false);
   });
 
-  // An answer's own list is newer than any read begun before it.
+  // An answer's own list is newer than any read begun before it, and one asked for meanwhile waits for it.
   async function read(): Promise<void> {
+    wanted = writing;
     if (writing) return;
     const mine = ++turn;
     try {
@@ -68,6 +70,7 @@ export function usePreferences(source: StyleSource, live: (finding: StyleFinding
       return false;
     } finally {
       writing = false;
+      if (wanted) void read();
     }
   }
 
@@ -81,10 +84,10 @@ export function usePreferences(source: StyleSource, live: (finding: StyleFinding
     return true;
   }
 
-  // Whether the last style run left out what `row` alone silenced, or one under way may.
+  // Whether what `row` alone silenced may be missing from the last style run, or from one under way.
   function leftOut(row: PreferenceRow): boolean {
-    if (row.kind !== "silence" || silenced({ rule: row.rule, match: row.match ?? "" })) return false;
-    return source.running || (source.silenced > 0 && !source.findings.some((one) => live(one) && silences(row, one)));
+    if (row.kind !== "silence" || !row.applies || silenced({ rule: row.rule, match: row.match ?? "" })) return false;
+    return source.running || source.silenced > 0;
   }
 
   async function remove(id: string): Promise<boolean> {

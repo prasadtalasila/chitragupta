@@ -48,6 +48,8 @@ class PreferenceRow(TypedDict):
     drafts: int
     date: str
     says: str
+    # False for a silence the reports ignore, as its rule is always reported.
+    applies: bool
 
 
 class PreferencesPayload(Envelope, results.Noted):
@@ -66,8 +68,7 @@ def _many(count: int, noun: str) -> str:
 
 
 def _named(key: Key) -> str:
-    """The file may name a rule this version no longer lists."""
-    return SILENCEABLE.get(key.rule, key.rule) if key.match is None else f"“{key.match}”"
+    return SILENCEABLE[key.rule] if key.match is None else f"“{key.match}”"
 
 
 def _drafts(one: Counted) -> int:
@@ -105,7 +106,13 @@ def _asked(one: Counted) -> _Words:
     )
 
 
+def _applies(key: Key) -> bool:
+    return key.kind == "write" or key.rule in SILENCEABLE
+
+
 def _in_force(key: Key) -> str:
+    if not _applies(key):
+        return f"No effect: {key.rule} is always reported"
     if key.kind == "silence":
         return f"Not reported: {_named(key)}"
     if key.replacement:
@@ -130,7 +137,8 @@ def _held(one: Counted) -> Held:
         kind=key.kind,
         rule=key.rule,
         date=datetime.date.today().isoformat(),
-        count=one.count,
+        # The choices made, as it is shown; what decides when to ask again is the net.
+        count=len(one.places),
         drafts=_drafts(one),
     )
     if key.match is not None:
@@ -185,6 +193,7 @@ def _preference_row(held: Held) -> PreferenceRow:
         drafts=held["drafts"],
         date=held["date"],
         says=_in_force(key),
+        applies=_applies(key),
     )
 
 

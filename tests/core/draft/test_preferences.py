@@ -175,9 +175,17 @@ class TestWords:
         very_seven_times()
         assert says(accept_only()["preferences"]) == ["Not reported: “very”"]
 
-    def test_a_rule_the_project_no_longer_knows_is_named_as_it_is(self):
-        holding(without({**SOUND, "rule": "proselint.Gone"}, "match"))
-        assert says(build_preferences_list()["preferences"]) == ["Not reported: proselint.Gone"]
+    @pytest.mark.parametrize("rule", ["proselint.Gone", "chitragupta.Prove"])
+    @pytest.mark.parametrize("silence", [SOUND, without(SOUND, "match")])
+    def test_a_silence_for_a_rule_that_is_always_reported_says_so(self, rule, silence):
+        holding({**silence, "rule": rule}, SOUND, {**WRITES, "rule": rule})
+        rows = build_preferences_list()["preferences"]
+        assert says(rows) == [
+            f"No effect: {rule} is always reported",
+            "Not reported: “very”",
+            "Write “quite”, not “very”",
+        ]
+        assert [row["applies"] for row in rows] == [False, True, True]
 
 
 class TestAccept:
@@ -195,7 +203,18 @@ class TestAccept:
             **SOUND,
             "date": today,
             "replacement": None,
+            "applies": True,
         }
+
+    def test_it_keeps_how_many_choices_were_made_not_the_net(self):
+        for draft in ("one", "two"):
+            chose(draft, VERY, "very", 3)
+        chose("one", VERY, "very", 1, replacement="")
+        assert only_proposal()["count"] == 5
+        [row] = accept_only()["preferences"]
+        assert (row["count"], saved()["preferences"][0]["count"]) == (6, 6)
+        build_preferences_remove(row["id"])
+        assert [each["count"] for each in saved()["declined"]] == [5]
 
     def test_a_whole_rule_has_no_match_in_the_file(self):
         dashes()

@@ -6,7 +6,7 @@ import { useConsoleStore } from "@/stores/console";
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { COMPRISES, inForce, preferencesServer, RULE, UTILIZE } from "./preferences-data";
+import { COMPRISES, inForce, preferencesServer, RULE, UTILIZE, WORDS } from "./preferences-data";
 import { asPerson, ACCEPT, done, leftOut, LIST, LOADED, named, opened, panel, pieces, question, REFUSED, save, type, underlined, view, WORDY } from "./preferences-dom";
 import { chip, click, deferred, text } from "./sources-dom";
 import { DRAFT, TEXT } from "./style-cards-data";
@@ -164,18 +164,17 @@ describe("the style preferences above the cards", () => {
     server.state.plans[LIST] = () => read.promise.then(async () => answer(await stale));
     await save();
     expect(server.asked(LIST)).toBe(asked + 1);
-    server.state.plans[ACCEPT] = () => write.promise.then(() => (delete server.state.plans[ACCEPT], (fetch as never as (path: string, init: object) => unknown)(ACCEPT, { body: JSON.stringify({ id: UTILIZE.id }) })));
+    server.answersAfter(ACCEPT, write.promise, UTILIZE.id);
     const yes = named(question()!, "Yes");
     yes.click();
     yes.click();
-    await save();
-    expect(server.asked(LIST)).toBe(asked + 1);
     write.done();
     await settle();
     read.done();
     await settle();
     expect(question()).toBeNull();
     expect(text(done())).toContain(UTILIZE.done);
+    expect(server.asked(LIST)).toBe(asked + 1);
     expect(server.asked(ACCEPT)).toBe(2);
   });
 
@@ -196,8 +195,7 @@ describe("the style preferences above the cards", () => {
     const written = deferred();
     const server = preferencesServer();
     await opened();
-    const wrote = "/api/draft/style/dismiss";
-    server.state.plans[wrote] = () => written.promise.then(() => (delete server.state.plans[wrote], (fetch as unknown as (path: string) => Promise<unknown>)(wrote)));
+    server.answersAfter("/api/draft/style/dismiss", written.promise);
     await click(named(document.querySelector(WORDY)!, "Dismiss"));
     await click(named(document.querySelector(WORDY)!, "Dismiss"));
     await click(named(question()!, "Yes"));
@@ -206,5 +204,60 @@ describe("the style preferences above the cards", () => {
     await settle();
     expect(text(panel())).toBe("Preferences (1)");
     expect(underlined()).not.toContain("utilize");
+  });
+
+  it("reads once an answer is written when a Save asked while it was", async () => {
+    const written = deferred();
+    const server = preferencesServer({ plans: { "/api/draft/preferences/decline": () => written.promise as Promise<unknown> } });
+    await opened();
+    await click(named(question()!, "Not now"));
+    await save();
+    await save();
+    expect(server.asked(LIST)).toBe(1);
+    server.state.proposals = [COMPRISES];
+    written.fail(new TypeError("network"));
+    await settle();
+    expect(server.asked(LIST)).toBe(2);
+    expect(text(question())).toContain(COMPRISES.asks);
+  });
+
+  it("shows the places of the next question on the first press", async () => {
+    const server = preferencesServer({ proposals: [UTILIZE, COMPRISES] });
+    await opened();
+    await click(named(question()!, "Show the 5 places"));
+    await click(named(question()!, "Yes"));
+    leftOut(server);
+    await save();
+    await settle();
+    await click(named(question()!, "Show the 6 places"));
+    expect(question()!.querySelectorAll("li")).toHaveLength(6);
+  });
+
+  it("leaves the focus in the editor when the answer arrives after the person went there", async () => {
+    const written = deferred();
+    const server = preferencesServer();
+    server.answersAfter(ACCEPT, written.promise, UTILIZE.id);
+    await opened();
+    const yes = named(question()!, "Yes");
+    yes.focus();
+    await click(yes);
+    view().focus();
+    written.done();
+    await settle();
+    expect(text(done())).toContain(UTILIZE.done);
+    expect(document.activeElement).toBe(view().contentDOM);
+  });
+
+  it.each([
+    ["strasse", "Straße"],
+    ["gross", "GROẞ"],
+    ["finding", "ﬁnding"],
+    ["οδοσ", "ΟΔΟΣ"],
+  ])("hides %s for %s, as the core compares them", async (held, match) => {
+    const server = preferencesServer({ proposals: [], preferences: [{ ...WORDS, match: held }] });
+    server.state.findings = server.state.findings.map((one) => (one.rule === WORDS.rule ? { ...one, match } : one));
+    await opened();
+    expect(document.querySelector(LOADED)).not.toBeNull();
+    expect(document.querySelector(WORDY)).toBeNull();
   });
 });

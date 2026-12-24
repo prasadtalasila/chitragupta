@@ -21,12 +21,14 @@ export type Proposal = typeof UTILIZE | typeof COMPRISES;
 
 export function inForce(one: Omit<Proposal, "asks" | "done" | "places">, says = `Not reported: “${one.match}”`) {
   const { id, kind, rule, match, replacement, count, drafts } = one;
-  return { id, kind, rule, match, replacement, count, drafts, date: "2026-12-24", says };
+  return { id, kind, rule, match, replacement, count, drafts, date: "2026-12-24", says, applies: true };
 }
 
 export const WORDS = inForce(UTILIZE);
 export const WRITE = inForce(COMPRISES, "Write “comprises”, not “is comprised of”");
 export const RULE = { ...WORDS, id: "p0000003", match: null, says: "Not reported: wordy phrases" } as unknown as typeof WORDS;
+
+export const PROTECTED = { ...WORDS, id: "p0000005", rule: "Vale.Spelling", match: "twin", says: "No effect: Vale.Spelling is always reported", applies: false };
 
 type Answers = Record<string, () => Promise<unknown>>;
 
@@ -66,6 +68,13 @@ export function preferencesServer({ proposals = [UTILIZE] as Proposal[], prefere
   const calls = (path: string) => fetcher.mock.calls.filter(([found]) => found.split("?")[0] === path);
   return {
     state,
+    answersAfter(path: string, until: Promise<unknown>, id = "") {
+      state.plans[path] = async () => {
+        await until;
+        delete state.plans[path];
+        return fetcher(path, { method: "POST", body: JSON.stringify({ id }) });
+      };
+    },
     asked: (path: string) => calls(path).length,
     sent: (path: string) => calls(path).filter(([, init]) => init?.body).map(([, init]) => JSON.parse(String(init!.body)) as Record<string, unknown>),
   };

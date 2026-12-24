@@ -123,6 +123,9 @@
         },
         "says": {
           "type": "string"
+        },
+        "applies": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -134,7 +137,8 @@
         "count",
         "drafts",
         "date",
-        "says"
+        "says",
+        "applies"
       ],
       "additionalProperties": false
     },
