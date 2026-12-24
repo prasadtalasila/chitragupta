@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
+import { expect, vi } from "vitest";
 
 import { ROOT, SURVEY } from "./docs-shots";
 import { type App, pythonPath } from "./harness";
@@ -168,17 +169,21 @@ export const focusedHere = (page: Page) =>
 
 export const selected = (page: Page) => page.evaluate(() => String(document.getSelection()));
 
-// Words of the title, by a drag: a double click in Read view opens Edit view.
+// Words of the title, by a drag: a double click in Read view opens Edit view. Dragged again until words are selected,
+// as a page that shifts between the measuring and the drag leaves it on nothing.
 export async function selectWords(page: Page, mode: "read" | "edit"): Promise<void> {
   const title = (await page.waitForSelector(`[data-${mode}-side] ${mode === "read" ? "h1" : ".cm-line"}`, { visible: true }))!;
-  const { x, y } = await title.evaluate((found) => {
-    found.scrollIntoView({ block: "center" });
-    return found.getBoundingClientRect().toJSON() as DOMRect;
-  });
-  await page.mouse.move(x + 60, y + 12);
-  await page.mouse.down();
-  await page.mouse.move(x + 200, y + 12, { steps: 5 });
-  await page.mouse.up();
+  await vi.waitFor(async () => {
+    const { x, y } = await title.evaluate((found) => {
+      found.scrollIntoView({ block: "center" });
+      return found.getBoundingClientRect().toJSON() as DOMRect;
+    });
+    await page.mouse.move(x + 60, y + 12);
+    await page.mouse.down();
+    await page.mouse.move(x + 200, y + 12, { steps: 5 });
+    await page.mouse.up();
+    expect(await selected(page)).not.toBe("");
+  }, { timeout: 15_000, interval: 500 });
 }
 
 export { SURVEY };
