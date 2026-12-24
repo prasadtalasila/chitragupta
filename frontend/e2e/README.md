@@ -129,11 +129,11 @@ still a failure, and `app.test.ts` checks both cases.
 
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,
 `docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`,
-`docs-citations-screenshots.test.ts`, `docs-query-screenshots.test.ts`
-and `docs-citekey-screenshots.test.ts` retake the documentation's
-screenshots, `docs/images/web/` and `docs/images/discovery/`, on copies
-of the sample project. All seven are skipped unless `E2E_DOCS_SHOTS` is
-set:
+`docs-citations-screenshots.test.ts`, `docs-query-screenshots.test.ts`,
+`docs-citekey-screenshots.test.ts` and `docs-skeleton-screenshots.test.ts`
+retake the documentation's screenshots, `docs/images/web/` and
+`docs/images/discovery/`, on copies of the sample project. All eight are
+skipped unless `E2E_DOCS_SHOTS` is set:
 
 ```sh
 E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
