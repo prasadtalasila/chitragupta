@@ -128,14 +128,15 @@ def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 
-@pytest.mark.parametrize("number", sorted(OURS - {91, 98, 131, 137}))
+@pytest.mark.parametrize("number", sorted(OURS - {98, 131, 137}))
 def test_every_tier_4_row_but_the_generator_asks_under_read(layout, number):
     assert _decided(layout, number, READ).verdict == "ask"
 
 
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
-def test_a_figure_sync_reads_as_its_check_and_the_guard_refuses_the_write(layout, scope):
-    assert _decided(layout, 91, scope, OTHER).verdict == "allow"
+def test_a_figure_sync_without_check_is_its_write_and_asks_off_the_bound_draft(layout, scope):
+    decision = _decided(layout, 91, scope, OTHER)
+    assert (decision.verdict, decision.reason, decision.row) == ("ask", "outside_scope", 91)
 
 
 @pytest.mark.parametrize("number", sorted(BOUND_ROWS))

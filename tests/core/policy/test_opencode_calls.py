@@ -394,3 +394,60 @@ def test_an_opencode_read_of_an_env_file_denies(layout):
     found = oa.actions("read", {"filePath": ".env"}, layout.root, layout=layout)
     decision = decide_all(found, READ, layout)
     assert (decision.verdict, decision.reason) == ("deny", "secret_file")
+
+
+def _second(header):
+    return (
+        f"*** Begin Patch\n*** Add File: content/drafts/a.md\n+one\n{header}\n+two\n*** End Patch"
+    )
+
+
+@pytest.mark.parametrize(
+    "header", ["  *** Add File: second.txt", "\t*** Add File: second.txt"], ids=["spaces", "tab"]
+)
+def test_a_header_codex_0_173_0_applies_when_indented_makes_the_patch_unreadable(header):
+    found = oa.actions("apply_patch", {"patchText": _second(header)}, ROOT)
+    assert found == oa.Refused(oa.UNREADABLE_PATCH)
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["*** Add File:second.txt", "*** Delete File:second.txt", "*** Update File:second.txt"],
+)
+def test_a_header_opencode_1_19_6_reads_without_a_space_makes_the_patch_unreadable(header):
+    found = oa.actions("apply_patch", {"patchText": _second(header)}, ROOT)
+    assert found == oa.Refused(oa.UNREADABLE_PATCH)
+
+
+def test_a_move_opencode_1_19_6_reads_without_a_space_makes_the_patch_unreadable():
+    text = "*** Begin Patch\n*** Update File: a.md\n*** Move to:b.md\n@@\n-a\n+b\n*** End Patch"
+    assert oa.actions("apply_patch", {"patchText": text}, ROOT) == oa.Refused(oa.UNREADABLE_PATCH)
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "*** add file: second.txt",
+        "***  Add File: second.txt",
+        "***Add File: second.txt",
+        " *** Delete File: second.txt",
+        "*** UPDATE FILE: second.txt",
+        " *** Move to: second.txt",
+        "*** Add File second.txt",
+    ],
+)
+def test_a_line_that_is_nearly_a_header_makes_the_patch_unreadable(header):
+    found = oa.actions("apply_patch", {"patchText": _second(header)}, ROOT)
+    assert found == oa.Refused(oa.UNREADABLE_PATCH)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [" ***", "-***", " ***bold italic***", " *** a rule with words ***", "+*** Add File: b.md"]
+    + ["*** End of File", " *** Added files are listed below", " *** Move tomorrow"],
+)
+def test_a_markdown_rule_or_bold_line_leaves_the_patch_readable(line):
+    text = f"*** Begin Patch\n*** Update File: content/drafts/a.md\n@@\n{line}\n+x\n*** End Patch"
+    assert oa.actions("apply_patch", {"patchText": text}, ROOT) == (
+        WriteFile("content/drafts/a.md"),
+    )

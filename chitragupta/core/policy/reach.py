@@ -1,12 +1,11 @@
 """Which file paths and words of a line reach a private directory, under every harness."""
 
-import glob
 import os
 import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines, opencode, private, scope, state_home
+from chitragupta.core.policy import homes, lines, opencode, private, scope, state_home, walks
 
 SKILL_HOMES = (".claude", ".agents", ".opencode")
 CONFIG = "config.toml"
@@ -67,15 +66,7 @@ def private_path(path: Path, layout) -> bool:
 # Walked as `opencode.search_reaches` walks, hidden names and links
 # followed, capped alike; a link out of the project fails it, wherever to.
 def search_stays(path: Path, layout) -> bool:
-    root = layout.root.resolve()
-    tree = os.path.join(glob.escape(str(path)), "**")
-    for count, match in enumerate(glob.iglob(tree, recursive=True, include_hidden=True), 1):
-        found = Path(match).resolve()
-        if count > opencode.EXPANSION_LIMIT or not found.is_relative_to(root):
-            return False
-        if secret_file(found, layout) or private_path(found, layout):
-            return False
-    return True
+    return walks.stays(path, layout.root, layout.root / CONFIG, private.owned(layout))
 
 
 def oversized(line: str) -> bool:

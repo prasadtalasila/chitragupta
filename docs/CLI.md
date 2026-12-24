@@ -1915,7 +1915,7 @@ chitragupta draft diff content/drafts/survey.md --against "sent to supervisor" -
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared |
+| `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared. In an agent's webapp session the file must be one of the bound draft's own ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-scope-guard-inside-the-core)) |
 | `--format md\|pdf` | `md` | `md` writes the change report; `pdf` also writes a redline, built with latexdiff from both versions rendered with their citations deferred |
 
 The report lists sections added, removed, moved or changed (each with
