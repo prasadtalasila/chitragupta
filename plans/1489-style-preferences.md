@@ -65,6 +65,7 @@ It overrides the issue's text.
 | `webapp/_routes/preferences.py` (new), `_routes/draft_text.py` | The routes, and the fixes in a Save |
 | `frontend/src/cards/style/Preferences.vue`, `PreferencesList.vue`, `preferences.ts`, `held.ts`, `frontend/src/api/preferences.ts` (new) | The question, the list, the fixes a Save carries |
 | `core/draft/style_exceptions.py`, `actions.py`, `core/config.py` | Both files' new place, and the old one read with a note |
+| `core/draft/style_notes.py`, `core/config.py` | The notes' new folder, `content/style/citekeys/`, and the old one read with a note |
 | `core/review/rewrite.py`, five skills | Where the wording lines are read |
 
 `core/`, `cli/` and `webapp/` are in `chitragupta/`. `style_check.py` imports the
@@ -512,7 +513,39 @@ A failure to delete it is a note. The lock moves to `STYLE_DIR` with it.
   own docstring. Run it again with `tests/webapp/test_actions_routes.py` and
   `tests/feature-parity/test_parity_actions.py`: pass. Commit.
 
-### Task 10: Documentation and release
+### Task 10: Move the style notes to `content/style/citekeys/`
+
+The folder is renamed; the command stays `draft style-notes`, and the file stays
+`<citekey>.md`.
+
+**Produces:** `config.STYLE_NOTES_DIR = STYLE_DIR / "citekeys"` and
+`config.OLD_STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"`. `note_path(citekey)`
+is always the new place.
+
+- `read` takes a paper's note from the new folder, else from the old one, with
+  one note a process: `[note] content/style-notes/ is read, but its place is now
+  content/style/citekeys/. Move its files there.`
+- `write` writes the new place, then deletes that paper's old note. A failure to
+  delete it is a note. The other old notes are left as they are.
+- A note in both places: the new one is read.
+
+- [ ] Write the failing tests in `test_style_notes.py`: a note in the old
+  folder is shown, `fresh` or `stale` as before, with one note over two papers;
+  a write goes to the new folder and removes only that paper's old one; a
+  refused write removes nothing; with both, the new one is read; an unsafe
+  citekey is refused for both folders. In `test_dossier_style.py`: `dossier
+  style --check` reports a note in the old folder as fresh, not missing.
+- [ ] Run: `pytest tests/core/draft/test_style_notes.py
+  tests/core/draft/test_dossier_style.py -q`. Expected: the new ones fail.
+  Implement. Add both folders to `tests/conftest.py`. Run again with
+  `tests/webapp/test_webapp_style_routes.py` and `tests/feature-parity`: pass.
+- [ ] The comment `dossier/_style.py` writes into a new `style.md` names the new
+  folder; a test shows a `style.md` with the old comment still parses. The
+  webapp's confirmation for a note watches both of its places.
+- [ ] Name the new folder where `git grep "content/style-notes"` finds the old
+  one outside `plans/`, and in `MIGRATION.md` say to move the files. Commit.
+
+### Task 11: Documentation and release
 
 - [ ] Docs: `CLI.md` (the verb; `style-fixed.md` and the not-shown line under
   `draft style`), `DOSSIER.md` (the `by` column and the new file),

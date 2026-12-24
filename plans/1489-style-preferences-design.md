@@ -36,8 +36,9 @@ a finding about evidence.
 2. Dismissals **and** applied fixes are counted (approach B).
 3. The button says **Yes**, not Add.
 4. Preferences are in `content/style/preferences.json`, and
-   `style_exceptions.toml` and `actions.json` move beside it. `acronyms.toml`
-   and `style-notes/` stay (2026-12-24).
+   `style_exceptions.toml` and `actions.json` move beside it.
+   `content/style-notes/` becomes `content/style/citekeys/`. `acronyms.toml`
+   stays (2026-12-24).
 
 ## Approaches considered
 
@@ -179,6 +180,19 @@ says the old one is not. No command moves it, since `draft style` only reads.
 The next save or delete of an action writes it to the new place and removes the
 old file, since the program owns this one.
 
+**`content/style-notes/` becomes `content/style/citekeys/`**, with one
+`<citekey>.md` for each example paper as today. The `draft style-notes` command
+keeps its name. A note still in the old folder is read, with a note naming the
+move; writing a paper's note puts it in the new folder and removes its old one.
+
+```text
+content/style/
+    preferences.json         new: what you said Yes to
+    style_exceptions.toml    from content/
+    actions.json             from content/
+    citekeys/<citekey>.md    from content/style-notes/
+```
+
 **A preference does not go in `style_exceptions.toml`**, which the issue
 suggests. A term there is hidden from every rule, and the plagiarism scan
 treats it as boilerplate. Silencing "very" must do neither. That file stays the
@@ -231,8 +245,8 @@ has a route for each, over the same core. Policy rows start at 149.
 - **Page:** the proposal and the list above the Style cards. They load with the
   workspace, not on first load.
 - **CLI and policy:** the verbs, their rows, parity entries.
-- **The new place of `style_exceptions.toml` and `actions.json`**, wherever a
-  page, a skill or a rule names the old one.
+- **The new places in `content/style/`**, wherever a page, a skill or a rule
+  names an old one.
 - **Skills:** the five genre skills and two revisers.
 - **Docs:** CLI.md, DOSSIER.md, WRITING-STANDARDS.md §9, HOUSE-STYLE.md,
   MIGRATION.md's table of `content/`, CARRY-TEXT.md (a fix record is not carried,
@@ -270,4 +284,6 @@ each skill.
 - [ ] Remove brings the findings back, and does not propose the same thing at once.
 - [ ] `style_exceptions.toml` and `actions.json` work from `content/style/`, and
       still from `content/` with a note. No saved action is lost.
+- [ ] A style note works from `content/style/citekeys/`, and still from
+      `content/style-notes/` with a note.
 - [ ] 100 % line and branch coverage.
