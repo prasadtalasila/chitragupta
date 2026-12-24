@@ -130,7 +130,7 @@ def find_draft(dossier: Path) -> Path | None:
     except ValueError:
         return None
     for suffix in (".md", ".tex"):
-        candidate = config.DRAFTS_DIR / relative.with_suffix(suffix)
+        candidate = config.DRAFTS_DIR / f"{relative}{suffix}"
         if candidate.is_file():
             return candidate
     return None

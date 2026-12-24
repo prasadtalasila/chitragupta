@@ -197,7 +197,7 @@ describe("Style rows in the card panel", () => {
 
   it("leaves out a fix the server would refuse the whole Save for", () => {
     const over = "x".repeat(201);
-    for (const wrong of [{ match: over }, { match: "a\nb" }, { match: " " }, { replacement: over }, { replacement: "a\rb" }]) keepFix(DRAFT, { ...COMPRISES, ...wrong });
+    for (const wrong of [{ match: over }, { match: "a\nb" }, { match: " " }, { replacement: over }, { replacement: "a\rb" }, { match: "a\tb" }, { match: "a\u2028b" }]) keepFix(DRAFT, { ...COMPRISES, ...wrong });
     expect(fixesOf(DRAFT)).toEqual([]);
     for (let at = 0; at < 201; at++) keepFix(DRAFT, { ...COMPRISES, id: `c.${at}` });
     expect(fixesOf(DRAFT)).toHaveLength(200);

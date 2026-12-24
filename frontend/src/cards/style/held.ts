@@ -17,7 +17,7 @@ export function fixesOf(draft: string): SavedFix[] {
   return held.get(draft) ?? [];
 }
 
-const taken = (fix: SavedFix) => fix.match.trim() !== "" && Object.values(fix).every((text) => text.length <= LONGEST && !/[\r\n]/.test(text));
+const taken = (fix: SavedFix) => fix.match.trim() !== "" && Object.values(fix).every((text) => text.length <= LONGEST && !/[\p{Cc}\u2028\u2029]/u.test(text));
 
 // One undone in the editor stays: the server records only those the saved text shows.
 export function keepFix(draft: string, fix: SavedFix): void {

@@ -92,6 +92,12 @@ class TestDossierDir:
         draft.unlink()
         assert dossier.find_draft(target) is None
 
+    def test_find_draft_keeps_a_dot_in_the_name(self, draft):
+        dotted = draft.with_name("notes.v2.md")
+        dotted.write_text("x", encoding="utf-8")
+        draft.with_name("notes.md").write_text("another", encoding="utf-8")
+        assert dossier.find_draft(dossier.dossier_dir(dotted)) == dotted
+
     def test_find_draft_finds_a_tex_draft(self, isolated_config):
         config.DRAFTS_DIR.mkdir(parents=True)
         tex = config.DRAFTS_DIR / "thesis.tex"

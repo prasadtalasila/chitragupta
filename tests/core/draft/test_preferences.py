@@ -382,7 +382,16 @@ def file_of(preference=None, declined=None, **changed):
 
 
 DECLINED = {"id": "p1", "date": "2026-12-01", "count": 5}
+UNFIT = ["a\nb", "```\nb", "a\u2028b", "a\x07b", "x" * 201]
 DAMAGED = [
+    *(
+        file_of({**WRITES, name: text})
+        for name in ("id", "rule", "match", "replacement")
+        for text in UNFIT
+    ),
+    *(file_of({**WRITES, name: ""}) for name in ("id", "rule", "match")),
+    *(file_of({**SOUND, "match": text}) for text in UNFIT),
+    *(file_of(None, {**DECLINED, "id": text}) for text in ("", *UNFIT)),
     "not json",
     "[]",
     "{}",
@@ -413,6 +422,12 @@ class TestTheFile:
     def test_the_sound_entries_the_damaged_ones_are_made_from_are_read(self):
         write_preferences(file_of(SOUND, DECLINED))
         assert store.read() == ([SOUND], [DECLINED])
+
+    @pytest.mark.parametrize("replacement", ["", "x" * 200])
+    def test_an_entry_at_the_bounds_is_sound(self, replacement):
+        entry = {**WRITES, "match": "y" * 200, "replacement": replacement}
+        write_preferences(file_of(entry))
+        assert store.read() == ([entry], [])
 
     @pytest.mark.parametrize("text", DAMAGED)
     def test_a_damaged_one_is_refused_and_left_alone(self, text):

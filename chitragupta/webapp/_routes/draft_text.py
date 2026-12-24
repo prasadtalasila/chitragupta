@@ -15,7 +15,7 @@ from pydantic import Field, StringConstraints
 
 from chitragupta.core import events
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft import authorship
+from chitragupta.core.draft import _one_line, authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
@@ -73,7 +73,7 @@ class AcceptedBody(Body):
     label: Annotated[str, StringConstraints(max_length=MAX_LABEL)] = ""
 
 
-OneLine = Annotated[str, StringConstraints(max_length=200, pattern=r"^[^\r\n]*$")]
+OneLine = Annotated[str, StringConstraints(max_length=_one_line.LONGEST, pattern=_one_line.PATTERN)]
 Named = Annotated[OneLine, StringConstraints(min_length=1)]
 
 

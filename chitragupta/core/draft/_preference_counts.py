@@ -9,6 +9,7 @@ from typing import Literal, NamedTuple, TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier, style_dismissed, style_fixed
+from chitragupta.core.draft._one_line import is_one_line
 from chitragupta.core.draft._preference_rules import REPORTED, SILENCEABLE
 
 Kind = Literal["silence", "write"]
@@ -68,14 +69,22 @@ def _choices_in(directory: Path) -> Iterator[_Choice]:
             yield _Choice(fix["rule"], fix["match"].casefold(), fix["replacement"], place)
 
 
+def _fits(choice: _Choice) -> bool:
+    """Asked of the case-folded match, which is what is kept and can be the longer."""
+    replaced = choice.replacement is None or is_one_line(choice.replacement, 0)
+    return is_one_line(choice.rule) and is_one_line(choice.match) and replaced
+
+
 def _choices() -> list[_Choice]:
     """A dossier with an unreadable table is skipped whole: one table alone lacks the choices that
     cancel the other's.
     """
     found: list[_Choice] = []
     for directory in dossier.all_dossiers():
+        if dossier.find_draft(directory) is None:
+            continue
         try:
-            found += list(_choices_in(directory))
+            found += [choice for choice in _choices_in(directory) if _fits(choice)]
         except (OSError, UnicodeDecodeError):
             continue
     return found

@@ -8,7 +8,7 @@ from chitragupta.core.draft import _preference_counts as counts
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft._preference_counts import Counted, Key
 from chitragupta.core.draft._preference_rules import PROTECTED
-from tests.core.draft._chosen import chose
+from tests.core.draft._chosen import chose, draft_file
 
 VERY = "proselint.Very"
 WORDY = "chitragupta.WordyPhrases"
@@ -240,6 +240,46 @@ class TestWhichDossiers:
         chose("good", VERY, "very", 1)
         (config.DOSSIERS_DIR / "bad" / name).write_bytes(b"| \xff |\n")
         assert counts.counted()[silence("very")].count == 1
+
+    def test_one_whose_draft_is_gone_is_not_counted(self):
+        chose("dt/gone", VERY, "very", 3)
+        chose("kept", VERY, "very", 1)
+        draft_file("dt/gone").unlink()
+        assert counts.counted()[silence("very")].count == 1
+        draft_file("dt/gone").with_suffix(".tex").touch()
+        assert counts.counted()[silence("very")].count == 4
+
+
+UNFIT = [
+    "a\nb",
+    "```\nb",
+    "a\u2028b",
+    "a\x07b",
+    "x" * 201,
+]
+
+
+class TestARowOutsideTheBound:
+    @pytest.mark.parametrize("text", UNFIT)
+    @pytest.mark.parametrize("field", ["rule", "match", "replacement"])
+    def test_a_fix_is_left_out(self, field, text):
+        parts = {"rule": NONWORDS, "match": "irregardless", "replacement": "regardless"}
+        for draft in ("one", "two"):
+            chose(draft, **{**parts, field: text}, times=5)
+        assert counts.counted() == {}
+
+    @pytest.mark.parametrize("text", ["", *UNFIT])
+    def test_a_dismissal_is_left_out(self, text):
+        chose("one", VERY, text, 5)
+        assert counts.counted() == {}
+
+    def test_one_that_case_folding_takes_past_the_bound_is_left_out(self):
+        chose("one", VERY, "ß" * 101, 1)
+        assert counts.counted() == {}
+
+    def test_one_of_200_characters_is_counted(self):
+        chose("one", NONWORDS, "x" * 200, 1, replacement="y" * 200)
+        assert counts.counted()[write("x" * 200, "y" * 200)].count == 1
 
 
 class TestOrderAndIds:

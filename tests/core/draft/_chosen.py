@@ -5,11 +5,17 @@ DISMISSED = "| id | rule | match | sentence | reason | date | by |\n"
 FIXED = "| id | rule | match | replacement | sentence | date | by |\n"
 
 
+def draft_file(draft):
+    return config.DRAFTS_DIR / f"{draft}.md"
+
+
 def chose(
     draft, rule, match, times, replacement=None, by="person", date="2026-12-01", reason="meant"
 ):
     folder = config.DOSSIERS_DIR / draft
     folder.mkdir(parents=True, exist_ok=True)
+    draft_file(draft).parent.mkdir(parents=True, exist_ok=True)
+    draft_file(draft).touch()
     (folder / dossier.SCOPE_MD).write_text("# Scope\n", encoding="utf-8")
     name = dossier.STYLE_DISMISSED_MD if replacement is None else dossier.STYLE_FIXED_MD
     table = folder / name

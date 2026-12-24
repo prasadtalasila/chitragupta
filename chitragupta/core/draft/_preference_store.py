@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from chitragupta.core import _file_lock, config
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft._one_line import is_one_line
 from chitragupta.core.draft._preference_rules import SILENCEABLE
 from chitragupta.core.refusals import Conflict
 
@@ -55,6 +56,8 @@ Lists = tuple[list[Held], list[Declined]]
 
 _HELD = {"id": str, "rule": str, "date": str, "count": int, "drafts": int}
 _DECLINED = {"id": str, "date": str, "count": int}
+# Each one's fewest characters.
+_WORDS = {"id": 1, "rule": 1, "match": 1, "replacement": 0}
 
 
 def _is(value: Any, kind: type) -> bool:
@@ -65,11 +68,19 @@ def _typed(entry: Any, fields: Mapping[str, type]) -> bool:
     return isinstance(entry, dict) and all(_is(entry.get(n), kind) for n, kind in fields.items())
 
 
+def _bounded(entry: Mapping[str, Any]) -> bool:
+    return all(is_one_line(entry[name], least) for name, least in _WORDS.items() if name in entry)
+
+
+def _sound_declined(entry: Any) -> bool:
+    return _typed(entry, _DECLINED) and _bounded(entry)
+
+
 def _sound_held(entry: Any) -> bool:
     return (
         _typed(entry, _HELD)
         and entry.get("kind") in ("silence", "write")
-        and all(isinstance(entry.get(name, ""), str) for name in ("match", "replacement"))
+        and _bounded(entry)
         and (entry["kind"] == "silence" or "match" in entry)
     )
 
@@ -79,7 +90,7 @@ def _sound(found: Any) -> bool:
         _typed(found, {"v": int, "preferences": list, "declined": list})
         and found["v"] == VERSION
         and all(_sound_held(each) for each in found["preferences"])
-        and all(_typed(each, _DECLINED) for each in found["declined"])
+        and all(_sound_declined(each) for each in found["declined"])
     )
 
 

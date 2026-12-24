@@ -254,6 +254,7 @@ def test_a_save_during_a_terminal_run_keeps_the_run(project, client, lane):
 
 
 LIGHT = "chitragupta.LightVerbs"
+BREAKS = "\r\n\t\x00\x0b\x7f\x85\u2028\u2029"
 DECISION = {
     "id": occurrence_id(group_id(LIGHT, "make a decision"), "we make a decision here.", 0),
     "rule": LIGHT,
@@ -337,7 +338,7 @@ def test_a_fix_within_bounds_is_taken(project, client, change):
         [DECISION] * 201,
         *([{**DECISION, name: ""}] for name in ("id", "rule", "match")),
         *([{**DECISION, name: "x" * 201}] for name in DECISION),
-        *([{**DECISION, name: f"a{end}b"}] for name in DECISION for end in "\r\n"),
+        *([{**DECISION, name: f"a{end}b"}] for name in DECISION for end in BREAKS),
         [{**DECISION, "match": "a\n"}],
         [{**DECISION, "more": 1}],
         [{name: value for name, value in DECISION.items() if name != "replacement"}],
