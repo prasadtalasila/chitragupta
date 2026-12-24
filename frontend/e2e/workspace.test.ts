@@ -82,7 +82,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     expect(await page.$eval(`${READ} h1`, (found) => found.textContent)).toBe("Digital Twins in Operation: a Short Survey of the Sample Corpus");
     const ledger = cliJson<{ rows: { citekey: string; title: string | null }[] }>(app.project, ["chitragupta.corpus", "ledger", "--list"]);
     const title = ledger.rows.find((row) => row.citekey === OVERVIEW)!.title!;
-    await page.waitForFunction((key, want) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent === want, {}, OVERVIEW, title);
+    await page.waitForFunction((key, want) => document.querySelector(`[data-citekey="${key}"] button`)?.textContent === `${key}, ${want}`, {}, OVERVIEW, title);
     expect(await page.$(`${READ} [style]`)).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem("chitragupta.lastDraft"))).toBe(SURVEY);
   });
@@ -152,7 +152,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await new Promise((done) => setTimeout(done, 200));
     expect(paused.held.length).toBeGreaterThan(0);
     await paused.release();
-    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent !== key, {}, OVERVIEW);
+    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] button`)?.textContent?.startsWith(`${key}, `), {}, OVERVIEW);
     expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("5. Gaps");
   });
 
@@ -164,7 +164,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     const route = await page.evaluate(() => location.hash);
     await vi.waitFor(() => expect(paused.held.length).toBeGreaterThan(0));
     await paused.release();
-    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] .draft-cite-tip`)?.textContent !== key, {}, OVERVIEW);
+    await page.waitForFunction((key) => document.querySelector(`[data-citekey="${key}"] button`)?.textContent?.startsWith(`${key}, `), {}, OVERVIEW);
     expect(await stale.evaluate((link) => link.isConnected)).toBe(false);
     await stale.evaluate((link) => (link as HTMLElement).click());
     await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));

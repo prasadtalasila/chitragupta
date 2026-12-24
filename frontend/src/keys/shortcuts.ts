@@ -46,6 +46,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: "console", keys: "Ctrl+Shift+`", description: "Open or fold the console", code: "Backquote", ctrl: true, shift: true },
   { action: "mode", keys: "Ctrl+Shift+E", description: "Switch the draft between Read and Edit", code: "KeyE", ctrl: true, shift: true },
   { keys: "Double-click, or Enter on a block", description: "Edit the draft at that line, from Read" },
+  { keys: "Shift+click, or Enter on a citekey", description: "Open the cited paper at the passage matched to that sentence" },
   { action: "help", keys: "F1", description: "Open Help", key: "F1" },
   { action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },
   { action: "escape", keys: "Esc", description: "Close a drawer or dialog, leave a text box, or clear the search; in Edit with nothing unsaved, go back to Read", key: "Escape" },

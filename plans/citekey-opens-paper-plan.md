@@ -1,5 +1,8 @@
 # Open a Paper From Its Citekey: Implementation Plan
 
+Status: **built** in #1587 (9.43.0). On the way: a citekey at a place the core
+does not count gets no card, where Task 4 let it borrow its line's.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use

@@ -127,15 +127,12 @@ describe("See source's overlay on the cited paper", () => {
     expect(dialog().querySelector("[data-matched]")).toBeNull();
   });
 
-  it("opens the whole paper at its start with no passage, a page-only one, or an unreadable source", async () => {
+  it("opens the whole paper at its start with no passage or an unreadable source", async () => {
     await overlay(card({ passage: null }), false, (store) => store.remember(FACTORY, 300));
     expect(passages()).toEqual(["0", "1", "2", "3", "4", "5"]);
     expect(dialog().querySelector<HTMLElement>('[role="feed"]')!.parentElement!.scrollTop).toBe(0);
     expect(named("Open whole paper")).toBeUndefined();
     expect(said(dialog().querySelector("h2"))).toBe(`${FACTORY} · A Digital Twin on the Factory Floor`);
-    unmountAll();
-    await overlay(card({ passage: { ...passageAt(2), text: null, digest: null, index: null } }));
-    expect(passages()).toEqual(["0", "1", "2", "3", "4", "5"]);
     unmountAll();
     await overlay(card({ note: "the PDF could not be read" }));
     expect(passages()).toEqual(["0", "1", "2", "3", "4", "5"]);

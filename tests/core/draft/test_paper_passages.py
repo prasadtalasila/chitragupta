@@ -234,3 +234,49 @@ class TestPassageWindow:
         _five()
         with pytest.raises(UsageRefused, match="--context"):
             build_paper(OVERVIEW, passage=_digest(1), context=-1)
+
+
+PAGED = [
+    {"text": "On page one.", "page": 1, "label": "text"},
+    {"text": "First on page two.", "page": 2, "label": "text"},
+    {"text": "A passage with no page."},
+    {"text": "Last on page two.", "page": 2, "label": "text"},
+    {"text": "On page three.", "page": 3, "label": "text"},
+]
+
+
+class TestPage:
+    def test_a_page_runs_from_its_first_passage_to_its_last(self, isolated_config):
+        add_item(OVERVIEW, title=TITLE)
+        plant_sidecar(OVERVIEW, PAGED)
+        document = build_paper(OVERVIEW, page=2)
+        assert [p["text"] for p in document["passages"]] == [r["text"] for r in PAGED[1:4]]
+        assert document["first"] == 1
+        assert "focus" not in document
+        assert mismatch(document, "draft paper") is None
+
+    @pytest.mark.parametrize("page", [9, 0, -1])
+    def test_a_page_with_no_passage_is_refused(self, isolated_config, page):
+        _five()
+        with pytest.raises(UsageRefused) as raised:
+            build_paper(OVERVIEW, page=page)
+        assert str(raised.value) == f"This paper has no passage on page {page}."
+        assert raised.value.exit_code == 2
+
+    def test_a_page_of_a_paper_with_no_passages_is_refused_with_the_reason(self, isolated_config):
+        add_item(INTEROP, parsed_text="page one\fpage two")
+        con = ledger.connect()
+        try:
+            ledger.mark_parse_failed(con, INTEROP, "boom")
+        finally:
+            con.close()
+        with pytest.raises(UsageRefused) as raised:
+            build_paper(INTEROP, page=1)
+        assert str(raised.value) == (
+            "This paper has no passage on page 1: status is parse_failed -- no current parsed text."
+        )
+
+    def test_a_page_and_a_passage_together_are_refused(self, isolated_config):
+        _five()
+        with pytest.raises(UsageRefused, match="^Give --page or --passage, not both.$"):
+            build_paper(OVERVIEW, page=2, passage=_digest(1))

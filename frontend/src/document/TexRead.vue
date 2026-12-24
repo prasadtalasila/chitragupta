@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { cspNonce } from "@/lib/nonce";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
+import { CITE, citeListeners } from "./cited";
 import type { ReadContext } from "./render";
 import { citedLines, createTexView, type TexView } from "./tex";
 
@@ -12,8 +13,10 @@ const emit = defineEmits<{ edit: [line: number]; scrolled: [] }>();
 const ledger = useLedgerTitlesStore();
 const host = ref<HTMLElement | null>(null);
 let view: TexView | null = null;
+const citeHost = inject(CITE, null);
+const cites = citeListeners(citeHost, host, (x, y) => view!.keyAt(x, y));
 
-const context = computed<ReadContext>(() => ({ titles: ledger.titles, unknown: new Set(props.unknown), figures: {}, marked: props.marked }));
+const context = computed<ReadContext>(() => ({ titles: ledger.titles, unknown: new Set(props.unknown), figures: {}, marked: props.marked, untitled: citeHost?.active }));
 
 function mount(): void {
   view?.destroy();
@@ -56,5 +59,5 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="host" data-read data-tex-read class="h-full overflow-hidden" @dblclick="onDblclick" @keydown="onKeydown" />
+  <div ref="host" data-read data-tex-read class="h-full overflow-hidden" @dblclick="onDblclick" @keydown="onKeydown" :data-cites="citeHost?.active || undefined" v-on="cites" />
 </template>

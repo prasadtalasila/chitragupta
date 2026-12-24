@@ -126,3 +126,37 @@ def test_a_passage_no_longer_in_the_paper_exits_2(isolated_config, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "this passage is no longer in the paper" in captured.err.lower()
+
+
+def test_a_page_prints_its_passages_in_full_with_their_full_indexes(isolated_config, capsys):
+    long = "A long passage on page two. " * 6
+    records = [{"text": "One.", "page": 1}, {"text": long.strip(), "page": 2}]
+    add_item(OVERVIEW)
+    plant_sidecar(OVERVIEW, records, docling=True)
+    assert paper.main([OVERVIEW, "--page", "2"]) == 0
+    [line] = capsys.readouterr().out.splitlines()[1:]
+    assert line.startswith("[1] ")
+    assert line.endswith(long.strip())
+
+
+def test_a_page_under_json_carries_its_first_index(isolated_config, capsys):
+    _five()
+    assert paper.main([OVERVIEW, "--page", "3", "--json"]) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert (document["first"], len(document["passages"])) == (2, 1)
+    assert document["command"].endswith("--page 3 --json")
+    assert mismatch(document, "draft paper") is None
+
+
+def test_a_page_the_paper_does_not_have_exits_2(isolated_config, capsys):
+    _five()
+    assert paper.main([OVERVIEW, "--page", "9"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "This paper has no passage on page 9." in captured.err
+
+
+def test_a_page_and_a_passage_together_exit_2(isolated_config, capsys):
+    _five()
+    assert paper.main([OVERVIEW, "--page", "2", "--passage", "0" * 64]) == 2
+    assert "Give --page or --passage, not both." in capsys.readouterr().err

@@ -13,7 +13,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _sources_cards, _verbatim_cards, _verbatim_run
+from chitragupta.core.review import _filed_reports, _verbatim_cards, _verbatim_run
 from chitragupta.core.review._verbatim_cards import VerbatimCard
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import TierNotRun, published
@@ -93,7 +93,7 @@ def build_verbatim_cards(draft: Path, *, envelope: Envelope) -> VerbatimCardsPay
     # Newlines as the scan reads them, or a wrapped restatement filed from a
     # CRLF draft would never be found in it again.
     text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()
-    filed = _sources_cards.filed(draft, "verbatim")
+    filed = _filed_reports.filed(draft, "verbatim")
     note = _verbatim_cards.standing_note(draft)
     cards, changed = ([], 0) if note else _built(draft, text, filed)
     return VerbatimCardsPayload(

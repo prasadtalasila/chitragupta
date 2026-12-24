@@ -9,6 +9,8 @@ def _passage(card) -> list[str]:
     passage = card["passage"]
     if card["note"]:
         return [f"  source unavailable: {card['note']}"]
+    if card["state"] == "unchecked":
+        return ["  no passage until provenance runs"]
     if card["state"] == "edited":
         return ["  edited since the last check: no passage until provenance runs again"]
     if passage is None:
@@ -42,15 +44,24 @@ def _entailment(card) -> str:
 def _see(card) -> str:
     command = f"python -m chitragupta.draft paper {card['citekey']}"
     passage = card["passage"]
+    if passage is not None and passage["digest"] is None and passage["page"] is not None:
+        return f"{command} --page {passage['page']}"
     if passage is None or passage["index"] is None:
         return command
     return f"{command} --passage {passage['digest'][:8]} --context 1"
 
 
+def _wording(card) -> str:
+    if card["state"] == "unchecked":
+        return "not checked yet"
+    return card["band"] or "not checked since this sentence changed"
+
+
 def card_lines(card) -> list[str]:
-    lines = [f"line {card['line']}: [@{card['citekey']}]  {card['state']}", f"  > {card['claim']}"]
+    state = "not checked yet" if card["state"] == "unchecked" else card["state"]
+    lines = [f"line {card['line']}: [@{card['citekey']}]  {state}", f"  > {card['claim']}"]
     lines += _passage(card)
-    lines.append(f"  wording: {card['band'] or 'not checked since this sentence changed'}")
+    lines.append(f"  wording: {_wording(card)}")
     lines.append(f"  entailment: {_entailment(card)}")
     if card["state"] == "check":
         lines.append(f"  {CHECK}")

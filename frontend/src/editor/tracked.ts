@@ -77,7 +77,7 @@ export const rangeHistory = invertedEffects.of((transaction) =>
   }),
 );
 
-function offset(doc: Text, line: number, column: number): number {
+export function offset(doc: Text, line: number, column: number): number {
   if (line > doc.lines) return doc.length;
   const found = doc.line(Math.max(line, 1));
   let at = 0;

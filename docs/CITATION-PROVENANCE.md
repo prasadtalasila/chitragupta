@@ -62,6 +62,9 @@ sentence is scored once. Each finding gives:
 | Best-matching source passage | The span of that paper's text closest to the claim, quoted where the source has reading-ordered text |
 | Page | Where that passage sits in the PDF |
 
+In the webapp, a citekey in the draft shows this passage and opens the
+paper at it ([web/REVIEW.md](web/REVIEW.md#-from-a-citekey-to-its-paper)).
+
 A source that could not be read is listed with its reason, and its
 citations score 0 because there was nothing to compare, not because the
 claim is unsupported.

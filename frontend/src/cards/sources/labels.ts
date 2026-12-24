@@ -9,23 +9,61 @@ export const TONES: Record<SourceState, string> = {
   check: "bg-rejected text-rejected-foreground",
   weak: "bg-rejected text-rejected-foreground",
   edited: "bg-muted text-muted-foreground",
+  unchecked: "bg-muted text-muted-foreground",
   supported: "bg-kept text-kept-foreground",
   accepted: "bg-muted text-muted-foreground",
 };
+
+export const stateText = (state: SourceState) => (state === "unchecked" ? "not checked yet" : state);
 
 export const FLAGGED: readonly SourceState[] = ["weak", "no support", "check"];
 
 const score = (support: SourceSupport) => support.score!.toFixed(2);
 
+const unreadable = (note: string) => `The source cannot be read: ${note}.`;
+const NO_WORDS = "No passage in this paper shares the sentence's key words";
+const CHANGED = "This sentence changed since the last check: no passage is matched to it.";
+const FROM_START = "Showing the paper from its start.";
+// Read view has no unsaved text to save.
+const noCard = (read: boolean) => (read ? "Not checked yet." : "Not checked yet: save to check this citation.");
+
 // What the card says of the passage, when it shows no quotation; null when it shows one.
 export function passageSays(card: SourceCard): string | null {
   const passage = card.passage;
-  if (card.note) return `The source cannot be read: ${card.note}. See source opens the whole paper.`;
-  if (passage === null) return "No passage in this paper shares the sentence's key words, so See source opens the paper at its start.";
+  if (card.note) return `${unreadable(card.note)} See source opens the whole paper.`;
+  if (passage === null) return `${NO_WORDS}, so See source opens the paper at its start.`;
   if (passage.digest === null) return `p. ${passage.page}: a whole page, not a passage that can be quoted.`;
   if (passage.index === null) return "The paper was re-parsed; this passage is no longer in it.";
   return null;
 }
+
+// Why the overlay has nothing to open the paper at; null when it has a passage or a page.
+export function startReason(card: SourceCard): string | null {
+  const why = () => {
+    if (card.note) return unreadable(card.note);
+    if (card.passage) return null;
+    if (card.state === "unchecked") return "Not checked yet: no passage is matched to this sentence.";
+    if (card.state === "edited") return CHANGED;
+    return `${NO_WORDS}.`;
+  };
+  const said = why();
+  return said && `${said} ${FROM_START}`;
+}
+
+// What the preview at a citekey says of its evidence: the passage itself, or why there is none. `card`: null when no
+// one card is meant. `edited`: what its card says while its sentence is edited. `known`: the ledger holds the key.
+export function previewSays(card: SourceCard | null, state: SourceState | null, known: boolean, edited: string, read: boolean): string {
+  if (!known) return "Not in the ledger.";
+  if (card?.note) return unreadable(card.note);
+  if (state === "edited") return edited;
+  if (!card) return noCard(read);
+  if (state === "unchecked") return "Not checked yet.";
+  if (!card.passage) return `${NO_WORDS}.`;
+  return passageSays(card) ?? card.passage.text!;
+}
+
+// Why a paper opened with no card's evidence starts at its beginning: `edited`, its card's sentence is.
+export const bareReason = (edited: boolean, read: boolean) => `${edited ? CHANGED : noCard(read)} ${FROM_START}`;
 
 export function quoted(passage: SourcePassage): string {
   return `p. ${passage.page} · “${passage.text}”`;

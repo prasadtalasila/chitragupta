@@ -11,7 +11,7 @@ from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _sources_cards, _verbatim_cards, _verbatim_run
+from chitragupta.core.review import _filed_reports, _verbatim_cards, _verbatim_run
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import (
     TierNotRun,
@@ -154,7 +154,7 @@ def _full(path: str, min_run: int | None, gap: int | None, formats: Sequence[str
 
 def _refiled(path: str) -> _Ran:
     """At the filed report's floor; never loads the embedder."""
-    filed = _sources_cards.filed(Path(path), "verbatim")
+    filed = _filed_reports.filed(Path(path), "verbatim")
     min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
     gap = _lexical.filed_int(filed, "gap", 1)
     scanned = _lexical.scan(Path(path), min_run, gap)
@@ -174,7 +174,7 @@ def _shown_at(
     note = _verbatim_cards.standing_note(Path(path))
     if note is not None:
         return {"note": note, "cards": [], "line": line}
-    filed = filing or _sources_cards.filed(Path(path), "verbatim")
+    filed = filing or _filed_reports.filed(Path(path), "verbatim")
     scanned = _lexical.scan(Path(path), *floor)
     shown = [published(finding) for finding in findings]
     cards = _verbatim_cards.line_cards(Path(path), scanned, shown, filed, line)
