@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
+from chitragupta.core.draft.dossier._stage import UNWRITTEN
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
@@ -28,6 +29,8 @@ from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, Ta
 from chitragupta.core.draft.style_language import language_of
 
 UNRECORDED = "Not recorded by any file."
+# What only the full draft can finish.
+PROSE_RULES: frozenset[Rule] = frozenset({"drafted", "references", "rendered", "stamped"})
 
 
 @dataclass
@@ -195,6 +198,8 @@ _RULES: dict[Rule, Callable[[_Facts], tuple[TaskState, str]]] = {
 
 
 def _task_state(rule: Rule, facts: _Facts) -> tuple[TaskState, str]:
+    if rule in PROSE_RULES and facts.report.stage in UNWRITTEN:
+        return "pending", f"The full draft is not written yet: it is at {facts.report.stage}."
     return _RULES[rule](facts)
 
 
@@ -286,4 +291,5 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
         gate=gate,
         gate_problem=gate_problem,
         agenda=facts.agenda,
+        stage=report.stage,
     )

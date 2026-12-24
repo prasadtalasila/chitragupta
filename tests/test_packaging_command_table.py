@@ -24,6 +24,7 @@ DRAFT_SUBCOMMANDS = {
         "declare-author",
         "pick",
         "points",
+        "stage",
         "versions",
         "stamp",
         "sections",

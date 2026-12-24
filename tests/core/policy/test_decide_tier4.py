@@ -52,6 +52,8 @@ LINES = {
     131: f"{PY}.draft unit accept-many {BOOK} ch-one ch-two",
     136: f"{PY}.review feedback {{d}} --json",
     150: f"{PY}.draft dossier points {{d}} --settle 3fa9c21a same",
+    151: f"{PY}.draft dossier stage {{d}} expanding",
+    152: f"{PY}.draft dossier init {{d}} --genre survey --skeleton",
     137: f"{PY}.draft dossier declare-author {{d}} --author agents",
     139: f"{PY}.draft query run twins --save",
     142: f"{PY}.draft query summary 20261223-twins-0a1b2c",
@@ -60,7 +62,7 @@ LINES = {
     148: f"{PY}.draft actions delete Mine",
     145: f"{PY}.draft query send 20261223-twins-0a1b2c --draft {{d}} --heading Gaps --apply",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136, 150}
+BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136, 150, 151, 152}
 LOGGED = {34, 36}
 HUMAN = {
     25,
@@ -119,7 +121,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 44
+    assert len(OURS) == 46
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 

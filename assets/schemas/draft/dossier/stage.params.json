@@ -1,0 +1,31 @@
+{
+  "leaf": "draft dossier stage",
+  "help": "Move a skeleton draft on: `skeleton` once its points are written, `expanding` before its prose is",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "stage",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": [
+        "skeleton",
+        "expanding"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "skeleton: check the points and snapshot them. expanding: record what the author cut, and snapshot the author's version"
+    }
+  ]
+}

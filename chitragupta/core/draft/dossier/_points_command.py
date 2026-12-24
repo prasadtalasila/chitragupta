@@ -126,7 +126,7 @@ def _prunable(old: Parsed, cited: set[str], blocks: set[str]) -> list[str]:
     return sorted((before - cited) & blocks)
 
 
-def report(draft: Path) -> PointsReport:
+def points_report(draft: Path) -> PointsReport:
     dossier = dossier_dir(draft)
     stage, genre = stage_of(dossier), recorded_genre(dossier)
     baseline = newest_skeleton(draft)
@@ -188,4 +188,4 @@ def build_dossier_points(draft: str, settle: list[str] | None = None) -> Dossier
                 "it is a skeleton. Nothing was settled."
             )
         record(dossier_dir(path), given, _asked(path))
-    return DossierPointsPayload(**report(path))
+    return DossierPointsPayload(**points_report(path))

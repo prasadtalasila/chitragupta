@@ -111,10 +111,10 @@ def changes_lines(report: PointsReport) -> Iterator[Line]:
 def points_lines(payload: DossierPointsPayload) -> Iterator[Line]:
     count = len(payload["entries"])
     where = f", as kept in {payload['read_from']}" if payload["read_from"] else ""
-    yield out(f"{payload['draft']}{where}: {count} point{'' if count == 1 else 's'}\n")
+    yield out(f"{payload['draft']}{where}: {count} entr{'y' if count == 1 else 'ies'}\n")
     if payload["baseline"] is None:
         yield out("No skeleton snapshot yet, so there is nothing to compare with.\n")
-        yield from _entries("Points", payload["entries"])
+        yield from _entries("Entries", payload["entries"])
     else:
         yield out(f"Compared with {payload['baseline']}.\n")
         yield from _entries("Kept", [pair["now"] for pair in payload["kept"]])

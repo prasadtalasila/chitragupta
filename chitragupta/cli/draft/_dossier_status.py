@@ -8,7 +8,9 @@ from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.cli.draft._dossier_steps import steps_lines
 from chitragupta.core.draft.dossier import EVIDENCE_MD, REJECTED_MD
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, status_lines
-from chitragupta.core.draft.dossier._status import DossierStatusPayload, StatusEntry
+from chitragupta.core.draft.dossier._stage import next_step
+from chitragupta.core.draft.dossier._status import DossierStatusPayload
+from chitragupta.core.draft.dossier._status_entries import StatusEntry
 from chitragupta.core.draft.dossier._versions_summary import VersionsSummary
 
 
@@ -33,6 +35,7 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
             f"Unfinished carry or Undo {carry}: the next carry or Undo on this draft, "
             "or the next webapp start, finishes it.\n"
         )
+    yield from _stage(report)
     yield from _files(report)
     if report["versions"] is not None:
         yield out(f"{_versions(report['versions'])}\n")
@@ -46,6 +49,12 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
 
 def render_status(payload: DossierStatusPayload) -> str:
     return stdout_of(dossier_status_lines(payload))
+
+
+def _stage(report: StatusEntry) -> Iterator[Line]:
+    if report["stage"]:
+        step = next_step(report["draft"] or "<draft>", report["stage"])
+        yield out(f"Stage: {report['stage']}{f' -- {step}' if step else ''}\n")
 
 
 def _files(report: StatusEntry) -> Iterator[Line]:

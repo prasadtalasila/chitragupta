@@ -92,6 +92,7 @@ class TestDossier:
             "language_set",
             "draft_created",
             "figure_conventions",
+            "stage",
         )
         assert document["command"] == (
             f"python -m chitragupta.draft dossier init {_q(dossier_draft)} "
@@ -179,7 +180,7 @@ class TestDossier:
             "draft dossier stamp", [str(dossier_draft)], capsys, between=record.between
         )
         changed = record.changed()
-        _keys(document, "draft", "digest")
+        _keys(document, "draft", "digest", "stage", "results_left")
         assert document["digest"] and [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
     def test_skeleton_prints_the_outline_it_wrote_and_writes_only_it(

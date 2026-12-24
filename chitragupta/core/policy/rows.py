@@ -237,6 +237,8 @@ ROWS = (
     Row(149, "draft dossier points", 1, **_RD),
     # Bookkeeping in the dossier, as `stamp` is: the agent records what the author answered.
     Row(150, "draft dossier points", 4, _when(settle=True), flags=("--settle",), **_DD),
+    Row(151, "draft dossier stage", 4, **_DD),
+    Row(152, "draft dossier init", 4, _when(skeleton=True), flags=("--skeleton",), **_DD),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

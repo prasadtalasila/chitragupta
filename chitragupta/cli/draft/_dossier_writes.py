@@ -36,6 +36,7 @@ from chitragupta.cli.draft._dossier_declare_author import (
     render_declare_author,
 )
 from chitragupta.cli.draft._dossier_points import points_lines, render_points
+from chitragupta.cli.draft._dossier_stage import render_stage, stage_lines
 from chitragupta.cli.draft._dossier_style import render_style, style_lines
 from chitragupta.cli.draft._dossier_skeleton import render_skeleton, skeleton_lines
 from chitragupta.core.draft.dossier import DossierError, build_dossier_list
@@ -53,6 +54,7 @@ from chitragupta.core.draft.dossier._renames import (
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback
 from chitragupta.core.draft.dossier._skeleton import build_dossier_skeleton
+from chitragupta.core.draft.dossier._stage_command import build_dossier_stage
 from chitragupta.core.draft.dossier._style import build_dossier_style
 from chitragupta.core.refusals import Conflict, NotFound, Refusal, UsageRefused
 
@@ -71,6 +73,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "skeleton": build_dossier_skeleton,
     "declare-author": build_dossier_declare_author,
     "points": build_dossier_points,
+    "stage": build_dossier_stage,
 }
 
 RENDERS = {  # pylint: disable=invalid-name
@@ -88,6 +91,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "skeleton": render_skeleton,
     "declare-author": render_declare_author,
     "points": render_points,
+    "stage": render_stage,
 }
 
 LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
@@ -105,6 +109,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "skeleton": skeleton_lines,
     "declare-author": declare_author_lines,
     "points": points_lines,
+    "stage": stage_lines,
 }
 
 
@@ -119,6 +124,7 @@ def _init(a: argparse.Namespace) -> Mapping[str, Any]:
         topic=a.topic,
         prepare=a.prepare,
         style_like=a.style_like,
+        skeleton=a.skeleton,
     )
 
 
@@ -139,6 +145,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
         a.draft, a.author, at=a.at, unrecorded=a.unrecorded
     ),
     "points": lambda a: build_dossier_points(a.draft, sum(a.settle or [], [])),
+    "stage": lambda a: build_dossier_stage(a.draft, a.stage),
 }
 
 NOT_YET_PRINTED = {"apply-renames": RENAMES_NOT_YET_PRINTED}
@@ -150,7 +157,7 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "init": {DossierError: _ERROR, UsageRefused: _ERROR, Conflict: _ERROR},
     "mark-revision": {DossierError: _ERROR},
     "apply-renames": {DossierError: _ERROR},
-    "stamp": {NotFound: ("", "stdout"), DossierError: _ERROR},
+    "stamp": {NotFound: ("", "stdout"), DossierError: _ERROR, Conflict: _ERROR},
     "prune": {NotFound: ("", "stdout"), DossierError: _ERROR},
     "set-language": {DossierError: _ERROR, Refusal: ("  ", "stderr")},
     "list": {},
@@ -161,4 +168,5 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "skeleton": {NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
     "declare-author": {Refusal: _ERROR},
     "points": {Refusal: _ERROR},
+    "stage": {Refusal: _ERROR},
 }

@@ -13,7 +13,10 @@ FIGURE_NAME = re.compile(r"\w[\w-]*")
 STYLE_ID = re.compile(r"[0-9a-f]{7}(?:\.[0-9a-f]{4})?")
 STYLE_VERBS = frozenset({"draft style fix", "draft style dismiss", "draft style restore"})
 # Arguments a parser takes from a fixed list, so none can name a path.
-CHOICES = {"draft dossier points": frozenset({"same", "cut"})}
+CHOICES = {
+    "draft dossier points": frozenset({"same", "cut"}),
+    "draft dossier stage": frozenset({"skeleton", "expanding"}),
+}
 
 
 def kept(layout: Layout, bind: str | None, words: tuple[str, ...]) -> bool:

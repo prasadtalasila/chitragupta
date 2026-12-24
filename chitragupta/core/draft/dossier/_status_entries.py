@@ -8,6 +8,7 @@ from chitragupta.core.draft.citation_gate import GateFile
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness
 from chitragupta.core.draft.dossier._drift import DriftEntry
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift
+from chitragupta.core.draft.dossier._stage import Stage
 from chitragupta.core.draft.dossier._versions_summary import VersionsSummary
 
 
@@ -71,6 +72,27 @@ class DriftStatusEntry(DriftEntry):
     fingerprint: FingerprintEntry | None
     picks: PicksEntry | None
     unfinished_carries: list[str]
+    stage: Stage | None
+
+
+class StatusEntry(TypedDict):
+    dossier: str
+    draft: str | None
+    sections: int
+    files: list[FileEntry]
+    versions: VersionsSummary | None
+    retrieval_calls: int
+    retrieval_chars: int
+    revisions: list[RevisionEntry]
+    outline: OutlineEntry | None
+    recorded: list[int | str] | None
+    current: list[int | str] | None
+    drifted: bool
+    unconsidered: list[str]
+    fingerprint: FingerprintEntry | None
+    picks: PicksEntry | None
+    unfinished_carries: list[str]
+    stage: Stage | None
 
 
 TaskState = Literal["done", "pending", "not_used", "unrecorded", "unknown"]
@@ -132,6 +154,7 @@ class StepsEntry(TypedDict):
     gate: GateFile | None
     gate_problem: str | None
     agenda: AgendaEntry | None
+    stage: Stage | None
 
 
 def outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:

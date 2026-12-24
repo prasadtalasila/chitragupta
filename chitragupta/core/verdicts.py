@@ -20,6 +20,7 @@ VERDICTS: dict[str, str] = {
     "draft dossier brief": "chitragupta.core.draft.dossier._brief:dossier_brief_verdict",
     "draft dossier outline": "chitragupta.core.draft.dossier._outline:dossier_outline_verdict",
     "draft dossier prune": "chitragupta.core.draft.dossier._prune:dossier_prune_verdict",
+    "draft dossier stage": ("chitragupta.core.draft.dossier._stage_command:dossier_stage_verdict"),
     "draft dossier status": "chitragupta.core.draft.dossier._status:dossier_status_verdict",
     "draft gate": "chitragupta.core.draft.citation_gate:gate_verdict",
     "draft registry build": "chitragupta.core.draft.registry._commands:registry_build_verdict",

@@ -444,6 +444,23 @@
           "items": {
             "type": "string"
           }
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "skeleton-planned",
+                "skeleton",
+                "expanding",
+                "draft",
+                "revised"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -470,7 +487,8 @@
         "outline",
         "fingerprint",
         "picks",
-        "unfinished_carries"
+        "unfinished_carries",
+        "stage"
       ],
       "additionalProperties": false
     },
@@ -955,6 +973,23 @@
           "items": {
             "type": "string"
           }
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "skeleton-planned",
+                "skeleton",
+                "expanding",
+                "draft",
+                "revised"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -973,7 +1008,8 @@
         "unconsidered",
         "fingerprint",
         "picks",
-        "unfinished_carries"
+        "unfinished_carries",
+        "stage"
       ],
       "additionalProperties": false
     },
@@ -1180,6 +1216,23 @@
               "type": "null"
             }
           ]
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "skeleton-planned",
+                "skeleton",
+                "expanding",
+                "draft",
+                "revised"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1195,7 +1248,8 @@
         "drifted",
         "gate",
         "gate_problem",
-        "agenda"
+        "agenda",
+        "stage"
       ],
       "additionalProperties": false
     },

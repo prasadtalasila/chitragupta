@@ -234,3 +234,9 @@ def test_an_answer_word_of_points_is_no_path_in_the_terminal_scope(layout):
     settle = f"{PY}.draft dossier points content/drafts/a/a.md --settle 3fa9c21a"
     assert decide(Command(f"{settle} same"), TERMINAL, layout).verdict == "allow"
     assert decide(Command(f"{settle} ../x.md"), TERMINAL, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("stage, verdict", [("skeleton", "allow"), ("../x.md", "ask")])
+def test_a_stage_is_no_path_in_the_terminal_scope(layout, stage, verdict):
+    line = f"{PY}.draft dossier stage content/drafts/a/a.md {stage}"
+    assert decide(Command(line), TERMINAL, layout).verdict == verdict

@@ -217,6 +217,18 @@ def parse(draft: Path, text: str) -> Parsed:
     return Parsed(tuple(entries), tuple(unparsed))
 
 
+def marker_lines(draft: Path, text: str) -> list[tuple[int, Kind]]:
+    """Every marker outside code, wherever it is."""
+    latex = citation_gate.is_latex(draft)
+    found = ((b.line, marker(b.lines[0], latex)) for b in blocks(draft, text) if not b.code)
+    return [(line, opened[0]) for line, opened in found if opened]
+
+
+def has_body(draft: Path, text: str) -> bool:
+    """Whether it holds more than a title and headings."""
+    return next(blocks(draft, text), None) is not None
+
+
 def objectives(draft: Path, text: str) -> list[str]:
     """The list items of Before You Start or Learning Objectives, in order."""
     inside, found = None, []

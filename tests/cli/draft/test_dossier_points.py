@@ -18,9 +18,9 @@ def printed(capsys, *argv):
 
 def test_with_no_snapshot_the_points_are_listed(capsys):
     text = printed(capsys, skeleton("**Point:** alone\n"))
-    assert "topic/survey.md: 1 point\n" in text
+    assert "topic/survey.md: 1 entry\n" in text
     assert "nothing to compare with" in text
-    assert "\nPoints: 1\n  line 1  (no heading): Point: alone\n" in text
+    assert "\nEntries: 1\n  line 1  (no heading): Point: alone\n" in text
     assert "alone -- cites nothing and is not marked (uncited)\n" in text
 
 
@@ -35,7 +35,7 @@ def test_the_changes_are_grouped_by_class(capsys):
         "## Keeping State\n\nStray prose.\n\n**Point:** Added.\nx (uncited)\n",
     )
     text = printed(capsys, draft)
-    assert "4 points\nCompared with 001-skeleton.\n" in text
+    assert "4 entries\nCompared with 001-skeleton.\n" in text
     assert "\nReworded, or cut? 2\n" in text
     assert "--settle <id> same" in text
     assert "\nNeither a point nor a one-line entry: 1\n  line 14  Stray prose.\n" in text
@@ -83,7 +83,7 @@ def test_objectives_missing_evidence_and_the_snapshot_read_are_printed(capsys):
     edit(dossier_dir(draft) / "scope.md", "- stage: skeleton", "- stage: draft")
     edit(dossier_dir(draft) / "evidence.md", f"## `{OVERVIEW}`", "## gone")
     text = printed(capsys, draft)
-    assert ", as kept in 002-skeleton-edited: 1 point\n" in text
+    assert ", as kept in 002-skeleton-edited: 1 entry\n" in text
     assert "\nObjectives nothing serves: 1\n  Objective 1: One.\n" in text
     assert f"no evidence.md block for {OVERVIEW}\n" in text
 
