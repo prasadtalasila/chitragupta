@@ -168,7 +168,13 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
                 "Refusing the whole archive."
             )
         log = logs[0] if logs else None
-        members = [member for member in checked if member.name != _archive_tokens.MEMBER]
+        # An open run or a held lock belongs to the machine that wrote it, never to this one.
+        members = [
+            member
+            for member in checked
+            if member.name != _archive_tokens.MEMBER
+            and not _archive_authorship.of_this_machine(Path(member.name))
+        ]
         plan.tokens = _archive_tokens.plan(tar, log)
         for member in members:
             if not member.isfile():

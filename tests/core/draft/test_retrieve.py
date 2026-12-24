@@ -51,6 +51,19 @@ class TestBuildRetrieveSearch:
         assert payload["logged"] is None
         assert str(stray) in payload["log_error"]
 
+    def test_a_mistyped_draft_makes_no_dossier(self, twin_patterns, drafts_survey):
+        typo = drafts_survey.with_name("survy.md")
+        payload = retrieve.build_retrieve_search("digital twin", log=str(typo))
+        assert payload["results"] and payload["logged"] is None
+        assert "survy.md" in payload["log_error"]
+        assert not dossier.dossier_dir(typo).exists()
+
+    def test_a_dossier_made_before_its_draft_is_logged_to(self, twin_patterns, drafts_survey):
+        later = drafts_survey.with_name("later.md")
+        dossier.dossier_dir(later).mkdir(parents=True)
+        payload = retrieve.build_retrieve_search("digital twin", log=str(later))
+        assert payload["logged"] == str(dossier.dossier_dir(later) / "retrieval.md")
+
     def test_the_missing_parsed_count_is_returned_with_the_hits(self, twin_patterns):
         add_citable(twin_patterns, "b2024", title="Twin Gone")
         for y_prev in (None, "earlier prose about twins"):

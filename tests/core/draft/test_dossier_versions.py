@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 
 import pytest
@@ -477,3 +478,73 @@ def test_mark_revision_skips_when_only_its_own_retrieval_log_moved(isolated_conf
     _retrieval.mark_revision(draft, "pass 2")
 
     assert len(_versions.list_versions(draft)) == 1
+
+
+def _numbers(draft):
+    return sorted(child.name for child in _versions_dir(draft).iterdir())
+
+
+def test_a_snapshot_placed_after_the_listing_takes_the_next_number(isolated_config, monkeypatch):
+    draft = _draft()
+    listed = _versions._numbered_dirs
+    nested, calls = [], []
+
+    def racing(path):
+        found = listed(path)
+        calls.append(path)
+        if len(calls) == 2:
+            nested.append(_versions.take(path, trigger="manual", label="other"))
+        return found
+
+    monkeypatch.setattr(_versions, "_numbered_dirs", racing)
+    mine = _versions.take(draft, trigger="manual", label="mine")
+    assert (nested[0].number, mine.number) == (1, 2)
+    assert _numbers(draft) == ["001-other", "002-mine"]
+
+
+def test_a_snapshot_taken_while_another_is_written_takes_the_next_number(
+    isolated_config, monkeypatch
+):
+    draft = _draft()
+    write = _versions._write
+    nested, started = [], []
+
+    def racing(*args):
+        if not started:
+            started.append(True)
+            nested.append(_versions.take(draft, trigger="manual", label="other"))
+        write(*args)
+
+    monkeypatch.setattr(_versions, "_write", racing)
+    mine = _versions.take(draft, trigger="manual", label="mine")
+    assert (mine.number, nested[0].number) == (1, 2)
+    assert _numbers(draft) == ["001-mine", "002-other"]
+    assert [s.ref for s in _versions.list_versions(draft)] == ["001", "002"]
+
+
+def test_a_staging_folder_a_killed_snapshot_left_is_swept_once_stale(isolated_config):
+    draft = _draft()
+    _versions.take(draft, trigger="mark-revision")
+    stale, fresh = _versions_dir(draft) / ".tmp-002", _versions_dir(draft) / ".tmp-abcd1234"
+    for folder in (stale, fresh):
+        folder.mkdir()
+        (folder / draft.name).write_text("half\n", encoding="utf-8")
+    hour_ago = stale.stat().st_mtime - _versions.STALE_SECONDS - 1
+    os.utime(stale, (hour_ago, hour_ago))
+
+    snap = _versions.take(draft, trigger="manual", label="next")
+
+    assert not stale.exists() and fresh.is_dir()
+    assert snap.ref == "002"
+
+
+def test_a_failed_write_leaves_no_staging_folder(isolated_config, monkeypatch):
+    draft = _draft()
+
+    def fails(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(_versions, "_write", fails)
+    with pytest.raises(OSError, match="disk full"):
+        _versions.take(draft, trigger="manual", label="x")
+    assert _numbers(draft) == []
