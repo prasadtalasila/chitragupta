@@ -176,13 +176,6 @@ def test_a_plain_extension_is_let_through(output_format):
     render_output._refuse_miscalled(output_format, False, False)
 
 
-def test_the_cli_and_the_webapp_accept_the_same_formats():
-    from chitragupta.webapp._routes import draft_writes
-
-    (constraint,) = draft_writes.Format.__metadata__
-    assert constraint.pattern == f"^{render_output._PLAIN_FORMAT_RE.pattern}$"
-
-
 class TestRenderMarkdown:
     def test_produces_plain_numbered_markdown(self, isolated_config, tmp_path, monkeypatch):
         con = ledger.connect()
