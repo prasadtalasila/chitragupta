@@ -302,9 +302,7 @@ class TestCheckLaunchers:
             "writes drafts ungated -- chitragupta init"
         ]
 
-    def test_a_scaffold_into_a_project_with_its_own_settings_is_gated(
-        self, init_source, tmp_path
-    ):
+    def test_a_scaffold_into_a_project_with_its_own_settings_is_gated(self, init_source, tmp_path):
         from chitragupta.core import init
 
         for rel in (".claude/settings.json", ".codex/hooks.json"):

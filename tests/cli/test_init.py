@@ -130,7 +130,10 @@ class TestConfirm:
         monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
         path = tmp_path / "settings.json"
         assert init.confirm(path) is said
-        assert capsys.readouterr().out == f"Add chitragupta's hooks and terminal policy to {path}? [y/N] "
+        assert (
+            capsys.readouterr().out
+            == f"Add chitragupta's hooks and terminal policy to {path}? [y/N] "
+        )
 
     def test_output_that_is_not_a_terminal_says_no(self, monkeypatch, tmp_path, capsys):
         monkeypatch.setattr(sys, "stdin", Terminal("y\n"))

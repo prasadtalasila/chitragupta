@@ -44,7 +44,7 @@ COPY_VERBATIM = (
 HARNESS_TREES = (".codex", ".agents", ".opencode")
 POLICY_FILE = ".opencode/chitragupta/policy.json"
 LEFT_OUT = "run chitragupta init again to add it"
-WHAT = "the hooks and terminal policy"
+MERGED_IN = "the hooks and terminal policy"
 
 
 class ScaffoldSourceMissing(Refusal):
@@ -172,12 +172,12 @@ def _settle(
     path: Path, data: bytes, *, fresh: bool, dry_run: bool, confirm: Callable[[Path], bool]
 ) -> str:
     if dry_run:
-        return f"would {'add' if fresh else 'ask to add'} {WHAT}: {path}"
+        return f"would {'add' if fresh else 'ask to add'} {MERGED_IN}: {path}"
     if not fresh and not confirm(path):
-        return f"left without {WHAT}: {path} ({LEFT_OUT})"
+        return f"left without {MERGED_IN}: {path} ({LEFT_OUT})"
     path.parent.mkdir(parents=True, exist_ok=True)
     write_atomically(path, data)
-    return f"added {WHAT}: {path}"
+    return f"added {MERGED_IN}: {path}"
 
 
 def _profiled(
@@ -190,9 +190,9 @@ def _profiled(
         hooked = terminal_profile.with_shipped_hooks(rel, current, shipped)
         want = terminal_profile.merged(rel, hooked, sys.executable, dest.resolve())
     except (OSError, terminal_profile.ProfileUnmergeable) as exc:
-        return [f"left without {WHAT}: {path} ({exc})"]
+        return [f"left without {MERGED_IN}: {path} ({exc})"]
     except ValueError as exc:
-        return [f"left without {WHAT}: {path} (not valid JSON: {exc})"]
+        return [f"left without {MERGED_IN}: {path} (not valid JSON: {exc})"]
     if want == current:
         return []
     data = (json.dumps(want, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
@@ -213,7 +213,7 @@ def _terminal_policy(
     for rel, data in terminal_profile.extra_files(sys.executable, dest.resolve()).items():
         path = dest / rel
         if declined:
-            report.append(f"left without {WHAT}: {path} ({LEFT_OUT})")
+            report.append(f"left without {MERGED_IN}: {path} ({LEFT_OUT})")
         elif rel != POLICY_FILE:
             report.append(_write_data(data, path, force=force, dry_run=dry_run))
         elif rel in existed and not force and path.read_bytes() == data:

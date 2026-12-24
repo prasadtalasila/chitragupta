@@ -558,7 +558,9 @@ class TestTerminalPolicy:
         assert not (dest / POLICY).exists()
         for path in (config, dest / PLUGIN, dest / POLICY):
             assert LEFT.format(path) in report
-        assert f"added the hooks and terminal policy: {dest / '.claude' / 'settings.json'}" in report
+        assert (
+            f"added the hooks and terminal policy: {dest / '.claude' / 'settings.json'}" in report
+        )
 
     def test_declining_another_harness_still_writes_the_opencode_files(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -631,7 +633,8 @@ class TestTerminalPolicy:
         report = init.scaffold(dest, confirm=lambda _: True)
         assert settings.is_dir()
         assert any(
-            line.startswith(f"left without the hooks and terminal policy: {settings} (") for line in report
+            line.startswith(f"left without the hooks and terminal policy: {settings} (")
+            for line in report
         )
 
     def test_a_source_missing_a_profiled_file_is_reported_not_raised(self, source, tmp_path):
@@ -641,7 +644,8 @@ class TestTerminalPolicy:
         hooks = dest / ".codex" / "hooks.json"
         assert not hooks.exists()
         assert any(
-            line.startswith(f"left without the hooks and terminal policy: {hooks} (") for line in report
+            line.startswith(f"left without the hooks and terminal policy: {hooks} (")
+            for line in report
         )
         assert terminal_profile.MARKER in (dest / ".claude" / "settings.json").read_text(
             encoding="utf-8"

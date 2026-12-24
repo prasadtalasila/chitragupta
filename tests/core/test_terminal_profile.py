@@ -549,7 +549,10 @@ def test_shipped_hooks_are_added_once(rel):
 
 @pytest.mark.parametrize("rel", HOOKED)
 def test_a_hook_the_person_already_runs_is_not_added_again(rel):
-    theirs = {"matcher": "Write", "hooks": [{"type": "command", "command": "py citation_gate_hook.py"}]}
+    theirs = {
+        "matcher": "Write",
+        "hooks": [{"type": "command", "command": "py citation_gate_hook.py"}],
+    }
     out = with_shipped_hooks(rel, {"hooks": {"PostToolUse": [theirs]}}, _own(rel))
     assert out["hooks"]["PostToolUse"][0] == theirs
     assert json.dumps(out["hooks"]["PostToolUse"]).count("citation_gate_hook.py") == 1

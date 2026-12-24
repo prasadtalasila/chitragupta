@@ -76,9 +76,7 @@ class TestCheckTerminalPolicy:
         ]
 
     @pytest.mark.parametrize("harness", ["claude", "codex", "opencode"])
-    def test_a_missing_interpreter_in_any_one_config_is_named(
-        self, tmp_path, monkeypatch, harness
-    ):
+    def test_a_missing_interpreter_in_any_one_config_is_named(self, tmp_path, monkeypatch, harness):
         gone = str(tmp_path / "gone" / "python")
         self.profile(tmp_path, sys.executable)
         self.profile(tmp_path, gone, (harness,))

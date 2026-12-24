@@ -118,7 +118,9 @@ def test_the_real_configs_are_gated():
     assert launcher_configs.ungated(root) == []
 
 
-@pytest.mark.parametrize("text", ["{not json", "[]", '{"hooks": []}', '{"hooks": {"PostToolUse": 3}}'])
+@pytest.mark.parametrize(
+    "text", ["{not json", "[]", '{"hooks": []}', '{"hooks": {"PostToolUse": 3}}']
+)
 def test_a_config_of_the_wrong_shape_has_no_gate_entry(tmp_path, text):
     path = tmp_path / ".claude" / "settings.json"
     path.parent.mkdir()
