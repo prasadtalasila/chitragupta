@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} actions",
         description="The actions a person runs on selected text: three built in, and the ones "
-        "this project saves in content/actions.json.",
+        "this project saves in content/style/actions.json.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list", help="The built-in actions, then the saved ones")

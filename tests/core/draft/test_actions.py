@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core import _file_lock, config
+from chitragupta.core import _file_lock, config, results
 from chitragupta.core.draft import actions
 from chitragupta.core.draft.actions import (
     BUILT_IN,
@@ -190,3 +190,139 @@ def test_changing_a_saved_one_keeps_its_place():
         build_actions_save(name, instruction="Words.")
     payload = build_actions_save("two", instruction="Other.")
     assert _ids(payload)[3:] == ["One", "Two", "Three"]
+
+
+MINE = '{"v": 1, "actions": [{"name": "Mine", "instruction": "Mine."}]}'
+CUT = '{"v": 1, "actions": [{"name": "tighten", "instruction": "Cut it."}]}'
+OLD_READ = (
+    "[note] content/actions.json is read, but its place is now content/style/actions.json. "
+    "Move it there."
+)
+OLD_NOT_READ = (
+    "[note] content/actions.json is not read: content/style/actions.json is. "
+    "Merge the two, then delete the old one."
+)
+
+
+class TestTheMove:
+    @pytest.fixture(autouse=True)
+    def named_from_the_project(self, monkeypatch):
+        monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
+
+    @pytest.fixture
+    def old(self):
+        path = config.CONTENT_DIR / "actions.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(MINE, encoding="utf-8")
+        return path
+
+    @pytest.fixture
+    def new(self):
+        path = config.CONTENT_DIR / "style" / "actions.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(CUT, encoding="utf-8")
+        return path
+
+    def test_the_old_one_alone_is_listed_with_one_note_and_left_there(self, old):
+        payload = build_actions_list()
+        assert _ids(payload) == [*IDS, "Mine"]
+        assert payload["notes"] == [OLD_READ]
+        assert action_of("Mine")["instruction"] == "Mine."
+        assert old.read_text("utf-8") == MINE
+        assert not config.ACTIONS_PATH.exists()
+
+    @pytest.mark.parametrize(
+        "change, names",
+        [
+            (lambda: build_actions_save("Plain", instruction="Plain."), ["Mine", "Plain"]),
+            (lambda: build_actions_delete("tighten"), ["Mine"]),
+        ],
+        ids=["save", "delete"],
+    )
+    def test_a_change_moves_every_action_and_deletes_the_old_file(self, old, change, names):
+        old.write_text(
+            '{"v": 1, "actions": [{"name": "Mine", "instruction": "Mine."},'
+            ' {"name": "tighten", "instruction": "Cut it."}]}',
+            encoding="utf-8",
+        )
+        payload = change()
+        assert _ids(payload) == [*IDS, *names]
+        assert payload["notes"] == []
+        kept = json.loads((config.CONTENT_DIR / "style" / "actions.json").read_text("utf-8"))
+        assert {each["name"] for each in kept["actions"]} >= set(names)
+        assert not old.exists()
+        assert build_actions_list()["notes"] == []
+
+    def test_a_refused_change_moves_nothing(self, old):
+        with pytest.raises(NotFound):
+            build_actions_delete("nothing")
+        assert old.read_text("utf-8") == MINE
+        assert not config.ACTIONS_PATH.exists()
+
+    def test_a_write_that_fails_keeps_the_old_file(self, old, monkeypatch):
+        def full(path, _text):
+            raise OSError(28, "No space left on device", str(path))
+
+        monkeypatch.setattr(actions, "write_atomically", full)
+        with pytest.raises(OSError, match="No space"):
+            build_actions_save("Plain", instruction="Plain.")
+        assert old.read_text("utf-8") == MINE
+
+    def test_with_both_the_new_one_is_read_and_changed_and_the_old_one_left_alone(self, old, new):
+        assert action_of("tighten")["instruction"] == "Cut it."
+        listed = build_actions_list()
+        assert (_ids(listed), listed["notes"]) == (IDS, [OLD_NOT_READ])
+        saved = build_actions_save("Plain", instruction="Plain.")
+        assert (_ids(saved), saved["notes"]) == ([*IDS, "Plain"], [OLD_NOT_READ])
+        assert old.read_text("utf-8") == MINE
+
+    @pytest.mark.parametrize("text", ["", "not json"])
+    def test_a_damaged_new_file_is_refused_and_never_falls_back(self, old, new, text):
+        new.write_text(text, encoding="utf-8")
+        for call in (build_actions_list, lambda: build_actions_save("Plain", instruction="P.")):
+            with pytest.raises(Conflict) as raised:
+                call()
+            assert str(new) in str(raised.value)
+        assert (new.read_text("utf-8"), old.read_text("utf-8")) == (text, MINE)
+
+    def test_a_damaged_old_file_refuses_a_change_and_is_not_deleted(self, old):
+        old.write_text("not json", encoding="utf-8")
+        for call in (build_actions_list, lambda: build_actions_save("Plain", instruction="P.")):
+            with pytest.raises(Conflict) as raised:
+                call()
+            assert str(old) in str(raised.value)
+        assert old.read_text("utf-8") == "not json"
+        assert not config.ACTIONS_PATH.exists()
+
+    def test_an_old_file_that_cannot_be_deleted_is_a_note_and_the_change_stands(
+        self, old, monkeypatch
+    ):
+        def denied(path, missing_ok=False):
+            raise PermissionError(13, "Permission denied", str(path))
+
+        monkeypatch.setattr(type(old), "unlink", denied)
+        payload = build_actions_save("Plain", instruction="Plain.")
+        assert payload["notes"] == [
+            "[note] content/actions.json could not be deleted (Permission denied). "
+            "content/style/actions.json is read now, so delete the old one."
+        ]
+        assert _ids(build_actions_list()) == [*IDS, "Mine", "Plain"]
+
+    def test_a_list_read_while_another_change_moves_the_file_still_shows_every_action(
+        self, old, monkeypatch
+    ):
+        once = results.once
+
+        def moved_meanwhile(key):
+            build_actions_save("Plain", instruction="Plain.")
+            monkeypatch.setattr(results, "once", once)
+            return once(key)
+
+        monkeypatch.setattr(results, "once", moved_meanwhile)
+        assert _ids(build_actions_list()) == [*IDS, "Mine", "Plain"]
+
+    def test_an_old_file_that_goes_with_no_new_one_leaves_the_built_in_actions(
+        self, old, monkeypatch
+    ):
+        monkeypatch.setattr(results, "once", lambda _key: old.unlink() or False)
+        assert _ids(build_actions_list()) == IDS

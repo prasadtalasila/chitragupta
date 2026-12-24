@@ -26,3 +26,14 @@ def place(new: Path, old: Path) -> Path:
     if results.once(("moved", old)):
         events.note(f"[note] {shown(old)} {said}")
     return found
+
+
+def delete_old(new: Path, old: Path) -> None:
+    """Only after `new` is written whole."""
+    try:
+        old.unlink(missing_ok=True)
+    except OSError as exc:
+        events.note(
+            f"[note] {shown(old)} could not be deleted ({exc.strerror}). "
+            f"{shown(new)} is read now, so delete the old one."
+        )

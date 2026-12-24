@@ -1807,8 +1807,9 @@ yours. The command keeps the instructions; the webapp's bar and the
 chitragupta draft actions save "Lead with the result" --instruction "Put the finding first."
 ```
 
-They belong to the project and are kept in `content/actions.json`, which
-holds only what differs from the built-in ones. Each command exits 1 when
+They belong to the project and are kept in
+`content/style/actions.json`, which holds only what differs from the
+built-in ones. Each command exits 1 when
 that file is damaged or a later version wrote it, and changes nothing.
 Changing `ground` changes its wording, never what it may cite.
 

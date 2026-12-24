@@ -606,11 +606,12 @@ printed for them:
   --force`) first takes a snapshot of the draft with its dossier, and the
   ones that change a draft gate it after and return the gate's result; a
   failing gate is shown, never undone. `draft actions save` and `delete`
-  take no `expect`: they change only `content/actions.json`, under a lock,
-  and the click in the form is the confirmation. The two sign-offs' words
-  are the agent's sign-off card's, made by the same function. The page
-  posts each of these only through its one confirmation dialog, whose focus
-  starts on Cancel.
+  take no `expect`: they change only `content/style/actions.json`, under a
+  lock (the first change deletes the copy an earlier release kept in
+  `content/`), and the click in the form is the confirmation. The two
+  sign-offs' words are the agent's sign-off card's, made by the same
+  function. The page posts each of these only through its one confirmation
+  dialog, whose focus starts on Cancel.
 - **A pick names a passage, never its text.** `POST
   /api/draft/dossier/pick` takes the citekey, the passage's index and a
   SHA-256 of the text the page was shown: the core reads the passage

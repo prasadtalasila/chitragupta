@@ -1,5 +1,5 @@
 """The named actions a person runs on selected text: three built in, the rest saved for the
-project in `content/actions.json`, which holds only what differs from the built-in ones.
+project in `content/style/actions.json`, which holds only what differs from the built-in ones.
 """
 
 import json
@@ -8,6 +8,7 @@ from typing import Any, TypedDict
 
 from chitragupta.core import _file_lock, config, results
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft import _moved
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Option, Positional
 from chitragupta.core.invocation import Invocation
@@ -70,12 +71,12 @@ def _sound(held: Any) -> bool:
     )
 
 
-def _read() -> list[dict[str, str]]:
-    path = config.ACTIONS_PATH
+def _read(path: Path) -> list[dict[str, str]]:
     try:
         held = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return []
+        # A change made meanwhile moves the old file.
+        return [] if path == config.ACTIONS_PATH else _read(config.ACTIONS_PATH)
     except (OSError, ValueError) as exc:
         raise Conflict(DAMAGED.format(path=path)) from exc
     if isinstance(held, dict) and isinstance(held.get("v"), int) and held["v"] > VERSION:
@@ -128,11 +129,19 @@ def _write(stored: list[dict[str, str]]) -> None:
     write_atomically(config.ACTIONS_PATH, text)
 
 
+def _place() -> Path:
+    return _moved.place(config.ACTIONS_PATH, config.OLD_ACTIONS_PATH)
+
+
 def _locked(change) -> ActionsPayload:
     try:
         with _file_lock.held(lock_path()):
-            stored = change(_read())
+            old_alone = config.OLD_ACTIONS_PATH.exists() and not config.ACTIONS_PATH.exists()
+            # With the old one alone, no note asks to move it: this does.
+            stored = change(_read(config.OLD_ACTIONS_PATH if old_alone else _place()))
             _write(stored)
+            if old_alone:
+                _moved.delete_old(config.ACTIONS_PATH, config.OLD_ACTIONS_PATH)
             return ActionsPayload(actions=_rows(stored))
     except _file_lock.Busy:
         raise Conflict(BUSY) from None
@@ -157,7 +166,7 @@ def _saved_count(stored: list[dict[str, str]]) -> int:
 
 @results.command(Invocation("draft actions list"))
 def build_actions_list() -> ActionsPayload:
-    return ActionsPayload(actions=_rows(_read()))
+    return ActionsPayload(actions=_rows(_read(_place())))
 
 
 @results.command(
@@ -198,7 +207,7 @@ def build_actions_delete(name: str) -> ActionsPayload:
 
 def action_of(ident: str) -> ActionRow:
     key = _key(ident)
-    for row in _rows(_read()):
+    for row in _rows(_read(_place())):
         if _key(row["id"]) == key:
             return row
     raise NotFound(f"There is no action called `{ident}`.")
