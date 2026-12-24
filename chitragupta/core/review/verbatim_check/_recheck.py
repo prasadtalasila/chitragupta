@@ -5,6 +5,7 @@ anything else" is never a model's judgement.
 from pathlib import Path
 
 from chitragupta.core import overlap_chroma
+from chitragupta.core.overlap_index_ledger import ledger_item
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -62,6 +63,29 @@ def _tier_drift_warnings(baseline: dict, not_run: list[dict]) -> list[str]:
     return warnings
 
 
+def _seen(before: list[dict], now_ids: set[str]) -> tuple[list[dict], dict[str, int]]:
+    """Baseline findings gone from this scan whose source has no text to scan are left out of both
+    sides: their absence is the corpus's doing, not a repair (#1602).
+    """
+    keyed = [f for f in before if isinstance(f["citekey"], str)]
+    gone = {f["citekey"] for f in keyed if f["id"] not in now_ids}
+    unscanned = {citekey for citekey in gone if ledger_item(citekey) is None}
+    left_out = [f for f in keyed if f["citekey"] in unscanned]
+    unseen: dict[str, int] = {}
+    for finding in left_out:
+        unseen[finding["citekey"]] = unseen.get(finding["citekey"], 0) + 1
+    out = {id(f) for f in left_out}
+    return [f for f in before if id(f) not in out], unseen
+
+
+def _unseen_warnings(unseen: dict[str, int]) -> list[str]:
+    return [
+        f"{count} baseline finding(s) of {citekey} not compared: {citekey} has no parsed text "
+        "to scan now, so its findings are neither resolved nor counted"
+        for citekey, count in sorted(unseen.items())
+    ]
+
+
 def recheck_findings(
     draft: str | Path, baseline: dict
 ) -> tuple[list[dict], list[dict], list[dict], int, int, list[str]]:
@@ -71,9 +95,9 @@ def recheck_findings(
     """
     findings, _, _, not_run = scan_findings(draft, baseline["min_run"], baseline["gap"], None)
     payload_now = [published(f) for f in findings]
-    before = baseline["findings"]
-
     now_ids = {f["id"] for f in payload_now}
+    before, unseen = _seen(baseline["findings"], now_ids)
+
     before_ids = {f["id"] for f in before}
     resolved = [f for f in before if f["id"] not in now_ids]
     persisting = [f for f in payload_now if f["id"] in before_ids]
@@ -84,7 +108,7 @@ def recheck_findings(
     def objective(items: list[dict]) -> int:
         return sum(1 for f in items if f["severity"] != "quoted" and f["tier"] != "embedding")
 
-    warnings = _tier_drift_warnings(baseline, not_run)
+    warnings = _tier_drift_warnings(baseline, not_run) + _unseen_warnings(unseen)
     return resolved, persisting, new, objective(before), objective(payload_now), warnings
 
 
@@ -134,6 +158,7 @@ def build_verbatim_recheck(
     path = str(review.reviewable(draft))
     try:
         loaded = load_baseline(baseline)
+        review.require_baseline_for(Path(path), loaded, baseline)
         require_ledger()
         resolved, persisting, new, before, after, warnings = recheck_findings(path, loaded)
     except ValueError as exc:

@@ -7,10 +7,13 @@ included non-unit files entered outside any record, which `appeared` reports.
 import re
 from pathlib import Path
 
+from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.draft.render_output._assets import _URI_SCHEME_RE
 from chitragupta.core.draft.render_output._figures import _local_tex_include_refs, _resolve_sibling
 
 _MD_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
+# Not nested: an inner `\if...\fi` ends the skip early, which over-reports what is included.
+_IFFALSE = re.compile(r"\\iffalse\b.*?\\fi\b", re.DOTALL)
 
 # Suffixes a bare include may leave off; `.def` for a book assembled before citations were
 # deferred, `.md` for a unit drafted as Markdown.
@@ -18,9 +21,12 @@ _SUFFIXES = (".tex", ".md", ".def")
 
 
 def references(text: str) -> list[str]:
-    """URI-scheme links are dropped: a URL reported "not found on disk" would be noise."""
+    """URI-scheme links are dropped: a URL reported "not found on disk" would be noise. An include
+    the build skips (commented out, or under `\\iffalse`) is not one; a Markdown link keeps its `%`.
+    """
+    built = _IFFALSE.sub("", strip_comments(text))
     found: list[str] = []
-    for target in _local_tex_include_refs(text) + _MD_LINK.findall(text):
+    for target in _local_tex_include_refs(built) + _MD_LINK.findall(text):
         if target and not _URI_SCHEME_RE.match(target) and target not in found:
             found.append(target)
     return found

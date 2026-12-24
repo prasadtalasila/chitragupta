@@ -94,14 +94,26 @@ def _get_float(env_var: str, *toml_path: str, default: float) -> float:
     if raw is None:
         return default
     problem = f"{'/'.join(toml_path)} (or {env_var}) must be a number, not {raw!r}."
-    if env_var in os.environ:
+    from_env = env_var in os.environ
+    if from_env:
         try:
-            return float(raw)
+            value = float(raw)
         except ValueError:
             raise ValueError(problem) from None
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+    elif isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise ValueError(problem)
-    return float(raw)
+    else:
+        value = float(raw)
+    if math.isnan(value):
+        raise ValueError(_nan_problem(env_var, toml_path, from_env))
+    return value
+
+
+def _nan_problem(env_var: str, toml_path: tuple[str, ...], from_env: bool) -> str:
+    """`nan` compares false with every score, so it would silently invert a threshold."""
+    key = f"[{'.'.join(toml_path[:-1])}].{toml_path[-1]}"
+    where = f"{env_var} in the environment sets {key}" if from_env else f"{key} in config.toml"
+    return f"{where} to nan, which is not a number; give a number or remove it for the default."
 
 
 def _get_int(env_var: str, *toml_path: str, default: int) -> int:

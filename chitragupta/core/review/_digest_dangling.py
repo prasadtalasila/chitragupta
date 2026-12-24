@@ -11,9 +11,10 @@ import re
 from chitragupta.core.review._digest_runs import Run
 
 _XREF = re.compile(
-    r"\b(?P<kind>Fig(?:ure)?s?\.?|Eqs?\.|Equations?|Sects?\.|Sections?|Chap(?:ter)?s?\.?"
-    r"|Ch\.|Tables?|Algorithms?|Listings?|Appendix)"
-    r"\s*(?P<paren>\()?(?P<number>[A-Z]?\d+(?:\.\d+)*)(?(paren)\))"
+    r"\b(?P<kind>Fig(?:ure)?s?\.?|[Ee]qs?\.|Equations?|Sects?\.|Sections?|Chap(?:ter)?s?\.?"
+    r"|Ch\.|Tables?|Algorithms?|Listings?|Appendix|Theorems?|Lemmas?|Corollar(?:y|ies)"
+    r"|Propositions?|Definitions?)"
+    r"\s*(?P<paren>\()?(?P<number>[A-Z]?\d+(?:\.\d+)*|[IVXLC]+\b|[A-Z]\b)(?(paren)\))"
 )
 _MARKER = re.compile(r"\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]")
 _ANAPHORS = frozenset(

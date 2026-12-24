@@ -76,14 +76,22 @@ _CITE_MARKER_RE = re.compile(r"\[@[^\]]+\]")
 _LATEX_CITE_RE = re.compile(r"\\cite[a-zA-Z]*\*?\s*(?:\[[^\]]*\]\s*)*\{[^}]*\}")
 
 
+def _alternation(keys: list[str]) -> str:
+    return "|".join(re.escape(k) for k in sorted(keys, key=lambda k: (-len(k), k)))
+
+
 def _citekey_re(citekeys: frozenset[str]) -> re.Pattern | None:
     """Longest first so a prefix key cannot shadow another, bounded so only a whole token
-    matches.
+    matches. A key that is a plain word (`theta`) is a key only after `@`: anywhere else it is the
+    word, and blanking it would cut a copied run short.
     """
     if not citekeys:
         return None
-    keys = "|".join(re.escape(k) for k in sorted(citekeys, key=lambda k: (-len(k), k)))
-    return re.compile(rf"(?<![\w:.-])(?:{keys})(?![\w:-])")
+    words = [k for k in citekeys if k.isascii() and k.isalpha()]
+    shaped = [k for k in citekeys if k not in words]
+    forms = [f"(?<![\\w:.-])(?:{_alternation(shaped)})"] if shaped else []
+    forms += [f"(?<=@)(?:{_alternation(words)})"] if words else []
+    return re.compile(f"(?:{'|'.join(forms)})(?![\\w:-])")
 
 
 def _paragraphs(text: str) -> list[tuple[int, str]]:

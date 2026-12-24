@@ -208,6 +208,7 @@ def build_agenda_recheck(
     draft_path = review.reviewable(draft)
     try:
         basis = _recheck.load_baseline(baseline)
+        review.require_baseline_for(draft_path, basis, baseline)
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
     ledger.read_connection().close()

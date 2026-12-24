@@ -278,7 +278,11 @@
       "type": "object",
       "properties": {
         "tier": {
-          "const": "embedding",
+          "enum": [
+            "embedding",
+            "exact",
+            "skip-gram"
+          ],
           "type": "string"
         },
         "reason": {
