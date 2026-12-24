@@ -1,10 +1,9 @@
-"""Numbered snapshots of a draft, kept in its dossier.
+"""Numbered snapshots of a draft, kept in its dossier."""
 
-`content/` is outside git on purpose, so nothing else holds a draft's earlier text. A snapshot
-mirrors the draft's directory so the render path reads it like the live draft. All-digit labels are
-refused so `--against 3` means the number. Each is written to a hidden `.tmp-<number>` sibling and
-renamed, so a crash never leaves a half version.
-"""
+# `content/` is outside git on purpose, so nothing else holds a draft's earlier text. A snapshot
+# mirrors the draft's directory so the render path reads it like the live draft. All-digit labels
+# are refused so `--against 3` means the number. Each is written to a hidden `.tmp-<number>`
+# sibling and renamed, so a crash never leaves a half version.
 
 import json
 import re

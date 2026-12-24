@@ -190,10 +190,9 @@ deletes its entry, in the PR that pays it.
   `webapp/agent/session.py::Session.__init__` and `Session._event`,
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 110 sit at 20 to 24.
-- **R17.** **Three modules are at exactly 250 code lines,**
-  `webapp/agent/codex.py`, `webapp/agent/opencode.py` and
-  `core/draft/dossier/_versions.py`, so the next line
-  added to any of them must split it first. **A further 74 sit between
+- **R17.** **Two modules are at exactly 250 code lines,**
+  `webapp/agent/codex.py` and `webapp/agent/opencode.py`, so the next line
+  added to either must split it first. **A further 74 sit between
   200 and 249,** the largest `scripts/generate_unicode_sty.py` and
   `merge_pr.py` (248 each), `core/draft/dossier/_status.py` (247),
   `core/draft/_markdown_inert.py` (246), `check_version_bump.py` (244)

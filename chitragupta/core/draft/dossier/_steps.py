@@ -3,18 +3,15 @@ draft, the gate and the filed agenda. Never imports `core/review/`: `_steps_fact
 agenda path, pinned to `review.report_path` by a test.
 """
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core.references_section import REFERENCE_TITLE
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
-from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._stage import UNWRITTEN, newest_edited
@@ -27,13 +24,18 @@ from chitragupta.core.draft.dossier._status_entries import (
     StepTask,
     TaskState,
 )
-from chitragupta.core.draft.dossier._steps_facts import local_time, read_agenda, read_gate
+from chitragupta.core.draft.dossier._steps_facts import (
+    local_time,
+    read_agenda,
+    read_gate,
+    references_state,
+    sections_state,
+)
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.style_language import language_of
 
 UNRECORDED = "Not recorded by any file."
-_BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 # What only the full draft can finish.
 PROSE_RULES: frozenset[Rule] = frozenset({"drafted", "references", "rendered", "stamped"})
 
@@ -123,24 +125,9 @@ def _drafted(facts: _Facts) -> tuple[TaskState, str]:
     return "pending", "The draft has no heading."
 
 
-# Read against the draft, stamp or none; a References heading added after mapping needs no row.
 def _sections(facts: _Facts) -> tuple[TaskState, str]:
-    rows = facts.entries(SECTIONS_MD)
-    if not rows:
-        return "pending", "sections.md has no row."
-    mapped = set(citekeys_by_section(facts.report.dossier))
-    titles = [section.title for section in facts.report.outline]
-    stale = sorted(mapped - set(titles))
-    if stale:
-        return "pending", f"sections.md has a row for no heading: {', '.join(stale)}."
-    unmapped = [t for t in dict.fromkeys(titles) if t not in mapped and not _bibliography(t)]
-    if unmapped:
-        return "pending", f"sections.md has no row for {', '.join(unmapped)}."
-    return "done", f"sections.md has {_plural(rows, 'row', 'rows')}."
-
-
-def _bibliography(title: str) -> bool:
-    return _BIBLIOGRAPHY.fullmatch(title.strip()) is not None
+    report = facts.report
+    return sections_state(facts.entries(SECTIONS_MD), report.dossier, report.outline)
 
 
 def _gate_task(facts: _Facts) -> tuple[TaskState, str]:
@@ -168,10 +155,7 @@ def _agenda_task(facts: _Facts) -> tuple[TaskState, str]:
 
 
 def _references(facts: _Facts) -> tuple[TaskState, str]:
-    found = next((s.title for s in facts.report.outline if _bibliography(s.title)), None)
-    if found:
-        return "done", f"The draft has a {found.strip()} heading."
-    return "pending", "No References heading."
+    return references_state(facts.report.outline)
 
 
 def _rendered(facts: _Facts) -> tuple[TaskState, str]:
