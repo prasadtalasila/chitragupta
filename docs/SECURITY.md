@@ -229,11 +229,13 @@ written to the log as
 file instead of printing it. Underneath it, kpathsea's `openin_any=r`
 refuses dot files too.
 
-Pandoc chooses a pdf, and an engine of its own, from the output file's
-suffix, whatever its case. A render whose output would end in `.PDF` or
-`.x.pdf` is therefore refused before pandoc starts
-(`_pandoc.py::_refuse_unfenced_pdf`): only `--format pdf` names the
-engine with these options.
+Pandoc chooses a pdf, and an engine of its own, from the ending of the
+output file's name, whatever its case. A render's format is the output's
+suffix, so `render()` refuses one that is not one to sixteen lower-case
+letters and digits (`PDF`, `x.pdf`, `a/b`) before it builds any path,
+and `_pandoc.py::_refuse_unfenced_pdf` refuses, before pandoc starts,
+any output ending in `.pdf` whose command does not name the engine: only
+`--format pdf` names it, with these options.
 
 **Why a callback and not kpathsea's `openin_any=p`.** Since TeX Live
 2024, `p` restricts absolute paths to `TEXMFOUTPUT`, and `luaotfload`

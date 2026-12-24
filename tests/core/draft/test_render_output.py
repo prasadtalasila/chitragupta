@@ -142,7 +142,7 @@ class TestRunPandoc:
             )
         ]
 
-    @pytest.mark.parametrize("name", ["out.PDF", "out.Pdf", "out.x.pdf"])
+    @pytest.mark.parametrize("name", ["out.PDF", "out.Pdf", "out.x.pdf", ".pdf", "out..PDF"])
     def test_a_pdf_under_another_spelling_is_refused_before_pandoc_starts(
         self, monkeypatch, tmp_path, name
     ):
@@ -153,15 +153,34 @@ class TestRunPandoc:
         assert not launched
 
 
-@pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
-@pytest.mark.parametrize("output_format", ["PDF", "Pdf", "x.pdf"])
-def test_a_render_to_a_pdf_under_another_spelling_is_refused(isolated_config, output_format):
-    isolated_config.BIB_FILE_PATH.write_text("", encoding="utf-8")
+@pytest.mark.parametrize(
+    "output_format",
+    [
+        "PDF", "Pdf", "x.pdf", ".pdf", "pdf.", "pdf ", "pdf/x", "../x.pdf", "x/.pdf", "x/../.pdf",
+        "pdf\n", "p\ndf", "a\\b", "md,tex", "markdown_mmd", "a" * 17, "",
+    ],
+)  # fmt: skip
+def test_a_format_that_is_not_a_plain_extension_is_refused_before_any_path_is_built(
+    isolated_config, monkeypatch, output_format
+):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\nText.\n", encoding="utf-8")
-    with pytest.raises(render_output._pandoc.ConversionError, match="--format pdf"):
+    monkeypatch.setattr(render_output, "_target_dir", lambda *a: pytest.fail("built a path"))
+    with pytest.raises(render_output._pandoc.ConversionError, match="is not an output format"):
         render_output.render(str(draft), output_format=output_format)
-    assert not list(isolated_config.RENDERED_DIR.glob("draft.*"))
+    assert not isolated_config.RENDERED_DIR.exists()
+
+
+@pytest.mark.parametrize("output_format", ["md", "tex", "latex", "pdf", "docx", "html", "epub3"])
+def test_a_plain_extension_is_let_through(output_format):
+    render_output._refuse_miscalled(output_format, False, False)
+
+
+def test_the_cli_and_the_webapp_accept_the_same_formats():
+    from chitragupta.webapp._routes import draft_writes
+
+    (constraint,) = draft_writes.Format.__metadata__
+    assert constraint.pattern == f"^{render_output._PLAIN_FORMAT_RE.pattern}$"
 
 
 class TestRenderMarkdown:

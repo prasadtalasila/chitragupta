@@ -283,10 +283,11 @@ def _refuse_unresolved(stderr: str, argv: list[str]) -> None:
 # read fence, so any other route to a pdf is refused.
 def _refuse_unfenced_pdf(argv: list[str]) -> None:
     if "-o" in argv and "--pdf-engine" not in argv:
-        suffix = _output_path(argv).suffix
-        if suffix.lower() == ".pdf":
+        name = _output_path(argv).name
+        # The name's ending, which is pandoc's rule: `Path.suffix` is empty for `.pdf`.
+        if name.lower().endswith(".pdf"):
             raise ConversionError(
-                f"an output ending in {suffix} is a pdf, and a pdf is rendered only with "
+                f"an output ending in {name[-4:]} is a pdf, and a pdf is rendered only with "
                 "`--format pdf`, so nothing was rendered."
             )
 
