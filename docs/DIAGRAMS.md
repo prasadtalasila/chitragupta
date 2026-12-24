@@ -86,7 +86,7 @@ between them except a draft that has passed the gate.
 The two dashed boxes are stores and reports, not steps.
 `DOSSIER` ([DOSSIER.md](DOSSIER.md)) is written while a draft is
 written and read back to change it, which is why revision does not
-re-run the genre skill. `REVIEW` ([REVIEW.md](REVIEW.md)) is ten
+re-run the genre skill. `REVIEW` ([REVIEW.md](REVIEW.md)) is twelve
 advisory aids for a finished draft. Its arrow back to drafting is dotted
 where the gate's is solid, because a review finding is yours to weigh
 and does not block the pipeline.
@@ -384,11 +384,11 @@ flowchart TB
 
   L1["<b>corpus sync</b> writes<br/><code>ledger.sqlite</code><br/><code>parsed/*.txt</code>, <code>*.passages.json</code><br/><code>pipeline.lock.db</code> while running"]
 
-  L2["<b>enrichment</b> writes, opt-in<br/><code>docling/</code> · <code>chroma/</code><br/><code>topics.json</code> · <code>topic_set.json</code><br/><code>topic_seeds.json</code> · <code>topic_graph.json</code>"]
+  L2["<b>enrichment</b> writes, opt-in<br/><code>docling/</code> · <code>chroma/</code><br/><code>topics.json</code> · <code>keywords.toml</code><br/><code>topic_seeds.json</code> · <code>topic_set.json</code><br/><code>topic_graph.json</code>"]
 
-  L3["<b>caches</b>, safe to delete<br/><code>retrieval_index.json</code><br/><code>retrieval_passage_index.json</code><br/><code>docling_cache.json</code><br/><code>topic_embed_cache.json</code>"]
+  L3["<b>caches</b>, safe to delete<br/><code>retrieval_index.json</code><br/><code>retrieval_passage_index.json</code><br/><code>docling_cache.json</code><br/><code>topic_embed_cache.json</code> · <code>overlap/</code>"]
 
-  L4["<b>through a skill</b><br/><code>drafts/</code> · <code>rendered/</code> · <code>review/</code>"]
+  L4["<b>through a skill</b><br/><code>drafts/</code> · <code>dossiers/</code><br/><code>rendered/</code> · <code>review/</code>"]
 
 
   IN -- "bib_reader, pdf_text" --> L1
@@ -1243,11 +1243,13 @@ line directly above its fence names it:
 
 `--sync` refuses a block with no such line, and a name used twice, so no
 diagram in the documentation goes without an export or overwrites
-another's. There are fifteen:
+another's. There are seventeen:
 
 | Diagram | In | `<name>` |
 | --- | --- | --- |
 | The four layers | [ARCHITECTURE.md](ARCHITECTURE.md) | `architecture-layers` |
+| Where the code lives | [ARCHITECTURE.md](ARCHITECTURE.md) | `architecture-parts` |
+| The webapp's processes | [ARCHITECTURE.md](ARCHITECTURE.md) | `architecture-webapp-processes` |
 | The four stages | [CORPUS-SEARCH.md](CORPUS-SEARCH.md) | `corpus-search-stages` |
 | Why the rerank sits where it does | [CORPUS-SEARCH.md](CORPUS-SEARCH.md) | `corpus-search-rerank` |
 | The guarantee everything else serves | [FEATURES.md](FEATURES.md) | `features-guarantee` |
@@ -1263,7 +1265,7 @@ another's. There are fifteen:
 | The short answer | [RETRIEVAL.md](RETRIEVAL.md) | `retrieval-short-answer` |
 | How the book index is built | [book/BOOK-INDEX.md](book/BOOK-INDEX.md) | `book-index-flow` |
 
-All twenty-nine are exports, not a second source. Edit the fenced block
+All thirty-one are exports, not a second source. Edit the fenced block
 first, then sync and re-render, or the two drift apart:
 
 ```bash
