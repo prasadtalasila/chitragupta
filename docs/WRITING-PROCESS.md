@@ -15,7 +15,8 @@ to the phase you are at.
    export ([ZOTERO.md](ZOTERO.md)).
 2. **Sync the corpus layer**: `chitragupta corpus sync`. A citekey that
    later drops out of your `.bib` file is only reported, never deleted,
-   unless you pass `--remove-stale`.
+   unless you pass `--remove-stale`. The citation gate fails on it until
+   an export restores it.
 3. **Inspect what it found**: `chitragupta corpus ledger` (read-only).
 4. **Optional: the enrichment layer.** Layout-aware parsing, semantic
    search and topic clustering are a second, deliberate pass that

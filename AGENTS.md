@@ -162,7 +162,10 @@ There is no
 watch/auto-export step. Removal is deliberately opt-in: `sync` only
 *reports* a citekey that has dropped out of the bib file until it is
 re-run with `--remove-stale`, because a short export is more often a
-botched one than an intentional deletion. README.md and docs/ZOTERO.md
+botched one than an intentional deletion. The row is kept, but the key
+is not citable while the bib file lacks it: the citation gate fails on it
+from that sync on, and a corrected export and another sync make it
+citable again with nothing lost. README.md and docs/ZOTERO.md
 have the full semantics.
 
 ## 🏗 The four layers

@@ -300,7 +300,11 @@ and re-run `sync`. By default `sync` only *reports* citekeys that dropped
 out of the bib file (`stale   <citekey> (no longer in bibliography.bib)`);
 it deletes their `content/ledger.sqlite` row only when you re-run with
 `--remove-stale`. A short export is far more often a botched one, or
-`BIB_FILE` pointing at the wrong path, than an intentional deletion. A
+`BIB_FILE` pointing at the wrong path, than an intentional deletion.
+The row is kept, but `chitragupta draft gate` fails on a key the last
+sync found gone, naming it as no longer in the bib file. After a botched
+export, export again and re-run `sync`: the key is citable again and
+nothing was lost. A
 key that left because the paper now has another key is reported as
 `renamed to <new key>`; drafts citing it are swapped with
 `chitragupta draft dossier apply-renames`

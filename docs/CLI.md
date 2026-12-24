@@ -733,7 +733,7 @@ than waiting.
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it |
-| `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported* |
+| `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported*, and their rows are kept; `draft gate` fails on them either way |
 
 **Exit codes.** The exit code is all an unattended caller has:
 
@@ -808,7 +808,9 @@ The scan only reports; `--remove-stale` removes only the ledger row.
 Sync does not read drafts or dossiers: it records the stale keys in the
 ledger, and `chitragupta draft dossier status --all` lists every draft
 citing one, as `missing` or `renamed`, before the prune as well as after
-it. That is the list to act on; topic hits expire at the next enrichment
+it. `chitragupta draft gate` fails on a stale key from this sync on. If
+the export was cut short, export again and re-run `sync`: the rows were
+kept, so the keys are citable again and nothing is lost. That is the list to act on; topic hits expire at the next enrichment
 run. A class that could not be scanned (no `content/chroma/`, no
 `enrich` extra, a truncated file) gets a `NOTE:` line rather than a
 silent zero.
@@ -1041,7 +1043,12 @@ show without their titles and DOIs.
 The hard gate: fails if a draft cites a citekey the ledger doesn't hold
 as a parsed source. A key with no ledger row fails as `not found in
 ledger`; one whose PDF never parsed (`no_pdf`, `discovered`,
-`parse_failed`) fails naming its status. Every argument but `--json`,
+`parse_failed`) fails naming its status; one the last sync found gone
+from the bib file fails as `no longer in the bib file`, with status
+`stale` in `--json`, though its row is kept until `corpus sync
+--remove-stale`. That line says what to do: export again and sync if the
+export was cut short, or run `draft dossier apply-renames` if the paper
+has a new key. Every argument but `--json`,
 which may come anywhere, is a file to check.
 
 ```bash
