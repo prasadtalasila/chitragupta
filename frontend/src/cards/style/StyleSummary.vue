@@ -4,7 +4,7 @@ import type { Level } from "@/editor/findings";
 import type { StyleRow } from "./context";
 
 const TAGS: Record<Level, string> = {
-  error: "bg-destructive/10 text-destructive",
+  error: "border-destructive text-destructive border",
   warning: "bg-rejected text-rejected-foreground",
   suggestion: "bg-kept text-kept-foreground",
 };

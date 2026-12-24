@@ -5,7 +5,7 @@ import type { SourceState } from "./context";
 export const CHECK = "Same words, different claim: read the passage before trusting this citation.";
 
 export const TONES: Record<SourceState, string> = {
-  "no support": "bg-destructive/10 text-destructive",
+  "no support": "border-destructive text-destructive border",
   check: "bg-rejected text-rejected-foreground",
   weak: "bg-rejected text-rejected-foreground",
   edited: "bg-muted text-foreground",
