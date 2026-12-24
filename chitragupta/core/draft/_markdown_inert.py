@@ -10,6 +10,7 @@
 
 import re
 
+from chitragupta.core.draft import _markdown_openers as openers
 from chitragupta.core.draft._markdown_inline import InlineScanner
 from chitragupta.core.draft._markdown_lines import (
     FenceClosers,
@@ -21,39 +22,14 @@ from chitragupta.core.draft._markdown_lines import (
     drop,
     indent,
     is_blank,
+    is_setext,
+    simple_table,
     unquote,
 )
 from chitragupta.core.draft._markdown_marks import ContainerText, Found
 
 # A thousand `>` would otherwise recurse past Python's limit.
 _MAX_DEPTH = 32
-
-# At most one attribute block or word may follow; more makes it an inline code span to pandoc.
-_FENCE_RE = re.compile(r"(`{3,}|~{3,})[ \t]*(?:\{[^}\n]*\}|\S+)?[ \t]*\r?$")
-# A citation command inside is live in a LaTeX render, so not blanked.
-_RAW_TEX_RE = re.compile(r"\{=(?:latex|tex)\}")
-# A false match costs only a larger indent; a miss would read indented paragraphs as code.
-_ITEM_RE = re.compile(
-    r"(?:[-*+]|\d{1,9}[.)]|#[.)]|\(\d{1,9}\)|[A-Za-z][.)]|\([A-Za-z]\)"
-    r"|[ivxlcdmIVXLCDM]+[.)]|\([ivxlcdmIVXLCDM]+\)|\(@[\w-]*\)|@[\w-]*[.)]|[:~])(?=[ \t]|$)"
-)
-# A label they define makes `@label` outside a bracketed citation an example reference, not a
-# citation.
-_EXAMPLE_RE = re.compile(r"\(@([\w-]+)\)|@([\w-]+)[.)]")
-# Read by pandoc before a list item. Deliberately broad: a missed label only over-reports.
-_UNDERLINE_RE = re.compile(r"[ \t|:+]*[-=][-=|:+ \t]*\r?$")
-_DEFINITION_RE = re.compile(r"[:~](?=[ \t])")
-_FOOTNOTE_RE = re.compile(r"\[\^[^\]\s]+\]:")
-_ATX_RE = re.compile(r"#{1,6}(?=[ \t]|$)")
-# A rule, which pandoc tries before a list marker: `-   ---` is a rule.
-_RULE_RE = re.compile(r"([-*_])(?:[ \t]*\1){2,}[ \t]*\r?$")
-# Not prose, unless the label is a citation (`[@k]: x` cites `k`).
-_REFERENCE_RE = re.compile(
-    r"\[(?![\^@]|-@)[^\]\n]+\]:[ \t]*(?:<[^>\n]*>|\S+)"
-    r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\r?$"
-)
-# The opening tag must be whole on its line: `<pre` alone is prose.
-_RAW_BLOCK_RE = re.compile(r"<(pre|script|style|textarea)(?:[ \t][^>\n]*)?>", re.IGNORECASE)
 
 
 class _Container(ContainerText):
@@ -70,7 +46,7 @@ class _Container(ContainerText):
         """None when the fence is not complete."""
         line = self.lines[row]
         columns, chars = indent(line)
-        match = _FENCE_RE.match(line.text, chars) if columns < 4 else None
+        match = openers.FENCE_RE.match(line.text, chars) if columns < 4 else None
         if not match:
             return None
         return self._closers.after(row, match.group(1)[0], len(match.group(1)))
@@ -85,9 +61,9 @@ class _Container(ContainerText):
         rest = line.text[chars:]
         if rest.startswith("```") and self.fence_at(row) is not None:
             return True
-        if self.in_item and _ITEM_RE.match(rest):
+        if self.in_item and openers.ITEM_RE.match(rest):
             return True
-        return bool(_DEFINITION_RE.match(rest) or _FOOTNOTE_RE.match(rest))
+        return bool(openers.DEFINITION_RE.match(rest) or openers.FOOTNOTE_RE.match(rest))
 
     def paragraph_end(self, row: int) -> int:
         row += 1
@@ -101,29 +77,60 @@ class _Container(ContainerText):
             row = self._block(row)
 
     def _block(self, row: int) -> int:
-        """Returns the row after the block."""
+        """Returns the row after the block. Pandoc's order: a fence, a raw block and a bullet list,
+        then a setext heading and a simple table, and only then indented code and every other
+        container. Reading the later ones first blanks a line pandoc reads as prose.
+        """
         line = self.lines[row]
         if is_blank(line):
             return row + 1
         columns, chars = indent(line)
-        if columns >= 4:
-            # Paragraphs are consumed whole, so this is a block start.
-            end = row
-            while end < len(self.lines) and (
-                is_blank(self.lines[end]) or indent(self.lines[end])[0] >= 4
-            ):
-                end += 1
-            self.mark_rows(row, end - 1, code=True)
-            return end
         rest = line.text[chars:]
-        handled = self._yaml(row, rest) or self._fence(row) or self._container(row, chars, rest)
+        handled = self._before_heading(row, chars, rest) if columns < 4 else None
+        handled = handled or self._heading(row) or self._table(row)
         if handled is not None:
             return handled
-        handled = self._raw_block(row, rest) or self._reference(row, rest)
+        if columns >= 4:
+            return self._indented(row)
+        handled = self._container(row, chars, rest) or self._reference(row, rest)
         if handled is not None:
             return handled
-        end = row + 1 if _ATX_RE.match(rest) else self.paragraph_end(row)
+        end = row + 1 if openers.ATX_RE.match(rest) else self.paragraph_end(row)
         return self._inline.scan(row, end)
+
+    def _before_heading(self, row: int, chars: int, rest: str) -> "int | None":
+        handled = self._yaml(row, rest) or self._fence(row) or self._raw_block(row, rest)
+        if handled is None and openers.BULLET_RE.match(rest):
+            return self._container(row, chars, rest)
+        return handled
+
+    def _alone(self, line: Line) -> None:
+        """Nothing in it pairs with anything outside it."""
+        InlineScanner(ContainerText([line], self.found)).scan(0, 1)
+
+    def _heading(self, row: int) -> "int | None":
+        if not is_setext(self.lines, row):
+            return None
+        self._alone(self.lines[row])
+        return row + 2
+
+    def _table(self, row: int) -> "int | None":
+        table = simple_table(self.lines, row)
+        if table is None:
+            return None
+        for cell in table[1]:
+            self._alone(cell)
+        return table[0]
+
+    def _indented(self, row: int) -> int:
+        # Paragraphs are consumed whole, so this is a block start.
+        end = row
+        while end < len(self.lines) and (
+            is_blank(self.lines[end]) or indent(self.lines[end])[0] >= 4
+        ):
+            end += 1
+        self.mark_rows(row, end - 1, code=True)
+        return end
 
     def _yaml(self, row: int, rest: str) -> "int | None":
         """Skipped, not blanked: pandoc reads its values as Markdown, so a `nocite` list there is
@@ -145,29 +152,30 @@ class _Container(ContainerText):
         end = self.fence_at(row)
         if end is None:
             return None
-        if _RAW_TEX_RE.search(self.lines[row].text):
+        if openers.RAW_TEX_RE.search(self.lines[row].text):
             self.mark_raw_tex(self.offsets[row], self.line_end(end), block=True)
         else:
             self.mark_rows(row, end, code=True)
         return end + 1
 
     def _container(self, row: int, chars: int, rest: str) -> "int | None":
-        if _RULE_RE.match(rest):
+        if openers.RULE_RE.match(rest):
             return self._tables.after(row) or row + 1
         if self.depth >= _MAX_DEPTH:
             return None
         if rest.startswith(">"):
             return self._quote(row)
-        match = _FOOTNOTE_RE.match(rest)
+        match = openers.FOOTNOTE_RE.match(rest)
         if match:
-            return self._item(row, chars + match.end(), footnote=True)
-        match = _ITEM_RE.match(rest)
+            return self._item(row, chars + match.end(), True, self.in_item)
+        match = openers.ITEM_RE.match(rest)
         if match:
-            example = _EXAMPLE_RE.fullmatch(match.group())
-            underlined = row + 1 < len(self.lines) and _UNDERLINE_RE.match(self.lines[row + 1].text)
+            example = openers.EXAMPLE_RE.fullmatch(match.group())
+            underlined = row + 1 < len(self.lines) and openers.UNDERLINE_RE.match(self.lines[row + 1].text)
             if example and not underlined:
                 self.found.labels.add(example.group(1) or example.group(2))
-            return self._item(row, chars + match.end(), footnote=False)
+            listed = self.in_item or match.group() not in (":", "~")
+            return self._item(row, chars + match.end(), False, listed)
         return None
 
     def _quote(self, row: int) -> int:
@@ -187,10 +195,11 @@ class _Container(ContainerText):
         _Container(inner, self.depth + 1, self.in_item, self.found).scan()
         return end
 
-    def _item(self, row: int, marker_end: int, footnote: bool) -> int:
+    def _item(self, row: int, marker_end: int, footnote: bool, listed: bool) -> int:
         """The content column is the first non-space after the marker, or one past it when 5+ spaces
         open indented code; a footnote's is four. Indented and lazy continuation lines belong to the
-        item.
+        item. A list marker interrupts a paragraph inside only when `listed`: a footnote or
+        definition outside a list keeps such a line as text, so `@key.` there is a citation.
         """
         line = self.lines[row]
         after = drop(line, marker_end)
@@ -211,17 +220,25 @@ class _Container(ContainerText):
             columns, chars = indent(nxt)
             if columns >= column:
                 inner.extend(dedent(self.lines[k], column) for k in range(last + 1, end + 1))
-            elif end == last + 1 and not _ITEM_RE.match(nxt.text, chars):
+            elif end == last + 1 and not self._interrupts_lazily(nxt.text, chars, listed):
                 inner.append(nxt)
             else:
                 break
             last = end
-        _Container(inner, self.depth + 1, True, self.found).scan()
+        _Container(inner, self.depth + 1, listed, self.found).scan()
         return last + 1
+
+    @staticmethod
+    def _interrupts_lazily(text: str, chars: int, listed: bool) -> bool:
+        if listed:
+            return bool(openers.ITEM_RE.match(text, chars))
+        return bool(
+            openers.DEFINITION_RE.match(text, chars) or openers.FOOTNOTE_RE.match(text, chars)
+        )
 
     def _raw_block(self, row: int, rest: str) -> "int | None":
         """Raw to their closing tag, as pandoc keeps them. Unclosed, they are prose."""
-        match = _RAW_BLOCK_RE.match(rest)
+        match = openers.RAW_BLOCK_RE.match(rest)
         if not match:
             return None
         tag = match.group(1).lower()
@@ -235,7 +252,7 @@ class _Container(ContainerText):
         return self.row_of(found.end() - 1) + 1
 
     def _reference(self, row: int, rest: str) -> "int | None":
-        if not _REFERENCE_RE.match(rest):
+        if not openers.REFERENCE_RE.match(rest):
             return None
         self.mark_rows(row, row, code=False)
         return row + 1
