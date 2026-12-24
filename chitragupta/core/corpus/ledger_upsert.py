@@ -134,6 +134,8 @@ def upsert_reference(
         # current (#490); a same-hash update keeps it.
         old_hash = row[0]
         parsed_path = None if pdf_hash != old_hash else row[5]
+        if pdf_hash != old_hash:
+            _clear_enrichment_sidecar(ref.citekey)
         con.execute(
             """
             UPDATE items SET
@@ -164,6 +166,14 @@ def upsert_reference(
     if commit:
         con.commit()
     return needs_parse
+
+
+def _clear_enrichment_sidecar(citekey: str) -> None:
+    """Its passages are the old PDF's, and rung 1 would quote them until `enrich` runs again."""
+    try:
+        passages.clear_enrichment_sidecar(citekey)
+    except OSError as exc:
+        logger.warning("could not remove %s's enrichment passages: %s", citekey, exc)
 
 
 def _next_status(row, pdf_hash, force, citekey) -> tuple[str, bool]:

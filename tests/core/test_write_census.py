@@ -86,6 +86,7 @@ REGISTER = {
     "draft/_json_cache.py::MemoisedJson.save": "cache",
     "draft/_passage_sidecar.py::write_sidecar": SYNC,
     "draft/_passage_sidecar.py::clear_sidecar": SYNC,
+    "draft/_passage_sidecar.py::clear_enrichment_sidecar": SYNC,
     "draft/book/_compose.py::_copied": (132,),
     "draft/book/_compose.py::compose": (132,),
     "draft/book/_files.py::clear_pdfs": (132,),
