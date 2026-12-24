@@ -27,7 +27,7 @@ describe("the draft's Cost › Tokens", () => {
     const { fetcher } = await stepsAt(observer, 1440, { tokens: SESSIONS });
     expect(menu()).toEqual([
       "Prepare: ✓Scope, done: –Outline, not used",
-      "Draft: ○Content, pending: References: Render",
+      "Draft: –Skeleton, not used: ○Content, pending: References: Render",
       "Review: Style: Text overlap: ✓Report, done",
       "Cost: Tokens, ≥ 3.64M",
       "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",

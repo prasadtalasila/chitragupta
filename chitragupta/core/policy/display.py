@@ -26,6 +26,8 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier mark-revision": "label",
         "draft dossier outline": "check",
         "draft dossier pick": "heading citekey passage digest",
+        "draft dossier drop-pick": "heading citekey digest",
+        "draft dossier rename-heading": "old new",
         "draft dossier prune": "citekeys",
         "draft dossier sections": "citekeys",
         "draft dossier snapshot": "label",

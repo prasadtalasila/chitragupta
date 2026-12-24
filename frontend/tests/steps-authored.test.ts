@@ -44,8 +44,9 @@ describe("tier-4 writes on the draft's steps", () => {
   });
 
   it("writes the outline skeleton and the references through their confirmations", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=skeleton");
-    await submit();
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=outline");
+    await vi.waitFor(() => expect(document.querySelector("[data-from-headings]:not([disabled])")).not.toBeNull());
+    document.querySelector<HTMLElement>("[data-from-headings]")!.click();
     await go();
     await vi.waitFor(() => expect(calls(fetcher, "/api/draft/dossier/skeleton")).toBe(1));
     unmountAll();

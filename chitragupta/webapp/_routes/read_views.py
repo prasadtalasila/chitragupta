@@ -86,6 +86,7 @@ VIEWS = (
     ReadView("/api/draft/dossier/status", "draft dossier status", _same("all", "draft", "steps")),
     ReadView("/api/draft/dossier/versions", "draft dossier versions", _same("draft")),
     ReadView("/api/draft/dossier/sections", "draft dossier sections", _same("draft", "citekeys")),
+    ReadView("/api/draft/dossier/points", "draft dossier points", _same("draft")),
     ReadView("/api/draft/dossier/outline", "draft dossier outline", _same("draft", "check")),
     ReadView(
         "/api/draft/dossier/brief",

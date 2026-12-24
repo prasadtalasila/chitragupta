@@ -10,6 +10,7 @@ def payload(**fields):
         "style": None,
         "language_set": None,
         "draft_created": None,
+        "stage": None,
     }
     return {**base, **fields}
 

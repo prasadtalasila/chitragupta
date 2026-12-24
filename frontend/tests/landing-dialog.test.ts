@@ -58,6 +58,19 @@ describe("the new draft dialog, Simple", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
+  it("asks for a skeleton first when that is chosen, and opens its step", async () => {
+    const { fetcher, router } = await dialog();
+    await say("Title", "Twin");
+    expect(document.querySelector("[data-write-first]")!.textContent).toContain("What should the agent write first?");
+    for (const first of ["true", "false", "true"]) {
+      document.querySelector<HTMLInputElement>(`[data-write-first] input[value="${first}"]`)!.click();
+      await settle();
+    }
+    await create();
+    expect(sentTo(fetcher, INIT)[0]).toMatchObject({ skeleton: true });
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ step: "skeleton" }), { timeout: 3000 });
+  });
+
   it("keeps the dialog open with the server's words when it refuses", async () => {
     const words = "content/drafts/twin.md exists already.";
     const { router } = await dialog({ init: { status: 409, body: { refusal: { reason: "conflict", message: words, exit_code: 1 } } } });

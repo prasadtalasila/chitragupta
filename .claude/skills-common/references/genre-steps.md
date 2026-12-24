@@ -150,6 +150,27 @@ A human writes `outline.md` by hand, when the dossier is created or
 later. Per section it holds a heading, a `brief:`, a `claim:` and/or declared
 `queries:`; any one of them is enough.
 
+**Know the five words.** Each is a different kind of thing:
+
+| | What it is | Written by | In the draft |
+| --- | --- | --- | --- |
+| Brief | An instruction about a section: what to cover, stress or leave out | The author | Never. It is obeyed, not quoted |
+| Claim | Something the author wants the section to say. It is not evidence | The author | Reworded, and only with a source found for it |
+| Query | Words to search the corpus with | The author | Never. Only what it finds can be used |
+| Pick | A passage the author chose as evidence | The author | As support for something the draft says, citing its paper |
+| Point | One thing a skeleton says the draft will say, with what supports it | The skill, then the author | It becomes the prose |
+
+The `claim:` line of an `evidence.md` block is not the outline's
+`claim:`. It says what a source establishes, in your words, and prose may
+be drafted from it; the outline's says what the author wants said, and
+needs a source first. No link from a claim to a point or a sentence is
+recorded anywhere, and claims have no ids, so do not make one up.
+
+**Obey a `brief:`; never print or quote it.** It decides what its section
+covers, what it stresses and what it leaves out. It is no evidence: a
+sentence that a brief asks for still needs its source like any other. If
+the corpus cannot support what it asks for, say so in your summary.
+
 **Run each section's declared queries verbatim**, in place of breaking
 the topic into sub-themes yourself, logged with origin `declared`. Score
 and record what they return exactly as §5 describes. A section whose

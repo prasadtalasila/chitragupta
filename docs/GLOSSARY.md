@@ -29,11 +29,22 @@ you first meet them.
 
 - **Genre skill**: one of the six drafting skills (survey, thesis
   chapter, textbook chapter, tutorial, deep research, verbatim digest).
-  You ask in ordinary words and the right one answers. Eight more skills
-  revise drafts, give feedback on a section, assemble a book, draw
-  figures, make a picture and answer questions about your dossiers
-  ([GENRE.md](GENRE.md)).
+  You ask in ordinary words and the right one answers. Ten more skills
+  write a draft as a skeleton first and expand it, revise drafts, give
+  feedback on a section, assemble a book, draw figures, make a picture
+  and answer questions about your dossiers ([GENRE.md](GENRE.md)).
 - **Draft**: the document being written, under `content/drafts/`.
+- **Skeleton**: a draft that holds points and no prose yet, one point a
+  paragraph with what supports it, for the author to cut and reorder
+  before the full draft is written. Not `dossier skeleton`, a command that
+  writes an outline from a draft's headings
+  ([GENRE.md](GENRE.md#-a-skeleton-first)).
+- **Stage**: the line in a dossier's `scope.md` that says where its draft
+  is: `skeleton-planned`, `skeleton`, `expanding`, `draft` or `revised`
+  ([DOSSIER.md](DOSSIER.md#-the-stage-of-a-draft)).
+- **Brief, claim, query, pick, point**: what an author plans a section
+  with, and what a skeleton makes of it
+  ([DOSSIER.md](DOSSIER.md#outlinemd-the-humans-own-structure-declared-instead-of-guessed)).
 - **Dossier**: the folder beside a draft holding the judgment that
   produced it: scope, reader, sources kept and turned down, and a
   revision log. It is why a draft can be changed months later without

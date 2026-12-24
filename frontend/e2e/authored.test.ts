@@ -103,11 +103,10 @@ describe("authored content, on a copy of the sample project", () => {
     await app?.close();
   });
 
-  it("offers Prepare › Skeleton where the survey has no outline, and writes it through its confirmation", async () => {
-    await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-outline-absent]");
-    await page.click("[data-outline-absent] a");
-    await page.waitForSelector('[data-step-view][data-step="skeleton"] [data-run-form] button[type=submit]');
-    await page.click("[data-run-form] button[type=submit]");
+  it("starts the survey's outline from the draft's headings through its confirmation", async () => {
+    await go(page, `#/drafts/dt-overview/survey?step=outline`, "[data-from-headings]:not([disabled])");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.click("[data-from-headings]");
     await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
     await page.click(`${DIALOG} [data-confirm-go]`);
     await logged(page, "chitragupta draft dossier skeleton");

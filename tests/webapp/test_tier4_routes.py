@@ -15,6 +15,7 @@ from chitragupta.webapp._routes import (
     project_authored,
     init_draft_authored,
     retrieve_authored,
+    skeleton_authored,
     style_authored,
 )
 from tests.webapp.conftest import PORT, TOKEN, idle_sessions, make_app_dir
@@ -28,8 +29,9 @@ MODULES = (
     style_authored,
     init_draft_authored,
     declare_authored,
+    skeleton_authored,
 )
-ALSO = {"/api/draft/dossier/init/draft": {103, 114}}
+ALSO = {"/api/draft/dossier/init/draft": {103, 114, 156}}
 ROUTES = [route for module in MODULES for route in module.ROUTES]
 SAMPLES = {
     "draft": "content/drafts/a.md",
@@ -44,6 +46,8 @@ SAMPLES = {
     "name": "flow",
     "scope": {"reader": "Engineers"},
     "sections": [{"heading": "Scope"}],
+    "settle": [["0a1b2c3d", "same"]],
+    "digest": "0123456789ab",
 }
 
 

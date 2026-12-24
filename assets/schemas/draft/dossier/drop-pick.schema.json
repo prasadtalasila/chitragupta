@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/drop-pick",
+  "title": "DossierDropPickPayload",
+  "type": "object",
+  "description": "`entry` is the line removed, and `label` whether its `picks:` goes with it. `prunable` is whether nothing uses the paper's `evidence.md` block any more.",
+  "properties": {
+    "verb": {
+      "const": "draft dossier drop-pick",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "outline": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "string"
+    },
+    "citekey": {
+      "type": "string"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "entry": {
+      "type": "string"
+    },
+    "label": {
+      "type": "boolean"
+    },
+    "applied": {
+      "type": "boolean"
+    },
+    "prunable": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "outline",
+    "heading",
+    "citekey",
+    "digest",
+    "entry",
+    "label",
+    "applied",
+    "prunable",
+    "notes"
+  ],
+  "additionalProperties": false
+}

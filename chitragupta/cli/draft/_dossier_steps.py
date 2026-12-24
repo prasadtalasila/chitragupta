@@ -21,6 +21,8 @@ def steps_lines(entry: StepsEntry) -> Iterator[Line]:
     yield out(f"Steps: {entry['draft'] or entry['dossier']} ({entry['genre']})\n")
     if entry["reason"]:
         yield out(f"{entry['reason']}\n")
+    if entry["stage"]:
+        yield out(f"Stage: {entry['stage']}\n")
     for number, stage in enumerate(entry["stages"], start=1):
         state = stage["state"].replace("_", " ")
         mark = STAGE_MARKS[stage["state"]]

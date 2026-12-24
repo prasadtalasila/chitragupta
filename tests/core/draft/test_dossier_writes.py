@@ -119,6 +119,8 @@ class TestBuildDossierStamp:
             **envelope.envelope("draft dossier stamp", command),
             "draft": dossier.draft_relpath(draft),
             "digest": recorded,
+            "stage": "draft",
+            "results_left": [],
             "notes": [],
         }
 

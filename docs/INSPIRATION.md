@@ -659,7 +659,8 @@ code from either is copied.
   takes every item from it. **`review retention`** (CW-5, now `review
   authorship`) was the first to ship, the Source cards (CW-4) the second,
   feedback on one section (CW-1) the third, rewriting selected words
-  (CW-2) the fourth, and style preferences (CW-7) the fifth. The study
+  (CW-2) the fourth, style preferences (CW-7) the fifth, and a skeleton
+  before the full draft (CW-9) the sixth. The study
   measured how much of the model's text writers kept, first draft and per
   instruction, with Rouge-L recall (§5.3, Fig. 7), and found writers kept
   under 35 % of the first draft in half their stories; its participants
@@ -722,6 +723,17 @@ code from either is copied.
   says Yes, each preference is listed and can be removed, and the writing
   standards win over all of them. No model reads the choices, and the
   rewrites and comments a writer turned down are still kept nowhere.
+
+  **A skeleton before the full draft** (CW-9)
+  comes from the same two findings as the measure above: writers kept
+  little of a first draft (§5.3), and felt they went along with the
+  model's narrative (§6.3). Taken: the author settles which points are
+  made, and in what order, before there is prose to go along with.
+
+  *Not taken:* the study's number as a reason to build it. The idea first
+  waited for the same measure on this project's own drafts, which was
+  never made. Neither does the study test a skeleton: that a stop at the
+  points helps rests on one trial, judged by this project's owner.
 
 ## 🔑 The rule on borrowing
 

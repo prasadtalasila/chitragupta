@@ -1,7 +1,7 @@
 import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
 
 const LOUD = "bg-rejected text-rejected-foreground";
-const QUIET = "bg-muted text-muted-foreground";
+const QUIET = "bg-muted text-foreground";
 
 export const pages = ({ page, end_page }: { page: number; end_page: number }) => (end_page > page ? `pp. ${page}-${end_page}` : `p. ${page}`);
 

@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
-import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { plural } from "@/paper/labels";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
-import { useLandingStore } from "@/stores/landing";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
+import { usePointsStore } from "@/stores/points";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import { type Mode, NEEDS_WIDTH } from "@/workspace/modes";
 
@@ -15,12 +13,16 @@ import DiscardOutline from "./DiscardOutline.vue";
 import { missing, NOT_IN_LEDGER, OUTLINE_MD } from "./folds";
 import type { Outline } from "./useOutline";
 
+// Loaded when they are needed, to keep them out of the initial JS.
+const HeadingDiffers = defineAsyncComponent(() => import("./HeadingDiffers.vue"));
+const OutlineAbsent = defineAsyncComponent(() => import("./OutlineAbsent.vue"));
+
 type View = "sections" | Mode;
 
 // `half`: the outline has half the pane, too little for its own Side by side.
 const props = defineProps<{ outline: Outline; half?: boolean }>();
 const ledger = useLedgerTitlesStore();
-const landing = useLandingStore();
+const store = usePointsStore();
 const view = ref<View>("sections");
 const mode = ref<Mode>("read");
 const opened = ref(false);
@@ -30,7 +32,7 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 
 const draft = computed(() => props.outline.draft.value);
 const payload = computed(() => props.outline.payload.value);
-const key = ref<string | null>(null);
+const differs = computed(() => new Map(store.of(draft.value!).points?.heading_mismatches.map((found) => [found.outline, found])));
 const VIEWS: readonly [View, string][] = [["sections", "Sections"], ["split", "⫼ Side by side"], ["read", "Read"], ["edit", "Edit"]];
 
 function show(next: View): void {
@@ -49,13 +51,6 @@ function fold(heading: string): void {
 }
 
 onMounted(() => void ledger.load());
-watch(
-  draft,
-  async (found) => {
-    key.value = found ? await landing.lookup((entries) => keyOf(found, entries)) : null;
-  },
-  { immediate: true },
-);
 watch(draft, () => {
   view.value = "sections";
   opened.value = false;
@@ -85,10 +80,7 @@ watch(
     </div>
     <p v-if="!draft" class="text-muted-foreground text-sm">Choose a draft to see its outline.</p>
     <p v-else-if="outline.problem.value" role="alert" class="text-sm">{{ outline.problem.value }}</p>
-    <div v-else-if="outline.absent.value" data-outline-absent class="flex flex-col items-start gap-2 text-sm">
-      <p>This draft has no outline.md yet.</p>
-      <Button v-if="key" as-child size="sm"><RouterLink :to="{ path: draftUrl(key), query: { step: 'skeleton' } }">Write the outline in Prepare › Skeleton</RouterLink></Button>
-    </div>
+    <OutlineAbsent v-else-if="outline.absent.value" :outline="outline" />
     <p v-else-if="!payload" role="status" class="text-sm">Loading the outline…</p>
     <div v-show="payload && view === 'sections'" class="min-h-0 flex-1 overflow-y-auto" data-outline-body>
       <template v-if="payload">
@@ -142,6 +134,7 @@ watch(
               </li>
             </ul>
             <p v-if="found.heading === outline.section.value" class="text-primary mt-1 text-xs">Picks land in this section.</p>
+            <HeadingDiffers v-if="differs.has(found.heading)" :outline="outline" :section="found" :mismatch="differs.get(found.heading)!" />
           </li>
         </ol>
       </template>

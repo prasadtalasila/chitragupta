@@ -66,6 +66,7 @@ describe("the step catalogue", () => {
     expect(GUIDED_IDS.map((id) => stepOf(id)!.label)).toEqual([
       "Scope",
       "Outline",
+      "Skeleton",
       "Content",
       "References",
       "Render",

@@ -26,6 +26,12 @@ words; `deep-research`'s reads *"Fix and re-run until `OK`. Never
 present a draft that hasn't passed."* A gate failure is normally
 something you never see.
 
+**A skeleton is left out of every view.** `skeleton-writer` stops before
+the prose, and what it shows you is a list of points, whose citekeys
+`dossier stage` has checked with the same gate. `skeleton-expander` then
+joins the path of its genre at the drafting step
+([GENRE.md](GENRE.md#-a-skeleton-first)).
+
 **Drawing a figure is left out of every view.** When a genre skill
 decides a figure is warranted, it hands off to the `figure-drawer`
 skill, which starts the figure with `chitragupta figure new`, checks it

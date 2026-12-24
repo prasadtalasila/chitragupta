@@ -429,16 +429,20 @@ outside the corpus keeps its OpenAlex ID and never gets a citekey.
 
 ## ✍ Layer 2: the drafting layer
 
-Fourteen user-facing skills in `.claude/skills/`: six write a new draft,
-three revise an existing one, `book-assembler` composes a book from
-accepted units, `figure-drawer` draws the figures the others ask for,
-`ai-images` makes a picture from a prompt, `dossier-explorer` answers
-read-only questions from the dossiers, and `section-feedback` comments on
-one section of a draft or suggests new words for one passage; the last
-three draft nothing and run none of the chain below. [GENRE.md](GENRE.md)
-says what each produces.
+Sixteen user-facing skills in `.claude/skills/`: six write a new draft
+in one go, `skeleton-writer` and `skeleton-expander` write one as points
+first and prose after, three revise an existing one, `book-assembler`
+composes a book from accepted units, `figure-drawer` draws the figures
+the others ask for, `ai-images` makes a picture from a prompt,
+`dossier-explorer` answers read-only questions from the dossiers, and
+`section-feedback` comments on one section of a draft or suggests new
+words for one passage; the last three draft nothing and run none of the
+chain below. [GENRE.md](GENRE.md) says what each produces.
 
-Each skill retrieves from the corpus layer, drafts into
+`skeleton-writer` stops at the points. Of the chain below it runs only
+the gate, through `dossier stage`.
+
+Each other skill retrieves from the corpus layer, drafts into
 `content/drafts/`, then runs the same chain on its own output:
 
 1. `python -m chitragupta.draft gate <draft>`: the hard gate. The skill

@@ -15,15 +15,22 @@ from chitragupta.core import results
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
-from chitragupta.core.draft.dossier._language import read_scope, write_scope
 from chitragupta.core.draft.dossier._sections import sections
+from chitragupta.core.draft.dossier._stage import (
+    Stage,
+    read_scope,
+    results_left,
+    stage_of,
+    stamped_stage,
+    with_stage,
+)
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
 # Any other shape, or absence, means "no baseline", never an error.
-_DRAFT_DIGEST_LINE = re.compile(r"^-\s*draft digest:.*$", re.MULTILINE)
+_DRAFT_DIGEST_LINE = re.compile(r"^-\s*draft digest:[^\r\n]*", re.MULTILINE)
 
 _DRAFT_DIGEST_VALUE = re.compile(r"`([0-9a-f]{12})`")
 
@@ -41,8 +48,8 @@ def recorded_draft_digest(dossier: Path) -> "str | None":
 
 
 def stamp(draft: Path) -> Path:
-    """Rewrites the line in place, or appends it for an older dossier; nothing else changes. Raises
-    with no dossier rather than writing a fingerprint nothing else describes.
+    """Rewrites the line in place, or appends it for an older dossier, and moves the stage; nothing
+    else changes. Raises with no dossier rather than writing a fingerprint nothing else describes.
     """
     # Deferred: `chitragupta.core.draft.spec` imports `chitragupta.core.draft.dossier._sections`.
     from chitragupta.core.draft.spec import digest as text_digest
@@ -52,13 +59,15 @@ def stamp(draft: Path) -> Path:
     scope = dossier_dir(draft) / SCOPE_MD
     if not scope.is_file():
         raise FileNotFoundError(f"No scope.md at {scope} -- run `dossier init` before stamping.")
-    line = f"- draft digest: `{text_digest(draft.read_text(encoding='utf-8'))}`"
-    text, ending = read_scope(scope)
+    written = draft.read_text(encoding="utf-8")
+    line = f"- draft digest: `{text_digest(written)}`"
+    text = with_stage(read_scope(scope.parent), stamped_stage(draft, written))
     if _DRAFT_DIGEST_LINE.search(text):
         text = _DRAFT_DIGEST_LINE.sub(lambda _match: line, text, count=1)
     else:
-        text = text.rstrip("\n") + "\n" + line + "\n"
-    write_scope(scope, text, ending)
+        ending = "\r\n" if "\r\n" in text else "\n"
+        text = text.rstrip("\r\n") + ending + line + ending
+    scope.write_bytes(text.encode("utf-8"))
     return scope
 
 
@@ -164,6 +173,9 @@ def status_lines(report: Staleness) -> "list[str]":
 class DossierStampPayload(Envelope, results.Noted):
     draft: str
     digest: "str | None"
+    stage: Stage | None
+    # The lines of the thesis author's own `Your result:` markers, which a stamp allows.
+    results_left: list[int]
 
 
 STAMP = Invocation("draft dossier stamp", Positional("draft", kind="path"))
@@ -181,6 +193,10 @@ def build_dossier_stamp(draft: str) -> DossierStampPayload:
             f"No dossier at {draft_relpath(dossier_dir(path))}. Create one with "
             f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
         ) from exc
+    target = dossier_dir(path)
     return DossierStampPayload(
-        draft=draft_relpath(path), digest=recorded_draft_digest(dossier_dir(path))
+        draft=draft_relpath(path),
+        digest=recorded_draft_digest(target),
+        stage=stage_of(target),
+        results_left=results_left(path, path.read_text(encoding="utf-8")),
     )

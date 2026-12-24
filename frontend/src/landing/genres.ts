@@ -8,6 +8,8 @@ export interface Genre {
   skill: string;
   figures: boolean;
   style: boolean;
+  // Whether the agent can write its points first, for the author to cut and reorder.
+  skeleton: boolean;
 }
 
 export const GENRES: readonly Genre[] = listed;

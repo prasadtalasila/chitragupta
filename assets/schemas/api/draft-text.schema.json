@@ -12,6 +12,16 @@
     },
     "expect": {
       "type": "string"
+    },
+    "stage": {
+      "enum": [
+        "skeleton-planned",
+        "skeleton",
+        "expanding",
+        "draft",
+        "revised"
+      ],
+      "type": "string"
     }
   },
   "required": [

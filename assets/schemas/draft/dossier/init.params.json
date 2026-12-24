@@ -100,6 +100,17 @@
       "default": null,
       "default_from": null,
       "help": "A JSON file {\"scope\": {...}, \"sections\": [...]} to fill scope.md and outline.md (needs --title)"
+    },
+    {
+      "dest": "skeleton",
+      "flag": "--skeleton",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Plan a skeleton of points before the full draft. Survey, thesis and textbook chapters only; works on an existing dossier whose draft holds no text yet"
     }
   ]
 }

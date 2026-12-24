@@ -17,6 +17,7 @@ from chitragupta.core.figure import _look_draft
 from chitragupta.core.refusals import NotFound
 from tests.conftest import content_draft, reported
 from tests.ledger_faults import damage_past_the_header
+from tests.skeleton_kit import set_line, skeleton
 
 
 def failing(exc):
@@ -41,6 +42,23 @@ class TestBuildRender:
             "notes": [],
         }
         assert expected.is_file()
+
+    @pytest.mark.parametrize(
+        "stage, marker, noted",
+        [
+            ("skeleton", "Your result", 1),
+            ("expanding", "Point", 1),
+            ("expanding", "Your result", 0),
+            ("draft", "Point", 0),
+        ],
+    )
+    def test_a_render_notes_a_draft_whose_prose_is_not_written(
+        self, isolated_config, stage, marker, noted
+    ):
+        draft = skeleton(f"# T\n\n**{marker}:** r\n")
+        set_line(draft, stage)
+        notes = build_render(str(draft), "md")["notes"]
+        assert len([note for note in notes if note.startswith("[skeleton] ")]) == noted
 
     def test_a_drafts_problems_leave_as_notes(self, isolated_config, emitted):
         draft = content_draft(isolated_config, "drafts/t.md")

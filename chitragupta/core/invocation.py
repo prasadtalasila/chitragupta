@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-# `words`: one flag, then each value (nargs); `append`: the flag per value.
-Kind = Literal["str", "path", "int", "float", "csv", "words", "append"]
+# `words`: one flag, then each value (nargs); `append`: the flag per value; `pairs`: per two.
+Kind = Literal["str", "path", "int", "float", "csv", "words", "append", "pairs"]
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,9 @@ def _option(argument: Option, value: object) -> list[str]:
         return []
     if argument.kind == "append":
         return [word for item in value for word in (argument.flag, str(item))]
+    if argument.kind == "pairs":
+        pairs = zip(value[::2], value[1::2])  # type: ignore[index]
+        return [str(word) for pair in pairs for word in (argument.flag, *pair)]
     if argument.kind == "words":
         return [argument.flag, *(str(item) for item in value)]
     if argument.kind == "csv":

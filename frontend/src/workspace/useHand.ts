@@ -13,15 +13,17 @@ async function fileText(draft: string, name: string): Promise<string> {
 
 const FILL_FAILED = "The agent writes this draft now, but its request could not be filled in.";
 
-// A title-only draft is handed over with its request already in the prompt box; nothing is sent.
-export function useHand(draft: () => string) {
+// A title-only draft, or one whose skeleton is planned, is handed over with its request already in the prompt box;
+// nothing is sent.
+export function useHand(draft: () => string, planned: () => boolean) {
   const agent = useAgentStore();
   const app = getCurrentInstance()!.appContext.app;
   const problem = ref("");
   const moving = ref(false);
   const bound = computed(() => agent.session?.binding?.draft ?? null);
 
-  async function request(found: string): Promise<string | null> {
+  async function unstarted(found: string): Promise<boolean | null> {
+    if (planned()) return true;
     let text: string;
     try {
       text = (await getDraftText(found)).text;
@@ -29,11 +31,16 @@ export function useHand(draft: () => string) {
       problem.value = "The agent writes this draft now. Its text could not be read, so no request was added.";
       return null;
     }
-    if (!titleOnly(text)) return null;
+    return titleOnly(text);
+  }
+
+  async function request(found: string): Promise<string | null> {
+    const asSkeleton = planned();
+    if (!(await unstarted(found))) return null;
     try {
       const genre = genreOf(await fileText(found, "scope.md"));
       const topic = topicOf(await fileText(found, "steering.md").catch(() => ""));
-      return genre && handRequest(found, genre, topic);
+      return genre && handRequest(found, genre, topic, asSkeleton);
     } catch {
       problem.value = FILL_FAILED;
       return null;

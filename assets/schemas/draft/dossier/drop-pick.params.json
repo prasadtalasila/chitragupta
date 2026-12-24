@@ -1,0 +1,61 @@
+{
+  "leaf": "draft dossier drop-pick",
+  "help": "Remove one pick from outline.md (dry run unless --apply)",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "heading",
+      "flag": "--heading",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The outline section the pick is under"
+    },
+    {
+      "dest": "citekey",
+      "flag": "--citekey",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The paper the pick is from"
+    },
+    {
+      "dest": "digest",
+      "flag": "--digest",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The pick's digest, as `dossier outline --json` gives it"
+    },
+    {
+      "dest": "apply",
+      "flag": "--apply",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Actually write"
+    }
+  ]
+}
