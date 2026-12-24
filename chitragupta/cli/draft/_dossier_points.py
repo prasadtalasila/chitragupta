@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from chitragupta.cli.draft._dossier_headings import mismatch_lines
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
-from chitragupta.core.draft.dossier._points import LABELS
+from chitragupta.core.draft.dossier._points import LABELS, Kind
 from chitragupta.core.draft.dossier._points_command import (
     DossierPointsPayload,
     PointEntry,
@@ -13,6 +13,7 @@ from chitragupta.core.draft.dossier._points_command import (
     PointsReport,
     UnsupportedEntry,
 )
+from chitragupta.core.draft.dossier._points_compare import NOTES
 
 _LABEL_OF = {kind: label for label, kind in LABELS.items()}
 _FAULTS = {
@@ -40,6 +41,21 @@ def add_points_parser(sub) -> None:
 
 def _said(entry: PointEntry) -> str:
     return f"{entry['section'] or '(no heading)'}: {_LABEL_OF[entry['kind']]}: {entry['text']}"
+
+
+def listed_count(report: PointsReport) -> int:
+    """`Serves:` lines are listed nowhere, so they are not counted."""
+    return sum(entry["kind"] != "serves" for entry in report["entries"])
+
+
+def _noted(title: str, kind: Kind, report: PointsReport) -> Iterator[Line]:
+    found = [entry for entry in report["entries"] if entry["kind"] == kind]
+    if found:
+        yield out(f"\n{title}: {len(found)}\n")
+    for entry in found:
+        yield out(
+            f"  line {entry['line']}  {entry['section'] or '(no heading)'}: {entry['text']}\n"
+        )
 
 
 def _entries(title: str, entries: list[PointEntry]) -> Iterator[Line]:
@@ -100,6 +116,8 @@ def changes_lines(report: PointsReport) -> Iterator[Line]:
     yield from _entries("New", report["new"])
     yield from _support(report["support_changed"])
     yield from _unsupported(report["unsupported"])
+    yield from _noted("Claims without a source", "not_grounded", report)
+    yield from _noted("Picks not used", "unused_pick", report)
     if report["objectives_unserved"]:
         yield out(f"\nObjectives nothing serves: {len(report['objectives_unserved'])}\n")
     for objective in report["objectives_unserved"]:
@@ -111,12 +129,14 @@ def changes_lines(report: PointsReport) -> Iterator[Line]:
 
 
 def points_lines(payload: DossierPointsPayload) -> Iterator[Line]:
-    count = len(payload["entries"])
+    count = listed_count(payload)
     where = f", as kept in {payload['read_from']}" if payload["read_from"] else ""
     yield out(f"{payload['draft']}{where}: {count} entr{'y' if count == 1 else 'ies'}\n")
     if payload["baseline"] is None:
         yield out("No skeleton snapshot yet, so there is nothing to compare with.\n")
-        yield from _entries("Entries", payload["entries"])
+        yield from _entries(
+            "Entries", [one for one in payload["entries"] if one["kind"] not in NOTES]
+        )
     else:
         yield out(f"Compared with {payload['baseline']}.\n")
         yield from _entries("Kept", [pair["now"] for pair in payload["kept"]])

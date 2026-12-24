@@ -24,6 +24,34 @@ def test_with_no_snapshot_the_points_are_listed(capsys):
     assert "alone -- cites nothing and is not marked (uncited)\n" in text
 
 
+NOTED = (
+    "## A\n\n**Serves:** Objective 1\n\n**Gap:** one\n\n**Not grounded:** Twins save money\n\n"
+    f"**Unused pick:** `{OVERVIEW}`, p. 1: a shadow\n"
+)
+CLAIM = "\nClaims without a source: 1\n  line 7  A: Twins save money\n"
+PICK = f"\nPicks not used: 1\n  line 9  A: `{OVERVIEW}`, p. 1: a shadow\n"
+
+
+def test_claims_and_picks_have_headings_of_their_own(capsys):
+    text = printed(capsys, skeleton(NOTED))
+    assert "topic/survey.md: 3 entries\n" in text
+    assert "\nEntries: 1\n  line 5  A: Gap: one\n" in text
+    assert CLAIM in text
+    assert PICK in text
+
+
+def test_claims_and_picks_are_listed_beside_a_comparison(capsys):
+    text = printed(capsys, baselined(NOTED))
+    assert "topic/survey.md: 3 entries\n" in text
+    assert "\nKept: 1\n" in text
+    assert CLAIM in text
+    assert PICK in text
+
+
+def test_an_entry_that_only_serves_an_objective_is_not_counted(capsys):
+    assert "topic/survey.md: 0 entries\n" in printed(capsys, skeleton("**Serves:** Objective 1\n"))
+
+
 def test_the_changes_are_grouped_by_class(capsys):
     draft = baselined()
     edit(draft, "**Figure idea:** The levels as a ladder.\n", "")

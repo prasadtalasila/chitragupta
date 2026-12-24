@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
-from chitragupta.cli.draft._dossier_points import add_points_parser, changes_lines
+from chitragupta.cli.draft._dossier_points import add_points_parser, changes_lines, listed_count
 from chitragupta.core.draft.dossier._stage_command import SETTABLE, DossierStagePayload
 
 
@@ -37,7 +37,7 @@ def stage_lines(payload: DossierStagePayload) -> Iterator[Line]:
     else:
         again = "already " if payload["was"] == payload["stage"] else ""
         yield out(f"{payload['draft']} is {again}at {payload['stage']}.\n")
-        yield out(f"  snapshot {payload['snapshot']}, {len(points['entries'])} entries\n")
+        yield out(f"  snapshot {payload['snapshot']}, {listed_count(points)} entries\n")
     if payload["asked"] == "expanding":
         yield out(f"  {len(points['kept'])} kept, {len(points['moved'])} moved, ")
         yield out(f"{len(points['cut'])} cut, {len(points['new'])} new\n")
