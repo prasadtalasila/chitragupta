@@ -808,12 +808,14 @@ The scan only reports; `--remove-stale` removes only the ledger row.
 Sync does not read drafts or dossiers: it records the stale keys in the
 ledger, and `chitragupta draft dossier status --all` lists every draft
 citing one, as `missing` or `renamed`, before the prune as well as after
-it. `chitragupta draft gate` fails on a stale key from this sync on. If
-the export was cut short, export again and re-run `sync`: the rows were
-kept, so the keys are citable again and nothing is lost. That is the list to act on; topic hits expire at the next enrichment
+it. That is the list to act on; topic hits expire at the next enrichment
 run. A class that could not be scanned (no `content/chroma/`, no
 `enrich` extra, a truncated file) gets a `NOTE:` line rather than a
 silent zero.
+
+`chitragupta draft gate` fails on a stale key from this sync on, before
+any prune. If the export was cut short, export again and re-run `sync`:
+the rows were kept, so the keys are citable again and nothing is lost.
 
 ### 🔁 When a citekey is renamed
 

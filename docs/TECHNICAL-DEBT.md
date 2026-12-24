@@ -257,8 +257,9 @@ deletes its entry, in the PR that pays it.
 - **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
   `_Container._item` (25 statements) and `_container` (10 branches), in a
   246-line module whose block-opener patterns already moved to
-  `_markdown_openers.py`. It is the code every gate run uses to tell prose from code
-  and comments. *Refactor:* split the block scanner from the inline one.
+  `_markdown_openers.py`. It is the code every gate run uses to tell
+  prose from code and comments. *Refactor:* split the block scanner from
+  the inline one.
 
 ## 🧱 Tier 5: continuous integration and the linters
 
