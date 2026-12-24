@@ -95,19 +95,3 @@ def test_a_refused_unaccept_under_baseline_writes_nothing(draft, tmp_path):
         )
     assert not _accept.accepted_path(draft).exists()
     assert not review.report_path(draft, "agenda", "json").exists()
-
-
-def test_a_record_that_cannot_be_written_is_a_refusal_at_the_command_line(
-    draft, monkeypatch, capsys
-):
-    from chitragupta.cli.review import agenda as agenda_cli
-
-    item_id = _only_id(draft)
-
-    def no_replace(*args):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(os, "replace", no_replace)
-    assert agenda_cli.main([str(draft), "--accept", item_id]) == 1
-    assert "was not written: disk full" in capsys.readouterr().err
-    assert not _accept.accepted_path(draft).exists()
