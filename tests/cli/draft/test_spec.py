@@ -1,3 +1,4 @@
+import json
 import re
 
 import pytest
@@ -196,6 +197,35 @@ def test_status_says_so_when_the_edit_is_outside_every_chapter(book, capsys):
     capsys.readouterr()
     assert spec_cli.main(["status", str(book)]) == 1
     assert "no chapter changed" in capsys.readouterr().out
+
+
+def test_status_names_the_chapters_whose_part_changed(book, capsys):
+    write_spec(book, TWO_CHAPTERS)
+    spec_cli.main(["sign", str(book)])
+    rebriefed = TWO_CHAPTERS.replace(
+        "{#part-foundations}\n", "{#part-foundations}\n\nThe part's new brief.\n"
+    )
+    write_spec(book, rebriefed)
+    capsys.readouterr()
+    assert spec_cli.main(["status", str(book), "--json"]) == 1
+    chapters = json.loads(capsys.readouterr().out)["chapters"]
+    assert chapters == {"moved": [], "gone": [], "part_changed": ["ch-cost", "ch-what"]}
+    assert spec_cli.main(["status", str(book)]) == 1
+    out = capsys.readouterr().out
+    assert "chapters whose part changed: ch-cost, ch-what\n" in out
+    assert "no chapter changed" not in out
+
+
+def test_status_names_no_part_change_without_a_signed_copy(book, capsys):
+    write_spec(book, TWO_CHAPTERS)
+    spec_cli.main(["sign", str(book)])
+    (spec.spec_dir(book) / "spec.signed.md").unlink()
+    write_spec(book, TWO_CHAPTERS.replace("{#part-foundations}\n", "{#part-foundations}\n\nB.\n"))
+    capsys.readouterr()
+    assert spec_cli.main(["status", str(book)]) == 1
+    out = capsys.readouterr().out
+    assert "part changed" not in out
+    assert "no chapter changed" in out
 
 
 def test_status_names_no_chapters_for_a_signoff_written_before_they_existed(book, capsys):

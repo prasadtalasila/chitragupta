@@ -17,6 +17,20 @@ def test_a_label_the_text_already_defines_is_not_defined_again():
 
 
 @pytest.mark.parametrize(
+    "shown",
+    [
+        "\\begin{verbatim}\n\\label{ch-1}\n\\end{verbatim}\n",
+        "\\verb|\\label{ch-1}|\n",
+        "% \\label{ch-1}\n",
+    ],
+)
+def test_a_label_shown_in_code_or_a_comment_still_gets_the_real_one(shown):
+    text, left = place_labels("\\chapter{Why}\n" + shown, "ch-1", ["ch-1"])
+    assert left is None
+    assert text.startswith("\\chapter{Why}\\label{ch-1}\\zlabel{cg-start-ch-1}\n")
+
+
+@pytest.mark.parametrize(
     "heading",
     ["\\chapter{A {nested} title}", "\\chapter*{Preface}", "\\chapter[Short]{Long title}"],
 )

@@ -11,6 +11,7 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._align import align_chapter, chapters, section_described
+from chitragupta.core.draft.spec._edit import changed_parts
 from chitragupta.core.refusals import Conflict
 
 UNITS_DIRNAME = "units"
@@ -116,7 +117,17 @@ def _signed_off(book: Path, text: str, found: dict) -> bool:
     approved = spec.signed_off_chapters(book, text)
     if approved is None:
         return spec.recorded_digest(book) == spec.digest(text)
-    return chapter_of(found) in approved
+    chapter = chapter_of(found)
+    return chapter in approved and chapter not in changed_parts(Path(book), text)
+
+
+def changed_part(book: Path, unit_id: str) -> str | None:
+    """The part whose id, heading or brief changed since the outline was signed, for this unit's
+    chapter; None when it did not, or when no signed copy says.
+    """
+    text, _ = _parsed_spec(book)
+    found = next((entry for entry in acceptance_units(book) if entry["id"] == unit_id), None)
+    return None if found is None else changed_parts(Path(book), text).get(chapter_of(found))
 
 
 def chapter_of(found: dict) -> str:

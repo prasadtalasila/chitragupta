@@ -263,9 +263,7 @@ def test_a_record_that_is_not_readable_json_reads_as_drafted(book, example_ledge
 
 
 @pytest.mark.parametrize("record", ["[]\n", "null\n", '"accepted"\n'])
-def test_a_record_that_is_not_a_json_object_reads_as_drafted(
-    book, example_ledger, capsys, record
-):
+def test_a_record_that_is_not_a_json_object_reads_as_drafted(book, example_ledger, capsys, record):
     sign_off(book)
     write_unit_draft(book, "ch-model")
     unit_cli.main(["accept", str(book), "ch-model"])

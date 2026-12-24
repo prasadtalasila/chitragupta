@@ -17,6 +17,7 @@ from chitragupta.core.draft.unit import (
     UNITS_DIRNAME,
     UnitError,
     acceptance_units,
+    changed_part,
     chapter_of,
     contract,
     draft_path,
@@ -105,6 +106,13 @@ def build_unit_contract(book: str, unit: str, *, sources: list[str]) -> UnitCont
 def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) -> None:
     """So an unsigned book refuses with that reason even where no ledger has been built."""
     if not built["signed_off"]:
+        part = changed_part(book, unit)
+        if part:
+            raise UnitError(
+                f"{book}'s outline is not signed off for {unit}: its part `{part}` changed "
+                "after the outline was signed. A re-sign clears it: "
+                f"`python -m chitragupta.draft spec sign {book}`."
+            )
         raise UnitError(
             f"{book}'s outline is not signed off, so there is nothing to "
             f"accept a unit against. `python -m chitragupta.draft spec sign {book}`."
