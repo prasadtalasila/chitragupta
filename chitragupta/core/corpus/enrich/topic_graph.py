@@ -11,6 +11,7 @@ import itertools
 import json
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index
 from chitragupta.core.corpus.enrich.topic_brokerage import brokerage
 from chitragupta.core.corpus.enrich.topic_mcl import communities
@@ -64,7 +65,8 @@ def _best_match(rows_a, rows_b) -> "tuple[float, int, int]":
     backward = cosines.max(axis=0).mean()
     # divmod, not np.unravel_index, which pylint misreads with numpy ignored.
     i, j = divmod(int(cosines.argmax()), cosines.shape[1])
-    return float((forward + backward) / 2), int(i), int(j)
+    # Capped at 1: rounding past it makes `1 - similarity` a negative path weight.
+    return min(1.0, float((forward + backward) / 2)), int(i), int(j)
 
 
 def semantic_edges(vectors: dict, neighbors: int) -> list:
@@ -89,10 +91,15 @@ def semantic_edges(vectors: dict, neighbors: int) -> list:
         similarity, i, j = _best_match(rows_a, rows_b)
         scored[(a, b)] = (similarity, [keys_a[i], keys_b[j]])
 
-    # An edge survives only when each end ranks the other in its top k.
+    # An edge survives only when each end ranks the other in its top k. A pair at or below zero is
+    # never near, however few topics there are, and a negative weight breaks MCL.
     ranked = {
         label: sorted(
-            (other for other in labels if other != label),
+            (
+                other
+                for other in labels
+                if other != label and scored[tuple(sorted((label, other)))][0] > 0.0
+            ),
             # `this=label` avoids pylint's cell-var-from-loop.
             key=lambda other, this=label: -scored[tuple(sorted((this, other)))][0],
         )[:neighbors]
@@ -177,10 +184,7 @@ def build(topic_set: dict, vectors: dict, p_value: float, neighbors: int) -> dic
         "topics": nodes,
         "edges_overlap": edges_overlap,
         "edges_withheld": edges_withheld,
-        "edges_semantic": semantic_edges(
-            {label: member_vectors[label] for label in member_vectors if member_vectors[label]},
-            neighbors,
-        ),
+        "edges_semantic": edges_sem,
         "hierarchy": hierarchy(labels_with_vectors, centroids),
         "communities": communities([n["label"] for n in nodes], edges_overlap, edges_sem),
         "paths": next_hop_matrices([n["label"] for n in nodes], edges_overlap, edges_sem),
@@ -211,7 +215,7 @@ def run_topic_graph(docs) -> dict:
     vectors = doc_vectors.document_embeddings(doc_texts, model)
     result = build(topic_set, vectors, config.TOPIC_GRAPH_P_VALUE, config.TOPIC_GRAPH_NEIGHBORS)
     config.TOPIC_GRAPH_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.TOPIC_GRAPH_PATH.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    write_atomically(config.TOPIC_GRAPH_PATH, json.dumps(result, indent=2))
     return result
 
 

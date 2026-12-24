@@ -33,14 +33,25 @@ def split_authors(field: str) -> tuple[list[str], bool]:
 
 
 def _is_and(field: str, at: int) -> bool:
+    """In any case, as BibTeX reads it."""
     end = at + 3
     return (
-        field.startswith("and", at)
+        field[at:end].lower() == "and"
         and 0 < at
         and end < len(field)
         and field[at - 1].isspace()
         and field[end].isspace()
     )
+
+
+def is_braced(name: str) -> bool:
+    """Wholly one braced group, as a corporate author is: `{\\'E}mile {Zola}` is not."""
+    depth = 0
+    for at, char in enumerate(name):
+        depth += {"{": 1, "}": -1}.get(char, 0)
+        if depth == 0:
+            return at > 0 and at == len(name) - 1
+    return False
 
 
 def full_name(name: str) -> str:

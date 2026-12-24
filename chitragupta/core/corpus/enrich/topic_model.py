@@ -8,6 +8,7 @@ import json
 from typing import Any
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_labels
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
@@ -153,5 +154,5 @@ def run_topic_model(docs: list[CorpusDoc]) -> dict:
         result["memberships"] = memberships
         result["membership_mechanism"] = MEMBERSHIP_MECHANISM
     config.TOPICS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    config.TOPICS_PATH.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    write_atomically(config.TOPICS_PATH, json.dumps(result, indent=2))
     return result

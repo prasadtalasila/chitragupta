@@ -18,7 +18,7 @@ from bibtexparser.model import (
 from bibtexparser.splitter import Splitter
 
 from chitragupta.core.citekey_safety import citekey_problem
-from chitragupta.core.corpus import bib_integrity, bib_latex
+from chitragupta.core.corpus import bib_integrity, bib_latex, bib_names
 
 # A fixed name, not __name__: it is the name in every logs/pipeline.log line.
 logger = logging.getLogger("chitragupta.bib_parse")
@@ -159,7 +159,7 @@ def _record(entry: Entry, strings: dict[str, str], mask: _Masks) -> dict | None:
         first.setdefault(field.key.lower(), field.value)
     order = dict.fromkeys(field.key.lower() for field in reversed(entry.fields))
     order.pop("file", None)
-    record = {key: _decoded(_value(first[key], strings, mask)) for key in order}
+    record = {key: _decoded_field(key, _value(first[key], strings, mask)) for key in order}
     record["ENTRYTYPE"] = entry_type
     record["ID"] = entry.key
     if "file" in first:
@@ -182,6 +182,21 @@ def _decoded_file(file_field: str) -> str:
     if "{\\" not in file_field:
         return file_field
     return _decoded(file_field)
+
+
+def _decoded_field(key: str, value: str) -> str:
+    return _decoded_names(value) if key in ("author", "editor") else _decoded(value)
+
+
+def _decoded_names(value: str) -> str:
+    """A wholly braced name keeps its braces, or decoding would turn a corporate author into several
+    people. A field with no such name decodes whole, exactly as before.
+    """
+    names, truncated = bib_names.split_authors(value)
+    if not any(bib_names.is_braced(name) for name in names):
+        return _decoded(value)
+    decoded = [f"{{{_decoded(n)}}}" if bib_names.is_braced(n) else _decoded(n) for n in names]
+    return " and ".join(decoded + ["others"] * truncated)
 
 
 def _decoded(value: str) -> str:

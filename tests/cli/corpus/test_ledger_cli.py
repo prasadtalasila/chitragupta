@@ -10,6 +10,7 @@ from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.cli.corpus import ledger as ledger_cli
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
+from tests.core.corpus.test_braced_author_readers import plant_braced
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import make_reference, parsed_text, run_python
 from tests.ledger_faults import damage_past_the_header
@@ -364,3 +365,20 @@ class TestFind:
     def test_the_found_view_renders_from_its_payload_alone(self, authored, tmp_path, monkeypatch):
         payload = build_ledger(find="s", grouped=True)
         assert_renders_from_its_payload(ledger_cli.render_text, payload, tmp_path, monkeypatch)
+
+
+class TestBracedCorporateAuthors:
+    @pytest.mark.parametrize(
+        "options",
+        [
+            {"list_all": True},
+            {"author": "World Health Organization"},
+            {"find": "health", "grouped": True},
+            {"citekey": "sample_dt_overview_2024"},
+        ],
+    )
+    def test_the_text_prints_no_brace(self, isolated_config, ledger_con, options):
+        plant_braced(ledger_con)
+        text = ledger_cli.render_text(build_ledger(**options))
+        assert "World Health Organization" in text or "sample_dt_overview_2024" in text
+        assert "{" not in text and "}" not in text

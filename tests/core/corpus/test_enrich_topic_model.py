@@ -197,6 +197,26 @@ class TestRunTopicModel:
         saved = json.loads(isolated_config.TOPICS_PATH.read_text())
         assert saved["n_docs"] == 6
 
+    def test_a_failed_write_leaves_the_previous_topics_whole(
+        self, isolated_config, fake_bertopic_stack, tmp_path, monkeypatch
+    ):
+        from chitragupta.core import _atomic_write
+
+        isolated_config.TOPICS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        isolated_config.TOPICS_PATH.write_text('{"before": true}', encoding="utf-8")
+
+        replace = _atomic_write.os.replace
+
+        def interrupted(src, dst):
+            if dst == isolated_config.TOPICS_PATH:
+                raise KeyboardInterrupt
+            replace(src, dst)
+
+        monkeypatch.setattr(_atomic_write.os, "replace", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            topic_model.run_topic_model(make_docs_with_text(6, tmp_path))
+        assert isolated_config.TOPICS_PATH.read_text(encoding="utf-8") == '{"before": true}'
+
     def test_skips_docs_with_no_text(self, isolated_config, fake_bertopic_stack, tmp_path):
         docs = make_docs_with_text(6, tmp_path)
         docs.append(CorpusDoc(citekey="no_text", title="t", pdf_path=None))
