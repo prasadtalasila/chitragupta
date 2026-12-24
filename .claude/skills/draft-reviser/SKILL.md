@@ -159,9 +159,14 @@ the snapshot it takes is the baseline "Show what changed" diffs against.
 Then, if the dossier has `style.md`, follow
 `docs/writing-standards/styles/learnt-style.md` before editing: its `papers:`,
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
+Then run `python -m chitragupta.draft preferences list` and follow each
+"Write" and "Leave out" line it prints under `Preferences`. The writing
+standards win over them, and none of them supports a claim. Leave its
+proposals to the user.
 
 Done when both files are read, each drift finding is offered, the
-revision is marked and, with a `style.md`, `dossier style --check` has run.
+revision is marked and, with a `style.md`, `dossier style --check` has run,
+and the preferences are listed.
 
 ### 2. Check the request against the recorded scope
 

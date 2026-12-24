@@ -133,10 +133,14 @@ Always add the **Basic fact writer**, and state the final persona list
 before dispatching. Done when `scope.md` records the reader, the scope
 and `language:`, each filled argument field is read, and the persona
 list is stated and, with a `style.md`,
-`dossier style --check` has run on the path chosen above. If the dossier
-has `style.md`, follow
+`dossier style --check` has run on the path chosen above, and the
+preferences are listed. If the dossier has `style.md`, follow
 `docs/writing-standards/styles/learnt-style.md` before drafting: its `papers:`,
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
+Then run `python -m chitragupta.draft preferences list` and follow each
+"Write" and "Leave out" line it prints under `Preferences`. The writing
+standards win over them, and none of them supports a claim. Leave its
+proposals to the user.
 
 ## Phase 2 -- Multi-perspective grounded interviews (parallel)
 
@@ -230,8 +234,8 @@ ungrounded section that reads exactly like a grounded one.
 For `standard`/`deep`, dispatch `deep-research-writer` subagents **in
 parallel** (one per section), each given `TOPIC`, `READER`, `GLOSSARY`,
 its section outline fragment, any `objections:` entry naming its
-section, and the one line that stands in for the
-evidence:
+section, the "Write" and "Leave out" lines, which the writing standards
+win over, and the one line that stands in for the evidence:
 
 ```bash
 Your evidence: python -m chitragupta.draft dossier brief content/drafts/deep-research-<slug>.md --section "<heading>"

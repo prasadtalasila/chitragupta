@@ -89,10 +89,15 @@ is the one skill allowed to widen.
 
    Done when `scope.md` records the reader, the destination and
    `language:` and, with a `style.md`,
-   `dossier style --check` has run. If the dossier has `style.md`, follow
+   `dossier style --check` has run, and the preferences are listed. If the
+   dossier has `style.md`, follow
    `docs/writing-standards/styles/learnt-style.md` before drafting: its
    `papers:`, `## Measured` ranges, `## Observed` and `## Conflicts` are the
    fields it uses.
+   Then run `python -m chitragupta.draft preferences list` and follow each
+   "Write" and "Leave out" line it prints under `Preferences`. The writing
+   standards win over them, and none of them supports a claim. Leave its
+   proposals to the user.
 2. **Do a task analysis.** Walk the entire path yourself first, actually
    running it (see step 8), and write down every command, file and
    decision it needs, including the ones you do without noticing. Record
