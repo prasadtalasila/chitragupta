@@ -142,6 +142,7 @@ chitragupta webapp --agent claude  # or codex, opencode
 
 # 2. Sync the corpus. A citekey that later drops out of the bib file is only
 #    *reported*; --remove-stale deletes its row once you've read that list.
+#    The citation gate fails on such a key until an export restores it.
 chitragupta corpus sync            # or: python -m chitragupta.corpus sync
 
 # 3. Inspect what it found. Read-only, takes no lock.

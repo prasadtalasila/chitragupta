@@ -4,10 +4,12 @@ accept` report in the same words.
 
 from collections.abc import Mapping
 
+from chitragupta.core.ledger_citable import STALE
+
 
 def format_file(checked: Mapping) -> str:
-    """An unresolved key either has no ledger row (as good as fabricated) or is a real `.bib` entry
-    whose PDF never parsed; the line names the status.
+    """An unresolved key has no ledger row (as good as fabricated), is a real `.bib` entry whose
+    PDF never parsed, or left the bib at the last sync; the line says which.
     """
     label = checked["path"]
     if checked["outside"] is not None:
@@ -21,6 +23,13 @@ def format_file(checked: Mapping) -> str:
         if key["status"] is None:
             why = "not found in ledger -- not sourced from bib sync"
             lines.append(f"        {label}:{key['line']}: @{key['citekey']} {why}")
+        elif key["status"] == STALE:
+            lines.append(
+                f"        {label}:{key['line']}: @{key['citekey']} is no longer in the bib file: "
+                "the last sync found it gone. Its ledger row is kept, so nothing is lost -- if "
+                "the export was cut short, export again and run sync; if the paper has a new "
+                "key, run `chitragupta draft dossier apply-renames` on this draft"
+            )
         else:
             lines.append(
                 f"        {label}:{key['line']}: @{key['citekey']} is in the ledger but has no "

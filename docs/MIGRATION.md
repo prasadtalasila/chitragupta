@@ -163,7 +163,8 @@ On the same computer:
    as in [CLI.md](CLI.md#-installing): a venv records its own path and
    breaks when moved.
 4. Run `chitragupta init` in the new directory, and answer `y` where it
-   asks to add the terminal policy. It leaves every other file as it is.
+   asks to add the hooks and terminal policy. It leaves every other file
+   as it is.
    The policy in each agent's config records the project's path and
    Python, and an agent whose recorded Python is gone has its tool calls
    refused.

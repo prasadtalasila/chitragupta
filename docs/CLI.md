@@ -667,9 +667,11 @@ Scaffolds a project directory: `config.toml` (from
 `content/{drafts,dossiers,specs,review,rendered}/`,
 `content/acronyms.toml`, `assets/`, the prose docs, and every harness's
 folders (`.claude/`, `.codex/`, `.agents/`, `.opencode/`) with
-chitragupta's terminal policy in each harness's config
+chitragupta's hooks and terminal policy in each harness's config
 ([LLM-AGENTS.md](LLM-AGENTS.md)). A harness config that already exists
-gets the policy only if you say yes when asked, on a terminal. Exits `1`,
+gets them only if you say yes when asked, on a terminal: the shipped
+hook entries it does not already name, the citation gate's among them,
+after your own entries, and the policy, in one write. Exits `1`,
 writing nothing, when the installation lacks a file to scaffold or the
 target already holds a name that would shadow the installed package.
 
@@ -683,7 +685,8 @@ target already holds a name that would shadow the installed package.
 
 Probes and reports: OS binaries, the optional `pdflatex` and `ripgrep`,
 the enrich extra, torch against the GPU driver, a competing
-distribution, the hook launchers, the terminal policy each harness's
+distribution, the hook launchers and a launcher config that registers
+no citation-gate hook, the terminal policy each harness's
 config carries, the security log and any hook failure it records,
 OpenCode's skill copies, the PDF fonts, and whether the webapp is built
 (and, in a checkout, older than `frontend/src/`). Installs nothing and
@@ -734,7 +737,7 @@ than waiting.
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--reparse` | off | Re-extract every PDF, ignoring the ledger's record of what is already parsed. For when output is recorded as fine but you have reason to doubt it |
-| `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported* |
+| `--remove-stale` | off (report only) | Delete ledger rows for citekeys no longer in the bib file. Without it they are only *reported*, and their rows are kept; `draft gate` fails on them either way |
 
 **Exit codes.** The exit code is all an unattended caller has:
 
@@ -813,6 +816,10 @@ it. That is the list to act on; topic hits expire at the next enrichment
 run. A class that could not be scanned (no `content/chroma/`, no
 `enrich` extra, a truncated file) gets a `NOTE:` line rather than a
 silent zero.
+
+`chitragupta draft gate` fails on a stale key from this sync on, before
+any prune. If the export was cut short, export again and re-run `sync`:
+the rows were kept, so the keys are citable again and nothing is lost.
 
 ### 🔁 When a citekey is renamed
 
@@ -1042,7 +1049,12 @@ show without their titles and DOIs.
 The hard gate: fails if a draft cites a citekey the ledger doesn't hold
 as a parsed source. A key with no ledger row fails as `not found in
 ledger`; one whose PDF never parsed (`no_pdf`, `discovered`,
-`parse_failed`) fails naming its status. Every argument but `--json`,
+`parse_failed`) fails naming its status; one the last sync found gone
+from the bib file fails as `no longer in the bib file`, with status
+`stale` in `--json`, though its row is kept until `corpus sync
+--remove-stale`. That line says what to do: export again and sync if the
+export was cut short, or run `draft dossier apply-renames` if the paper
+has a new key. Every argument but `--json`,
 which may come anywhere, is a file to check.
 
 ```bash

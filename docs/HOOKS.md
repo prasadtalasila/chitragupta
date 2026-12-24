@@ -345,6 +345,9 @@ platform's version of the question.
 whose `command` does not resolve produces no error to the model and
 nothing in a log (trial 4 below). `session_start_hook.py`,
 `python -m chitragupta.draft gate` and `chitragupta doctor` report it.
+`doctor` also reports a `.claude/settings.json` or `.codex/hooks.json`
+that registers no citation-gate hook under `PostToolUse`, which is
+silent in the same way; `chitragupta init` adds the entry, after asking.
 
 **No polyglot launcher.** A file that is both a batch file and a shell
 script fails outright under exec form. The hooks are `.py`, so the

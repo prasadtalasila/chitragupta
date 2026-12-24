@@ -18,24 +18,21 @@ from typing import Literal, NamedTuple, TypedDict
 from chitragupta.core import _code_regions
 from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import _markdown_inert, _pandoc_cites, gate_liveness
+from chitragupta.core.draft import _latex_cites, _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.ledger_citable import STALE, citable_citekeys, stale_citekeys
+from chitragupta.core.ledger_citable import unparsed_citekeys
 from chitragupta.core.config_path import require_files
 
-# Matched by substring ("contains cite"), not an enumerated list: a missed command reads a
-# fabricated key as "0 citations", so err toward matching too much. _WS allows at most one newline,
-# as TeX does: more could bridge a blanked-out code block into a fake citation. Its shape admits
-# exactly one parse, so a run of `[...]` groups cannot backtrack exponentially and time out the
-# hook.
-_WS = r"[ \t]*(?:\n[ \t]*)?"
-# Group 1 is the whole run of {key} groups: biblatex multicites take one group per citation.
-# Trailing groups count only when directly adjacent.
+# What style and diff callers match a citation command with. The gate itself reads commands through
+# `_latex_cites`, which also follows a `]` inside braces and a command inside another's note.
+# Group 1 is the whole run of {key} groups; trailing groups count only when directly adjacent.
 # No two _WS atoms are ever adjacent, which keeps matching linear and the single-newline cap real.
+_WS = _latex_cites.WS
 _LATEX_CITE_RE = re.compile(
     r"\\[A-Za-z]*[Cc]ite[A-Za-z]*"
-    rf"(?:{_WS}\*)?(?:{_WS}\[[^\]]*\])*{_WS}"
+    rf"(?:{_WS}\*)?(?:{_WS}\([^()]*\)){{0,2}}(?:{_WS}\[[^\]]*\])*{_WS}"
     r"(\{[^}]+\}(?:(?:\[[^\]]*\]){0,2}\{[^}]+\})*)"
 )
 # Bracket alternative first, so a note like [\emph{cf}] is not read as a key group. Only matches
@@ -46,13 +43,22 @@ _CITE_KEYS_RE = re.compile(r"\[[^\]]*\]|\{([^}]+)\}")
 # left to right, so whichever opens first wins, as in TeX:
 # - `\verb` first, or the escape pair eats the `\v`; its delimiter is any non-letter, non-space
 # character.
-# - `\url`/`\href` arguments are returned unchanged: `%` is literal there, and blanking to end of
-# line would *hide* a following citation.
+# - `\url`/`\href` arguments and the verbatim arguments of `\lstinline`, `\mintinline`, `\path` and
+# `\nolinkurl` are returned unchanged: `%` is literal there, and blanking to end of line would
+# *hide* a following citation. Unchanged, not blanked: a `\cite` inside one is over-reported.
 # - The escape pair tracks backslash parity, so `\%` is literal but `\\%` starts a comment; a
 # one-character lookbehind lets a commented-out citekey through.
+_OPTIONS = r"(?:\[[^\]\n]*\])?"
+# In braces, one level nested, or between two of one delimiter; possessive, so one parse. Never a
+# backslash, which would end the region inside `\%` and hide what follows, nor `(`: TikZ's `\path`
+# takes `(a) -- (b)` and `[draw]`, and is not verbatim.
+_VERBATIM = r"(?:\{(?:[^{}\n]|\{[^{}\n]*\})*+\}|(?P<%s>[^A-Za-z\s\[{(\\])[^\n]*?(?P=%s))"
 _LATEX_INERT_RE = re.compile(
     r"\\verb\*?([^A-Za-z\s])[^\n]*?\1"
-    r"|(?P<esc>\\(?:url|href)\{[^}\n]*\}"  # a URL argument: `%` is ordinary there
+    r"|(?P<esc>\\(?:url|href|nolinkurl)\{[^}\n]*\}"  # a URL argument: `%` is ordinary there
+    rf"|\\lstinline(?![A-Za-z]){_OPTIONS}{_VERBATIM % ('d', 'd')}"
+    rf"|\\path(?![A-Za-z]){_VERBATIM % ('p', 'p')}"
+    rf"|\\mintinline{_OPTIONS}\{{[^{{}}\n]*\}}{_VERBATIM % ('m', 'm')}"
     r"|\\[\s\S])"  # an escaped character: not a comment start
     r"|%[^\n]*"
 )
@@ -134,19 +140,18 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
 
 def _latex_places(text: str) -> Iterator[tuple[int, int, int, str]]:
     """(reported offset, start, end, key) for each key in each LaTeX cite command."""
-    for match in _LATEX_CITE_RE.finditer(text):
+    last = None
+    for command, group in _latex_cites.key_groups(text):
         # The first group reports the command's own line; later groups take their own offset.
-        for group in _CITE_KEYS_RE.finditer(match.group(1)):
-            if group.group(1) is None:
-                continue
-            reported = match.start() if group.start() == 0 else match.start(1) + group.start()
-            cursor = match.start(1) + group.start(1)
-            for part in group.group(1).split(","):
-                key = part.strip()
-                if key:
-                    start = cursor + len(part) - len(part.lstrip())
-                    yield reported, start, start + len(key), key
-                cursor += len(part) + 1
+        reported = group.start(1) - 1 if command == last else command
+        last = command
+        cursor = group.start(1)
+        for part in group.group(1).split(","):
+            key = part.strip()
+            if key:
+                start = cursor + len(part) - len(part.lstrip())
+                yield reported, start, start + len(key), key
+            cursor += len(part) + 1
 
 
 def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
@@ -200,7 +205,7 @@ def check_document(path: Path, citable: set[str], unparsed=None) -> GateResult:
 class GateKey(TypedDict):
     line: int
     citekey: str
-    status: str | None  # set when it has a row but no parsed PDF
+    status: str | None  # set when it has a row but no parsed PDF, or has left the bib
 
 
 class GateFile(TypedDict):
@@ -266,6 +271,7 @@ def citable() -> tuple[set[str], dict[str, str], str]:
     try:
         with ledger.reading() as con:
             known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
+            stale = dict.fromkeys(stale_citekeys(con), STALE)
     except (ledger.StaleLedger, ledger.UnreadableLedger) as exc:
         exc.exit_code = ledger.EXIT_UNREADABLE
         raise
@@ -275,9 +281,12 @@ def citable() -> tuple[set[str], dict[str, str], str]:
         ) from exc
     except ledger.NoLedger as exc:
         return set(), {}, " ".join(str(exc).split("\n"))
+    # A key gone from the bib is named as that, whatever its row's status.
     if unparsed:
-        return known, unparsed, "the ledger holds no parsed source -- no PDF has been parsed yet."
-    return known, unparsed, "ledger is empty -- run `python -m chitragupta.corpus sync` first."
+        problem = "the ledger holds no parsed source -- no PDF has been parsed yet."
+    else:
+        problem = "ledger is empty -- run `python -m chitragupta.corpus sync` first."
+    return known, unparsed | stale, problem
 
 
 def _check(p: str, known: set[str], unparsed: dict[str, str]) -> GateFile:

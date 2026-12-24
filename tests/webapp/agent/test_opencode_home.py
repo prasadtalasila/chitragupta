@@ -83,6 +83,38 @@ def test_the_later_person_file_wins(person):
     assert written["small_model"] == "local/small"
 
 
+def test_the_person_files_are_merged_key_by_key_as_opencode_merges_them(tmp_path):
+    files = {
+        "config.json": {
+            "enabled_providers": ["alpha"],
+            "provider": {"alpha": {"models": {"m1": {"name": "one"}}}, "kept": {"npm": "x"}},
+            "model": "alpha/m1",
+        },
+        "opencode.json": {
+            "enabled_providers": ["beta"],
+            "provider": {"alpha": {"models": {"m1": {"name": "two"}, "m3": {}}}},
+            "model": "alpha/m3",
+        },
+        "opencode.jsonc": {"provider": {"alpha": {"models": {"m4": {}}, "npm": {"a": 1}}}},
+    }
+    for name, data in files.items():
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
+    assert opencode_home.read_person(tmp_path) == {
+        "enabled_providers": ["beta"],
+        "provider": {
+            "alpha": {"models": {"m1": {"name": "two"}, "m3": {}, "m4": {}}, "npm": {"a": 1}},
+            "kept": {"npm": "x"},
+        },
+        "model": "alpha/m3",
+    }
+
+
+def test_a_later_value_of_another_kind_replaces_the_earlier_one(tmp_path):
+    (tmp_path / "config.json").write_text('{"provider": {"a": {"x": 1}}, "model": {"m": 1}}')
+    (tmp_path / "opencode.json").write_text('{"provider": {"a": "off"}, "model": "b/c"}')
+    assert opencode_home.read_person(tmp_path) == {"provider": {"a": "off"}, "model": "b/c"}
+
+
 def test_an_unreadable_person_file_gives_no_copied_keys_and_a_notice(person, capsys):
     (person[0] / "opencode.jsonc").write_text("{ not json", encoding="utf-8")
     assert _written(opencode_home.prepare()) == opencode_home.FIXED
@@ -163,6 +195,49 @@ def test_a_copied_login_that_changed_goes_back(person, monkeypatch):
     auth.write_text('{"k": "refreshed"}', encoding="utf-8")
     assert opencode_home.settle(home) is None
     assert (person[1] / "auth.json").read_text(encoding="utf-8") == '{"k": "refreshed"}'
+
+
+def _refuse_links(monkeypatch):
+    def refuse(*_args, **_kwargs):
+        raise OSError("no links here")
+
+    monkeypatch.setattr(opencode_home.os, "symlink", refuse)
+
+
+def test_a_first_login_made_in_the_webapp_reaches_a_person_who_had_none(person, monkeypatch):
+    (person[1] / "auth.json").unlink()
+    _refuse_links(monkeypatch)
+    home = opencode_home.prepare()
+    auth = home.path / "data" / "opencode" / "auth.json"
+    assert not auth.exists()
+    auth.write_text('{"k": "new"}', encoding="utf-8")
+    assert opencode_home.settle(home) is None
+    assert (person[1] / "auth.json").read_text(encoding="utf-8") == '{"k": "new"}'
+
+
+def test_a_login_the_person_deleted_is_never_copied_back(person, monkeypatch):
+    _refuse_links(monkeypatch)
+    home = opencode_home.prepare()
+    auth = home.path / "data" / "opencode" / "auth.json"
+    (person[1] / "auth.json").unlink()
+    assert opencode_home.settle(home) is None
+    assert not auth.exists() and not (person[1] / "auth.json").exists()
+    opencode_home.prepare()
+    assert opencode_home.settle(home) is None
+    assert not auth.exists() and not (person[1] / "auth.json").exists()
+
+
+def test_a_login_deleted_while_the_server_was_down_is_removed_at_the_next_start(
+    person, monkeypatch
+):
+    _refuse_links(monkeypatch)
+    home = opencode_home.prepare()
+    auth = home.path / "data" / "opencode" / "auth.json"
+    (person[1] / "auth.json").unlink()
+    opencode_home._auth_link.link(auth.parent, person[1])
+    assert not auth.exists()
+    assert opencode_home.settle(home) is None
+    assert not (person[1] / "auth.json").exists()
 
 
 def test_both_logins_changed_keeps_the_persons_and_names_opencode(person, monkeypatch, capsys):

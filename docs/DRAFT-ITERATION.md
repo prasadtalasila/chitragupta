@@ -86,7 +86,9 @@ have drifted" is the normal state of a live corpus. `sync` reads no draft
 or dossier: it records the keys it found stale and the renames it
 recognised in the ledger ([CLI.md](CLI.md#-when-a-citekey-is-renamed)).
 This sweep reports the drafts that cite them, before `--remove-stale`
-prunes the rows as well as after.
+prunes the rows as well as after. The citation gate already fails on a
+stale key while its row is kept: if the export was cut short, export
+again and sync, and the key is citable again with nothing lost.
 
 ### ⚖ Two findings, and they are not the same kind of thing
 
@@ -95,7 +97,7 @@ because the defects would hide inside the offers.
 
 | Finding | What it is | What it costs to ignore |
 | --- | --- | --- |
-| **Missing**: a cited citekey that has left the ledger, no longer parses, or that the last sync found gone from the bib | a defect | the draft cites a paper the corpus no longer has, or soon will not; the citation gate fails on it once the row is pruned |
+| **Missing**: a cited citekey that has left the ledger, no longer parses, or that the last sync found gone from the bib | a defect | the draft cites a paper the corpus no longer has, or soon will not; the citation gate fails on it, from the sync that found it gone and not only once the row is pruned |
 | **Renamed**: a cited citekey sync recorded as replaced by another key for the same paper | a mechanical fix | the same as missing; [`apply-renames`](#-swapping-a-renamed-citekey) swaps it without a search |
 | **Unresolved collection**: a recorded `--collection` value that no longer names a collection, where `scope.md`'s does not either | a scope to re-choose | the queries it scoped are left out of the candidate search |
 | **Candidate**: a newly reachable paper the dossier never weighed | a decision | nothing, until the sub-theme it bears on is revised |

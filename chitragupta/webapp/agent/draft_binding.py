@@ -4,6 +4,7 @@ nothing the agent sends does.
 """
 
 import asyncio
+import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,15 +34,30 @@ async def inline(fn: Callable[..., Any], /, *args: Any) -> Any:
     return fn(*args)
 
 
+# One file under two spellings is one draft: `./`, an absolute path, and another case where the
+# file system folds it, which `normcase` knows only on Windows and `samefile` on any.
+def same_draft(root: Path, one: str, other: str) -> bool:
+    first, second = root / one, root / other
+    if os.path.normcase(os.path.realpath(first)) == os.path.normcase(os.path.realpath(second)):
+        return True
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return False
+
+
 class Locks:
     """Which session holds each draft, so two tabs never write one."""
 
-    def __init__(self) -> None:
+    def __init__(self, root: Path = Path()) -> None:
+        self._root = root
         self._held: dict[str, object] = {}
 
     def take(self, draft: str, owner: object) -> None:
-        if self._held.setdefault(draft, owner) is not owner:
-            raise DraftHeld(draft)
+        for held, holder in self._held.items():
+            if holder is not owner and same_draft(self._root, held, draft):
+                raise DraftHeld(draft)
+        self._held[draft] = owner
 
     def release(self, owner: object, keep: str | None = None) -> None:
         for draft in [d for d, held in self._held.items() if held is owner and d != keep]:

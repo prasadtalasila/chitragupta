@@ -25,6 +25,7 @@ from chitragupta.core.terminal_profile import (
     RELEASE_GUARD,
     opencode_deny,
     quoted,
+    with_shipped_hooks,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -511,3 +512,76 @@ def test_a_second_init_removes_the_write_rules_an_earlier_version_wrote(python):
     assert deny[:2] == mine
     assert not set(stale) & set(deny)
     assert "Edit(**/*.bib)" in deny
+
+
+HOOKED = (".claude/settings.json", ".codex/hooks.json")
+MINE = {"matcher": "Bash", "hooks": [{"type": "command", "command": "mine", "timeout": 3}]}
+
+
+def _named(config):
+    return sorted(set(re.findall(r"\w+_hook\.py", json.dumps(config))))
+
+
+@pytest.mark.parametrize("rel", HOOKED)
+def test_shipped_hooks_reach_a_config_that_had_none(rel):
+    out = with_shipped_hooks(rel, {}, _own(rel))
+    assert out == {"hooks": _own(rel)["hooks"]}
+
+
+@pytest.mark.parametrize("rel", HOOKED)
+def test_shipped_hooks_follow_the_persons_entries(rel):
+    current = {"hooks": {"PostToolUse": [MINE, 3], "Mine": [MINE]}, "model": "x"}
+    out = with_shipped_hooks(rel, current, _own(rel))
+    assert out["hooks"]["PostToolUse"][:2] == [MINE, 3]
+    assert out["hooks"]["PostToolUse"][2:] == _own(rel)["hooks"]["PostToolUse"]
+    assert out["hooks"]["Mine"] == [MINE]
+    assert out["model"] == "x"
+    assert list(out["hooks"])[:2] == ["PostToolUse", "Mine"]
+
+
+@pytest.mark.parametrize("rel", HOOKED)
+def test_shipped_hooks_are_added_once(rel):
+    once = with_shipped_hooks(rel, {"hooks": {"PostToolUse": [MINE]}}, _own(rel))
+    assert with_shipped_hooks(rel, once, _own(rel)) == once
+    both = merged(rel, once, PYTHON, ROOT)
+    assert merged(rel, with_shipped_hooks(rel, both, _own(rel)), PYTHON, ROOT) == both
+
+
+@pytest.mark.parametrize("rel", HOOKED)
+def test_a_hook_the_person_already_runs_is_not_added_again(rel):
+    theirs = {
+        "matcher": "Write",
+        "hooks": [{"type": "command", "command": "py citation_gate_hook.py"}],
+    }
+    out = with_shipped_hooks(rel, {"hooks": {"PostToolUse": [theirs]}}, _own(rel))
+    assert out["hooks"]["PostToolUse"][0] == theirs
+    assert json.dumps(out["hooks"]["PostToolUse"]).count("citation_gate_hook.py") == 1
+    assert _named(out) == _named(_own(rel))
+
+
+def test_a_shipped_hook_naming_no_script_is_added_once():
+    plain = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo done"}]}]}}
+    once = with_shipped_hooks(HOOKED[0], {}, plain)
+    assert once == plain
+    assert with_shipped_hooks(HOOKED[0], once, plain) == once
+
+
+def test_shipped_hooks_leave_their_inputs_alone():
+    current, shipped = {"hooks": {"PostToolUse": [MINE]}}, _own(HOOKED[0])
+    before = copy.deepcopy((current, shipped))
+    with_shipped_hooks(HOOKED[0], current, shipped)
+    assert (current, shipped) == before
+
+
+def test_a_shipped_file_with_no_hooks_changes_nothing():
+    assert with_shipped_hooks(".opencode/opencode.json", {"a": 1}, {}) == {"a": 1}
+
+
+@pytest.mark.parametrize(
+    "current", [[], {"hooks": []}, {"hooks": {"PostToolUse": {"a": 1}}}, {"hooks": {"Stop": None}}]
+)
+def test_shipped_hooks_refuse_a_malformed_shape(current):
+    before = copy.deepcopy(current)
+    with pytest.raises(ProfileUnmergeable, match=HOOKED[0]):
+        with_shipped_hooks(HOOKED[0], current, _own(HOOKED[0]))
+    assert current == before
