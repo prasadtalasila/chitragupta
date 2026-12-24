@@ -308,12 +308,13 @@ The gating decision is declined
 
 ## 🚧 B5 is a separate mechanism, not a widening of this one
 
-B5 is the five genre skills' pre-gate self-feedback step
-(`.claude/skills-common/references/critique.md`). It also critiques a
-draft against a deterministic count, but R11 does not cover it:
+B5 is the pre-gate self-feedback step of the five genre skills and
+`skeleton-expander` (`.claude/skills-common/references/critique.md`). It
+also critiques a draft against a deterministic count, but R11 does not
+cover it:
 
-- It runs **inside** a genre skill, on the draft that skill is
-  producing; R11 governs who may start a *reviser*.
+- It runs **inside** the skill that is writing the draft, on that
+  draft; R11 governs who may start a *reviser*.
 - It calls `verbatim scan`/`recheck`, `draft style` and `dossier status`
   directly, and never `review agenda`.
 - Its termination condition is the **declared query list** in

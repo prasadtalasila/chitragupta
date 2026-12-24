@@ -484,7 +484,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-134 of the 146 commands and modes have a route in the webapp; 12 do not,
+134 of the 154 commands and modes have a route in the webapp; 20 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -641,6 +641,14 @@ Book screen).
 | `draft actions list` | nothing | `GET /api/draft/actions/list` |
 | `draft actions save` | authored content, at once | `POST /api/draft/actions/save` |
 | `draft actions delete` | authored content, at once | `POST /api/draft/actions/delete` |
+| `draft dossier points` | nothing | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier points --settle` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier stage` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier init --skeleton` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier rename-heading` | nothing | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier rename-heading --apply` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier drop-pick` | nothing | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
+| `draft dossier drop-pick --apply` | authored content, after a confirmation | not yet: the skeleton routes come in Task 5 of the plan (#1491) |
 
 ## ⌨ Every command and flag
 
@@ -1137,21 +1145,26 @@ read-only.
 
 | Subcommand | What it does |
 | --- | --- |
-| `init <draft> --genre G` | Create the skeleton. Only adds missing files, so it is safe to re-run |
+| `init <draft> --genre G` | Create the dossier's files. Only adds missing ones, so it is safe to re-run |
 | `status <draft>` | What each file holds, the section count, and whether the corpus moved since; with an `outline.md`, which declared queries ran, returned nothing (`no evidence`) or were never issued. **Exits 1** when the draft has no dossier, printing the `init` command. With no readable ledger it leaves the drift check out |
-| `status <draft> --steps` | The genre's steps as a checklist ([DOSSIER.md](DOSSIER.md#-the-drafts-steps-dossier-status---steps)) |
+| `status <draft> --steps` | The genre's steps as a checklist, and the draft's stage where it has one ([DOSSIER.md](DOSSIER.md#-the-drafts-steps-dossier-status---steps)) |
 | `status --all` | Corpus drift over every dossier: broken citations, renamed citekeys, recorded collections that no longer resolve, and new candidates ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-drift-across-every-dossier)). Always exits 0, because drift is the normal state of a live corpus |
 | `sections <draft>` | Heading -> line range, for editing one section instead of the file |
 | `sections <draft> --citekeys [--write]` | The `sections.md` table derived from the draft: each heading with the citekeys cited under it. `--write` replaces the dossier's `sections.md` |
 | `outline <draft> [--check]` | Read and validate `outline.md` (sections are `##`-or-deeper headings). **Exits 1** if there's no `outline.md`, or a section declares nothing (no `brief:`, `claim:`, `queries:` or `picks:`) |
-| `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md` |
+| `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md`. Not a [skeleton of points](#-a-skeleton-of-points-first) |
+| `points <draft>` | A [skeleton](#-a-skeleton-of-points-first)'s points, and what the author kept, moved, cut and added since it was written. Read-only without `--settle` |
+| `stage <draft> skeleton` | Check a skeleton's points, run the citation gate, keep a `skeleton` snapshot and record the stage. **Exits 1**, writing nothing, for a draft with no point, a point without support, a paragraph that is no entry, a citekey the gate refuses, or a draft already at `skeleton` or later |
+| `stage <draft> expanding` | Record the author's cuts in `steering.md`, keep a `skeleton-edited` snapshot and record the stage, before any prose is written. **Exits 1**, writing nothing and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded and writes nothing |
+| `rename-heading <draft> --from OLD --to NEW [--apply]` | Give one `outline.md` section the heading the draft has now, and its `figures (OLD):` lines in `evidence.md` with it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the draft has no heading `NEW`, or the outline lacks `OLD`, holds it twice, or already has `NEW` |
+| `drop-pick <draft> --heading H --citekey K --digest D [--apply]` | Remove one pick's line from section `H` of `outline.md`, and its `picks:` label when nothing is left under it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the section has no such pick or holds it twice, **2** for a digest of the wrong shape |
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. Writes every file or none. A key whose renames form a cycle, or whose replacement is not citable, is left and named, and the command **exits 1** ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-swapping-a-renamed-citekey)) |
 | `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
 | `versions <draft>` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to |
 | `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy |
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
-| `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before |
+| `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before. Also sets the draft's [stage](DOSSIER.md#-the-stage-of-a-draft) to `draft`, or `revised` after a revision. **Exits 1** for a skeleton, and at `expanding` while a skeleton marker is left |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
 | `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml` |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)). **Exits 1 if nothing resolves** |
@@ -1178,6 +1191,8 @@ read-only.
 | `--title TITLE` | `init` | Also write the draft file, headed by this title, and the dossier, all or nothing: an existing draft or dossier is refused. An empty title exits 2 |
 | `--topic TOPIC` | `init` | With `--title`, else exit 2: record the topic in `steering.md` |
 | `--prepare FILE.json` | `init` | With `--title`, else exit 2: `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. An unknown key, or a value `init` would refuse, exits 2; `"language": ""` means settle it later |
+| `--skeleton` | `init` | Plan a [skeleton](#-a-skeleton-of-points-first): records `- stage: skeleton-planned`. Only for `survey`, `thesis-chapter` and `textbook-chapter`, as `scope.md` or else `--genre` names it. Works on an existing dossier while its draft is missing or holds only a title and headings; otherwise exits 1 |
+| `--settle ID same`, `--settle ID cut` | `points` | Record the author's answer about one possible rewording, in `skeleton-settled.json`: the same point, or the old one was cut. Repeatable. Only at stage `skeleton` |
 | `--label TEXT` | `mark-revision`, `snapshot` | A name. Optional on `mark-revision`, which otherwise numbers it (`revision 1`, ...). Required on `snapshot`: not all digits, unique within the draft, with at least one ASCII letter or digit |
 | `--check` | `outline`, `brief` | Report shape problems, or what resolves, without printing the content |
 | `--section NAME` | `brief` | Take the citekeys from that `sections.md` row, matched without numbering; an ambiguous name matches nothing |
@@ -1193,6 +1208,8 @@ read-only.
 | `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--heading H`, `--citekey K`, `--passage N`, `--digest D` | `pick` | The outline section, the paper, and the passage's index and digest (at least the first 8 hex digits) as `draft paper` prints them. All four or none |
+| `--heading H`, `--citekey K`, `--digest D` | `drop-pick` | The outline section, the paper, and the pick's 12-digit digest as `dossier outline --json` gives it. All required |
+| `--from OLD`, `--to NEW` | `rename-heading` | The heading in `outline.md`, and the draft's. Both required |
 
 ```bash
 chitragupta draft dossier init content/drafts/survey.md --genre survey --outline
@@ -1234,9 +1251,80 @@ Under `--json`:
   is a count there and a list of citekeys in the text. `versions`,
   `fingerprint`, `outline` and `picks` are `null` when there is no draft
   or no `outline.md` to read them from, and `unfinished_carries` holds
-  the id of each carry or Undo left unfinished.
+  the id of each carry or Undo left unfinished. `stage` is the draft's
+  stage or `null`, and `heading_mismatches` lists each `outline.md`
+  heading the draft lacks, with its likeliest new one.
+- `stage` that stops for the author's answers is a verdict: the
+  document, with the questions under `points`, and exit 1.
 - `status --all` gives each entry a `clean`, true when the text would
   say "no drift" (`reconsider` alone leaves it clean).
+
+#### 🦴 A skeleton of points first
+
+A skeleton holds a survey's, textbook chapter's or thesis chapter's
+points and no prose: one point a paragraph, with a supporting sentence
+and its citekeys. You cut and reorder them, then ask for the full draft.
+The `skeleton-writer` and `skeleton-expander` skills run these commands
+([GENRE.md](GENRE.md#-a-skeleton-first)); the stages and the format are in
+[DOSSIER.md](DOSSIER.md#-the-stage-of-a-draft).
+
+```bash
+chitragupta draft dossier init content/drafts/dt/trust.md --genre survey --skeleton
+chitragupta draft dossier stage content/drafts/dt/trust.md skeleton     # once its points are written
+chitragupta draft dossier points content/drafts/dt/trust.md             # after you have edited it
+chitragupta draft dossier stage content/drafts/dt/trust.md expanding    # before any prose is written
+```
+
+`points` compares the draft with the newest `skeleton` snapshot:
+
+| Class | When |
+| --- | --- |
+| Kept | The same text in the same order in its section, also when the whole section moved or was renamed |
+| Moved | The same text in another section, or in another order |
+| Reworded, or cut? | A section lost an entry and gained one, so the new one may be the old one reworded |
+| Cut | An entry with no match, in a section that gained none |
+| New | An entry with no match, in a section that lost none |
+
+Here the author of a skeleton over the sample corpus moved the last
+section to the front and renamed it, reworded one point and deleted
+another:
+
+```text
+$ chitragupta draft dossier points content/drafts/dt-overview/trust-skeleton.md
+content/drafts/dt-overview/trust-skeleton.md: 5 entries
+Compared with 001-skeleton.
+
+Kept: 3
+  line 5  Granting authority: Point: Authority is granted station by station.
+  line 8  Granting authority: Gap: No paper costs the fidelity it asks for.
+  line 12  Keeping the twin true: Point: Event-driven updates cost less than polling.
+
+Reworded, or cut? 2
+  bbba14ad  was  Keeping the twin true: Point: A stale twin must say that it is stale.
+            now  Keeping the twin true: Point: A twin that is stale has to say so on every read.
+  43b6677e  was  Keeping the twin true: Point: Every twin should be real time.
+            now  Keeping the twin true: Point: A twin that is stale has to say so on every read.
+  Settle each with --settle <id> same, or --settle <id> cut.
+
+Outline headings the draft does not have: 1
+  Earning authority -- now Granting authority? To rename it in the outline:
+    python -m chitragupta.draft dossier rename-heading content/drafts/dt-overview/trust-skeleton.md --from 'Earning authority' --to 'Granting authority' --apply
+
+No longer cited, so `dossier prune` can remove their evidence.md blocks:
+  sample_dt_overview_2024
+```
+
+It also lists a paragraph that is neither a point nor a one-line entry, an
+entry kept or moved whose supporting sentence or citekeys changed, a point
+without support, and a textbook objective that no section or exercise
+names. Two texts are compared after folding case, spacing and markup.
+Likeness only orders the pairs it asks about; it never decides a cut.
+
+An answer applies until either text changes. Once the draft holds prose,
+`points` reads the author's skeleton from the `skeleton-edited` snapshot.
+
+**No link between a point and an outline's claim is recorded**, so no
+command can say that a claim was left out.
 
 #### 📣 Declaring an author
 
@@ -1352,7 +1440,8 @@ table and equation numbering.
 
 Citations render IEEE-style (`[1]`, and `[3]–[6]` for a consecutive
 run) via `assets/csl/ieee.csl`, under the draft's own References
-heading. The draft file itself is never modified.
+heading. The draft file itself is never modified. A skeleton renders too,
+with a `[skeleton]` line saying that the draft is not finished.
 
 **Where the output lands.** Every format is written mirroring the
 draft's path under `content/drafts/` into `content/rendered/`:
@@ -1476,7 +1565,7 @@ maps every rule, Vale's included, to its standard):
 | `chitragupta.ResearchNarrative`, `CitationAsSubject`, `WeakEnding` | `review`. A "First I searched, then I read" narrative; a paragraph whose sentences keep opening with a citation as their subject; a draft whose last section closes on a gesture instead of a concrete next question (§4, §7, §11) |
 | `chitragupta.AcronymCase` | `review`. An acronym's expansion written in a different case from `content/acronyms.toml`. A capital at a sentence, line or heading start is accepted |
 | `chitragupta.AcronymRepeat` | `review`. An acronym expanded a second time, as in "digital twin (DT)" twice. One finding per acronym; an expansion inside a quotation is not counted as the repeat (§2) |
-| `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw. A parsed key in prose without its `@` may be repaired unattended to `[@key]`; a key set as code, inside a quotation or with no parsed PDF is `review`, and one such occurrence makes the whole finding `review` (§16) |
+| `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw. A parsed key in prose without its `@` may be repaired unattended to `[@key]`; a key set as code, inside a quotation or with no parsed PDF is `review`, and one such occurrence makes the whole finding `review` (§16). The marker lines of a skeleton are skipped until its prose is written |
 | `chitragupta.BareUrl` | A URL printed raw where a `[text](https://…)` link would read better. A code span that is *only* a URL counts; one holding a command that contains a URL does not, nor does a URL inside a quotation |
 | `chitragupta.WideCodeLine` | `review`. A code line wider than the page. In a Markdown draft the render wraps it; in a `.tex` fragment it runs into the margin |
 | `chitragupta.ChapterSelfNumbered` | A `.tex` unit's `\chapter{}` states its own number or appendix letter (`Chapter 1: …`), so the book prints it twice. A Markdown unit's `--fragment` render drops the prefix |
@@ -1582,7 +1671,7 @@ writes only `content/specs/<book>/units/<id>.json`.
 | Command | Does | Exit |
 | --- | --- | --- |
 | `contract <book> <unit-id> [--source CITEKEY]...` | the inputs one unit is generated from, and their digest | 1 on an unknown unit, a part/chapter, or a spec that does not parse |
-| `accept <book> <unit-id> [--source CITEKEY]...` | record a generated unit, once the citation gate passes on it | 1 if the unit's own chapter is unsigned or misaligned, the draft is missing, a `--source` has no parsed row in the ledger, or the gate refuses it |
+| `accept <book> <unit-id> [--source CITEKEY]...` | record a generated unit, once the citation gate passes on it | 1 if the unit's own chapter is unsigned or misaligned, the draft is missing or is a skeleton whose prose is not finished (stage `skeleton-planned`, `skeleton` or `expanding`), a `--source` has no parsed row in the ledger, or the gate refuses it |
 | `accept-many <book> <unit-id>...` | `accept` for each unit named, on its own record and digest, keeping the sources already recorded with it. A unit that is refused is reported and left as it was while the others go on; a refusal for the ledger stops the rest | 1 when any unit was refused |
 | `status <book>` | where every unit stands, and what its dossier says about the same prose; then any acceptance record whose unit has left the outline, deleting nothing | 1 while any unit is not accepted and current; orphaned records do not count |
 

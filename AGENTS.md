@@ -54,13 +54,15 @@ instance, belongs in the dossier's `revisions.md`, never in the draft.
 
 All six genre skills (`survey-writer`, `thesis-chapter-writer`,
 `textbook-chapter-writer`, `tutorial-writer`, `deep-research`,
-`review-digest`) must run
-`python -m chitragupta.draft gate <file>` on its own output and only
-present the draft once it exits 0. So must
+`review-digest`) must run `python -m chitragupta.draft gate <file>` on
+its own output and only present the draft once it exits 0. So must
 `book-assembler`, which writes no prose but does write a document: the
 LaTeX book it composes is a new file, and this layer has one exit
-whatever produced the file. This is a gate,
-not a lint suggestion: treat a `FAIL` the same way you'd treat a
+whatever produced the file. `skeleton-expander` runs it on the full
+draft it writes from a skeleton. `skeleton-writer`, which stops at the
+points, runs it through `python -m chitragupta.draft dossier stage
+<file> skeleton`, which refuses a draft the gate refuses. This is a
+gate, not a lint suggestion: treat a `FAIL` the same way you'd treat a
 failing test. It binds the two teaching genres too, where citations are
 optional: a draft that cites nothing passes trivially, but a draft that
 cites anything must pass on merit.
@@ -224,7 +226,10 @@ enrichment layer is optional and nothing above it needs it.
   want an opinion on one section, or new words for one passage to look at
   before any change, `section-feedback` writes them through
   `python -m chitragupta.review feedback` and edits nothing; a rewrite
-  you like goes to `draft-reviser`. Never
+  you like goes to `draft-reviser`. When you want to settle the points of
+  a survey or a chapter before any prose exists, `skeleton-writer` writes
+  them and stops, and `skeleton-expander` writes the draft from what you
+  left, in your order and without the points you cut. Never
   re-run a genre skill to change an existing draft; see docs/DRAFT-ITERATION.md.
   A **verbatim digest** (`review-digest`) is private study text, a
   survey whose body is the sources' own words, a citation closing every

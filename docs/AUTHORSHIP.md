@@ -343,6 +343,7 @@ entry, and moves `head` and the sidecar forward.
 | Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
 | A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). |
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
+| `dossier stage <draft> expanding` keeps the author's skeleton, in any session | One first, if the draft differs from `head` | The person at this machine. The run starts after it |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
 | A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
 | A person runs `declare-author` | A `declare`; with `--unrecorded`, the step itself, with `declared_by` | The declared author |
@@ -625,7 +626,7 @@ epic onwards.
 | [#1485](https://github.com/prasadtalasila/chitragupta/issues/1485), paragraph findings (closed unbuilt, 23 December) | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
 | [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489), learnt preferences | A signal it lacks: whether an accepted suggestion's words were still there later. An accepted rewrite the person then rewrote is weak evidence of a preference | Its decision record uses the same suggestion ids. Dismissals stay in that record; they never reach this one |
 | [#1490](https://github.com/prasadtalasila/chitragupta/issues/1490), a reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is #1483's case | Nothing |
-| [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint (#1530), so that number cannot be measured today | `declare-author` run on each existing draft that a skill wrote (#1530) |
+| [#1491](https://github.com/prasadtalasila/chitragupta/issues/1491), a skeleton before the full draft | Built, and no longer gated on this design. The gate was first-draft retention (kept over written for the run whose entry follows the empty draft), which was never measured; it shipped as a stop for the author to cut and reorder points, which does not depend on that number. `dossier stage <draft> expanding` records what the author changed as theirs before the expanding run writes anything | Nothing |
 | [#1513](https://github.com/prasadtalasila/chitragupta/issues/1513), the carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its item 2 (report what recovery finished) covers them too |
 | [#1528](https://github.com/prasadtalasila/chitragupta/issues/1528), verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The card read, `review verbatim-cards`, carries the fingerprint, not the scan |
 

@@ -28,7 +28,7 @@ is not a defect.
 | File | What it holds |
 | --- | --- |
 | `README.md` | what the directory is and how to back it up; for a person, parsed by nothing |
-| `scope.md` | genre, reader, dialect, the author's argument fields, what the draft covers and excludes, the arc, glossary, corpus fingerprint, draft fingerprint |
+| `scope.md` | genre, stage, reader, dialect, the author's argument fields, what the draft covers and excludes, the arc, glossary, corpus fingerprint, draft fingerprint |
 | `evidence.md` | each kept citekey, why it was kept, and its claim |
 | `rejected.md` | candidates retrieved and turned down, with the reason |
 | `sections.md` | section heading -> the citekeys cited under it |
@@ -36,6 +36,7 @@ is not a defect.
 | `revisions.md` | append-only log of what changed and why |
 | `retrieval.md` | every retrieval call and the size of what it returned |
 | `outline.md` | your own per-section brief, claim, declared queries or picks |
+| `skeleton-settled.json` | your answers about a skeleton's possible rewordings, each `same` or `cut` under the id `dossier points` printed. Written by `dossier points --settle` ([the stage of a draft](#-the-stage-of-a-draft)) |
 | `math.md` | ASCII in the draft -> the LaTeX it renders as, spans that are code, and what each symbol means |
 | `paper.md` | a research paper's inputs: the software, venue, message, contributions and the evidence for each. Written by `init` for that genre only |
 | `style.md` | the writing style learnt from example papers |
@@ -109,6 +110,7 @@ The header's lines:
 | Line | Holds |
 | --- | --- |
 | `genre:`, `draft:`, `created:` | written by `init` |
+| `stage:` | where the draft is, from a planned skeleton to a revised draft ([below](#-the-stage-of-a-draft)); absent until `init --skeleton` or the first `stamp` |
 | `language:` | a BCP-47 tag, so an en-GB draft stays en-GB through a later revision; `not settled` until someone chooses. `dossier set-language` writes it |
 | `corpus:` | the [corpus fingerprint](#-the-corpus-fingerprint) |
 | `draft digest:` | the [draft fingerprint](#-the-draft-fingerprint-feature-roadmapmds-e3), written by `dossier stamp` |
@@ -339,6 +341,34 @@ Outline: 2 declared queries run (1 with no evidence), 1 not, 0 extended, 0 regro
 This is advisory, and **binary**: one attempt that returned results
 counts as answered.
 
+**The five words.** A skill treats each of them differently:
+
+| | What it is | Written by | In the draft |
+| --- | --- | --- | --- |
+| Brief | An instruction about a section: what to cover, stress or leave out | you | Never. It is obeyed, not quoted |
+| Claim | Something you want the section to say. It is not evidence | you | Reworded, and only with a source found for it |
+| Query | Words to search the corpus with | you | Never. Only what it finds can be used |
+| Pick | A passage you chose as evidence | you | As support for something the draft says, citing its paper |
+| Point | One thing a [skeleton](#-the-stage-of-a-draft) says the draft will say, with what supports it. It is in the draft file, not here | the skill, then you | It becomes the prose |
+
+The `claim:` of an `evidence.md` block is a different thing: what a
+source establishes, in the drafter's words. No link from a claim to a
+point or a sentence is recorded, so nothing in code can report a claim
+the draft left out. The skills are told to check for one.
+
+**A heading changed in one file only.** Queries and picks reach a section
+by its heading. `dossier status` names each outline heading the draft
+lacks, with the likeliest new one and the command that renames it:
+
+```bash
+python -m chitragupta.draft dossier rename-heading <draft> --from "<old>" --to "<new>" --apply
+```
+
+It changes that heading in `outline.md`, keeps everything under it, and
+updates the `figures (<old>):` lines of `evidence.md`. `dossier drop-pick`
+removes one pick. Each is a dry run without `--apply`, never writes the
+draft, and asks a person each time an agent wants to apply it.
+
 **Picks: passages you chose, filed under their section.** You pick one in
 the webapp, with **Pick** beside a passage
 ([where](web/OUTLINE-AND-RETRIEVAL.md#-step-2-pick-passages-from-a-paper)),
@@ -366,14 +396,16 @@ whose `quote:` is the span verbatim, and writes its `claim:` itself.
 no longer has, and each picked citekey the ledger no longer holds; it
 drops none.
 
-**The skeleton.** With no `outline.md`, a person's first pick on a draft
-writes one first (an agent's pick there is refused, and an agent's pick
-anywhere asks the person first): the draft's title as the level-1 line and
-one heading per section, References left out, with nothing declared.
-`draft dossier skeleton <draft>` writes the same file, and so does
-**Prepare › Skeleton** in the webapp. It refuses when `outline.md` exists:
-an outline is never regenerated. It is a person's command, always denied
-to the agent.
+**An outline from the draft's headings.** With no `outline.md`, a
+person's first pick on a draft writes one first (an agent's pick there
+is refused, and an agent's pick anywhere asks the person first): the
+draft's title as the level-1 line and one heading per section,
+References left out, with nothing declared. `draft dossier skeleton
+<draft>` writes the same file, and so does **Prepare › Skeleton** in the
+webapp. It refuses when `outline.md` exists: an outline is never
+regenerated. It is a person's command, always denied to the agent. It
+has nothing to do with a [skeleton of points](#-the-stage-of-a-draft),
+which is a draft.
 
 ### `math.md`: how the draft's mathematics is set, and what each symbol means
 
@@ -652,13 +684,16 @@ the first stamp:
 ```
 
 `init` does not write it, since a half-written draft would then read as
-changed on its first real `status`. Each of the six genre skills stamps
-at its finishing step, and `draft-reviser` and `corpus-reviser` re-stamp
-after their own edits, always after `draft gate` passes:
+changed on its first real `status`. Each of the six genre skills, and
+`skeleton-expander`, stamps at its finishing step, and `draft-reviser` and
+`corpus-reviser` re-stamp after their own edits, always after `draft gate` passes:
 
 ```bash
 python -m chitragupta.draft dossier stamp content/drafts/<path>
 ```
+
+The stamp also sets the draft's [stage](#-the-stage-of-a-draft), and it
+refuses a skeleton.
 
 `agenda-reviser` may not touch `scope.md`, so its repairs leave the
 fingerprint stale on purpose: `CHANGED since last stamp` then signals
@@ -724,6 +759,104 @@ Exactly two rounds: round 1 is the plain query, round 2 adds the prose
 merged by citekey and capped back to `--k`. The prose never becomes draft
 content, an `evidence.md` block, or anything persisted.
 
+## 🦴 The stage of a draft
+
+You can ask for a **skeleton** before the prose of a survey, a textbook
+chapter or a thesis chapter: the draft file holds the points, you cut and
+reorder them, and the full draft is written from what is left
+([GENRE.md](GENRE.md#-a-skeleton-first)). The `- stage:` line in
+`scope.md` says where the draft is:
+
+| Value | Meaning | Set by |
+| --- | --- | --- |
+| `skeleton-planned` | A skeleton was asked for and is not written yet | `dossier init --skeleton` |
+| `skeleton` | The points are ready for you | `dossier stage <draft> skeleton` |
+| `expanding` | Your edits are recorded, and the prose is being written | `dossier stage <draft> expanding` |
+| `draft` | A finished draft, written in one go or from a skeleton | `dossier stamp` |
+| `revised` | A reviser has finished a pass on it (`retrieval.md` holds a revision marker) | `dossier stamp` |
+
+A dossier with no line works as before. It gets one at its next stamp.
+The stage only moves forward. The way back is `dossier rollback` to a
+`skeleton` or `skeleton-edited` snapshot, which restores the line too. A
+draft that holds prose cannot become a skeleton. Your own edits do not
+change the stage; `status` reports those as `CHANGED since last stamp`.
+
+At the first three stages, `draft unit accept` refuses the draft for a
+book, and `draft render` works but says that the draft is not finished.
+`dossier stamp` refuses the first two, and refuses `expanding` while any
+skeleton marker but `**Your result:**` is left.
+
+### What a skeleton looks like
+
+```markdown
+## Keeping the twin true
+
+**Point:** Event-driven updates cost less than polling.
+They cut transmitted volume by 71 percent against one-second polling [@sample_dt_sync_2023].
+
+**Gap:** No paper costs the fidelity it asks for.
+```
+
+- A **point** opens with `**Point:**`, and a supporting sentence with its
+  citekeys follows on the next line. It stands on its sources alone: each
+  key it cites needs an `evidence.md` block. `(uncited)` ends a sentence
+  with no source, which a survey may not use.
+- **One-line entries** use the same shape: `**Figure idea:**`,
+  `**Table idea:**`, `**Worked example:**`, `**Exercise:**`, `**Gap:**`
+  and `**Your result:**`. The last marks where a thesis author's own
+  result belongs, and no agent fills it in.
+- `**Serves:**` names the objective a textbook section is for.
+- `**Not grounded:**` is an outline claim with no source, and
+  `**Unused pick:**` a pick that supports no point. Delete the line, or
+  turn it into a point. The expansion writes up neither.
+- In a thesis chapter's `.tex` file the marker is `\textbf{Point:}`.
+- A blank line separates entries. Apart from headings and a textbook
+  chapter's Before You Start, nothing else belongs in the file.
+
+To cut an entry, delete its paragraph. To reorder, move it. To add a
+point, write one, with or without a source.
+
+### The two snapshots
+
+`dossier points` compares your edited file with what the skill wrote, and
+the expansion overwrites that file. So each version is kept as a snapshot,
+with its dossier:
+
+| Snapshot | Holds | Taken by |
+| --- | --- | --- |
+| `skeleton` | The points as the skill wrote them | `dossier stage <draft> skeleton` |
+| `skeleton-edited` | The points as you left them | `dossier stage <draft> expanding`, before any prose |
+
+A label already taken gets a number, such as `skeleton-edited-2`.
+
+`stage expanding` also appends what you cut to `steering.md`, under a
+dated heading, so that no later session writes it again:
+
+```markdown
+## Cut from the skeleton (2026-12-24)
+
+- Point under Keeping the twin true: Every twin should be real time. (cited sample_dt_overview_2024)
+```
+
+It does not go in `rejected.md`, which turns down a *paper*. Here only a
+point was dropped.
+
+When an old point is gone and a new one may be its rewording, the command
+does not guess. It writes nothing, lists the pairs and exits 1 until each
+is settled ([CLI.md](CLI.md#-a-skeleton-of-points-first)). The answers are
+kept in `skeleton-settled.json`:
+
+```json
+{
+  "43b6677e": "cut",
+  "bbba14ad": "same"
+}
+```
+
+**Not measured:** how reliably an agent follows this. No benchmark was run
+of whether it stops at the skeleton, reports every ungrounded claim, or
+keeps every point when it expands.
+
 ## ✅ The draft's steps (`dossier status --steps`)
 
 `draft dossier status <draft> --steps` prints the genre's steps as a
@@ -749,7 +882,12 @@ section leaves both `not_used`. The check stage counts the filed agenda's
 items, which it reads from `content/review/`, and says when the draft
 changed after the agenda was filed.
 
-A stage is `not_used` when it holds nothing but `not_used` and
+The [stage of a draft](#-the-stage-of-a-draft) is a different thing, and
+the checklist opens with it. While it is `skeleton-planned`, `skeleton` or
+`expanding`, the tasks of writing the sections, the references, the render
+and the stamp are `pending`, whatever is on disk.
+
+A stage of the checklist is `not_used` when it holds nothing but `not_used` and
 `unrecorded` tasks, and `done` when every task is `done`, `not_used` or
 `unrecorded`. The first other stage is `current` and the rest `pending`.
 

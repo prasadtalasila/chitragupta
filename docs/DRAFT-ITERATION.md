@@ -231,6 +231,11 @@ editor. A webapp turn keeps none. To go back past a turn, roll back to an
 earlier snapshot, or take one yourself with `dossier snapshot --label`
 when you like a result.
 
+**A skeleton keeps two snapshots**, `skeleton` as the skill wrote the
+points and `skeleton-edited` as you left them. Rolling back to either puts
+the draft at that stage again
+([DOSSIER.md](DOSSIER.md#the-two-snapshots)).
+
 **`agent-run` snapshots from an older release** are listed until the next
 agent run on that draft. That run first records who wrote what in them,
 then deletes them, and says how many. To keep one, `dossier export` the

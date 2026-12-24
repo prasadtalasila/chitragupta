@@ -10,7 +10,9 @@ Six skills write a new draft: `survey-writer`,
 `thesis-chapter-writer`, `textbook-chapter-writer`, `tutorial-writer`,
 `deep-research` and `review-digest`. `figure-drawer` draws the figures
 they hand it, and the revisers (`draft-reviser`, `corpus-reviser`,
-`agenda-reviser`) change a draft once it exists. `section-feedback`
+`agenda-reviser`) change a draft once it exists. `skeleton-writer` and
+`skeleton-expander` write a survey or a chapter in two halves
+([below](#-the-two-skeleton-skills)). `section-feedback`
 comments on one section, or suggests new words for one passage, and never
 edits the draft. A genre skill is never re-run to change its own output.
 
@@ -89,6 +91,35 @@ The shared references are:
 | `tutorial-writer` | `.md` | Only in "Where to go next", no `quote:` lines | Ask | A task analysis first; imperative steps with real values; step 8 runs every command and records a `## Verified environment` in `scope.md`; no sidecar |
 | `deep-research` | `.md` | Dense, whole corpus | Stop | Seven phases with quick, standard and deep presets; parallel interviewer, writer and peer-reviewer subagents; a contradiction map, a synthesis briefing and a peer-review scorecard; writes `provenance.json`; only the main run writes the dossier; sidecar in pdf and md |
 | `review-digest` | `.md` | Copied runs closed by `[@key, p. N]` | Stop | Follows `survey-writer`'s steps; the drafter's own sentences close on `[see @a; @b]`; `<!-- own: why -->` declares a paragraph the drafter's; `review digest` replaces the verbatim scan; no sidecar; never a deliverable |
+
+## 🦴 The two skeleton skills
+
+`skeleton-writer` stops at one point per paragraph, and
+`skeleton-expander` turns the points the author kept into prose
+([GENRE.md](GENRE.md#-a-skeleton-first)). They serve three genres
+(survey, textbook chapter, thesis chapter) and share the frame above
+between them:
+
+| | `skeleton-writer` | `skeleton-expander` |
+| --- | --- | --- |
+| Before drafting | all of it, with `init --skeleton` | reads the dossier; searches only for a point that lacks a source |
+| Writes | points, in the skill's own format | the prose |
+| After drafting | the section map, the verbatim scan, and `dossier stage <draft> skeleton`, which runs the gate | all of it, from the critique to the stamp |
+| Ends on | `tokens mark`, and no stamp | `dossier stamp`, then `tokens mark` |
+
+Neither copies a genre's rules. The writer keeps the genre differences in
+one table and points at `genre-steps.md` and `collection-scoping.md`. The
+expander has a table of what to read for each genre: the genre file under
+`docs/writing-standards/genres/`, the genre skill's reference file, and
+the drafting steps of its `SKILL.md`, **named by their bold titles** and
+not by number. `tests/test_skill_skeleton.py` fails when a file or a title
+in that table no longer exists, so rename a step in both places.
+
+A skeleton skill is separate because a "stop here" step in each genre
+skill would ask an agent to ignore the rest of a skill written to finish.
+The genre skills change by one line each, in "When to invoke", which
+sends a request for a skeleton across. This choice was argued and not
+measured: neither skill has a `skill-bench` task.
 
 ## ✍ The writing standards
 
