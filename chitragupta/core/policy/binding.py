@@ -11,10 +11,15 @@ from chitragupta.core.policy import lines
 from chitragupta.core.policy.draft_paths import DraftPaths, real
 
 # `draft`: the draft or its dossier directory; `draft_if_set`: that, or
-# unset; `mirror`: unset, or the rendered mirror; `read`: never written.
-Role = Literal["draft", "draft_if_set", "figures_dir", "figure", "figure_paths", "mirror", "read"]
+# unset; `mirror`: unset, or the rendered mirror; `read`: never written;
+# `own_file`: unset, a name that is no file (a snapshot), or a file among the draft's own paths,
+# since the command copies it into the draft's review folder.
+Role = Literal[
+    "draft", "draft_if_set", "figures_dir", "figure", "figure_paths", "mirror", "read", "own_file"
+]
 
-_UNSET_ALLOWED = frozenset({"draft_if_set", "mirror", "read"})
+_UNSET_ALLOWED = frozenset({"draft_if_set", "mirror", "read", "own_file"})
+_UNWRITTEN = frozenset({"read", "own_file"})
 
 
 def _roles(**roles: Role) -> Mapping[str, Role]:
@@ -24,13 +29,14 @@ def _roles(**roles: Role) -> Mapping[str, Role]:
 _DRAFT = _roles(draft="draft")
 _LOG = _roles(log="draft")
 _BASELINE = _roles(draft="draft", baseline="read")
+_DIFF = _roles(draft="draft", against="own_file")
 _LOOK = _roles(figure="figure", draft="draft_if_set", output_dir="mirror")
 
 ROLES: Mapping[int, Mapping[str, Role]] = MappingProxyType(
     {
-        **dict.fromkeys(
-            (11, 12, 14, 15, 16, 18, 20, 22, 37, 59, 60, 100, 109, 115, 116, 117, 136), _DRAFT
-        ),
+        **dict.fromkeys((11, 12, 14, 15, 16, 18, 20, 22, 37, 100, 109, 115, 116, 117, 136), _DRAFT),
+        59: _DIFF,
+        60: _DIFF,
         34: _LOG,
         36: _LOG,
         38: _roles(draft="draft", output_dir="mirror"),
@@ -55,6 +61,8 @@ def _single(role: Role, value: object, paths: DraftPaths) -> bool:
         return found.parent == paths.figures
     if role == "figure_paths":
         return found.is_relative_to(paths.figures)
+    if role == "own_file":
+        return not found.is_file() or _inside(paths, found)
     return found == paths.rendered
 
 
@@ -84,7 +92,7 @@ WRITE_OPTIONS = frozenset(
     "--" + name.replace("_", "-")
     for roles in ROLES.values()
     for name, role in roles.items()
-    if role != "read"
+    if role not in _UNWRITTEN
 )
 
 

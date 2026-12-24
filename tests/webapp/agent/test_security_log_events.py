@@ -2,7 +2,7 @@ import asyncio
 import json
 
 from chitragupta.core import security_log
-from chitragupta.core.policy.actions import WriteFile
+from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from tests.webapp.agent.test_session import _drained, _patch, _request, made  # noqa: F401
 
@@ -98,6 +98,27 @@ def test_an_error_building_the_log_event_leaves_the_card(made, monkeypatch):  # 
 
     asyncio.run(body())
     assert list(found.pending) == ["r1"]
+    [decision] = _events(found)
+    assert (decision["event"], decision["id"], decision["verdict"]) == (
+        "decision",
+        "call-r1",
+        "ask",
+    )
+    assert decision["unlogged"] == "ValueError"
+
+
+def test_a_line_holding_a_lone_surrogate_logs_its_decision(made):  # noqa: F811
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", Command("echo \ud800"), tool="Bash"))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    [decision] = _events(found)
+    assert (decision["event"], decision["id"]) == ("decision", "call-r1")
+    assert decision["call"]["line"] == "echo \ud800"
 
 
 def _edit(request, path):

@@ -26,10 +26,14 @@ def _shape(decision):
     return decision.verdict, decision.reason
 
 
+def _read_words(row):
+    return "--check x" if row.verb == "figure sync" else "x"
+
+
 @pytest.mark.parametrize("scope", SCOPES)
 @pytest.mark.parametrize("row", [row for row in rows.ROWS if row.read])
 def test_every_read_entry_allows_under_every_scope(layout, scope, row):
-    decision = _line(f"{row.entry} x", layout, scope)
+    decision = _line(f"{row.entry} {_read_words(row)}", layout, scope)
     assert _shape(decision) == ("allow", "listed")
     assert decision.row == rows.base_row(row.verb).number
 
@@ -317,7 +321,6 @@ def test_a_write_flag_the_draft_scope_lists_stays_allowed(layout, line):
         f"{PY}.review coverage d.md --k 3 --formats md",
         f"{PY}.review coverage d.md --json",
         f"{PY}.figure sync --check content/drafts/rag/figures",
-        f"{PY}.figure sync content/drafts/rag/figures",
         f"{PY}.draft dossier style content/drafts/rag/survey.md --check",
         f"{PY}.draft paper k --passage 3cb72760 --context 2",
     ],
@@ -864,7 +867,7 @@ UNFLAGGED = "python -P -m chitragupta"
 @pytest.mark.parametrize("row", [row for row in rows.ROWS if row.read])
 def test_every_read_entry_spelled_with_dash_p_allows(layout, scope, row):
     line = row.entry.replace("python -m chitragupta", UNFLAGGED, 1)
-    decision = _line(f"{line} x", layout, scope)
+    decision = _line(f"{line} {_read_words(row)}", layout, scope)
     assert _shape(decision) == ("allow", "listed")
     assert decision.row == rows.base_row(row.verb).number
 
@@ -890,8 +893,8 @@ def test_a_denied_command_spelled_with_dash_p_denies(layout, line):
         ("draft unit accept book unit", ("ask", "sign_off")),
         ("review agenda content/drafts/a/a.md --accept", ("ask", "every_time")),
         ("draft dossier set-language content/drafts/a/a.md en-GB", ("ask", "every_time")),
-        ("review coverage content/drafts/a/a.md --write ../x.md", ("ask", "write_flag")),
-        ("draft references content/drafts/a/a.md ../x.md", ("ask", "outside_scope")),
+        ("review coverage content/drafts/a/a.md --write notes/x.md", ("ask", "write_flag")),
+        ("draft references content/drafts/a/a.md notes/x.md", ("ask", "outside_scope")),
         ("review coverage content/drafts/a/a.md --write", ("allow", "listed")),
         ("figure new content/drafts/a/figures flow --layout pipeline", ("allow", "listed")),
     ],

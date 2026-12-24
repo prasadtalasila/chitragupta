@@ -62,7 +62,7 @@ def test_a_figures_command_with_a_path_outside_the_figures_asks(layout):
 
 
 def test_write_flag_still_asks(layout):
-    line = f"{PY}.review coverage content/drafts/a/a.md --write ../x.md"
+    line = f"{PY}.review coverage content/drafts/a/a.md --write notes/x.md"
     decision = decide(Command(line), TERMINAL, layout)
     assert (decision.verdict, decision.reason) == ("ask", "write_flag")
     assert decision.bind is None
@@ -228,3 +228,47 @@ def test_a_style_verbs_finding_id_is_not_read_as_a_path(layout, words):
 def test_a_style_verbs_path_in_place_of_an_id_asks(layout):
     line = f"{PY}.draft style fix content/drafts/a/a.md ../x.md"
     assert decide(Command(line), TERMINAL, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize(
+    "paths",
+    ["/etc", "", "content/other/figures", "content/drafts/a/figures notes/x", "-- --check"],
+)
+def test_figure_sync_without_check_asks_unless_every_path_is_a_drafts_figures(layout, paths):
+    decision = decide(Command(f"{PY}.figure sync {paths}".rstrip()), TERMINAL, layout)
+    assert (decision.verdict, decision.row) == ("ask", 91)
+
+
+@pytest.mark.parametrize(
+    "paths",
+    ["content/drafts/a/figures", "content/drafts/a/figures/f.tex content/drafts/a/figures/g.tex"],
+)
+def test_figure_sync_of_a_named_drafts_figures_is_allowed(layout, paths):
+    assert decide(Command(f"{PY}.figure sync {paths}"), TERMINAL, layout).verdict == "allow"
+
+
+@pytest.mark.parametrize("check", ["--check", "--check /etc", "--check content/drafts/a/figures"])
+def test_figure_sync_check_is_a_read_in_the_terminal(layout, check):
+    decision = decide(Command(f"{PY}.figure sync {check}"), TERMINAL, layout)
+    assert decision.verdict == ("ask" if "/etc" in check else "allow")
+
+
+@pytest.mark.parametrize("against", ["2", "002-sent", "'sent to supervisor'", "--format pdf"])
+def test_a_diff_against_a_snapshot_is_allowed(layout, against):
+    option = against if against.startswith("--") else f"--against {against}"
+    line = f"{PY}.draft diff content/drafts/a/a.md {option}"
+    assert decide(Command(line), TERMINAL, layout).verdict == "allow"
+
+
+@pytest.mark.parametrize(
+    ("against", "reason"),
+    [
+        ("/outside/private.md", "read_outside"),
+        ("content/drafts/b/b.md", "write_flag"),
+        ("notes/old.md", "write_flag"),
+    ],
+)
+def test_a_diff_against_a_file_off_the_named_draft_asks(layout, against, reason):
+    line = f"{PY}.draft diff content/drafts/a/a.md --against {against} --format pdf"
+    decision = decide(Command(line), TERMINAL, layout)
+    assert (decision.verdict, decision.reason) == ("ask", reason)

@@ -114,6 +114,11 @@ hook boundary and its launcher checks.
 
 Commands that accept draft paths use
 `config.require_inside_content()` before reading or writing them.
+Three read commands do not, since a person may point them at any file:
+`draft dossier sections`, `draft style` and `figure check`, and so may
+`draft diff --against`. In an agent's webapp session the scope guard
+holds those four to the content directory or the bound draft
+([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-scope-guard-inside-the-core)).
 `chitragupta/core/config_path.py` resolves both the candidate path and
 `CONTENT_DIR` before comparing them. This makes `..` components and
 existing symlinks answer for their actual destination rather than their
@@ -1124,7 +1129,21 @@ person depends on where the agent runs, as below.
 
 - **In the webapp** the server answers every call: what is not
   allowed shows a card, and a sign-off is recorded only through a card
-  a person answers.
+  a person answers. Claude Code's `can_use_tool` request names no
+  working directory, so the webapp starts it with
+  `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` to keep every `Bash`
+  call at the project root, where the server judges it. That the
+  variable has this effect is not measured
+  ([HARNESS.md](HARNESS.md#not-measured)), so a `cd` that outlasts its
+  call is mitigated here, not ruled out.
+- **A chitragupta command's own words are checked as reads**, in the
+  webapp and the terminal alike: one that names a secret file
+  (`config.toml`, a `.env` file, anything under `.git`) or a private
+  directory is denied, and one that names a file outside the project
+  asks. In a webapp session the scope guard inside the command checks
+  again: `draft dossier sections`, `draft style` and `figure check`
+  read only under the content directory, and `draft diff --against`
+  takes a snapshot or one of the bound draft's own files.
 - **In a terminal** the hook or plugin that `chitragupta init` writes
   denies what the policy denies, in bypass mode too. Claude Code asks
   with the reason, sign-offs included. Codex cannot be made to ask, so

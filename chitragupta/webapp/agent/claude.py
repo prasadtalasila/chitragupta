@@ -39,6 +39,9 @@ HOOK = Path(__file__).with_name("_ask_hook.py")
 HOOK_TIMEOUT = 10
 STOP_GRACE = 3.0
 LINE_LIMIT = 1 << 26
+# `can_use_tool` names no working directory and `decide` judges from the root, so a `cd` must
+# not outlast its own Bash call.
+ROOT_KEPT = {"CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1"}
 
 _END = object()
 
@@ -126,7 +129,7 @@ class ClaudeAdapter:
             process = await asyncio.create_subprocess_exec(
                 *self.command(resume),
                 cwd=self._cwd,
-                env={**os.environ, VARIABLE: str(self._scope_file)},
+                env={**os.environ, VARIABLE: str(self._scope_file), **ROOT_KEPT},
                 stdin=PIPE,
                 stdout=PIPE,
                 stderr=PIPE,
