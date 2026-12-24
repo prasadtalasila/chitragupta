@@ -63,6 +63,20 @@ content/specs/twins/spec.md: Composable Twins
 The other chapters keep their approval, so revising one does not freeze
 the rest ([why](DESIGN-NOTES.md#-why-sign-off-is-recorded-per-chapter)).
 
+A chapter's digest covers only its own `###` span, so an edit to a part
+(its `{#id}`, its heading or its brief), or moving a chapter into another
+part, changes no chapter digest. `status` compares each chapter's part
+with `spec.signed.md` instead, and names the chapters it affects:
+
+```text
+  chapters whose part changed: ch-cost
+```
+
+`unit accept` refuses those chapters, naming the part, until you sign
+again. A chapter already accepted stays accepted. An outline signed
+before `spec.signed.md` existed has nothing to compare, and `accept`
+works as it did until the next `sign`.
+
 `spec show --text` prints `spec.md` and, below it, what changed since
 the text you signed; the webapp's Outline stage draws the same diff.
 `spec write` replaces `spec.md` from stdin and never signs it:

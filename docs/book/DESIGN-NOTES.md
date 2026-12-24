@@ -40,6 +40,15 @@ else".
 The digests are keyed by chapter **id**, not title, so a reworded heading
 does not orphan the record of its own approval.
 
+A chapter's place is checked apart from its digest. The part above it
+(id, heading and brief) is compared with the signed copy,
+`spec.signed.md`, and a chapter whose part changed cannot be accepted
+until the outline is signed again. Folding the part into each chapter
+digest would have done the same, but every chapter signed before it
+would then read as changed, and every book would need signing again.
+The book's `- solutions:` and `- author:` lines are in neither check:
+no chapter's contract reads them.
+
 **A `signoff.md` with no chapter lines falls back to the whole-book
 digest.** Nothing adds them on a human's behalf, since that would invent
 an approval. Re-run `spec sign` to record them.
