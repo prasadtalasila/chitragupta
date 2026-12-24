@@ -200,6 +200,43 @@ class TestRun:
         with pytest.raises(KeyboardInterrupt):
             tex_engine.run(sys.executable, ["-c", "import time; time.sleep(20)"], timeout=30)
 
+    def test_stop_running_ends_a_tree_waited_on_by_another_thread(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
+        beat, results = tmp_path / "beat", []
+
+        def call():
+            results.append(tex_engine.run(sys.executable, ["-c", _TREE, str(beat)], timeout=60))
+
+        worker = threading.Thread(target=call)
+        worker.start()
+        _wait_for_a_beat(beat)
+        started = time.monotonic()
+        tex_engine.stop_running()
+        worker.join(timeout=15)
+        assert not worker.is_alive()
+        assert time.monotonic() - started < 15
+        assert results[0].returncode != 0
+        assert not _beating(beat)
+        assert not tex_engine._RUNNING
+
+    def test_stop_running_with_nothing_running_returns(self):
+        tex_engine.stop_running()
+        assert not tex_engine._RUNNING
+
+    def test_a_finished_run_leaves_nothing_to_stop(self):
+        tex_engine.run(sys.executable, ["-c", "pass"], timeout=30)
+        assert not tex_engine._RUNNING
+
+    def test_stop_running_ends_every_child_though_one_kill_fails(self, monkeypatch):
+        first, second = _Child(), _Child()
+        first.kill = lambda: (_ for _ in ()).throw(OSError("gone"))
+        monkeypatch.setattr(tex_engine, "_RUNNING", {first, second})
+        monkeypatch.setattr(tex_engine.os, "killpg", lambda pid, sig: None, raising=False)
+        monkeypatch.setattr(tex_engine.programs, "require_program", lambda name: f"/abs/{name}")
+        monkeypatch.setattr(tex_engine.subprocess, "run", lambda argv, **kwargs: None)
+        tex_engine.stop_running()
+        assert second.calls == ["kill"]
+
     @pytest.mark.parametrize("stop", ["limit", "interrupt"])
     def test_on_windows_without_taskkill_the_child_ends_and_the_callers_exception_is_kept(
         self, monkeypatch, stop

@@ -566,3 +566,58 @@ def test_sigint_ends_the_agent_streams_and_denies_the_card_through_on_stopping(t
     assert elapsed < _server.STOPPING_BOUND
     (run,) = [json.loads(line) for line in (state / "runs.jsonl").read_text().splitlines()]
     assert not Path(run["scope"]).parent.exists()
+
+
+def test_a_stop_ends_a_render_waited_on_by_a_worker_thread_and_does_not_wait_for_it(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from chitragupta.core import tex_engine
+    from chitragupta.webapp import serve
+
+    monkeypatch.setattr(_server, "STOPPING_BOUND", 5.0)
+    monkeypatch.setattr(_server, "CONNECTIONS_BOUND", 5.0)
+    monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
+    core = ThreadPoolExecutor(max_workers=1)
+    finished = []
+
+    def render():
+        result = tex_engine.run(sys.executable, ["-c", "import time; time.sleep(120)"], timeout=120)
+        finished.append(result.returncode)
+        return result.returncode
+
+    async def app(scope, receive, send):
+        if scope["type"] == "lifespan":
+            while (await receive())["type"] != "lifespan.shutdown":
+                await send({"type": "lifespan.startup.complete"})
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+        code = await asyncio.get_running_loop().run_in_executor(core, render)
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": str(code).encode()})
+
+    sock = _server.bind_socket(0)
+    server = _server.make_server(app, [serve._stop_renders])
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while not server.started and time.monotonic() < deadline:
+            time.sleep(0.02)
+        with socket.create_connection(sock.getsockname(), timeout=15) as conn:
+            conn.sendall(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            while not tex_engine._RUNNING and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert tex_engine._RUNNING
+            started = time.monotonic()
+            server.should_exit = True
+            thread.join(timeout=15)
+            assert not thread.is_alive()
+            assert time.monotonic() - started < 10
+            assert conn.recv(4096).startswith(b"HTTP/1.1 200")
+        assert finished and finished[0] != 0
+        assert not tex_engine._RUNNING
+    finally:
+        server.force_exit = True
+        thread.join(timeout=10)
+        core.shutdown(wait=True)
+        sock.close()

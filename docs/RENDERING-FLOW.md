@@ -127,11 +127,12 @@ SIGTERM is caught only on the main thread, where it ends the render as
 Ctrl-C does: `draft render` then exits with status 130, not 143. The
 webapp renders off the main thread when a call runs on its core thread
 (`draft evidence`, `figure look`, `draft diff` and the review aids'
-written formats), and there pandoc sits in a session of its own that
-neither the terminal's Ctrl-C nor SIGTERM reaches: the stopping server
-waits for that render to end, at most the limit, and nothing is left
-behind. A process that SIGTERM ends while such a render runs off its
-main thread leaves pandoc and LuaLaTeX running.
+written formats), where no signal reaches pandoc's own session. The
+stopping server's first step, before it waits on any request, is
+`tex_engine.stop_running()`, which ends every tree a `run()` has open;
+the render then fails as for any killed pandoc and the route answers.
+A process with no such step that SIGTERM ends while a render runs off
+its main thread leaves pandoc and LuaLaTeX running.
 
 **A character no font has stops the build, by name**
 (`! Missing character: There is no X (U+XXXX) ...`), with a `[unicode]`

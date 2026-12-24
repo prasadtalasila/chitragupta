@@ -27,6 +27,10 @@ FIGURE_TIMEOUT = 300
 # The kill has a limit of its own, so a tree that will not end cannot hold the caller.
 _KILL_TIMEOUT = 30
 
+# Every child `run` waits on, for `stop_running`.
+_RUNNING: "set[subprocess.Popen[str]]" = set()
+_RUNNING_LOCK = threading.Lock()
+
 
 def engine_opts() -> list[str]:
     """No shell escape at all, and the read fence."""
@@ -65,6 +69,7 @@ def run(
         subprocess.Popen(
             argv, cwd=cwd, env=env, stdout=pipe, stderr=pipe, text=True, **own_session
         ) as process,
+        _registered(process),
     ):
         try:
             out, err = process.communicate(timeout=timeout)
@@ -76,7 +81,37 @@ def run(
     return subprocess.CompletedProcess(argv, process.returncode, out, err)
 
 
+@contextlib.contextmanager
+def _registered(process: "subprocess.Popen[str]") -> Iterator[None]:
+    with _RUNNING_LOCK:
+        _RUNNING.add(process)
+    try:
+        yield
+    finally:
+        with _RUNNING_LOCK:
+            _RUNNING.discard(process)
+
+
+def stop_running() -> None:
+    """For a host that stops while a `run` waits on another thread, which no signal reaches: that
+    `run` then returns its killed child's exit status. Signals only; the waiting thread reaps.
+    """
+    with _RUNNING_LOCK:
+        running = list(_RUNNING)
+    for process in running:
+        with contextlib.suppress(Exception):
+            _signal_tree(process)
+
+
 def _end_tree(process: "subprocess.Popen[str]", platform: str = sys.platform) -> None:
+    try:
+        _signal_tree(process, platform)
+    finally:
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.communicate(timeout=_KILL_TIMEOUT)
+
+
+def _signal_tree(process: "subprocess.Popen[str]", platform: str = sys.platform) -> None:
     """The child itself is killed whatever becomes of the tree's kill."""
     try:
         if platform == "win32":
@@ -95,8 +130,6 @@ def _end_tree(process: "subprocess.Popen[str]", platform: str = sys.platform) ->
                 os.killpg(process.pid, signal.SIGKILL)  # pylint: disable=no-member
     finally:
         process.kill()
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            process.communicate(timeout=_KILL_TIMEOUT)
 
 
 def _stop_on_sigterm(signum: int, frame: object) -> None:
