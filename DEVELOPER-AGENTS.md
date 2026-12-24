@@ -143,11 +143,12 @@ maps the rule onto the clean-code comment rules.
 
 ### 🔢 Issue and PR numbers stay out of skills and docs
 
-**Never write an issue or PR number, or a link to one, in a skill or in
-`docs/`.** Say what was decided or built instead: a reader of the page
-should not have to open GitHub to follow it, and a number goes stale when
-the issue closes. The reference belongs in the PR description, the commit
-and `plans/`.
+**Never write an issue or PR number, or a link to one, in a skill, in
+`docs/`, in a README, or in a file chitragupta writes into a project.**
+Say what was decided or built instead: a reader of the page should not
+have to open GitHub to follow it, and a number goes stale when the issue
+closes. The reference belongs in the PR description, the commit and
+`plans/`.
 
 The only exceptions are the two roadmaps,
 [docs/FEATURE-ROADMAP.md](docs/FEATURE-ROADMAP.md) and
