@@ -10,6 +10,10 @@ from chitragupta.core.corpus import ledger
 from tests.conftest import add_citable, content_draft, make_reference
 from tests.ledger_faults import damage_past_the_header
 
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+FACTORY = "sample_dt_factory_2022"
+
 
 class TestExtractLatexCitations:
     @pytest.mark.parametrize(
@@ -108,6 +112,78 @@ class TestLatexCiteRegexBacktracking:
 
     def test_paragraph_break_between_command_and_key_is_not_a_citation(self):
         assert citation_gate.extract_citekeys("\\citep\n\n{smith2024}\n") == []
+
+    @pytest.mark.timeout(20)
+    @pytest.mark.parametrize("opener", ["\\cite[", "\\cite[{", "\\cite[{{", "\\cite(", "\\cite{a}[{"])
+    def test_a_run_of_unclosed_arguments_completes_fast(self, opener):
+        text = opener * 30_000 + f" \\citep{{{OVERVIEW}}}"
+        assert citation_gate.extract_citekeys(text)[-1] == (1, OVERVIEW)
+
+    @pytest.mark.timeout(20)
+    def test_a_run_of_brace_groups_in_an_unclosed_note_completes_fast(self):
+        text = "\\cite[" + "{a}" * 60_000
+        assert citation_gate.extract_citekeys(text) == []
+
+
+class TestLatexOptionalArguments:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"\\citep[see][{{p.~3]}}]{{{OVERVIEW}}}",
+            f"\\cite[{{\\emph{{a}} ]}}]{{{OVERVIEW}}}",
+            f"\\cite[a{{]}}b][c]{{{OVERVIEW}}}",
+            f"\\cite[\\]]{{{OVERVIEW}}}",
+            f"\\cite [{{]}}]\n{{{OVERVIEW}}}",
+        ],
+    )
+    def test_a_bracket_inside_braces_does_not_end_an_optional_argument(self, text):
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
+
+    def test_a_wholly_braced_note_reports_the_key_though_a_natbib_compile_cites_the_bracket(self):
+        text = f"\\citep[{{[p.~3]}}]{{{OVERVIEW}}}"
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
+
+    def test_a_braced_bracket_between_two_key_groups_is_a_note(self):
+        text = f"\\cites{{{OVERVIEW}}}[{{a]}}][b]{{{SYNC}}}"
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
+
+    def test_a_third_note_between_key_groups_ends_the_multicite(self):
+        text = f"\\cites{{{OVERVIEW}}}[a][b][c]{{{SYNC}}}"
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"\\cites(See)(){{{OVERVIEW}}}{{{SYNC}}}",
+            f"\\cites(See)(){{{OVERVIEW}}}[p. 2]{{{SYNC}}}",
+            f"\\parencites(a)(b)[c][d]{{{OVERVIEW}}}[e][f]{{{SYNC}}}",
+            f"\\cites (See)\n(){{{OVERVIEW}}}{{{SYNC}}}",
+        ],
+    )
+    def test_a_multicite_with_parenthesised_notes(self, text):
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
+
+    def test_a_third_parenthesised_group_is_not_a_note(self):
+        assert citation_gate.extract_citekeys_from_line(f"\\cites(a)(b)(c){{{OVERVIEW}}}") == []
+
+    def test_a_citation_inside_another_citations_note_is_read(self):
+        text = f"Shown\n\\citep[see also\n\\citealt{{{SYNC}}}]{{{OVERVIEW}}} and\n"
+        assert citation_gate.extract_citekeys(text, latex=True) == [(2, OVERVIEW), (3, SYNC)]
+
+    def test_a_citation_in_a_footnote_inside_a_note_is_read_with_the_outer_key(self):
+        text = f"\\citep[\\textit{{cf.}} \\footnote{{\\citep[p]{{{SYNC}}}}}]{{{OVERVIEW}}}"
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
+
+    def test_an_unbalanced_brace_in_a_note_ends_it_at_the_next_bracket(self):
+        assert citation_gate.extract_citekeys_from_line(f"\\cite[a{{b]{{{OVERVIEW}}}") == [OVERVIEW]
+
+    def test_a_note_that_never_closes_is_no_citation(self):
+        assert citation_gate.extract_citekeys_from_line(f"\\cite[a {{{OVERVIEW}}}") == []
+
+    def test_the_patterns_other_modules_import_read_the_parenthesised_notes(self):
+        match = citation_gate._LATEX_CITE_RE.search(f"\\cites(See)(){{{OVERVIEW}}}[p]{{{SYNC}}}")
+        keys = [m.group(1) for m in citation_gate._CITE_KEYS_RE.finditer(match.group(1))]
+        assert keys == [OVERVIEW, None, SYNC]
 
 
 class TestExtractPandocCitations:
@@ -385,6 +461,50 @@ class TestLatexCommentsAndVerb:
     def test_a_url_inside_a_comment_is_still_commented_out(self):
         text = "% \\url{http://x/a%20b} \\cite{dead}\n"
         assert citation_gate.extract_citekeys(text, latex=True) == []
+
+    @pytest.mark.parametrize(
+        "verbatim",
+        [
+            "\\lstinline|x % 2|",
+            "\\lstinline!a % b!",
+            "\\lstinline{a % b}",
+            "\\lstinline[language=C]{a % {b}}",
+            "\\lstinline[language=C]|a % b|",
+            "\\mintinline{python}{a % b}",
+            "\\mintinline[linenos]{python}|a % b|",
+            "\\nolinkurl{http://x/a%20b}",
+            "\\path{a%b}",
+            "\\path|a%b|",
+        ],
+    )
+    def test_a_percent_inside_a_verbatim_argument_is_not_a_comment(self, verbatim):
+        text = f"Inline {verbatim} is odd \\citep{{{OVERVIEW}}}.\n"
+        assert citation_gate.extract_citekeys(text, latex=True) == [(1, OVERVIEW)]
+
+    def test_a_cite_inside_a_verbatim_argument_is_reported_on_purpose(self):
+        text = f"\\lstinline|\\cite{{{SYNC}}}| and \\mintinline{{latex}}{{\\cite{{{FACTORY}}}}}\n"
+        assert citation_gate.extract_citekeys(text, latex=True) == [(1, SYNC), (1, FACTORY)]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"% \\lstinline|a| \\cite{{{OVERVIEW}}}\n",
+            f"\\lstinline|a % \\cite{{{OVERVIEW}}}\n",
+            f"\\lstinline{{a % \\cite{{{OVERVIEW}}}\n",
+            f"\\mintinline{{python}} % \\cite{{{OVERVIEW}}}\n",
+            f"\\pathology{{a%b}} \\cite{{{OVERVIEW}}}\n",
+        ],
+    )
+    def test_a_comment_outside_a_closed_verbatim_argument_still_comments(self, text):
+        assert citation_gate.extract_citekeys(text, latex=True) == []
+
+    @pytest.mark.timeout(20)
+    @pytest.mark.parametrize(
+        "opener", ["\\lstinline{", "\\lstinline|", "\\mintinline{a}{", "\\path{{"]
+    )
+    def test_a_run_of_unclosed_verbatim_arguments_completes_fast(self, opener):
+        text = opener * 30_000 + f" \\citep{{{OVERVIEW}}}"
+        assert (1, OVERVIEW) in citation_gate.extract_citekeys(text, latex=True)
 
 
 class TestCheckDocument:
