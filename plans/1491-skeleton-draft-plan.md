@@ -227,3 +227,27 @@ Follow the wireframes in `wireframes/proposals/skeleton-draft/` on the
   #1491's row in `AUTHORSHIP.md` and the roadmap.
 - [ ] MINOR version, changelog conventions, the full suite, the linters, a
   fresh whole-branch review, then the PR. Its body says what was not measured.
+
+## How it was built
+
+Built on 2026-12-24 as version 9.45.0, for #1491. What differs from the plan:
+
+- **Policy rows 153 to 160.** They were built as 149 to 156. `main` had by
+  then given 149 to 152 to `draft preferences`, so they moved.
+- **No skill-bench**, by the owner's decision. How reliably an agent follows
+  the two skills, on any harness, is not measured.
+- **One trial, in two parts**, on 2026-12-24 on the sample project:
+  `skeleton-writer`, then `skeleton-expander` on the skeleton after it was
+  edited. It changed the following:
+  - the skills say when to leave `--collection` out, what `--origin` and
+    `--section` to pass, where an unused pick is recorded, and where the
+    genre's opening material goes in a skeleton;
+  - the expander asks in chat before it renames an outline heading, since not
+    every session shows an approval prompt. It may write a weaker version of a
+    point when a source supports only that, and it names the picks no
+    remaining point uses;
+  - `draft render` no longer calls a finished expansion a skeleton;
+  - `dossier points` lists each `**Not grounded:**` and `**Unused pick:**`
+    line under a heading of its own, so its count matches its lists.
+- **`skeleton-expander` lists the author's wording preferences**, as every
+  skill that writes prose has done since #1489.
