@@ -164,6 +164,7 @@ REGISTER = {
     "draft/render_output/_csl.py::_collapsed_csl": "temp",
     "draft/render_output/_check_blocks.py::pandoc_args": RENDERS,
     "draft/render_output/_floats.py::preamble_args": RENDERS,
+    "draft/render_output/_pandoc.py::_refuse_unresolved": RENDERS,
     "draft/render_output/_pandoc.py::_run_pandoc": RENDERS,
     "draft/render_output/_unicode.py::_overlay_header": "temp",
     "draft/render_output/_unicode.py::preamble_files": RENDERS,

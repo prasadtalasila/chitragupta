@@ -15,10 +15,12 @@
 --
 -- So this runs straight *before* `--citeproc` (argv order is filter
 -- order) and rewrites the bibliography citeproc is about to read: every
--- entry `pandoc.utils.references` returns -- each `--bibliography` file
--- and a draft's own `references:` block alike -- goes back into the
--- metadata as `references`, with `bibliography` dropped so citeproc
--- reads the rewritten copy and not the files again. In each field:
+-- entry `pandoc.utils.references` returns from the `--bibliography`
+-- files goes back into the metadata as `references`, with `bibliography`
+-- dropped so citeproc reads the rewritten copy and not the files again.
+-- A draft's own `references:` block is dropped first (#1599): citeproc
+-- prefers it to the `.bib`, so it could replace the record of a key the
+-- citation gate verified against the ledger. In each field:
 --   * every raw TeX node becomes Code, which the LaTeX writer escapes;
 --   * any Math node whose source contains one of the few primitives that
 --     run code or touch files becomes Code too (the rest of math --
@@ -120,11 +122,11 @@ local function rewrite(value)
 end
 
 function Pandoc(doc)
+  doc.meta.references = nil
   local refs = pandoc.utils.references(doc)
-  if #refs == 0 then
-    return nil
+  if #refs > 0 then
+    doc.meta.references = rewrite(refs)
+    doc.meta.bibliography = nil
   end
-  doc.meta.references = rewrite(refs)
-  doc.meta.bibliography = nil
   return doc
 end

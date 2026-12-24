@@ -1377,13 +1377,16 @@ output directory that resolves off-tree, or a figure symlink landing
 outside the draft's directory. A `pdf` render runs LuaLaTeX without
 shell escape and behind a read fence, which needs a `TMPDIR` with no
 dot-directory in its path; a `.bib` field's raw TeX is printed, never
-run. Lua in the draft's own TeX or figures is not fenced:
+run, and a `references:` block in the draft's own metadata is ignored
+with a note. A render whose citation pandoc cannot find in the `.bib` is
+refused, and so is one pandoc has not finished in 1800 seconds. Lua in
+the draft's own TeX or figures is not fenced:
 [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)
 has what this does and does not cover.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--format FORMAT` | `pdf` | Output format: `pdf`, `tex`, `docx`, `md`, `html`, or another extension pandoc writes. One it does not know is refused. Exactly one; a comma-separated list exits 2. A review aid's plural `--formats` is the one that takes a list |
+| `--format FORMAT` | `pdf` | Output format: `pdf`, `tex`, `docx`, `md`, `html`, or another extension pandoc writes. One it does not know is refused, and so is a value that is not one to sixteen lower-case letters and digits (`PDF`, `x.pdf`, `a/b`), since it becomes the output file's suffix. Exactly one; a comma-separated list exits 2. A review aid's plural `--formats` is the one that takes a list |
 | `--documentclass CLASS` | `article` | LaTeX documentclass |
 | `--fontsize SIZE` | `12pt` | LaTeX font size |
 | `--papersize SIZE` | `a4` | LaTeX paper size, **without** the `paper` suffix pandoc appends itself, so `a4`, `letter` |

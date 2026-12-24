@@ -125,8 +125,8 @@ deletes its entry, in the PR that pays it.
   `core/draft/registry/_terms.py:46`. *Refactor:* keep one, in `core/draft/registry/__init__.py`.
 - **R8.** **The caption modules repeat one interface.** `core/draft/render_output/_equation_captions.py`,
   `_figure_captions.py` and `_tables.py` each define `references` and
-  `warnings`, and the `references` of `_equation_captions.py:56` and
-  `_tables.py:53` are identical. *Refactor:* one caption-kind table
+  `warnings`, and the `references` of `_equation_captions.py:57` and
+  `_tables.py:57` are identical. *Refactor:* one caption-kind table
   driving the three.
 - **R9.** **The same `drifted` property is defined twice,** on
   `core/draft/dossier/_drift.py:103` and `core/draft/dossier/_status.py:77`.
