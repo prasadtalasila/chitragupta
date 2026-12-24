@@ -17,8 +17,8 @@ export function outlinePayload(fields: Record<string, unknown> = {}) {
     outline: "content/dossiers/survey/outline.md",
     check: false,
     sections: [
-      { heading: FIRST, brief: "What a twin is.", claims: ["A twin mirrors an asset."], queries: ["digital twin definition", "twin taxonomy"], picks: [{ citekey: OVERVIEW, page: 1, span: "A digital twin mirrors a physical asset." }] },
-      { heading: SECOND, brief: "", claims: [], queries: [], picks: [{ citekey: INTEROP, page: null, span: "Standards name the asset." }] },
+      { heading: FIRST, brief: "What a twin is.", claims: ["A twin mirrors an asset."], queries: ["digital twin definition", "twin taxonomy"], picks: [{ citekey: OVERVIEW, page: 1, span: "A digital twin mirrors a physical asset.", digest: "0123456789ab" }] },
+      { heading: SECOND, brief: "", claims: [], queries: [], picks: [{ citekey: INTEROP, page: null, span: "Standards name the asset.", digest: "ba9876543210" }] },
     ],
     problems: [{ heading: SECOND, problem: "no queries" }, { heading: "", problem: "a stray line" }],
     ...fields,

@@ -338,6 +338,7 @@ entry, and moves `head` and the sidecar forward.
 | Save that carries accepted suggestions | One for each suggestion replayed, then one for the remainder | The run that wrote each suggestion, then the person |
 | A carry | One in each draft it changes | Nobody new: see [a carry](#-text-carried-between-drafts). |
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
+| `dossier stage <draft> expanding` keeps the author's skeleton, in any session | One first, if the draft differs from `head` | The person at this machine. The run starts after it |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
 | A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
 | A person runs `declare-author` | A `declare`; with `--unrecorded`, the step itself, with `declared_by` | The declared author |
@@ -620,7 +621,7 @@ epic onwards.
 | Paragraph findings (closed unbuilt, 23 December) | Nothing. A `cut-candidate` a person acts on is a deletion, counted in `removed` | Nothing |
 | Learnt preferences | Built, and it reads nothing from here: it counts the style findings a person dismissed or fixed, from the dossier's `style-dismissed.md` and `style-fixed.md` | Nothing. Those records never reach this one |
 | A reader's read-through | Nothing: it changes no text. A finding turned into an accepted rewrite is the margin comments' case | Nothing |
-| A lighter first draft | Its gate is first-draft retention: kept over written for the run whose entry follows the empty draft. No draft of the owner's project has an `agent-run` checkpoint, so that number cannot be measured today | `declare-author` run on each existing draft that a skill wrote |
+| A skeleton before the full draft | Built, and no longer gated on this design. The gate was first-draft retention (kept over written for the run whose entry follows the empty draft), which was never measured; it shipped as a stop for the author to cut and reorder points, which does not depend on that number. `dossier stage <draft> expanding` records what the author changed as theirs before the expanding run writes anything | Nothing |
 | The carry journal | Nothing | A carry's authorship files are steps of the redo journal, so its report of what recovery finished covers them too |
 | Verbatim cards | "Quote it" is a core-built fix: the person's. The card's spans, bound to a fingerprint, are what a report overlays to show quoted words apart from an author's own | The card read, `review verbatim-cards`, carries the fingerprint, not the scan |
 

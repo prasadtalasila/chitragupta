@@ -3,12 +3,15 @@ import json
 
 import pytest
 from _parity_cases_authored import CASES, FRESH
-from _parity_project import SURVEY, VALE, run_cli
+from _parity_project import SURVEY, SYNC, VALE, run_cli
 from _parity_run import BASE, cli, compare
 from test_parity_write import _changes, _digest, _restore, files
 
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier._outline import span_digest
+from chitragupta.core.draft.dossier._points_command import build_dossier_points
+from chitragupta.core.draft.dossier._stage_command import build_dossier_stage
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.policy import rows, scope
 from chitragupta.core.review.agenda._accept import ACCEPTABLE
@@ -16,6 +19,8 @@ from chitragupta.webapp._routes import write_views
 from tests.webapp.conftest import AUTH
 
 ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
+CUT = f"**Point:** A budget.\nIt is set [@{SYNC}].\n"
+SKELETON = f"# Fresh\n\n## One\n\n**Point:** Kept.\nState moves [@{SYNC}].\n\n{CUT}"
 SNAPSHOTS = ("webapp-", "-before-rollback-", "-cli-style-fix-", "/authorship")
 
 
@@ -93,7 +98,47 @@ def _card_rejected(root):
     return found
 
 
+def _titled(root):
+    (root / FRESH).write_text("# Fresh\n", encoding="utf-8")
+    return {}
+
+
+def _skeleton(root):
+    draft = root / FRESH
+    draft.write_text(SKELETON, encoding="utf-8")
+    dossier.init(draft, "survey")
+    evidence = dossier.dossier_dir(draft) / "evidence.md"
+    evidence.write_text(f"## `{SYNC}`\n\nclaim: x\n", encoding="utf-8")
+    build_dossier_stage(FRESH, "skeleton")
+    return draft
+
+
+def _reworded(root):
+    draft = _skeleton(root)
+    draft.write_text(SKELETON.replace("A budget.", "The decision sets it."), encoding="utf-8")
+    return {"{question}": build_dossier_points(FRESH)["uncertain"][0]["id"]}
+
+
+def _cut(root):
+    draft = _skeleton(root)
+    draft.write_text(SKELETON.replace(CUT, ""), encoding="utf-8")
+    return {}
+
+
+def _renamed(root):
+    draft = root / FRESH
+    draft.write_text("# Fresh\n\n## First\n\nSome text.\n", encoding="utf-8")
+    dossier.init(draft, "survey")
+    outline = f"# Fresh\n\n## One\n\nqueries:\n- drift\n\npicks:\n- `{SYNC}`, p. 1: A span.\n"
+    (dossier.dossier_dir(draft) / "outline.md").write_text(outline, encoding="utf-8")
+    return {"{pick}": span_digest("A span.")}
+
+
 SETUPS = {
+    "titled": _titled,
+    "reworded": _reworded,
+    "cut": _cut,
+    "renamed": _renamed,
     "covered": _covered,
     "card_rejected": _card_rejected,
     "fresh": _fresh,

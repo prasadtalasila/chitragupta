@@ -34,7 +34,9 @@ A hands-on lesson the reader follows at a keyboard is
 `tutorial-writer`'s, a survey or literature review `survey-writer`'s, a
 thesis chapter `thesis-chapter-writer`'s, and a change to a chapter in
 `content/drafts/` is `draft-reviser`'s: never re-run this skill to make
-one. If the request is ambiguous ("write something teaching X"), ask one
+one.
+A skeleton of points is `skeleton-writer`'s.
+If the request is ambiguous ("write something teaching X"), ask one
 question: *will the reader be reading this, or doing it?* Reading is
 this skill; doing is `tutorial-writer`. Don't guess.
 

@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft import unit
+from chitragupta.core.draft import dossier, unit
 from chitragupta.core.draft.unit._accept_many import (
     build_unit_accept_many,
     unit_accept_many_verdict,
@@ -8,6 +8,7 @@ from chitragupta.core.draft.unit._accept_many import (
 from chitragupta.core.draft.unit._commands import build_unit_accept, build_unit_status
 from chitragupta.core.corpus.ledger_refusals import NoLedger
 from tests.conftest import UNIT_SPEC
+from tests.skeleton_kit import set_line
 
 BOOK_SPEC = UNIT_SPEC
 
@@ -69,6 +70,20 @@ def test_a_unit_the_gate_refuses_is_reported_and_the_others_go_on(signed_book):
     assert payload["units"][0]["input_digest"] is None
     assert not unit.record_path(signed_book, bad).exists()
     assert (payload["accepted"], unit_accept_many_verdict(payload)) == (1, 1)
+
+
+@pytest.mark.parametrize("stage", ["skeleton-planned", "skeleton", "expanding"])
+def test_a_skeleton_is_never_accepted(signed_book, stage):
+    first, second = _ids(signed_book)[:2]
+    for name in (first, second):
+        _write(signed_book, name, "Prose.")
+        dossier.init(signed_book / f"{name}.md", "textbook-chapter")
+    set_line(signed_book / f"{first}.md", stage)
+    set_line(signed_book / f"{second}.md", "draft")
+    with pytest.raises(unit.UnitError, match=f"is at {stage}: its full draft is not written"):
+        build_unit_accept(str(signed_book), first, sources=[])
+    payload = build_unit_accept_many(str(signed_book), [first, second])
+    assert [row["accepted"] for row in payload["units"]] == [False, True]
 
 
 def test_a_unit_with_no_recorded_acceptance_has_no_sources(signed_book):

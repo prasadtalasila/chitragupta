@@ -15,7 +15,7 @@ afterEach(unmountAll);
 
 const GUIDED = [
   "Prepare: ✓Scope, done: –Outline, not used",
-  "Draft: ○Content, pending: References: Render",
+  "Draft: –Skeleton, not used: ○Content, pending: References: Render",
   "Review: Style: Text overlap: ✓Report, done",
   "Cost: Tokens",
   "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",
@@ -42,7 +42,7 @@ describe("adding steps", () => {
   it("ticks, unticks and resets the steps in Advanced's palette, a Dossier step bringing its group", async () => {
     await openPalette();
     expect([...palette().querySelectorAll("legend")].map((found) => found.textContent)).toEqual(["Prepare", "Draft", "Review", "Cost", "Backup", "Dossier"]);
-    expect(palette().querySelectorAll("input[type=checkbox]:checked")).toHaveLength(14);
+    expect(palette().querySelectorAll("input[type=checkbox]:checked")).toHaveLength(15);
     await tick("status");
     expect(menu().at(-1)).toBe("Dossier: Status");
     await tick("scope");

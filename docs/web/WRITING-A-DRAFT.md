@@ -44,20 +44,24 @@ only inside a project.
 On Home, under **Start a draft**, choose the genre's card (below 1200px,
 press **+ New** first). Its dialog has two tabs.
 
-**Simple** asks three things:
+**Simple** asks these:
 
 - **Title**: the draft's heading.
 - **What is it about?** The topic, in your words. It may stay empty.
 - **File**: the draft's path, suggested from the title and the genre's
   suffix. A draft that may gain figures is best in its own directory,
   such as `content/drafts/topic/survey.md`.
+- **What should the agent write first?** For a survey, a thesis chapter
+  or a textbook chapter: **The full draft**, or **A skeleton** of its
+  points for you to cut and reorder first
+  ([below](#-if-you-asked-for-a-skeleton-first)).
 
 **Advanced** adds what the terminal twin's Steps 1 to 3 settle, each
 optional:
 
 | Step | What it holds |
 | --- | --- |
-| 1 Basics | the same title, topic and file |
+| 1 Basics | the same title, topic, file and question |
 | 2 Reader & scope | the reader, what the draft covers and does not cover, and its language, as a tag such as `en-GB` |
 | 3 Argument | the condition, consequence and question, the key terms, and the objections, one per line as `objection \| section` |
 | 4 Outline | the sections, each with a brief, claims and queries; and, where the genre has them, **Learn the style from example papers** and **Figure conventions** |
@@ -83,9 +87,11 @@ picked. A section left wholly empty is ignored.
 **Create draft** asks first, then runs `chitragupta draft dossier init`:
 the draft file headed by the title, and the dossier with the scope, the
 outline and the style you filled in. The agent is not involved. The
-draft's page opens, on its Retrieval step if you used Advanced.
+draft's page opens, on its Retrieval step if you used Advanced, or on
+its Skeleton step if you asked for a skeleton under Simple.
 
-A strip at the top guides a draft that has only its title:
+A strip at the top guides a draft that has only its title, or whose
+skeleton is not written yet:
 
 ![The step strip of a new draft: Basics ticked, Scope and Pick evidence
 not yet done, Outline filled in but not run yet, and a Hand to agent
@@ -114,8 +120,9 @@ retrieval](OUTLINE-AND-RETRIEVAL.md) has the whole step.
 Press **Hand to agent**, on the strip or on the draft's toolbar. That
 binds the agent to the file: it may write that draft, its dossier and
 its figures. On a draft that still has only its title, it also puts the
-request in the prompt box. Nothing is sent yet. If the agent is writing
-another draft, a dialog asks before the grant moves.
+request in the prompt box, which names `skeleton-writer` instead of the
+genre's skill if you asked for a skeleton. Nothing is sent yet. If the
+agent is writing another draft, a dialog asks before the grant moves.
 
 Read the request, add the venue, the length and any source that must be
 in it, and send it with `Ctrl+Enter`. Whenever the agent wants to write
@@ -142,6 +149,69 @@ draft](DRAFT-ITERATION.md#-taking-the-agent-back-and-rolling-back)).
 ![A draft handed to the agent: the toolbar's Agent writes menu open on
 Take back and Roll back, and the Agent pane's header naming the draft
 it writes](../images/web/agent-desktop.png)
+
+## 🦴 If you asked for a skeleton first
+
+The agent writes the points, one a paragraph with its citekeys, and
+stops ([GENRE.md](../GENRE.md#-a-skeleton-first)). You cut and reorder
+them on **Draft › Skeleton**, then ask for the full draft. A draft with
+only a title can ask for one there too: **Ask for a skeleton first**.
+
+A chip beside the draft's name says how far it is: **Skeleton planned**,
+**Skeleton**, **Expanding**, **Draft** or **Revised** ([the stage of a
+draft](../DOSSIER.md#-the-stage-of-a-draft)). Until the prose is
+finished, **Content** says "The full draft is not written yet" and links
+to the skeleton: points are never shown as if they were prose.
+
+### Cut, reorder and settle
+
+The step opens in Edit. Delete a point's paragraph to cut it, move it to
+reorder it, then save. The line above the text counts the points, and what
+you cut, moved and added since the agent wrote them: click a count to
+list them. **N to settle** counts the **Skeleton** cards beside the text:
+
+| Card | What you can do |
+| --- | --- |
+| **Claim without a source**: a claim of your outline the agent found nothing for | **Find a source** opens the [Query page](QUERY.md) with its words. **Keep as uncited** makes it a point, in a textbook chapter only. **Drop** deletes the line; the outline keeps the claim |
+| **Pick not used** | **Add as a point** starts a point that cites it. **Drop here and in outline…** removes it from both files |
+| **Reworded, or cut?**: a new point may be an old one in other words, or an old one's words are still in the text | **Same point**, or **I cut the old one** |
+| **Heading differs** from the outline's | **Use the draft's heading**, **Use the outline's heading** or **Leave both** ([Outline and retrieval](OUTLINE-AND-RETRIEVAL.md#-when-a-heading-differs-from-the-draft)) |
+| **Objective with no section**, in a textbook chapter | **Go to objectives** |
+| **Point without support**: it cites nothing, or a paper with no `evidence.md` block | **Find a source** or **Drop**; in a textbook chapter, **Keep as uncited** for a point that cites nothing |
+| **Not read as a point**: a paragraph with no marker | **Edit here** |
+
+A card that edits the draft changes the open text only, and waits for
+**Save**. Three write at once: an answer about a rewording goes to the
+dossier, and dropping a pick or using the draft's heading changes
+`outline.md`, after a confirmation. The dropped pick's own line in the
+skeleton still goes with your next Save.
+
+![Draft › Skeleton: the stage chip and the line "3 points, 1 cut, 5 to
+settle" above the points in the editor, with Expand to a full draft on
+the right, and Skeleton cards beside the points they are
+about](../images/web/skeleton-desktop.png)
+
+### Expand it
+
+**Expand to a full draft** needs a saved draft. It first keeps your
+version as the `skeleton-edited` snapshot, because the expansion
+overwrites the file, then puts a request for `skeleton-expander` in the
+prompt box. It sends nothing. If the snapshot fails, there is no request.
+You may expand with cards still open: the agent asks you about a
+rewording, and leaves out each claim without a source and each unused
+pick, and says so.
+
+Afterwards Content holds the prose, and Draft › Skeleton is a read-only
+record of the points you approved and those you cut. **Show beside the
+draft** puts the two next to each other. **Roll back to it…** puts the
+skeleton back after a confirmation, and snapshots the present draft first.
+While the prose is being written, **Ask for the expansion again** stands
+in place of Show beside the draft.
+
+![Draft › Skeleton after expanding: "As you approved it", Read only, the
+approved points with their citekeys and the cut one in grey, with Roll
+back to it and Show beside the
+draft](../images/web/skeleton-record-desktop.png)
 
 ## ✅ Step 6: gate, references, render
 
@@ -184,7 +254,9 @@ digest's own report is **Review › Digest**, under Advanced.
 
 ## 📝 Step 8: change something
 
-Ask in the Agent pane, in plain words, or change it yourself in Edit.
+Press [**Revise…**](DRAFT-ITERATION.md#-asking-for-a-revision) on the
+toolbar, ask in the Agent pane in plain words, or change it yourself in
+Edit.
 [Iterating on a draft](DRAFT-ITERATION.md) has both.
 
 ## 💾 Step 9: back it up

@@ -16,6 +16,35 @@ AUTHORED = (
         "draft",
         "genre",
     ),
+    _asks(
+        "/api/draft/dossier/points/settle",
+        "draft dossier points",
+        "Record your answer",
+        "draft",
+        "settle",
+    ),
+    _asks(
+        "/api/draft/dossier/stage", "draft dossier stage", "Move the skeleton on", "draft", "stage"
+    ),
+    _asks(
+        "/api/draft/dossier/init/skeleton",
+        "draft dossier init",
+        "Ask for a skeleton first",
+        "draft",
+        "genre",
+    ),
+    _asks(
+        "/api/draft/dossier/rename-heading/apply",
+        "draft dossier rename-heading",
+        "Use the draft's heading",
+        *("draft", "old", "new"),
+    ),
+    _asks(
+        "/api/draft/dossier/drop-pick/apply",
+        "draft dossier drop-pick",
+        "Drop the pick",
+        *("draft", "heading", "citekey", "digest"),
+    ),
     _asks("/api/draft/dossier/skeleton", "draft dossier skeleton", "Write the outline", "draft"),
     _asks(
         "/api/draft/dossier/mark-revision",
@@ -138,6 +167,7 @@ AUTHORED = (
             **same(
                 "draft", "genre", "title", "topic", "style_from", "style_like", "figure_conventions"
             ),
+            **same("skeleton"),
             "scope": "prepare",
             "sections": "prepare",
         },

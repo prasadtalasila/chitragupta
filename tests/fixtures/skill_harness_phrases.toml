@@ -24,6 +24,21 @@ claude = "`.claude/skills/draft-reviser/SKILL.md`"
 codex = "`.agents/skills/draft-reviser/SKILL.md`"
 opencode = "`.opencode/skills/draft-reviser-opencode/SKILL.md`"
 
+[skill_path_survey_writer]
+claude = "`.claude/skills/survey-writer/SKILL.md`"
+codex = "`.agents/skills/survey-writer/SKILL.md`"
+opencode = "`.opencode/skills/survey-writer-opencode/SKILL.md`"
+
+[skill_path_textbook_chapter_writer]
+claude = "`.claude/skills/textbook-chapter-writer/SKILL.md`"
+codex = "`.agents/skills/textbook-chapter-writer/SKILL.md`"
+opencode = "`.opencode/skills/textbook-chapter-writer-opencode/SKILL.md`"
+
+[skill_path_thesis_chapter_writer]
+claude = "`.claude/skills/thesis-chapter-writer/SKILL.md`"
+codex = "`.agents/skills/thesis-chapter-writer/SKILL.md`"
+opencode = "`.opencode/skills/thesis-chapter-writer-opencode/SKILL.md`"
+
 [agenda_edit_payload]
 claude = "the `draft_text` an `Edit`'s `old_string` needs."
 codex = "the `draft_text` an `apply_patch` hunk must match."

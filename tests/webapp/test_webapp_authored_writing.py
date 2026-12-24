@@ -120,4 +120,4 @@ def test_every_authored_route_that_writes_a_draft_names_it_for_the_refusal():
 
 def test_every_authored_route_is_one_the_census_has_read(client):
     assert set(client.app.app.state.authored) == set(_authored_routes())
-    assert len(_authored_routes()) == 37
+    assert len(_authored_routes()) == 42

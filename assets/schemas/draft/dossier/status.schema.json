@@ -444,6 +444,29 @@
           "items": {
             "type": "string"
           }
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "skeleton-planned",
+                "skeleton",
+                "expanding",
+                "draft",
+                "revised"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "heading_mismatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeadingMismatch"
+          }
         }
       },
       "required": [
@@ -470,7 +493,9 @@
         "outline",
         "fingerprint",
         "picks",
-        "unfinished_carries"
+        "unfinished_carries",
+        "stage",
+        "heading_mismatches"
       ],
       "additionalProperties": false
     },
@@ -627,6 +652,52 @@
         "line",
         "citekey",
         "status"
+      ],
+      "additionalProperties": false
+    },
+    "HeadingMismatch": {
+      "title": "HeadingMismatch",
+      "type": "object",
+      "description": "`draft` and `line` are None, and `reason` `no_match`, when no heading of the draft fits.",
+      "properties": {
+        "outline": {
+          "type": "string"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "enum": [
+            "shared_points",
+            "shared_citekeys",
+            "position",
+            "no_match"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "outline",
+        "draft",
+        "line",
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -955,6 +1026,29 @@
           "items": {
             "type": "string"
           }
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "skeleton-planned",
+                "skeleton",
+                "expanding",
+                "draft",
+                "revised"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "heading_mismatches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeadingMismatch"
+          }
         }
       },
       "required": [
@@ -973,7 +1067,9 @@
         "unconsidered",
         "fingerprint",
         "picks",
-        "unfinished_carries"
+        "unfinished_carries",
+        "stage",
+        "heading_mismatches"
       ],
       "additionalProperties": false
     },
@@ -1180,6 +1276,26 @@
               "type": "null"
             }
           ]
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "skeleton-planned",
+                "skeleton",
+                "expanding",
+                "draft",
+                "revised"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "skeleton": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -1195,7 +1311,9 @@
         "drifted",
         "gate",
         "gate_problem",
-        "agenda"
+        "agenda",
+        "stage",
+        "skeleton"
       ],
       "additionalProperties": false
     },

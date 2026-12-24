@@ -19,6 +19,7 @@ from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
 from chitragupta.webapp._routes.query import QueryCopied, QuerySent
 from chitragupta.webapp._routes.render_files import RenderedFiles, RenderedMarkdown
 from chitragupta.webapp._routes.review_files import ReviewFiles, ReviewIndex
+from chitragupta.webapp._routes.skeleton_keep import SkeletonKept
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import replies
 
@@ -57,6 +58,7 @@ SHAPES: dict[str, Any] = {
     "api/query-state": SemanticState,
     "api/query-copied": QueryCopied,
     "api/query-sent": QuerySent,
+    "api/skeleton-kept": SkeletonKept,
 }
 
 # A tier-4 answer holds its builder's payload, which its leaf's own schema checks.

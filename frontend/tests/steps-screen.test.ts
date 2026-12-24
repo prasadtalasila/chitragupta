@@ -22,7 +22,7 @@ afterEach(unmountAll);
 
 const GUIDED = [
   "Prepare: ✓Scope, done: –Outline, not used",
-  "Draft: ○Content, pending: References: Render",
+  "Draft: –Skeleton, not used: ○Content, pending: References: Render",
   "Review: Style: Text overlap: ✓Report, done",
   "Cost: Tokens",
   "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",

@@ -7,7 +7,7 @@ wrote it is recorded after the answer, in the spare lane, since that diffs.
 import hashlib
 import logging
 from pathlib import Path
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
@@ -19,6 +19,7 @@ from chitragupta.core.draft import _one_line, authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
+from chitragupta.core.draft.dossier._stage import Stage, stage_of_draft
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.style_fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
@@ -44,6 +45,8 @@ class DraftText(TypedDict):
     draft: str
     text: str
     expect: str
+    # Only when the dossier records one: a skeleton is never shown as if it were prose.
+    stage: NotRequired[Stage]
 
 
 class DraftSaved(TypedDict):
@@ -118,7 +121,10 @@ def _read(draft: str) -> DraftText:
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No draft at {draft}: its dossier is there, but the draft is not.")
-    return DraftText(draft=draft, text=path.read_text(encoding="utf-8"), expect=fingerprint([path]))
+    text = path.read_text(encoding="utf-8")
+    found = DraftText(draft=draft, text=text, expect=fingerprint([path]))
+    stage = stage_of_draft(path)
+    return found if stage is None else {**found, "stage": stage}
 
 
 def _log_accepted(

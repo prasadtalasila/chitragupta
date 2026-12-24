@@ -176,7 +176,7 @@ describe("the Declare author step", () => {
   });
 
   it("leaves the tint on after another step's write", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=skeleton");
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=references");
     tintOf(DRAFT).on = true;
     await vi.waitFor(() => expect(document.querySelector("[data-run-form] form button[type=submit]")).not.toBeNull());
     const before = calls(fetcher, "steps=true");

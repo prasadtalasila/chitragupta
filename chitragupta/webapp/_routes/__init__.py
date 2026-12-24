@@ -37,6 +37,8 @@ from chitragupta.webapp._routes import (
     retrieve_authored,
     review_writes,
     rewrite,
+    skeleton_authored,
+    skeleton_keep,
     style_authored,
     topic_graph,
     topic_reads,
@@ -53,6 +55,7 @@ AUTHORED = (
     style_authored,
     init_draft_authored,
     declare_authored,
+    skeleton_authored,
 )
 
 
@@ -76,6 +79,7 @@ def add(app: FastAPI) -> None:
     for module in AUTHORED:
         _authored.add(app, module.ROUTES, module.__name__)
     picks.add(app)
+    skeleton_keep.add(app)
     query.add(app)
     rewrite.add(app)
     actions.add(app)

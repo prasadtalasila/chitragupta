@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { getDraftText } from "@/api/draftText";
+import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useDraftKey } from "@/composables/useDraftKey";
 import { focusOf } from "@/document/focus";
@@ -13,12 +14,14 @@ import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
+import { usePointsStore } from "@/stores/points";
 import { useShellStore } from "@/stores/shell";
 import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
 import { prepMarks, type Group, stepOf } from "@/workspace/catalogue";
+import StageChip from "@/workspace/StageChip.vue";
 import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { titleOnly } from "@/workspace/prep";
@@ -37,6 +40,7 @@ const tokens = useTokensStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const agent = useAgentStore();
+const points = usePointsStore();
 const shown = ref<InstanceType<typeof StepView> | null>(null);
 const advanced = ref(false);
 const paletteOpen = ref(false);
@@ -49,23 +53,31 @@ const entry = computed(() => load.value?.entry ?? null);
 // The core's title once the steps load; the path until then, and the key until the list names it.
 const title = computed(() => entry.value?.title ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
-const mode = computed(() => modeOf(route.query.mode));
+// The skeleton is there to be edited, so its step opens in Edit.
+const mode = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
 const focus = computed(() => focusOf(route.query));
 const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
 const ticks = useTicks(draft);
 const text = ref<string | null>(null);
+// Read with the text, so points are never shown as prose while the steps load.
+const textStage = ref<StepsEntry["stage"]>(null);
+const stage = computed(() => (entry.value ? entry.value.stage : textStage.value));
 const bare = computed(() => text.value !== null && titleOnly(text.value));
+const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
 const handed = computed(() => agent.session?.binding?.draft === draft.value);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
-const asides = computed(() => ({ tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload) }));
+const asides = computed(() => ({
+  tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload),
+  ...(settling.value ? { skeleton: `${settling.value} to settle` } : {}),
+}));
 const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value }));
 
 async function loadText(found: string): Promise<void> {
   try {
-    const loaded = (await getDraftText(found)).text;
-    if (found === draft.value) text.value = loaded;
+    const loaded = await getDraftText(found);
+    if (found === draft.value) [text.value, textStage.value] = [loaded.text, loaded.stage ?? null];
   } catch {
     if (found === draft.value) text.value = null;
   }
@@ -91,9 +103,13 @@ watch(
   { immediate: true },
 );
 watch(draft, (found) => {
-  text.value = null;
+  [text.value, textStage.value] = [null, null];
   refresh(found);
   writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
+});
+// Each answer of the steps follows a change on disk, so the points are read again with it.
+watch(entry, (found) => {
+  if (found && (found.stage === "skeleton" || found.skeleton)) void points.refresh(draft.value);
 });
 // A document with no dossier is not a draft: it never keeps the draft screen.
 watch(entry, (found) => {
@@ -117,7 +133,7 @@ watch(
 );
 
 function choose(next: Mode): void {
-  setQuery({ mode: next === "read" ? undefined : next });
+  setQuery({ mode: next === "read" && step.value.id !== "skeleton" ? undefined : next });
 }
 
 // On the narrow tier the step's view is the Draft tab, so choosing a step goes there.
@@ -166,8 +182,9 @@ useShortcuts((action) => {
     <template #flex>
       <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
         <template #start><UsageBack /></template>
-        <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" @select="select" />
-        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" @mode="choose" @changed="refresh(draft)" />
+        <template v-if="stage && step.id !== 'skeleton'" #end><StageChip :stage="stage" /></template>
+        <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" :planned="stage === 'skeleton-planned'" @select="select" />
+        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" @select="select" @mode="choose" @changed="refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>

@@ -21,7 +21,7 @@ afterEach(unmountAll);
 describe("the Carries step", () => {
   it("is an advanced step of the Draft group that lists the draft's carries", async () => {
     const { fetcher } = await stepsAt(observer, 1440, { carries: { draft: DRAFT, carries: [listed({ target: DRAFT })], unfinished: [] } }, "?step=carries");
-    expect(menu().find((group) => group.startsWith("Draft"))).toBe("Draft: ○Content, pending: References: Render: Carries");
+    expect(menu().find((group) => group.startsWith("Draft"))).toBe("Draft: –Skeleton, not used: ○Content, pending: References: Render: Carries");
     expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Carries · Twins at a glance");
     await vi.waitFor(() => expect(document.querySelector("[data-carry-row]")).not.toBeNull());
     expect(fetcher.mock.calls.some(([path]) => path === `/api/draft/carry/list?${new URLSearchParams({ draft: DRAFT })}`)).toBe(true);

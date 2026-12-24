@@ -63,7 +63,7 @@ def test_every_drafting_skill_runs_the_verbatim_scan():
     assert not missing, (
         "these skills never mention `-m chitragupta.review verbatim scan`, so a draft they "
         f"produce is presented with nobody told the check exists: {missing}. "
-        'docs/GENRE.md\'s "What all eleven have in common" claims otherwise.'
+        'docs/GENRE.md\'s "What all thirteen have in common" claims otherwise.'
     )
 
 
@@ -147,9 +147,9 @@ def test_no_skill_makes_the_scan_a_condition_of_presenting():
 
 def test_genre_doc_still_speaks_for_every_skill_that_exists():
     count = len([p for p in _skill_files() if p.parent.name not in _NON_DRAFTING])
-    assert count == 11, (
-        f'{count} skills exist but docs/GENRE.md still says "all eleven". '
+    assert count == 13, (
+        f'{count} skills exist but docs/GENRE.md still says "all thirteen". '
         "Update that section -- and check the new skill carries the gate, "
         "dossier and verbatim-scan conventions it states."
     )
-    assert "What all eleven have in common" in GENRE_DOC.read_text(encoding="utf-8")
+    assert "What all thirteen have in common" in GENRE_DOC.read_text(encoding="utf-8")

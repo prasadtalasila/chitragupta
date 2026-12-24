@@ -137,12 +137,12 @@ draft, and a draft starts with the guided ones:
 
 | Group | Guided steps | Further steps |
 | --- | --- | --- |
-| Prepare | Scope, Outline | Sections, Retrieval, Skeleton, Language |
-| Draft | Content, References, Render | Carries, Evidence sidecar, Figures, Redline, TL;DR |
+| Prepare | Scope, Outline | Sections, Retrieval, Language |
+| Draft | Skeleton, Content, References, Render | Carries, Evidence sidecar, Figures, Redline, TL;DR |
 | Review | Style, Text overlap, Report | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Authorship, Digest |
 | Cost | Tokens | none |
 | Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy | Declare author, Mark revision, Export |
-| Dossier | none | Status, Brief, Check evidence, Acronyms, Prune, Style sample, Steering, Figure conventions |
+| Dossier | none | Status, Brief, Check evidence, Acronyms, Prune, Skeleton stage, Style sample, Steering, Figure conventions |
 
 To change which steps show, press **Advanced**, then **+ Add a step**.
 Tick a step to show it and untick it to hide it, a guided one included;
@@ -157,7 +157,8 @@ by group, each with a box to tick, the guided ones ticked and marked
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done, ▸
 current, ○ pending, – not used, ◌ not recorded by any file and ?
-unknown. ◐ is filled in, not run yet, for Scope, Outline and Retrieval.
+unknown. ◐ is filled in, not run yet, for Scope, Outline and Retrieval,
+and ready to expand for Skeleton.
 **!** on Render means its files are out of date. A step without a mark
 is one the status does not report.
 
@@ -173,6 +174,7 @@ What a step shows:
   dialog whose focus starts on Cancel.
 - **A view of its own**: [Outline and
   Retrieval](OUTLINE-AND-RETRIEVAL.md),
+  [Skeleton](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first),
   [Render](WRITING-A-DRAFT.md#-step-6-gate-references-render),
   [Report](REVIEW.md#-the-agenda-as-one-worklist),
   [Versions](BACKUP.md#-compare-two-versions) and

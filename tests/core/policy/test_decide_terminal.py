@@ -272,3 +272,15 @@ def test_a_diff_against_a_file_off_the_named_draft_asks(layout, against, reason)
     line = f"{PY}.draft diff content/drafts/a/a.md --against {against} --format pdf"
     decision = decide(Command(line), TERMINAL, layout)
     assert (decision.verdict, decision.reason) == ("ask", reason)
+
+
+def test_an_answer_word_of_points_is_no_path_in_the_terminal_scope(layout):
+    settle = f"{PY}.draft dossier points content/drafts/a/a.md --settle 3fa9c21a"
+    assert decide(Command(f"{settle} same"), TERMINAL, layout).verdict == "allow"
+    assert decide(Command(f"{settle} ../x.md"), TERMINAL, layout).verdict == "ask"
+
+
+@pytest.mark.parametrize("stage, verdict", [("skeleton", "allow"), ("../x.md", "ask")])
+def test_a_stage_is_no_path_in_the_terminal_scope(layout, stage, verdict):
+    line = f"{PY}.draft dossier stage content/drafts/a/a.md {stage}"
+    assert decide(Command(line), TERMINAL, layout).verdict == verdict

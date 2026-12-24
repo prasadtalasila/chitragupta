@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier._figure_conventions import check_genre, swit
 from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._outline_write import NewSection, checked_outline
+from chitragupta.core.draft.dossier._stage import set_stage
 from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope, fill_scope
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc
 from chitragupta.core.refusals import Conflict, UsageRefused
@@ -111,6 +112,13 @@ def _note_topic(dossier: Path, topic: str) -> None:
     steering.write_text(steering.read_text(encoding="utf-8") + entry, encoding="utf-8")
 
 
+def _note_intent(dossier: Path, topic: str, skeleton: bool) -> None:
+    if topic.strip():
+        _note_topic(dossier, topic)
+    if skeleton:
+        set_stage(dossier, "skeleton-planned")
+
+
 def _write_skeleton(
     draft: Path,
     genre: str,
@@ -135,6 +143,7 @@ def create(
     topic: str = "",
     scope: NewScope | None = None,
     sections: list[NewSection] | None = None,
+    skeleton: bool = False,
 ) -> tuple[list[Path], str | None, str | None]:
     """Returns the files written, the style source text and the dialect filled in."""
     scope = scope or NewScope()
@@ -160,8 +169,7 @@ def create(
             dialect = scope["language"]
         if figure_conventions:
             written.extend(switch_on(draft, genre))
-        if topic.strip():
-            _note_topic(dossier, topic)
+        _note_intent(dossier, topic, skeleton)
     except BaseException:
         _undo(claimed, made)
         raise

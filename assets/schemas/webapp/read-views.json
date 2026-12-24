@@ -118,6 +118,16 @@
     "optional": []
   },
   {
+    "path": "/api/draft/dossier/points",
+    "leaf": "draft dossier points",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/dossier/outline",
     "leaf": "draft dossier outline",
     "fields": {

@@ -14,6 +14,7 @@ from chitragupta.webapp._routes import (
     project_writes,
     retrieve_authored,
     review_writes,
+    skeleton_authored,
     style_authored,
 )
 from chitragupta.webapp._routes._write_view import WriteView, same as _same
@@ -171,6 +172,7 @@ MODULES = (
     style_authored,
     init_draft_authored,
     declare_authored,
+    skeleton_authored,
 )
 # The CLI reads these from stdin, so the leaf's spec has no field for them and the Commands screen
 # lists no form.

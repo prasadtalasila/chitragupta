@@ -14,6 +14,8 @@ export interface NewDraftForm {
   title: string;
   topic: string;
   file: string;
+  // Whether the agent writes a skeleton first.
+  skeleton: boolean;
   reader: string;
   covers: string;
   doesNotCover: string;
@@ -42,6 +44,7 @@ export type NewDraftBody = {
   style_from?: string;
   style_like?: string;
   figure_conventions?: boolean;
+  skeleton?: boolean;
 };
 
 export function blankRow(): SectionRow {
@@ -54,6 +57,7 @@ export function blankForm(): NewDraftForm {
     title: "",
     topic: "",
     file: "",
+    skeleton: false,
     reader: "",
     covers: "",
     doesNotCover: "",
@@ -112,6 +116,7 @@ function styleOf(form: NewDraftForm): Pick<NewDraftBody, "style_from" | "style_l
 export function requestBody(form: NewDraftForm, genre: Genre): NewDraftBody {
   const body: NewDraftBody = { draft: form.file.trim(), genre: genre.id, title: form.title.trim() };
   if (form.topic.trim()) body.topic = form.topic.trim();
+  if (genre.skeleton && form.skeleton) body.skeleton = true;
   if (!form.advanced) return body;
   const scope = scopeOf(form);
   if (Object.keys(scope).length) body.scope = scope;

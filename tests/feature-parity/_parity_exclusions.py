@@ -29,6 +29,8 @@ NO_ROUTE: dict[int, NoRoute] = {
     46: NoRoute(
         "PREVIEW", "the confirmation of row 47's write shows the outline it seeds", shows=47
     ),
+    157: NoRoute("PREVIEW", "the confirmation of row 158's write shows both headings", shows=158),
+    159: NoRoute("PREVIEW", "the confirmation of row 160's write shows the pick's line", shows=160),
     144: NoRoute("PREVIEW", "the Send dialog lists the lines row 145 would add", shows=145),
 }
 
@@ -54,6 +56,7 @@ DOSSIER_LIST_PROOF = (
     DOSSIER_TESTS + "test_a_dossiers_files_are_listed_in_order_the_humans_own_editable"
 )
 DOSSIER_SAVE_PROOF = DOSSIER_TESTS + "test_a_save_is_written_as_sent_and_snapshotted_first"
+KEEP_PROOF = "tests/webapp/test_webapp_skeleton.py::test_two_clicks_keep_one_snapshot"
 CARRY_TESTS = "tests/webapp/test_webapp_carry.py::"
 UNDO_PROOF = (
     CARRY_TESTS + "test_a_move_then_undo_restores_both_drafts_and_dossiers_and_removes_what_it_made"
@@ -133,6 +136,12 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("GET", "/api/draft/dossier/files"): Only(
         "EDITOR", "a dossier's file list, which a terminal shows with ls", DOSSIER_LIST_PROOF
+    ),
+    ("POST", "/api/draft/dossier/skeleton/keep"): Only(
+        "EDITOR",
+        "the author's skeleton kept before the request to expand it is filled in; in a terminal "
+        "`draft dossier stage` keeps the same one",
+        KEEP_PROOF,
     ),
     ("POST", "/api/draft/dossier/file"): Only(
         "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF
