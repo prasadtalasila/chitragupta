@@ -278,6 +278,7 @@ SETEXT_HEADINGS = [
     (f"- a\n---\n\n    @{SYNC}", {SYNC}),
     (f"<pre>\n---\n@{FACTORY}\n</pre>", set()),
     (f"    @{ANOMALY}\n---\n    @{INTEROP}\n---\n", {ANOMALY, INTEROP}),
+    (f"```\nx\n```\n---\ntitle: x\n---\n\n    @{SYNC}", set()),
 ]
 
 SIMPLE_TABLES = [

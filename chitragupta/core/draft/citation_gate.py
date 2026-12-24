@@ -21,7 +21,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _latex_cites, _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.ledger_citable import STALE, citable_citekeys, stale_citekeys
+from chitragupta.core.ledger_citable import unparsed_citekeys
 from chitragupta.core.config_path import require_files
 
 # What style and diff callers match a citation command with. The gate itself reads commands through
@@ -201,7 +202,7 @@ def check_document(path: Path, citable: set[str], unparsed=None) -> GateResult:
 class GateKey(TypedDict):
     line: int
     citekey: str
-    status: str | None  # set when it has a row but no parsed PDF
+    status: str | None  # set when it has a row but no parsed PDF, or has left the bib
 
 
 class GateFile(TypedDict):
@@ -267,6 +268,7 @@ def citable() -> tuple[set[str], dict[str, str], str]:
     try:
         with ledger.reading() as con:
             known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
+            stale = dict.fromkeys(stale_citekeys(con), STALE)
     except (ledger.StaleLedger, ledger.UnreadableLedger) as exc:
         exc.exit_code = ledger.EXIT_UNREADABLE
         raise
@@ -276,9 +278,12 @@ def citable() -> tuple[set[str], dict[str, str], str]:
         ) from exc
     except ledger.NoLedger as exc:
         return set(), {}, " ".join(str(exc).split("\n"))
+    # A key gone from the bib is named as that, whatever its row's status.
     if unparsed:
-        return known, unparsed, "the ledger holds no parsed source -- no PDF has been parsed yet."
-    return known, unparsed, "ledger is empty -- run `python -m chitragupta.corpus sync` first."
+        problem = "the ledger holds no parsed source -- no PDF has been parsed yet."
+    else:
+        problem = "ledger is empty -- run `python -m chitragupta.corpus sync` first."
+    return known, unparsed | stale, problem
 
 
 def _check(p: str, known: set[str], unparsed: dict[str, str]) -> GateFile:
