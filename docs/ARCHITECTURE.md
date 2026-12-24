@@ -287,7 +287,12 @@ flowchart TB
 The agent is a process of its own too, one harness session per tab
 (`webapp/agent/`). It runs no builder in the server: it types commands as
 a person would, and the server answers each of its tool calls from
-`core/policy/` ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)).
+`core/policy/` ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). Each decision
+runs on a worker thread, off the core thread: the policy reads no
+ledger, corpus or config file, only names on the file system and the
+layout fixed at start-up, and keeps what it walked in a context
+variable that lives for that one decision, so the one-caller rule for
+core reads does not reach it.
 
 ### 🧾 What the page may not supply
 
@@ -375,8 +380,9 @@ Each module of `core/policy/`, by what it decides:
   that leave a recursive search a read. `walks.py`: the one walk of a
   search's tree that every rule reads, kept for one decision.
   `private.py`: the one list of private directories. `reach.py`: which
-  paths and words reach one, or a secret file. `homes.py`: the scope file's and Codex home's variables, the
-  Codex home and the root's instruction files. `opencode.py`: OpenCode's
+  paths and words reach one, or a secret file. `homes.py`: the scope
+  file's and Codex home's variables, the Codex home and the root's
+  instruction files. `opencode.py`: OpenCode's
   server password and config files. `state_home.py`: the webapp's
   runtime folders. `network.py`: the programs that reach the network.
 - **What the agent may change.** `scope.py`: the scope file, `read` or
