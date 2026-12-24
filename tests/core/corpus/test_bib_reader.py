@@ -455,6 +455,16 @@ class TestReadLibrarySkipsCitekeysThatDifferOnlyInCase:
         assert library.unfilenameable_citekeys == ()
         assert "letter case" not in reported(emitted)
 
+    def test_a_case_twin_of_a_duplicated_key_is_skipped_too(self, isolated_config, emitted):
+        write_bib(
+            isolated_config.BIB_FILE_PATH, one_entry("good_2024") * 2 + one_entry("Good_2024")
+        )
+        library = bib_reader.read_library()
+        assert library.references == []
+        assert library.duplicate_citekeys == ("good_2024",)
+        assert library.unfilenameable_citekeys == ("Good_2024",)
+        assert "differs only in letter case from 'good_2024'" in reported(emitted)
+
 
 DUPLICATED_KEY_BIB = """
 @article{smith_example_2024,

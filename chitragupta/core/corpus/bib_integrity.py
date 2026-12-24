@@ -132,8 +132,8 @@ def unfilenameable_citekeys(entries, duplicated, earlier) -> tuple[str, ...]:
     Duplicated keys are already reported. `earlier` maps a key to the spelling an earlier version
     stored it under, so the warning can name the row that is kept meanwhile.
     """
+    twins = _case_twins(entry["ID"] for entry in entries)
     keys = [entry["ID"] for entry in entries if entry["ID"] not in duplicated]
-    twins = _case_twins(keys)
     skipped = []
     for key in keys:
         problem = citekey_problem(key) or _case_problem(key, twins)
