@@ -199,6 +199,16 @@ def test_an_override_wins_over_an_unset_variable(monkeypatch):
     assert scope.load() == UNRESTRICTED
 
 
+def test_only_an_unrestricted_override_is_a_click(monkeypatch):
+    monkeypatch.delenv(scope.VARIABLE, raising=False)
+    assert scope.load() == UNRESTRICTED
+    assert not scope.clicked()
+    with scope.override(UNRESTRICTED):
+        assert scope.clicked()
+        with scope.override(READ):
+            assert not scope.clicked()
+
+
 def test_run_calls_its_function_under_the_scope_and_restores_the_one_before(monkeypatch):
     monkeypatch.delenv(scope.VARIABLE, raising=False)
 

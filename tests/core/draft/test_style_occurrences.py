@@ -76,6 +76,11 @@ class TestIds:
             group([vale("obviously", 1, start)], edited)
         )
 
+    def test_the_ids_dismissals_are_kept_by_do_not_depend_on_the_sentences_capitals(self):
+        text = "It is Obviously so. IT IS Obviously SO.\n\nStraße is Obviously Long.\n"
+        places = [vale("Obviously", 1, 7), vale("Obviously", 1, 27), vale("Obviously", 3, 11)]
+        assert ids(group(places, text)) == ["cd45ec9.f9ae", "cd45ec9.7dcc", "cd45ec9.b2bb"]
+
     def test_two_matches_in_one_sentence_get_distinct_ids(self):
         text = "It is simply wrong and simply bad.\n"
         found = group([vale("simply", 1, 7), vale("simply", 1, 24)], text)
@@ -85,18 +90,18 @@ class TestIds:
 
 class TestSentence:
     def test_the_sentence_runs_between_sentence_ends(self):
-        assert sentence_at(TEXT, 1, 30) == "this is obviously true."
+        assert sentence_at(TEXT, 1, 30) == "This is obviously true."
 
-    def test_whitespace_collapses_and_case_folds(self):
+    def test_whitespace_collapses_and_the_case_stays(self):
         text = "Intro.  The   Claim\nis  OBVIOUSLY made.\n"
-        assert sentence_at(text, 2, 5) == "the claim is obviously made."
+        assert sentence_at(text, 2, 5) == "The Claim is OBVIOUSLY made."
 
     def test_a_blank_line_ends_a_sentence(self):
         text = "A heading\n\nobviously this\nruns on\n\nNext.\n"
         assert sentence_at(text, 3, 1) == "obviously this runs on"
 
     def test_no_column_is_the_whole_line(self):
-        assert sentence_at(TEXT, 1, None) == "first sentence here. this is obviously true."
+        assert sentence_at(TEXT, 1, None) == "First sentence here. This is obviously true."
 
     def test_line_zero_is_empty(self):
         assert sentence_at(TEXT, 0, None) == ""

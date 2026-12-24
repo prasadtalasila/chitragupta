@@ -1,0 +1,17 @@
+{
+  "leaf": "draft preferences accept",
+  "help": "Yes: apply a proposal to every draft of this project",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "As `list` prints it"
+    }
+  ]
+}

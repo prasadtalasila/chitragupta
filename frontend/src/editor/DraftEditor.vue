@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 
 
 import { Refusal } from "@/api/client";
 import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
-import { getDraftText, getStyle } from "@/api/draftText";
+import { getDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
@@ -17,6 +17,7 @@ import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
 import { useFeedbackType } from "@/cards/feedbackType";
 import { useRewriteType } from "@/cards/rewriteType";
 import { saveCrediting } from "@/cards/save";
+import { useStyleRun } from "@/cards/style/run";
 import { useStyleType } from "@/cards/styleType";
 import type { CardRow, CardType, Claim } from "@/cards/types";
 import { useUncitedType } from "@/cards/uncitedType";
@@ -31,7 +32,7 @@ import { editAnchor } from "./anchor";
 import { bufferKey, buffers } from "./buffers";
 import type { Editor } from "./codemirror";
 import DiscardButton from "./DiscardButton.vue";
-import { type Finding, gateFindings, modeOf, type StyleFinding, styleFindings } from "./findings";
+import { type Finding, gateFindings, modeOf } from "./findings";
 import GateFindings from "./GateFindings.vue";
 import MovedChoice from "./MovedChoice.vue";
 import { useOutlineMarks } from "./outlineMarks";
@@ -50,12 +51,11 @@ const expect = ref("");
 const problem = ref<string | null>(null);
 const saved = ref<DraftSaved | null>(null);
 const findings = ref<Finding[]>([]);
-const style = ref<StyleFinding[]>([]);
 const revision = ref(0);
 const saves = ref(0);
 const reads = ref(0);
 const view = shallowRef<Editor | null>(null);
-const styleProblem = ref<string | null>(null);
+const style = useStyleRun(() => props.draft, view);
 const busy = ref(false);
 const agentBound = ref(false);
 const dirty = ref(false);
@@ -68,7 +68,7 @@ const outline = useOutlineMarks(props.name, view);
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = reactive({ draft: computed(() => props.draft), findings: style, editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
+const source = reactive({ draft: computed(() => props.draft), findings: style.findings, silenced: style.silenced, running: style.running, restyle: () => restyle(editor!.text()), editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
 const { type: sourcesType, sources } = useSourcesType(source);
@@ -116,19 +116,8 @@ async function load(): Promise<void> {
 
 const anchor = (row: CardRow, type: CardType) => editAnchor(view.value!, row, type);
 
-// `text`: what the style run reads. Typed over before it answers, the spans already shown are kept instead.
 async function restyle(text: string): Promise<void> {
-  if (dossier.value) return;
-  styleProblem.value = null;
-  try {
-    const payload = await getStyle(props.draft);
-    if (editor!.text() !== text) return;
-    const found = styleFindings(payload, text);
-    editor!.mark(found);
-    style.value = found;
-  } catch (error) {
-    styleProblem.value = `draft style could not run: ${loadProblem(error, "list") ?? OFFLINE}`;
-  }
+  if (!dossier.value) await style.run(text);
 }
 
 async function check(text: string): Promise<void> {
@@ -175,8 +164,7 @@ async function save(over?: string): Promise<void> {
 function replaced(text: string): void {
   editor!.replace(text);
   editor!.markBase(false);
-  editor!.mark([]);
-  style.value = [];
+  style.clear();
   reads.value++;
   emit("reread", text, expect.value);
   setDirty(false);
@@ -265,7 +253,7 @@ defineExpose({
         <Button variant="link" size="sm" @click="tell">Tell the agent</Button>
       </p>
     </div>
-    <p v-if="styleProblem" class="text-muted-foreground text-xs">{{ styleProblem }}</p>
+    <p v-if="style.problem.value" class="text-muted-foreground text-xs">{{ style.problem.value }}</p>
     <GateFindings :findings="findings" @go="goto" />
   </section>
 </template>

@@ -7,19 +7,32 @@ from pathlib import Path
 from chitragupta.core.draft import unit as units
 from chitragupta.core.draft.book._context import Context, Outcome
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
-from chitragupta.core.draft.style_check import build_style
+from chitragupta.core.draft.style_check import StyleReport, build_style
+from chitragupta.core.draft.style_report import not_shown
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.review.verbatim_check import build_verbatim_scan
 
 
+def _counted(report: StyleReport) -> str:
+    found = sum(1 for finding in report["findings"] if finding["count"])
+    hidden = not_shown(report["silenced"])
+    return (
+        f"Style: {Path(report['draft']).stem}: {found} finding(s){f', {hidden}' if hidden else ''}"
+    )
+
+
 def _style(ctx: Context) -> list[str]:
-    drafts = [str(units.draft_path(ctx.book, entry.unit)) for entry in ctx.plan.units]
-    payload = build_style(drafts)
-    lines = [
-        f"Style: {Path(each['draft']).stem}: {len(each['findings'])} finding(s)"
-        for each in payload["drafts"]
-    ]
-    return [*lines, *(f"Style: {warning}" for warning in payload["warnings"])]
+    lines: list[str] = []
+    warnings: dict[str, None] = {}
+    for entry in ctx.plan.units:
+        try:
+            payload = build_style([str(units.draft_path(ctx.book, entry.unit))])
+        except Refusal as exc:
+            lines.append(f"Style: {entry.unit}: not checked ({str(exc).splitlines()[0]})")
+            continue
+        lines += [_counted(each) for each in payload["drafts"]]
+        warnings.update(dict.fromkeys(payload["warnings"]))
+    return [*lines, *(f"Style: {warning}" for warning in warnings)]
 
 
 def _verbatim(ctx: Context) -> list[str]:

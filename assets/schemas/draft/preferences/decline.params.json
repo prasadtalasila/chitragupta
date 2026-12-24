@@ -1,0 +1,17 @@
+{
+  "leaf": "draft preferences decline",
+  "help": "Not now: hide a proposal until 5 more such choices are made",
+  "parameters": [
+    {
+      "dest": "id",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "As `list` prints it"
+    }
+  ]
+}

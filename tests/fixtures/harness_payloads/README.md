@@ -1,6 +1,6 @@
 # Harness payload fixtures
 
-Tool payloads the hook adapters read on Codex and OpenCode (#812, #900).
+Tool payloads the hook adapters read on Codex and OpenCode.
 
 **The two Codex fixtures are recorded**: the `PostToolUse` payloads
 Codex 0.159.0 sent on 2026-09-29, with the project path replaced by
@@ -29,14 +29,14 @@ a harness's payload shape may have changed, following Task 0 of
 and record the date, harness version and capture method here.
 
 **`claude_stream/`** holds Claude Code's stream-json transcripts for the
-webapp agent session (#1335): what was sent, what came back, and how
+webapp agent session: what was sent, what came back, and how
 they were recorded are in its own
 [README.md](claude_stream/README.md).
 
 **`codex_app_server/`** holds Codex's `codex app-server` JSON-RPC
-transcripts for the webapp's Codex adapter (#1340), recorded the same
+transcripts for the webapp's Codex adapter, recorded the same
 way; its own [README.md](codex_app_server/README.md) says how.
 
 **`opencode_serve/`** holds `opencode serve`'s HTTP requests and event
-streams for the webapp's OpenCode adapter (#1341), recorded the same
+streams for the webapp's OpenCode adapter, recorded the same
 way; its own [README.md](opencode_serve/README.md) says how.

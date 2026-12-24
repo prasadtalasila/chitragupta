@@ -836,6 +836,17 @@ The first three rows are `bench/results/2026-11-13-skill-bench-baseline/`,
 the last two `bench/results/2026-11-21-local-harness-rebaseline/`. Claude
 Code's skill-only arm (`bench/results/2026-11-14-skill-bench-skill-only/`)
 also passed the gate in all 33 runs, with 74% of named commands run.
+
+**Style preferences, December 2026** (`survey-writer` and
+`draft-reviser`, 3 runs an arm,
+`bench/results/2026-12-24-style-preferences/`). Every draft passed the
+gate in both arms. Claude Code and OpenCode list the preferences in every
+run of both skills; Codex with the local model does so in `survey-writer`
+and never in `draft-reviser`. Claude Code passes on `draft-reviser` and is
+inconclusive on `survey-writer`, over a command that skill asks for only
+when there is an outline. Told to write one word for another, Claude Code
+did so wherever it fitted, and the local model did not. The other four
+genre skills hold the same step and were not measured.
 [MODEL-COMPLIANCE.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/MODEL-COMPLIANCE.md)
 lists which steps the local model runs every time, never, or now and
 then.

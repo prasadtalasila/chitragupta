@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import (
+    _preference_store,
     citation_gate,
     style_dismissed,
     style_exceptions,
@@ -177,6 +178,8 @@ class StyleReport(TypedDict):
     profile_warnings: list[str]
     # Dismissals whose sentence changed, so the occurrence id no longer occurs.
     lapsed: list[style_dismissed.DismissedRow]
+    # Live occurrences the preferences left out of `findings`.
+    silenced: int
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
@@ -205,16 +208,18 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     if proposed:
         proposal = {"language": proposed[0], "findings_by_language": proposed[1]}
     rows = style_dismissed.read(draft)
+    shown, silenced = _preference_store.silence(style_dismissed.apply(findings, rows))
     return {
         "draft": str(draft),
         "language": language,
         "language_source": source,
-        "findings": style_dismissed.apply(findings, rows),
+        "findings": shown,
         "proposed_language": proposal,
         "vale_error": vale_error,
         "profile_warnings": profile_warnings,
         # Without Vale every Vale dismissal would read as lapsed.
         "lapsed": [] if vale_error else style_dismissed.lapsed(findings, rows),
+        "silenced": silenced,
     }
 
 
@@ -237,8 +242,9 @@ INVOCATION = Invocation(
 def build_style(
     drafts: list[str], language: str | None = None, dismissed: bool = False
 ) -> StylePayload:
-    """Any finding, with or without Vale, is a result. A broken `style_exceptions.toml` raises
-    `UsageRefused`: loading it as empty would silently re-raise every declared term.
+    """Any finding, with or without Vale, is a result. A broken `style_exceptions.toml` or
+    `preferences.json` raises `UsageRefused`: loading it as empty would silently report again what
+    a person set aside.
     """
     payloads, warnings = [], []
     for name in drafts:

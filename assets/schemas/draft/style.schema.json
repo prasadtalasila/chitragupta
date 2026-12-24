@@ -107,6 +107,13 @@
         },
         "date": {
           "type": "string"
+        },
+        "by": {
+          "enum": [
+            "person",
+            "agent"
+          ],
+          "type": "string"
         }
       },
       "required": [
@@ -115,7 +122,8 @@
         "match",
         "sentence",
         "reason",
-        "date"
+        "date",
+        "by"
       ],
       "additionalProperties": false
     },
@@ -350,6 +358,9 @@
           "items": {
             "$ref": "#/$defs/DismissedRow"
           }
+        },
+        "silenced": {
+          "type": "integer"
         }
       },
       "required": [
@@ -360,7 +371,8 @@
         "proposed_language",
         "vale_error",
         "profile_warnings",
-        "lapsed"
+        "lapsed",
+        "silenced"
       ],
       "additionalProperties": false
     }

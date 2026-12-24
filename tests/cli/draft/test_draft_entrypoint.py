@@ -28,6 +28,7 @@ BACKING_MODULES = {
     "carry": "carry",
     "query": "query",
     "actions": "actions",
+    "preferences": "preferences",
 }
 
 LOCATED = {

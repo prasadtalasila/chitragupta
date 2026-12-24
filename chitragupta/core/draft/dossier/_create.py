@@ -170,11 +170,11 @@ _RETRIEVAL_TEMPLATE = """# Retrieval calls
      `collection` is the Zotero collection `--collection` scoped the call
      to, empty for a corpus-wide call -- which is also how every row
      written before this column existed reads, since an absent seventh
-     cell is padded in the same way (#254). Without it, a scoped call and
+     cell is padded in the same way. Without it, a scoped call and
      a corpus-wide one write byte-identical rows, and `dossier status`
      re-asks a scoped draft's queries against the whole corpus.
 
-     `origin` is `declared`, `extended` or `reground` (#455) -- whether the
+     `origin` is `declared`, `extended` or `reground` -- whether the
      query came verbatim from outline.md, was added with `--origin
      extended` because a declared section came up thin, or re-ran a
      section's query with `--y-prev` after a hand edit. Empty for a call
@@ -185,14 +185,14 @@ _RETRIEVAL_TEMPLATE = """# Retrieval calls
      evidence to answer from.
 
      `expanded` is what was added to the query before ranking it: an
-     acronym and the terms it stands for (`dt -> digital twin`, #789),
-     or a spelling correction (`strucutral ~> structural`, #1232). Empty
+     acronym and the terms it stands for (`dt -> digital twin`),
+     or a spelling correction (`strucutral ~> structural`). Empty
      for a call that added nothing, and in every row written before this
      column existed. Without it, a result that surfaced on a word the
      caller never typed leaves no record of why.
 
      `k1` and `b` are the two Okapi BM25 settings in force when the call
-     ran (#788) -- `[retrieval].k1` and `[retrieval].b`, which shape
+     ran -- `[retrieval].k1` and `[retrieval].b`, which shape
      term-frequency saturation and length normalization. Unlike the four
      columns above, these are written from config rather than passed in
      by the caller: they describe the ranker that actually ran rather

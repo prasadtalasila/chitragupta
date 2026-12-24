@@ -114,6 +114,13 @@ def load() -> Scope:
     return READ if text is None else parse(text, path)
 
 
+def clicked() -> bool:
+    """A person's click: only the webapp server overrides with `UNRESTRICTED`, while a terminal has
+    it from `load` with no override.
+    """
+    return _OVERRIDE.get() == UNRESTRICTED
+
+
 def _regular_text(path: str) -> str | None:
     try:
         descriptor = os.open(path, _OPEN_FLAGS)

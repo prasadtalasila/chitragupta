@@ -29,7 +29,7 @@ def test_a_changed_cell_is_caught():
 
 
 def test_the_section_opens_with_the_pinned_counts():
-    assert "134 of the 146 commands and modes have a route in the webapp; 12 do not" in " ".join(
+    assert "138 of the 150 commands and modes have a route in the webapp; 12 do not" in " ".join(
         _rendered().split()
     )
 
@@ -41,7 +41,13 @@ def test_each_kind_of_exclusion_reads_as_its_own_line():
         "| `draft tokens mark` | authored content, after a confirmation | agent only: a harness"
         in text
     )
-    for verb in ("save", "delete"):
-        assert f"| `draft actions {verb}` | authored content, at once | `POST /api/" in text
+    for verb in (
+        "actions save",
+        "actions delete",
+        "preferences accept",
+        "preferences decline",
+        "preferences remove",
+    ):
+        assert f"| `draft {verb}` | authored content, at once | `POST /api/" in text
     assert "shown as the confirmation of `draft dossier prune --apply`" in text
     assert "| `draft carry --apply` | authored content, after a confirmation | `POST /api/" in text

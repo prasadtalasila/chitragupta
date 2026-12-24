@@ -1,8 +1,7 @@
 # OpenCode serve transcripts
 
 Recorded on 2026-12-02 with OpenCode 1.19.6 (`opencode --version`), for
-the webapp agent session's OpenCode adapter
-([issue 1341](https://github.com/prasadtalasila/chitragupta/issues/1341)).
+the webapp agent session's OpenCode adapter.
 They are the evidence for facts OC1 to OC10 in
 [plans/1341-opencode-adapter.md](../../../../plans/1341-opencode-adapter.md),
 whose results are in `docs/HARNESS.md`, "Approval channels and per-call

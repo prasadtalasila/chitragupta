@@ -1,7 +1,9 @@
 import pytest
 
-from chitragupta.core.draft import dossier, style_actions, style_check, style_fix
+from chitragupta.core.draft import dossier, style_actions, style_check, style_fix, style_fixed
+from chitragupta.core.policy import scope
 from chitragupta.core.refusals import UsageRefused
+from tests.conftest import with_dossier
 
 
 TEXT = "It is obviously true.\n\nThe set is comprised of parts. Utilize it \\citep{sample_dt_overview_2024}.\n"
@@ -41,9 +43,7 @@ RULES = [
 
 @pytest.fixture
 def draft(survey_draft):
-    survey_draft.write_text(TEXT, encoding="utf-8", newline="\n")
-    dossier.init(survey_draft, "survey")
-    return survey_draft
+    return with_dossier(survey_draft, TEXT)
 
 
 @pytest.fixture(autouse=True)
@@ -198,11 +198,45 @@ class TestBuildStyleFix:
         assert written == [(draft, TEXT.replace("obviously ", "").encode("utf-8"))]
 
 
+class TestTheFixesAreRecorded:
+    def test_a_group_fix_records_each_changed_place_and_not_one_it_skipped(self, draft):
+        draft.write_text("It is very very.\ngood very very\n", encoding="utf-8", newline="\n")
+        payload = style_actions.build_style_fix(str(draft), group_of(draft, "very")["id"])
+        assert len(payload["skipped"]) == 2
+        rows = style_fixed.read(draft)
+        assert list(rows) == [change["id"] for change in payload["changed"]]
+        assert {row["match"] for row in rows.values()} == {"very"}
+
+    def test_a_refused_fix_records_nothing(self, draft):
+        with pytest.raises(UsageRefused):
+            style_actions.build_style_fix(str(draft), group_of(draft, "parts")["id"])
+        assert style_fixed.read(draft) == {}
+
+    @pytest.mark.parametrize("raised", [OSError("disk full"), ValueError("not UTF-8")])
+    def test_a_failed_record_leaves_the_fix_made_and_says_so(self, draft, monkeypatch, raised):
+        def broken(*_args):
+            raise raised
+
+        monkeypatch.setattr(style_fixed._style_table, "write_rows", broken)
+        payload = style_actions.build_style_fix(str(draft), group_of(draft, "obviously")["id"])
+        assert draft.read_text(encoding="utf-8").startswith("It is true.\n")
+        assert any("not recorded" in note and str(raised) in note for note in payload["notes"])
+
+    def test_a_click_is_the_persons_and_an_agents_run_the_agents(self, draft, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+        clicked = group_of(draft, "obviously")["occurrences"][0]["id"]
+        style_actions.build_style_fix(str(draft), clicked, write_scope=scope.UNRESTRICTED)
+        ran = group_of(draft, "Utilize")["occurrences"][0]["id"]
+        style_actions.build_style_fix(str(draft), ran)
+        rows = style_fixed.read(draft)
+        assert (rows[clicked]["by"], rows[ran]["by"]) == ("person", "agent")
+
+
 class TestBuildStyleDismissAndRestore:
     def test_a_dismissal_is_recorded_with_its_sentence_and_reason(self, draft):
         occurrence = group_of(draft, "obviously")["occurrences"][0]["id"]
         payload = style_actions.build_style_dismiss(str(draft), occurrence, "on purpose")
-        assert payload["dismissed"]["sentence"] == "it is obviously true."
+        assert payload["dismissed"]["sentence"] == "It is obviously true."
         assert payload["dismissed"]["reason"] == "on purpose"
         assert group_of(draft, "obviously")["dismissed"] == 1
 

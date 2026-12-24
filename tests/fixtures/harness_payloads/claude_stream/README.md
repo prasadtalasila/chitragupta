@@ -1,9 +1,7 @@
 # Claude Code stream-json transcripts
 
 Recorded on 2026-12-02 with Claude Code 2.1.323, for the webapp agent
-session ([issue 1335](https://github.com/prasadtalasila/chitragupta/issues/1335))
-and its draft scope
-([issue 1339](https://github.com/prasadtalasila/chitragupta/issues/1339)).
+session and its draft scope.
 They are the evidence for facts M1 to M8 in
 [plans/1335-agent-session.md](../../../../plans/1335-agent-session.md)
 and D1 to D3 in

@@ -272,11 +272,11 @@ because rewording them cannot repair anything:
   and a run that cites its source is seen to cite it.
 - **Bare citekeys.** A token equal to a corpus citekey is blanked, so a
   reference-list line or a prose mention cannot form a run.
-- **Declared terms.** Every phrase in `content/style_exceptions.toml`'s
-  `terms`, and every acronym expansion in the vocabulary, is masked like
-  an allowlist phrase: a run must clear `--min-run` words *beyond* those
-  names. The scan is slightly less sensitive around such words, which
-  was accepted.
+- **Declared terms.** Every phrase in
+  `content/style/style_exceptions.toml`'s `terms`, and every acronym
+  expansion in the vocabulary, is masked like an allowlist phrase: a run
+  must clear `--min-run` words *beyond* those names. The scan is slightly
+  less sensitive around such words, which was accepted.
 
 **Names are surfaced, not suppressed.** A finding carries `"names": true`
 when at least two content words remain and half or more of them start

@@ -3,6 +3,7 @@ import { provide } from "vue";
 import type { Level } from "@/editor/findings";
 
 import { STYLE, styleContext, type StyleRow, type StyleSource } from "./style/context";
+import Preferences from "./style/Preferences.vue";
 import StyleDetail from "./style/StyleDetail.vue";
 import StyleQuick from "./style/StyleQuick.vue";
 import StyleSummary from "./style/StyleSummary.vue";
@@ -26,9 +27,11 @@ export function useStyleType(source: StyleSource): CardType<StyleRow> {
       { key: "suggestion", label: "Hints", test: at("suggestion") },
       { key: "dismissed", label: "Done", test: (row) => !live(row) },
     ],
-    rows: () => source.findings.map((finding) => ({ id: finding.id, line: finding.line, worst: WORST[finding.level], finding })),
+    rows: () => source.findings.filter((finding) => !context.preferences.hides(finding)).map((finding) => ({ id: finding.id, line: finding.line, worst: WORST[finding.level], finding })),
+    active: () => context.preferences.active,
     note: "Edit view only",
     attrs: (row) => ({ "data-style-card": row.id, "data-fixed": context.fixed.has(row.id) || undefined, class: context.fixed.has(row.id) && "opacity-60" }),
+    messages: Preferences,
     summary: StyleSummary,
     quick: StyleQuick,
     detail: StyleDetail,

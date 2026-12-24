@@ -318,11 +318,11 @@ the model and package source before enabling that layer. See
 
 ### Local webapp
 
-`chitragupta webapp` (#1262, in the base install since #1534) serves the
+`chitragupta webapp`, in the base install, serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
 runs the project's coding agent, one Claude Code process, one
-`codex app-server` or one `opencode serve` per browser tab
-(WA-1, #1261). Anyone who can send it an authenticated request could
+`codex app-server` or one `opencode serve` per browser tab.
+Anyone who can send it an authenticated request could
 prompt that agent, so the server is built to be reachable only from
 the author's own browser, on the author's own machine, with a secret it
 printed for them:
@@ -501,8 +501,8 @@ printed for them:
   `review synthesis`. The gate runs with no `CHITRAGUPTA_GATE_CALLER`,
   so it records nothing, and a test compares the whole project tree
   before and after every input.
-- **Every other read view takes only what its command reads**
-  (#1269). The routes under `chitragupta/webapp/_routes/` share one
+- **Every other read view takes only what its command reads.**
+  The routes under `chitragupta/webapp/_routes/` share one
   handler. It refuses, with `422`, a query parameter the route does
   not declare before anything else runs, so `write`, `apply`, `log`,
   `origin`, `formats`, `accept` and `baseline` never reach a builder
@@ -516,19 +516,19 @@ printed for them:
   interpreter, package, project and current environment, under the
   same scope; it serves that one call and exits, the call and its
   answer cross only the pipes between the server and that child, and
-  the server ends every such child when it stops (#1403, #1420). At
+  the server ends every such child when it stops. At
   most two such children run and eight wait; a request past that is
   refused with `409`, saying the queue is full, and one identical
   (same verb, arguments and mode) to one running or waiting is
   dropped with `503`; neither runs, and a waiting one
   whose client has left is dropped before it starts. The every-dossier
   drift read (`GET /api/draft/dossier/status?all=true`) runs in the
-  same lane under the same scope (#1467), but its identical duplicate
+  same lane under the same scope, but its identical duplicate
   is waited out and then run, never answered `503`, and the wait ends
   when its client leaves. A confirmation that is slow to work out runs in
   such a child too, in two slots of its own with eight waiting; an
   identical one on unchanged files is joined, never dropped, which is safe
-  because it writes nothing (#1564). A test fails
+  because it writes nothing. A test fails
   when a route accepts a field that selects one of the command's write
   rows in the tier table. The three
   review aids that always file (`provenance`, `agenda`, `digest`) run
@@ -548,7 +548,7 @@ printed for them:
   reads the same files as the CLI run from the root, and a test proves
   it for every route that takes a path. A draft outside `content/`
   still reaches the core, which refuses it as the CLI does.
-- **The write routes produce only regenerable outputs** (#1270). Each
+- **The write routes produce only regenerable outputs.** Each
   tier-2 row of the tier table, a render, an evidence sidecar, a diff
   report and its redline, a filed review report, a figure's look, a
   dossier archive or a book's registries, has one authenticated
@@ -569,7 +569,7 @@ printed for them:
   under `chitragupta/webapp/` imports `argparse` or the CLI, which the
   import-direction test enforces. The agent reaches the same commands
   only in its own shell, through `decide`.
-- **Sync and enrich run as a child the server owns** (#1271). `POST
+- **Sync and enrich run as a child the server owns.** `POST
   /api/corpus/sync` and `POST /api/enrich` start `python -P -m
   chitragupta.corpus sync --json` or `python -P -m chitragupta.enrich
   --json` with the server's own interpreter, package and project, from
@@ -592,7 +592,7 @@ printed for them:
   never start either: `decide` denies both commands in every spelling
   and under every scope, before any card is drawn, and the routes need
   the token, which is outside the project tree.
-- **A person's own writes ask first, and check again** (#1272). Every
+- **A person's own writes ask first, and check again.** Every
   tier-4 row of the tier table, the writes to what the person authored or
   signs off, has one authenticated `POST` under
   `chitragupta/webapp/_routes/` that runs only with an `expect`: a SHA-256
@@ -614,11 +614,16 @@ printed for them:
   draft answers `409` while an agent bound to that draft has a turn
   running, as a Save does; `draft style fix`, which snapshots and gates
   inside its own command, does not yet. `draft actions save` and `delete`
-  take no `expect`: they change only `content/actions.json`, under a lock,
-  and the click in the form is the confirmation. The two sign-offs' words
-  are the agent's sign-off card's, made by the same function. The page
-  posts each of these only through its one confirmation dialog, whose focus
-  starts on Cancel.
+  take no `expect`: they change only `content/style/actions.json`, under a
+  lock (the first change deletes the copy an earlier release kept in
+  `content/`), and the click in the form is the confirmation. `draft
+  preferences accept`, `decline` and `remove` take none either: they change
+  only `content/style/preferences.json`, under a lock, and take an id,
+  never a word or a rule. The page's **Yes**, **Not now**, **Remove** and
+  **Undo** are the confirmation. The two sign-offs' words are the agent's
+  sign-off card's, made by the same function. The page posts each of the
+  others only through its one confirmation dialog, whose focus starts on
+  Cancel.
 - **A pick names a passage, never its text.** `POST
   /api/draft/dossier/pick` takes the citekey, the passage's index and a
   SHA-256 of the text the page was shown: the core reads the passage
@@ -1180,9 +1185,8 @@ What remains, and what to do about it:
   OpenCode**: its grant is wider than the command it was offered on
   ([HARNESS.md](HARNESS.md#what-the-terminal-prompt-shows)).
 - **A project-local `chitragupta/` package shadows the installed one**
-  for `python -m chitragupta...` run from the project root, the same
-  class of risk as
-  [issue 891](https://github.com/prasadtalasila/chitragupta/issues/891).
+  for `python -m chitragupta...` run from the project root:
+  a planted folder of that name would run in its place.
   The hook that `chitragupta init` writes runs the installed package with
   `python -I`, so it is not exposed. In a project unpacked from the
   release zip the hook itself runs the project's own package: writes to
@@ -1190,7 +1194,7 @@ What remains, and what to do about it:
   line that writes there is not seen as a file write and remains
   possible.
 - **The agent reads the whole project without asking, but its secret
-  files** (owner, #1433), so a skill can read its shared references,
+  files** (owner's decision), so a skill can read its shared references,
   `docs/` and `assets/`. Refused by any name or link: the root's
   `config.toml`, every `.env...` file, everything under a `.git` entry,
   and any project file with a second hard link. Everything else stays

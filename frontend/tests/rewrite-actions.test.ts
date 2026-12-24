@@ -112,7 +112,7 @@ describe("Edit actions", () => {
   });
 
   it("starts on a new action when none could be read, and says why", async () => {
-    world.replies[LIST] = [() => refusal("content/actions.json is damaged and cannot be read.")];
+    world.replies[LIST] = [() => refusal("content/style/actions.json is damaged and cannot be read.")];
     await opened();
     await select("ends here");
     await press(bar(), "Edit actions");

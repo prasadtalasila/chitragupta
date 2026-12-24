@@ -192,6 +192,37 @@ class TestReadStyleBrokenExceptions:
         assert "Prose (style_check): not run -- style_exceptions.toml" in rendered
 
 
+class TestTheProseNote:
+    def _note(self, style):
+        rendered = _render.render_markdown(
+            agenda.Agenda(
+                draft=Path("content/drafts/t/survey.md"),
+                sources=_sources_stub(style=style),
+                items=[],
+            ),
+            "cmd",
+        )
+        [note] = [line for line in rendered.splitlines() if "Prose (style_check)" in line]
+        return note.removeprefix("- Prose (style_check): ")
+
+    @pytest.mark.parametrize(
+        "partial, silenced, says",
+        [
+            (False, 0, "read"),
+            (False, 1, "read, 1 finding not shown: your preferences"),
+            (True, 0, "**partial** -- vale not on PATH"),
+            (
+                True,
+                2,
+                "**partial** -- vale not on PATH, 2 findings not shown: your preferences",
+            ),
+        ],
+    )
+    def test_it_says_what_the_preferences_left_out(self, partial, silenced, says):
+        source = _sources.StyleSource(available=True, partial=partial, data={"silenced": silenced})
+        assert self._note(source) == says
+
+
 class TestReadDrift:
     def test_draft_outside_drafts_dir_has_no_dossier(self, isolated_config):
         draft = content_draft(isolated_config, "not-a-draft.md")
