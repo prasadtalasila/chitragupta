@@ -20,13 +20,11 @@ const SKELETON = `# Staleness, and Why a Twin Must Know Its Own Age
 
 **Point:** A twin's value has an age, and the age grows between readings.
 Synchronisation decides how state moves to the twin [@sample_dt_sync_2023].
-<!-- from: claim 3fa2c1 -->
 
 **Point:** A reading without a timestamp cannot be judged at all.
 Two readings of 40 degrees may be one second or one hour old. (uncited)
 
 **Not grounded:** Operators notice a stale dashboard within a minute.
-<!-- from: claim 81d0be -->
 
 ## Choosing a freshness budget
 
@@ -166,16 +164,16 @@ it("the skeleton and the content", { timeout: 200_000 }, async () => {
   await page.evaluate(() => {
     const { wfCaption, wfSteps, wfCover } = window as unknown as Tools;
     wfSteps("skeleton", ["✓", "expanded"], ["✓", ""]);
-    const point = (text: string, from: string) =>
-      `<div style="border-inline-start:3px solid #0b5cad;padding:2px 10px;margin:8px 0"><b>${text}</b><br><span class="wf-m" style="font-size:12.5px">${from}</span></div>`;
+    const point = (text: string, source: string) =>
+      `<div style="border-inline-start:3px solid #0b5cad;padding:2px 10px;margin:8px 0"><b>${text}</b><br><span class="wf-m" style="font-size:12.5px">${source}</span></div>`;
     wfCover(`<div class="wf" style="display:flex;align-items:center;gap:12px;padding:6px 8px;margin:4px 0 12px;font-size:14px;background:#f7faff">
         <span class="wf-stage">Skeleton</span><span>As you approved it on 24 December. Read only.</span>
         <button class="wf-b wf-big" style="margin-inline-start:auto">Roll back to it…</button><button class="wf-b wf-big">Show beside the draft</button></div>
       <div style="font-size:14px;line-height:1.5;padding:4px 8px"><b style="font-size:18px">How old is a reading?</b>
-      ${point("A twin's value has an age, and the age grows between readings.", "from claim “Readings go out of date” · sample_dt_sync_2023")}
-      ${point("A reading without a timestamp cannot be judged at all.", "from a search · uncited")}
+      ${point("A twin's value has an age, and the age grows between readings.", "sample_dt_sync_2023")}
+      ${point("A reading without a timestamp cannot be judged at all.", "uncited")}
       <b style="font-size:18px;display:block;margin-top:14px">Choosing a freshness budget</b>
-      ${point("The budget comes from the decision, not from the network.", "from a pick · sample_dt_factory_2022")}
+      ${point("The budget comes from the decision, not from the network.", "sample_dt_factory_2022")}
       <span class="wf-m">Cut: “Dashboards should show the network's delay.”</span></div>`);
     wfCaption("9 · After expanding: Skeleton keeps the approved points, and Content holds the prose");
   });
@@ -218,7 +216,7 @@ it("the skeleton and the content", { timeout: 200_000 }, async () => {
     const box = panel.getBoundingClientRect();
     wfByText("h2, h3, span, p", "Cards ·")!.textContent = "Cards · 4";
     const list = wfMake(`<div class="wf" style="position:fixed;z-index:20;display:flex;flex-direction:column;gap:7px;background:#fafafa">
-      <div class="wf-card"><span class="wf-kind">Claim without a source</span> <span class="wf-m">· claim 81d0be, <u>see outline</u></span><br>“Operators notice a stale dashboard within a minute.”
+      <div class="wf-card"><span class="wf-kind">Claim without a source</span> <span class="wf-m">· from your outline</span><br>“Operators notice a stale dashboard within a minute.”
         <div class="wf-row"><button class="wf-b">Find a source</button><button class="wf-b">Keep as uncited</button><button class="wf-b">Drop</button></div></div>
       <div class="wf-card"><span class="wf-kind">Pick not used</span> <span class="wf-m">· sample_dt_overview_2024, p. 1</span><br>“A digital twin closes the loop…”
         <div class="wf-row"><button class="wf-b">Add as a point</button><button class="wf-b">Drop, also in outline…</button></div></div>
