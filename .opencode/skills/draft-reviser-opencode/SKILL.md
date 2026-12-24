@@ -123,7 +123,7 @@ one (`docs/USER-EDITS.md` has why each arises):
 | an `evidence.md` block for a citekey no longer cited | `python -m chitragupta.draft dossier prune <draft> --citekey <key> --apply` (dry-run without `--apply`), or note that the citation belongs back in the draft. Log the run in `revisions.md`: the command does not |
 | a heading with no row in `sections.md` | run `dossier sections --citekeys --write` |
 | a `sections.md` row with no matching heading | the same command; a rename and a deletion both show up here |
-| an `outline.md` heading the draft now has under another name | `python -m chitragupta.draft dossier rename-heading <draft> --from "<old>" --to "<new>" --apply`; its approval prompt asks the user, so do not ask in chat too. If declined, leave both |
+| an `outline.md` heading the draft now has under another name | `python -m chitragupta.draft dossier rename-heading <draft> --from "<old>" --to "<new>" --apply`, once the user agrees. If declined, leave both |
 | a `math.md` row appearing nowhere in the draft or its glossary | update the row's key to the reworded span, or drop it (and its `## Symbols` row) if the quantity was cut |
 
 A `not recorded` fingerprint means this draft has never been stamped:

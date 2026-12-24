@@ -297,8 +297,9 @@ python -m chitragupta.draft dossier rename-heading <draft> --from "<old>" --to "
   claims, queries and picks, and the `figures (<old>):` lines of
   `evidence.md`, which name the section too. It never writes the draft.
 - It is a dry run without `--apply`, and `--apply` is a person's to allow,
-  like every other write to the outline. The approval prompt shows the old
-  and new headings, so the agent does not ask in chat as well.
+  like every other write to the outline. The agent asks the author first, in
+  chat: a trial on 2026-12-24 showed that not every session shows an approval
+  prompt.
 - It refuses if the draft has no heading `<new>`, if the outline lacks
   `<old>` or already has `<new>`, or if `<old>` appears twice.
 - `dossier status` and `dossier points` name an outline heading that the draft

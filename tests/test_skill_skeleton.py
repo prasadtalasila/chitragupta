@@ -237,3 +237,11 @@ def test_the_description_carries_the_words_an_author_asks_with(name):
     text = (folder("claude", name) / "SKILL.md").read_text(encoding="utf-8").split("---\n")[1]
     asked = "write a survey skeleton" if name == WRITER else "expand the skeleton"
     assert f'"{asked}"' in text
+
+
+@harnesses
+def test_the_expander_asks_the_author_before_it_renames_a_heading(harness):
+    found = steps(body(harness, EXPANDER))
+    renames = collapsed(next(step for step in found if "dossier rename-heading" in step))
+    assert renames.index("ask the author") < renames.index("dossier rename-heading")
+    assert "does not replace your question" in renames

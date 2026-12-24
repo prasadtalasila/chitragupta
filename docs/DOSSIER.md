@@ -782,7 +782,8 @@ draft that holds prose cannot become a skeleton. Your own edits do not
 change the stage; `status` reports those as `CHANGED since last stamp`.
 
 At the first three stages, `draft unit accept` refuses the draft for a
-book, and `draft render` works but says that the draft is not finished.
+book, and `draft render` says that the draft is not finished while any
+point is left to write.
 `dossier stamp` refuses the first two, and refuses `expanding` while any
 skeleton marker but `**Your result:**` is left.
 

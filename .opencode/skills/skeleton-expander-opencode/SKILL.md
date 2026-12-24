@@ -55,7 +55,10 @@ out: step 1 comes first.
      author can settle. Ask **once**, about the whole list: for each pair
      under "Reworded, or cut?", whether it is the same point or the old
      one was cut; for each paragraph under "Neither a point nor a one-line
-     entry", whether it is a point or goes. Never answer for them. Make
+     entry", whether it is a point or goes; and for each outline heading
+     the draft lacks, whether to rename it there too. Never answer for
+     them. If their answer is general and a pair plainly makes two
+     different claims, ask about that pair. Make
      those paragraphs what the author said, changing nothing else, record
      each pair, and run the first command again:
 
@@ -77,14 +80,15 @@ out: step 1 comes first.
    its queries again. If there is a `style.md`, follow
    `docs/writing-standards/styles/learnt-style.md`. Done when all are read.
 3. **Settle a renamed heading.** If step 1 named an `outline.md` heading
-   that the draft lacks, and the draft has it under a new name, run:
+   that the draft has under a new name, ask the author unless they have
+   already said, and once they agree, run:
 
    ```bash
    python -m chitragupta.draft dossier rename-heading content/drafts/<path> --from "<old>" --to "<new>" --apply
    ```
 
-   The approval prompt shows both headings and asks the author, so do not
-   ask in chat too. If they decline, the draft keeps its heading: report
+   An approval prompt may ask them again; not every harness shows one, so
+   it does not replace your question. If they decline, report
    the outline's section as unmatched. Never write `outline.md` yourself.
    Done when each is renamed or declined, or there was none.
 4. **Read the genre's drafting rules.** Read
@@ -105,13 +109,15 @@ out: step 1 comes first.
    Then:
 
    ```bash
-   python -m chitragupta.draft retrieve search "<the point's words>" --k 15 --collection "<from scope.md>" --log content/drafts/<path>
+   python -m chitragupta.draft retrieve search "<the point's words>" --k 15 --collection "<from scope.md>" --origin extended --section "<its heading>" --log content/drafts/<path>
    ```
 
    Leave `--collection` out when `scope.md` says `(whole corpus)`.
    Before recording a source or a rejection, read
    `.claude/skills-common/references/genre-steps.md` §5; if the search is
-   thin, §6. If nothing supports the point, leave it out and report it. A
+   thin, §6. If a source supports only a
+   weaker version, write that version and report it. If nothing supports
+   the point, leave it out and report it. A
    textbook point, or a thesis author's own argument, may instead stay
    uncited; a claim about the literature may not. After any change to
    `evidence.md`:
@@ -129,8 +135,11 @@ out: step 1 comes first.
    `**Worked example:**`, `**Exercise:**`, `**Figure idea:**` or
    `**Gap:**` becomes the thing itself, by the genre's rules, or is
    reported as left out. Cite only keys that have an `evidence.md` block:
-   **never invent a citekey**. Done when `**Your result:**` is the only
-   skeleton marker left and every point is in the prose or on your list.
+   **never invent a citekey**.
+   The genre's opening paragraph may be added, and makes no new point.
+   The author's `**Table idea:**` decides the table's columns.
+   Done when `**Your result:**` is the only skeleton marker left and
+   every point is in the prose or on your list.
 7. **Read it once as its reader**, by the genre's reread step from step 4.
    If the draft no longer fits the `## Arc` in `scope.md`, because the
    author cut or moved points, correct the arc and not the draft. Then
@@ -217,7 +226,8 @@ out: step 1 comes first.
     Present the draft as §7 says, with a short form of the `revisions.md`
     entry, every `**Your result:**` still to fill in, each objective that
     nothing serves any more, and the papers step 1 listed as no longer
-    cited, which the user may prune. Add nothing to fill such a gap. Later
+    cited, which the user may prune. Name each pick in
+    `outline.md` that no remaining point uses. Add nothing to fill a gap. Later
     changes go through `draft-reviser-opencode`. Done when the stage is `draft`,
     the mark has run and the user has the draft.
 

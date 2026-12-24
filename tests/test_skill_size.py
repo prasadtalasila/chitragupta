@@ -74,7 +74,7 @@ BUDGET = {
         "(plans/1091-skill-shrink.md, Decision 1)",
     ),
     "skeleton-expander": (
-        13_000,
+        13_500,
         "#1491: it closes three genres' drafts, so the gate, render, scan and stamp "
         "commands and the genre table of step titles to read stay inline, and so do the "
         "rules on the author's cuts, which no shared reference holds",

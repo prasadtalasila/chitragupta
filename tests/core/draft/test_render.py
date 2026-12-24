@@ -43,9 +43,19 @@ class TestBuildRender:
         }
         assert expected.is_file()
 
-    @pytest.mark.parametrize("stage, noted", [("skeleton", 1), ("expanding", 1), ("draft", 0)])
-    def test_a_skeleton_renders_with_one_note(self, isolated_config, stage, noted):
-        draft = skeleton("# T\n\n**Your result:** r\n")
+    @pytest.mark.parametrize(
+        "stage, marker, noted",
+        [
+            ("skeleton", "Your result", 1),
+            ("expanding", "Point", 1),
+            ("expanding", "Your result", 0),
+            ("draft", "Point", 0),
+        ],
+    )
+    def test_a_render_notes_a_draft_whose_prose_is_not_written(
+        self, isolated_config, stage, marker, noted
+    ):
+        draft = skeleton(f"# T\n\n**{marker}:** r\n")
         set_line(draft, stage)
         notes = build_render(str(draft), "md")["notes"]
         assert len([note for note in notes if note.startswith("[skeleton] ")]) == noted

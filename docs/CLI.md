@@ -1441,7 +1441,8 @@ table and equation numbering.
 Citations render IEEE-style (`[1]`, and `[3]–[6]` for a consecutive
 run) via `assets/csl/ieee.csl`, under the draft's own References
 heading. The draft file itself is never modified. A skeleton renders too,
-with a `[skeleton]` line saying that the draft is not finished.
+with a `[skeleton]` line saying that the draft is not finished; an
+expansion renders without it once no point is left to write.
 
 **Where the output lands.** Every format is written mirroring the
 draft's path under `content/drafts/` into `content/rendered/`:

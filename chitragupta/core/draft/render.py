@@ -141,10 +141,15 @@ def _looks(draft: Path, pdf: Path, output_dir: str | None) -> list[str]:
 
 def _note_skeleton(draft: Path) -> None:
     # Deferred: `draft --help` imports this module and need not load the dossier's.
+    from chitragupta.core.draft.dossier._points import marker_lines
     from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
 
     stage = stage_of_draft(draft)
-    if stage in UNWRITTEN:
+    if stage not in UNWRITTEN:
+        return
+    # The expander renders before it stamps: prose with no marker left is a finished draft.
+    left = {kind for _, kind in marker_lines(draft, draft.read_text(encoding="utf-8"))}
+    if stage != "expanding" or left - {"result"}:
         events.note(f"[skeleton] {draft} is at {stage}: this render is not of a finished draft.")
 
 
