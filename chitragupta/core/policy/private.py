@@ -15,9 +15,14 @@ def person(layout) -> list[Path]:
     return [*layout.codex_dirs, *layout.opencode_dirs, layout.runtime_dir.parent]
 
 
+def secret_parts(parts) -> bool:
+    """`parts` must be folded."""
+    return any(p == ".git" or p.startswith(".env") for p in parts)
+
+
 def secret_part(path: Path) -> bool:
     """Folded."""
-    return any(p == ".git" or p.startswith(".env") for p in Path(str(path).casefold()).parts)
+    return secret_parts(Path(str(path).casefold()).parts)
 
 
 def owned(layout) -> list[Path]:

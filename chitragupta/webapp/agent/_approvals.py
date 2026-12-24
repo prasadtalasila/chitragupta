@@ -2,7 +2,7 @@
 *ask* waits for the person with no timeout, and every way a card can end
 unanswered refuses it. Nothing here allows a call `decide` did not."""
 
-import contextlib
+import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -24,6 +24,7 @@ BY_CLOSED = "Refused: the conversation ended before the person answered."
 BY_INTERRUPT = "Refused: the turn was interrupted before the person answered."
 BY_CHANGED = "Refused: the call changed while it waited for an answer."
 UNJUDGED = "Refused: the webapp could not judge this call, so it refuses it."
+JUDGE_TRIES = 3
 
 
 class Approvals:
@@ -73,9 +74,10 @@ class Approvals:
             return
         try:
             started = time.monotonic()
-            decision = self._tools_refused(request) or decide_all(
-                request.actions, self.scope_file.scope, self.layout
-            )
+            decision = await self._decided(request)
+            if self._closing:
+                await self._refuse(request, "closed", BY_CLOSED, "closed")
+                return
             self._log_decision(request, decision, started)
             if decision.verdict == "ask" and self._held(decision):
                 await self._allow(request, None, False)
@@ -90,13 +92,31 @@ class Approvals:
             log.exception("judging a tool call failed")
             await self._refuse(request, "error", UNJUDGED, "policy")
 
+    # Off the event loop, since a recursive search walks its tree. The thread is handed the scope
+    # as parsed and the frozen layout, and reads only the file system. A decision is applied only
+    # if the scope it was made under still holds when it returns.
+    async def _decided(self, request: ApprovalRequest) -> Decision:
+        for _ in range(JUDGE_TRIES):
+            refused = self._tools_refused(request)
+            if refused is not None:
+                return refused
+            held = self.scope_file.scope
+            decision = await asyncio.to_thread(decide_all, request.actions, held, self.layout)
+            if self._closing or self.scope_file.scope == held:
+                return self._tools_refused(request) or decision
+        raise RuntimeError("the scope changed on every judgement")
+
     def _log(self, event: dict) -> None:
         security_log.write(self.layout.root, event)
 
-    # Logging never changes a verdict: an error here must not reach `_judge`'s refusal.
+    # Logging never changes a verdict, and never drops one: an event that cannot be built is
+    # logged by its id and verdict, marked `unlogged`.
     def _log_decision(self, request: ApprovalRequest, decision: Decision, started: float) -> None:
-        with contextlib.suppress(Exception):
+        try:
             self._logged_decision(request, decision, started)
+        except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            kept = {"event": "decision", "id": request.call, "verdict": decision.verdict}
+            self._log({**kept, "reason": decision.reason, "unlogged": type(exc).__name__})
 
     def _logged_decision(
         self, request: ApprovalRequest, decision: Decision, started: float

@@ -57,10 +57,17 @@ def _text(args: object, key: str) -> str:
     return value if isinstance(value, str) else ""
 
 
+# Codex applies a header it finds once the line is trimmed, and OpenCode one with no space after
+# the colon (measured, HARNESS.md), so a line near a header that `_HEADER` does not read fails.
+_NEAR = re.compile(r"\*\*\*\s*(?:add file|update file|delete file|move to)\b")
+
+
 def headers(text: str) -> list[tuple[str, str]] | None:
     if _BEGIN not in text:
         return None
     found = [(kind, path.strip()) for kind, path in _HEADER.findall(text)]
+    if len(found) != sum(bool(_NEAR.match(ln.strip().casefold())) for ln in text.split("\n")):
+        return None
     return found if found and all(path for _, path in found) else None
 
 

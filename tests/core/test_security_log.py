@@ -140,3 +140,46 @@ def test_doctor_counts_a_failure_line_it_cannot_parse(root, env, monkeypatch):
     log.parent.mkdir(parents=True)
     log.write_text('{"event": "hook_failed", torn\n', encoding="utf-8")
     assert "failed 1 time(s), last with ?" in security_log.doctor_line(root)
+
+
+def test_a_lone_surrogate_is_logged_escaped(root, env):
+    security_log.write(root, {"event": "decision", "id": "a", "call": {"line": "echo \ud800"}}, env)
+    raw = security_log.path(root, env).read_bytes()
+    assert b"\\ud800" in raw
+    (event,) = _events(root, env)
+    assert (event["id"], event["call"]["line"]) == ("a", "echo \ud800")
+    assert "unlogged" not in event
+
+
+class _Unprintable:
+    def __str__(self):
+        raise RuntimeError("no text")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"call": _Unprintable()}, {("a", "b"): 1}, {"id": _Unprintable()}],
+    ids=["value", "key", "id"],
+)
+def test_an_event_that_cannot_be_serialised_still_leaves_a_marked_line(root, env, extra):
+    security_log.write(root, {"event": "decision", "id": "a", **extra}, env)
+    (event,) = _events(root, env)
+    assert event["event"] == "decision" and event["v"] == 1
+    assert event["unlogged"] in ("RuntimeError", "TypeError")
+    assert event["id"] in ("a", None)
+
+
+def test_a_self_referring_event_still_leaves_a_marked_line(root, env):
+    event: dict = {"event": "answer", "id": "b"}
+    event["self"] = event
+    security_log.write(root, event, env)
+    (found,) = _events(root, env)
+    assert (found["event"], found["id"], found["unlogged"]) == ("answer", "b", "ValueError")
+
+
+def test_a_log_path_that_cannot_be_made_raises_nothing(root, monkeypatch):
+    def broken(*_args):
+        raise ValueError("embedded null byte")
+
+    monkeypatch.setattr(security_log, "path", broken)
+    security_log.write(root, {"event": "ran", "id": "a"})
