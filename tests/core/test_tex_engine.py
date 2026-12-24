@@ -200,6 +200,38 @@ class TestRun:
         with pytest.raises(KeyboardInterrupt):
             tex_engine.run(sys.executable, ["-c", "import time; time.sleep(20)"], timeout=30)
 
+    @pytest.mark.parametrize("stop", ["limit", "interrupt"])
+    def test_on_windows_without_taskkill_the_child_ends_and_the_callers_exception_is_kept(
+        self, monkeypatch, stop
+    ):
+        real_require, real_end, real_communicate = (
+            tex_engine.programs.require_program,
+            tex_engine._end_tree,
+            subprocess.Popen.communicate,
+        )
+        children = []
+
+        def require(name):
+            if name == "taskkill":
+                raise FileNotFoundError(name)
+            return real_require(name)
+
+        def communicate(self, *args, **kwargs):
+            children.append(self)
+            if stop == "interrupt" and len(children) == 1:
+                raise KeyboardInterrupt
+            return real_communicate(self, *args, **kwargs)
+
+        monkeypatch.setattr(tex_engine.programs, "require_program", require)
+        monkeypatch.setattr(
+            tex_engine, "_end_tree", lambda process: real_end(process, platform="win32")
+        )
+        monkeypatch.setattr(subprocess.Popen, "communicate", communicate)
+        expected = subprocess.TimeoutExpired if stop == "limit" else KeyboardInterrupt
+        with pytest.raises(expected):
+            tex_engine.run(sys.executable, ["-c", "import time; time.sleep(60)"], timeout=1)
+        assert children[0].poll() is not None
+
     def test_a_tree_that_will_not_end_does_not_hold_the_caller(self, monkeypatch):
         child = _Child(hangs=True)
         monkeypatch.setattr(tex_engine.programs, "require_program", lambda name: f"/abs/{name}")

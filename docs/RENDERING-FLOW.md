@@ -123,6 +123,16 @@ is killed outright (SIGKILL, which the webapp sends its slow-command
 processes when it stops), pandoc and LuaLaTeX are left running, as they
 were before the limit existed.
 
+SIGTERM is caught only on the main thread, where it ends the render as
+Ctrl-C does: `draft render` then exits with status 130, not 143. The
+webapp renders off the main thread when a call runs on its core thread
+(`draft evidence`, `figure look`, `draft diff` and the review aids'
+written formats), and there pandoc sits in a session of its own that
+neither the terminal's Ctrl-C nor SIGTERM reaches: the stopping server
+waits for that render to end, at most the limit, and nothing is left
+behind. A process that SIGTERM ends while such a render runs off its
+main thread leaves pandoc and LuaLaTeX running.
+
 **A character no font has stops the build, by name**
 (`! Missing character: There is no X (U+XXXX) ...`), with a `[unicode]`
 hint; LuaTeX's default would drop the glyph with only a log warning. The
