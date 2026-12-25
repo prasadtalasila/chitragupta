@@ -727,9 +727,16 @@ class TestDraftWordOffsets:
     def test_offsets_survive_a_length_changing_lowercase(self):
         assert self._spans("The İstanbul result.\n") == [
             ("the", "The"),
-            ("i", "İ"),
-            ("stanbul", "stanbul"),
+            ("i\u0307stanbul", "İstanbul"),
             ("result", "result"),
+        ]
+
+    def test_offsets_survive_ligatures_and_combining_marks(self):
+        assert self._spans("A \ufb01ne cafe\u0301 \U0001d447\u210e.\n") == [
+            ("a", "A"),
+            ("fine", "\ufb01ne"),
+            ("café", "cafe\u0301"),
+            ("th", "\U0001d447\u210e"),
         ]
 
     def test_the_word_stream_is_unchanged_by_carrying_offsets(self):
@@ -2405,26 +2412,59 @@ class TestLexicalReach:
         assert [(e["tier"], e["partial"]) for e in entries] == [(t, False) for t in LEXICAL]
         assert "no parsed source" in entries[0]["reason"]
 
-    def test_a_mostly_non_latin_draft_says_the_lexical_tiers_could_not_read_it(
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Быстрая бурая лиса перепрыгивает через ленивую собаку и бежит домой к реке",
+            "Η γρήγορη καφέ αλεπού πηδά πάνω από τον τεμπέλη σκύλο και τρέχει στο σπίτι",
+            "Le café crème était très apprécié des élèves pendant la récréation à l'école",
+            "तेज भूरी लोमड़ी आलसी कुत्ते के ऊपर कूदती है और घर की ओर भागती है",
+        ],
+    )
+    def test_a_copy_in_letters_outside_a_z_is_found(self, ledger_con, tmp_path, text):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", text)
+        draft = content_draft(config, "draft.md")
+        body = f"{text}.\n"
+        draft.write_text(body, encoding="utf-8")
+        findings, _, _, not_run = self._scan(draft)
+        assert [f["citekey"] for f in findings] == ["uncited_2024"]
+        assert (
+            body[findings[0]["char_start"] : findings[0]["char_end"]] == findings[0]["draft_text"]
+        )
+        assert findings[0]["draft_text"] == text
+        assert lexical_not_run(not_run) == []
+
+    def test_a_mostly_chinese_draft_says_the_lexical_tiers_could_not_read_it(
         self, ledger_con, tmp_path
     ):
-        text = "Быстрая бурая лиса перепрыгивает через ленивую собаку и бежит домой к реке"
+        text = "敏捷的棕色狐狸跳过了懒狗然后跑回家去了河边的小屋里面休息一下"
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", text)
         draft = content_draft(config, "draft.md")
         draft.write_text(f"{text}.\n", encoding="utf-8")
-        entries = lexical_not_run(self._scan(draft)[3])
+        findings, _, _, not_run = self._scan(draft)
+        entries = lexical_not_run(not_run)
+        assert findings == []
         assert [(e["tier"], e["partial"]) for e in entries] == [(t, False) for t in LEXICAL]
-        assert "100% of the draft's letters are outside a-z" in entries[0]["reason"]
+        assert (
+            "100% of the draft's letters are in scripts written without spaces"
+            in entries[0]["reason"]
+        )
 
-    def test_a_partly_non_latin_draft_says_it_read_part(self, ledger_con, tmp_path):
+    def test_a_partly_chinese_draft_says_it_read_part(self, ledger_con, tmp_path):
         add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
         draft = content_draft(config, "draft.md")
-        draft.write_text(
-            "Plain English words here. Быстрая бурая лиса перепрыгивает собаку.\n", encoding="utf-8"
-        )
+        draft.write_text("Plain English words here. 敏捷的棕色狐狸跳过了懒狗。\n", encoding="utf-8")
         entries = lexical_not_run(self._scan(draft)[3])
         assert [e["partial"] for e in entries] == [True, True]
-        assert "% of the draft's letters are outside a-z" in entries[0]["reason"]
+        assert (
+            "% of the draft's letters are in scripts written without spaces" in entries[0]["reason"]
+        )
+
+    def test_a_mostly_cyrillic_draft_raises_no_entry(self, ledger_con, tmp_path):
+        add_parsed_item(ledger_con, tmp_path, "uncited_2024", TestRecheck.SOURCE)
+        draft = content_draft(config, "draft.md")
+        draft.write_text("Быстрая бурая лиса перепрыгивает собаку.\n", encoding="utf-8")
+        assert lexical_not_run(self._scan(draft)[3]) == []
 
     @pytest.mark.parametrize(
         "text", ["The café serves crème brûlée to the naïve.\n", "When α ≥ 0.05 the gain holds.\n"]

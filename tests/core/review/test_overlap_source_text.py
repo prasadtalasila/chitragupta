@@ -3,7 +3,7 @@ import re
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap_index, overlap_index_doc
 from chitragupta.core.review import overlap_source_text
 from tests.conftest import parsed_text
 from tests.conftest import make_reference
@@ -30,14 +30,13 @@ class TestTheTokenisationMatchesTheIndexs:
         ],
     )
     def test_it_agrees_with_norm_token_for_token(self, text):
-        raw = [m.group().lower() for m in overlap_source_text._RAW_WORD.finditer(text)]
-        assert raw == overlap_index._norm(text)
+        assert [word for _, _, word in overlap_index_doc.word_spans(text)] == overlap_index._norm(
+            text
+        )
 
-    def test_the_indexs_own_word_pattern_would_not_do(self):
-        assert overlap_index.WORD.findall("Configuration") == ["onfiguration"]
-        assert [m.group() for m in overlap_source_text._RAW_WORD.finditer("Configuration")] == [
-            "Configuration"
-        ]
+    def test_a_span_keeps_the_documents_casing(self):
+        spans = overlap_index_doc.word_spans("Configuration")
+        assert [("Configuration")[start:end] for start, end, _ in spans] == ["Configuration"]
 
 
 class TestRecoveringAPassage:
@@ -45,6 +44,21 @@ class TestRecoveringAPassage:
         _parsed(ledger_con, tmp_path, "src_2024", "Alpha beta, the machine's DT gamma delta.")
 
         assert overlap_source_text.source_span("src_2024", 2, 6) == "the machine's DT"
+
+    @pytest.mark.parametrize(
+        ("text", "start", "end", "expected"),
+        [
+            ("Le café crème brûlée est servi.", 1, 4, "café crème brûlée"),
+            ("the \U0001d447\u210e heater and \ufb01ne words", 1, 4, "\U0001d447\u210e heater and"),
+            ("Быстрая бурая лиса прыгает", 1, 3, "бурая лиса"),
+            ("a cafe\u0301 b", 1, 2, "cafe\u0301"),
+        ],
+    )
+    def test_text_outside_a_z_comes_back_as_written(
+        self, ledger_con, tmp_path, text, start, end, expected
+    ):
+        _parsed(ledger_con, tmp_path, "src_2024", text)
+        assert overlap_source_text.source_span("src_2024", start, end) == expected
 
     def test_a_single_token_range_works(self, ledger_con, tmp_path):
         _parsed(ledger_con, tmp_path, "src_2024", "Alpha Beta Gamma.")
