@@ -13,7 +13,8 @@ export class Flights {
   }
 
   private queue(key: string, running: Promise<void>, read: () => Promise<void>): Promise<void> {
-    const next = running.then(() => {
+    // Whether that read answered or failed: its failure is its own asker's, never a later one's.
+    const next = running.catch(() => undefined).then(() => {
       this.queued.delete(key);
       return this.ask(key, read);
     });
