@@ -100,7 +100,7 @@ def test_a_recorded_cut_is_refused(draft):
     cut = {"kind": KIND, "text": "a point the author cut", "citekeys": [], "section": None}
     report = {"entries": [], "kept": [], "moved": [], "cut": [cut]}
     steering = dossier_dir(draft) / "steering.md"
-    _refused("The stage", steering, lambda: _stage_cuts.record_cuts(dossier_dir(draft), report))
+    _refused("The stage", steering, lambda: _stage_cuts.record_cuts(dossier_dir(draft), report, {}))
 
 
 def test_a_prune_is_refused(draft):

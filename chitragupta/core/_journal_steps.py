@@ -7,7 +7,7 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
@@ -203,6 +203,29 @@ def write_draft_file(what: str, path: Path, data: bytes | str) -> None:
     and whole or not at all."""
     refuse_in_flight(what, [path])
     write_atomically(path, data)
+
+
+def read_held(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def unchanged(held: Mapping[Path, bytes | None]) -> None:
+    """A file a person also edits, compared just before it is replaced: no lock can stop an editor,
+    so this narrows the window to the compare and the replace."""
+    for path, data in held.items():
+        if read_held(path) != data:
+            raise Conflict(
+                f"{path} changed while this command ran, so nothing was written. "
+                "Run the command again."
+            )
+
+
+def write_unchanged(what: str, path: Path, held: bytes | None, data: bytes | str) -> None:
+    unchanged({path: held})
+    write_draft_file(what, path, data)
 
 
 def _inside(relative: str) -> Path:

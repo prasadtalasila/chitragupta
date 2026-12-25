@@ -12,8 +12,10 @@ from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
+from tests.journal_named import refused, unfinished
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, TRUST, confirmed
+from tests.webapp.test_webapp_feedback import TAKEN
 
 TEXT = "/api/draft/text"
 BROKEN = "\n\nA sentence that cites [@sample_not_in_the_ledger_2020].\n"
@@ -374,3 +376,36 @@ def test_a_fix_of_another_shape_is_422_and_saves_nothing(project, client, fixed)
     answer = _save(client, "# Mine\n", _read(client)["expect"], fixed=fixed)
     assert answer.status_code == 422
     assert tree_state(project) == before
+
+
+def _named_unfinished(project, name):
+    folder = dossier_dir(project / SURVEY)
+    unfinished(project / SURVEY if name == "draft" else folder / name)
+
+
+@pytest.mark.parametrize(
+    ("name", "more"),
+    [
+        ("draft", {}),
+        ("revisions.md", {"accepted": [TAKEN]}),
+        ("style-fixed.md", {"fixed": [DECISION]}),
+    ],
+)
+def test_a_journal_naming_a_file_the_save_writes_is_409_before_its_snapshot(
+    project, client, name, more
+):
+    found = _read(client)
+    _named_unfinished(project, name)
+    before = tree_state(project)
+    answer = _save(client, found["text"] + "\nMore.\n", found["expect"], **more)
+    assert answer.status_code == 409, answer.text
+    assert answer.json()["refusal"]["message"] == refused("The save")
+    assert tree_state(project) == before
+
+
+@pytest.mark.parametrize("name", ["revisions.md", "style-fixed.md"])
+def test_a_journal_naming_a_record_this_save_does_not_write_refuses_nothing(project, client, name):
+    found = _read(client)
+    _named_unfinished(project, name)
+    answer = _save(client, found["text"] + "\nMore.\n", found["expect"])
+    assert answer.status_code == 200, answer.text

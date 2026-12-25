@@ -18,7 +18,7 @@ from typing import NamedTuple, TypedDict
 from chitragupta.core.corpus import ledger
 from chitragupta.core import ledger_tables, results
 from chitragupta.core._atomic_write import temp_sibling
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core._journal_steps import refuse_in_flight, unchanged
 from chitragupta.core.ledger_citable import citable_citekeys
 from chitragupta.core.citekey_safety import citekey_pattern
 from chitragupta.core.draft.dossier import (
@@ -32,8 +32,10 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._citekeys import section_citekeys
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected, kept
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.refusals import Conflict
 
 SWAPPED_FILES = (EVIDENCE_MD, SECTIONS_MD, REJECTED_MD)
 
@@ -96,25 +98,26 @@ def renamed_in(
     return found
 
 
-def _texts(draft: Path) -> dict[Path, str]:
+def _texts(draft: Path) -> tuple[dict[Path, str], dict[Path, bytes]]:
     if not draft.is_file():
         raise DossierError(f"no draft at {draft}")
     # Before the ledger is read or anything is written: revisions.md is the only record of a swap.
     if not dossier_dir(draft).is_dir():
         raise DossierError(f"no dossier for {draft}; run `dossier init` first; nothing was changed")
     paths = [draft, *(dossier_dir(draft) / name for name in SWAPPED_FILES)]
-    texts = {}
+    texts, held = {}, {}
     for path in (p for p in paths if p.is_file()):
+        held[path] = path.read_bytes()
         try:
-            texts[path] = path.read_text(encoding="utf-8")
+            texts[path] = _as_read_text(held[path])
         except UnicodeDecodeError as exc:
             raise DossierError(f"{path} is not UTF-8 text; nothing was changed") from exc
-    return texts
+    return texts, held
 
 
-def _write_all(texts: dict[Path, str]) -> None:
+def _write_all(texts: dict[Path, str], held: dict[Path, bytes]) -> None:
     """Each goes to a temp sibling first, and only then are all moved into place, so a midway
-    failure changes nothing.
+    failure, or a file changed since it was read, changes nothing.
     """
     temps: dict[Path, Path] = {}
     try:
@@ -125,6 +128,12 @@ def _write_all(texts: dict[Path, str]) -> None:
         for temp in temps.values():
             temp.unlink(missing_ok=True)
         raise DossierError(f"could not write {path}: {exc}; nothing was changed") from exc
+    try:
+        unchanged({path: held[path] for path in texts})
+    except Conflict:
+        for temp in temps.values():
+            temp.unlink(missing_ok=True)
+        raise
     for path, temp in temps.items():
         os.replace(temp, path)
 
@@ -206,7 +215,7 @@ def _swap(
 def apply_renames(draft: Path) -> Applied:
     """Raises `RenamesRefused`, after applying the rest, when any was refused."""
     draft = Path(draft)
-    texts = _texts(draft)
+    texts, held = _texts(draft)
     plan, refused = _plan(texts)
     if not plan:
         if refused:
@@ -216,7 +225,7 @@ def apply_renames(draft: Path) -> Applied:
     applied, changed, dropped = _swap(texts, draft, plan)
     written = (*SWAPPED_FILES, REVISIONS_MD)
     refuse_in_flight("The rename", [draft, *(dossier_dir(draft) / name for name in written)])
-    _write_all({path: texts[path] for path in changed})
+    _write_all({path: texts[path] for path in changed}, held)
     sections = sorted({title for old, _n, _s in plan for title in by_key.get(old, [])})
     _log(draft, applied, sections, dropped)
     result = Applied(applied, dropped)

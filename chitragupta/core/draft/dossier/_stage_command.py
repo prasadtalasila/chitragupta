@@ -132,8 +132,10 @@ def _to_expanding(draft: Path) -> tuple[str, list[str], list[str]]:
     saved = save_edited(draft).path.name
     if report["uncertain"] or report["unparsed"]:
         return saved, [], []
-    recorded, withdrawn = record_cuts(dossier_dir(draft), report)
-    set_stage(dossier_dir(draft), "expanding")
+    dossier = dossier_dir(draft)
+    held = (dossier / SCOPE_MD).read_bytes()
+    recorded, withdrawn = record_cuts(dossier, report, {dossier / SCOPE_MD: held})
+    set_stage(dossier, "expanding", held)
     return saved, recorded, withdrawn
 
 

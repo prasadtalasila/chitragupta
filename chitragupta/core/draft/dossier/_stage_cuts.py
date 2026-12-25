@@ -3,11 +3,11 @@ written again.
 """
 
 import re
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, unchanged, write_draft_file
 from chitragupta.core.draft.dossier import STEERING_MD
 from chitragupta.core.draft.dossier._create import _STEERING_TEMPLATE
 from chitragupta.core.draft.dossier._points_command import PointEntry, PointsReport
@@ -53,12 +53,17 @@ def _without(lines: list[str], stale: Collection[str]) -> tuple[list[str], list[
     return kept[:-1], gone
 
 
-def record_cuts(dossier: Path, report: PointsReport) -> tuple[list[str], list[str]]:
+def record_cuts(
+    dossier: Path, report: PointsReport, also: Mapping[Path, bytes | None]
+) -> tuple[list[str], list[str]]:
     """The lines added and those taken out. A cut recorded before, by an expansion that was rolled
-    back, is not recorded again, and neither is one whose words another point still says.
+    back, is not recorded again, and neither is one whose words another point still says. Nothing
+    is written when `steering.md`, or a file in `also` the caller writes next, changed since it was
+    read.
     """
     steering = dossier / STEERING_MD
-    text = steering.read_bytes().decode("utf-8") if steering.is_file() else _STEERING_TEMPLATE
+    kept = read_held(steering)
+    text = _STEERING_TEMPLATE if kept is None else kept.decode("utf-8")
     ending = "\r\n" if "\r\n" in text else "\n"
     back = [*report["entries"], *(p["was"] for p in [*report["kept"], *report["moved"]])]
     stale = {_cut_line(entry) for entry in back}
@@ -71,6 +76,7 @@ def record_cuts(dossier: Path, report: PointsReport) -> tuple[list[str], list[st
     if fresh:
         heading = _HEADING.format(date.today().isoformat())
         after += ending.join(["", heading, "", *fresh, ""])
+    unchanged({steering: kept, **also})
     if fresh or withdrawn:
         write_draft_file("The stage", steering, after.encode("utf-8"))
     return fresh, withdrawn
