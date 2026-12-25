@@ -4,7 +4,7 @@ import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import { CARD_SHORTCUT } from "@/cards/keys";
-import { keysFor, SHORTCUTS } from "@/keys/shortcuts";
+import { GROUPS, keysFor, SHORTCUTS } from "@/keys/shortcuts";
 import AppShell from "@/shell/AppShell.vue";
 import ShortcutDialog from "@/shell/ShortcutDialog.vue";
 import TopBar from "@/shell/TopBar.vue";
@@ -46,7 +46,8 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
-const LISTED = SHORTCUTS.flatMap((row) => (row.action === "mode" ? [row, CARD_SHORTCUT] : [row]));
+const ROWS = SHORTCUTS.flatMap((row) => (row.action === "mode" ? [row, CARD_SHORTCUT] : [row]));
+const LISTED = GROUPS.flatMap((group) => ROWS.filter((row) => row.group === group));
 
 describe("ShortcutDialog", () => {
   it("lists every row of the table, each available", async () => {
@@ -61,6 +62,18 @@ describe("ShortcutDialog", () => {
     expect(passages?.textContent).not.toContain("Not yet available");
     expect(dialog()?.textContent).toContain("Keyboard shortcuts");
     expect(dialog()?.textContent).not.toMatch(/#\d/);
+  });
+
+  it("groups the rows in sections, each with a row and the command before its key", async () => {
+    await mountWithApp(ShortcutDialog);
+    useShellStore().shortcutsOpen = true;
+    await settle();
+    const sections = [...(dialog() as HTMLElement).querySelectorAll("section")];
+    expect(sections.map((section) => section.querySelector("h3")?.textContent)).toEqual([...GROUPS]);
+    for (const section of sections) {
+      expect([...section.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Command", "Key"]);
+      expect(section.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
+    }
   });
 
   it("shows Cmd on macOS", async () => {

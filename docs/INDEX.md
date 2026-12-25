@@ -20,7 +20,11 @@ that switch.
 | [SOUL.md](../SOUL.md) | One page: why this exists, the one invariant, and what it refuses to become |
 | [FEATURES.md](FEATURES.md) | What can it do for me? The whole capability surface in one place, written for someone deciding whether it fits: from getting a library in, through topic discovery, drafting and review, to what it deliberately does not do |
 | [DEMO.md](DEMO.md) | What does running it look like? The webapp, then the terminal, recorded against the committed sample project |
-| [web/README.md](web/README.md) | How do I draft in a browser instead of a terminal? The webapp's screens, its step menu, the console and its keyboard shortcuts; each task has its own page beside its terminal twin, listed in [the table below](#-terminal-and-webapp-side-by-side) |
+| [web/README.md](web/README.md) | How do I draft in a browser instead of a terminal? Where to start in the webapp; each task has its own page beside its terminal twin, listed in [the table below](#-terminal-and-webapp-side-by-side) |
+| [web/TUTORIAL.md](web/TUTORIAL.md) | I have never used the webapp. What do I click first? A 20-minute lesson on the sample project |
+| [web/USER-INTERFACE.md](web/USER-INTERFACE.md) | What is each part of the webapp's screen, and what does it do? |
+| [web/KEYBOARD-SHORTCUTS.md](web/KEYBOARD-SHORTCUTS.md) | Which keys does the webapp take, on Windows, Linux and macOS? |
+| [CLI-CHEATSHEET.md](CLI-CHEATSHEET.md) | What do I type to do this? The common commands by task, on one page |
 | [GLOSSARY.md](GLOSSARY.md) | The working vocabulary (citekey, ledger, dossier, gate, topic, review aid), each defined by what it is *to you*, grouped by when you first meet it. Read it once and every other document gets easier |
 | [MIGRATION.md](MIGRATION.md) | How do I back up my drafts, restore them, or move a project to another directory, another computer or a container without parsing my library again? |
 | [ZOTERO.md](ZOTERO.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
@@ -75,6 +79,7 @@ names its twin in its first line, and this table lists both.
 | Task | Terminal | Webapp |
 | --- | --- | --- |
 | Get started, from a project to a first draft | [README.md's Quickstart](../README.md#-quickstart) | [web/QUICKSTART.md](web/QUICKSTART.md) |
+| Look up how to do something | [CLI-CHEATSHEET.md](CLI-CHEATSHEET.md) | [web/CHEATSHEET.md](web/CHEATSHEET.md) |
 | Get a library in and sync it | [ZOTERO.md](ZOTERO.md) | [web/IMPORT-LIBRARY.md](web/IMPORT-LIBRARY.md) |
 | Write a survey, chapter, tutorial, report or digest | [WRITE-A-SURVEY.md](WRITE-A-SURVEY.md), [WRITE-A-THESIS-CHAPTER.md](WRITE-A-THESIS-CHAPTER.md), [WRITE-A-TEXTBOOK-CHAPTER.md](WRITE-A-TEXTBOOK-CHAPTER.md), [WRITE-A-TUTORIAL.md](WRITE-A-TUTORIAL.md), [WRITE-A-DEEP-RESEARCH-REPORT.md](WRITE-A-DEEP-RESEARCH-REPORT.md), [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) | [web/WRITING-A-DRAFT.md](web/WRITING-A-DRAFT.md) |
 | Ask your papers about a subject, and keep the answer | [CLI.md](CLI.md#-chitragupta-draft-query) | [web/QUERY.md](web/QUERY.md) |

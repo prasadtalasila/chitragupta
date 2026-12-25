@@ -1,8 +1,8 @@
 # The webapp's end-to-end test
 
 Thirty-nine files, each starting its own `chitragupta webapp` and its own
-headless browser through `harness.ts`, and nine more that skip unless run
-by hand (below): `pdf-facts.test.ts` and the eight
+headless browser through `harness.ts`, and ten more that skip unless run
+by hand (below): `pdf-facts.test.ts` and the nine
 `docs-*screenshots.test.ts`:
 
 | File | What it drives |
@@ -131,9 +131,10 @@ still a failure, and `app.test.ts` checks both cases.
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,
 `docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`,
 `docs-citations-screenshots.test.ts`, `docs-query-screenshots.test.ts`,
-`docs-citekey-screenshots.test.ts` and `docs-skeleton-screenshots.test.ts`
+`docs-citekey-screenshots.test.ts`, `docs-guides-screenshots.test.ts`
+and `docs-skeleton-screenshots.test.ts`
 retake the documentation's screenshots, `docs/images/web/` and
-`docs/images/discovery/`, on copies of the sample project. All eight are
+`docs/images/discovery/`, on copies of the sample project. All nine are
 skipped unless `E2E_DOCS_SHOTS` is set:
 
 ```sh

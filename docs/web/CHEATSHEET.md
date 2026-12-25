@@ -1,0 +1,131 @@
+# 📋 Webapp cheat sheet
+
+**Terminal twin:** [CLI cheat sheet](../CLI-CHEATSHEET.md).
+
+Status: **reference.**
+
+Where to click, by what you want to do. A step such as **Backup ›
+Snapshot** is in the menu on the left of an open draft. One marked
+*Advanced* must be ticked first: press **Advanced**, then **+ Add a
+step**. [Keyboard shortcuts](KEYBOARD-SHORTCUTS.md) has the keys.
+
+## 🚀 Get around
+
+| To | Do this |
+| --- | --- |
+| Start the webapp | type `chitragupta webapp --agent claude` in the project directory |
+| Go Home | the name in the top bar, or `Ctrl+Shift+0` |
+| Find a paper from anywhere | `Ctrl+K`, then type |
+| Get help | `F1` |
+| See the keys | `Ctrl+/` |
+| Hide the side pane or the Agent pane | the « or » in its header |
+| See the command behind a button | the console, under the page |
+| Check the installation | **Corpus › Project › Doctor** |
+
+## 📚 Build the corpus
+
+Fill `papers/` outside the webapp first
+([Import your library](IMPORT-LIBRARY.md)).
+
+| To | Do this |
+| --- | --- |
+| Read new and changed papers | **Sync** in the status bar, then the first **Start** |
+| Parse every PDF again | the same, with **Re-parse every PDF** ticked |
+| Add layout, semantic search and topics | **Corpus › Maintain › Enrich** |
+| See what the sync found | **Corpus › Papers › Ledger** |
+
+## 🔎 Search the papers
+
+| To | Do this |
+| --- | --- |
+| Find a paper by title, author or citekey | **Corpus › Papers › Find** |
+| Ask what the papers say | **Corpus › Papers › Query** |
+| Have the answer summarised | **Summarise with agent**, on the Query page |
+| Keep the answer | **Save**, on the Query page |
+| Send passages to a draft's outline | tick them, then **Send to section…** |
+| Read a paper | double-click its row |
+| See which drafts used a paper | **Corpus › Papers › Usage** |
+
+## 🕸 Explore topics and citations
+
+| To | Do this |
+| --- | --- |
+| List the topics | **Corpus › Topics › Table** |
+| See how they connect | **Corpus › Topics › Graph** |
+| Find a path between two topics | pin both, then **Corpus › Topics › Path** |
+| See what your papers cite | **Corpus › Citations › Table** |
+
+## ✍ Write a draft
+
+| To | Do this |
+| --- | --- |
+| Start one | a card under **Start a draft** on Home |
+| Get the points before the prose | choose **A skeleton** in that dialog |
+| Plan its sections | **Prepare › Outline** |
+| Let the agent write it | **Hand to agent**, then `Ctrl+Enter` to send |
+| Stop the agent | `Ctrl+.` |
+| Stop the agent writing to the draft | **Agent writes ▾ › Take back** |
+| Open a draft again | **Continue**, on Home |
+
+## 📝 Change a draft
+
+| To | Do this |
+| --- | --- |
+| Edit it yourself | **Edit**, or double-click a paragraph in Read |
+| See the text and the result together | **Side by side** |
+| Save | **Save**, which also runs the citation gate |
+| Have a few words rewritten | select them in Edit, then **Tighten**, **Clarify** or **Ask for…** |
+| Ask for a bigger change | **Revise…** |
+| Ask for an opinion on a section | **Feedback…**, in Edit |
+| Carry a section to another draft | **Carry…** |
+
+## ✅ Check, cite and render
+
+| To | Do this |
+| --- | --- |
+| Check every citekey | **Gate** |
+| Build the References section | **Draft › References** |
+| Make a PDF, Word or LaTeX file | **Draft › Render**, then **Re-render** |
+
+## 🔍 Review
+
+Every review is advice. Only the gate can stop a draft.
+
+| To | Do this |
+| --- | --- |
+| Preview what a citation points to | rest the pointer on its citekey |
+| Open the paper at that place | `Shift`+click the citekey |
+| See the findings beside the text | the cards, or `Ctrl+Shift+7` when they are hidden |
+| Check the prose | **Review › Style** |
+| Find copied wording | **Review › Verbatim** (*Advanced*) |
+| See every finding in one list | **Review › Report** |
+| See which reviews are out of date | **Activity**, in the top bar |
+
+## 💾 Snapshot, compare, undo
+
+| To | Do this |
+| --- | --- |
+| Keep a named version | **Backup › Snapshot** |
+| List the versions | **Backup › Versions** |
+| Make a redline PDF | **Diff**, on a version's row |
+| Go back to a version | **Roll back…**, on its row |
+| Back up drafts to a file | **Backup › Export** (*Advanced*) |
+
+## 🧾 What the marks mean
+
+| Mark on a step | Meaning |
+| --- | --- |
+| ✓ | done |
+| ▸ | current |
+| ○ | pending |
+| ◐ | filled in but not run, or a skeleton ready to expand |
+| – | not used |
+| ◌ | not recorded by any file |
+| ? | unknown |
+| ! | the rendered files are out of date |
+
+| Chip on a draft in Home | Meaning |
+| --- | --- |
+| *drift* | a paper it cites is missing or renamed, or new papers fit its searches |
+| *current* | the reviews are newer than the draft |
+| *N stale* | that many reviews are older than the draft |
