@@ -5,7 +5,7 @@ import { bufferKey, buffers } from "@/editor/buffers";
 
 import { touched } from "./where";
 
-export const WRITING = "The agent is writing this draft. Stop its turn or wait.";
+export const WRITING = "The agent is still working on this draft. Wait for it to finish, or stop its turn if one is running.";
 export const SAVE_FIRST = "Save first: the editor has unsaved changes.";
 
 // The core's own answers, the first of each its safe default (`ANSWERS` in core/draft/carry/__init__.py).

@@ -365,8 +365,8 @@ def test_a_window_cannot_be_sent(client):
 
 
 class _Session:
-    def __init__(self, running):
-        self.running = running
+    def __init__(self, working):
+        self.working = working
 
 
 @pytest.mark.parametrize("running, status", [(True, 409), (False, 200)])

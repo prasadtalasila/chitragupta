@@ -105,11 +105,11 @@ def test_a_missing_draft_and_one_outside_the_drafts_are_refused(skeleton, client
 
 
 def test_a_skeleton_is_not_kept_while_the_agent_writes_it(skeleton, client, monkeypatch):
-    class Running:
-        running = True
+    class Working:
+        working = True
 
-    monkeypatch.setattr(client.app.app.state.sessions, "bound_to", lambda _draft: [Running()])
-    assert "The agent is writing" in _refused(_keep(client), 409)
+    monkeypatch.setattr(client.app.app.state.sessions, "bound_to", lambda _draft: [Working()])
+    assert _refused(_keep(client), 409) == skeleton_keep.WRITING
     assert _labels(skeleton) == ["skeleton"]
 
 

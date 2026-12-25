@@ -35,8 +35,8 @@ def _interop_parsed(project):
 
 
 class _Session:
-    def __init__(self, running):
-        self.running = running
+    def __init__(self, working):
+        self.working = working
 
 
 def _tree():

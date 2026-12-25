@@ -39,7 +39,7 @@ def _keep(body: KeepBody, draft: str) -> SkeletonKept:
 
 async def keep(request: Request, body: KeepBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
-    if any(session.running for session in request.app.state.sessions.bound_to(body.draft)):
+    if any(session.working for session in request.app.state.sessions.bound_to(body.draft)):
         raise Conflict(WRITING)
     return JSONResponse(await _executor.call(request, _keep, body, draft))
 

@@ -1,5 +1,5 @@
 """A draft's text, read and saved from the webapp's editor. A save is refused when the file moved
-since it was read, or while the agent bound to the draft has a turn running; it snapshots first when
+since it was read, or while the agent bound to the draft is still working; it snapshots first when
 the bytes on disk are not the ones this server last saved; and it is gated, a failing gate kept. Who
 wrote it is recorded after the answer, in the spare lane, since that diffs.
 """
@@ -197,7 +197,7 @@ def _record_later(request: Request, draft: str) -> None:
 async def save_text(request: Request, body: SaveBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
     held = request.app.state.sessions.bound_to(body.draft)
-    if any(session.running for session in held):
+    if any(session.working for session in held):
         raise Conflict(WRITING)
     saved = request.app.state.saved
     found = await _executor.call(request, _save, saved, body, draft, bool(held))
