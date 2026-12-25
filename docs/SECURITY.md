@@ -641,8 +641,9 @@ printed for them:
   follow on Windows: a server that crashes ends its running job with
   it, where on Linux and macOS the job runs on; and the child joins the
   job object just after it starts, so a process it started before that
-  moment would not be in it (the command starts none so early). Its lines stream to the page as server-sent
-  events (`GET /api/jobs/{id}/events`), relayed as the child wrote
+  moment would not be in it (the command starts none so early). Its
+  lines stream to the page as server-sent events (`GET
+  /api/jobs/{id}/events`), relayed as the child wrote
   them and validated by the page before it shows them. The agent can
   never start either: `decide` denies both commands in every spelling
   and under every scope, before any card is drawn, and the routes need
