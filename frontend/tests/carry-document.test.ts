@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
 import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
+import { HELD, WRITING } from "@/carry/labels";
 import { NOTHING } from "@/carry/useCarry";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
@@ -217,6 +218,10 @@ describe("starting a carry from the draft", () => {
     again.slot.value.carry!();
     await described();
     expect(document.querySelector<HTMLInputElement>('[data-carry-dialog] [data-kind="move"]')!.disabled).toBe(true);
+    expect(document.querySelector("#carry-move-blocked")!.textContent).toBe(`Move: ${HELD}`);
+    useAgentStore().$patch({ running: true });
+    await settle();
+    expect(document.querySelector("#carry-move-blocked")!.textContent).toBe(`Move: ${WRITING}`);
   });
 
   it("offers a section's carry from beside its heading, and a dossier file none", async () => {

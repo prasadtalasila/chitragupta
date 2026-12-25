@@ -52,8 +52,16 @@ export const PAPERS: Record<string, PaperPayload> = {
 
 export const scroll = { to: vi.fn() };
 
+export function paperRead(path: string): boolean {
+  return path.startsWith("/api/paper") || path.startsWith("/api/draft/figures");
+}
+
 export function served(path: string) {
   const citekey = new URL(path, "http://x").searchParams.get("citekey") ?? "";
+  if (path.startsWith("/api/draft/figures")) {
+    const index = { verb: "draft figures", command: "c", version: "1", notes: [], citekey, figures: [], reason: null, draft: null, section: null, unmatched: [] };
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(index) });
+  }
   const body = PAPERS[citekey] ?? { refusal: { reason: "not_found", message: `${citekey} is not in the corpus`, exit_code: 1 } };
   return Promise.resolve({ ok: citekey in PAPERS, status: citekey in PAPERS ? 200 : 404, json: () => Promise.resolve(body) });
 }

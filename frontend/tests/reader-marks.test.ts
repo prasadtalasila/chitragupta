@@ -9,7 +9,7 @@ import { useMarksStore } from "@/stores/marks";
 import { SESSION } from "./agent-dom";
 import { answer, HITS, ledgerAnswer } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-import { articles, key, OVERVIEW, scroll, served, settle, stubPage, SYNC } from "./paper-dom";
+import { articles, key, OVERVIEW, paperRead, scroll, served, settle, stubPage, SYNC } from "./paper-dom";
 
 const ITEMS = [{ key: 3, agent: null, kind: "text", text: "One asset.", open: false }] as Item[];
 
@@ -54,7 +54,7 @@ async function paperAt(path: string, { min = 0, search }: { min?: number; search
         asked.push(url);
         return search?.(url) ?? answer(ledgerAnswer(url, { hits: { asset: HITS } }));
       }
-      if (url.startsWith("/api/paper")) return served(url);
+      if (paperRead(url)) return served(url);
       if (url.startsWith("/api/corpus/")) return answer(ledgerAnswer(url, {}));
       return new Promise(() => undefined);
     }),

@@ -33,6 +33,10 @@ equations. `draft figures <citekey>` prints the same figures.
 - Figures need the enrichment layer with
   [`[enrich].docling_images`](../CONFIG.md#-docling_images) on. Without
   it the reader says why it shows none.
+- The reader draws a paper's passages together with its figures, or with
+  the note saying why there are none, so nothing moves under the
+  pointer once they show. A figure index that has not answered within a
+  second no longer holds the passages back.
 - You can look at a figure but not pick it: having a paper grants no
   right to reproduce its figures.
 - A figure is placed by matching the text around it on its own page. One

@@ -59,7 +59,7 @@ describe("the corpus's Project › Tokens", () => {
   it("groups by draft, with the unattributed row, the All row, bars and the log's line count", async () => {
     const fetcher = tokensServer({ draft: BY_DRAFT });
     await tokensAt();
-    expect(tokensAsked(fetcher)).toEqual([QUERY("draft"), QUERY("draft")]);
+    expect(tokensAsked(fetcher)).toEqual([QUERY("draft")]);
     expect(document.querySelector('[data-pane="view"] h2')?.textContent).toBe("Tokens");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Project▸Tokens");
     expect(pill("Draft").getAttribute("aria-pressed")).toBe("true");
@@ -116,7 +116,7 @@ describe("the corpus's Project › Tokens", () => {
     pill("Session").click();
     await settle();
     expect(document.querySelector("[data-tokens-table] thead th")?.textContent?.trim()).toBe("Session");
-    expect(tokensAsked(fetcher)).toEqual([QUERY("draft"), QUERY("draft"), QUERY("skill"), QUERY("harness"), QUERY("session")]);
+    expect(tokensAsked(fetcher)).toEqual([QUERY("draft"), QUERY("skill"), QUERY("harness"), QUERY("session")]);
   });
 
   it("fills the draft chooser from the by-draft rows and narrows to the one chosen", async () => {
@@ -137,7 +137,7 @@ describe("the corpus's Project › Tokens", () => {
       ["dt-overview/other.md", "3", "3.59M", "52.0k", "≥ 3.64M", ""],
       ["All", "3", "3.59M", "52.0k", "≥ 3.64M", ""],
     ]);
-    expect(tokensAsked(fetcher)).toEqual([QUERY("skill"), QUERY("draft"), QUERY("skill"), QUERY("skill", "dt-overview/other.md"), QUERY("draft", "dt-overview/other.md")]);
+    expect(tokensAsked(fetcher)).toEqual([QUERY("skill"), QUERY("draft"), QUERY("skill", "dt-overview/other.md"), QUERY("draft", "dt-overview/other.md")]);
   });
 
   it("keeps a draft the rows do not name, links nothing it cannot find, and counts unreadable lines", async () => {

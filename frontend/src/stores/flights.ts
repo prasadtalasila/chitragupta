@@ -12,6 +12,11 @@ export class Flights {
     return flight;
   }
 
+  // For an ask that follows no change, such as a page mounting again as the layout settles.
+  join(key: string, read: () => Promise<void>): Promise<void> {
+    return this.running.get(key) ?? this.ask(key, read);
+  }
+
   private queue(key: string, running: Promise<void>, read: () => Promise<void>): Promise<void> {
     // Whether that read answered or failed: its failure is its own asker's, never a later one's.
     const next = running.catch(() => undefined).then(() => {

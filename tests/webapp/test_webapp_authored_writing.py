@@ -270,3 +270,4 @@ def test_no_route_asks_whether_a_turn_runs_instead_of_whether_the_agent_works():
 def test_the_carry_dialog_shows_the_refusals_own_words():
     labels = (REPO_ROOT / "frontend" / "src" / "carry" / "labels.ts").read_text("utf-8")
     assert f'export const WRITING = "{_authored.WRITING}";' in labels
+    assert f'export const ROLLING = "{_authored.ROLLING}";' in labels

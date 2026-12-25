@@ -1,14 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { h } from "vue";
 
 import type { PaperPassage } from "@/api/generated/api/paper";
 import type { FigureRecord } from "@/api/generated/draft/figures";
 import { estimate } from "@/paper/estimate";
-import { heightOf, placed, sizeOf } from "@/paper/figures";
+import { FIGURES_WAIT_MS, heightOf, placed, sizeOf } from "@/paper/figures";
+import PaperReader from "@/paper/PaperReader.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { useDetailStore } from "@/stores/detail";
 import { usePaperStore } from "@/stores/paper";
 
-import { unmountAll } from "./helpers";
+import { mountWithApp, unmountAll } from "./helpers";
 import { articles, FACTORY, INTEROP, OVERVIEW, PAPERS, reader, settle, stubPage, text } from "./paper-dom";
 
 const IMAGE = `${OVERVIEW}_artifacts/picture_000000.png`;
@@ -65,6 +67,7 @@ describe("a figure's size", () => {
 });
 
 const answers = { figures: [] as FigureRecord[] | null, reason: null as string | null, status: 200, image: 200 };
+const gate = { held: false, release: () => undefined as void };
 
 function refusal(status: number) {
   return { ok: false, status, json: () => Promise.resolve({ refusal: { reason: "not_found", message: "gone", exit_code: 1 } }) };
@@ -77,6 +80,7 @@ function fetched(path: string) {
     return Promise.resolve(answers.image === 200 ? { ok: true, status: 200, blob: () => Promise.resolve(new Blob(["png"], { type: "image/png" })) } : refusal(answers.image));
   }
   if (url.pathname === "/api/draft/figures") {
+    if (gate.held) return new Promise((done) => (gate.release = () => done(fetched(path))));
     if (answers.status === 0) return Promise.reject(new TypeError("offline"));
     if (answers.status !== 200) return Promise.resolve(refusal(answers.status));
     const body = { verb: "draft figures", command: "c", version: "1", notes: [], citekey: OVERVIEW, figures: answers.figures, reason: answers.reason, draft: null, section: null, unmatched: [] };
@@ -101,6 +105,7 @@ describe("figures in the reader", () => {
   beforeEach(() => {
     stubPage();
     Object.assign(answers, { figures: [fig(1)], reason: null, status: 200, image: 200 });
+    gate.held = false;
     vi.stubGlobal("fetch", vi.fn(fetched));
   });
   afterEach(unmountAll);
@@ -204,5 +209,71 @@ describe("figures in the reader", () => {
     await settle();
     expect(images()).toHaveLength(0);
     expect(calls("/api/draft/figures")).toHaveLength(2);
+  });
+
+  it("draws the passages only once the figure index answers, together with its note", async () => {
+    gate.held = true;
+    Object.assign(answers, { figures: null, reason: "no figure index for it" });
+    await open();
+    expect(articles()).toHaveLength(0);
+    expect(text()).toContain("Loading the paper…");
+    expect(text()).not.toContain(`${OVERVIEW} · docling`);
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    gate.held = false;
+    gate.release();
+    await settle();
+    expect(articles()).toHaveLength(3);
+    expect(document.querySelector("[data-figures-note]")?.textContent).toBe("Figures are not shown: no figure index for it");
+  });
+
+  it("draws the passages after a bounded wait when the figure index does not answer", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      gate.held = true;
+      await open();
+      vi.advanceTimersByTime(FIGURES_WAIT_MS - 1);
+      await settle();
+      expect(articles()).toHaveLength(0);
+      vi.advanceTimersByTime(1);
+      await settle();
+      expect(articles()).toHaveLength(3);
+      gate.held = false;
+      gate.release();
+      await settle();
+      expect([articles().length, images().length]).toEqual([3, 1]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("draws a focused view without waiting for the figure index", async () => {
+    gate.held = true;
+    await mountWithApp({ setup: () => () => h(PaperReader, { citekey: OVERVIEW, only: [1] }) });
+    await settle();
+    expect(articles()).toHaveLength(1);
+  });
+
+  it("keeps the passages drawn while forgotten figures are asked for again", async () => {
+    await open();
+    gate.held = true;
+    useDetailStore().forgetFigures();
+    await settle();
+    expect(articles()).toHaveLength(3);
+    gate.held = false;
+    gate.release();
+    await settle();
+    expect(images()).toHaveLength(1);
+  });
+
+  it("waits again for the figures of another paper opened in the same reader", async () => {
+    const { key } = await open();
+    gate.held = true;
+    key.value = FACTORY;
+    await settle();
+    expect(articles()).toHaveLength(0);
+    gate.held = false;
+    gate.release();
+    await settle();
+    expect(articles()).toHaveLength(3);
   });
 });

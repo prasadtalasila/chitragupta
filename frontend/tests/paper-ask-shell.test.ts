@@ -13,7 +13,7 @@ import { usePaperStore } from "@/stores/paper";
 
 import { promptBox, SESSION } from "./agent-dom";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-import { articles, FACTORY, key, OVERVIEW, PAPERS, reader, served, settle, stubPage } from "./paper-dom";
+import { articles, FACTORY, key, OVERVIEW, paperRead, PAPERS, reader, served, settle, stubPage } from "./paper-dom";
 
 const CARD: ApprovalEvent = {
   kind: "approval",
@@ -65,7 +65,7 @@ function holdFrames(): () => Promise<void> {
 async function shellAt(width: number, citekey = OVERVIEW) {
   const observer = stubResizeObserver();
   vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
-  vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/paper") ? served(path) : new Promise(() => undefined))));
+  vi.stubGlobal("fetch", vi.fn((path: string) => (paperRead(path) ? served(path) : new Promise(() => undefined))));
   const { router } = await mountWithApp(AppShell);
   const agent = useAgentStore();
   agent.$patch({ session: { ...SESSION } });

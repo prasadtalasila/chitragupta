@@ -25,6 +25,9 @@ export const useTokensStore = defineStore("tokens", {
       const key = tokensKey(by, draft);
       return this.flights.ask(key, () => this.load(by, draft));
     },
+    ensure(by: TokensBy, draft = ""): Promise<void> {
+      return this.flights.join(tokensKey(by, draft), () => this.load(by, draft));
+    },
     async load(by: TokensBy, draft: string): Promise<void> {
       const key = tokensKey(by, draft);
       const kept = this.answers[key]?.payload ?? null;

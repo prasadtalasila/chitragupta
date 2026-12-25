@@ -8,7 +8,7 @@ import { draftLocation } from "@/lib/draftUrls";
 import { useAgentStore } from "@/stores/agent";
 import { useCarryStore } from "@/stores/carry";
 
-import { SAVE_FIRST, unsaved, WRITING } from "./labels";
+import { moveHeld, SAVE_FIRST, unsaved } from "./labels";
 import { blocksOf, headings, type Lines, type Picked, readLines, sectionAt, splitLines } from "./where";
 
 export interface CarryReader {
@@ -54,7 +54,7 @@ export function useCarry(sides: Sides) {
   const editLines = ref<Lines | null>(null);
 
   const blocked = computed(() => (sides.dirty.value || unsaved(sides.draft()) ? SAVE_FIRST : null));
-  const moveBlocked = computed(() => (agent.session?.binding?.draft === sides.draft() ? WRITING : null));
+  const moveBlocked = computed(() => (agent.session?.binding?.draft === sides.draft() ? moveHeld(agent) : null));
   const result = computed(() => (store.result?.target === sides.draft() ? store.result : null));
   const chipLine = computed(() => {
     const chip = store.chips[sides.draft()];

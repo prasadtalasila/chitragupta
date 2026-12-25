@@ -39,4 +39,18 @@ describe("one read at a time per key", () => {
     reads[3]!.done();
     await expect(fourth).resolves.toBeUndefined();
   });
+
+  it("lets a join share the read that runs, and start one when none does", async () => {
+    const flights = new Flights();
+    const { reads, read } = held();
+    const first = flights.ask("k", read);
+    const joined = flights.join("k", read);
+    expect(reads).toHaveLength(1);
+    reads[0]!.done();
+    await Promise.all([first, joined]);
+    const alone = flights.join("k", read);
+    expect(reads).toHaveLength(2);
+    reads[1]!.done();
+    await expect(alone).resolves.toBeUndefined();
+  });
 });

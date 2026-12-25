@@ -5,6 +5,7 @@ import type { PaperPayload } from "@/api/generated/api/paper";
 import type { FigureRecord } from "@/api/generated/draft/figures";
 import type { SourcePassage } from "@/api/generated/review/sources";
 import { startReason } from "@/cards/sources/labels";
+import { FIGURES_WAIT_MS } from "@/paper/figures";
 import PaperOverlay, { type OverlayPassage } from "@/paper/PaperOverlay.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { usePaperStore } from "@/stores/paper";
@@ -100,10 +101,17 @@ describe("the overlay on a paper whose match is a whole page", () => {
     expect(vi.mocked(scroll.to).mock.calls.filter(([to]) => to.top !== 0)).toEqual([]);
   });
 
-  it("scrolls to the passage before the figures answer", async () => {
-    vi.stubGlobal("fetch", withFigures(new Promise(() => undefined)));
-    await overlay(card({ passage: onPage(6) }));
-    expect(vi.mocked(scroll.to).mock.lastCall![0].top).toBe(800);
+  it("scrolls to the passage once the wait for figures that never answer ends", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      vi.stubGlobal("fetch", withFigures(new Promise(() => undefined)));
+      await overlay(card({ passage: onPage(6) }));
+      vi.advanceTimersByTime(FIGURES_WAIT_MS);
+      await settled();
+      expect(vi.mocked(scroll.to).mock.lastCall![0].top).toBe(800);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("puts the page's header above a figure drawn before its first passage, and a passage's below", async () => {
