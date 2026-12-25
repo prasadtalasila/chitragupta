@@ -103,4 +103,5 @@ nothing is written until you confirm.
 Not in the webapp. A full backup, a move to another directory or
 computer, and sharing a project with a container are the second terminal
 twin's, from its "A full backup" section on. Once the project has moved,
-start `chitragupta webapp` there and run **Corpus › Maintain › Sync**.
+start `chitragupta webapp` there, press **Sync** in the status bar, and
+run a sync.

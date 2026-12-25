@@ -14,19 +14,20 @@ from Zotero, as the terminal twin shows.
 
 ## 🔄 Syncing what is in `papers/`
 
-**Corpus › Maintain › Sync**, or **Sync** in the status bar, runs
-`chitragupta corpus sync` as a job:
+**Sync** in the status bar opens **Corpus › Maintain › Sync and enrich**.
+Its left half runs `chitragupta corpus sync` as a job:
 
-1. Leave both boxes clear for an ordinary sync, and press **Start**.
+1. Leave both boxes clear for an ordinary sync, and press **Start sync**.
 2. Watch the progress, paper by paper, in the view and the status bar.
    **Stop** ends the job and keeps the papers parsed so far. Closing the
    tab does not stop it.
-3. When it ends, the view shows the result and the status bar's last
-   sync moves on.
+3. When it ends, the page shows the result above the options, and the
+   status bar gives the time of the last sync.
 
-Only one sync or enrich runs at a time, as in a terminal.
+Only one sync or enrich runs at a time, as in a terminal, so every
+option is off until it ends.
 
-Two boxes change what the ledger keeps. With either ticked, Start first
+Two boxes change what the ledger keeps. With either ticked, Start sync first
 opens a confirmation:
 
 | Box | The CLI's flag | What the confirmation says |
@@ -34,9 +35,9 @@ opens a confirmation:
 | **Re-parse every PDF** | `--reparse` | every PDF is parsed again, which takes about as long as the first sync |
 | **Remove papers no longer in the bibliography** | `--remove-stale` | which papers the last sync in this webapp found stale, or that a plain sync should run first to find them. Their parsed text stays on disk |
 
-![Corpus › Maintain › Sync while a re-parse runs: the progress bar
-reads 2 of 5 with Stop below it, the console shows chitragupta corpus
-sync --reparse, and the status bar repeats the
+![Sync and enrich while a re-parse runs: the progress bar with Stop
+below it, the Sync and Enrich options turned off, the console showing
+chitragupta corpus sync --reparse, and the status bar repeating the
 progress](../images/web/sync-desktop.png)
 
 ## 🔍 Checking what the sync found
@@ -52,8 +53,9 @@ table](../images/web/corpus-ledger-desktop.png)
 
 ## 🧠 Enriching the corpus
 
-**Corpus › Maintain › Enrich** runs `chitragupta enrich` as a job. With
-no box ticked, every stage runs. Each box names what its stage does:
+**Start enrich**, on the right of the same page, runs `chitragupta
+enrich` as a job. With no box ticked, every stage runs. Each box names
+what its stage does:
 
 | Box | The CLI's stage |
 | --- | --- |

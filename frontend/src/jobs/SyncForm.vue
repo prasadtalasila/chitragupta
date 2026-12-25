@@ -28,7 +28,7 @@ function start(confirmed: readonly Destructive[] = []): void {
     <h3 id="job-sync" class="font-semibold">Sync</h3>
     <label class="flex items-center gap-2"><input v-model="form.reparse" type="checkbox" name="reparse" />Re-parse every PDF</label>
     <label class="flex items-center gap-2"><input v-model="form.removeStale" type="checkbox" name="remove_stale" />Remove papers no longer in the bibliography</label>
-    <Button size="sm" :disabled="jobs.starting" @click="start()">Start</Button>
+    <Button size="sm" :disabled="jobs.starting" @click="start()">Start sync</Button>
     <ConfirmDestructive v-model:open="confirming" :options="asking" :stale="jobs.lastStale" @confirm="start(asking)" />
   </section>
 </template>

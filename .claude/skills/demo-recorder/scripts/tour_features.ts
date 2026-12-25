@@ -7,7 +7,7 @@ import type { Page } from "puppeteer-core";
 // reaches every tour without a script change (tests/test_demo_recorder_coverage.py pins that both tours use this).
 const SRC = fileURLToPath(new URL("../../../../frontend/src/", import.meta.url));
 const VIEW_READY = '[data-screen="corpus"] [data-pane="view"] [data-screen-heading]';
-const NOT_RUN_HERE = new Set(["sync", "enrich"]);
+const NOT_RUN_HERE = new Set(["sync"]);
 
 export interface Feature {
   id: string;

@@ -7,9 +7,7 @@ import CorpusIcons from "@/corpus/CorpusIcons.vue";
 import CorpusMenu from "@/corpus/CorpusMenu.vue";
 import PapersView from "@/corpus/PapersView.vue";
 import { CORPUS_GROUPS, type CorpusGroup, corpusView } from "@/corpus/views";
-import EnrichForm from "@/jobs/EnrichForm.vue";
 import JobPanel from "@/jobs/JobPanel.vue";
-import SyncForm from "@/jobs/SyncForm.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import RunsView from "@/runs/RunsView.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
@@ -69,10 +67,7 @@ function openGroup(group: CorpusGroup): void {
         <CitationsView v-else-if="view.citations" :view="view.citations" />
         <UsageView v-else-if="view.kind === 'usage'" />
         <TokensPage v-else-if="view.kind === 'tokens'" />
-        <JobPanel v-else-if="view.kind === 'job'" class="max-w-xl">
-          <SyncForm v-if="view.id === 'sync'" />
-          <EnrichForm v-else />
-        </JobPanel>
+        <JobPanel v-else-if="view.kind === 'job'" class="max-w-4xl" />
         <RunsView v-else :key="view.id" :runs="view.runs" :fixed="{}" :title="view.label" class="max-w-2xl" />
       </PaneSection>
     </template>

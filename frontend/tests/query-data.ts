@@ -47,7 +47,7 @@ export function queryRun(fields: Partial<QueryRunPayload> = {}): QueryRunPayload
   };
 }
 
-export const NO_INDEX = "Semantic search is off: this project has no embedding index. Run Maintain › Enrich with the embed stage.";
+export const NO_INDEX = "Semantic search is off: this project has no embedding index. Run Maintain › Sync and enrich with the embed stage.";
 
 export const TWINS = { slug: "twins", name: "Digital Twins" };
 

@@ -34,6 +34,8 @@ function topics(view: TopicsView, label: string, runs: readonly Run[] = []): Cor
   return { id: `topics-${view}`, group: "topics", label, path: `/corpus/topics/${view}`, kind: "topics", runs, topics: view };
 }
 
+export const SYNC_PATH = "/corpus/sync";
+
 export const CORPUS_VIEWS: readonly CorpusView[] = [
   { id: "search", group: "papers", label: "Find", path: "/corpus/search", kind: "papers", runs: [] },
   { id: "query", group: "papers", label: "Query", path: "/corpus/query", kind: "query", runs: [] },
@@ -45,8 +47,7 @@ export const CORPUS_VIEWS: readonly CorpusView[] = [
   topics("disagreements", "Disagreements"),
   { id: "citations-table", group: "citations", label: "Table", path: "/corpus/citations/table", kind: "citations", runs: ["GET /api/corpus/citations"], citations: "table" },
   { id: "citations-graph", group: "citations", label: "Graph", path: "/corpus/citations/graph", kind: "citations", runs: [], citations: "graph" },
-  { id: "sync", group: "maintain", label: "Sync", path: "/corpus/sync", kind: "job", runs: [] },
-  { id: "enrich", group: "maintain", label: "Enrich", path: "/corpus/enrich", kind: "job", runs: [] },
+  { id: "sync", group: "maintain", label: "Sync and enrich", path: SYNC_PATH, kind: "job", runs: [] },
   { id: "discover", group: "maintain", label: "Discover", path: "/corpus/discover", kind: "runs", runs: ["GET /api/corpus/discover", "POST /api/corpus/discover/out"] },
   { id: "tokens", group: "project", label: "Tokens", path: "/corpus/tokens", kind: "tokens", runs: ["GET /api/draft/tokens/show"] },
   { id: "doctor", group: "project", label: "Doctor", path: "/corpus/doctor", kind: "runs", runs: ["GET /api/doctor"] },

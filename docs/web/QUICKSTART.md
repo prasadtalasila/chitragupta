@@ -32,14 +32,15 @@ The webapp cannot do this step. Fill `papers/` with
 
 ## 🔄 2. Sync the corpus
 
-1. Open **Corpus › Maintain › Sync**, or press **Sync** in the status
-   bar.
+1. Press **Sync** in the status bar. It opens **Corpus › Maintain › Sync
+   and enrich**.
 2. Leave **Re-parse every PDF** and **Remove papers no longer in the
    bibliography** clear on a first run.
-3. Press **Start**.
+3. Press **Start sync**.
 
 The console shows `chitragupta corpus sync`, and the status bar shows
-the progress. [Import your library](IMPORT-LIBRARY.md) has the rest.
+the progress, then the time of the last sync. [Import your
+library](IMPORT-LIBRARY.md) has the rest.
 
 ## 🔍 3. Look at what it found
 
@@ -48,8 +49,8 @@ row to see its details beside the table.
 
 ## 🧠 4. Optional: enrich
 
-**Corpus › Maintain › Enrich** runs the enrichment stages, each named by
-what it does. Skip it on a first run.
+**Start enrich**, on the same page, runs the enrichment stages, each
+named by what it does. Skip it on a first run.
 
 ## ✍ 5. Start a draft
 

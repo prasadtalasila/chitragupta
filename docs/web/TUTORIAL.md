@@ -62,11 +62,11 @@ Press `F1` at any time for help, and `Esc` to close it.
 The papers are PDFs in `papers/`. chitragupta has to read them before it
 can search or check anything.
 
-1. Press **Sync** in the status bar, at the bottom right. A form opens.
-2. Leave both boxes under **Sync** clear, and press the first **Start**.
+1. Press **Sync** in the status bar, at the bottom right. The **Sync and
+   enrich** page opens.
+2. Leave both boxes under **Sync** clear, and press **Start sync**.
 3. Wait a few seconds for "Parsed 5, skipped 0, failed 0, no PDF 0,
-   stale 0."
-4. Press **Close**.
+   stale 0." The status bar now says when the last sync was.
 
 The console shows the command that ran, `chitragupta corpus sync`. Every
 button does this, so you can always see what happened.
@@ -76,8 +76,8 @@ button does this, so you can always see what happened.
 
 ## 🔎 4. Ask your papers a question
 
-1. Press **Corpus** in the top bar, then **Query** in the menu on the
-   left.
+1. Press **Query** in the menu on the left. (From another page, press
+   **Corpus** in the top bar first.)
 2. Type `stale data operator trust` and press `Enter`.
 
     ![The Query page: the words "stale data operator trust", three papers
@@ -92,7 +92,7 @@ button does this, so you can always see what happened.
    marked word.
 
 > **Note:** The page says that these passages cannot be picked. Picking
-> needs numbered passages, which **Corpus › Maintain › Enrich** adds. You
+> needs numbered passages, which **Enrich**, on the page of step 3, adds. You
 > do not need it here.
 
 ## 📖 5. Open a draft and check its citations

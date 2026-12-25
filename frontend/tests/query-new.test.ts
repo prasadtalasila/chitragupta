@@ -167,14 +167,14 @@ describe("the Query page's New tab", () => {
     queryServer({ run: () => answer(queryRun({ papers: [], reason: "The corpus returned nothing for this query.", notes: ["  [note] too short to search on (dropped): x"], unsearched: 2 })) });
     await queryAt();
     expect(words("[data-query-reason]")).toEqual(["The corpus returned nothing for this query."]);
-    expect(words("[data-query-note]")).toEqual(["too short to search on (dropped): x", "2 papers could not be searched: their parsed text is missing. Run Maintain › Sync."]);
+    expect(words("[data-query-note]")).toEqual(["too short to search on (dropped): x", "2 papers could not be searched: their parsed text is missing. Run Maintain › Sync and enrich."]);
     expect(all("[data-query-actions]")).toHaveLength(0);
   });
 
   it("says one paper could not be searched beside the results", async () => {
     queryServer({ run: () => answer(queryRun({ unsearched: 1 })) });
     await queryAt();
-    expect(words("[data-query-note]")).toEqual(["1 paper could not be searched: its parsed text is missing. Run Maintain › Sync."]);
+    expect(words("[data-query-note]")).toEqual(["1 paper could not be searched: its parsed text is missing. Run Maintain › Sync and enrich."]);
   });
 
   it("shows a refusal, and offers to try again when the server is silent", async () => {

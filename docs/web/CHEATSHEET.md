@@ -29,9 +29,9 @@ Fill `papers/` outside the webapp first
 
 | To | Do this |
 | --- | --- |
-| Read new and changed papers | **Sync** in the status bar, then the first **Start** |
+| Read new and changed papers | **Sync** in the status bar, then **Start sync** |
 | Parse every PDF again | the same, with **Re-parse every PDF** ticked |
-| Add layout, semantic search and topics | **Corpus › Maintain › Enrich** |
+| Add layout, semantic search and topics | **Corpus › Maintain › Sync and enrich**, then **Start enrich** |
 | See what the sync found | **Corpus › Papers › Ledger** |
 
 ## 🔎 Search the papers

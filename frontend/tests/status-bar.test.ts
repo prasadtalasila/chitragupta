@@ -22,7 +22,7 @@ describe("the status bar", () => {
     await landing();
     const bar = document.querySelector("[data-status-bar]") as HTMLElement;
     expect(bar.closest("main")).toBeNull();
-    expect(bar.querySelector("[data-last-sync]")?.textContent).toMatch(/^Last sync \d+d ago$/);
+    expect(bar.querySelector("[data-last-sync]")?.textContent).toMatch(/^Last sync at \d{1,2} \w+ \d{4}, \d\d:\d\d$/);
     expect(bar.querySelector("[data-drifted]")?.textContent).toBe("2 dossiers drifted");
     expect(button("Sync").getAttribute("aria-disabled")).toBeNull();
     expect(button("Sync").dataset.action).toBe("sync");
@@ -37,7 +37,7 @@ describe("the status bar", () => {
     [{ ledger: 500 }, "The list could not load (500: boom)."],
     [{ ledger: "offline" }, "The server is not answering"],
     [{ ledger: ABSENT }, ABSENT.message],
-    [{ ledger: { ...summary(), last_synced: null } }, "Last sync never"],
+    [{ ledger: { ...summary(), last_synced: null } }, "Never synced"],
   ])("says %j as %s", async (plan, said) => {
     await landing(1440, plan);
     expect(document.querySelector("[data-last-sync]")?.textContent).toBe(said);

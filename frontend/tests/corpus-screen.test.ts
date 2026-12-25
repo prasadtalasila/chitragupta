@@ -78,7 +78,7 @@ describe("the corpus menu", () => {
       ["Papers", ["Find", "Query", "Ledger", "Usage"]],
       ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
       ["Citations", ["Table", "Graph"]],
-      ["Maintain", ["Sync", "Enrich", "Discover"]],
+      ["Maintain", ["Sync and enrich", "Discover"]],
       ["Project", ["Tokens", "Doctor"]],
     ]);
     expect(CORPUS_GROUPS.filter((group) => CORPUS_VIEWS.filter((view) => view.group === group.id).length < 2)).toEqual([]);
@@ -150,7 +150,6 @@ describe("the views' addresses", () => {
       "citations-table": "/corpus/citations/table",
       "citations-graph": "/corpus/citations/graph",
       sync: "/corpus/sync",
-      enrich: "/corpus/enrich",
       discover: "/corpus/discover",
       tokens: "/corpus/tokens",
       doctor: "/corpus/doctor",
@@ -192,25 +191,26 @@ describe("Papers › Ledger", () => {
 });
 
 describe("Maintain", () => {
-  it("starts a sync from Sync, its options in words, and shows its progress there", async () => {
+  it("starts a sync from Sync and enrich, its options in words, and shows its progress there", async () => {
     const fetcher = jobsServer();
     await corpusAt("/corpus/sync");
     const view = document.querySelector('[data-pane="view"]') as HTMLElement;
     expect(view.querySelector("[data-sync-form]")).not.toBeNull();
-    expect(view.querySelector("[data-enrich-form]")).toBeNull();
+    expect(view.querySelector("[data-enrich-form]")).not.toBeNull();
     expect(view.textContent).toContain("Re-parse every PDF");
     expect(view.textContent).not.toContain("--");
-    button("Start", view).click();
+    button("Start sync", view).click();
     await rested();
     expect(calls(fetcher, "/api/corpus/sync")).toHaveLength(1);
     expect(view.querySelector("[data-job-progress]")).not.toBeNull();
   });
 
-  it("offers Enrich's stages and target in words", async () => {
+  it("sends the old Enrich address to the page, which offers its stages and target in words", async () => {
     jobsServer({ drafts: 500 });
-    await corpusAt("/corpus/enrich");
+    const { router } = await corpusAt("/corpus/enrich");
+    expect(router.currentRoute.value.path).toBe("/corpus/sync");
     const view = document.querySelector('[data-pane="view"]') as HTMLElement;
-    expect(view.querySelector("[data-sync-form]")).toBeNull();
+    expect(view.querySelector("[data-sync-form]")).not.toBeNull();
     expect([...view.querySelectorAll('select[name="target"] option')].map((found) => found.textContent)).toEqual(["On this machine", "In Docker"]);
     expect(view.textContent).toContain("Join seed and emergent topics");
   });

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { Button } from "@/components/ui/button";
+import { timeOf } from "@/lib/day";
 import { useJobsStore } from "@/stores/jobs";
 
-const emit = defineEmits<{ again: [] }>();
 const jobs = useJobsStore();
 const job = computed(() => jobs.view.job!);
 const terminal = computed(() => jobs.view.terminal);
+const NAMES = { "corpus sync": "sync", enrich: "enrich" } as const;
 
 type Result = Extract<NonNullable<typeof jobs.view.terminal>, { kind: "result" }>;
 
@@ -25,6 +25,7 @@ function resultLines(found: Result): string[] {
 
 <template>
   <section aria-label="Result" data-job-result class="space-y-2">
+    <h3 class="font-semibold" data-job-ended>Last job: {{ NAMES[job.verb] }}<template v-if="job.ended_at"> · {{ timeOf(job.ended_at) }}</template></h3>
     <template v-if="terminal?.kind === 'result'">
       <ul data-result-lines>
         <li v-for="line in resultLines(terminal)" :key="line">{{ line }}</li>
@@ -44,9 +45,5 @@ function resultLines(found: Result): string[] {
     <p v-else-if="terminal?.kind === 'error'" data-error>{{ terminal.message }}</p>
     <p v-else>The job ended without a result (exit {{ job.exit_code }}).</p>
     <pre v-if="job.stderr_tail" class="max-h-48 overflow-auto text-xs whitespace-pre-wrap" data-stderr>{{ job.stderr_tail }}</pre>
-    <div class="flex gap-2">
-      <Button size="sm" variant="outline" @click="jobs.open = false">Close</Button>
-      <Button size="sm" @click="emit('again')">Run again</Button>
-    </div>
   </section>
 </template>

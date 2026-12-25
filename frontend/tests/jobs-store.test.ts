@@ -90,7 +90,7 @@ describe("starting", () => {
     const enrichEnd = runner({ kind: "job", job: job({ ...ENDED, verb: "enrich", outcome: "refusal", exit_code: 1 }) });
     jobsServer({ start: { body: { job: job({ verb: "enrich" }) } }, streams: [[enrichEnd]] });
     const jobs = useJobsStore();
-    jobs.open = true;
+    jobs.show(true);
     const refresh = vi.spyOn(useStatusStore(), "refresh");
     const load = vi.spyOn(useLandingStore(), "load");
     useCorpusStore().summary = { view: "summary" } as never;
@@ -248,11 +248,14 @@ describe("why a stream stopped", () => {
   });
 });
 
-it("marks the outcome seen when the sheet opens", () => {
+it("marks the outcome seen when the page opens, and not when it closes", () => {
   const jobs = useJobsStore();
   jobs.seen = false;
-  jobs.openSheet();
-  expect([jobs.open, jobs.seen]).toEqual([true, true]);
+  jobs.show(true);
+  expect([jobs.shown, jobs.seen]).toEqual([true, true]);
+  jobs.seen = false;
+  jobs.show(false);
+  expect([jobs.shown, jobs.seen]).toEqual([false, false]);
 });
 
 it("drops every cached paper but the one shown, and reads that one again", () => {
