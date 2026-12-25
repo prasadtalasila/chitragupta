@@ -68,7 +68,15 @@ def _orphaned(fd: int, answered: threading.Event, leave: Callable[[int], object]
     with contextlib.suppress(OSError):
         os.read(fd, 1)
     if not answered.is_set():
+        _stop_started()
         leave(ORPHANED)
+
+
+def _stop_started() -> None:
+    # A render's pandoc and TeX engine run in a session of their own, which outlives this process.
+    started = sys.modules.get("chitragupta.core.tex_engine")
+    if started is not None:
+        started.stop_running()
 
 
 def serve(
