@@ -101,6 +101,7 @@ class JobRunner:
             )
         finally:
             self._starting.discard(lane)
+        self._group.adopt(process.pid)
         self.slots[lane] = job = Job(verb, process, subject)
         watcher = asyncio.create_task(self._watch(job))
         self._watchers.add(watcher)
