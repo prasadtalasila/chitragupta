@@ -141,7 +141,7 @@ describe("starting a carry from the draft", () => {
     read().querySelectorAll<HTMLElement>(":scope > [data-line]").forEach((block) => (block.tabIndex = -1));
     slot.value.carry!();
     await settle();
-    expect(document.querySelector('[role="status"]')!.textContent).toBe(NOTHING);
+    expect(document.querySelector('[data-carry-note]')!.textContent).toBe(NOTHING);
   });
 
   it("carries the editor's selection, else the section holding its cursor, and shows the bar for a selection", async () => {
@@ -166,7 +166,7 @@ describe("starting a carry from the draft", () => {
     const { slot } = await opened("edit");
     slot.value.carry!();
     await settle();
-    expect(document.querySelector('[role="status"]')!.textContent).toBe(NOTHING);
+    expect(document.querySelector('[data-carry-note]')!.textContent).toBe(NOTHING);
   });
 
   it("says what to do when the editor has not loaded its text yet", async () => {
@@ -178,7 +178,7 @@ describe("starting a carry from the draft", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-editor]")).not.toBeNull());
     slot.value.carry!();
     await settle();
-    expect(document.querySelector('[role="status"]')!.textContent).toBe(NOTHING);
+    expect(document.querySelector('[data-carry-note]')!.textContent).toBe(NOTHING);
   });
 
   it("does nothing from the bar once the Read selection it showed for has gone", async () => {

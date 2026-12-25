@@ -19,6 +19,4 @@ def said(citations: int, unknown: Sequence[str]) -> str:
         return f"The one citation is not a parsed paper in your corpus: {named}"
     if len(unknown) == 1:
         return f"1 of {citations} citations is not a parsed paper in your corpus: {named}"
-    return (
-        f"{len(unknown)} of {citations} citations are not parsed papers in your corpus: {named}"
-    )
+    return f"{len(unknown)} of {citations} citations are not parsed papers in your corpus: {named}"

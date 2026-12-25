@@ -80,7 +80,7 @@ async function opened() {
 }
 
 function status(): string | null | undefined {
-  return document.querySelector('[role="status"]')?.textContent;
+  return document.querySelector('[data-carry-note]')?.textContent;
 }
 
 describe("the sections a carry picks from", () => {

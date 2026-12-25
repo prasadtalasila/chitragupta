@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, ref, watch } from "vue";
 
 import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
@@ -23,6 +23,9 @@ import { useStepsStore } from "@/stores/steps";
 
 import CitationSteps from "./CitationSteps.vue";
 import type { Mode } from "./modes";
+import ResultLine from "./ResultLine.vue";
+import { type Scrolling, useFollow } from "./useFollow";
+import { useResult } from "./useResult";
 
 // Loaded on the first Read and the first Edit: markdown-it, KaTeX and CodeMirror stay out of the initial JS.
 const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.vue"));
@@ -34,10 +37,6 @@ const CarryDialog = defineAsyncComponent(() => import("@/carry/CarryDialog.vue")
 // Shown only after a carry: it and its Undo stay out of the initial JS.
 const CarryBanner = defineAsyncComponent(() => import("@/carry/CarryBanner.vue"));
 
-interface Scrolling {
-  topLine(): number;
-  scrollToLine(line: number): void;
-}
 type ReaderApi = Scrolling & {
   citedLines(key: string): number[];
   target(line: number | null, key: string, moveFocus?: boolean): void;
@@ -69,6 +68,7 @@ const file = computed(() => props.name ?? props.draft);
 const tex = computed(() => file.value.endsWith(".tex"));
 // The core's gate, as the steps report it: read when the draft opens, after each save, gate and sync.
 const unknown = computed(() => (props.name ? [] : (steps.drafts[props.draft]?.entry?.gate?.unknown.map((found) => found.citekey) ?? [])));
+const result = useResult(() => props.draft, expect);
 if (!props.name && !steps.drafts[props.draft]) void steps.refresh(props.draft);
 const tinted = computed(() => tintOf(props.draft));
 // The ranges name the text they were read from; once it changes they would tint the wrong words.
@@ -201,27 +201,16 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Escape" && props.mode === "edit" && !dirty.value) emit("mode", "read");
 }
 
-// The followed side's scroll events arrive a frame or more later; taken as the person's, they snap the other side back.
-// One that still shows the line it was put at is an echo however late it comes, as a slow browser's can.
-const ECHO_MS = 150;
-let echo: { side: Scrolling; line: number; fresh: boolean } | null = null;
-let quiet: ReturnType<typeof setTimeout> | undefined;
-function follow(from: Scrolling | null, to: Scrolling | null): void {
-  if (!sideBySide.value || !from || !to || (from === echo?.side && (echo.fresh || from.topLine() === echo.line))) return;
-  to.scrollToLine(from.topLine());
-  const put = (echo = { side: to, line: to.topLine(), fresh: true as boolean });
-  clearTimeout(quiet);
-  quiet = setTimeout(() => (put.fresh = false), ECHO_MS);
-}
-onBeforeUnmount(() => clearTimeout(quiet));
+const follow = useFollow(sideBySide);
 
 defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
 </script>
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
-    <slot name="toolbar" :fits="fits" :dirty="dirty" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
-    <p v-if="carry.note.value" role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
+    <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
+    <ResultLine v-if="!name" :outcome="result.outcome.value" :gate="result.gate.value" />
+    <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
     <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
