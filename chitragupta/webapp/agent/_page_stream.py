@@ -26,6 +26,7 @@ class PageStream:
     running: bool
     resumed: bool
     stopped: bool
+    background: tuple[str, ...]
     _seq: Iterator[int]
 
     def attach(self) -> Subscriber:
@@ -60,6 +61,7 @@ class PageStream:
             "resumed": self.resumed,
             "resume": self.adapter.resume,
             "binding": self.binder.state(),
+            "background": bool(self.background),
             **({"note": note} if note is not None else {}),
         }
 

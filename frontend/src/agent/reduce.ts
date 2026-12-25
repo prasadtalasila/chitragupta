@@ -52,6 +52,8 @@ export interface Conversation {
   answering: Record<string, Answer>;
   lastSeq: number;
   running: boolean;
+  // A subagent runs on past its parent's turn: Stop still reaches it.
+  background: boolean;
   problem: string | null;
   closed: ClosedEvent["why"] | null;
   // An agent's comments not yet taken by the editor of the draft they are on.
@@ -66,7 +68,7 @@ type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} };
+  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, background: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} };
 }
 
 function base(event: AgentEvent): Base {
@@ -136,6 +138,7 @@ const HANDLERS: Handlers = {
     } else if (same) scopeLine(state, previous, event);
     state.session = event;
     state.running = event.state === "running";
+    state.background = event.background;
     state.closed = null;
   },
   models(state, event) {

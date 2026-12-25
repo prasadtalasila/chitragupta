@@ -57,3 +57,14 @@ def test_a_lost_process_ends_every_child_once():
     children.seen("turn/started", {"threadId": "c1"}, "main")
     assert children.lost() == [Background(())]
     assert children.lost() == []
+
+
+def test_only_a_running_child_whose_turn_is_known_can_be_stopped():
+    children = Children()
+    children.seen(*_spawn(threads=("c1", "c2")), "main")
+    children.seen("turn/started", {"threadId": "c1", "turn": {"id": "t1"}}, "main")
+    children.seen("turn/started", {"threadId": "c3", "turn": {}}, "main")
+    children.seen("item/started", {"threadId": "c1", "turnId": "t0"}, "main")
+    assert children.turns() == [("c1", "t1")]
+    children.seen("turn/completed", {"threadId": "c1"}, "main")
+    assert children.turns() == []

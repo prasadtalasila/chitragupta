@@ -86,6 +86,7 @@ ROUTES = (
             "dialect.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/style-notes/write",
@@ -125,6 +126,7 @@ ROUTES = (
             "so it stays dismissed until its sentence changes.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/style/restore",
@@ -137,5 +139,6 @@ ROUTES = (
             "This removes {id} from `{draft}`'s dismissed findings, so it shows again.",
         ),
         watched,
+        writes=the_draft,
     ),
 )

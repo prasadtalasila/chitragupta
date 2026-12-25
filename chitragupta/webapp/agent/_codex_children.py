@@ -21,6 +21,10 @@ def _spawned(method: str, item: Mapping) -> bool:
 @dataclass
 class Children:
     running: frozenset[str] = field(default_factory=frozenset)
+    _turns: dict[str, str] = field(default_factory=dict)
+
+    def turns(self) -> list[tuple[str, str]]:
+        return [(thread, turn) for thread, turn in self._turns.items() if thread in self.running]
 
     def seen(self, method: str, params: Mapping, main: str | None) -> list[Background]:
         item, thread = params.get("item") or {}, params.get("threadId")
@@ -30,6 +34,10 @@ class Children:
         if not isinstance(thread, str) or thread == main:
             return []
         if method == "turn/started":
+            # Only a turn's start names it: a late item of an older turn must not replace it.
+            turn = (params.get("turn") or {}).get("id")
+            if isinstance(turn, str):
+                self._turns[thread] = turn
             return self._moved(self.running | {thread})
         status = (params.get("status") or {}).get("type")
         ended = method == "turn/completed" or (
@@ -44,4 +52,5 @@ class Children:
         if running == self.running:
             return []
         self.running = running
+        self._turns = {thread: turn for thread, turn in self._turns.items() if thread in running}
         return [Background(tuple(sorted(running)))]

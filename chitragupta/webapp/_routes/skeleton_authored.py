@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier._stage import SKELETON_GENRES, check_plannab
 from chitragupta.core.draft.dossier._stage_command import SETTABLE, build_dossier_stage
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
-from chitragupta.webapp._routes.draft_authored import OnDraft, draft_of, said, watched
+from chitragupta.webapp._routes.draft_authored import OnDraft, draft_of, said, the_draft, watched
 
 QuestionId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{8}$")]
 Answered = tuple[QuestionId, Literal["same", "cut"]]
@@ -100,6 +100,7 @@ ROUTES = (
             "you cut.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/stage",
@@ -109,6 +110,7 @@ ROUTES = (
         lambda b: {"draft": draft_of(b), "stage": b.stage},
         _stage_said,
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/init/skeleton",
@@ -118,6 +120,7 @@ ROUTES = (
         lambda b: {"draft": draft_of(b), "genre": b.genre, "skeleton": True},
         _planned_said,
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/rename-heading/apply",
@@ -127,6 +130,7 @@ ROUTES = (
         lambda b: {"draft": draft_of(b), "old": b.old, "new": b.new, "apply": True},
         _renamed_said,
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/drop-pick/apply",
@@ -142,5 +146,6 @@ ROUTES = (
         },
         _dropped_said,
         watched,
+        writes=the_draft,
     ),
 )

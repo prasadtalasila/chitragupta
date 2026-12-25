@@ -775,3 +775,38 @@ def test_the_threads_own_model_and_a_reroute_are_reported(tmp_path, root, state,
         return [item.model for item in found if isinstance(item, Reported)]
 
     assert _run(body) == ["model-a", "model-b"]
+
+
+def _tripped_stops(tmp_path, root, seen):
+    async def body():
+        adapter = _adapter(tmp_path, root)
+        adapter._reader.thread_id = "main"
+        sent = []
+
+        async def write(message):
+            sent.append(message)
+            return True
+
+        adapter._write = write
+        for method, params in seen:
+            adapter._reader.children.seen(method, params, "main")
+        await adapter._item(codex.cx.Tripped("imageView", "c1", "t2"))
+        return [
+            (m["params"]["threadId"], m["params"]["turnId"])
+            for m in sent
+            if m.get("method") == "turn/interrupt"
+        ]
+
+    return _run(body)
+
+
+def test_a_trip_stops_its_own_turn_when_its_thread_is_not_known_to_run(tmp_path, root):
+    assert _tripped_stops(tmp_path, root, []) == [("c1", "t2")]
+
+
+def test_a_late_item_of_an_older_turn_never_hides_the_tripped_turn(tmp_path, root):
+    seen = [
+        ("turn/started", {"threadId": "c1", "turn": {"id": "t2"}}),
+        ("item/completed", {"threadId": "c1", "turnId": "t1"}),
+    ]
+    assert _tripped_stops(tmp_path, root, seen) == [("c1", "t2")]

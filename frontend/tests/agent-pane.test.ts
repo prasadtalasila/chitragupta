@@ -174,4 +174,14 @@ describe("the prompt box", () => {
     await nextTick();
     expect(button("Stop")).toBeUndefined();
   });
+
+  it("shows Stop while only a background subagent runs", async () => {
+    const { agent } = await pane({ background: true });
+    const stop = vi.spyOn(agent, "stop").mockResolvedValue();
+    button("Stop").click();
+    expect(stop).toHaveBeenCalled();
+    agent.background = false;
+    await nextTick();
+    expect(button("Stop")).toBeUndefined();
+  });
 });

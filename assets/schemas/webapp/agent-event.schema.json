@@ -1292,6 +1292,9 @@
             }
           ]
         },
+        "background": {
+          "type": "boolean"
+        },
         "note": {
           "type": "string"
         }
@@ -1306,7 +1309,8 @@
         "state",
         "resumed",
         "resume",
-        "binding"
+        "binding",
+        "background"
       ],
       "additionalProperties": false
     },

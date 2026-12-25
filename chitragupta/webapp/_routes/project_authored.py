@@ -152,6 +152,14 @@ def _rejected_watch(arguments: dict[str, Any]) -> list[Path]:
     return [*dossier_files(str(draft)), review.report_path(draft, "coverage", "json")]
 
 
+def _named_draft(arguments: dict[str, Any]) -> tuple[str, ...]:
+    return (str(arguments["draft"]),)
+
+
+def _figure_folders(arguments: dict[str, Any]) -> tuple[str, ...]:
+    return tuple(str(path.parent) for path in arguments["paths"])
+
+
 def _agenda_watch(arguments: dict[str, Any]) -> list[Path]:
     draft = arguments["draft"]
     return [
@@ -223,6 +231,7 @@ ROUTES = (
             f"out of `{arguments['draft']}`. The draft is not changed.",
         ),
         _rejected_watch,
+        writes=_named_draft,
     ),
     AuthoredRoute(
         "/api/review/coverage/unreject",
@@ -236,6 +245,7 @@ ROUTES = (
             f"`{arguments['draft']}`, so it shows as a candidate again.",
         ),
         _rejected_watch,
+        writes=_named_draft,
     ),
     AuthoredRoute(
         "/api/figure/sync/write",
@@ -253,6 +263,7 @@ ROUTES = (
             + " from the house style.",
         ),
         lambda arguments: list(arguments["paths"]),
+        writes=_figure_folders,
     ),
     AuthoredRoute(
         "/api/figure/new",
@@ -271,5 +282,6 @@ ROUTES = (
         lambda arguments: [
             arguments["figures_dir"] / f"{arguments['name']}{suffix}" for suffix in (".tex", ".txt")
         ],
+        writes=lambda arguments: (str(arguments["figures_dir"]),),
     ),
 )

@@ -163,6 +163,9 @@ class CodexAdapter:
             self._queue.put_nowait(Withdrawn(key, "interrupt"))
         if self._reader.running and self._reader.turn_id:
             await self._stop_turn(self._reader.thread_id, self._reader.turn_id)
+        # A spawned agent runs on past its parent's turn: Stop must reach it too.
+        for thread, turn in self._reader.children.turns():
+            await self._stop_turn(thread, turn)
 
     async def _stop_turn(self, thread: str | None, turn: str | None) -> None:
         params, rpc = {"threadId": thread, "turnId": turn}, self._rpc.next_id()
@@ -256,8 +259,12 @@ class CodexAdapter:
             await self._write(item.message)
         elif isinstance(item, cx.Tripped):
             self._queue.put_nowait(error(TRIPPED.format(kind=item.kind)))
+            covered = self._reader.children.turns()
             await self.interrupt()
+            # A trip never stops less than its own turn, whatever the children's map holds.
+            own = (item.thread, item.turn)
             if item.thread != self._reader.thread_id and item.thread and item.turn:
-                await self._stop_turn(item.thread, item.turn)
+                if own not in covered:
+                    await self._stop_turn(item.thread, item.turn)
         else:
             self._queue.put_nowait(item)

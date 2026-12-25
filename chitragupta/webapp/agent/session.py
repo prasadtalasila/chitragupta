@@ -134,6 +134,10 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
     def working(self) -> bool:
         return self.running or bool(self.pending) or bool(self.background)
 
+    @property
+    def rolling(self) -> bool:
+        return self._rolling
+
     async def interrupt(self) -> None:
         await self.adapter.interrupt()
 
@@ -237,6 +241,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
             self._withdrawn(item)
         elif isinstance(item, Background):
             self._subagents(item.tasks)
+            self._publish(self.session_event(), keep=False)
         elif isinstance(item, Unprompted):
             self._astray = True
         elif isinstance(item, Reported):

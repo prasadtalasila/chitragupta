@@ -30,11 +30,10 @@ from chitragupta.core.policy import scope
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
-from chitragupta.webapp._routes._authored import CHANGED, Expect, fingerprint
+from chitragupta.webapp._routes._authored import CHANGED, Expect, fingerprint, refuse_held
 from chitragupta.webapp._routes._reads import Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
-from chitragupta.webapp._routes.draft_text import WRITING
 from chitragupta.webapp._routes.picks import MAX_PASSAGE
 from chitragupta.webapp.agent.events import Choice
 from chitragupta.webapp.agent.replies import SummaryAsked
@@ -268,9 +267,8 @@ async def delete(request: Request, body: DeleteBody) -> JSONResponse:
 
 async def send(request: Request, body: SendBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
-    held = request.app.state.sessions.bound_to(body.draft)
-    if body.apply and any(session.working for session in held):
-        raise Conflict(WRITING)
+    if body.apply:
+        refuse_held(request, [body.draft])
     return JSONResponse(await _executor.call(request, _send, body, draft))
 
 

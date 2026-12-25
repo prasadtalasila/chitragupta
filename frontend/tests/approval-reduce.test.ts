@@ -11,7 +11,7 @@ function event(fields: Record<string, unknown> & { kind: AgentEvent["kind"] }): 
 }
 
 function session(sessionId: string | null): AgentEvent {
-  return event({ kind: "session", session_id: sessionId, harness: "claude", scope: "read", state: "running", resumed: false, resume: null, binding: null });
+  return event({ kind: "session", session_id: sessionId, harness: "claude", scope: "read", state: "running", resumed: false, resume: null, binding: null, background: false });
 }
 
 function approval(request: string, fields: Partial<ApprovalEvent> = {}): AgentEvent {

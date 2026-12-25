@@ -99,6 +99,7 @@ class Session:
         self.id = resume or str(uuid.uuid4())
         self.history = self.load() if resume else []
         self.linger = 0.0
+        self.tasks = []
         self.record(argv)
 
     def path(self):
@@ -149,6 +150,8 @@ class Session:
         if request["subtype"] == "interrupt":
             for waiting in pending:
                 emit({"type": "control_cancel_request", "request_id": waiting})
+            if self.tasks:
+                self.background([])
             emit(
                 {
                     "type": "control_response",
@@ -287,6 +290,7 @@ class Session:
         emit({**self.base("user", message=message, parent_tool_use_id=None), **by})
 
     def background(self, tasks):
+        self.tasks = list(tasks)
         listed = [{"task_id": task, "task_type": "local_agent"} for task in tasks]
         emit(self.base("system", subtype="background_tasks_changed", tasks=listed))
 

@@ -1,4 +1,4 @@
-from chitragupta.webapp._routes import draft_text
+from chitragupta.webapp._routes import _authored
 from tests.webapp.conftest import AUTH, PORT
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -23,7 +23,7 @@ def confirmed(client, route, body):
 
 class _Session:
     def __init__(self, working):
-        self.working = working
+        self.working, self.rolling = working, False
 
 
 def check_bound_save(client, monkeypatch, running, status, save):
@@ -34,6 +34,6 @@ def check_bound_save(client, monkeypatch, running, status, save):
     answer = save()
     assert answer.status_code == status
     if running:
-        assert answer.json()["refusal"]["message"] == draft_text.WRITING
+        assert answer.json()["refusal"]["message"] == _authored.WRITING
     else:
         assert answer.json()["agent_bound"] is True

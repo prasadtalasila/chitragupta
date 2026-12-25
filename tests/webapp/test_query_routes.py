@@ -12,7 +12,7 @@ from chitragupta.core.draft.query import (
 )
 from chitragupta.webapp import _executor
 from chitragupta.core.refusals import NotFound
-from chitragupta.webapp._routes import draft_text
+from chitragupta.webapp._routes import _authored
 from chitragupta.webapp._routes._authored import CHANGED as MOVED
 from chitragupta.webapp._routes.query import JOB_RUNNING
 from chitragupta.webapp.agent._session_kit import DraftBound
@@ -366,7 +366,7 @@ def test_a_window_cannot_be_sent(client):
 
 class _Session:
     def __init__(self, working):
-        self.working = working
+        self.working, self.rolling = working, False
 
 
 @pytest.mark.parametrize("running, status", [(True, 409), (False, 200)])
@@ -379,7 +379,7 @@ def test_send_waits_for_the_agent_that_holds_the_draft(
     answer = send(client, [])
     assert answer.status_code == status
     if running:
-        assert answer.json()["refusal"]["message"] == draft_text.WRITING
+        assert answer.json()["refusal"]["message"] == _authored.WRITING
         assert not (project / OUTLINE).exists()
 
 
