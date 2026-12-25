@@ -11,12 +11,16 @@ MKDOCS = REPO_ROOT / "mkdocs.yml"
 SHORTCUTS = REPO_ROOT / "frontend" / "src" / "keys" / "shortcuts.ts"
 CARD_KEYS = REPO_ROOT / "frontend" / "src" / "cards" / "keys.ts"
 OVERVIEW = WEB / "README.md"
+SHORTCUTS_PAGE = WEB / "KEYBOARD-SHORTCUTS.md"
 NO_BACK_LINK = {"QUICKSTART.md"}
+WEBAPP_ONLY = {OVERVIEW, SHORTCUTS_PAGE, WEB / "TUTORIAL.md", WEB / "USER-INTERFACE.md"}
 
-TASK_PAGES = sorted(path for path in WEB.glob("*.md") if path != OVERVIEW)
+TASK_PAGES = sorted(path for path in WEB.glob("*.md") if path not in WEBAPP_ONLY)
 
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
-_SHORTCUT_ROW = re.compile(r'\{[^{}]*?keys: "([^"]+)", description: "([^"]+)"')
+_SHORTCUT_ROW = re.compile(
+    r'\{ group: "([^"]+)",[^{}]*?keys: "([^"]+)", description: "([^"]+)"([^{}]*)\}'
+)
 
 
 def _slug(heading: str) -> str:
@@ -128,17 +132,35 @@ def test_the_index_table_names_no_page_that_is_not_there():
 def test_every_webapp_page_sits_in_the_nav_section():
     section = _nav_section("In the webapp")
     named = set(re.findall(r"docs/web/[A-Z-]+\.md", section))
-    expected = {path.relative_to(REPO_ROOT).as_posix() for path in [OVERVIEW, *TASK_PAGES]}
+    expected = {path.relative_to(REPO_ROOT).as_posix() for path in [*WEBAPP_ONLY, *TASK_PAGES]}
     assert named == expected
 
 
-def test_the_overview_lists_every_shortcut_the_webapp_matches():
+def _shortcut_tables() -> dict[str, list[list[str]]]:
+    tables = {}
+    for section in SHORTCUTS_PAGE.read_text(encoding="utf-8").split("\n## ")[1:]:
+        lines = section.split("\n")
+        rows = [line.strip("| ").split(" | ") for line in lines if line.startswith("| ")]
+        if rows:
+            assert rows[0] == ["Command", "Windows, Linux", "macOS"]
+            tables[lines[0].split(" ", 1)[1]] = rows[2:]
+    return tables
+
+
+def _bare(keys: str) -> str:
+    return re.sub(r"[`\s]", "", keys)
+
+
+def test_the_shortcuts_page_holds_the_webapps_own_table():
     rows = _SHORTCUT_ROW.findall(SHORTCUTS.read_text(encoding="utf-8"))
-    assert len(rows) >= 15
+    assert len(rows) >= 20
     rows += _SHORTCUT_ROW.findall(CARD_KEYS.read_text(encoding="utf-8"))
-    overview = OVERVIEW.read_text(encoding="utf-8")
-    table = [line for line in overview.split("\n") if line.startswith("| ")]
-    for keys, description in rows:
-        assert any(
-            description in line and keys.split(",")[0].split(" ")[0] in line for line in table
-        ), f"docs/web/README.md's shortcut table has no row for {keys!r}: {description!r}"
+    expected: dict[str, set[tuple[str, str, str]]] = {}
+    for group, keys, description, rest in rows:
+        mac = keys.replace("Ctrl", "Cmd") if "primary: true" in rest else keys
+        expected.setdefault(group, set()).add((description, _bare(keys), _bare(mac)))
+    listed = {
+        group: {(command, _bare(other), _bare(mac)) for command, other, mac in table}
+        for group, table in _shortcut_tables().items()
+    }
+    assert listed == expected

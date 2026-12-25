@@ -139,6 +139,7 @@ nav:
       - Windows and WSL2: docs/WINDOWS.md
       - Import library: docs/ZOTERO.md
       - Backing up and moving a project: docs/MIGRATION.md
+      - CLI cheat sheet: docs/CLI-CHEATSHEET.md
       - Commands: docs/CLI.md
       - Example artefacts: docs/examples/README.md
       - Configuration: docs/CONFIG.md
@@ -213,6 +214,8 @@ nav:
   - In the webapp:
       - Overview: docs/web/README.md
       - Getting started:
+          - "Beginner's tutorial": docs/web/TUTORIAL.md
+          - User interface: docs/web/USER-INTERFACE.md
           - Quickstart: docs/web/QUICKSTART.md
           - Import library: docs/web/IMPORT-LIBRARY.md
       - Writing:
@@ -227,6 +230,9 @@ nav:
       - Discovery:
           - Query your papers: docs/web/QUERY.md
           - Explore the graph: docs/web/EXPLORE.md
+      - Look up:
+          - Webapp cheat sheet: docs/web/CHEATSHEET.md
+          - Keyboard shortcuts: docs/web/KEYBOARD-SHORTCUTS.md
   - Understanding the system:
       - Why this exists: SOUL.md
       - Which guide applies: CLAUDE.md
