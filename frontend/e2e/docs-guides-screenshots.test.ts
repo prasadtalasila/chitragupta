@@ -110,6 +110,7 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
     await page.keyboard.type(SENTENCE);
     await textOf(page, "[data-edit-side]", "Unsaved changes");
     await clickText(page, "[data-edit-side]", "Save");
+    await textOf(page, "[data-edit-side]", "Saved on disk");
     await textOf(page, "[data-result-line]", "All 4 citations are in your corpus.");
     expect(chapter()).toContain(`no value at all.${SENTENCE}`);
     await shot(page, WEB, "tutorial-edit-desktop");

@@ -62,7 +62,7 @@ async function search(): Promise<void> {
   busy.value = true;
   problem.value = null;
   try {
-    answer.value = await logged("draft retrieve search", searchPassages(q));
+    answer.value = await logged("draft retrieve search", searchPassages(q), { open: false });
     evidence.value = {};
     filed.value = {};
     reading.value = null;
@@ -75,7 +75,7 @@ async function search(): Promise<void> {
 
 async function showEvidence(hit: SearchHit): Promise<void> {
   try {
-    const found = await logged("draft retrieve evidence", retrieveEvidence(answer.value!.query, hit.citekey));
+    const found = await logged("draft retrieve evidence", retrieveEvidence(answer.value!.query, hit.citekey), { open: false });
     evidence.value = { ...evidence.value, [keyOf(hit)]: found.passages };
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;

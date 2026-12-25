@@ -8,6 +8,7 @@ import type { TopicGraph } from "@/api/generated/api/topic-graph";
 import * as topicsApi from "@/api/topics";
 import { shellCommand } from "@/console/text";
 import { useConsoleStore } from "@/stores/console";
+import { useLayoutStore } from "@/stores/layout";
 import { useTopicsStore } from "@/stores/topics";
 
 import { ANOMALY, DATA, EMERGENT, filtered, GRAPH, STANDARDS, topicsServer, TWIN, USE } from "./topics-fixture";
@@ -30,6 +31,7 @@ describe("the topic store", () => {
     expect(server.asks).toEqual([{ groups: "8", origins: undefined }]);
     expect(store.cut.value).toEqual(DATA.groups["5"]);
     expect([store.topic.state, store.rings.state, store.answered.state, store.bridges.state, store.paper.state]).toEqual(["idle", "idle", "idle", "idle", "idle"]);
+    expect(useLayoutStore().consoleShown).toBe(false);
     expect(useConsoleStore().entries.map((entry) => [entry.command ?? entry.title, entry.failed])).toEqual([[shellCommand(DATA.groups["5"]!.command), false]]);
   });
 
