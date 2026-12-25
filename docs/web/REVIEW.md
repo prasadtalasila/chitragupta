@@ -56,11 +56,11 @@ person rewrote left plain](../images/web/authorship-tint-desktop.png)
 
 When a person has set
 [`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author), the
-button also opens a row with one toggle for each author. Agents are on at first. Each person has a
-colour, and hovering a tinted word names who wrote it, with "(declared)"
-where a person [said so](../CLI.md#-declaring-an-author). After six people
-the colours repeat. Work recorded while no name was set is under
-**person**.
+button also opens a row with one toggle for each author. Agents are on
+at first. Each person has a colour, and hovering a tinted word names who
+wrote it, with "(declared)" where a person [said
+so](../CLI.md#-declaring-an-author). After six people the colours
+repeat. Work recorded while no name was set is under **person**.
 
 ![Read view with two people's words and an agent's tinted apart, and a
 toggle for each author above the

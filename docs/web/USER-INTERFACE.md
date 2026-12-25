@@ -99,11 +99,11 @@ by group, each with a box to tick, the guided ones ticked and marked
 "guided"](../images/web/steps-palette-desktop.png)
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done, ▸
-current, ○ pending, – not used, ◌ not tracked, for a step that leaves
-no file to read, and ? unknown. ◐ is filled in, not run yet, for Scope, Outline and Retrieval,
-and ready to expand for Skeleton.
-**!** on Render means its files are out of date. A step without a mark
-is one the status does not report.
+current, ○ pending, – not used, ◌ not tracked, for a step that leaves no
+file to read, and ? unknown. ◐ is filled in, not run yet, for Scope,
+Outline and Retrieval, and ready to expand for Skeleton. **!** on Render
+means its files are out of date. A step without a mark is one the status
+does not report.
 
 What a step shows:
 

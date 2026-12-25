@@ -107,8 +107,9 @@ button does this, so you can always see what happened.
    the **⋯** menu.
 
 A line under the buttons says "All 4 citations are in your corpus.", and
-the button gets a ✓. This check, the **citation gate**, makes sure that every citekey belongs to a paper you have
-and that its PDF was read. It is the one check a draft must pass.
+the button gets a ✓. This check, the **citation gate**, makes sure that
+every citekey belongs to a paper you have and that its PDF was read. It
+is the one check a draft must pass.
 
 ![The chapter in Read with its toolbar, the steps on the left, and the
 check's result under the toolbar](../images/web/draft-read-desktop.png)
@@ -148,9 +149,9 @@ Now make a change:
     8, "All 4 citations are in your corpus." above the text, and the cards on the
     right](../images/web/tutorial-edit-desktop.png)
 
-The line above the text says "All 4 citations are in your corpus." Saving
-checks the citations for you. The webapp also took a snapshot of its own, because the
-file was last written outside it.
+The line above the text says "All 4 citations are in your corpus."
+Saving checks the citations for you. The webapp also took a snapshot of
+its own, because the file was last written outside it.
 
 The **cards** beside the text are suggestions: a source worth checking, or
 a word worth changing. None of them stops you. Press **Read** to see your

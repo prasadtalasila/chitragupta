@@ -120,10 +120,10 @@ The dialog of **Accept** lists the chapter's sources as grounding
 papers, and none is ticked until you tick it.
 
 The row's ⋯ menu holds **Open rendered**, **Edit the draft**, **Changes
-since the last snapshot**, **Unit contract**, **Check
-citations**, **Show agenda**, **Render this chapter**, **Copy section to another draft…**
-and **Dossier**. An accepted chapter keeps its digest and not its text,
-so there is no diff against the accepted text.
+since the last snapshot**, **Unit contract**, **Check citations**,
+**Show agenda**, **Render this chapter**, **Copy section to another
+draft…** and **Dossier**. An accepted chapter keeps its digest and not
+its text, so there is no diff against the accepted text.
 
 To work on several chapters at once:
 
