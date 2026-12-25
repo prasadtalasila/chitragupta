@@ -287,10 +287,10 @@ ever. Pandoc, with the LuaLaTeX it starts, is stopped after 1800 seconds,
 and so is each of the `draft diff` redline's `latexdiff`, LuaLaTeX and
 `bibtexu` runs; the figure-layout probe's LuaLaTeX and each of `figure
 look`'s LuaLaTeX and `pdftoppm` runs after 300
-(`chitragupta/core/tex_engine.py`). The render or the redline is refused,
-or the figure reported as failed. One residual: when the process running a render is
-killed outright (SIGKILL), nothing stops the pandoc and LuaLaTeX it
-started.
+(`chitragupta/core/tex_engine.py`). The render or the redline is
+refused, or the figure reported as failed. One residual: when the
+process running a render is killed outright (SIGKILL), nothing stops
+the pandoc and LuaLaTeX it started.
 
 **Accepted residual: Lua in the author's own TeX.** A `pdf` render runs
 LuaLaTeX, which embeds a Lua interpreter, and the read fence and
