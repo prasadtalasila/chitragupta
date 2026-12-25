@@ -743,11 +743,15 @@ They come from the reading of K-Dense's skills credited in
 - Series differ in line style or marker as well as in colour.
 - Colours run one way for amounts, and diverge from a stated centre only
   for signed values. Unordered groups get a legend, not a colour bar.
+- A colour is never reused for a further group, and a value of zero still
+  shows a mark.
 
 **The data is traceable.**
 
 - The numbers are read from the result file by code, never retyped, and
   the figure records its source, transformations and exclusions.
+- A curve that was rescaled, smoothed or fitted says so. A fit is not drawn
+  beyond the data.
 - Made-up data says so on the plot.
 
 Decidable, so candidates for `figure check`: a bar axis that does not
@@ -933,6 +937,11 @@ down to fit is a different figure from one authored for that width.
   foreign thesis lands in a column of unknown width. The target is a
   property of *this* project's output and the figure should not hard-code
   it into geometry; it informs the checks, not the drawing.
+- **What a journal column does to the type floor.** Publishers set figure
+  text at about 5 to 12pt, and `type-below-floor` reports anything under
+  the 12pt body size. A two-column target needs its own floor. Column
+  widths and type sizes differ by publisher and by submission stage, so
+  each is recorded with its source and the date it was read.
 
 ### Why it is worth its own part
 

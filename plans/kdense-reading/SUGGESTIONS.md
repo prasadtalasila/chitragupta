@@ -330,6 +330,7 @@ Added as each batch is checked. The batch number is in brackets.
 - Our docs: a documented command is one that was run, or is marked as an illustration. [53]
 - Results: say how much input was lost, by cutting and by not being recognised, before giving an answer. [53]
 - Installing their whole set adds 177 descriptions (68,779 characters) beside our 19 (15,415). [53]
+- CORRECTS section 6: `review uncited` already reports some hand-typed references ("Smith et al. (2020) show ...") in surveys, thesis chapters and deep-research reports. Not when a real citekey shares the sentence, not in a research paper, and not a typed reference list. [58]
 - OUR BUG, reproduced 2026-12-25: `chitragupta/core/draft/style_tables.py:23` drops the minus sign and splits exponents, so `TableNumberAbsent` misses prose "0.42" against a cell of -0.42, and "1.9e-3" against 1.2e-3; it also raises a false alarm for 0.0012 against 1.2e-3. Fix this before building the number check on it. [55]
 - Check tests: one clean input gives exactly no findings, then each test changes one field. Values that must be excluded are absurd (999), so a leak shows. The wrong method must give a different answer on the same input. [55]
 - Checks: "n no larger than N" holds only when both count the same thing (15 events in 10 people is fine). A lookup that times out is "could not tell", never "invalid". A lookup checks that the record returned is the one asked for. [54, 55]

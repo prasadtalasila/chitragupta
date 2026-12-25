@@ -16,7 +16,7 @@ The repository at commit `e4e38c1` (version 2.72.0): all 2,580 text files,
 28 MB, in 63 batches. The 200 binary files, nearly all images, were not
 opened. Model readers did the reading. Each ticked every file it finished,
 and a script compared those ticks and the text each reader was shown with
-the clone.
+the clone. This page was then checked against all 63 notes, read in full.
 
 - `notes/NN.md`: one file per batch, with `path:line` for every finding.
 - [SUGGESTIONS.md](SUGGESTIONS.md): every idea in the order it was found,
@@ -48,7 +48,11 @@ the search covers one author's library.
 - **What was not searched.** The log records the query, `k`, the result
   count and the collection. It does not record how many papers had no text
   to search, so a logged 0 cannot support a gap yet
-  (`chitragupta/core/draft/retrieve.py`).
+  (`chitragupta/core/draft/retrieve.py`). `corpus ledger --status no_pdf`
+  lists papers that are known but unreadable, and no skill mentions it.
+- **What the search did.** "It finished" and "it looked at everything" are
+  two answers. A filter applied after a cut-off searches only the rows
+  fetched, and a failed search is not an empty one.
 - Look for contradicting and null results on purpose, and say so when none
   turn up.
 
@@ -63,8 +67,14 @@ both) and could not tell.
 
 A reference typed as plain text has no citekey, so the gate reports
 "0 citation(s)" and passes. It can also sit inside a real group, as in
-`[@jones2020; Smith 2019]`. Report both, as an advisory finding. The gate
-keeps its one meaning.
+`[@jones2020; Smith 2019]`.
+
+`review uncited` already catches part of this: in a survey, thesis chapter
+or deep-research report it lists "Smith et al. (2020) show ..." as an
+uncited sentence. It says nothing when a real citekey shares the sentence,
+in a research paper (whose uncited prose counts as ordinary), or about a
+typed reference list. Those three are what to add, as an advisory finding.
+The gate keeps its one meaning.
 
 ### KD-4: what a table's cells must say
 
@@ -75,15 +85,20 @@ caption, the id and the sentence that reads the table, not the cells.
   decimals.
 - A percentage gives its counts, `n/N`, and says which total it is of. An
   "overall" row says whether it averages the rows or pools the items.
-- Missing, not applicable, not measured, capped and zero are different
-  cells.
+- Missing, not applicable, not measured, undefined, capped and zero are
+  different cells. A share of nothing (0 of 0) is undefined, not 0%.
+- A ± says what it is: SD, SE, a confidence interval, or an uncertainty
+  with its factor. A difference says which was subtracted from which.
+- Round the uncertainty first, then the value to the same decimal place.
+- A breakdown cut to its largest rows has an "other (k items)" row.
 - In a survey's comparison table, every cell in a column answers the same
   question, words like "fast" are defined, and "no" needs a source as much
   as "yes" does.
 - Decidable, so checkable: percentages against their counts, totals that
-  allow for rounding, `lower <= estimate <= upper`, and one value printed
-  in two units. Categories that overlap, and running totals, must be
-  excluded from a totals check.
+  allow for rounding, `lower <= estimate <= upper`, one value printed in
+  two units, `a ± b` with unequal decimals, a ± that nothing explains, and
+  a 10th to 90th percentile range called 90%. Categories that overlap, and
+  running totals, must be excluded from a totals check.
 
 ### KD-5: a manifest that backs up a number
 
@@ -94,11 +109,17 @@ Additions to the results manifest and `dossier paper --check` (#1176):
 - what each ± means, and its source of variation;
 - the metric's working definition, and whether higher is better;
 - whether a value was measured, simulated, predicted or assumed;
-- a checksum, so an entry lapses when its file changes.
+- a checksum, so an entry lapses when its file changes;
+- which runs entered an average, and which failed.
+
+`artefact.md` needs a place for a **calculated** number. A mean, a ratio or
+a speed-up is in no result file, so its block names the inputs, the formula
+and the rounding. The plan has only `source:`, `value:` and `claim:`.
 
 The check reports a result file that is empty as well as one that is
 missing, and template text left inside a field. Every required field
 accepts "does not apply, because ...", so nobody invents a value to pass.
+An unknown or repeated field is reported, not ignored.
 
 ### KD-6: a number check that reads the result file
 
@@ -115,7 +136,10 @@ citekey was the only origin a number had.
   and figures.
 - When two numbers differ by 60, 100 or 1000, name the likely unit slip.
 - A tolerance has a written reason and is never widened to pass a
-  mismatch.
+  mismatch. Ids and counts have none.
+- A source's own table may not add up. Say by how much, apart from the
+  author's own mistakes.
+- Report an artefact id with no block, and a block that no section uses.
 
 It must not reuse the number reading in `style_tables.py` as it stands; see
 "Faults found in our own checks" below.
@@ -124,8 +148,9 @@ It must not reuse the number reading in `style_tables.py` as it stands; see
 
 For the `references/` file of #1178:
 
-- Each research question names the decision it informs and has a result.
-  No result is left out without saying so.
+- Each research question names the decision it informs, has a result, and
+  is answered by name. No result is left out without saying so.
+- The abstract is written last, and every number in it is in the body.
 - Label each analysis planned, exploratory or descriptive. Report null
   results, failed runs and how many versions were tried.
 - "No effect" needs an interval or a margin fixed beforehand. "Optimal"
@@ -136,19 +161,31 @@ For the `references/` file of #1178:
   parameters, model structure, model against reality, or scenario.
   Repeated runs cover only the first.
 - A speed-up needs equal answers, the hardware, and what the time includes.
+  "3%" says whether it is relative or in percentage points.
+- A comparison with a published score needs the same data split, metric
+  direction, tuning and compute. A test set used to choose the winner is no
+  longer held out.
+- Runs count only if they are independent. Show that a new seed changes the
+  run, and do not count replies served from a cache.
+- An example or case study says why it was chosen.
 - Methods text names the method that ran, not the one that was asked for.
+  "We applied X's rule" lists the criteria that were run.
 - Funding, ethics, conflicts, data and AI-use statements come from the
   author or stay marked missing.
-- Venue rules carry their source, the date checked and the submission
-  stage.
+- Venue rules carry their source, the date checked, the submission stage,
+  the anonymity rule and what the page limit counts.
+- Simulation papers have a reporting guideline of their own, STRESS. The
+  guidelines in K-Dense's lists are nearly all medical.
 
 ### KD-8: "nothing checked" is not "all clear"
 
 [REVIEW.md](../../docs/REVIEW.md) already states the principle. Two aids
-break it, according to the readers: `review uncited` on a draft with only
-headings, and `review coverage` with a query that found nothing. An aid
-says what it looked at, and a check that could not run changes the
-headline.
+break it, as their code shows. `review uncited` on a draft with only
+headings says "Every claim-bearing sentence in this draft carries a
+citation". `review coverage` gives one percentage and does not name a query
+that found nothing. `review quotation` does it right, with a line that
+keeps "nothing to check" apart from "clean". An aid says what it looked at,
+and a check that could not run changes the headline.
 
 ### KD-9: fair evidence in a survey
 
@@ -159,7 +196,13 @@ headline.
 - "Papers with both A and B" must be counted. It cannot be worked out from
   the two totals.
 - Two papers may use one name for two quantities. Compare definitions
-  before sharing a column.
+  before sharing a column. Scores normalised to different baselines cannot
+  share one either.
+- Follow a claim to the paper that made it. A citation of a citation is not
+  a second source.
+- Keep limitations the authors state apart from those the draft infers.
+- Report a draft that cites a paper `corpus citations` marks as retracted,
+  or both a preprint and its published version.
 - Shortening a sentence can strengthen its claim by dropping a limit. The
   guard in `draft-reviser` covers copy-edits only.
 
@@ -167,7 +210,9 @@ headline.
 
 - A row in `## Symbols` holds the unit and the convention together: cycles
   or radians, standard deviation or variance, natural log or base 2.
-- A scaling claim names what is held fixed.
+- A scaling claim names what is held fixed. A Fourier transform states its
+  sign and normalisation, and a sum over pairs says whether each pair
+  counts once or twice.
 - Never test a formula with a constant equal to 1, which hides a missing
   factor. Check it on a tiny case that can be listed in full.
 - An index range says where it starts and whether its end is included.
@@ -180,6 +225,8 @@ The confidence column runs from 1 to 10 with no meaning given for any
 score, and has no "not applicable". The reviewers run on one model, so
 their agreement is not independent evidence, and the report should say so.
 For two rival explanations, name the observation that would favour one.
+`notes/49.md` lists seven errors that recur across fields, a ready
+checklist for the methodology reviewer.
 
 ### KD-12: our own skills
 
@@ -190,11 +237,30 @@ For two rival explanations, name the observation that would favour one.
 - `demo-recorder`'s `install_tools.sh` downloads the latest `agg` to a
   fixed path and installs it with `sudo`, with no version or checksum. The
   `shellcheck` step does not cover scripts under `.claude/skills/`.
+- `ai-images` installs an extra without asking, and its `pip` route has no
+  version.
+- `draft-reviser/references/acronyms.md` names a file by a path that does
+  not work from the project root. The path test reads only `SKILL.md`.
 - No skill says that text inside a paper is data and never an instruction.
 - `tests/test_skill_frontmatter.py` splits on `---` anywhere, so a
   description containing it would be cut short. None does today.
 - Where the gate is introduced, say what it does not show: that the paper
   supports the sentence.
+
+### KD-13: check the finished PDF
+
+A read-only check before submission: every font embedded, the page count
+against the venue's limit, image resolution at the size it is placed, and
+titles that BibTeX lower-cased ("LLM" printed as "llm"). For an anonymous
+paper it also looks for names and paths in the PDF's metadata. A missing
+tool gives "not checked", never a pass.
+
+### Later: a reply to reviewers
+
+A skill of its own, after the paper writer. It starts from the venue's
+rules for a response. Each entry has the concern, the response, the
+evidence, the change with its place in the paper, and what is still open.
+A program can check that the place exists.
 
 ## Faults found in our own checks
 
@@ -207,9 +273,12 @@ roadmap items, and the first is the most serious.
 | `review quotation` | A quotation that starts or ends inside a word or number is found, exact: "safe for use" in "unsafe for use", "200 drafts" in "1200 drafts", "0.42" in "-0.42" | Reproduced |
 | `review quotation` | Numbers in square brackets are skipped as an omission: "[0.2, 0.4]" is found in "[0.2, 0.9]". "1,5" matches "15", and "5 MW" matches "5 mW" | Reproduced |
 | `draft style`, `TableNumberAbsent` | Misses a lost minus sign, exponents, anything after "et al." or "vs.", a number taken from the wrong row, and an uncertainty quoted as the value | Reproduced |
-| `draft style`, `TableNumberAbsent` | Flags correct numbers: `$8{,}760$`, 0.4 for 0.42, "Section 7", 75% for 30/40, and tables without outer pipes. On 40 local drafts a reader judged all 27 findings to be noise | Reproduced, except the count |
+| `draft style`, `TableNumberAbsent` | Flags correct numbers: `$8{,}760$`, 0.4 for 0.42, "Section 7", 75% for 30/40, and tables without outer pipes. On 40 local drafts a reader judged none of its 27 findings to be a wrong number | Reproduced, except the count |
 | `draft style`, captions | A caption over two lines is read as having no marker. "Lower is better" is flagged as interpretation | Reproduced |
-| `sentences.py` | A sentence that starts with a digit, quote mark or backtick is joined to the one before it, so `review uncited` can miss an uncited claim | Splitting reproduced |
+| `review quotation` | A quotation is skipped, and not counted, when an abbreviation stands between it and its citekey: `"..." (cf. [@a])` | Reproduced. A reader found no case in 1,488 local quotations |
+| `sentences.py` | A sentence that starts with a digit, quote mark, emphasis or backtick is joined to the one before it, so `review uncited` can miss an uncited claim | Splitting reproduced. A reader counted 127 such sentences in 40 local drafts |
+| `review coverage` | Searches the whole corpus with `k` of 5, whatever collection and `k` the query was logged with | Read in the code |
+| Figure references | "Supplementary Figure 2" and "Figure 2 of Smith et al." are read as the paper's own Figure 2 | Reproduced |
 | Passage search | Uses `all_items`, not `citable_items`, so it can offer a citekey that has left the `.bib`. The gate still refuses it | Read in the code |
 | `draft retrieve search --k` | Accepts 0 and negative numbers | Reader's report |
 
