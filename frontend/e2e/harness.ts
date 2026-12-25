@@ -270,16 +270,17 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
   mkdirSync(project);
-  const started = startServer(project, options);
+  let started: ReturnType<typeof startServer> | undefined;
   let browser: Browser | undefined;
   const close = async () => {
     try {
       await browser?.close();
     } finally {
-      await stop(started.server).finally(() => rmSync(scratch, { recursive: true, force: true }));
+      await stop(started?.server).finally(() => rmSync(scratch, { recursive: true, force: true }));
     }
   };
   try {
+    started = startServer(project, options);
     const url = await started.url;
     browser = await puppeteer.launch(
       FIREFOX ? { browser: "firefox", executablePath: executable, protocolTimeout: PROTOCOL_MS } : { executablePath: executable, args: ["--no-sandbox"], protocolTimeout: PROTOCOL_MS },
