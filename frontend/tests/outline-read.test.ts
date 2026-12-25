@@ -60,16 +60,16 @@ function toggle(line: number): HTMLButtonElement {
 describe("an outline in Read", () => {
   it("shows its picks as a count with those the ledger lacks, and the picks on a click", async () => {
     const { edit } = await read();
-    expect(toggle(7).textContent).toBe("picks: 2 · 1 not in the ledger ▸");
+    expect(toggle(7).textContent).toBe("picks: 2 · 1 not parsed in your corpus ▸");
     expect(toggle(7).getAttribute("aria-expanded")).toBe("false");
     expect(block(8).hidden).toBe(true);
     toggle(7).click();
-    expect(toggle(7).textContent).toBe("picks: 2 · 1 not in the ledger ▾");
+    expect(toggle(7).textContent).toBe("picks: 2 · 1 not parsed in your corpus ▾");
     expect(toggle(7).getAttribute("aria-expanded")).toBe("true");
     expect(block(8).hidden).toBe(false);
     expect(block(7).tabIndex).toBe(0);
     expect(block(8).querySelectorAll("[data-absent]")).toHaveLength(1);
-    expect(block(8).querySelector('[data-line="9"]')!.textContent).toContain(`${INTEROP}Not in the ledger, p. ?`);
+    expect(block(8).querySelector('[data-line="9"]')!.textContent).toContain(`${INTEROP}Not a parsed paper in your corpus, p. ?`);
     toggle(7).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     expect(edit).not.toHaveBeenCalled();
   });
@@ -78,7 +78,7 @@ describe("an outline in Read", () => {
     const rows = ROWS.map((found) => (found.citekey === OVERVIEW ? { ...found, status: "parsed", citable: false } : found));
     vi.stubGlobal("fetch", vi.fn((path: string) => answer(ledgerAnswer(path, { rows }))));
     await read();
-    expect(toggle(7).textContent).toBe("picks: 2 · 2 not in the ledger ▸");
+    expect(toggle(7).textContent).toBe("picks: 2 · 2 not parsed in your corpus ▸");
     expect(useLedgerTitlesStore().titles[OVERVIEW]).toBe(ROWS.find((found) => found.citekey === OVERVIEW)!.title);
   });
 

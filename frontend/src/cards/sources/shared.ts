@@ -145,10 +145,10 @@ function createShared(draft: string, enabled: boolean) {
     state.busy = true;
     state.trouble = null;
     try {
-      useConsoleStore().payload(await send());
+      useConsoleStore().payload(await send(), false);
       return true;
     } catch (error) {
-      useConsoleStore().refused(verb, error);
+      useConsoleStore().refused(verb, error, false);
       state.trouble = loadProblem(error, "list") ?? OFFLINE;
       return false;
     } finally {

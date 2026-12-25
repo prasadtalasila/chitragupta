@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, nextTick } from "vue";
 
 import ConsolePane from "@/console/ConsolePane.vue";
-import { CONSOLE_HEIGHT_KEY, CONSOLE_MIN, useLayoutStore } from "@/stores/layout";
+import { CONSOLE_HEIGHT_KEY, CONSOLE_MIN, CONSOLE_OPEN_KEY, useLayoutStore } from "@/stores/layout";
 
 import { stubResizeObserver } from "./helpers";
 
@@ -12,6 +12,7 @@ let observer: ReturnType<typeof stubResizeObserver>;
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(CONSOLE_OPEN_KEY, "true");
   observer = stubResizeObserver();
 });
 

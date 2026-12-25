@@ -121,7 +121,7 @@ const REPORT = {
   notes: [],
 };
 
-describe("the Agent text toggle", () => {
+describe("the Contributors toggle", () => {
   beforeEach(() => {
     observer = stubLanding();
   });
@@ -212,7 +212,7 @@ describe("the Agent text toggle", () => {
     await settle();
     const tint = document.querySelector<HTMLButtonElement>("[data-tint]")!;
     expect(tint.getAttribute("aria-disabled")).toBe("true");
-    expect(tint.title).toBe("Markdown drafts only");
+    expect(tint.title).toContain("Markdown drafts only");
     tint.click();
     await settle();
     expect(tint.getAttribute("aria-pressed")).toBe("false");

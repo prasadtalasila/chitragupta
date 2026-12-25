@@ -25,7 +25,7 @@ const primary = computed(() => PRIMARY[props.line.state]);
       </div>
       <RenderView :draft="line.draft" />
       <DialogFooter class="items-center sm:justify-between">
-        <p class="text-muted-foreground text-sm">Gate {{ gateWord(line, entry) }} · Agenda {{ agendaWord(line, entry) }}<template v-if="agendaWord(line, entry) !== '–'"> open</template></p>
+        <p class="text-muted-foreground text-sm">Citations {{ gateWord(line, entry) }} · Agenda {{ agendaWord(line, entry) }}<template v-if="agendaWord(line, entry) !== '–'"> open</template></p>
         <div class="flex gap-2">
           <Button variant="outline" class="min-h-11" data-overlay-agenda @click="emit('agenda')">Agenda</Button>
           <Button v-if="primary === 'Accept' || primary === 'Re-accept'" class="min-h-11" data-overlay-accept @click="emit('accept')">{{ primary }}</Button>

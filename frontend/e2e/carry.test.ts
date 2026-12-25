@@ -104,7 +104,7 @@ describe("carrying a section between drafts, on a copy of the sample project", (
     expect(await page.$eval(`${DIALOG} [data-review="text"]`, (found) => found.textContent)).toContain(`## ${ONE}`);
     expect(await page.$eval(`${DIALOG} [data-review="citations"]`, (found) => found.textContent)).toMatch(new RegExp(`${OVERVIEW}\\s*rejected in the target`));
     expect(await page.$eval(`${DIALOG} [data-review="writes"]`, (found) => found.textContent)).toContain("The target is snapshotted first");
-    expect(await page.$eval(`${DIALOG} [data-review="checks"]`, (found) => found.textContent)).toContain("The gate passes");
+    expect(await page.$eval(`${DIALOG} [data-review="checks"]`, (found) => found.textContent)).toContain("The citation check passes");
     expect(await page.$eval(`${DIALOG} [data-where]`, (found) => found.textContent)).toBe("Copy to staleness-chapter.md, before “3.2 Definitions”");
     expect(await seriousViolations(page)).toEqual([]);
     await page.click(`${DIALOG} [data-carry-apply]`);

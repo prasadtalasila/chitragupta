@@ -70,7 +70,7 @@ export function tablePipeline(only: readonly string[] = TABLE.map(([id]) => id))
   });
 }
 
-export const GATED_OK = { path: "p", ok: true, citations: 3, unknown: [], outside: null };
+export const GATED_OK = { path: "p", ok: true, citations: 3, unknown: [], outside: null, said: "All 3 citations are in your corpus." };
 
 export function stepsOf(draft: string, fields: Partial<StepsEntry> = {}): StepsEntry {
   return stepsEntry({ draft, gate: { ...GATED_OK, path: draft }, ...fields });
@@ -116,7 +116,7 @@ const ALIGN = {
 };
 
 const CONFIRM = { title: "Sign the outline?", text: "This records that YOU approved outline.", details: [], choices: ["sample_dt_sync_2023", "sample_dt_factory_2022"], expect: "e".repeat(64), snapshot: false };
-const GATED = { path: UNIT_DRAFT, ok: true, citations: 2, unknown: [], outside: null };
+const GATED = { path: UNIT_DRAFT, ok: true, citations: 2, unknown: [], outside: null, said: "All 2 citations are in your corpus." };
 const SIGNED = { payload: { verb: "draft spec sign", command: "c", version: "1", notes: [], breakdown: { chapter: 2 }, digest: "d1", path: "p", stamped: null }, snapshot: null, gate: null };
 const ACCEPTED = { payload: { verb: "draft unit accept", command: "c", version: "1", notes: [], unit: "ch-staleness", input_digest: "d2", path: "p", gate: GATED }, snapshot: null, gate: null };
 

@@ -21,7 +21,7 @@ const topics = ref<string[]>([]);
 const papers = computed(() => Object.entries(ledger.titles));
 
 const FIELDS = [
-  { name: "paper", label: "Paper", placeholder: "All papers", hint: "Citekey or words of its title; suggests from the ledger", list: true },
+  { name: "paper", label: "Paper", placeholder: "All papers", hint: "Citekey or words of its title; suggests from your corpus", list: true },
   { name: "draft", label: "Draft", placeholder: "All drafts", hint: "Suggests dossier names, e.g. dt-overview/survey", list: true },
   { name: "topic", label: "Topic", placeholder: "All topics", hint: "Suggests labels from the topic set", list: true },
   { name: "q", label: "Text", placeholder: "Any wording", hint: "Words in claims, reasons and cited passages", list: false },

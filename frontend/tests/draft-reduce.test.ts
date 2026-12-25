@@ -24,7 +24,7 @@ function session(binding: Binding | null, fields: Record<string, unknown> = {}):
 
 function gate(ok: boolean, draft = DRAFT): GateEvent {
   const unknown = ok ? [] : [{ line: 12, citekey: "<citekey>", status: null }];
-  const files = [{ path: draft, ok, citations: 3, unknown, outside: null }];
+  const files = [{ path: draft, ok, citations: 3, unknown, outside: null, said: "1 of 3 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }];
   return event({ kind: "gate", draft, trigger: "call", call: "toolu_1", verdict: ok ? 0 : 1, ok, files, problem: null, notes: [] }) as GateEvent;
 }
 

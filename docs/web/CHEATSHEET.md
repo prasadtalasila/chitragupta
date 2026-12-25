@@ -19,7 +19,7 @@ step**. [Keyboard shortcuts](KEYBOARD-SHORTCUTS.md) has the keys.
 | Get help | `F1` |
 | See the keys | `Ctrl+/` |
 | Hide the side pane or the Agent pane | the « or » in its header |
-| See the command behind a button | the console, under the page |
+| See the command behind a button | **Command** on the result line, or the console under the page |
 | Check the installation | **Corpus › Project › Doctor** |
 
 ## 📚 Build the corpus
@@ -32,7 +32,7 @@ Fill `papers/` outside the webapp first
 | Read new and changed papers | **Sync** in the status bar, then **Start sync** |
 | Parse every PDF again | the same, with **Re-parse every PDF** ticked |
 | Add layout, semantic search and topics | **Corpus › Maintain › Sync and enrich**, then **Start enrich** |
-| See what the sync found | **Corpus › Papers › Ledger** |
+| See what the sync found | **Corpus › Papers › All papers** |
 
 ## 🔎 Search the papers
 
@@ -83,7 +83,7 @@ Fill `papers/` outside the webapp first
 
 | To | Do this |
 | --- | --- |
-| Check every citekey | **Gate** |
+| Check every citekey | **Check citations** |
 | Build the References section | **Draft › References** |
 | Make a PDF, Word or LaTeX file | **Draft › Render**, then **Re-render** |
 
@@ -120,7 +120,7 @@ Every review is advice. Only the gate can stop a draft.
 | ○ | pending |
 | ◐ | filled in but not run, or a skeleton ready to expand |
 | – | not used |
-| ◌ | not recorded by any file |
+| ◌ | not tracked: the step leaves no file to read |
 | ? | unknown |
 | ! | the rendered files are out of date |
 

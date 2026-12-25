@@ -44,7 +44,7 @@ describe("marks", () => {
       expect(mark.icon).not.toBe("");
       expect(mark.words).toMatch(/^[a-z ]+$/);
     }
-    expect(TASK_MARKS.unrecorded.words).toBe("not recorded by any file");
+    expect(TASK_MARKS.unrecorded.words).toBe("not tracked");
   });
 });
 

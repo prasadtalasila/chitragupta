@@ -18,7 +18,8 @@ A draft opens in **Read**, on its **Content** step.
   hover or focus [previews what the paper
   says](REVIEW.md#-from-a-citekey-to-its-paper). A citekey the citation
   gate does not know is marked as soon as the draft opens, and the marks
-  follow each Save, Gate, gate the agent runs and corpus sync. A link
+  follow each Save, citation check, gate the agent runs and corpus
+  sync. A link
   such as `[see](#methods)` goes to
   the heading with that identifier. A `.tex` draft shows its source,
   highlighted, with its math drawn. A line of text stops at about 80
@@ -29,9 +30,8 @@ A draft opens in **Read**, on its **Content** step.
   is unsaved asks first.
 - **⫼ Side by side** shows Edit on the left and Read on the right,
   scrolled together; Read refreshes on Save. It needs a pane of 760px,
-  or the button says "Needs more width". In a window under 1200px the
-  halves are tabs. Under 900px the button is left out where the pane is
-  too narrow for it.
+  or the button moves to the **⋯** menu, which says "Needs more width".
+  In a window under 1200px the halves are tabs.
 
 ![Side by side: the editor on the left with its cards below it, the
 drawn draft on the right, and the toolbar above
@@ -52,19 +52,33 @@ Every step that shows a file has these buttons, in this order:
 | Button | What it does |
 | --- | --- |
 | ⫼ Side by side, Read, Edit | switches mode |
-| Agent text, or Authors | tints who wrote what, outside Edit ([Review a draft](REVIEW.md#-who-wrote-what)) |
-| Gate | runs `draft gate`. The console shows the result, and Read marks the citekeys the gate did not know |
-| Stamp | runs `draft dossier stamp`, after a confirmation |
-| Hand to agent | lets the agent write this draft |
-| Carry… | on a Markdown draft's Content step, [carries a section to another draft](#-carrying-a-section-to-another-draft) |
 | Revise… | once the draft holds prose, [asks the agent for a change](#-asking-for-a-revision) |
+| Hand to agent | lets the agent write this draft |
+| Check citations | runs `draft gate`: says whether every citation is a parsed paper in your corpus, and Read marks those that are not |
+| Stamp | runs `draft dossier stamp`, after a confirmation |
+| Contributors | tints who wrote what, outside Edit ([Review a draft](REVIEW.md#-who-wrote-what)) |
+| Carry… | on a Markdown draft's Content step, [carries a section to another draft](#-carrying-a-section-to-another-draft) |
 
-The mode you are in is filled in, with a bold label, and so is Agent
-text or Authors while the tint is on. Gate and Stamp show their mark
-from the draft's steps.
+The mode you are in is filled in, with a bold label, and so is
+Contributors while the tint is on. Check citations and Stamp show their
+mark from the draft's steps.
 
-In a window under 900px the toolbar is one row: Read, Edit, Gate and a
-**⋯** menu, which holds the other buttons.
+The toolbar is one row at every width. The buttons it has no room for
+are in the **⋯** menu at its end, in the same order.
+
+### 💬 The result line
+
+**Check citations**, **Save** and **Stamp** say their result in one line
+under the toolbar, such as "All 4 citations are in your corpus." A
+refusal shows there too.
+
+- **Show it** goes to the first citation that is missing. Press it again
+  for the next one.
+- **Command** opens the console at the command that ran, with its full
+  answer.
+
+The line stays until the next of these runs, or until the draft changes
+on disk. A draft that opens with a citation missing says so at once.
 
 ## ✏ Step 1: edit the file where it is
 
@@ -97,8 +111,8 @@ the same way, without the gate, and is refused the same way while a
 carry, Undo or rollback still has that file to place.
 
 ![Edit: the draft's Markdown in the editor with line numbers, Save above
-it, the cards beside the lines they are about, and the console showing
-the gate's result](../images/web/draft-edit-desktop.png)
+it, the cards beside the lines they are about, and the result line under
+the toolbar](../images/web/draft-edit-desktop.png)
 
 ### 🃏 The cards beside the text
 

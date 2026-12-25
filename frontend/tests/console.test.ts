@@ -52,7 +52,7 @@ describe("consoleText", () => {
     expect(consoleText(GATE).split("\n")).toEqual([
       "Problem: —",
       "Files:",
-      "  Path: content/drafts/dt-overview/survey.md, Ok: true, Citations: 4, Unknown: —, Outside: —",
+      "  Path: content/drafts/dt-overview/survey.md, Ok: true, Citations: 4, Unknown: —, Outside: —, Said: All 4 citations are in your corpus.",
     ]);
     const lines = consoleText(Object.fromEntries(Object.entries(syncResult()).filter(([key]) => key !== "kind"))).split("\n");
     expect(lines).toContain("Failures:");
@@ -128,9 +128,9 @@ describe("the console store", () => {
 });
 
 describe("the console's fold and height", () => {
-  it("is open at its default height, and keeps a fold and a height", () => {
+  it("is folded until the person opens it, and keeps a fold and a height", () => {
     const layout = useLayoutStore();
-    expect(layout.consoleOpen).toBe(true);
+    expect(layout.consoleOpen).toBe(false);
     layout.setConsoleOpen(false);
     layout.setConsoleHeight(10);
     expect(localStorage.getItem(CONSOLE_OPEN_KEY)).toBe("false");
@@ -148,10 +148,10 @@ describe("the console's fold and height", () => {
       throw new Error("denied");
     });
     const layout = useLayoutStore();
-    expect(layout.consoleOpen).toBe(true);
-    layout.setConsoleOpen(false);
+    expect(layout.consoleOpen).toBe(false);
+    layout.setConsoleOpen(true);
     layout.setConsoleHeight(300);
-    expect([layout.consoleOpen, layout.consoleHeight]).toEqual([false, 300]);
+    expect([layout.consoleOpen, layout.consoleHeight]).toEqual([true, 300]);
   });
 });
 
@@ -183,10 +183,11 @@ describe("ConsolePane", () => {
     expect(store.unread).toBe(false);
     expect(localStorage.getItem(CONSOLE_OPEN_KEY)).toBeNull();
     layout.setWidth(1440);
-    expect(layout.consoleShown).toBe(true);
+    expect(layout.consoleShown).toBe(false);
   });
 
   it("says nothing has run, and folds to a bar that shows the last command", async () => {
+    useLayoutStore().setConsoleOpen(true);
     const wrapper = pane();
     const store = useConsoleStore();
     const log = wrapper.get("[role='log']");
@@ -197,8 +198,9 @@ describe("ConsolePane", () => {
     expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("false");
     expect(wrapper.get("[data-console-last]").text()).toBe("Nothing has run yet.");
     store.webapp("Roll back", "Draft: x");
-    await nextTick();
-    expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("true");
+    expect(useLayoutStore().consoleOpen).toBe(false);
+    store.payload(GATE);
+    expect(useLayoutStore().consoleOpen).toBe(true);
     useLayoutStore().setConsoleOpen(false);
     store.payload(GATE);
     useLayoutStore().setConsoleOpen(false);
@@ -244,6 +246,7 @@ describe("ConsolePane", () => {
   });
 
   it("resizes from its handle by the arrows and a drag, and ignores other keys", async () => {
+    useLayoutStore().setConsoleOpen(true);
     const wrapper = pane();
     const layout = useLayoutStore();
     const handle = wrapper.get("[data-console-handle]");

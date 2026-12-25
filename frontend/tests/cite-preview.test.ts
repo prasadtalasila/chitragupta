@@ -112,10 +112,10 @@ describe("the preview at a citekey in Read view", () => {
   });
 
   it.each([
-    ["not in the ledger", {}, "Not in the ledger."],
+    ["not a parsed paper in your corpus", {}, "Not a parsed paper in your corpus."],
     ["unreadable", withCard(OVERVIEW, { note: "no text was extracted" }), "The source cannot be read: no text was extracted."],
   ])("opens nothing for a paper that is %s, and says so at once", async (_case, fields, says) => {
-    if (says === "Not in the ledger.") serve(without(OVERVIEW));
+    if (says === "Not a parsed paper in your corpus.") serve(without(OVERVIEW));
     await reading(fields);
     fire(chip(OVERVIEW), "click", { shiftKey: true });
     await pass(0);

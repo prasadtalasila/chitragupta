@@ -56,7 +56,7 @@ const step = computed(() => stepOf(typeof route.query.step === "string" ? route.
 // The skeleton is there to be edited, so its step opens in Edit.
 const mode = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
 const focus = computed(() => focusOf(route.query));
-const gatesRun = computed(() => agent.items.filter((item) => item.kind === "gate" && item.gate.draft === draft.value).length);
+const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value)).length);
 const ticks = useTicks(draft);
 const text = ref<string | null>(null);
 // Read with the text, so points are never shown as prose while the steps load.
@@ -117,8 +117,8 @@ watch(entry, (found) => {
   shell.landingNotice = notADraft(draft.value);
   void router.replace("/");
 });
-// A bound draft follows the agent's edits: each gate the agent runs on it is a refresh.
-watch(gatesRun, () => {
+// A bound draft follows the agent's edits and a rollback: each gate the agent runs on it, and each rollback, is a refresh.
+watch(written, () => {
   refresh(draft.value);
   void shown.value?.reload();
 });

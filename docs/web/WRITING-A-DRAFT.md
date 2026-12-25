@@ -35,7 +35,7 @@ a real PDF.
 
 ## 🔧 Before you start
 
-Check that **Corpus › Papers › Ledger** lists your papers. The installs
+Check that **Corpus › Papers › All papers** lists your papers. The installs
 and the project directory are the terminal twin's; the webapp starts
 only inside a project.
 
@@ -218,8 +218,8 @@ draft](../images/web/skeleton-record-desktop.png)
 The skill runs these itself. After a hand edit, run them yourself, in
 order:
 
-1. **Gate**, on the toolbar, runs `draft gate`; the console shows the
-   result, and Read marks any citekey the gate did not know.
+1. **Check citations**, on the toolbar, runs `draft gate`; the line under
+   the toolbar shows the result, and Read marks any citekey the gate did not know.
 2. **Draft › References** runs `draft references` after a confirmation.
 3. **Draft › Render** shows the rendered files, one card each for PDF,
    Markdown, LaTeX and Word.
@@ -266,7 +266,8 @@ draft](BACKUP.md)).
 
 ## 🚑 When something goes wrong
 
-A refusal in the console names the command and gives the core's words. A
+A refusal gives the core's words, under the draft's toolbar or in the
+console. A
 refused write leaves the files as they were. The terminal twin's last
 section applies unchanged. When you doubt the toolchain, **Corpus ›
 Project › Doctor** runs `chitragupta doctor`.

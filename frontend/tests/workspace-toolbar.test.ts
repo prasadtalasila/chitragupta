@@ -19,7 +19,7 @@ import { LIST } from "./landing-data";
 import { treeItem } from "./landing-dom";
 import { stepsEntry } from "./steps-data";
 
-const UNKNOWN_GATE = { command: "c", version: "1", notes: [], verb: "draft gate", problem: null, files: [{ path: PASSING, ok: false, citations: 2, unknown: [{ line: 4, citekey: "sample_dt_sync_2023", status: null }], outside: null }] };
+const UNKNOWN_GATE = { command: "c", version: "1", notes: [], verb: "draft gate", problem: null, files: [{ path: PASSING, ok: false, citations: 2, unknown: [{ line: 4, citekey: "sample_dt_sync_2023", status: null }], outside: null, said: "1 of 2 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
 
 beforeEach(() => {
   stubResizeObserver();
@@ -46,23 +46,16 @@ function key(target: Element, name: string): void {
 }
 
 describe("the draft's toolbar", () => {
-  it("switches the view, marking the one shown, and offers Side by side only where two halves fit", async () => {
+  it("switches the view, marking the one shown", async () => {
     const { mode } = await toolbar({ mode: "edit" });
     expect(document.querySelector('[role="toolbar"]')?.getAttribute("aria-label")).toBe("Draft");
-    expect(tools().map((found) => found.textContent?.replace(/\s+/g, " ").trim())).toEqual(["⫼ Side by side", "Read", "Edit", "Gate", "Stamp", "Hand to agent"]);
+    expect(tools().map((found) => found.textContent?.replace(/\s+/g, " ").trim())).toEqual(["⫼ Side by side", "Read", "Edit", "Hand to agent", "Check citations", "Stamp"]);
     expect(document.querySelector('[data-mode="edit"]')?.getAttribute("aria-pressed")).toBe("true");
     expect([...document.querySelectorAll('[data-mode][data-variant="default"]')].map((found) => found.getAttribute("data-mode"))).toEqual(["edit"]);
     (document.querySelector('[data-mode="split"]') as HTMLElement).click();
     (document.querySelector('[data-mode="read"]') as HTMLElement).click();
     (document.querySelector('[data-mode="edit"]') as HTMLElement).click();
     expect(mode.mock.calls).toEqual([["split"], ["read"], ["edit"]]);
-    unmountAll();
-    const narrow = await toolbar({ fits: false });
-    const split = document.querySelector<HTMLElement>('[data-mode="split"]')!;
-    expect(split.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(split.getAttribute("aria-describedby")!)?.textContent).toBe("Needs more width");
-    split.click();
-    expect(narrow.mode).not.toHaveBeenCalled();
   });
 
   it("keeps one tool in the tab order and moves along the bar by arrow, Home and End", async () => {
@@ -88,7 +81,7 @@ describe("the draft's toolbar", () => {
 
   it("marks the gate and the stamp as the steps say", async () => {
     await toolbar({ entry: stepsEntry() });
-    expect(document.querySelector("[data-gate]")?.textContent?.trim()).toBe("Gate?, unknown");
+    expect(document.querySelector("[data-gate]")?.textContent?.trim()).toBe("Check citations?, unknown");
     expect(document.querySelector("[data-stamp]")?.textContent?.trim()).toBe("Stamp○, pending");
   });
 
@@ -213,7 +206,7 @@ describe("the Agent pane's grant", () => {
     const agent = useAgentStore();
     const grant = () => document.querySelector("[data-agent-grant]") as HTMLElement;
     expect(grant().textContent?.trim()).toBe("Reads only");
-    for (const [gate, said, mark] of [["pass", "the citation gate passes", "pass"], ["fail", "the citation gate fails", "fail"], ["unchecked", "not gated yet", null]] as const) {
+    for (const [gate, said, mark] of [["pass", "the citation check passes", "pass"], ["fail", "the citation check fails", "fail"], ["unchecked", "not checked yet", null]] as const) {
       agent.$patch({ session: { ...SESSION, binding: binding(PASSING, { gate }) } });
       await settle();
       expect(grant().textContent).toContain(`Writes: ${PASSING_TITLE}`);

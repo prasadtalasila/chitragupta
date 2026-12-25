@@ -15,10 +15,10 @@ const status = useStatusStore();
   <Sheet v-model:open="open">
     <SheetContent side="right" class="w-full p-4 sm:max-w-lg">
       <SheetTitle>Corpus health</SheetTitle>
-      <SheetDescription>What the ledger holds and which dossiers have drifted, as the core reports them.</SheetDescription>
+      <SheetDescription>What your corpus holds and which dossiers have drifted, as the core reports them.</SheetDescription>
       <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pe-2 text-sm">
         <section aria-labelledby="health-ledger">
-          <h3 id="health-ledger" class="font-semibold">Ledger</h3>
+          <h3 id="health-ledger" class="font-semibold">All papers</h3>
           <p v-if="status.summaryProblem">{{ status.summaryProblem }}</p>
           <p v-else-if="status.absent" class="whitespace-pre-line">{{ status.absent }}</p>
           <template v-else-if="status.summary">

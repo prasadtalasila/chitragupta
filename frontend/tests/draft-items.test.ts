@@ -12,7 +12,7 @@ const DRAFT = "content/drafts/dt-overview/survey.md";
 const NAME = "survey.md";
 
 function file(fields: Partial<GateFile> = {}): GateFile {
-  return { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 12, citekey: "<citekey>", status: null }], outside: null, ...fields };
+  return { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 12, citekey: "<citekey>", status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023", ...fields };
 }
 
 function gate(fields: Partial<GateEvent> = {}): GateEvent {
@@ -69,7 +69,7 @@ describe("a gate item", () => {
   it("is one quiet line when the gate passes, with no button", async () => {
     await pane(items({ kind: "gate", key: 7, agent: null, gate: gate({ ok: true, verdict: 0, files: [file({ ok: true, unknown: [] })], notes: ["a note"] }) }));
     const item = document.querySelector('[data-item="gate"]') as HTMLElement;
-    expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate passed on ${NAME}.`);
+    expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation check passed on ${NAME}.`);
     expect(item.querySelector("details, button")).toBeNull();
   });
 
@@ -78,7 +78,7 @@ describe("a gate item", () => {
       problem: "The ledger could not be read.",
       files: [
         file({ unknown: [{ line: 12, citekey: "<citekey>", status: null }, { line: 30, citekey: "sample_dt_sync_2023", status: "ignored" }] }),
-        file({ path: "content/drafts/dt-overview/notes.md", unknown: [], outside: "It is outside content/drafts/." }),
+        file({ path: "content/drafts/dt-overview/notes.md", unknown: [], outside: "It is outside content/drafts/.", said: "It is outside content/drafts/." }),
         file({ path: "content/drafts/dt-overview/ok.md", ok: true, unknown: [] }),
       ],
       notes: ["The gate ran at a version no hook saw."],
@@ -86,10 +86,10 @@ describe("a gate item", () => {
     await pane(items({ kind: "gate", key: 7, agent: null, gate: failed }));
     const details = document.querySelector('[data-item="gate"] details') as HTMLDetailsElement;
     expect(details.open).toBe(true);
-    expect(details.querySelector("summary")?.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate failed on ${NAME}`);
+    expect(details.querySelector("summary")?.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation check failed on ${NAME}`);
     const keys = [...details.querySelectorAll("li")].map((li) => li.textContent?.replace(/\s+/g, " ").trim());
     expect(keys).toEqual(["Line 12: <citekey>", "Line 30: sample_dt_sync_2023 (ignored)", "The gate ran at a version no hook saw."]);
-    expect(details.querySelector("ul")?.getAttribute("aria-label")).toBe(`Citekeys not in the ledger, in ${DRAFT}`);
+    expect(details.querySelector("ul")?.getAttribute("aria-label")).toBe(`Citekeys that are not parsed papers in your corpus, in ${DRAFT}`);
     expect(details.textContent).toContain("The ledger could not be read.");
     expect(details.textContent).toContain("It is outside content/drafts/.");
     expect(details.textContent).not.toContain("ok.md");
@@ -112,7 +112,7 @@ describe("the gate report", () => {
     const report = gateReport(gate({
       problem: "The ledger could not be read.",
       files: [
-        file({ unknown: [{ line: 30, citekey: "sample_dt_sync_2023", status: "ignored" }], outside: "It is outside content/drafts/." }),
+        file({ unknown: [{ line: 30, citekey: "sample_dt_sync_2023", status: "ignored" }], outside: "It is outside content/drafts/.", said: "It is outside content/drafts/." }),
         file({ path: "content/drafts/dt-overview/ok.md", ok: true, unknown: [] }),
       ],
     }));

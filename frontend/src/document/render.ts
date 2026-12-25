@@ -48,7 +48,7 @@ export function escapeHtml(text: string): string {
 export function chip(key: string, context: ReadContext, at?: string): string {
   const title = context.titles[key];
   const unknown = context.unknown.has(key);
-  const said = [title, unknown && "not in the ledger"].filter(Boolean).map((part) => `, ${escapeHtml(String(part))}`).join("");
+  const said = [title, unknown && "not a parsed paper in your corpus"].filter(Boolean).map((part) => `, ${escapeHtml(String(part))}`).join("");
   const mark = (unknown ? " data-unknown" : "") + (key === context.marked ? " data-marked" : "") + (at ? ` data-at="${at}"` : "");
   const tip = context.untitled && at ? "" : `<span class="draft-cite-tip" aria-hidden="true">${escapeHtml(title ?? key)}</span>`;
   return `<span class="draft-cite" data-citekey="${escapeHtml(key)}"${mark}><button type="button" class="draft-cite-key">${escapeHtml(key)}<span class="sr-only">${said}</span></button>${tip}</span>`;

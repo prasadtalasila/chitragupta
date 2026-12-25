@@ -68,7 +68,7 @@ export function outlineFolds(text: string): { headings: OutlineHeading[]; lists:
 
 export type LedgerKeys = ReadonlySet<string> | null;
 
-export const NOT_IN_LEDGER = "Not in the ledger";
+export const NOT_IN_LEDGER = "Not a parsed paper in your corpus";
 
 // None is missing while the ledger has not been read.
 export function missing(citekeys: readonly string[], keys: LedgerKeys): number {

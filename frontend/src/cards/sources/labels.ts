@@ -53,7 +53,7 @@ export function startReason(card: SourceCard): string | null {
 // What the preview at a citekey says of its evidence: the passage itself, or why there is none. `card`: null when no
 // one card is meant. `edited`: what its card says while its sentence is edited. `known`: the ledger holds the key.
 export function previewSays(card: SourceCard | null, state: SourceState | null, known: boolean, edited: string, read: boolean): string {
-  if (!known) return "Not in the ledger.";
+  if (!known) return "Not a parsed paper in your corpus.";
   if (card?.note) return unreadable(card.note);
   if (state === "edited") return edited;
   if (!card) return noCard(read);

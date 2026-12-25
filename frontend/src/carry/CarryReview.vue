@@ -50,7 +50,7 @@ const heading = "text-muted-foreground mb-1 text-xs font-semibold tracking-wide 
     </div>
     <div class="flex min-w-0 flex-col gap-4">
       <section data-review="citations">
-        <h3 :class="heading">Citations · {{ plan.citekeys.length }} {{ plan.citekeys.length === 1 ? "citekey" : "citekeys" }}, all in the ledger</h3>
+        <h3 :class="heading">Citations · {{ plan.citekeys.length }} {{ plan.citekeys.length === 1 ? "citekey" : "citekeys" }}, all in your corpus</h3>
         <ul class="flex flex-col gap-1 rounded-md border p-2">
           <li v-for="key in plan.citekeys" :key="key.citekey" data-citekey-row>
             <code>{{ key.citekey }}</code> <span :class="[key.reopened ? 'text-rejected-foreground' : 'text-muted-foreground']">{{ key.reopened ? "rejected in the target: its row is removed, and the " : "" }}{{ EVIDENCE[key.evidence] }}</span>
@@ -70,7 +70,7 @@ const heading = "text-muted-foreground mb-1 text-xs font-semibold tracking-wide 
       <section data-review="checks">
         <h3 :class="heading">Checks · on the composed text, before any write</h3>
         <ul class="flex flex-col gap-0.5 rounded-md border p-2">
-          <li class="text-kept-foreground">✓ The gate passes: {{ plan.citations }} {{ plan.citations === 1 ? "citation" : "citations" }}</li>
+          <li class="text-kept-foreground">✓ The citation check passes: {{ plan.citations }} {{ plan.citations === 1 ? "citation" : "citations" }}</li>
           <li v-for="warning in plan.warnings" :key="warning" data-warning class="text-rejected-foreground">! {{ warning }}</li>
         </ul>
       </section>

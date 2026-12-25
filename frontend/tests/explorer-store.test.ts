@@ -9,6 +9,7 @@ import { DELAY } from "@/search/schedule";
 import { useConsoleStore } from "@/stores/console";
 import { useDetailStore } from "@/stores/detail";
 import { KEPT, useExplorerStore } from "@/stores/explorer";
+import { useLayoutStore } from "@/stores/layout";
 import { usePaperStore } from "@/stores/paper";
 import { useQuickStore } from "@/stores/quick";
 
@@ -68,6 +69,7 @@ describe("the explorer store", () => {
     explorer.show(parseQuery({ q: "sync" }));
     await rested();
     expect(useConsoleStore().last).toMatchObject({ command: null, title: "corpus ledger", text: "The list could not load (500: boom).", failed: true });
+    expect(useLayoutStore().consoleShown).toBe(false);
   });
 
   it("runs a key again when its timer fires after its answer came", async () => {

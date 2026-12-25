@@ -63,8 +63,8 @@ export const useExplorerStore = defineStore("explorer", () => {
   // Only a search the person typed is a run of theirs; the table's own listing is not.
   function log(at: string, outcome: Outcome<LedgerPayload>): void {
     if (!asked.get(at)!.q.trim()) return;
-    if (outcome.ok) useConsoleStore().payload(outcome.value, true, listed(outcome.value));
-    else useConsoleStore().refused("corpus ledger", outcome.error);
+    if (outcome.ok) useConsoleStore().payload(outcome.value, false, listed(outcome.value));
+    else useConsoleStore().refused("corpus ledger", outcome.error, false);
   }
 
   function deliver(at: string, outcome: Outcome<LedgerPayload>): void {

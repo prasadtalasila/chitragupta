@@ -13,7 +13,7 @@ import { settle } from "./landing-dom";
 import { CONFIRMED, DRAFT, SNAPPED } from "./steps-data";
 
 const ROUTE = "/api/draft/dossier/snapshot";
-const GATE = { verb: "draft gate", command: "c", version: "1", notes: [], problem: null, files: [{ path: DRAFT, ok: false, citations: 2, unknown: [{ line: 3, citekey: "k", status: null }], outside: null }] };
+const GATE = { verb: "draft gate", command: "c", version: "1", notes: [], problem: null, files: [{ path: DRAFT, ok: false, citations: 2, unknown: [{ line: 3, citekey: "k", status: null }], outside: null, said: "1 of 2 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
 
 function server(answers: Record<string, () => Promise<unknown>> = {}) {
   const fetcher = vi.fn((path: string, init?: RequestInit) => {

@@ -97,7 +97,7 @@ watch(ask, (next) => void load(next), { immediate: true });
             <ActivityRows v-if="answer.rows.length" :rows="answer.rows" :cards="narrow" />
             <p v-else-if="!answer.notes.length" class="text-muted-foreground text-sm">No draft matches these filters.</p>
           </template>
-          <p class="text-muted-foreground text-xs">Read only. Nothing here re-runs a review or the gate; run them from the draft's Steps. Stale means older than the draft file.</p>
+          <p class="text-muted-foreground text-xs">Read only. Nothing here re-runs a review or the citation check; run them from the draft's Steps. Stale means older than the draft file.</p>
         </section>
       </PaneSection>
     </template>

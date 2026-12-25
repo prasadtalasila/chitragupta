@@ -226,3 +226,13 @@ export async function tooltip(page: Page, said: string): Promise<void> {
     said,
   );
 }
+
+// Clicks a draft tool where the one row has room for it, else in the More actions menu.
+export async function clickTool(page: Page, id: string): Promise<void> {
+  const bar = '[role="toolbar"][aria-label="Draft"]';
+  const [inRow, more, item] = [`${bar} [data-tool-id="${id}"] [data-tool]`, `${bar} [data-more]`, `[data-more-item="${id}"]`];
+  await page.waitForSelector(`${inRow}, ${more}`, { visible: true });
+  if (await page.$(inRow)) return page.locator(inRow).click();
+  await page.locator(more).click();
+  await page.locator(item).click();
+}

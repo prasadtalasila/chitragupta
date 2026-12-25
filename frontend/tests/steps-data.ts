@@ -38,7 +38,7 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
     drifted: false,
     stage: null,
     skeleton: false,
-    gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null },
+    gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023" },
     gate_problem: null,
     agenda: {
       path: "content/review/dt-overview/survey.agenda.json",
@@ -61,7 +61,7 @@ export function stepsAnswer(entry: StepsEntry = stepsEntry()): DossierStatusPayl
 const ENVELOPE = { command: "c", version: "7.7.9", notes: [] };
 
 export const OUTLINE = { ...ENVELOPE, verb: "draft dossier outline", outline: "content/dossiers/x/outline.md", check: true, sections: [], problems: [{ heading: "One", problem: "no queries" }] };
-export const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 4, unknown: [], outside: null }] };
+export const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 4, unknown: [], outside: null, said: "All 4 citations are in your corpus." }] };
 export const SYNTHESIS = {
   ...ENVELOPE,
   notice: "n",
@@ -164,7 +164,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
   "/api/draft/dossier/skeleton": SKELETONED,
-  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [] }, snapshot: null, gate: null },
+  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text and corpus." }, snapshot: null, gate: null },
   "/api/draft/dossier/declare-author": {
     payload: { ...ENVELOPE, verb: "draft dossier declare-author", draft: DRAFT, author: "agents", snapshot: null, units: 3, steps: 1 },
     snapshot: null,

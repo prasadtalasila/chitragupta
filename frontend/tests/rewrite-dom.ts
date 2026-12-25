@@ -13,7 +13,7 @@ import type { Mode } from "@/workspace/modes";
 import { SESSION, settle } from "./agent-dom";
 import { withToken } from "./agent-server";
 import { answer } from "./corpus-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { expectFolded, mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { GATE } from "./steps-data";
 
 export const DRAFT = "content/drafts/dt-overview/survey.md";
@@ -86,6 +86,7 @@ export function setUp(): void {
 
 export function tearDown(): void {
   document.getSelection()!.removeAllRanges();
+  expectFolded();
   unmountAll();
 }
 

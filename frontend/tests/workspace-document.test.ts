@@ -17,7 +17,7 @@ const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, heigh
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 const TEXT = "# Twins\n\nOne.\n\nTwo.\n";
-const FAILING = { ...GATE, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 3, citekey: SYNC, status: null }], outside: null }] };
+const FAILING = { ...GATE, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 3, citekey: SYNC, status: null }], outside: null, said: "1 of 1 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
 
 type Plan = { text?: () => Promise<unknown>; file?: () => Promise<unknown>; steps?: () => Promise<unknown> };
 
@@ -101,12 +101,12 @@ describe("the draft document", () => {
   });
 
   it("marks the citekeys the steps' gate does not know as the draft opens, and follows each later answer", async () => {
-    const failing = stepsEntry({ gate: { path: DRAFT, ok: false, citations: 1, unknown: [{ line: 3, citekey: SYNC, status: null }], outside: null } });
+    const failing = stepsEntry({ gate: { path: DRAFT, ok: false, citations: 1, unknown: [{ line: 3, citekey: SYNC, status: null }], outside: null, said: "1 of 1 citations is not a parsed paper in your corpus: sample_dt_sync_2023" } });
     const fetcher = serve({ text: () => answer({ draft: DRAFT, text: `# Twins\n\nSee [@${SYNC}].\n`, expect: "e".repeat(64) }), steps: () => answer(stepsAnswer(failing)) });
     await documentAt("read");
     await vi.waitFor(() => expect(side("read")?.querySelector(`[data-citekey="${SYNC}"]`)?.hasAttribute("data-unknown")).toBe(true));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/dossier/status?"))).toHaveLength(1);
-    useStepsStore().drafts[DRAFT] = { state: "ready", entry: stepsEntry({ gate: { path: DRAFT, ok: true, citations: 1, unknown: [], outside: null } }), problem: null };
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: stepsEntry({ gate: { path: DRAFT, ok: true, citations: 1, unknown: [], outside: null, said: "The one citation is in your corpus." } }), problem: null };
     await vi.waitFor(() => expect(side("read")?.querySelector(`[data-citekey="${SYNC}"]`)?.hasAttribute("data-unknown")).toBe(false));
   });
 

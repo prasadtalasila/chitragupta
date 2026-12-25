@@ -40,8 +40,9 @@ Picks start folded, so the sections stay in view:
   on a Mac) fold and unfold at the cursor.
 - The count says how many picks name a paper no draft may cite: one the
   ledger does not hold, has not parsed, or that has left your `.bib`.
-  Each of those has "Not in the ledger" beside its citekey. In Edit that
-  label is not part of the text, and is never saved.
+  Each of those has "Not a parsed paper in your corpus" beside its
+  citekey. In Edit that label is not part of the text, and is never
+  saved.
 - A `picks:` line typed by hand needs a blank line before it to fold in
   Read.
 
@@ -71,13 +72,13 @@ The first two wait while the outline has unsaved edits.
 
 1. On **Prepare › Outline**, find a paper by citekey, author or title.
 2. Press **Pick → *section*** on a passage. It files at once: a toast
-   says where, the console shows `draft dossier pick`, and the outline
-   counts the pick.
+   says where, the console's bar shows `draft dossier pick`, and the
+   outline counts the pick.
 
 ![Prepare › Outline: a paper's passages on the left, the outline on the
 right with its cursor section showing one pick, a toast saying where it
-was filed, and the console showing what the pick
-wrote](../images/web/outline-desktop.png)
+was filed, and the console's bar with the
+command](../images/web/outline-desktop.png)
 
 ## 🔎 Step 3: search the corpus for a section
 

@@ -73,7 +73,7 @@ export function createReadFolds(root: () => HTMLElement): ReadFolds {
     used.add(count);
     count.textContent = `picks: ${list.picks.length}`;
     const absent = missing(list.picks.map(({ citekey }) => citekey), keys);
-    if (absent) count.appendChild(document.createElement("strong")).textContent = ` · ${absent} not in the ledger`;
+    if (absent) count.appendChild(document.createElement("strong")).textContent = ` · ${absent} not parsed in your corpus`;
     count.append(open ? " ▾" : " ▸");
     count.setAttribute("aria-expanded", String(open));
     if (!count.isConnected) host.replaceChildren(count);

@@ -37,7 +37,7 @@ describe("the chapters table's rows", () => {
   it("says the gate and the agenda from the chapter's steps, and a dash for a chapter not written", () => {
     const entry = stepsEntry();
     expect([gateWord(line("ch-math"), entry), agendaWord(line("ch-math"), entry)]).toEqual(["FAIL", "2"]);
-    expect([gateWord(line("ch-math"), stepsEntry({ gate: { path: "p", ok: true, citations: 1, unknown: [], outside: null }, agenda: null })), agendaWord(line("ch-math"), stepsEntry({ agenda: null }))]).toEqual(["OK", "–"]);
+    expect([gateWord(line("ch-math"), stepsEntry({ gate: { path: "p", ok: true, citations: 1, unknown: [], outside: null, said: "The one citation is in your corpus." }, agenda: null })), agendaWord(line("ch-math"), stepsEntry({ agenda: null }))]).toEqual(["OK", "–"]);
     expect(gateWord(line("ch-math"), stepsEntry({ gate: null, gate_problem: "No ledger." }))).toBe("unknown");
     expect(gateWord(line("ch-math"), null)).toBe("…");
     expect([gateWord(line("ch-drift"), entry), agendaWord(line("ch-drift"), entry)]).toEqual(["–", "–"]);
@@ -45,7 +45,7 @@ describe("the chapters table's rows", () => {
 
   it("offers a drafted or stale chapter for a bulk accept unless its gate is known to refuse it", () => {
     const failing = stepsEntry();
-    const passing = stepsEntry({ gate: { path: "p", ok: true, citations: 1, unknown: [], outside: null } });
+    const passing = stepsEntry({ gate: { path: "p", ok: true, citations: 1, unknown: [], outside: null, said: "The one citation is in your corpus." } });
     expect([ready(line("ch-math"), failing), ready(line("ch-math"), passing), ready(line("ch-math"), null), ready(line("ch-staleness"), passing)]).toEqual([false, true, true, true]);
     expect([ready(line("ch-sync"), passing), ready(line("ch-drift"), passing)]).toEqual([false, false]);
   });

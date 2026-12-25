@@ -35,13 +35,13 @@ function gateClass(row: ActivityRow): string {
   </ul>
   <div v-else class="overflow-x-auto rounded-lg border">
     <table data-activity-table class="w-full text-sm">
-      <caption class="sr-only">Each draft's last change, step, gate, agenda and review reports</caption>
+      <caption class="sr-only">Each draft's last change, step, citations, agenda and review reports</caption>
       <thead>
         <tr class="text-muted-foreground border-b text-left text-xs">
           <th scope="col" class="p-3 font-semibold">Draft</th>
           <th scope="col" class="p-3 font-semibold">Last change</th>
           <th scope="col" class="p-3 font-semibold">Step</th>
-          <th scope="col" class="p-3 font-semibold">Gate</th>
+          <th scope="col" class="p-3 font-semibold">Citations</th>
           <th scope="col" class="p-3 font-semibold">Agenda</th>
           <th scope="col" class="p-3 font-semibold">Review reports</th>
         </tr>

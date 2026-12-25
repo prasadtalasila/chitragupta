@@ -24,7 +24,7 @@ export function gateFindings(saved: DraftSaved): Finding[] {
   return saved.gate.files.flatMap((file) =>
     file.unknown.map((key) => ({
       line: key.line,
-      message: `${key.citekey} is not a parsed citekey in the ledger${key.status ? ` (${key.status})` : ""}.`,
+      message: `${key.citekey} is not a parsed paper in your corpus${key.status ? ` (${key.status})` : ""}.`,
       severity: "error" as const,
       source: "gate" as const,
     })),

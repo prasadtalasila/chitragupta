@@ -13,7 +13,7 @@ import { buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
 
 import { answer } from "./corpus-data";
-import { mountWithApp, unmountAll } from "./helpers";
+import { expectFolded, mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
 import { DRAFT, OPENED, sources, TEXT } from "./sources-data";
 import { GATE, style } from "./style-cards-data";
@@ -113,6 +113,7 @@ export function setUp(): void {
 }
 
 export function tearDown(): void {
+  expectFolded();
   unmountAll();
   buffers.clear();
   localStorage.clear();

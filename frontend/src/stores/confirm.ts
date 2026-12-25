@@ -27,6 +27,8 @@ export interface ConfirmOptions {
   field?: ConfirmField;
   // The body key the confirmation's choices fill, none ticked to begin with.
   choose?: string;
+  // False for a run whose result shows elsewhere: the console logs it without opening.
+  open?: boolean;
 }
 
 interface Pending extends ConfirmOptions {

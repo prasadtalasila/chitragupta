@@ -95,10 +95,10 @@ function createShared(draft: string, enabled: boolean) {
     state.busy = true;
     state.trouble = null;
     try {
-      useConsoleStore().payload(await send());
+      useConsoleStore().payload(await send(), false);
       return true;
     } catch (error) {
-      useConsoleStore().refused("review agenda", error);
+      useConsoleStore().refused("review agenda", error, false);
       const moved = error instanceof Refusal && error.refusal?.reason === "usage";
       state.trouble = moved ? CHANGED : (loadProblem(error, "list") ?? OFFLINE);
       if (moved) void load();

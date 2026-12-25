@@ -12,6 +12,7 @@ import { useDetailStore } from "@/stores/detail";
 import { useLandingStore } from "@/stores/landing";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { useStepsStore } from "@/stores/steps";
+import { useOutcomeStore } from "@/stores/outcome";
 import { usePaperStore } from "@/stores/paper";
 import { useStatusStore } from "@/stores/status";
 
@@ -47,6 +48,7 @@ function refreshReads(): void {
   usePaperStore().forget();
   useDetailStore().forgetFigures();
   void useLedgerTitlesStore().reload();
+  useOutcomeStore().forget();
   const steps = useStepsStore();
   for (const draft of Object.keys(steps.drafts)) void steps.refresh(draft);
 }
