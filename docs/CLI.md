@@ -132,10 +132,9 @@ than this:
 **A problem with your files or your machine is a message, not a
 traceback.** It names the file and what to do, and the command exits
 **1**: a draft that is not UTF-8 text, a file you may not read or write,
-a full disk, a folder where a file is needed, a damaged ledger. For a
-setting that cannot be used, or a `config.toml` that is not valid TOML,
-it exits **2**. `draft gate` exits **3** for all of these, because it
-checked nothing. A traceback is therefore a bug: please report it.
+a full disk, a folder where a file is needed, a damaged ledger. `draft gate`
+exits **3** for these, because it checked nothing. A traceback is
+therefore a bug: please report it.
 
 **Before `chitragupta init`, with no `config.toml`**, only `--help`,
 `--version`, `init`, `install` and `doctor` run. Any other command says
@@ -146,6 +145,13 @@ runs it must block rather than pass. The advice is `chitragupta init` or
 config.toml.example config.toml` for a git checkout.
 [CONFIG.md](CONFIG.md#-how-configuration-is-loaded) says where the file
 is looked for.
+
+**A config value a setting refuses**, or a `config.toml` that is not
+valid TOML, stops any command that reads the configuration, `doctor`
+and a layer's `--help` included, with one line on stderr naming the key
+(or the file), and no traceback. It exits **1**, `draft gate` included,
+and the webapp does not start
+([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
 
 ## 🚀 The full first run, step by step
 
@@ -2373,8 +2379,8 @@ has the item classes.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged: an edit to the span raises a new id. Repeatable. Only `claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class exits 2 |
-| `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds exits 2, and nothing is written, `--accept` included |
+| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged: an edit to the span raises a new id. Repeatable. Only `claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class exits 2. Files only the `.md` and `.json`, and removes the agenda's earlier `.tex` and `.pdf`, with a note: the bare run renders them again |
+| `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds exits 2, and nothing is written, `--accept` included. Files as `--accept` does |
 | `--baseline PATH` | unset | Re-run the eight aids at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid**, so it costs seconds rather than milliseconds. With no ledger it exits 1 having changed nothing; a bad baseline exits 2 |
 
 ```bash
@@ -2761,7 +2767,10 @@ draft's words, the source's words, what Quote it would put in the draft
 (or why it cannot), and its accept command. A card whose ids the filed
 report lacks first prints the `review verbatim scan <draft> --write
 --lexical` command to run. An accepted card prints its `--unaccept`
-command instead.
+command instead. When the exact and skip-gram tiers could not read a
+source, because its text is missing from `content/parsed/`, the run
+says so in a note per tier, worded as `scan` words it; the webapp shows
+the same notes on the cards.
 
 In the JSON, `restatements` says how current the restated cards are:
 `run_at` and `seconds` of the last full scan, `changed`, that run's

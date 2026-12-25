@@ -24,7 +24,7 @@ def get_author_id(env_var: str, *toml_path: str, default: str) -> str:
     raw = config_load._get(env_var, *toml_path, default=default)
     if is_author_id(raw):
         return raw
-    raise ValueError(
+    raise config_load.ConfigValueError(
         f"{'/'.join(toml_path)} (or {env_var}) must be lowercase letters, digits and "
         f"hyphens, at most 32, and not a reserved name; not {raw!r}."
     )

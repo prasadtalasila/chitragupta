@@ -1,18 +1,16 @@
 import errno
 import io
 import os
-import signal
-import subprocess
 import sys
 
 import pytest
 
 from chitragupta.cli import entry, front
 from chitragupta.cli import main as front_door
-from chitragupta.core.config_load import ConfigError, NoProjectError
+from chitragupta.core.config_load import ConfigValueError, NoProjectError
 from chitragupta.core.corpus import ledger_refusals
 from chitragupta.core.refusals import EnvironmentRefused, Refusal
-from tests.conftest import REPO_ROOT
+from tests.conftest import run_python
 
 
 def _missing(*_args, **_kwargs):
@@ -96,14 +94,6 @@ def _raising(exc):
     return run
 
 
-def test_a_setting_that_cannot_be_used_is_a_line_that_says_where_to_correct_it(capsys):
-    assert entry.guarded("corpus", [], _raising(ConfigError("x must be a number"))) == 2
-    out, err = capsys.readouterr()
-    assert out == ""
-    assert err.startswith("The settings cannot be used: x must be a number\nCorrect config.toml")
-    assert entry.guarded("draft", ["gate"], _raising(ConfigError("x"))) == 3
-
-
 def test_an_interrupt_is_a_line_and_130(capsys):
     assert entry.guarded("corpus", [], _raising(KeyboardInterrupt())) == 130
     assert capsys.readouterr().err == f"\n{entry.INTERRUPTED}\n"
@@ -161,41 +151,100 @@ def test_a_pipes_missing_reader_is_seen_with_nothing_left_to_flush(monkeypatch):
         os.close(writer)
 
 
+def test_a_closed_pipe_is_seen_when_the_failed_write_left_nothing_buffered(monkeypatch, capsys):
+    pointed = []
+    monkeypatch.setattr(entry, "_reader_gone", lambda _fd: True)
+    monkeypatch.setattr(entry.os, "dup2", lambda _null, fd: pointed.append(fd))
+    with open(os.devnull, "w", encoding="utf-8") as stdout:
+        monkeypatch.setattr(sys, "stdout", stdout)
+        broken = BrokenPipeError(errno.EPIPE, "Broken pipe")
+        assert entry.guarded("corpus", [], _raising(broken)) == 141
+        assert pointed == [stdout.fileno()]
+
+
 def test_another_programs_closed_pipe_keeps_its_traceback(monkeypatch):
     monkeypatch.setattr(entry, "_reader_gone", lambda _fd: False)
-    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(open(os.devnull, "wb")))
-    with pytest.raises(BrokenPipeError):
+    with open(os.devnull, "w", encoding="utf-8") as stdout, pytest.raises(BrokenPipeError):
+        monkeypatch.setattr(sys, "stdout", stdout)
         entry.guarded("corpus", [], _raising(BrokenPipeError(errno.EPIPE, "Broken pipe")))
 
 
-SCRIPT = "from chitragupta.cli.entry import guarded; import sys, time; sys.exit(guarded('corpus', [], {}))"
+SCRIPT = (
+    "import os, signal, sys, time\n"
+    "from chitragupta.cli.entry import guarded\n"
+    "def run():\n    {}\n"
+    "sys.exit(guarded('corpus', [], run))"
+)
+CTRL_C = "os.kill(os.getpid(), signal.SIGINT); time.sleep(60)"
+READER_GONE = (
+    "r, w = os.pipe(); os.dup2(w, 1); os.close(w); os.close(r); print('x' * {n}); return 0"
+)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals and pipes")
 @pytest.mark.parametrize(
     ("body", "code", "told"),
     [
-        ("lambda: (print('up', flush=True), time.sleep(60))", 130, entry.INTERRUPTED),
-        ("lambda: (print('up', flush=True), input(), print('x' * 9))", 141, entry.PIPE_CLOSED),
+        (CTRL_C, 130, entry.INTERRUPTED),
+        (READER_GONE.format(n=9), 141, entry.PIPE_CLOSED),
+        (READER_GONE.format(n=99_999), 141, entry.PIPE_CLOSED),
     ],
 )
 def test_a_real_process_ends_on_its_line_alone(body, code, told):
-    child = subprocess.Popen(
-        [sys.executable, "-c", SCRIPT.format(body)],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
-    )
-    assert child.stdout.readline() == "up\n"
-    child.stdout.close()
-    if code == 130:
-        child.send_signal(signal.SIGINT)
-    else:
-        child.stdin.write("\n")
-        child.stdin.flush()
-    assert child.stderr.read().strip() == told
-    assert child.wait(timeout=30) == code
-    child.stdin.close()
-    child.stderr.close()
+    ended = run_python("-c", SCRIPT.format(body), timeout=30)
+    assert (ended.returncode, ended.stderr.strip()) == (code, told)
+
+
+def _bad_value(*_args, **_kwargs):
+    raise ConfigValueError("[retrieval].k1 must be a finite number at least 0, not -1.0.")
+
+
+def test_a_refused_config_value_is_its_one_line_and_exit_1(capsys):
+    assert entry.guarded("corpus", ["ledger"], _bad_value) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "[retrieval].k1 must be a finite number at least 0, not -1.0.\n"
+
+
+def test_a_refused_config_value_in_the_gate_keeps_exit_1(capsys):
+    assert entry.guarded("draft", ["gate", "x.md"], _bad_value) == 1
+    assert capsys.readouterr().err.count("\n") == 1
+
+
+def test_the_front_door_and_a_shim_print_a_refused_value_alone(monkeypatch, capsys):
+    monkeypatch.setattr(front_door.importlib, "import_module", _bad_value)
+    assert front_door.main(["corpus", "ledger"]) == 1
+    monkeypatch.setattr(entry.importlib, "import_module", _bad_value)
+    assert entry.launcher("chitragupta.cli.review", "review")(["agenda", "x"]) == 1
+    assert capsys.readouterr().err.count("\n") == 2
+
+
+def test_another_value_error_is_not_swallowed():
+    def boom():
+        raise ValueError("a bug")
+
+    with pytest.raises(ValueError, match="a bug"):
+        entry.guarded("corpus", [], boom)
+
+
+BAD_CONFIGS = [
+    ("", {"RETRIEVAL_K1": "nan"}, ["doctor"], "RETRIEVAL_K1 in the environment sets"),
+    ("[retrieval]\nk1 = -1\n", {}, ["review", "--help"], "[retrieval].k1 must be"),
+    ("[retrieval\nk1 = 2\n", {}, ["draft", "gate", "x.md"], "is not valid TOML: "),
+    ('[author]\nid = "A B"\n', {}, ["webapp", "--no-browser"], "author/id (or AUTHOR_ID)"),
+]
+
+
+@pytest.mark.parametrize(
+    ("toml", "env", "argv", "said"), BAD_CONFIGS, ids=[" ".join(c[2]) for c in BAD_CONFIGS]
+)
+def test_a_bad_config_value_is_one_line_with_no_traceback(tmp_path, toml, env, argv, said):
+    (tmp_path / "config.toml").write_text(toml, encoding="utf-8")
+    kept = {k: v for k, v in os.environ.items() if k not in ("CONFIG_PATH", "RETRIEVAL_K1")}
+    child = {**kept, "CHITRAGUPTA_PROJECT": str(tmp_path), **env}
+    result = run_python("-m", "chitragupta", *argv, cwd=tmp_path, env=child, timeout=60)
+    assert result.returncode == 1, result.stderr
+    assert result.stdout == ""
+    assert "Traceback" not in result.stderr
+    assert result.stderr.count("\n") == 1
+    assert said in result.stderr

@@ -52,9 +52,8 @@ def answer_of(module: str, name: str, kwargs: dict[str, Any]) -> tuple[str, Any]
         return "ok", getattr(importlib.import_module(module), name)(**kwargs)
     except Exception as exc:  # noqa: BLE001 - the parent raises it as the route's own
         # Here, not in the parent: the traceback that names the file does not cross the pipe.
-        from chitragupta.core.failures import explained
-
-        return raised(explained(exc) or exc)
+        failures = importlib.import_module("chitragupta.core.failures")
+        return raised(failures.explained(exc) or exc)
 
 
 def encoded(answer: tuple[str, Any]) -> bytes:

@@ -179,7 +179,7 @@ A module's own docstring says what it does. This table says where to look:
 | Path under `chitragupta/` | What it holds |
 | --- | --- |
 | `__main__.py`, `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py`, `terminal_hook.py` | Shims: each only delegates to its front end in `cli/`. `sync.py` only refuses (exit 64) |
-| `cli/main.py`, `cli/entry.py`, `cli/_run.py` | The command tree; the guard that turns a missing project into one line and an exit code; and the end every command shares: call the builder, print text or JSON, exit with the verdict |
+| `cli/main.py`, `cli/entry.py`, `cli/_run.py` | The command tree; the guard that turns a missing project or a refused setting into one line and an exit code; and the end every command shares: call the builder, print text or JSON, exit with the verdict |
 | `cli/corpus/`, `cli/draft/`, `cli/review/`, `cli/figure/` | One dispatcher per layer (`__init__.py`) and one module per verb. `cli/review/_registry.py` maps each aid to its module |
 | `cli/enrich.py`, `cli/webapp.py`, `cli/doctor.py`, `cli/init.py`, `cli/install.py` | The parsers and printers of the commands outside the four layers, over `core/corpus/enrich/`, `webapp/`, `core/doctor.py`, `core/init.py` and `core/install.py` |
 | `cli/command_help.py`, `cli/help_format.py`, `cli/param_spec.py` | Every one-line help in one table, read without importing a layer; the click-style `--help`; and each leaf command's parameters as its parser declares them, which the webapp's forms are drawn from |

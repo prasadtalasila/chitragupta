@@ -8,13 +8,17 @@ import select
 import sys
 from collections.abc import Callable, Sequence
 
-from chitragupta.core.config_load import ConfigError, NoProjectError
+from chitragupta.core.config_load import ConfigValueError, NoProjectError
 from chitragupta.core.refusals import EnvironmentRefused, Refusal
 
 EXIT_NO_PROJECT = 2
 # What a shell reports for a program ended by SIGINT and by SIGPIPE.
 EXIT_INTERRUPTED = 130
 EXIT_PIPE_CLOSED = 141
+INTERRUPTED = (
+    "Interrupted: the command stopped before it finished. Run it again when you are ready."
+)
+PIPE_CLOSED = 141
 INTERRUPTED = (
     "Interrupted: the command stopped before it finished. Run it again when you are ready."
 )
@@ -93,9 +97,12 @@ def guarded(layer: str, args: Sequence[str], run: Callable[[], int]) -> int:
 
     try:
         return _flushed(run)
-    except (NoProjectError, ConfigError) as exc:
-        _run.complain(exc if isinstance(exc, NoProjectError) else BAD_SETTINGS.format(exc=exc))
+    except NoProjectError as exc:
+        _run.complain(exc)
         return exit_code(layer, args)
+    except ConfigValueError as exc:
+        _run.complain(exc)
+        return 1
     except KeyboardInterrupt:
         return interrupted()
     except EnvironmentRefused as exc:

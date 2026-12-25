@@ -97,17 +97,37 @@ def _locate(quote: str, passages: list[Passage]) -> tuple[str, list[int]] | None
 
 
 # What flattening discards and a misquote can change: numbers with their decimal point and sign,
-# comparison and arithmetic operators, and letters outside a-z (`β` for `α`).
-_SIGN = re.compile(r"(?<![a-z0-9])[-−–]?\d+(?:[.,]\d+)*|[<>=≤≥≠≈±×÷%+]|[^\W\d_a-z]")
+# comparison and arithmetic operators, and letters outside a-z (`β` for `α`). Of NFKD text, where
+# `≠` is `=` and a combining long solidus (U+0338), so a negated sign keeps its stroke.
+_SIGN = re.compile(
+    r"(?<![a-z0-9])[-−–]?\d+(?:[.,]\d+)*|[!<>]=|[<>=≤≥≈]\u0338|[<>=≤≥≠≈±×÷%+]|[^\W\d_a-z]"
+)
 _ALNUM = re.compile(r"[a-z0-9]")
+_SPELLED = {"!=": "=\u0338", ">=": "≥", "<=": "≤"}
+_THOUSANDS = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?")
 
 
 def _signs(text: str) -> list[str]:
-    """Of NFKD text, so an accent (a combining mark) is no sign; `1,200` is `1200`, every minus
-    `-`.
+    """Of NFKD text, so an accent (a combining mark) is no sign; every minus is `-`, and `>=`,
+    `<=`, `!=` are their one-character signs.
     """
-    tokens = _SIGN.findall(text)
-    return [re.sub(r"^[−–]", "-", token).replace(",", "") for token in tokens]
+    tokens = [_SPELLED.get(token, token) for token in _SIGN.findall(text)]
+    return [_number(re.sub(r"^[−–]", "-", token)) for token in tokens]
+
+
+def _number(token: str) -> str:
+    """A comma is dropped only where it is surely a thousands separator (`1,200,000`, `1,200.5`),
+    and read as a decimal point where it cannot be one (`1,5`). `1,200` could be either, so it
+    stays as written: an unsure comma must make a quote absent, never found.
+    """
+    if "," not in token:
+        return token
+    digits = token.lstrip("-")
+    if _THOUSANDS.fullmatch(digits):
+        if digits.count(",") > 1 or "." in digits:
+            return token.replace(",", "")
+        return token
+    return token.replace(",", ".")
 
 
 def _inner(text: str) -> str:

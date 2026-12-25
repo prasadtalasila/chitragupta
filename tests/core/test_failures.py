@@ -3,8 +3,8 @@ import sqlite3
 
 import pytest
 
-from chitragupta.core import _atomic_write, config, init, project_check, results
-from chitragupta.core.config_load import ConfigError, load
+from chitragupta.core import _atomic_write, config, init, results
+from chitragupta.core.config_load import ConfigValueError, load
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
 from chitragupta.core.draft import acronyms
 from chitragupta.core.draft.citation_gate import build_gate
@@ -82,19 +82,9 @@ def test_a_builder_refuses_with_its_envelope(isolated_config):
 def test_a_config_that_cannot_be_read_names_the_file(data, told, tmp_path):
     path = tmp_path / "config.toml"
     path.write_bytes(data)
-    with pytest.raises(ConfigError, match=told) as raised:
+    with pytest.raises(ConfigValueError, match=told) as raised:
         load(path)
     assert str(path) in str(raised.value)
-
-
-def test_doctor_says_the_settings_cannot_be_used(monkeypatch, tmp_path):
-    def broken(_name):
-        raise ConfigError("x must be a number")
-
-    monkeypatch.setattr(project_check.importlib, "import_module", broken)
-    assert project_check.check(tmp_path) == [
-        "[project] the settings cannot be used: x must be a number"
-    ]
 
 
 def test_a_binary_acronym_file_is_skipped_and_a_binary_seed_file_refused(tmp_path):
