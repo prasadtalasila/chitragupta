@@ -131,11 +131,11 @@ class JobRunner:
         return True
 
     async def _escalate(self, job: Job) -> None:
-        steps = (self._group.interrupt, self._group.terminate, self._group.kill)
-        for step, grace in zip(steps, (*self._graces, 0.0)):
+        for step, grace in zip(("interrupt", "terminate", "kill"), (*self._graces, 0.0)):
             if job.process.returncode is not None:
                 return
-            step(job.process.pid)
+            job.killed = job.killed or step in self._group.KILLS
+            getattr(self._group, step)(job.process.pid)
             await self._exited(job.process, grace)
 
     async def _exited(self, process: Process, timeout: float | None) -> None:
@@ -190,6 +190,7 @@ class JobRunner:
     def kill_all(self) -> None:
         for job in self.slots.values():
             if job.process.returncode is None:
+                job.killed = True
                 self._group.kill(job.process.pid)
             elif job.state != "ended":
                 self._group.reap(job.process.pid)

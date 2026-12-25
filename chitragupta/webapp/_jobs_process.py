@@ -40,6 +40,9 @@ class PosixGroup:
     ) -> None:
         self._killpg, self._alive = killpg, alive
 
+    # The steps that end the processes outright rather than ask the child to stop.
+    KILLS = frozenset({"kill"})
+
     @staticmethod
     def spawn() -> dict[str, Any]:
         return {"start_new_session": True}
@@ -82,6 +85,8 @@ class WindowsGroup:
         self._kill, self._run, self._bind = kill, run, bind
         self._api: Any = None
         self._jobs: dict[int, Any] = {}
+
+    KILLS = frozenset({"terminate", "kill"})
 
     @staticmethod
     def spawn() -> dict[str, Any]:

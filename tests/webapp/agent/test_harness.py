@@ -145,8 +145,12 @@ def codex_prints(installed, monkeypatch):
     monkeypatch.setattr(harness.programs, "resolve_program", lambda name: program)
     seen = []
 
+    real = subprocess.run
+
     def printing(printed):
         def run(argv, **kwargs):
+            if argv[:1] != [program]:
+                return real(argv, **kwargs)
             seen.append((argv, kwargs))
             return subprocess.CompletedProcess(argv, 0, printed, "")
 
