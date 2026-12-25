@@ -8,7 +8,7 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import get_args
 
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._points_compare import Settled
 from chitragupta.core.refusals import NotFound, UsageRefused
@@ -46,4 +46,5 @@ def record(dossier: Path, given: dict[str, Settled], asked: Collection[str]) -> 
             "own, which changes when either text does. Nothing was settled."
         )
     held = read_settled(dossier) | given
-    write_atomically(dossier / SETTLED_JSON, json.dumps(held, indent=2, sort_keys=True) + "\n")
+    text = json.dumps(held, indent=2, sort_keys=True) + "\n"
+    write_draft_file("The settled rewording", dossier / SETTLED_JSON, text)

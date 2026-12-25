@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.figure._block import House
 from chitragupta.core.figure._layout import declared_layout
 from chitragupta.core.figure._sync import Outcome, sync_file
@@ -77,10 +78,11 @@ def _copy(source: Path, target: Path) -> None:
 def new_figure(figures_dir: Path, name: str, layout: str, house: House) -> Created:
     available = layouts()
     _check(figures_dir, name, layout, available)
-    figures_dir.mkdir(exist_ok=True)
     figure_path = figures_dir / f"{name}.tex"
-    _copy(available[layout], figure_path)
+    refuse_in_flight("The new figure", [figure_path, figure_path.with_suffix(".txt")])
+    figures_dir.mkdir(exist_ok=True)
     twin_source = available[layout].with_suffix(".txt")
+    _copy(available[layout], figure_path)
     twin = None
     if twin_source.is_file():
         twin = figures_dir / f"{name}.txt"

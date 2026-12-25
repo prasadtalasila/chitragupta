@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.draft.dossier._outline_add import add_lines, read_outline
@@ -55,7 +55,7 @@ def send(draft: Path, heading: str, query: str, picks: list[Pick], *, apply: boo
     added = add_lines(text, heading, query, picks)
     written = apply and bool(added.queries or added.picks)
     if written:
-        write_atomically(outline, added.text.encode("utf-8"))
+        write_draft_file("The pick", outline, added.text.encode("utf-8"))
     return Sent(
         draft=draft_relpath(draft),
         outline=draft_relpath(outline),

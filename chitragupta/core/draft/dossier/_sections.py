@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.references_section import setext_rows
 from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core.draft.dossier import (
@@ -291,7 +292,7 @@ def _sections_citekeys(draft: Path, text: str, write: bool) -> DossierSectionsPa
         target = dossier_dir(draft) / SECTIONS_MD
         if not target.parent.is_dir():
             raise NotFound(f"No dossier for {draft_relpath(draft)} -- run `init` first.")
-        target.write_text(table, encoding="utf-8")
+        write_draft_file("The sections table", target, table)
         written = str(target)
     outline = [section for section, _ in per_section]
     return _sections_payload(draft, outline, table, written, unattributed)

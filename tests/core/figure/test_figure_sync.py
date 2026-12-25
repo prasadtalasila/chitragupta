@@ -105,7 +105,7 @@ class TestSync:
         def refuse(*_args):
             raise OSError("disk full")
 
-        monkeypatch.setattr("chitragupta.core.figure._sync.write_atomically", refuse)
+        monkeypatch.setattr("chitragupta.core._journal_steps.write_atomically", refuse)
         [outcome] = figure.run([figures], house, check=False)
         assert (outcome.action, outcome.detail) == ("skipped", "disk full")
         assert path.read_text(encoding="utf-8") == PICTURE

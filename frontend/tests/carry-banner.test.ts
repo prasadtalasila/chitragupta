@@ -89,19 +89,19 @@ describe("the banner on a carry's target", () => {
   });
   it("names the files a carry still has to place", async () => {
     await banner(carried({ unplaced: [{ path: CHAPTER, reason: "disk full" }, { path: `${DOSSIER}/evidence.md`, reason: "disk full" }] }));
-    expect(text("[data-carry-note]")).toBe(`Carried, but these files are still to be placed: ${CHAPTER}, ${DOSSIER}/evidence.md. The next carry or Undo on these drafts, or the next webapp start, places them.`);
+    expect(text("[data-carry-note]")).toBe(`Carried, but these files are still to be placed: ${CHAPTER}, ${DOSSIER}/evidence.md. The next carry, Undo or rollback on these drafts, or the next webapp start, places them.`);
   });
 
   it("says what recovery found before the carry", async () => {
-    await banner(carried({ notes: [`[warning] Carry or Undo 20261214-090000-cd34 was finished over an edit made since to ${CHAPTER}.`] }));
-    expect(text("[data-carry-note]")).toBe(`Carry or Undo 20261214-090000-cd34 was finished over an edit made since to ${CHAPTER}.`);
+    await banner(carried({ notes: [`[warning] Carry, Undo or rollback 20261214-090000-cd34 was finished over an edit made since to ${CHAPTER}.`] }));
+    expect(text("[data-carry-note]")).toBe(`Carry, Undo or rollback 20261214-090000-cd34 was finished over an edit made since to ${CHAPTER}.`);
   });
 
   it("names the files a carry overwrote after it began, and those it still has to place", async () => {
     await banner(carried({ overwritten: [CHAPTER], unplaced: [{ path: `${DOSSIER}/evidence.md`, reason: "disk full" }] }));
     expect([...document.querySelectorAll("[data-carry-note]")].map((found) => found.textContent)).toEqual([
       `These files were changed after the carry began and were overwritten by it: ${CHAPTER}.`,
-      `Carried, but these files are still to be placed: ${DOSSIER}/evidence.md. The next carry or Undo on these drafts, or the next webapp start, places them.`,
+      `Carried, but these files are still to be placed: ${DOSSIER}/evidence.md. The next carry, Undo or rollback on these drafts, or the next webapp start, places them.`,
     ]);
   });
 
@@ -122,7 +122,7 @@ describe("the banner on a carry's target", () => {
     expect(document.querySelector("[data-carry-note]")).toBeNull();
     click("[data-carry-undo]");
     await settle();
-    expect(text("[data-carry-note]")).toBe(`Undone, but these files are still to be placed: ${CHAPTER}. The next carry or Undo on these drafts, or the next webapp start, places them.`);
+    expect(text("[data-carry-note]")).toBe(`Undone, but these files are still to be placed: ${CHAPTER}. The next carry, Undo or rollback on these drafts, or the next webapp start, places them.`);
     expect([undoneSeen.mock.calls.length, store.result?.carry, document.querySelector("[data-carry-undo]")]).toEqual([1, "20261214-101500-ab12", null]);
     click("[data-carry-close]");
     expect([store.result, store.chips[CHAPTER]]).toEqual([null, undefined]);

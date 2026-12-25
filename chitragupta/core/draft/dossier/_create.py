@@ -3,6 +3,7 @@
 from datetime import date
 from pathlib import Path
 
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft.dossier import (
     _SECTIONS_TEMPLATE,
     EVIDENCE_MD,
@@ -294,6 +295,7 @@ def init(
         contents[OUTLINE_MD] = _OUTLINE_TEMPLATE
     if genre == _paper.GENRE:
         contents[PAPER_MD] = _paper.PAPER_TEMPLATE
+    refuse_in_flight("The dossier init", [target / name for name in contents])
     for name, body in contents.items():
         path = target / name
         if path.exists():

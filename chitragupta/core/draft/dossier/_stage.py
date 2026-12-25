@@ -9,8 +9,8 @@ import re
 from pathlib import Path
 from typing import Literal, cast, get_args
 
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.progname import prog_for
-from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
     _REVISION_MARKER_MODE,
@@ -99,7 +99,7 @@ def read_scope(dossier: Path) -> str:
 
 def set_stage(dossier: Path, stage: Stage) -> None:
     text = with_stage(read_scope(dossier), stage)
-    write_atomically(dossier / SCOPE_MD, text.encode("utf-8"))
+    write_draft_file("The stage", dossier / SCOPE_MD, text.encode("utf-8"))
 
 
 def _newest(draft: Path, trigger: str) -> Snapshot | None:

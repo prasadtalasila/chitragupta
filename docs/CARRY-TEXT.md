@@ -226,13 +226,18 @@ replaces, with a journal of what it is about to do in
   snapshots, names each file still to be placed and why, and exits 3; the
   webapp's banner says the same.
 
-**An unfinished carry** is finished by the next carry or Undo on these
-drafts, or the next webapp start. Until then the dry run, the **Carries**
-step and `dossier status` name it ("Unfinished carry or Undo <id>")
-without writing anything, and `dossier rollback --force` and `dossier
-restore --force` refuse to write any file it names, saying whether that
-carry is still writing (try again in a moment), stopped with files left
-to place, or stopped before its commit and left only temporary files.
+**An unfinished carry** is finished by the next carry, Undo or rollback
+on these drafts, or the next webapp start. A `dossier rollback --force`
+writes through the same journal, so a killed rollback is unfinished in
+the same way. Until then the dry run, the **Carries** step and `dossier
+status` name it ("Unfinished carry, Undo or rollback <id>") without
+writing anything. Every other command that writes a draft, its figures,
+its dossier's files or a book's outline refuses to write a file it names
+(exit 1, or 409 in the webapp), saying whether that carry is still
+writing (try again in a moment), stopped with files left to place, or
+stopped before its commit and left only temporary files. `figure sync`
+skips such a figure with the same reason, and `retrieve search --log`
+prints its results and says the line was not logged.
 
 **An edit made meanwhile.** An edit to a file the carry has not yet
 placed is overwritten, and the file is named: in the result's
@@ -242,7 +247,7 @@ was placed is left alone, and so is a file re-created after the carry
 deleted it; recovery names each as changed after it was placed, one put
 back to its text before the carry included. What recovery found is part
 of the result (a `[warning]` line and the `notes` list), or of the
-refusal, of the carry or Undo that ran it.
+refusal, of the carry, Undo or rollback that ran it.
 
 **Limits.** On Windows, a file held open by another program, such as an
 editor or a sync client, can make a carry refuse with `not_written`, or
@@ -397,7 +402,7 @@ A refusal writes nothing.
 | `--on-left-ref refuse` and staying text cites a moved block; every carried block clashes with the target's `math.md`; the target already shows every selected figure | 1 | 422 |
 | A file the carry read changed between the plan and the write | 1 | 409, with **Look at it again** |
 | A topic folder on the way to a file it writes is a symlink | 1 | 422 |
-| Another carry or Undo is still writing one of these files, or left one unfinished that could not be finished | 1 | 409 |
+| Another carry, Undo or rollback is still writing one of these files, or left one unfinished that could not be finished | 1 | 409 |
 | Writing failed before the commit (disk full, permission denied): `not_written` | 1 | 500 |
 | The agent bound to a draft the carry would write has a turn or a background subagent running, or a card waiting | -- | 409 |
 | A rollback of a draft the carry would write is running | -- | 409 |

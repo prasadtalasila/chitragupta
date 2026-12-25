@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     draft_relpath,
 )
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft.dossier._create import _RETRIEVAL_TEMPLATE
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
@@ -45,6 +46,7 @@ def log_retrieval(
     target = dossier_dir(draft)
     target.mkdir(parents=True, exist_ok=True)
     path = target / RETRIEVAL_MD
+    refuse_in_flight("The retrieval log", [path])
     safe_query = " ".join(query.split()).replace("|", "\\|")
     safe_collection = " ".join((collection or "").split()).replace("|", "\\|")
     safe_origin = " ".join((origin or "").split()).replace("|", "\\|")
@@ -79,6 +81,7 @@ def mark_revision(draft: Path, label: str = "") -> Path:
     discipline as `log_retrieval`. Also snapshots the draft first; an unreadable store is warned
     about, never allowed to stop the pass.
     """
+    refuse_in_flight("The revision marker", [dossier_dir(draft) / RETRIEVAL_MD])
     where = run_session()
     if draft.is_file():
         mark_run(draft, "start", None, where)

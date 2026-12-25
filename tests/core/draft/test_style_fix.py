@@ -1,5 +1,6 @@
 import pytest
 
+from chitragupta.core import _journal_steps
 from chitragupta.core.draft import dossier, style_actions, style_check, style_fix, style_fixed
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import UsageRefused
@@ -192,10 +193,10 @@ class TestBuildStyleFix:
     def test_the_write_is_atomic(self, draft, monkeypatch):
         written = []
         monkeypatch.setattr(
-            style_actions, "write_atomically", lambda path, data: written.append((path, data))
+            _journal_steps, "write_atomically", lambda path, data: written.append((path, data))
         )
         style_actions.build_style_fix(str(draft), group_of(draft, "obviously")["id"])
-        assert written == [(draft, TEXT.replace("obviously ", "").encode("utf-8"))]
+        assert written[0] == (draft, TEXT.replace("obviously ", "").encode("utf-8"))
 
 
 class TestTheFixesAreRecorded:

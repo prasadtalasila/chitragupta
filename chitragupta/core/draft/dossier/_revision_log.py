@@ -6,7 +6,7 @@ from collections.abc import Iterator, Sequence
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft import quotes
 from chitragupta.core.draft.authorship._accepted import Accepted, replays
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
@@ -68,4 +68,6 @@ def log_accepted(draft: Path, before: str, after: str, accepted: Sequence[Accept
     eol = "\r\n" if "\r\n" in held else "\n"
     ended = held[len(held.rstrip("\r\n")) :].count("\n")
     gap = eol * max(0, 2 - ended) if held else ""
-    write_atomically(path, (held + gap + _entry(found).replace("\n", eol)).encode("utf-8"))
+    write_draft_file(
+        "The revision log", path, (held + gap + _entry(found).replace("\n", eol)).encode("utf-8")
+    )

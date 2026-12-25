@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
@@ -30,7 +31,7 @@ def read_scope(path: Path) -> tuple[str, str]:
 
 
 def write_scope(path: Path, text: str, ending: str) -> None:
-    path.write_bytes(text.replace("\n", ending).encode("utf-8"))
+    write_draft_file("The change to scope.md", path, text.replace("\n", ending).encode("utf-8"))
 
 
 def header_end(text: str) -> int:

@@ -5,6 +5,7 @@ source figures. The file's existence is the switch; the skill writes its blocks.
 import re
 from pathlib import Path
 
+from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
 from chitragupta.core.draft.dossier import (
     FIGURE_CONVENTIONS_MD,
     SCOPE_MD,
@@ -49,10 +50,11 @@ def switch_on(draft: Path, genre: str) -> list[Path]:
     target = dossier_dir(draft)
     created = []
     path = target / FIGURE_CONVENTIONS_MD
-    if not path.exists():
-        path.write_text(_SKELETON, encoding="utf-8")
-        created.append(path)
     scope = target / SCOPE_MD
+    refuse_in_flight("The change to scope.md", [path, scope])
+    if not path.exists():
+        write_draft_file("The change to scope.md", path, _SKELETON)
+        created.append(path)
     text, ending = read_scope(scope)
     end = header_end(text)
     if _LINE_PATTERN.search(text[:end]):
