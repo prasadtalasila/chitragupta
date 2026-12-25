@@ -380,9 +380,11 @@ lists only aids whose refresh failed:
   compared as usual.
 - **`verbatim-run`**, when this run's verbatim scan says its exact and
   skip-gram tiers could not read everything (parsed text missing, or a
-  draft largely outside a-z; see
+  draft largely in a script written without spaces; see
   [PLAGIARISM.md](PLAGIARISM.md)): a run can vanish from
-  that scan without an edit.
+  that scan without an edit. Also when the baseline was written by
+  another release series (another `major.minor`), whose scan may read
+  words otherwise and so give an unchanged run another id.
 
 **Read `objective_new` too**: a repair that resolves one finding and adds
 another leaves `objective_delta` at 0, but `objective_new` (the

@@ -16,6 +16,7 @@ from chitragupta.core import _private_use
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core import events, results
 from chitragupta.core.envelope import Envelope, version
+from chitragupta.core.refusals import Conflict
 from chitragupta.core.review._paths import report_dir, require_reviewable, reviewable
 
 # Value is the suffix between the draft's stem and the extension (survey.provenance.md).
@@ -115,6 +116,7 @@ def write_json(draft: Path, aid: str, payload: dict) -> Path:
     findings themselves.
     """
     path = report_path(draft, aid, "json")
+    _require_own_report(draft, aid)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Whole or not at all: a torn sidecar would be read back by `agenda` and every later recheck.
     write_atomically(path, json.dumps(payload, indent=2) + "\n")
@@ -135,6 +137,39 @@ def filed_for(draft: Path, payload: Mapping[str, object]) -> bool:
     return name is None or name == Path(draft).name
 
 
+def filed_elsewhere(draft: Path, path: Path) -> str | None:
+    """The name of the other file of the stem whose report `path` holds; None when it is this
+    draft's, names no draft, or cannot be read.
+    """
+    try:
+        filed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(filed, dict) or filed_for(draft, filed):
+        return None
+    return recorded_name(filed)
+
+
+def _require_own_report(draft: Path, aid: str) -> None:
+    path = report_path(draft, aid, "json")
+    other = filed_elsewhere(draft, path)
+    if other is not None:
+        raise Conflict(
+            f"{path} is the {aid} report of {other}, and filing {Path(draft).name}'s would replace "
+            "it: report files are named by the draft's stem alone. Nothing was written. Rename "
+            "one of the two drafts, or move that report away first."
+        )
+
+
+def series(version: object) -> str | None:
+    """`major.minor`: a patch release cannot change what the pipeline does. `None` for a missing or
+    non-string version and for `"unknown"`, which is no reason to refuse a comparison.
+    """
+    if not isinstance(version, str) or version == "unknown":
+        return None
+    return ".".join(version.split(".")[:2])
+
+
 def require_baseline_for(draft: Path, payload: Mapping[str, object], path: str | Path) -> None:
     """Another draft's baseline would report every one of its findings as repaired."""
     if not filed_for(draft, payload):
@@ -153,6 +188,7 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
     `render_output._failures.RENDER_FAILURES` skips that format rather than failing the run.
     """
     md_path = report_path(draft, aid)
+    _require_own_report(draft, aid)
     md_path.parent.mkdir(parents=True, exist_ok=True)
     # Before the .md, so the .tex/.pdf can set every character (#1125); the .json, written
     # separately, keeps the original.

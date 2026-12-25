@@ -61,6 +61,7 @@ REGISTER = {
     ("draft/retrieval_passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("draft/retrieval_spelling.py", "_MEMO"): MEMO_BY_INDEX,
     ("envelope.py", "version"): CONSTANT,
+    ("overlap_index_doc.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
     ("results.py", "_OUTSIDE"): "outside a builder call only; every route call is inside one",

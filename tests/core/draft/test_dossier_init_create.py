@@ -443,3 +443,52 @@ def test_a_bad_genre_is_refused_before_a_bad_outline(target):
         )
     assert not target.exists()
     assert not dossier.dossier_dir(target).exists()
+
+
+class TestTheOtherDraftOfAStem:
+    @pytest.fixture
+    def twins(self, isolated_config):
+        markdown = config.DRAFTS_DIR / "x" / "survey.md"
+        markdown.parent.mkdir(parents=True)
+        markdown.write_text("# Survey\n", encoding="utf-8")
+        latex = markdown.with_suffix(".tex")
+        latex.write_text("\\section{Survey}\n", encoding="utf-8")
+        return markdown, latex
+
+    def test_init_on_the_second_file_is_refused_and_writes_nothing(self, twins):
+        markdown, latex = twins
+        build_dossier_init(str(markdown), "survey")
+        scope = dossier.dossier_dir(markdown) / "scope.md"
+        before = scope.read_bytes()
+        (dossier.dossier_dir(markdown) / "steering.md").unlink()
+        with pytest.raises(Conflict) as refused:
+            build_dossier_init(str(latex), "thesis-chapter")
+        assert not (dossier.dossier_dir(markdown) / "steering.md").exists()
+        assert scope.read_bytes() == before
+        assert "survey.md" in str(refused.value)
+        assert "nothing was written" in str(refused.value).lower()
+
+    def test_init_again_on_the_dossiers_own_draft_fills_what_is_missing(self, twins):
+        markdown, latex = twins
+        build_dossier_init(str(markdown), "survey")
+        (dossier.dossier_dir(markdown) / "steering.md").unlink()
+        assert build_dossier_init(str(markdown), "survey")["created"] == ["steering.md"]
+
+    def test_a_thesis_chapter_inits_beside_its_rendered_preview(self, isolated_config):
+        chapter = config.DRAFTS_DIR / "t" / "methods.tex"
+        chapter.parent.mkdir(parents=True)
+        chapter.write_text("\\section{Methods}\n", encoding="utf-8")
+        preview = config.RENDERED_DIR / "t" / "methods.md"
+        preview.parent.mkdir(parents=True)
+        preview.write_text("# Methods\n", encoding="utf-8")
+        build_dossier_init(str(chapter), "thesis-chapter")
+        assert build_dossier_init(str(chapter), "thesis-chapter")["created"] == []
+
+    @pytest.mark.parametrize("scope", [None, "# Scope\n\n- genre: survey\n"])
+    def test_a_dossier_naming_no_draft_is_filled_as_before(self, twins, scope):
+        markdown, latex = twins
+        target = dossier.dossier_dir(latex)
+        target.mkdir(parents=True)
+        if scope is not None:
+            (target / "scope.md").write_text(scope, encoding="utf-8")
+        assert "README.md" in build_dossier_init(str(latex), "thesis-chapter")["created"]

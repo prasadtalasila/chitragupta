@@ -429,6 +429,11 @@ class TestFragments:
             "smith2024"
         ]
 
+    @pytest.mark.parametrize("space", ["\u3000", "\u00a0", "\u2028"])
+    def test_a_fragment_keeps_a_leading_space_pandoc_does_not_strip(self, space):
+        text = f"{space}~~~\n@{OVERVIEW}\n~~~"
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
+
     def test_a_fragment_keeps_latex_rules_when_asked(self):
         line = "The `twin' view \\citep{smith2024} is `neat'."
         assert citation_gate.extract_citekeys_from_line(line, latex=True) == ["smith2024"]

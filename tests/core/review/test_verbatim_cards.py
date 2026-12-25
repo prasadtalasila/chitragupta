@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config, overlap_index, review
+from chitragupta.core import config, overlap_index, overlap_index_corpus, overlap_index_doc, review
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.fingerprint import fingerprint
@@ -134,7 +134,7 @@ class TestTheCard:
         assert card["draft"] == [{"text": text, "mark": "none"}]
 
     def test_a_symbol_the_draft_left_out_stops_the_quotation(self, paper):
-        paper(OVERVIEW, f"{words(1, 6)} \N{GREEK SMALL LETTER DELTA} {words(7, 12)}")
+        paper(OVERVIEW, f"{words(1, 6)} \N{NOT EQUAL TO} {words(7, 12)}")
         [card] = cards_of(written(f"Some say {RUN} [@{OVERVIEW}].\n"))
         assert (card["kind"], card["quote"]) == ("copied", None)
         assert card["passage"] is not None
@@ -571,3 +571,25 @@ class TestPassage:
 def test_the_default_floor_is_the_indexes(paper):
     paper(OVERVIEW, RUN)
     assert cards_of(written(f"Some say {words(1, overlap_index.DEFAULT_N - 1)}.\n")) == []
+
+
+class TestARebuildForATokenizerChange:
+    def _an_index_of_the_old_tokenizer(self, paper, monkeypatch):
+        paper(OVERVIEW, RUN)
+        current = overlap_index_doc._TOKENIZER_VERSION
+        for version in (2, current):
+            monkeypatch.setattr(overlap_index_doc, "_TOKENIZER_VERSION", version)
+            monkeypatch.setattr(overlap_index_corpus, "_DOC_TOKENIZER_VERSION", version)
+            if version == 2:
+                overlap_index.build_corpus_index()
+        return written(f"Some say {RUN} [@{OVERVIEW}].\n")
+
+    def test_the_cards_say_so_in_their_notes(self, paper, monkeypatch):
+        draft = self._an_index_of_the_old_tokenizer(paper, monkeypatch)
+        payload = verbatim_cards.build_verbatim_cards(draft)
+        assert payload["notes"] == [overlap_index_corpus.REBUILDING]
+        assert payload["cards"]
+
+    def test_the_scan_says_so_in_its_notes(self, paper, monkeypatch):
+        draft = self._an_index_of_the_old_tokenizer(paper, monkeypatch)
+        assert overlap_index_corpus.REBUILDING in verbatim_check.build_verbatim_scan(draft)["notes"]

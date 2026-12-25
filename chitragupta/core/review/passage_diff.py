@@ -3,12 +3,10 @@ real ones: the draft side is already normalised and the source is raw. In the sh
 `review/agenda/` must not import an aid.
 """
 
-import re
 from difflib import SequenceMatcher
 from typing import Literal, TypedDict
 
-# Case-preserving; `overlap_index.WORD` splits on capitals.
-_WORD = re.compile(r"[A-Za-z0-9]+")
+from chitragupta.core.overlap_index_doc import word_spans
 
 # `**` for a word this side has and the other does not; `*` for one the draft dropped. Not `~~`:
 # pandoc compiles it to `\st{}`, needing `soul.sty`, which a TeX install may lack, and the PDF is
@@ -28,7 +26,7 @@ class Marked(TypedDict):
 
 def _tokens(text: str) -> list[tuple[int, int, str]]:
     """One tokenization, so the diff and the markup cannot disagree about which word is which."""
-    return [(m.start(), m.end(), m.group().lower()) for m in _WORD.finditer(text)]
+    return word_spans(text)
 
 
 def _split(

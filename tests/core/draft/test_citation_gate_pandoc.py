@@ -4,6 +4,7 @@ import random
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -363,6 +364,8 @@ LAZY_RULES_IN_A_LIST_ITEM = [
     (f"* [t](http://x/@{INTEROP}) a\n* * *\nb\n", set()),
     (f"- [t](http://x/@{SYNC}) a\n- - -\n", set()),
     (f"- [t](http://x/@{FACTORY}) a\n\n- - -\nb\n", set()),
+    (f"- `\n* **\n`@{INTEROP}`\n", {INTEROP}),
+    (f"- `a\n  ***\n  b` @{OVERVIEW}\n", {OVERVIEW}),
 ]
 
 TABLE_CLOSERS = [
@@ -404,7 +407,6 @@ COMMENT_BLOCKS = [
     (f" <!-- a -->\n<!-- @{FACTORY}\n-\n-->\n", set()),
     (f"text\n<!-- a -->\n<!-- @{ANOMALY}\n-\n-->\n", set()),
     (f"> <!-- a -->\n> <!-- @{INTEROP}\n> -\n> -->\n", set()),
-    (f"- <!-- a -->\n  <!-- @{OVERVIEW}\n  -\n  -->\n", set()),
     (f"<!-- a -->\n# h <!-- @{SYNC}\n\nx -->\n", set()),
     (f"<!-- a -- > b -->\n    @{ANOMALY}\n", {ANOMALY}),
     (f"<!-- a -->\n```\n@{INTEROP}\n```\n", set()),
@@ -423,6 +425,69 @@ UNICODE_SPACES = [
 ]
 
 FRAGMENTS += TABLE_CLOSERS + COMMENT_BLOCKS + UNICODE_SPACES
+ZERO_WIDTH_TABLE_CELLS = [
+    (f"`\n----- -\n    {char} [](@{key})\n", {key})
+    for char, key in zip("\x01\x0b\x0c\x1f\x7f", [OVERVIEW, SYNC, FACTORY, ANOMALY, INTEROP])
+] + [(f">> \x0b [](@{SYNC})\n - - -\n`\n", {SYNC})]
+FENCE_INFO_WORDS = [
+    (f"~~~ a`b\n@{OVERVIEW}\n~~~\n", {OVERVIEW}),
+    (f"``` ```@{SYNC}\n```\n", {SYNC}),
+    (f"~~~ {{a b}}\n@{FACTORY}\n~~~\n", {FACTORY}),
+    (f"~~~ {{.x\n@{ANOMALY}\n~~~\n", {ANOMALY}),
+    (f"~~~ a {{.x}}\n@{INTEROP}\n~~~\n\n@{OVERVIEW}\n", {OVERVIEW}),
+    (f'``` {{.x #y k=v k2="a b" -}}\n@{SYNC}\n```\n', set()),
+]
+ITEM_CONTENT_COLUMNS = [
+    (f"@ex. x\n\n    @{OVERVIEW}\n", {OVERVIEW}),
+    (f"(@ex) x\n\n     @{SYNC}\n", {SYNC}),
+    (f"@ex.\n    @{FACTORY}\n", {FACTORY}),
+    (f"@ex.\n\n    @{FACTORY}\n", {FACTORY}),
+    (f"@ex.\n        @{ANOMALY}\n", set()),
+    (f"-  \n      @{INTEROP}\n", {INTEROP}),
+    (f"-\n     @{OVERVIEW}\n", set()),
+    (f"10.  \n        @{SYNC}\n", {SYNC}),
+]
+DEFINITION_MARKERS = [
+    (f"m\n: a)\n   : `\n1. @{FACTORY}`\n", {FACTORY}),
+    (f"a)\n: `\n1. @{OVERVIEW}`\n", {OVERVIEW}),
+    (f":\n\na)\n: `\n1. @{SYNC}`\n", {SYNC}),
+]
+MARKERS_WITH_NO_TERM = [
+    (f": @{SYNC}. text\n\n@{SYNC}\n", {SYNC}),
+    (f": (@{SYNC}) text\n\n@{SYNC}\n", {SYNC}),
+    (f":    @{SYNC}. text\n\n@{SYNC}\n", {SYNC}),
+    (f": ~~~\n@{OVERVIEW}\n~~~\n", {OVERVIEW}),
+    (f"~ ~~~\n@{OVERVIEW}\n~~~\n", {OVERVIEW}),
+]
+TERMS_AFTER_OTHER_BLOCKS = [
+    (f"<!-- c -->\nTerm\n\n:   text\n\n    @{INTEROP}\n", {INTEROP}),
+    (f"::: note\nTerm\n\n:   text\n\n    @{ANOMALY}\n:::\n", {ANOMALY}),
+    (f"<div>\nTerm\n\n:   text\n\n    @{FACTORY}\n</div>\n", {FACTORY}),
+    (f"Term\n\n:   text\n\n    @{OVERVIEW}\n", {OVERVIEW}),
+    (f"<!-- c -->\nTerm\n:   text\n\n    @{SYNC}\n", {SYNC}),
+]
+SHORT_TABLE_BORDERS = [
+    (f"--\na `x\n@{OVERVIEW} b`\n--\n", {OVERVIEW}),
+    (f"x\n\n--\na <!-- x\n@{SYNC} b -->\n--\n\nz\n", {SYNC}),
+]
+COMMENT_LINE_BLOCKS = [
+    (f"<!---->\n <!--@{OVERVIEW}\n-\n-->\n", {OVERVIEW}),
+    (f"<!---->[](@{INTEROP})\n -\n`\n", {INTEROP}),
+    (f"<!--\n-\n    -->@{OVERVIEW}\n", {OVERVIEW}),
+    (f"<!--\n-->x\n -\n[](@{SYNC})\n", {SYNC}),
+    (f"a) <!---->[](@{FACTORY})\n    -\n]\n", {FACTORY}),
+    (f"```\n<!-- x\n```\n\n<!---->[](@{SYNC})\n -\n`\n", {SYNC}),
+    (f"<!-- a\n\nb -->\n\n<!---->[](@{SYNC})\n -\n`\n", {SYNC}),
+    (f"<!-- a\n\nb\n<!---->[](@{SYNC})\n -\n`\n", {SYNC}),
+    (
+        f"<!-- @{SYNC} -->\n  `` ``` c d [t](http://x/@{SYNC})\n----- -------\n"
+        f"--!> <!-- @{FACTORY} --> --!> -- > @{ANOMALY}.\n",
+        {FACTORY, ANOMALY},
+    ),
+]
+FRAGMENTS += ZERO_WIDTH_TABLE_CELLS + FENCE_INFO_WORDS + ITEM_CONTENT_COLUMNS + DEFINITION_MARKERS
+FRAGMENTS += SHORT_TABLE_BORDERS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS
+FRAGMENTS += MARKERS_WITH_NO_TERM
 
 
 @pytest.mark.parametrize("fragment, resolved", FRAGMENTS)
@@ -450,7 +515,12 @@ def test_renumbering_leaves_no_citation_the_gate_extracts(fragment):
 
 
 # Pandoc 3.1 reads these differently inside a list item's quote; 3.6 and later agree with the gate.
-COMPOSED = [fragment for fragment in FRAGMENTS if fragment not in COMMENT_BLOCKS]
+COMPOSED = [
+    fragment
+    for fragment in FRAGMENTS
+    if fragment
+    not in COMMENT_BLOCKS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS + MARKERS_WITH_NO_TERM
+]
 
 
 def _in_list(text: str, rng: random.Random) -> str:
@@ -502,6 +572,12 @@ def test_random_characters_around_an_at_extract_what_pandoc_resolves(seed):
 
 
 class TestDeliberateDisagreements:
+    @needs_pandoc
+    def test_the_comment_block_reading_takes_a_dash_under_a_multiline_comment_for_a_heading(self):
+        text = f"- <!-- a -->\n  <!-- @{OVERVIEW}\n  -\n  -->\n"
+        assert pandoc_citation_ids(text) == set()
+        assert gate_ids(text) == {OVERVIEW}
+
     @needs_pandoc
     def test_a_latex_cite_in_markdown_is_still_gated(self):
         text = "Claimed \\citep{raw_cite} and \\nocite{raw_nocite}."
@@ -611,23 +687,66 @@ class TestDeliberateDisagreements:
         assert gate_ids(f"1. a `\n    @{OVERVIEW}. `\n\n@{OVERVIEW}\n") == set()
 
 
+FORMERLY_MISSED = [
+    f"<!---->\n <!--@{OVERVIEW}\n-\n-->\n",
+    f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
+    f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
+    f"  `` ``` c d [t](http://x/@{SYNC})\n\nName  Value\n"
+    f"----- -------\n<!-- \\` --!>\n\n--!> <!-- @{OVERVIEW} --> --!> -- > @{FACTORY}.\n-----\n",
+]
+
+
+@needs_pandoc
+@pytest.mark.parametrize("text", FORMERLY_MISSED)
+def test_a_document_once_missed_is_now_gated(text):
+    assert pandoc_citation_ids(text) <= gate_ids(text)
+
+
+def _miss(text: str, name: str, reason: str, *, only_3_15: bool = False):
+    marks = [pytest.mark.xfail(strict=True, reason=reason)]
+    if only_3_15:
+        marks.append(
+            pytest.mark.skipif(_pandoc_version() < (3, 15), reason="pandoc 3.15 reads it so")
+        )
+    return pytest.param(text, id=name, marks=marks)
+
+
+SETEXT = "setext headings are partly supported"
+NEXT_ITEM = "a list's next item is read as a block of its own"
+ODD_SPACE = "a comment's rest after a space pandoc does not skip"
 RECORDED_MISSES = [
-    pytest.param(
-        f"<!---->\n <!--@{OVERVIEW}\n-\n-->\n",
-        id="comment-line-then-single-dash-table",
-        marks=pytest.mark.xfail(
-            strict=True, reason="pandoc ends a block at a comment line; the gate reads on"
-        ),
+    _miss(f"`\n-\n`@{OVERVIEW}`\n-\n", "setext-heading-over-two-lines", SETEXT),
+    _miss(f"`\n-\n`<!--@{OVERVIEW}\n-->\n", "setext-heading-holding-a-comment", SETEXT),
+    _miss(f"- `\n  --\n`@{OVERVIEW}`\n-\n", "setext-heading-in-a-list-item", SETEXT),
+    _miss(f"`\n=\n`@{OVERVIEW}`\n", "setext-heading-under-equals-signs", SETEXT),
+    _miss(
+        f"10. Term\n    : def\n      1. b\n\n             @{OVERVIEW}\n",
+        "list-in-a-definition-in-a-list-item",
+        "a definition's nested list item takes the indented line as code",
     ),
-    pytest.param(
-        f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
-        f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
-        f"  `` ``` c d [t](http://x/@{SYNC})\n\nName  Value\n"
-        f"----- -------\n<!-- \\` --!>\n\n--!> <!-- @{OVERVIEW} --> --!> -- > @{FACTORY}.\n-----\n",
-        id="comment-line-then-multiline-table",
-        marks=pytest.mark.xfail(
-            strict=True, reason="a comment line starts a table to pandoc; the gate reads on"
-        ),
+    _miss(f"1.\n1.\n-\n    @{OVERVIEW}\n", "next-item-read-as-a-heading", NEXT_ITEM),
+    _miss(f"1.\n1. [](@{OVERVIEW})\n-- -\n.\n", "next-item-read-as-a-table", NEXT_ITEM),
+    _miss(
+        f"<!--\n-->\u3000\n -\n<!--@{OVERVIEW}-->\n", "comment-then-ideographic-space", ODD_SPACE
+    ),
+    _miss(
+        f"><!--\n-->\x0c\n>- -\n[](@{OVERVIEW})\n", "comment-then-form-feed-in-a-quote", ODD_SPACE
+    ),
+    _miss(
+        f"><!--\n-->x\n>- -\n[](@{OVERVIEW})\n",
+        "comment-then-text-in-a-quote",
+        "a comment block in a quote leaves its rest out of the quote",
+    ),
+    _miss(
+        f"><!--\n-->\x0c\n----- -\n x  y [](@{OVERVIEW})\n",
+        "comment-then-form-feed-before-a-table",
+        ODD_SPACE,
+    ),
+    _miss(
+        f"m\n: \n@)\n\na)\n   : `\n  @{OVERVIEW})\n",
+        "example-marker-in-a-definition-under-pandoc-3-15",
+        "pandoc 3.15 reads a nested example marker as a citation; 3.7 as a label",
+        only_3_15=True,
     ),
 ]
 
@@ -638,7 +757,32 @@ def test_a_recorded_miss_still_misses(text):
     assert pandoc_citation_ids(text) <= gate_ids(text)
 
 
+LATEX_UNDER_COMMENT_LINES = [
+    f"<!---->\n <!--\\citep{{{OVERVIEW}}}\n-\n-->\n",
+    f"<!---->[](\\citep{{{OVERVIEW}}})\n -\n`\n",
+    f"<!--\n-\n    -->\\citep{{{OVERVIEW}}}\n",
+    f"<!--\n-->x\n -\n[](\\citep{{{OVERVIEW}}})\n",
+]
+
+
 class TestRawTexInMarkdown:
+    @pytest.mark.parametrize("text", LATEX_UNDER_COMMENT_LINES)
+    def test_a_latex_cite_only_the_comment_block_reading_sees_is_gated(self, text):
+        assert gate_ids(text) == {OVERVIEW}
+
+    @needs_pandoc
+    @pytest.mark.parametrize("text", LATEX_UNDER_COMMENT_LINES)
+    def test_pandoc_passes_that_latex_cite_to_latex(self, text):
+        latex = subprocess.run(
+            [PANDOC, "-f", "markdown", "-t", "latex"],
+            input=text,
+            capture_output=True,
+            text=True,
+            check=True,
+            encoding="utf-8",
+        ).stdout
+        assert f"\\citep{{{OVERVIEW}}}" in latex
+
     def test_an_indented_cite_inside_an_environment_is_gated(self):
         text = "\\begin{figure}\n\n    \\caption{From \\citet{env_key}}\n\n\\end{figure}\n"
         assert gate_ids(text) == {"env_key"}
@@ -742,6 +886,38 @@ class TestPathologicalInputsStayLinear:
     )
     def test_completes_within_its_own_limit(self, text):
         citation_gate.extract_citekeys(text)
+
+    @staticmethod
+    def _seconds(text: str) -> float:
+        best = float("inf")
+        for _ in range(3):
+            start = time.perf_counter()
+            citation_gate.extract_citekeys(text)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    @pytest.mark.timeout(120)
+    @pytest.mark.parametrize(
+        "make",
+        [
+            lambda n: ("a) 1) " * (6 * n) + "x\n") * 200,
+            lambda n: ("(1) @a. > " * (6 * n) + "<!-- x -->\n") * 200,
+            lambda n: ('~~~ {k="' + "\\\\" * (6 * n) + "x\n@a\n") * 200,
+            lambda n: "<!--\n" * (1_000 * n) + "-->\n",
+            lambda n: "<!-- a --> b\n" + " " * (5_000 * n) + "x\n",
+            lambda n: "<!-- a -->" + "\n<!-- a --> b" * (500 * n),
+        ],
+        ids=[
+            "list-markers-on-one-line",
+            "list-markers-before-a-comment",
+            "escapes-in-a-fence-attribute",
+            "openers-before-one-closer",
+            "long-line-under-a-comment",
+            "many-comment-lines",
+        ],
+    )
+    def test_grows_linearly(self, make):
+        assert self._seconds(make(16)) < 40 * self._seconds(make(1)) + 0.5
 
 
 SUFFIX_RULE = re.compile(r"""suffix(?:\.lower\(\))?\s*==\s*["']\.tex["']""")

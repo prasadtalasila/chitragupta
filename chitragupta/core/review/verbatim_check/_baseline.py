@@ -85,7 +85,7 @@ def load_baseline(path: str | Path) -> dict:
             "<draft> --write` to replace it, then compare against that."
         )
     recorded, running = payload.get("version"), review.version()
-    if _series(recorded) and _series(recorded) != _series(running):
+    if review.series(recorded) and review.series(recorded) != review.series(running):
         raise ValueError(
             f"{path} was written by chitragupta {recorded}, and this is "
             f"{running}. What counts as one finding changes between release "
@@ -96,13 +96,3 @@ def load_baseline(path: str | Path) -> dict:
             "baseline this version wrote."
         )
     return payload
-
-
-def _series(version: object) -> str | None:
-    """The granularity because a patch release cannot change what the pipeline does. `None` for a
-    missing or non-string version (the shape check covers a bad baseline) and for `"unknown"`, which
-    is no reason for a refusal.
-    """
-    if not isinstance(version, str) or version == "unknown":
-        return None
-    return ".".join(version.split(".")[:2])

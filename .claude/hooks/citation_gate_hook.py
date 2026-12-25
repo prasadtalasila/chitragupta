@@ -89,8 +89,9 @@ GATE_REFUSED_ITS_ARGUMENTS = 2
 MAX_GATED_LINES = 100_000
 
 # Leaves the import probe's 5 s, and interpreter start-up, inside the
-# harness's 30 s. The gate takes well under a second at MAX_GATED_LINES,
-# so reaching this means something is wrong rather than slow.
+# harness's 30 s. The gate takes under 4 s at MAX_GATED_LINES of real
+# drafts, comments read twice included, so reaching this means something
+# is wrong rather than slow.
 GATE_TIMEOUT = 20.0
 
 

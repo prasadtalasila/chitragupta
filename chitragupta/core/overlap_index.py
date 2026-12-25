@@ -47,6 +47,7 @@ from chitragupta.core.overlap_index_doc import (  # noqa: F401
     fingerprint_document,
     gram_hashes,
     grams_for_citekey,
+    words,
 )
 from chitragupta.core.overlap_index_ledger import (  # noqa: F401
     _ledger_connect_ro,

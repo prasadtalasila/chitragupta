@@ -190,6 +190,18 @@ class TestFigureHasCitekey:
         fig.write_text("\\node {see \\citep{smith_thing_2020}};\n")
         assert render_output._figure_has_citekey(fig) is True
 
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "\\node {see \\cite sample_dt_overview_2024};\n",
+            "\\node {\\citet*%\n{sample_dt_overview_2024}};\n",
+        ],
+    )
+    def test_detects_a_latex_cite_the_gate_reads(self, tmp_path, body):
+        fig = tmp_path / "fig.tex"
+        fig.write_text(body)
+        assert render_output._figure_has_citekey(fig) is True
+
     def test_a_clean_figure_has_none(self, tmp_path):
         fig = tmp_path / "fig.tex"
         fig.write_text(TIKZ_FIGURE)

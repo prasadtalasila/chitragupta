@@ -1180,7 +1180,7 @@ read-only.
 
 | Subcommand | What it does |
 | --- | --- |
-| `init <draft> --genre G` | Create the dossier's files. Only adds missing ones, so it is safe to re-run |
+| `init <draft> --genre G` | Create the dossier's files. Only adds missing ones, so it is safe to re-run. Refused, writing nothing, when the dossier's `- draft:` line names another file of the same stem (`a.md` beside `a.tex`) |
 | `status <draft>` | What each file holds, the section count, and whether the corpus moved since; with an `outline.md`, which declared queries ran, returned nothing (`no evidence`) or were never issued. **Exits 1** when the draft has no dossier, printing the `init` command. With no readable ledger it leaves the drift check out |
 | `status <draft> --steps` | The genre's steps as a checklist, and the draft's stage where it has one ([DOSSIER.md](DOSSIER.md#-the-drafts-steps-dossier-status---steps)) |
 | `status --all` | Corpus drift over every dossier: broken citations, renamed citekeys, recorded collections that no longer resolve, and new candidates ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-drift-across-every-dossier)). Always exits 0, because drift is the normal state of a live corpus |
@@ -2399,9 +2399,9 @@ without knowing 62% *of what*.
 | `--query QUERY` | the recorded queries | A retrieval query to check coverage against. Repeatable. Without one, the distinct queries the draft's `retrieval.md` recorded; a draft with none is refused, since coverage never makes one up |
 | `--k K` | `5` | Top-k results per query. Below 1 is refused with exit 2, since it would rank nothing or a truncated list |
 | `--section HEADING` | -- | Print a section's Coverage card from the filed report: its uncited candidates (rank, citekey, the query that found it) and what `rejected.md` already turned down there. Two sections with the same heading are all printed |
-| `--reject CITEKEY` | -- | Record in the dossier's `rejected.md` that this candidate was considered and left out. The draft is not changed |
+| `--reject CITEKEY` | -- | Record in the dossier's `rejected.md` that this candidate was considered and left out. The draft is not changed. If `rejected.md` changes while the command runs (an edit saved by hand), nothing is written and the command exits 1, naming the file: run it again |
 | `--reason TEXT` | none | With `--reject`: why. Given for a key only the cards rejected, it replaces that row's reason |
-| `--unreject CITEKEY` | -- | Remove the `rejected.md` row `--reject` wrote for this key. A row written by hand is left alone |
+| `--unreject CITEKEY` | -- | Remove the `rejected.md` row `--reject` wrote for this key. A row written by hand is left alone. A file changed while it runs is refused, as for `--reject` |
 
 ```bash
 chitragupta review coverage content/drafts/survey.md \
@@ -2669,7 +2669,8 @@ sidecars and the draft's dossier are all present. Read a clean run as
 "nothing found by the tiers that ran"; every form of the output names
 any tier that did not run or skipped a cited source, and why
 (`tiers_not_run` in `--json`), the exact and skip-gram tiers included
-when parsed text is missing or much of the draft is outside a-z. With
+when parsed text is missing or much of the draft is in a script written
+without spaces (Chinese, Japanese, Thai, Lao, Khmer, Myanmar). With
 no ledger `scan` and `recheck` refuse and exit 1. Both paraphrase tiers
 are advisory only; treat skip-gram findings with *more* scrutiny than exact ones.
 
@@ -2705,7 +2706,11 @@ intended caller.
 `content/overlap/` (about 27s over a 497-document corpus); later scans
 over an unchanged corpus are sub-second, and a changed document is
 re-fingerprinted alone. Delete the directory and the next run rebuilds
-it. `scan` also honours a per-host, gitignored
+it. A release that reads words differently, or a Python with newer
+Unicode tables, rebuilds it once on the next scan or Verbatim cards
+read, with the note `rebuilding the overlap index once`. Stopping that
+scan keeps every document finished so far, and the next one goes on
+from there. `scan` also honours a per-host, gitignored
 `content/verbatim_allowlist.toml`
 ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)).
 

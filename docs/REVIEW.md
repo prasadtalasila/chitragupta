@@ -494,12 +494,17 @@ content/rendered/<book>/book.tex
 default; the rest print, and write only under `--write`.
 
 The name is the draft's stem, so `a.md` and `a.tex` in one folder **share
-every report file**, and a dossier too: running an aid on one replaces
-the other's report. Each report records the draft it is of (`draft` in
-the `.json`), and every reader, the agenda and the cards included, treats
-a report filed for the other draft as absent rather than reading it as
-this draft's. A report filed before that field existed is read as
-before. Keep one draft per stem in a folder to keep both sets of
+every report file**, and a dossier too. Each report records the draft it
+is of (`draft` in the `.json`), and every reader, the agenda, the cards,
+`review activity` and `dossier steps` included, treats a report filed for
+the other draft as absent rather than reading it as this draft's; so do
+the run times beside them. Filing a report over the other draft's is
+refused (exit 1) and writes nothing, as is `dossier init`, or a coverage
+`--reject`, on a draft whose stem's dossier names the other file in its
+`- draft:` line. A report or dossier that names no draft is read and
+replaced as before. A thesis chapter's rendered preview lives under
+`content/rendered/`, which no aid files a report for, so it never meets
+the refusal. Keep one draft per stem in a folder to keep both sets of
 reports.
 
 Other files sit beside them: `<stem>.accepted.json`, the acceptance
