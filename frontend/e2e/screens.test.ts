@@ -50,6 +50,7 @@ function settled(page: Page): Promise<void> {
 
 const SEEDED: Readonly<Record<string, string>> = {
   "chitragupta.layout.agent": "380",
+  "chitragupta.layout.console.open": "true",
   "chitragupta.layout.draft.rail": "280",
   "chitragupta.layout.reader.list": "260",
   "chitragupta.layout.corpus.menu": "240",

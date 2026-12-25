@@ -47,7 +47,7 @@ describe("the draft toolbar's one row", () => {
 
   async function shown(tools: number | null, props: Record<string, unknown> = {}, bound: string | null = null) {
     const size = sizeTools(tools);
-    await mountWithApp(DraftToolbar, { draft: PASSING, mode: "read", fits: true, entry: DRAFTED, carry: () => undefined, ...props });
+    await mountWithApp(DraftToolbar, { draft: PASSING, mode: "read", fits: true, expect: "", entry: DRAFTED, carry: () => undefined, ...props });
     useAgentStore().$patch({ session: { ...SESSION, binding: bound ? binding(bound) : null } });
     await settle();
     return async (next: number | null) => {
@@ -129,7 +129,7 @@ describe("the draft toolbar's one row", () => {
   it("keeps focus on the menu while a tool with new words is measured", async () => {
     const entry = ref<StepsEntry | null>(null);
     sizeTools(1);
-    await mountWithApp({ setup: () => () => h(DraftToolbar, { draft: PASSING, mode: "read", fits: true, entry: entry.value }) });
+    await mountWithApp({ setup: () => () => h(DraftToolbar, { draft: PASSING, mode: "read", fits: true, expect: "", entry: entry.value }) });
     await settle();
     document.querySelector<HTMLElement>("[data-more]")!.focus();
     entry.value = stepsEntry();

@@ -3,7 +3,6 @@ import { ChevronDown } from "lucide-vue-next";
 import { computed, defineAsyncComponent, onMounted, onUpdated, ref } from "vue";
 
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
-import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
 import ToggleButton from "@/components/ToggleButton.vue";
@@ -14,8 +13,8 @@ import DraftName from "@/drafts/DraftName.vue";
 import { step } from "@/lib/roving";
 import { TASK_MARKS } from "@/steps/marks";
 import { useAgentStore } from "@/stores/agent";
-import { logged, OFFLINE } from "@/stores/console";
-import { useLayoutStore } from "@/stores/layout";
+import { useConsoleStore } from "@/stores/console";
+import { useOutcomeStore } from "@/stores/outcome";
 import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
@@ -36,17 +35,17 @@ const SAVE_FIRST = "Save first: the agent reads the saved file";
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
 const shell = useShellStore();
-const layout = useLayoutStore();
+const log = useConsoleStore();
+const outcomes = useOutcomeStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const more = ref<InstanceType<typeof MoreMenu> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
-const refused = ref("");
 const menuOpen = ref(false);
 const rollbackLoaded = ref(false);
 let rollbackAsked = false;
@@ -127,18 +126,15 @@ function onFocusin(event: FocusEvent): void {
   roving();
 }
 
-function sayRefused(tool: string, error: unknown): void {
-  if (!layout.consoleShown) refused.value = `${tool} refused: ${loadProblem(error, "list") ?? OFFLINE}`;
-}
-
 async function runGate(): Promise<void> {
   busy.value = "gate";
-  refused.value = "";
+  const { draft, expect } = props;
   try {
-    await logged("draft gate", gate(props.draft));
+    const answer = await gate(draft);
+    outcomes.check(draft, answer, expect, log.payload(answer, false));
     emit("changed");
   } catch (error) {
-    sayRefused(TOOL_NAMES.gate.label, error);
+    outcomes.refused(draft, error, expect, log.refused("draft gate", error, false));
   } finally {
     busy.value = null;
   }
@@ -146,11 +142,14 @@ async function runGate(): Promise<void> {
 
 async function stamp(): Promise<void> {
   busy.value = "stamp";
-  refused.value = "";
+  const { draft, expect } = props;
   try {
-    if (await confirmThen("/api/draft/dossier/stamp", { draft: props.draft }, { action: "Stamp" })) emit("changed");
+    const result = await confirmThen("/api/draft/dossier/stamp", { draft }, { action: "Stamp", open: false });
+    if (!result) return;
+    outcomes.say(draft, { state: "ok", text: String(result.payload.said), expect, entry: log.last!.id, unknown: [] });
+    emit("changed");
   } catch (error) {
-    sayRefused("Stamp", error);
+    outcomes.refused(draft, error, expect, log.last!.id);
   } finally {
     busy.value = null;
   }
@@ -252,7 +251,6 @@ onUpdated(roving);
     <AuthorToggles v-if="named && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>
-    <p data-toolbar-refused aria-live="polite" class="text-destructive text-sm empty:hidden">{{ refused }}</p>
     <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
     <RollbackDialog v-if="rollbackLoaded" v-model:open="shell.rollbackOpen" @closed="focusMenu" />
   </div>

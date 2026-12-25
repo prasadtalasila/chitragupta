@@ -91,18 +91,18 @@ describe("the way home", () => {
     expect(router.currentRoute.value.path).toBe("/");
   });
 
-  it("folds and opens the console with Ctrl+Shift+Backquote, from a text box too", async () => {
+  it("opens and folds the console with Ctrl+Shift+Backquote, from a text box too", async () => {
     await shellAt(1440, "/");
     const box = document.querySelector("header input") as HTMLInputElement;
     box.focus();
     const event = key({ code: "Backquote", key: "~", ctrlKey: true, shiftKey: true }, box);
     await settle();
     expect(event.defaultPrevented).toBe(true);
-    expect(useLayoutStore().consoleOpen).toBe(false);
-    expect(document.querySelector("[data-console-toggle]")?.getAttribute("aria-expanded")).toBe("false");
+    expect(useLayoutStore().consoleOpen).toBe(true);
+    expect(document.querySelector("[data-console-toggle]")?.getAttribute("aria-expanded")).toBe("true");
     key({ code: "Backquote", key: "~", ctrlKey: true, shiftKey: true });
     await settle();
-    expect(useLayoutStore().consoleOpen).toBe(true);
+    expect(useLayoutStore().consoleOpen).toBe(false);
   });
 
   it("stays on the landing for Ctrl+Shift+0 there", async () => {

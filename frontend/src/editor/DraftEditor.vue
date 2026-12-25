@@ -27,7 +27,9 @@ import { useVerbatimType } from "@/cards/verbatimType";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
+import { useConsoleStore } from "@/stores/console";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
+import { useOutcomeStore } from "@/stores/outcome";
 
 import { editAnchor } from "./anchor";
 import { bufferKey, buffers } from "./buffers";
@@ -65,6 +67,8 @@ const theirs = ref<{ text: string; expect: string } | null>(null);
 const mine = ref("");
 const fill = useFillPrompt();
 const titles = useDraftTitlesStore();
+const log = useConsoleStore();
+const outcomes = useOutcomeStore();
 const outline = useOutlineMarks(props.name, view);
 let editor: Editor | null = null;
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
@@ -89,14 +93,6 @@ function setDirty(now: boolean): void {
 function read(): Promise<{ text: string; expect: string }> {
   return props.name ? getDossierFile(props.draft, props.name) : getDraftText(props.draft);
 }
-// Read only once a save has answered; the save gates its one draft, so the gate holds one file.
-const gateSaid = computed(() => {
-  const { problem, files } = saved.value!.gate;
-  const file = files[0]!;
-  const verdict = file.ok ? `The gate passes: ${file.citations} citations.` : `The gate fails: ${file.unknown.length} citekeys are not in the ledger.`;
-  return problem ? `${problem} ${verdict}` : verdict;
-});
-
 async function load(): Promise<void> {
   try {
     const kept = buffers.get(key);
@@ -133,6 +129,16 @@ async function check(text: string): Promise<void> {
   await restyle(text);
 }
 
+async function refusedSave(error: unknown): Promise<void> {
+  const said = loadProblem(error, "list") ?? OFFLINE;
+  problem.value = said;
+  if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false));
+  if (error instanceof Refusal && MOVED.test(said)) {
+    mine.value = editor!.text();
+    theirs.value = await read().catch(() => null);
+  }
+}
+
 async function save(over?: string): Promise<void> {
   busy.value = true;
   problem.value = null;
@@ -147,7 +153,9 @@ async function save(over?: string): Promise<void> {
       saved.value = await saveCrediting(props.draft, text, over ?? expect.value);
       expect.value = saved.value.expect;
       agentBound.value = saved.value.agent_bound;
-      emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);
+      const gate = saved.value.gate as GatePayload;
+      emit("saved", text, gate, saved.value.expect);
+      outcomes.check(props.draft, gate, saved.value.expect, log.payload(gate, false));
     }
     // Left while the save was answering: the text kept is on disk now, or newer than it, and no editor shows it.
     const kept = buffers.get(key);
@@ -157,12 +165,7 @@ async function save(over?: string): Promise<void> {
     theirs.value = null;
     if (saved.value) await check(text);
   } catch (error) {
-    const said = loadProblem(error, "list") ?? OFFLINE;
-    problem.value = said;
-    if (error instanceof Refusal && MOVED.test(said)) {
-      mine.value = editor!.text();
-      theirs.value = await read().catch(() => null);
-    }
+    await refusedSave(error);
   } finally {
     busy.value = false;
   }
@@ -252,11 +255,8 @@ defineExpose({
     <SeeVerbatim />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <MovedChoice v-if="theirs" :mine="mine" :theirs="theirs.text" @discard="discard" @keep="save(theirs.expect)" />
-    <div v-if="saved || agentBound" role="status" class="flex flex-col gap-1 text-sm">
-      <template v-if="saved">
-        <p>{{ gateSaid }}</p>
-        <p v-if="saved.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
-      </template>
+    <div v-if="saved?.snapshot || agentBound" role="status" class="flex flex-col gap-1 text-sm">
+      <p v-if="saved?.snapshot">A snapshot was taken first: {{ saved.snapshot }}.</p>
       <p v-if="agentBound">
         The agent bound to this draft has not been told.
         <Button variant="link" size="sm" @click="tell">Tell the agent</Button>

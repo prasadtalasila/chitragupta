@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "@/api/client";
 import { bufferKey, buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
+import { useOutcomeStore } from "@/stores/outcome";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -88,7 +89,7 @@ describe("unsaved text when the editor closes or the page unloads", () => {
     view().dispatch({ changes: { from: 0, insert: "x" } });
     expect(leaving()).toBe(true);
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate fails"));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.state).toBe("failed"));
     expect(leaving()).toBe(false);
     view().dispatch({ changes: { from: 0, insert: "y" } });
     unmountAll();

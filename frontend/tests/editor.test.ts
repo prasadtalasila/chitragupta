@@ -7,6 +7,7 @@ import DraftEditor from "@/editor/DraftEditor.vue";
 import { gateFindings, modeOf, styleFindings } from "@/editor/findings";
 import { useAgentStore } from "@/stores/agent";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
+import { useOutcomeStore } from "@/stores/outcome";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -122,7 +123,7 @@ describe("the draft editor", () => {
     await opened();
     await vi.waitFor(() => expect(document.querySelectorAll("[data-style-card]")).toHaveLength(3));
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate fails: 2 citekeys are not in the ledger."));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.text).toBe(GATE.files[0]!.said));
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/text")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
     await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(2));
@@ -139,7 +140,7 @@ describe("the draft editor", () => {
     server({ save: () => answer(saved({ gate: PASSING, snapshot: "webapp-edit-x", agent_bound: true })), style: () => Promise.reject(new TypeError("network")) });
     await opened();
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate passes: 3 citations."));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.text).toBe(PASSING.files[0]!.said));
     expect(document.body.textContent).toContain("A snapshot was taken first: webapp-edit-x.");
     await vi.waitFor(() => expect(document.body.textContent).toContain("draft style could not run"));
     named("Tell the agent").click();
@@ -201,7 +202,7 @@ describe("the draft editor", () => {
     });
     await opened();
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("No ledger. The gate fails: 2 citekeys"));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.text).toBe(`No ledger. ${GATE.files[0]!.said}`));
     unmountAll();
     reads = 0;
     server({

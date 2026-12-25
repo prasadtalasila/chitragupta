@@ -5,7 +5,7 @@ import { nextTick } from "vue";
 import * as client from "@/api/client";
 import { ResizableHandle, ResizablePanel } from "@/components/ui/resizable";
 import AppShell from "@/shell/AppShell.vue";
-import { useLayoutStore } from "@/stores/layout";
+import { CONSOLE_OPEN_KEY, useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
 import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
@@ -49,6 +49,7 @@ let observer: ReturnType<typeof stubResizeObserver>;
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem(CONSOLE_OPEN_KEY, "true");
   observer = stubResizeObserver();
   vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
   vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));

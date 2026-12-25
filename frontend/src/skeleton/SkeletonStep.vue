@@ -41,8 +41,8 @@ defineExpose({ reload: () => shown.value?.reload() });
   <div v-else-if="stage === 'skeleton'" class="flex h-full min-h-0 flex-col gap-2">
     <SkeletonStrip :draft="draft" :dirty="dirty" :expect="shown?.fingerprint() ?? ''" @kept="emit('changed')" />
     <DraftDocument ref="shown" :draft="draft" :mode="mode" skeleton class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')" @dirty="dirty = $event">
-      <template #toolbar="{ fits, carry, carryBlocked }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
+      <template #toolbar="{ fits, carry, carryBlocked, expect }">
+        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
       </template>
     </DraftDocument>
   </div>
