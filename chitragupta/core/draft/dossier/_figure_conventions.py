@@ -55,7 +55,7 @@ def switch_on(draft: Path, genre: str) -> list[Path]:
     if not path.exists():
         write_draft_file("The change to scope.md", path, _SKELETON)
         created.append(path)
-    text, ending = read_scope(scope)
+    text, ending, held = read_scope(scope)
     end = header_end(text)
     if _LINE_PATTERN.search(text[:end]):
         text = _LINE_PATTERN.sub(lambda _: _LINE, text[:end], count=1) + text[end:]
@@ -64,5 +64,5 @@ def switch_on(draft: Path, genre: str) -> list[Path]:
         end = bullets.end() if bullets else len(text)
         lead = "" if text[:end].endswith("\n") else "\n"
         text = f"{text[:end]}{lead}{_LINE}\n{text[end:]}"
-    write_scope(scope, text, ending)
+    write_scope(scope, text, ending, held)
     return created

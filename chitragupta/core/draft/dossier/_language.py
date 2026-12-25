@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
@@ -22,16 +22,18 @@ _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
 _SECTION = re.compile(r"^## ", re.MULTILINE)
 
 
-def read_scope(path: Path) -> tuple[str, str]:
-    """LF text and the line ending to write it back with: `read_text` and `write_text` would turn a
-    CRLF `scope.md` into LF.
+def read_scope(path: Path) -> tuple[str, str, bytes]:
+    """LF text, the line ending to write it back with, and the bytes read: `read_text` and
+    `write_text` would turn a CRLF `scope.md` into LF.
     """
-    raw = path.read_bytes().decode("utf-8")
-    return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n"
+    held = path.read_bytes()
+    raw = held.decode("utf-8")
+    return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n", held
 
 
-def write_scope(path: Path, text: str, ending: str) -> None:
-    write_draft_file("The change to scope.md", path, text.replace("\n", ending).encode("utf-8"))
+def write_scope(path: Path, text: str, ending: str, held: bytes) -> None:
+    data = text.replace("\n", ending).encode("utf-8")
+    write_unchanged("The change to scope.md", path, held, data)
 
 
 def header_end(text: str) -> int:
@@ -56,7 +58,7 @@ def set_language(draft: Path, tag: str) -> Path:
             f"No scope.md for {draft}. Run `{prog_for('draft')} dossier init "
             f"{draft} --genre <genre>` first."
         )
-    text, ending = read_scope(scope)
+    text, ending, held = read_scope(scope)
     end = header_end(text)
     head, rest = text[:end], text[end:]
     line = f"- language: {tag}"
@@ -68,7 +70,7 @@ def set_language(draft: Path, tag: str) -> Path:
             if "- genre:" in head
             else head.replace("# Scope\n", f"# Scope\n\n{line}\n", 1)
         )
-    write_scope(scope, head + rest, ending)
+    write_scope(scope, head + rest, ending, held)
     return scope
 
 

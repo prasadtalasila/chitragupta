@@ -3,6 +3,7 @@ import os
 import pytest
 
 from chitragupta.webapp._routes import dossier_file
+from tests.journal_named import refused, unfinished
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, SURVEY_DOSSIER
 
@@ -209,3 +210,19 @@ def test_a_symlinked_dossier_is_not_listed(project, client):
     os.rename(folder, folder.with_name("moved"))
     os.symlink(folder.with_name("moved"), folder)
     assert _files(client).status_code == 403
+
+
+def test_a_journal_naming_the_file_is_409_before_its_snapshot(project, client):
+    found = _read(client)
+    unfinished(project / SURVEY_DOSSIER / "scope.md")
+    before = tree_state(project)
+    answer = _save(client, found["text"] + "\nMore.\n", found["expect"])
+    assert answer.status_code == 409, answer.text
+    assert answer.json()["refusal"]["message"] == refused("The save")
+    assert tree_state(project) == before
+
+
+def test_a_journal_naming_another_file_refuses_nothing(project, client):
+    found = _read(client)
+    unfinished(project / SURVEY_DOSSIER / "outline.md")
+    assert _save(client, found["text"] + "\nMore.\n", found["expect"]).status_code == 200

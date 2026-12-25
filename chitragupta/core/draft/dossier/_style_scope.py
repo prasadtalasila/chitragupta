@@ -21,7 +21,7 @@ def record_style(draft: Path, line: str) -> None:
     bullets.
     """
     scope = dossier_dir(draft) / SCOPE_MD
-    text, ending = read_scope(scope)
+    text, ending, held = read_scope(scope)
     end = header_end(text)
     head, rest = text[:end], text[end:]
     if _STYLE_LINE.search(head):
@@ -33,4 +33,4 @@ def record_style(draft: Path, line: str) -> None:
         end = bullets.end() if bullets else len(text)
         lead = "" if text[:end].endswith("\n") else "\n"
         text = f"{text[:end]}{lead}{line}\n{text[end:]}"
-    write_scope(scope, text, ending)
+    write_scope(scope, text, ending, held)

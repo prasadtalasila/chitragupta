@@ -1276,6 +1276,17 @@ such as `stamp`, `stage`, `sections --write`, `prune --apply`,
 `apply-renames`, `mark-revision` and `draft references`, is refused the
 same way.
 
+**A file you edit by hand while a command rewrites it** is not
+overwritten. The commands that read a dossier file, change it and write
+it back (`pick --apply`, `drop-pick --apply`, `rename-heading --apply`,
+`draft query send --apply`, `set-language`, `stage`, `stamp`,
+`prune --apply`, `apply-renames`, and the revision log a webapp Save
+writes) compare the file just before they replace it. When it changed
+in the meantime, nothing is written, and the command exits 1, or answers
+409 in the webapp, naming the file and saying to run it again. A command
+that writes several files checks them all before it writes the first.
+In the webapp, the snapshot taken before such a write stays.
+
 **Who took a version** is `mark-revision`, `manual`, `skill-` and the
 skill that finished, or the kind of write it was taken before:
 `before-rollback`, `carry-before`, `undo-carry-before`, `cli-style-fix`,

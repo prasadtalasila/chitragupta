@@ -10,13 +10,12 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Outline, Pick, parse
 from chitragupta.core.draft.dossier._outline_add import (
     add_lines,
     pick_line,
-    read_outline,
     with_heading,
 )
 from chitragupta.core.draft.dossier._sections import sections
@@ -77,13 +76,14 @@ def add_pick(draft: Path, heading: str, pick: Pick) -> PickAdded:
     if not folder.is_dir():
         raise no_dossier(draft)
     outline = outline_of(draft)
-    skeleton = not outline.exists()
+    held = read_held(outline)
+    skeleton = held is None
     if skeleton and not draft.is_file():
         raise Conflict(NO_OUTLINE)
-    before = skeleton_text(draft) if skeleton else read_outline(outline)
+    before = skeleton_text(draft) if held is None else held.decode("utf-8")
     text, _, lines = add_lines(with_heading(before, heading), heading, None, [pick])
     if lines or skeleton:
-        write_draft_file("The pick", outline, text.encode("utf-8"))
+        write_unchanged("The pick", outline, held, text.encode("utf-8"))
     return PickAdded(
         draft=draft_relpath(draft),
         outline=draft_relpath(outline),

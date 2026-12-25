@@ -81,6 +81,11 @@ gate on it:
 - Save is refused when the file changed on disk since Edit read it.
   **Compare** shows both texts, **Discard mine** loads the one on disk,
   and **Keep mine**, then **Replace it**, replaces it.
+- Save is refused, before any snapshot, while an unfinished carry, Undo
+  or rollback still has a file this Save writes to place: the draft, or
+  the dossier's revision log or style-fix record when the Save carries
+  an accepted rewrite or a style fix. The next carry, Undo or rollback
+  on the draft, or the next webapp start, finishes it.
 - When the file on disk is not what the webapp last saved (a skill or
   your own editor wrote it), Save takes a snapshot first.
 - Save writes the draft with LF line endings, even one that had CRLF.
@@ -88,7 +93,8 @@ gate on it:
 After a save to a draft the agent is bound to, **Tell the agent** puts a
 note in the prompt box. **Discard**, beside Save while there is unsaved
 text, asks first, then loads the saved file again. A dossier file saves
-the same way, without the gate.
+the same way, without the gate, and is refused the same way while a
+carry, Undo or rollback still has that file to place.
 
 ![Edit: the draft's Markdown in the editor with line numbers, Save above
 it, the cards beside the lines they are about, and the console showing

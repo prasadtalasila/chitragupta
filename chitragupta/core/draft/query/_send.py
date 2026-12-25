@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Pick
-from chitragupta.core.draft.dossier._outline_add import add_lines, read_outline
+from chitragupta.core.draft.dossier._outline_add import add_lines
 from chitragupta.core.draft.dossier._pick_command import NO_OUTLINE_FOR_AGENT
 from chitragupta.core.draft.dossier._picks import NO_OUTLINE, chosen, no_dossier
 from chitragupta.core.draft.dossier._skeleton import outline_of, skeleton_text
@@ -46,16 +46,17 @@ def send(draft: Path, heading: str, query: str, picks: list[Pick], *, apply: boo
     if not dossier_dir(draft).is_dir():
         raise no_dossier(draft)
     outline = outline_of(draft)
-    skeleton = not outline.exists()
+    held = read_held(outline)
+    skeleton = held is None
     if skeleton and not draft.is_file():
         raise Conflict(NO_OUTLINE)
     if skeleton and apply and not scope.load().unrestricted:
         raise WriteScopeRefused(NO_OUTLINE_FOR_AGENT.format(draft=draft_relpath(draft)))
-    text = skeleton_text(draft) if skeleton else read_outline(outline)
+    text = skeleton_text(draft) if held is None else held.decode("utf-8")
     added = add_lines(text, heading, query, picks)
     written = apply and bool(added.queries or added.picks)
     if written:
-        write_draft_file("The pick", outline, added.text.encode("utf-8"))
+        write_unchanged("The pick", outline, held, added.text.encode("utf-8"))
     return Sent(
         draft=draft_relpath(draft),
         outline=draft_relpath(outline),

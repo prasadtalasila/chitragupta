@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Literal, cast, get_args
 
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.progname import prog_for
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
@@ -97,9 +97,11 @@ def read_scope(dossier: Path) -> str:
     return (dossier / SCOPE_MD).read_bytes().decode("utf-8")
 
 
-def set_stage(dossier: Path, stage: Stage) -> None:
-    text = with_stage(read_scope(dossier), stage)
-    write_draft_file("The stage", dossier / SCOPE_MD, text.encode("utf-8"))
+def set_stage(dossier: Path, stage: Stage, held: bytes | None = None) -> None:
+    """`held`: the bytes of `scope.md` a caller read earlier, so an edit since then is refused."""
+    kept = read_scope(dossier) if held is None else held.decode("utf-8")
+    text = with_stage(kept, stage)
+    write_unchanged("The stage", dossier / SCOPE_MD, kept.encode("utf-8"), text.encode("utf-8"))
 
 
 def _newest(draft: Path, trigger: str) -> Snapshot | None:

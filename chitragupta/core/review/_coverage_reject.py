@@ -8,7 +8,7 @@ the re-read and the replace; nothing a person's editor honours can close it.
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft.dossier import (
     REJECTED_MD,
     _ROW_SPLIT,
@@ -18,7 +18,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._citekeys import MARK, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._create import _REJECTED_TEMPLATE
-from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
+from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import _filed_reports
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES, cited_citekeys
 
@@ -34,28 +34,13 @@ def _marked(line: str) -> bool:
     return len(cells) == 3 and MARK.search(cells[2]) is not None
 
 
-def _held(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except FileNotFoundError:
-        return None
-
-
-def _replace(path: Path, held: bytes | None, data: bytes) -> None:
-    if _held(path) != held:
-        raise Conflict(
-            f"{path} changed while this command ran, so nothing was written. Run the command again."
-        )
-    write_draft_file(f"Writing {path.name}", path, data)
-
-
 def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[int], bytes | None]:
     """The file, its lines, the indexes of the card's rows and the hand-written rows that name
     `citekey`, and the bytes read, which a write compares before replacing them.
     """
     require_own_dossier(draft)
     path = dossier_dir(draft) / REJECTED_MD
-    held = _held(path)
+    held = read_held(path)
     lines = [] if held is None else held.decode("utf-8").splitlines(keepends=True)
     known = (known_citekeys() or set()) | {citekey}
     mine, theirs = [], []
@@ -129,7 +114,9 @@ def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str
     ending = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
     if not lines:
         path.parent.mkdir(parents=True, exist_ok=True)
-        _replace(path, held, (_REJECTED_TEMPLATE + row + "\n").encode("utf-8"))
+        write_unchanged(
+            f"Writing {path.name}", path, held, (_REJECTED_TEMPLATE + row + "\n").encode("utf-8")
+        )
         return row
     if not lines[-1].endswith(("\n", "\r")):
         lines[-1] += ending
@@ -138,7 +125,7 @@ def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str
         lines += [ending, *(line + ending for line in _TABLE), row + ending]
     else:
         lines.insert(end, row + ending)
-    _replace(path, held, "".join(lines).encode("utf-8"))
+    write_unchanged(f"Writing {path.name}", path, held, "".join(lines).encode("utf-8"))
     return row
 
 
@@ -168,7 +155,7 @@ def amend(draft: Path, citekey: str, reason: str) -> str:
     )
     row = f"| {cells[0].strip()} | {cells[1].strip()} | {_cell(reason)} {marker} |"
     lines[mine[0]] = row + line[len(body) :]
-    _replace(path, held, "".join(lines).encode("utf-8"))
+    write_unchanged(f"Writing {path.name}", path, held, "".join(lines).encode("utf-8"))
     return row
 
 
@@ -179,5 +166,5 @@ def unreject(draft: Path, citekey: str) -> list[str]:
         raise UsageRefused(f"{citekey}'s rejection in {path.name} is {why}; leave it to a person.")
     removed = [lines[index].rstrip("\r\n") for index in mine]
     kept = [line for index, line in enumerate(lines) if index not in set(mine)]
-    _replace(path, held, "".join(kept).encode("utf-8"))
+    write_unchanged(f"Writing {path.name}", path, held, "".join(kept).encode("utf-8"))
     return removed

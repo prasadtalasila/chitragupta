@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._outline import (
     _BRIEF,
@@ -141,10 +141,11 @@ def build_dossier_drop_pick(
     draft: str, heading: str, citekey: str, digest: str, *, apply: bool = False
 ) -> DossierDropPickPayload:
     path = Path(draft)
+    held = read_held(dossier_dir(path) / OUTLINE_MD)
     after = plan_drop(path, heading, citekey, digest)
     outline = existing_outline(path)
     if apply:
-        write_draft_file("The pick", outline, after.text.encode("utf-8"))
+        write_unchanged("The pick", outline, held, after.text.encode("utf-8"))
     return DossierDropPickPayload(
         draft=draft_relpath(path),
         outline=draft_relpath(outline),
