@@ -19,6 +19,8 @@ and a script compared those ticks and the text each reader was shown with
 the clone. This page was then checked against all 63 notes, read in full.
 
 - `notes/NN.md`: one file per batch, with `path:line` for every finding.
+- `summaries/NN.md`: each reader's own closing report on its batch, with
+  what it judged strongest.
 - [SUGGESTIONS.md](SUGGESTIONS.md): every idea in the order it was found,
   with its batch number in brackets. It repeats itself. This page is the
   merged version, and where the two differ this page is right.
