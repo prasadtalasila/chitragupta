@@ -207,8 +207,8 @@ def test_serve_ends_the_child_when_its_input_closes_before_the_answer_is_taken(t
     assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "ok"
 
 
-def _until(check):
-    deadline = time.monotonic() + WAIT / 3
+def _until(check, seconds=WAIT / 3):
+    deadline = time.monotonic() + seconds
     while not check():
         assert time.monotonic() < deadline
         time.sleep(0.02)
@@ -333,14 +333,18 @@ def test_close_gives_every_child_one_shared_bound_then_kills_those_left(monkeypa
     assert all(child.killed and child.timeouts[1] is None for child in hung)
 
 
-def _grandchild(pidfile):
-    _until(pidfile.exists)
+def _grandchild(pidfile, child=None):
+    def started():
+        assert child is None or child.poll() is None, child.stdout.read()
+        return pidfile.exists()
+
+    _until(started, WAIT)
     return int(pidfile.read_text(encoding="utf-8"))
 
 
 def _reaped(pid):
     try:
-        _until(lambda: not kit.alive(pid))
+        _until(lambda: not kit.alive(pid), WAIT)
     finally:
         if kit.alive(pid):
             os.kill(pid, 9)
@@ -352,7 +356,7 @@ def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
     request = (builders.__name__, "rendering", {"pidfile": str(pidfile)})
     child.stdin.write(_spare_worker.framed(request))
     child.stdin.flush()
-    grandchild = _grandchild(pidfile)
+    grandchild = _grandchild(pidfile, child)
     try:
         child.stdin.close()
         assert child.wait(timeout=WAIT) == _spare_worker.ORPHANED
