@@ -20,7 +20,7 @@ _NOTES_RE = re.compile(rf"(?:{WS}\([^()]*\)){{0,2}}")
 _TOKEN_RE = re.compile(rf"{WS}(\\[A-Za-z]+|\\[\s\S]|[^ \t\r\n{{}}\[\\])")
 _NEXT_TOKEN_RE = re.compile(rf"{WS}(\\[A-Za-z]+|\\[\s\S]|[^ \t\r\n{{}}\\])")
 _OPTION_RE = re.compile(rf"{WS}\[")
-_KEYS_RE = re.compile(rf"{WS}\{{([^}}]+)\}}")
+_KEYS_RE = re.compile(rf"{WS}\{{([^}}]*)\}}")
 _NEXT_KEYS_RE = re.compile(r"\{([^}]+)\}")
 _GROUPING_RE = re.compile(r"\\[\s\S]|[{}\[\]]")
 

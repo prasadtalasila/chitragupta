@@ -19,7 +19,7 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core import _code_regions
 from chitragupta.core import config, events, failures, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import _latex_cites, _markdown_inert, _markdown_openers, _pandoc_cites
+from chitragupta.core.draft import _latex_cites, _markdown_inert, _markdown_readings, _pandoc_cites
 from chitragupta.core.draft import gate_liveness
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
@@ -72,10 +72,8 @@ def _blank_code(text: str, *, latex: bool = False, prose_only: bool = False) -> 
 
 
 def markdown_prose(text: str) -> tuple[str, set[str]]:
-    """Also returns the example-list labels the document defines. Labels are read after LaTeX
-    verbatim blanking, so one inside a verbatim block cannot hide `@label` citations from the gate.
-    """
-    return _markdown_inert.prose(_code_regions.blank_latex_verbatim(text))
+    """Also returns the example-list labels the document defines."""
+    return _markdown_readings.prose(text)
 
 
 @dataclass
@@ -137,9 +135,11 @@ def _latex_places(text: str) -> Iterator[tuple[int, int, int, str]]:
         reported = group.start(1) - 1 if command == last else command
         last = command
         cursor = group.start(1)
-        for part in group.group(1).split(","):
+        keys = group.group(1)
+        for part in keys.split(","):
             key = part.strip(_TEX_SPACE)
-            if key:
+            # An empty group cites the empty key: LaTeX looks it up, and no ledger row has it.
+            if key or not keys.strip(_TEX_SPACE):
                 start = cursor + len(part) - len(part.lstrip(_TEX_SPACE))
                 yield reported, start, start + len(key), key
             cursor += len(part) + 1
@@ -155,7 +155,7 @@ def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
         readings = [(source, text, set())]
     else:
         text, labels = markdown_prose(text)
-        readings = _readings(source, text, labels)
+        readings = _markdown_readings.readings(source, text, labels)
 
     matches = _merged([list(_latex_places(blanked)) for _, blanked, _ in readings], key=1)
     matches.extend(
@@ -177,18 +177,6 @@ def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
     return places
 
 
-def _readings(source: str, blanked: str, labels: set[str]) -> list[tuple[str, str, set[str]]]:
-    """(text, blanked, labels) of each reading: the first, and the second `comment_blocks_split`
-    gives when it differs. A second reading only ever adds citations: one that drops a citation
-    cannot cost a miss.
-    """
-    readings = [(source, blanked, labels)]
-    split = _markdown_openers.comment_blocks_split(source)
-    if split != source:
-        readings.append((split, *markdown_prose(split)))
-    return readings
-
-
 def _merged(found: list[list[tuple]], key: int = 0) -> list[tuple]:
     """Every reading's matches, one per (offset, key), in order. `key` is the offset's index."""
     seen: set = set()
@@ -207,7 +195,7 @@ def markdown_citations(source: str, blanked: str, labels: set[str]) -> list[tupl
     return _merged(
         [
             _pandoc_cites.citations(b, marks, source=s)
-            for s, b, marks in _readings(source, blanked, labels)
+            for s, b, marks in _markdown_readings.readings(source, blanked, labels)
         ]
     )
 

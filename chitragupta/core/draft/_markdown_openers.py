@@ -16,10 +16,11 @@ FENCE_RE = re.compile(
 # A citation command inside is live in a LaTeX render, so not blanked.
 RAW_TEX_RE = re.compile(r"\{=(?:latex|tex)\}")
 # A false match costs only a larger indent; a miss would read indented paragraphs as code.
-ITEM_RE = re.compile(
-    r"(?:[-*+]|\d{1,9}[.)]|#[.)]|\(\d{1,9}\)|[A-Za-z][.)]|\([A-Za-z]\)"
-    r"|[ivxlcdmIVXLCDM]+[.)]|\([ivxlcdmIVXLCDM]+\)|\(@[\w-]*\)|@[\w-]*[.)]|[:~])(?=[ \t]|$)"
+MARKER = (
+    r"[-*+]|\d{1,9}[.)]|#[.)]|\(\d{1,9}\)|[A-Za-z][.)]|\([A-Za-z]\)"
+    r"|[ivxlcdmIVXLCDM]+[.)]|\([ivxlcdmIVXLCDM]+\)|\(@[\w-]*\)|@[\w-]*[.)]|[:~]"
 )
+ITEM_RE = re.compile(rf"(?:{MARKER})(?=[ \t]|$)")
 # Pandoc reads a bullet list before a setext heading, and every other list after one.
 BULLET_RE = re.compile(r"[-*+](?=[ \t]|$)")
 # A label they define makes `@label` outside a bracketed citation an example reference, not a
