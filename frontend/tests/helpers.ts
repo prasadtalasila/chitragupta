@@ -1,12 +1,13 @@
 import { mount } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
-import { vi } from "vitest";
+import { createPinia, getActivePinia, setActivePinia } from "pinia";
+import { expect, vi } from "vitest";
 import { type Component, h } from "vue";
 
 import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { createAppRouter } from "@/router";
 import { useLandingStore } from "@/stores/landing";
+import { useLayoutStore } from "@/stores/layout";
 
 interface Observed {
   callback: ResizeObserverCallback;
@@ -38,6 +39,11 @@ export function stubResizeObserver() {
       }
     },
   };
+}
+
+// A person's act whose answer the page shows itself never opens the console.
+export function expectFolded(): void {
+  if (getActivePinia()) expect(useLayoutStore().consoleShown).toBe(false);
 }
 
 const mounted: { unmount(): void }[] = [];

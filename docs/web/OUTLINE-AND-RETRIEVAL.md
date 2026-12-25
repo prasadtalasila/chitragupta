@@ -72,13 +72,13 @@ The first two wait while the outline has unsaved edits.
 
 1. On **Prepare › Outline**, find a paper by citekey, author or title.
 2. Press **Pick → *section*** on a passage. It files at once: a toast
-   says where, the console shows `draft dossier pick`, and the outline
-   counts the pick.
+   says where, the console's bar shows `draft dossier pick`, and the
+   outline counts the pick.
 
 ![Prepare › Outline: a paper's passages on the left, the outline on the
 right with its cursor section showing one pick, a toast saying where it
-was filed, and the console showing what the pick
-wrote](../images/web/outline-desktop.png)
+was filed, and the console's bar with the
+command](../images/web/outline-desktop.png)
 
 ## 🔎 Step 3: search the corpus for a section
 

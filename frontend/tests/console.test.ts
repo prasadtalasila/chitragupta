@@ -198,8 +198,9 @@ describe("ConsolePane", () => {
     expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("false");
     expect(wrapper.get("[data-console-last]").text()).toBe("Nothing has run yet.");
     store.webapp("Roll back", "Draft: x");
-    await nextTick();
-    expect(wrapper.get("[data-console-toggle]").attributes("aria-expanded")).toBe("true");
+    expect(useLayoutStore().consoleOpen).toBe(false);
+    store.payload(GATE);
+    expect(useLayoutStore().consoleOpen).toBe(true);
     useLayoutStore().setConsoleOpen(false);
     store.payload(GATE);
     useLayoutStore().setConsoleOpen(false);

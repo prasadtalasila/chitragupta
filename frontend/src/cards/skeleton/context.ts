@@ -113,7 +113,7 @@ export function skeletonContext(source: SkeletonSource) {
   }
 
   const settle = (id: string, answer: Answer) =>
-    writing(async () => void useConsoleStore().payload(await settlePoint(source.draft, id, answer)));
+    writing(async () => void useConsoleStore().payload(await settlePoint(source.draft, id, answer), false));
 
   const outlineOpen = (): boolean => {
     own.problem = buffers.has(bufferKey(source.draft, OUTLINE_MD)) ? `${UNSAVED}.` : null;
@@ -124,7 +124,7 @@ export function skeletonContext(source: SkeletonSource) {
   async function useDrafts({ mismatch }: HeadingItem): Promise<void> {
     if (outlineOpen()) return;
     const body = { draft: source.draft, old: mismatch.outline, new: mismatch.draft! };
-    await writing(async () => void (await confirmThen("/api/draft/dossier/rename-heading/apply", body, { action: "Use the draft's heading" })));
+    await writing(async () => void (await confirmThen("/api/draft/dossier/rename-heading/apply", body, { action: "Use the draft's heading", open: false })));
   }
 
   // The open text takes the outline's.

@@ -47,8 +47,9 @@ export const useConsoleStore = defineStore("console", {
     refused(verb: string, error: unknown, open = true): number {
       return this.add({ command: null, title: verb, text: loadProblem(error, "list") ?? OFFLINE, failed: true }, open);
     },
+    // The webapp's own acts answer in the Agent pane, a toast or a banner.
     webapp(what: string, text = "", failed = false): number {
-      return this.add({ command: null, title: `webapp: ${what}`, text, failed });
+      return this.add({ command: null, title: `webapp: ${what}`, text, failed }, false);
     },
     update(id: number, fields: Partial<Pick<ConsoleEntry, "command" | "text" | "failed" | "running" | "ended">>): void {
       const entry = this.entries.find((found) => found.id === id);
