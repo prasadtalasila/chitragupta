@@ -22,8 +22,8 @@ def confirmed(client, route, body):
 
 
 class _Session:
-    def __init__(self, running):
-        self.running = running
+    def __init__(self, working):
+        self.working = working
 
 
 def check_bound_save(client, monkeypatch, running, status, save):

@@ -129,6 +129,11 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         if self._closing or self.adapter is not adapter:
             raise Busy
 
+    # Whether the bound draft may still be written by this session: every write route reads this.
+    @property
+    def working(self) -> bool:
+        return self.running or bool(self.pending) or bool(self.background)
+
     async def interrupt(self) -> None:
         await self.adapter.interrupt()
 
@@ -140,7 +145,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
 
     async def rollback(self) -> RolledBack:
         # A subagent runs on after its parent's turn: its next write would race this.
-        if self.running or self.pending or self.background or self._closing or self._rolling:
+        if self.working or self._closing or self._rolling:
             raise Working
         self._rolling = True
         try:
@@ -220,6 +225,8 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
             self.running = False
             self._mark_turn()
             await adapter.stop()
+            # Only once the process has ended: its subagents run inside it.
+            self.background = ()
 
     async def _item(self, item: Item) -> None:
         if self.running:

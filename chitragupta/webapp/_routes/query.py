@@ -269,7 +269,7 @@ async def delete(request: Request, body: DeleteBody) -> JSONResponse:
 async def send(request: Request, body: SendBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
     held = request.app.state.sessions.bound_to(body.draft)
-    if body.apply and any(session.running for session in held):
+    if body.apply and any(session.working for session in held):
         raise Conflict(WRITING)
     return JSONResponse(await _executor.call(request, _send, body, draft))
 

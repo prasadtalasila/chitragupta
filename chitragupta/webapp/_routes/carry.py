@@ -105,7 +105,7 @@ def _carry(body: PlanBody, apply: bool) -> CarryPayload:
 
 def _bound(request: Request, drafts: list[str]) -> bool:
     held = [session for draft in drafts for session in request.app.state.sessions.bound_to(draft)]
-    if any(session.running for session in held):
+    if any(session.working for session in held):
         raise Conflict(WRITING)
     return bool(held)
 
@@ -122,7 +122,7 @@ def _list(draft: str, found: str) -> CarryList:
 
 def _writing(request: Request, found: CarryTargets) -> CarryTargets:
     sessions = request.app.state.sessions
-    busy = [t for t in found["targets"] if any(s.running for s in sessions.bound_to(t["draft"]))]
+    busy = [t for t in found["targets"] if any(s.working for s in sessions.bound_to(t["draft"]))]
     found["targets"] = [target for target in found["targets"] if target not in busy]
     found["ineligible"] += [CarryIneligible(draft=t["draft"], reason=WRITING) for t in busy]
     return found
