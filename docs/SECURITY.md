@@ -658,13 +658,14 @@ printed for them:
   evidence (`apply-renames`, `prune --apply`, `references`, `restore
   --force`) first takes a snapshot of the draft with its dossier, and the
   ones that change a draft gate it after and return the gate's result; a
-  failing gate is shown, never undone. A write that snapshots or gates a
-  draft answers `409` while an agent bound to that draft has a turn
-  running, as a Save does; `draft style fix`, which snapshots and gates
-  inside its own command, does not yet. `draft actions save` and `delete`
-  take no `expect`: they change only `content/style/actions.json`, under a
-  lock (the first change deletes the copy an earlier release kept in
-  `content/`), and the click in the form is the confirmation. `draft
+  failing gate is shown, never undone. A write that snapshots, gates or
+  otherwise writes a draft, `draft style fix` included, answers `409`
+  while an agent bound to that draft has a turn or a background subagent
+  running, or a card waiting, as a Save does. `draft actions save` and
+  `delete` take no `expect`: they change only
+  `content/style/actions.json`, under a lock (the first change deletes
+  the copy an earlier release kept in `content/`), and the click in the
+  form is the confirmation. `draft
   preferences accept`, `decline` and `remove` take none either: they change
   only `content/style/preferences.json`, under a lock, and take an id,
   never a word or a rule. The page's **Yes**, **Not now**, **Remove** and
@@ -727,7 +728,8 @@ printed for them:
 - **A draft save is refused when it would lose someone's work.** `POST
   /api/draft/text` writes the person's text as sent, UTF-8, under the 1
   MiB body cap. It is `409` when the file moved since the editor read
-  it, and while a session bound to that draft has a turn running; the
+  it, and while a session bound to that draft has a turn or a background
+  subagent running, or a card waiting; the
   first save of a session, and the first after an outside write, takes
   a snapshot first. Every save is gated and its result returned. The
   body may name rewrites of an agent's that the person accepted, each
@@ -757,7 +759,8 @@ printed for them:
   An absent file is `404`, naming the action that creates it (for
   `outline.md`, Write the outline); a save never creates one. A save
   is `409` when the file moved since it was read, and while a session
-  bound to that draft has a turn running. When the bytes on disk are
+  bound to that draft has a turn or a background subagent running, or a
+  card waiting. When the bytes on disk are
   not the ones this server last saved, a snapshot of the draft with
   its dossier is taken first. No save is gated: the citation gate
   reads the draft, not these files. After a save of `outline.md` the
@@ -859,7 +862,11 @@ printed for them:
   person's, so a login refreshes both; where no link can be made it is a
   copy, copied back only when the person's did not change meanwhile.
   A login the person deleted is never copied back: the webapp's copy is
-  removed when the server stops and when it next starts.
+  removed when the server stops and when it next starts. When the record
+  of what the copy was taken from is missing, a deleted login and a first
+  one look alike: the webapp keeps its copy, copies nothing back, leaves
+  the person's file as it is, and says so on the terminal, naming both
+  places.
   The sandbox is `danger-full-access`: Codex's bubblewrap sandbox fails
   in containers and on hosts that restrict user namespaces, and the
   policy is `decide` and the scope guard on every harness. So there is

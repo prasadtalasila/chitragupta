@@ -111,6 +111,7 @@ ROUTES = (
             "snapshot when the draft has a dossier, and gates the draft after.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/style/dismiss",

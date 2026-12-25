@@ -509,8 +509,9 @@ write asks.
 
 You may edit `outline.md` yourself in Prepare › Outline. Its save goes
 through `/api/draft/dossier/file`, which refuses while the bound agent
-has a turn running. A pick names a passage by citekey and index, never
-its text, so it files only words the parse holds.
+has a turn or a background subagent running, or a card waiting. A pick
+names a passage by citekey and index, never its text, so it files only
+words the parse holds.
 
 **Another draft.** A file write to another draft, or a draft row naming
 one, asks with the reason `first_write` under `read` or `other_draft`

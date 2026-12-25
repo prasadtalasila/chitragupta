@@ -27,7 +27,10 @@ from chitragupta.webapp._routes._reads import Text
 from chitragupta.webapp._routes._writes import Body, WriteRoute, body_key, typed, written
 
 CHANGED = "This changed after you confirmed it. Look again before you go on."
-WRITING = "The agent is writing this draft. Stop its turn or wait."
+WRITING = (
+    "The agent is still working on this draft. Wait for it to finish, or stop its turn if one is "
+    "running."
+)
 
 Expect = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Drafts = Callable[[dict[str, Any]], tuple[str, ...]]
@@ -51,6 +54,8 @@ class AuthoredRoute(WriteRoute):
     watch: Callable[[dict[str, Any]], Iterable[Path]]
     snapshot: Drafts = _none
     gate: Drafts = _none
+    # The drafts a builder writes that `snapshot` and `gate` leave out, so the refusal sees them.
+    writes: Drafts = _none
     # Whether `confirm` itself takes seconds: it then leaves the core thread for a slot kept for
     # confirmations, and an identical one still running is joined, not refused.
     slow_confirm: bool = False
@@ -154,16 +159,16 @@ def _confirmed(route: AuthoredRoute) -> type[Body]:
 
 
 def _drafts_written(route: AuthoredRoute, arguments: dict[str, Any]) -> set[str]:
-    return {*route.snapshot(arguments), *route.gate(arguments)}
+    return {*route.snapshot(arguments), *route.gate(arguments), *route.writes(arguments)}
 
 
-# Before the write is queued: a bound agent's running turn writes the same draft.
+# Before the write is queued: a bound agent that is still working may write the same draft.
 async def _refuse_while_writing(
     request: Request, route: AuthoredRoute, arguments: dict[str, Any]
 ) -> None:
     sessions = request.app.state.sessions
     drafts = await _executor.call(request, _drafts_written, route, arguments)
-    if any(session.running for draft in drafts for session in sessions.bound_to(draft)):
+    if any(session.working for draft in drafts for session in sessions.bound_to(draft)):
         raise Conflict(WRITING)
 
 

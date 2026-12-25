@@ -327,6 +327,7 @@ def test_a_new_login_after_a_deleted_one_reaches_the_person_like_a_first_one(
 
 def test_no_user_facing_text_names_an_issue():
     assert "#" not in codex_home.UNREADABLE + codex_home.UNWRITABLE + _auth_link.KEPT
+    assert "#" not in _auth_link.UNKNOWN
 
 
 def test_a_project_key_that_is_not_a_path_is_not_carried(root):
@@ -483,3 +484,63 @@ def test_two_spellings_of_one_folder_that_disagree_are_untrusted(tmp_path, order
     person = {"projects": {key: {"trust_level": level} for key, level in zip(spellings, order)}}
     written = codex_home.config(person, root)["projects"]
     assert written == {str(root.resolve()): {"trust_level": "untrusted"}}
+
+
+def _lost_base(home):
+    (home.path / _auth_link.BASE).unlink()
+
+
+def _aged(path):
+    os.utime(path, ns=(1_000_000_000, 1_000_000_000))
+    return path.read_bytes(), path.stat().st_mtime_ns
+
+
+def test_a_lost_base_with_a_deleted_login_copies_nothing_back_and_says_so(
+    person, root, monkeypatch, capsys
+):
+    home = _copied(monkeypatch, root)
+    _lost_base(home)
+    (person / "auth.json").unlink()
+    message = codex_home.settle(home)
+    assert str(home.path / "auth.json") in message and str(person) in message
+    assert message in capsys.readouterr().err
+    assert not (person / "auth.json").exists()
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "person"}'
+
+
+def test_a_lost_base_is_never_recorded_as_no_login_by_the_next_start(person, root, monkeypatch):
+    home = _copied(monkeypatch, root)
+    _lost_base(home)
+    (person / "auth.json").unlink()
+    codex_home.prepare(root)
+    assert not (home.path / _auth_link.BASE).exists()
+    assert codex_home.settle(home) is not None
+    assert not (person / "auth.json").exists()
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "person"}'
+
+
+def test_a_lost_base_leaves_the_persons_login_as_it_was_and_records_it_at_the_next_start(
+    person, root, monkeypatch, capsys
+):
+    home = _copied(monkeypatch, root)
+    _lost_base(home)
+    (home.path / "auth.json").write_text('{"token": "refreshed"}', encoding="utf-8")
+    before = _aged(person / "auth.json")
+    assert codex_home.settle(home) in capsys.readouterr().err
+    codex_home.prepare(root)
+    assert _untouched_since(person / "auth.json") == before
+    assert (home.path / "auth.json").read_text(encoding="utf-8") == '{"token": "person"}'
+    assert codex_home.settle(home) is None
+
+
+def test_a_lost_base_beside_a_copy_equal_to_the_persons_login_is_quiet(
+    person, root, monkeypatch, capsys
+):
+    home = _copied(monkeypatch, root)
+    _lost_base(home)
+    assert codex_home.settle(home) is None
+    assert capsys.readouterr().err == ""
+
+
+def _untouched_since(path):
+    return path.read_bytes(), path.stat().st_mtime_ns

@@ -11,7 +11,7 @@ from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent import session as session_module
-from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Withdrawn
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
 from chitragupta.webapp.agent.sessions import Sessions
@@ -609,3 +609,54 @@ def test_the_layout_denies_the_persons_opencode_directories_for_every_harness(
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     found = agent_layout.layout(tmp_path / "project", tmp_path / "scopes")
     assert found.opencode_dirs == (tmp_path / "data" / "opencode", tmp_path / "config" / "opencode")
+
+
+TURN_END = {"kind": "turn_end", "agent": None, "stop": "done", "session_id": None}
+
+
+def test_a_turn_a_waiting_card_and_a_background_subagent_each_keep_the_session_working(made):
+    found, adapter = made
+
+    async def body():
+        await found.start()
+        seen = [found.working]
+        found.running = True
+        seen.append(found.working)
+        adapter.queue.put_nowait(Background(("t1",)))
+        adapter.queue.put_nowait(dict(TURN_END))
+        await _drained(adapter)
+        seen.append((found.running, found.working))
+        adapter.queue.put_nowait(Background(()))
+        await _drained(adapter)
+        seen.append(found.working)
+        adapter.queue.put_nowait(_request("r1", agent="t2"))
+        await _drained(adapter)
+        seen.append(found.working)
+        await found.answer("r1", "deny")
+        seen.append(found.working)
+        return seen
+
+    assert asyncio.run(body()) == [False, True, (False, True), False, True, False]
+
+
+def test_a_crashed_reader_stops_the_agent_before_its_background_subagent_stops_counting(made):
+    found, adapter = made
+    stopping = []
+    stop = adapter.stop
+
+    async def recorded():
+        stopping.append(found.working)
+        await stop()
+
+    adapter.stop = recorded
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(Background(("t1",)))
+        adapter.queue.put_nowait(RuntimeError("protocol"))
+        await found._reading
+        return found.working
+
+    assert asyncio.run(body()) is False
+    assert stopping == [True]
+    assert adapter.stops == 1

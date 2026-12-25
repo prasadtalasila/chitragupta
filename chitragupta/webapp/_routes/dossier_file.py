@@ -1,5 +1,5 @@
 """A dossier's files, listed and read, and the human's own four saved. A save is refused when the
-file moved since it was read or while the agent bound to the draft has a turn running, snapshots
+file moved since it was read or while the agent bound to the draft is still working, snapshots
 first when the bytes on disk are not the ones this server last saved, and never creates a file.
 """
 
@@ -173,7 +173,7 @@ async def read_file(
 
 async def save_file(request: Request, body: SaveBody) -> JSONResponse:
     held = request.app.state.sessions.bound_to(body.draft)
-    if any(session.running for session in held):
+    if any(session.working for session in held):
         raise Conflict(WRITING)
     saved = request.app.state.saved
     return JSONResponse(await _executor.call(request, _save, saved, body, bool(held)))

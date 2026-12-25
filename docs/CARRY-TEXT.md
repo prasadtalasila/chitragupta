@@ -315,8 +315,8 @@ The dialog has three steps:
    written are offered too. A book's chapters are grouped under the book
    and marked with their state (accepted, drafted, stale). A draft with
    unsaved text is disabled, and the drafts that cannot be a target, one
-   the agent is writing in a running turn included, fold into one closed
-   group with their reasons.
+   the agent is writing in a turn or a background subagent included, fold
+   into one closed group with their reasons.
 2. **Choices**, only when one arises, each with its default selected.
 3. **Review what travels.** The text as it will read, each figure's
    `.txt` twin, the brought blocks with their ticks, the citekeys with
@@ -399,5 +399,5 @@ A refusal writes nothing.
 | A topic folder on the way to a file it writes is a symlink | 1 | 422 |
 | Another carry or Undo is still writing one of these files, or left one unfinished that could not be finished | 1 | 409 |
 | Writing failed before the commit (disk full, permission denied): `not_written` | 1 | 500 |
-| The agent bound to a draft the carry would write has a turn running | -- | 409 |
+| The agent bound to a draft the carry would write has a turn or a background subagent running, or a card waiting | -- | 409 |
 | Flags that do not combine, `--blocks` that is not a range inside the draft, or a `--ref` for a block the selection does not cite from outside it, with another answer than `bring`, `cut` or `leave`, or answered two ways | 2 | 400 |
