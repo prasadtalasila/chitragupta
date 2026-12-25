@@ -172,7 +172,7 @@ class TestCheckGpuTorch:
 
         def fake_import(name, *args, **kwargs):
             if name == "torch":
-                raise ImportError("no torch")
+                raise ModuleNotFoundError("No module named 'torch'", name="torch")
             return real_import(name, *args, **kwargs)
 
         monkeypatch.setattr("builtins.__import__", fake_import)
@@ -204,7 +204,12 @@ class TestCheckGpuTorch:
 
     @pytest.mark.parametrize(
         "failure",
-        [OSError("libcudnn.so.9: cannot open shared object file"), RuntimeError("bad build")],
+        [
+            OSError("libcudnn.so.9: cannot open shared object file"),
+            RuntimeError("bad build"),
+            ImportError("libtorch_cuda.so: cannot open shared object file: No such file"),
+            ModuleNotFoundError("No module named 'typing_extensions'", name="typing_extensions"),
+        ],
     )
     def test_a_torch_that_cannot_load_is_a_gpu_mismatch_naming_why(self, monkeypatch, failure):
         monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: "/usr/bin/nvidia-smi")

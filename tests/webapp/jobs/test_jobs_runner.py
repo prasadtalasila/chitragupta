@@ -279,7 +279,7 @@ def test_a_held_writer_lock_ends_the_job_with_the_clis_refusal(project, tmp_path
 class _Slow(_jobs_process.PosixGroup):
     def __init__(self, real, skipped):
         super().__init__()
-        self.real, self.skipped, self.steps = real, skipped, []
+        self.real, self.skipped, self.steps, self.adopted = real, skipped, [], []
 
     def interrupt(self, pid):
         self._step("interrupt", pid)
@@ -295,6 +295,10 @@ class _Slow(_jobs_process.PosixGroup):
 
     def spawn(self):
         return self.real.spawn()
+
+    def adopt(self, pid):
+        self.adopted.append(pid)
+        self.real.adopt(pid)
 
     def _step(self, name, pid):
         self.steps.append(name)
@@ -318,7 +322,6 @@ def _cancelled(tmp_path, group, steps=()):
     return run(go())
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
 def test_a_group_member_left_after_the_leader_exits_dies_with_the_job(project, tmp_path):
     pids = tmp_path / "pids"
     group = _Slow(_jobs_process.platform_group(), set())
@@ -326,6 +329,7 @@ def test_a_group_member_left_after_the_leader_exits_dies_with_the_job(project, t
     (stray,) = kit.pids(pids)
     run(kit.gone(stray))
     assert group.steps == ["interrupt", "reap"]
+    assert group.adopted == [job.process.pid]
     assert (job.outcome, job.exit_code) == ("interrupted", 130)
 
 

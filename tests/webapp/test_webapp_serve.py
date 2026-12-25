@@ -2,12 +2,13 @@ import asyncio
 import importlib.util
 import os
 import socket
+import sqlite3
 import stat
 import sys
 
 import pytest
 
-from chitragupta.core import config, webapp_build, webapp_runtime
+from chitragupta.core import config, runlock, webapp_build, webapp_runtime
 from chitragupta.core.policy import scope
 from chitragupta.core.runlock import pipeline_lock
 from chitragupta.webapp import _jobs, _launch, _searcher, _server, _spare, serve
@@ -405,3 +406,14 @@ def test_the_server_ends_core_thread_renders_when_it_stops(served, monkeypatch):
     assert serve.serve(port=0, open_browser=False) == 0
     asyncio.run(served["on_stopping"][-1]())
     assert stopped == [True]
+
+
+def test_a_starting_webapp_waits_out_a_probe_of_its_lock(served, monkeypatch):
+    lock = _launch.private_lock(_runtime())
+    probe = sqlite3.connect(lock, timeout=0, isolation_level=None)
+    probe.execute("BEGIN IMMEDIATE")
+    monkeypatch.setattr(runlock, "_pause", lambda: probe.execute("ROLLBACK"))
+    try:
+        assert serve.serve(port=0, open_browser=False) == 0
+    finally:
+        probe.close()

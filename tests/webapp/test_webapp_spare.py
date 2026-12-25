@@ -13,7 +13,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import config, results
+from chitragupta.core import config, results, tex_engine
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound
@@ -21,6 +21,7 @@ from chitragupta.webapp import _executor, _jobs, _routes, _spare, _spare_worker
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import review_reads
 from tests.webapp import _spare_builders as builders
+from tests.webapp.jobs import kit
 
 PORT = 8123
 TOKEN = "t" * 43
@@ -50,8 +51,11 @@ class Child:
     def kill(self):
         self.killed = True
 
-    def wait(self):
+    def wait(self, timeout=None):
         self.waited = True
+        self.timeouts = [*getattr(self, "timeouts", []), timeout]
+        if getattr(self, "hangs", False) and timeout is not None:
+            raise subprocess.TimeoutExpired("child", timeout)
 
 
 class Spawner:
@@ -203,8 +207,8 @@ def test_serve_ends_the_child_when_its_input_closes_before_the_answer_is_taken(t
     assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "ok"
 
 
-def _until(check):
-    deadline = time.monotonic() + WAIT / 3
+def _until(check, seconds=WAIT / 3):
+    deadline = time.monotonic() + seconds
     while not check():
         assert time.monotonic() < deadline
         time.sleep(0.02)
@@ -262,7 +266,7 @@ def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():
     assert spares.run(builders.where, {}) == 2
     assert [warm for warm, _ in spawner.children] == [WARM] * 3
     spares.close()
-    assert spawner.children[2][1].killed and spawner.children[2][1].waited
+    assert spawner.children[2][1].stdin.shut and spawner.children[2][1].waited
     assert not spawner.children[0][1].killed
 
 
@@ -306,12 +310,78 @@ def test_a_closed_lane_starts_nothing_and_refuses_a_read():
     assert spawner.children == []
 
 
-def test_close_ends_a_running_child():
+def test_close_asks_each_child_to_end_and_kills_none_that_does():
     spares = _spare.Spares(WARM, spawn=Spawner())
     running = Child()
     spares._running.add(running)
     spares.close()
-    assert running.killed and running.waited
+    assert running.stdin.shut and running.waited
+    assert not running.killed
+
+
+def test_close_gives_every_child_one_shared_bound_then_kills_those_left(monkeypatch):
+    spares = _spare.Spares(WARM, spawn=Spawner())
+    hung = [Child(), Child(), Child()]
+    for child in hung:
+        child.hangs = True
+        spares._running.add(child)
+    clock = iter([100.0, 102.0, 104.0, 106.0])
+    monkeypatch.setattr(_spare.time, "monotonic", lambda: next(clock))
+    spares.close()
+    bounds = sorted(child.timeouts[0] for child in hung)
+    assert bounds == [0.0, _spare.GRACE - 4.0, _spare.GRACE - 2.0]
+    assert all(child.killed and child.timeouts[1] is None for child in hung)
+
+
+def _grandchild(pidfile, child=None):
+    def started():
+        assert child is None or child.poll() is None, child.stdout.read()
+        return pidfile.exists()
+
+    _until(started, WAIT)
+    return int(pidfile.read_text(encoding="utf-8"))
+
+
+def _reaped(pid):
+    try:
+        _until(lambda: not kit.alive(pid), WAIT)
+    finally:
+        if kit.alive(pid):
+            os.kill(pid, 9)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in render never starts there")
+def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
+    pidfile = tmp_path / "grandchild"
+    child = _spare.start(WARM, _jobs.environment())
+    request = (builders.__name__, "rendering", {"pidfile": str(pidfile)})
+    child.stdin.write(_spare_worker.framed(request))
+    child.stdin.flush()
+    grandchild = _grandchild(pidfile, child)
+    try:
+        child.stdin.close()
+        assert child.wait(timeout=WAIT) == _spare_worker.ORPHANED
+    finally:
+        child.kill()
+        child.wait()
+        child.stdout.close()
+        _reaped(grandchild)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in render never starts there")
+def test_close_ends_a_running_call_and_the_render_it_started_without_a_kill(tmp_path):
+    pidfile = tmp_path / "grandchild"
+    spares = _spare.Spares(WARM)
+    asked = spares.submit("render", builders.rendering, {"pidfile": str(pidfile)})
+    grandchild = _grandchild(pidfile)
+    (running,) = spares._running
+    try:
+        spares.close()
+        assert running.returncode == _spare_worker.ORPHANED
+        with pytest.raises(_spare.Ended):
+            asked.result(WAIT)
+    finally:
+        _reaped(grandchild)
 
 
 def test_a_raised_answer_is_rebuilt_by_class_arguments_and_fields():
@@ -502,3 +572,11 @@ def test_an_answer_that_cannot_be_pickled_is_encoded_as_a_runtime_error():
     kind, (module, name, args, _) = pickle.loads(_spare_worker.encoded(("ok", threading.Lock())))
     assert (kind, module, name) == ("raised", "builtins", "RuntimeError")
     assert args[0].startswith("The call's answer could not be sent back to the webapp:")
+
+
+def test_an_orphan_that_never_loaded_the_tex_engine_stops_nothing(monkeypatch):
+    stopped = []
+    monkeypatch.setattr(tex_engine, "stop_running", lambda: stopped.append(True))
+    monkeypatch.delitem(sys.modules, tex_engine.__name__)
+    _spare_worker._stop_started()
+    assert stopped == []

@@ -11,9 +11,11 @@ import json
 import os
 import socket
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from chitragupta.core._file_lock import RETRY_AFTER
 from chitragupta.core.refusals import WriterBusy
 
 
@@ -88,14 +90,31 @@ def _begin(con: sqlite3.Connection) -> sqlite3.Connection | None:
     return con
 
 
+def _pause() -> None:
+    time.sleep(RETRY_AFTER)
+
+
+# A probe takes the lock for an instant, so a taker that may meet one tries once more after a pause.
+def _begin_or_retry(connect) -> sqlite3.Connection | None:
+    found = _begin(connect())
+    if found is None:
+        _pause()
+        found = _begin(connect())
+    return found
+
+
+def _probe_connection(path) -> sqlite3.Connection:
+    con = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=rw", uri=True, timeout=0)
+    con.isolation_level = None
+    return con
+
+
 def held(path) -> bool:
     """Takes it for an instant when free, never creates the file, never touches its holder file, and
     reads a lock it cannot open as free.
     """
     try:
-        con = sqlite3.connect(f"{Path(path).resolve().as_uri()}?mode=rw", uri=True, timeout=0)
-        con.isolation_level = None
-        found = _begin(con)
+        found = _begin_or_retry(lambda: _probe_connection(path))
     except sqlite3.OperationalError:
         return False
     if found is None:
@@ -110,7 +129,11 @@ class pipeline_lock:
     silently release the lock.
     """
 
-    def __init__(self, path=None) -> None:
+    def __init__(self, path=None, *, retry: bool = False) -> None:
+        """`retry` only for a lock that `held` probes: a skipped `sync` or `enrich` cycle must stay
+        immediate.
+        """
+        self._retry = retry
         if path is None:
             from chitragupta.core import config
 
@@ -141,9 +164,13 @@ class pipeline_lock:
 
     def __enter__(self) -> "pipeline_lock":
         self._path.parent.mkdir(parents=True, exist_ok=True)
+
         # timeout=0: a skipped cycle costs nothing. isolation_level=None so sqlite3's implicit
         # transactions cannot make BEGIN IMMEDIATE fail as nested.
-        self._con = _begin(sqlite3.connect(self._path, timeout=0, isolation_level=None))
+        def connect() -> sqlite3.Connection:
+            return sqlite3.connect(self._path, timeout=0, isolation_level=None)
+
+        self._con = _begin_or_retry(connect) if self._retry else _begin(connect())
         if self._con is None:
             raise AlreadyRunning(_refusal_message(self._path))
         # Only once the lock is held, so the details describe the winner.

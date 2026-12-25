@@ -144,6 +144,14 @@ send the break on, the webapp ends it and every worker it started with
 `taskkill /PID <pid> /T /F`, and the job's outcome is `stopped`. Stopping
 the webapp runs the same steps first.
 
+The command runs in a Windows job object the webapp holds. When the
+command exits, the webapp lets the job object go, and Windows ends any
+worker still in it, one that ignored the break included. A webapp that
+crashes ends its running job the same way; on Linux and macOS that job
+would run on. A process the command started in the instant before it
+joined the job object would escape it; the command starts none that
+early.
+
 ## 🚫 Why there is no PowerShell installer
 
 `DEVELOPER-AGENTS.md` forbids a second install path: there is one place

@@ -1,10 +1,13 @@
+import ctypes
 import os
 import signal
 import subprocess
+from ctypes import wintypes
+from types import SimpleNamespace
 
 import pytest
 
-from chitragupta.webapp import _jobs_process
+from chitragupta.webapp import _jobs_process, _jobs_winjob
 from chitragupta.webapp._jobs_process import PosixGroup, WindowsGroup, platform_group
 
 TASKKILL = ["taskkill", "/PID", "42", "/T", "/F"]
@@ -65,10 +68,106 @@ def test_posix_asks_the_kernel_whether_a_process_holds_the_id(monkeypatch, error
     assert asked == [(42, 0)]
 
 
-def test_windows_reaps_nothing():
+class Api:
+    def __init__(self, job=7, process=8, limited=1, assigned=1):
+        self.job, self.process, self.limited, self.assigned = job, process, limited, assigned
+        self.calls, self.closed, self.flags = [], [], []
+
+    def CreateJobObjectW(self, attributes, name):
+        self.calls.append(("create", attributes, name))
+        return self.job
+
+    def OpenProcess(self, access, inherit, pid):
+        self.calls.append(("open", access, inherit, pid))
+        return self.process
+
+    def SetInformationJobObject(self, job, kind, info, size):
+        self.calls.append(("limit", job, kind, size))
+        self.flags.append(info._obj.BasicLimitInformation.LimitFlags)
+        return self.limited
+
+    def AssignProcessToJobObject(self, job, process):
+        self.calls.append(("assign", job, process))
+        return self.assigned
+
+    def CloseHandle(self, handle):
+        self.closed.append(handle)
+        return 1
+
+
+def _jobbed(api):
+    made = []
+
+    def bind():
+        made.append(api)
+        return api
+
+    return WindowsGroup(lambda *_: None, lambda *_a, **_k: None, bind), made
+
+
+def test_windows_puts_the_child_in_a_job_that_ends_every_member_when_reaped():
+    api = Api()
+    group, made = _jobbed(api)
+    group.adopt(42)
+    assert api.calls == [
+        ("create", None, None),
+        ("open", _jobs_winjob.SET_QUOTA_AND_TERMINATE, False, 42),
+        ("limit", 7, _jobs_winjob.EXTENDED_LIMITS, ctypes.sizeof(_jobs_winjob.Extended)),
+        ("assign", 7, 8),
+    ]
+    assert api.flags == [_jobs_winjob.KILL_ON_JOB_CLOSE]
+    assert api.closed == [8]
+    group.reap(42)
+    group.reap(42)
+    assert api.closed == [8, 7]
+    group.adopt(43)
+    assert made == [api]
+
+
+@pytest.mark.parametrize(
+    "api, closed",
+    [
+        (Api(job=None), []),
+        (Api(process=None), [7]),
+        (Api(limited=0), [8, 7]),
+        (Api(assigned=0), [8, 7]),
+    ],
+)
+def test_windows_a_job_windows_refuses_leaves_the_child_as_it_was(api, closed):
+    group, _ = _jobbed(api)
+    group.adopt(42)
+    assert api.closed == closed
+    group.reap(42)
+    assert api.closed == closed
+
+
+def test_windows_reaps_nothing_it_never_adopted():
     group, sent, ran = _windows()
     group.reap(42)
     assert sent == [] and ran == []
+
+
+def test_posix_adopts_nothing():
+    sent = []
+    PosixGroup(lambda pid, sig: sent.append((pid, sig))).adopt(42)
+    assert sent == []
+
+
+def test_kernel32_is_bound_with_handle_sized_results(monkeypatch):
+    loaded = []
+
+    def load(name, use_last_error):
+        loaded.append((name, use_last_error))
+        return SimpleNamespace(**{name: SimpleNamespace() for name in _jobs_winjob.CALLS})
+
+    monkeypatch.setattr(ctypes, "WinDLL", load, raising=False)
+    found = _jobs_winjob.kernel32()
+    assert loaded == [("kernel32", True)]
+    assert found.CreateJobObjectW.restype is wintypes.HANDLE
+    assert found.OpenProcess.restype is wintypes.HANDLE
+    assert found.AssignProcessToJobObject.argtypes == (wintypes.HANDLE, wintypes.HANDLE)
+    assert found.CloseHandle.argtypes == (wintypes.HANDLE,)
+    assert all(hasattr(getattr(found, name), "argtypes") for name in _jobs_winjob.CALLS)
 
 
 def test_posix_reaches_the_real_killpg_by_default(monkeypatch):
