@@ -202,12 +202,12 @@ class TestLedgerItCannotRead:
         assert "damaged" in captured.err
 
     def test_the_usage_documents_exit_3(self):
-        assert "3 = the ledger could not be read" in gate.USAGE
+        assert "3 = the ledger could not be read" in gate.usage()
 
     def test_the_usage_gives_the_file_argument_its_invocation_help(self):
         (paths,) = citation_gate.INVOCATION.arguments
         assert paths.help
-        assert f"  FILE...     {paths.help}\n" in gate.USAGE
+        assert f"  FILE...     {paths.help}\n" in gate.usage()
 
 
 class TestDeadLauncherWarning:
@@ -510,11 +510,11 @@ class TestJson:
         assert gate.main(["--json"]) == 2
         captured = capsys.readouterr()
         assert captured.out == ""
-        assert captured.err == gate.USAGE + "\n"
+        assert captured.err == gate.usage() + "\n"
 
     def test_help_beside_the_flag_is_still_help(self, isolated_config, capsys):
         assert gate.main(["--json", "--help"]) == 0
-        assert capsys.readouterr().out == gate.USAGE + "\n"
+        assert capsys.readouterr().out == gate.usage() + "\n"
 
     def test_a_missing_file_is_a_not_found_document_exit_2(self, isolated_config, capsys):
         missing = isolated_config.CONTENT_DIR / "missing.md"

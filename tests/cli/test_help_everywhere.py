@@ -3,6 +3,7 @@ import io
 import json
 import os
 import re
+import sys
 
 import pytest
 
@@ -105,6 +106,18 @@ def test_the_gate_module_form_prints_help_without_a_config(bare):
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith("Usage: python -m chitragupta.draft gate")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [path for path in TREE if path != ["enrich"]],  # its front end still swaps sys.argv
+    ids=" ".join,
+)
+def test_help_run_as_the_console_script_names_only_the_console_script(path, monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["/usr/bin/chitragupta", *path, "--help"])
+    text = _help(path)
+    assert text.startswith(" ".join(["Usage: chitragupta", *path]) + " ")
+    assert "python -m chitragupta" not in text
 
 
 def test_a_gate_whose_later_argument_is_named_help_still_fails_closed_without_a_config(bare):

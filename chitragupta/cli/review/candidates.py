@@ -22,8 +22,8 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         )
     parser.epilog = (
         "Examples:\n"
-        "$ python -m chitragupta.review candidates content/drafts/<topic>/<stem>.md\n"
-        "$ python -m chitragupta.review candidates content/drafts/<topic>/<stem>.md --json"
+        "$ %(prog)s content/drafts/<topic>/<stem>.md\n"
+        "$ %(prog)s content/drafts/<topic>/<stem>.md --json"
     )
     parser.add_argument("draft", help="Path to the draft")
     parser.add_argument(

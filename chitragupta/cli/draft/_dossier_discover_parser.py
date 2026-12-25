@@ -9,16 +9,15 @@ def add_discover_parser(sub) -> None:
         "discover",
         help="Ask the dossiers across drafts: which drafts kept, rejected or cited a paper",
         epilog="Examples:\n"
-        '$ python -m chitragupta.draft dossier discover "staleness"\n'
-        "$ python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023\n"
-        '$ python -m chitragupta.draft dossier discover --title "state synchronisation"\n'
-        "$ python -m chitragupta.draft dossier discover --draft survey\n"
-        "$ python -m chitragupta.draft dossier discover --contested\n"
-        '$ python -m chitragupta.draft dossier discover --topic "digital twin"\n'
-        "$ python -m chitragupta.draft dossier discover --topics\n"
-        "$ python -m chitragupta.draft dossier discover --verdict rejected --group-by draft\n"
-        "$ python -m chitragupta.draft dossier discover --paper sample_dt_sync_2023 "
-        "--group-by topic",
+        '$ %(prog)s "staleness"\n'
+        "$ %(prog)s --paper sample_dt_sync_2023\n"
+        '$ %(prog)s --title "state synchronisation"\n'
+        "$ %(prog)s --draft survey\n"
+        "$ %(prog)s --contested\n"
+        '$ %(prog)s --topic "digital twin"\n'
+        "$ %(prog)s --topics\n"
+        "$ %(prog)s --verdict rejected --group-by draft\n"
+        "$ %(prog)s --paper sample_dt_sync_2023 --group-by topic",
     )
     p_discover.add_argument("query", nargs="?", help="Text to search for in the dossiers")
     p_discover.add_argument(
