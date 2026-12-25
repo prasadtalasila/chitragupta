@@ -7,7 +7,7 @@ import io
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import overlap_index, results, review
+from chitragupta.core import events, overlap_index, results, review
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
@@ -17,6 +17,7 @@ from chitragupta.core.review import _filed_reports, _verbatim_cards, _verbatim_r
 from chitragupta.core.review._verbatim_cards import VerbatimCard
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import TierNotRun, published
+from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
 
 __all__ = ["Restatements", "VerbatimCard", "VerbatimCardsPayload", "build_verbatim_cards"]
 
@@ -64,6 +65,8 @@ def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCar
         scanned = _lexical.scan(draft, min_run, _lexical.filed_int(filed, "gap", 1), text)
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
+    for line in _not_run_lines(scanned.not_run):
+        events.note(line)
     before = (filed or {}).get("findings")
     kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
     kept, _ = _lexical.not_allowlisted(kept, scanned)

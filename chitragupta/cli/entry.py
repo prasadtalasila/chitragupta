@@ -1,10 +1,11 @@
-"""The one place a missing project becomes a line and an exit code, not a traceback."""
+"""The one place a missing project or a refused setting becomes a line and an exit code, not a
+traceback."""
 
 import importlib
 import sys
 from collections.abc import Callable, Sequence
 
-from chitragupta.core.config_load import NoProjectError
+from chitragupta.core.config_load import ConfigValueError, NoProjectError
 
 EXIT_NO_PROJECT = 2
 # `draft gate` could not check anything: the code `citation_gate_hook.py`
@@ -26,6 +27,11 @@ def guarded(layer: str, args: Sequence[str], run: Callable[[], int]) -> int:
 
         _run.print_no_project(exc)
         return exit_code(layer, args)
+    except ConfigValueError as exc:
+        from chitragupta.cli import _run
+
+        _run.print_no_project(exc)
+        return 1
 
 
 def launcher(module: str, layer: str, attr: str = "main") -> Callable[..., int]:

@@ -333,6 +333,9 @@ restatement whose words have changed is dropped, never moved to the
 nearest similar text, and the read counts it. It works out `quoted` and
 `cites_source` again on the current draft, so adding the missing citation
 moves a restated passage out of the open cards without a new tier 3 run.
+What tiers 1 and 2 could not read (a source whose parsed text is gone,
+or a script they do not read) is in the read's notes, in the scan's
+words, so no cards never reads as a clean draft.
 
 **Several papers, one card.** Exact and skip-gram runs that contain one
 another are one passage. The longest is shown; among runs as long, a

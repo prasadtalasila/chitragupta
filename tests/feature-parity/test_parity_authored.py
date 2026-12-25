@@ -182,16 +182,7 @@ def _its_own(calls, case):
     return [call for call in calls if call.verb == verb]
 
 
-RENDERS_THE_AGENDA_PDF_TWICE = {83, 123}
-PARAMS = [
-    pytest.param(case, marks=pytest.mark.timeout(240))
-    if case.row in RENDERS_THE_AGENDA_PDF_TWICE
-    else case
-    for case in CASES
-]
-
-
-@pytest.mark.parametrize("case", PARAMS, ids=[case.label for case in CASES])
+@pytest.mark.parametrize("case", CASES, ids=[case.label for case in CASES])
 def test_each_tier_4_route_writes_what_its_cli_line_writes(
     client, recorder, project, tmp_path, case
 ):
