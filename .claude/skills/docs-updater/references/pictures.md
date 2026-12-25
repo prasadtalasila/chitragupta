@@ -15,9 +15,13 @@ on a fresh copy of the sample project. To add one:
    goes into `CSS_WIDTHS` in `shots.py`, which uses it to skip the top bar.
 3. Clear the console after a command that prints a path: no host path may
    reach a picture.
-4. Give the page alt text that says what the picture shows, for a reader
+4. `papers: PAPERS` seeds a ledger made for tests: one paper has a failed
+   parse, so its citekeys show as unknown. Set it to parsed, as
+   `docs-authorship-screenshots.test.ts` does, or run a real sync, as
+   `docs-guides-screenshots.test.ts` does.
+5. Give the page alt text that says what the picture shows, for a reader
    who cannot see it.
-5. Build the frontend once with a placeholder file at the picture's path,
+6. Build the frontend once with a placeholder file at the picture's path,
    since the Help bundle refuses a missing one, then run `retake.sh`.
 
 No GIF over 40 KB. Every picture also goes into the webapp's Help bundle,

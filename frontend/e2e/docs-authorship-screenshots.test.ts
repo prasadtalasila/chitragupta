@@ -9,11 +9,15 @@ import { type App, pythonPath } from "./harness";
 
 // A person's mark-revision, a skill that wrote section 2, a milestone, then a person's edit in that section.
 const HISTORY = `
+import sqlite3
 import sys
 from pathlib import Path
 from chitragupta.core.draft.dossier._runs import finish_skill, mark_run
 from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
 AGENT = ("claude-code", "docs")
+# The seed gives one paper a failed parse, whose citekeys Read would mark as unknown.
+with sqlite3.connect("content/ledger.sqlite") as ledger:
+    ledger.execute("UPDATE items SET status = 'parsed'")
 draft, heading = Path(sys.argv[1]), sys.argv[2]
 full = draft.read_text(encoding="utf-8")
 start = full.index("## " + heading)

@@ -147,6 +147,9 @@ E2E_DOCS_SHOTS=1 CHITRAGUPTA_PYTHON=../.venv-full/bin/python \
 
 They compress each picture with `pngquant` when that is on `PATH`.
 Look at every picture before committing it.
+The `docs-updater` skill, `.claude/skills/docs-updater/`, runs them all
+with its `scripts/retake.sh`, puts back the pictures where only the
+version number changed, and lists the rest.
 
 ## Browser facts
 
