@@ -126,7 +126,7 @@ def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> in
         if scopes is not None:
             scopes.remove()
         _launch.remove_runtime_files(directory)
-    print("Thank you for using Chitragupta, Bye for now", flush=True)
+    print("Thank you for using Chitragupta, bye for now", flush=True)
     return 0
 
 
