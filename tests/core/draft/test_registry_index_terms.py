@@ -104,6 +104,41 @@ def test_an_abbreviation_that_is_itself_a_term_gets_no_see_entry():
     assert data["see"] == {}
 
 
+def test_an_abbreviation_two_terms_share_is_a_problem_naming_both():
+    _, problems = build([row("Digital twin (DT)"), row("Decision tree (DT)", CH2)])
+    assert problems == [
+        '"DT" abbreviates "decision tree" and "digital twin": name the one a reader is '
+        'sent to under `[see]`, as `"DT" = "digital twin"`.'
+    ]
+
+
+def test_an_abbreviation_three_terms_share_names_all_three():
+    rows = [row("Digital twin (DT)"), row("Decision tree (DT)", CH2), row("Data table (DT)")]
+    _, problems = build(rows)
+    assert problems[0].startswith(
+        '"DT" abbreviates "data table", "decision tree" and "digital twin":'
+    )
+
+
+def test_a_see_entry_settles_an_abbreviation_two_terms_share():
+    rows = [row("Digital twin (DT)"), row("Decision tree (DT)", CH2)]
+    data, problems = build(rows, {"see": {"DT": "decision tree"}})
+    assert problems == []
+    assert data["see"] == {"DT": term_id("decision tree")}
+
+
+def test_a_shared_abbreviation_of_a_dropped_term_is_no_problem():
+    rows = [row("Digital twin (DT)"), row("Decision tree (DT)", CH2)]
+    data, problems = build(rows, {"drop": {"terms": ["decision tree"]}})
+    assert problems == []
+    assert data["see"] == {"DT": term_id("digital twin")}
+
+
+def test_a_shared_abbreviation_that_is_itself_a_term_is_no_problem():
+    _, problems = build([row("Digital twin (DT)"), row("Decision tree (DT)", CH2), row("DT")])
+    assert problems == []
+
+
 def test_a_parenthetical_that_is_no_abbreviation_gets_no_see_entry():
     data, _ = build([row("Twin (also called replica)")])
     assert data["see"] == {}

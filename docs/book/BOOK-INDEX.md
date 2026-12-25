@@ -181,6 +181,9 @@ table (the registries and the other pages are still written) when:
 - a table names a term in no glossary and not in `[add]`, or `[add]`
   repeats a glossary term;
 - one spelling belongs to two terms;
+- one abbreviation belongs to two terms ("Digital twin (DT)" and
+  "Decision tree (DT)") and no `[see]` line says which one it sends a
+  reader to;
 - an `[always]` chapter is not an accepted unit;
 - a `[see]` source is itself an indexed term (a *see* entry has no page
   numbers, *Chicago* 15.16), or a target does not exist, is dropped or

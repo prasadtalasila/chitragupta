@@ -74,3 +74,12 @@ def test_a_link_to_a_reserved_part_is_a_finding(book, part):
 def test_a_link_to_an_ordinary_part_or_a_front_matter_chapter_resolves(book):
     accept(book, "ch-cost", "See [there](#part-i) and [there](#preface).\n")
     assert not [text for kind, text in registry.findings(registry.build(book)) if kind == "xref"]
+
+
+def test_a_link_to_a_generated_page_says_the_page_carries_no_label(book):
+    accept(book, "ch-cost", "See [the glossary](#glossary).\n")
+    assert (
+        "xref",
+        "ch-cost points at `glossary`, a page the assembler generates, which carries no label "
+        "to link to: name the page in the text instead",
+    ) in registry.findings(registry.build(book))

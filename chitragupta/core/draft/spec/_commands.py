@@ -19,7 +19,12 @@ from chitragupta.core.draft.spec import (
     spec_path,
 )
 from chitragupta.core.draft.spec import _scaffold
-from chitragupta.core.draft.spec._edit import changes_since_signed, keep_signed_text, signed_text
+from chitragupta.core.draft.spec._edit import (
+    changed_parts,
+    changes_since_signed,
+    keep_signed_text,
+    signed_text,
+)
 from chitragupta.core.draft.spec._read import read_parsed, read_spec
 from chitragupta.core.draft.spec._status_types import (
     MovedChapters,
@@ -224,6 +229,7 @@ def _moved_chapters(book: str, text: str) -> MovedChapters | None:
             chapter for chapter, value in current.items() if recorded.get(chapter) != value
         ),
         gone=sorted(set(recorded) - set(current)),
+        part_changed=sorted(changed_parts(Path(book), text)),
     )
 
 

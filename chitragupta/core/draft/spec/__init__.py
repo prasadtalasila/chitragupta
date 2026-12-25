@@ -108,6 +108,23 @@ def chapter_digests(text: str) -> dict[str, str]:
     return digests
 
 
+def chapter_contexts(text: str) -> dict[str, tuple[str, str]]:
+    """Chapter id -> (its part's id, a digest of that part's id, heading and brief). Kept apart
+    from `chapter_digests`, which a sign-off records: folding this in would unsign every book.
+    """
+    units = parse(text)["units"]
+    parts = {entry["id"]: entry for entry in units if entry["kind"] == "part"}
+    found = {}
+    for entry in units:
+        part = parts.get(entry["ancestors"][0]) if entry["kind"] == "chapter" else None
+        if part:
+            found[entry["id"]] = (
+                part["id"],
+                digest("\n".join((part["id"], part["title"], part["brief"]))),
+            )
+    return found
+
+
 def _headings(text: str) -> list[dict]:
     """Prose before the first heading is for the human; no unit comes of it."""
     found: list[dict] = []

@@ -1669,7 +1669,7 @@ chitragupta draft spec write content/drafts/<book> --base <digest> < spec.md
 | `init <book> [--title T] [--author A]` | write an outline skeleton with front and back matter, a preface template (`content/drafts/<book>/preface.md`), a copyright page template (`content/specs/<book>/copyright.tex`) and the index's exceptions (`content/specs/<book>/index.toml`). The title defaults to the directory's name; `--author` writes the outline's `- author:` line. Never overwrites the three templates | 1 if a spec is already there |
 | `show <book>` | the outline as a tree, or `--unit <id>` for one unit's slice; `--text` prints `spec.md`'s text instead, with its problems when it does not parse and what changed since the text that was signed | 1 on an unknown unit or a spec that does not parse (`--text` prints one that does not); 2 for `--text` with `--unit` |
 | `sign <book> [--by NAME]` | record that a human approved this outline, by whole-file digest and one per chapter, and keep the text it signed as `spec.signed.md`; and, while `copyright.tex` still holds its `<year>` placeholder, write the current year over it | 1 on a spec that does not parse |
-| `status <book>` | what the outline holds, whether it is signed off, and which chapters moved | 1 when unsigned or changed since sign-off |
+| `status <book>` | what the outline holds, whether it is signed off, which chapters moved, and which chapters sit in a part whose id, heading or brief changed since the text that was signed | 1 when unsigned or changed since sign-off |
 | `status <book> --pipeline` | the book's five stops: spec, both sign-offs, chapters and assembly | 0 |
 | `status --all` | every book a spec describes; not with a book path or `--pipeline` | 0 |
 | `align <book>` | whether each authored chapter still matches the sections the outline declares | 1 on any finding, or on a chapter file symlinked out of its book |
@@ -1698,14 +1698,15 @@ records it.
 
 ### 🧱 `chitragupta draft unit`
 
-One section's generation contract, and the record of its acceptance
-([WRITE-A-BOOK.md](WRITE-A-BOOK.md)). Reads the outline `spec` owns;
-writes only `content/specs/<book>/units/<id>.json`.
+One unit's generation contract, and the record of its acceptance
+([WRITE-A-BOOK.md](WRITE-A-BOOK.md)). A unit is usually a chapter. Reads
+the outline `spec` owns; writes only
+`content/specs/<book>/units/<id>.json`.
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `contract <book> <unit-id> [--source CITEKEY]...` | the inputs one unit is generated from, and their digest | 1 on an unknown unit, a part/chapter, or a spec that does not parse |
-| `accept <book> <unit-id> [--source CITEKEY]...` | record a generated unit, once the citation gate passes on it | 1 if the unit's own chapter is unsigned or misaligned, the draft is missing or is a skeleton whose prose is not finished (stage `skeleton-planned`, `skeleton` or `expanding`), a `--source` has no parsed row in the ledger, or the gate refuses it |
+| `accept <book> <unit-id> [--source CITEKEY]...` | record a generated unit, once the citation gate passes on it | 1 if the unit's own chapter is unsigned or misaligned, or its part changed since the outline was signed, the draft is missing or is a skeleton whose prose is not finished (stage `skeleton-planned`, `skeleton` or `expanding`), a `--source` has no parsed row in the ledger, or the gate refuses it |
 | `accept-many <book> <unit-id>...` | `accept` for each unit named, on its own record and digest, keeping the sources already recorded with it. A unit that is refused is reported and left as it was while the others go on; a refusal for the ledger stops the rest | 1 when any unit was refused |
 | `status <book>` | where every unit stands, and what its dossier says about the same prose; then any acceptance record whose unit has left the outline, deleting nothing | 1 while any unit is not accepted and current; orphaned records do not count |
 
@@ -1730,7 +1731,7 @@ units ([WRITE-A-BOOK.md](WRITE-A-BOOK.md)), written under
 | `build <book>` | rebuild `terms.md`, `symbols.md`, `claims.md`, `xrefs.md` from accepted units | 1 if the book has no readable outline |
 | `build <book> --glossary PATH --notation PATH` | also write the book's Glossary (from the units' `scope.md` glossaries) and List of Symbols (from each unit's `math.md` `## Symbols` table) as LaTeX; either flag alone will do | 1, writing no page, if a glossary bullet cannot be printed, a symbol's glossary link or `see` pointer resolves to nothing, a symbol would print as code, a symbol row's meaning is undefined, or pandoc is missing |
 | `build <book> --solutions PATH` | also write the book's back-matter Solutions page as LaTeX, one `\input` of each chapter's `<unit>.solutions.tex` ([SOLUTIONS.md](book/SOLUTIONS.md)); with no chapter's solutions to show, remove last run's page instead | 1, writing no page, if a solutions subsection cites |
-| `build <book> --index PATH` | also write the index's term table, `index-terms.json`, from the glossaries and `content/specs/<book>/index.toml` | 1, writing no table, if `index.toml` is malformed or names a term, chapter or target that does not exist |
+| `build <book> --index PATH` | also write the index's term table, `index-terms.json`, from the glossaries and `content/specs/<book>/index.toml` | 1, writing no table, if `index.toml` is malformed or names a term, chapter or target that does not exist, or if two terms share an abbreviation that no `[see]` line points at one of them |
 | `check <book>` | what the registries disagree on | **0 whatever it finds** |
 | `excerpt <book> <unit-id>` | what one unit's generation should be told the rest of the book settled | 1 only if the book has no readable outline |
 | `index <book> --idx PATH` | after the book's third `lualatex` pass: turn `book.idx` into `book.ind` through `upmendex`, and write `index.md` and `index.json` beside the other registries, each finding with the `index.toml` line that fixes it | 1, writing neither, on a stale build (a chapter rendered without, or against an older, term table), a `book.idx` older than the table or a sidecar, a missing `upmendex` or pandoc, or an `upmendex` failure |
@@ -1762,12 +1763,12 @@ the run goes on.
 | 1 `units` | the outline is signed, every chapter is accepted and the book has an author (the outline's `- author:` line, or `--author` for this build only) | stops |
 | 2 `registry` | `registry check`, every finding printed | reports |
 | 3 `back_matter` | `registry build` with the glossary, symbols, index terms and solutions pages the outline has | stops |
-| 4 `fragments` | each chapter as a fragment beside `book.tex`; a table, figure or equation id two chapters use stops the run | stops |
+| 4 `fragments` | each chapter as a fragment beside `book.tex`; a table, figure or equation id two chapters use stops the run, and so does a chapter that is no longer accepted once it is converted, whose fragment is then removed | stops |
 | 5 `compose` | `book.tex` and `book.md` from the outline, and `preamble.tex` and `copyright.tex` copied from the outline's folder when it has them | stops |
 | 6 `gate` | `draft gate` on `book.tex` | stops |
 | 7 `pdf` | `lualatex`, `bibtexu` (not for a book that cites nothing), `lualatex` twice, then with an index `registry index` and one more pass; a citation that did not reach the bibliography stops the run | stops |
 | 8 `split` | one PDF per chapter, appendix and preface under `pdf/`, cut from `book.pdf` by the pages its markers recorded | reports |
-| 9 `formats` | each chapter's Markdown and Word under `formats/`, by the standalone render with the chapter's own reference list; a chapter whose inputs are those of the last assembly is left as it is | reports |
+| 9 `formats` | each chapter's Markdown and Word under `formats/`, by the standalone render with the chapter's own reference list; a chapter whose inputs are those of the last assembly is left as it is. The inputs are its text, its figures and local images, its math mapping, the ledger rows of the sources it cites, and the size and time of `bibliography.bib` and the CSL style | reports |
 | 10 `scans` | with `--style` and `--verbatim`, the style check and the verbatim scan on each chapter | reports |
 
 A missing tool is said in a plain line: no `lualatex` or `bibtexu` skips

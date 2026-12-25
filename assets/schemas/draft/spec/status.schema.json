@@ -105,11 +105,18 @@
           "items": {
             "type": "string"
           }
+        },
+        "part_changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "moved",
-        "gone"
+        "gone",
+        "part_changed"
       ],
       "additionalProperties": false
     },

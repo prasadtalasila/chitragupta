@@ -148,3 +148,14 @@ def test_help_needs_none_of_the_optional_extras(bare):
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == []
+
+
+@pytest.mark.parametrize("path", TREE, ids=IDS)
+def test_no_help_names_an_issue_number(path):
+    assert not re.search(r"\(#\d+\)", _help(path))
+
+
+@pytest.mark.parametrize("path", TREE, ids=IDS)
+def test_no_help_calls_a_books_unit_a_section(path):
+    assert "section's `{#id}`" not in _help(path)
+    assert "one section's generation" not in _help(path).lower()

@@ -8,7 +8,14 @@ from typing import Literal
 
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.spec import digest, parse, recorded_digest, spec_dir, spec_path
+from chitragupta.core.draft.spec import (
+    chapter_contexts,
+    digest,
+    parse,
+    recorded_digest,
+    spec_dir,
+    spec_path,
+)
 from chitragupta.core.draft.spec._read import SpecProblems, read_spec
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -38,6 +45,22 @@ def signed_text(book: Path) -> str | None:
         return None
     kept = path.read_text(encoding="utf-8")
     return kept if digest(kept) == recorded_digest(book) else None
+
+
+def changed_parts(book: Path, text: str) -> dict[str, str]:
+    """Chapter id -> its part's id, for each chapter whose part (id, heading or brief) differs from
+    the text that was signed. Empty with no trusted signed copy: nothing is known, so nothing is
+    withdrawn.
+    """
+    signed = signed_text(book)
+    if signed is None:
+        return {}
+    before, now = chapter_contexts(signed), chapter_contexts(text)
+    return {
+        chapter: part
+        for chapter, (part, value) in now.items()
+        if chapter in before and before[chapter][1] != value
+    }
 
 
 def changes_since_signed(signed: str | None, text: str) -> list[str] | None:

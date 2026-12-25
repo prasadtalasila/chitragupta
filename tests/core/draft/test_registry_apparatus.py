@@ -109,6 +109,19 @@ def test_chapter_end_reports_exercises_without_solutions(make_book):
     ]
 
 
+def test_a_second_exercises_section_without_solutions_is_reported(make_book):
+    book = make_book("back-matter")
+    second = COMPLETE.replace(
+        "## Summary", "## Exercises again\n\n**Exercise 2.** More.\n\n## Summary"
+    )
+    textbook(book, "ch-2", second)
+    textbook(book, "ch-3", COMPLETE + "\n## Exercises, part two\n\nE\n\n### Hints\n\nh\n")
+    assert apparatus(book) == [
+        "ch-2 has 1 Exercises section(s) with no Solutions and hints under them; "
+        "the book's policy is back-matter"
+    ]
+
+
 def test_front_matter_and_other_genres_are_not_read(make_book):
     book = make_book("chapter-end")
     textbook(book, "preface", "Why I wrote this.\n")

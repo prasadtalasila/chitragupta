@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "The sections' `{#id}`s from the outline"
+      "help": "The units' `{#id}`s from the outline, usually chapters'"
     }
   ]
 }

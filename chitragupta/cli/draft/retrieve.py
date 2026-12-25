@@ -55,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--unit",
         choices=("document", "passage"),
         default="document",
-        help="What a result is (#769). `document` ranks whole sources and cuts a "
+        help="What a result is. `document` ranks whole sources and cuts a "
         "--chars window out of each afterwards, one result per source. `passage` "
         "ranks the corpus layer's reading-ordered paragraphs and hands back the "
         "paragraph that scored, with its page -- capped per source so one paper "

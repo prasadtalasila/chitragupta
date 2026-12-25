@@ -20,6 +20,7 @@ def read_unit(unit_id: str, draft: Path, built: dict) -> None:
             "unit": unit_id,
             "pieces": sorted(apparatus.pieces(text)),
             "has_solutions": body is not None,
+            "unanswered": apparatus.unanswered(text),
             "solutions_citekeys": [
                 key
                 for line in (body or "").splitlines()
@@ -78,6 +79,14 @@ def findings(built: dict) -> list[tuple[str, str]]:
                     "apparatus",
                     f"{row['unit']} has Exercises but no Solutions and hints; "
                     f"the book's policy is {policy}",
+                )
+            )
+        elif wants_solutions and row["unanswered"]:
+            found.append(
+                (
+                    "apparatus",
+                    f"{row['unit']} has {row['unanswered']} Exercises section(s) with no "
+                    f"Solutions and hints under them; the book's policy is {policy}",
                 )
             )
     return found

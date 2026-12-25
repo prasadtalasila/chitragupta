@@ -134,7 +134,7 @@ def build_parser() -> argparse.ArgumentParser:
         "excerpt", help="What one unit's generation should be told about the rest"
     )
     p_excerpt.add_argument("book", help=_BOOK_HELP)
-    p_excerpt.add_argument("unit", help="The section's `{#id}` from the outline")
+    p_excerpt.add_argument("unit", help="The unit's `{#id}` from the outline, usually a chapter's")
     p_excerpt.add_argument("--json", action="store_true", help=_JSON_HELP)
     return parser
 
