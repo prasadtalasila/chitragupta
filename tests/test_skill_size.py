@@ -51,6 +51,7 @@ BUDGET = {
         "a guideline (plans/1091-skill-shrink.md, Decision 1)",
     ),
     "demo-recorder": (6_200, None),
+    "docs-updater": (6_000, None),
     "dossier-explorer": (4_000, None),
     "section-feedback": (4_000, None),
     "draft-reviser": (
