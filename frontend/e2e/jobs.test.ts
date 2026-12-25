@@ -37,10 +37,16 @@ function currentCommand(page: Page): Promise<string | null> {
   });
 }
 
+// The page keeps its options while it stays open.
+async function tickReparse(page: Page): Promise<void> {
+  await page.locator(`${PAGE} input[name="reparse"]`).wait();
+  await page.$eval(`${PAGE} input[name="reparse"]`, (box) => (box as HTMLInputElement).checked || (box as HTMLInputElement).click());
+}
+
 async function confirmReparse(page: Page): Promise<void> {
   await atWidth(page, 1440, "wide");
   await openPage(page);
-  await page.locator(`${PAGE} input[name="reparse"]`).click();
+  await tickReparse(page);
   await clickText(page, "[data-sync-form]", "Start sync");
   await page.waitForSelector(`${DIALOG} [data-confirm-option="reparse"]`);
   await clickText(page, DIALOG, "Confirm and start");
@@ -93,7 +99,7 @@ describe("sync from the status bar, on a copy of the sample project", () => {
   ])("asks before a re-parse at %ipx, and Cancel and Escape send nothing", async (width, tier) => {
     await atWidth(page, width, tier);
     await openPage(page);
-    await page.locator(`${PAGE} input[name="reparse"]`).click();
+    await tickReparse(page);
     for (const leave of ["Cancel", "Escape"]) {
       await clickText(page, "[data-sync-form]", "Start sync");
       await page.waitForSelector(`${DIALOG} [data-confirm-option="reparse"]`);
