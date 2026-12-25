@@ -141,3 +141,20 @@ def test_a_damaged_collection_makes_the_file_unreadable(corpus, bad):
 def test_the_copied_text_names_the_collection(corpus):
     copied = build_query_show(saved(), copy=True)["copied"]
     assert "Keyword search in Digital Twins, " in copied
+
+
+def _gone(key):
+    with ledger.connection() as con:
+        con.execute("INSERT INTO stale_citekeys VALUES (?)", (key,))
+        con.commit()
+
+
+def test_a_paper_the_last_sync_found_gone_is_not_offered(corpus):
+    _gone(FACTORY)
+    assert keys(build_query_run(QUERY)) == {OVERVIEW, SYNC}
+
+
+def test_a_paper_the_last_sync_found_gone_changes_a_saved_query_as_removed(corpus):
+    whole = saved(None)
+    _gone(FACTORY)
+    assert build_query_show(whole)["changed"] is True

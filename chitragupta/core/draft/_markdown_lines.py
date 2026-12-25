@@ -70,7 +70,7 @@ def dedent(line: Line, columns: int) -> Line:
 
 
 def is_blank(line: Line) -> bool:
-    return not line.text.strip()
+    return not line.text.strip(" \t\r")
 
 
 def unquote(line: Line) -> Line:
@@ -167,32 +167,41 @@ class FenceClosers:
 
 
 class TableBorders:
-    """Pandoc reads a dashed line followed straight away by a row as the top of a table, closed by a
-    dashed line before a blank one; its rows are cells, never indented code. A dashed line with a
-    blank line after it is a rule.
+    """Pandoc's tables that open with a dashed line, ended as its table parsers end them. The top is
+    followed straight away by a row; the next dashed line (of any length, whatever follows it) ends
+    the table, unless a row follows that line and another dashed line comes later: then the first
+    was the column border under a header, and the later one ends it. Rows are cells, never code.
     """
 
     def __init__(self, lines: list[Line]) -> None:
         self._lines = lines
-        self._closing: "list[int] | None" = None
+        self._borders: "list[int] | None" = None
 
     def _is_border(self, row: int) -> bool:
-        text = self._lines[row].text
-        return bool(_BORDER_RE.match(text)) and text.count("-") >= 3
+        return row < len(self._lines) and bool(_BORDER_RE.match(self._lines[row].text))
+
+    def _is_row(self, row: int) -> bool:
+        return (
+            row < len(self._lines) and not is_blank(self._lines[row]) and not self._is_border(row)
+        )
 
     def after(self, row: int) -> "int | None":
         """None when no table starts there."""
-        lines = self._lines
-        if not self._is_border(row) or row + 1 == len(lines) or is_blank(lines[row + 1]):
+        if (
+            self._lines[row].text.count("-") < 3
+            or not self._is_border(row)
+            or not self._is_row(row + 1)
+        ):
             return None
-        if self._closing is None:
-            self._closing = [
-                k
-                for k in range(len(lines))
-                if self._is_border(k) and (k + 1 == len(lines) or is_blank(lines[k + 1]))
-            ]
-        index = bisect.bisect_left(self._closing, row + 2)
-        return self._closing[index] + 1 if index < len(self._closing) else None
+        if self._borders is None:
+            self._borders = [k for k in range(len(self._lines)) if self._is_border(k)]
+        index = bisect.bisect_left(self._borders, row + 2)
+        if index == len(self._borders):
+            return None
+        first = self._borders[index]
+        if self._is_row(first + 1) and index + 1 < len(self._borders):
+            return self._borders[index + 1] + 1
+        return first + 1
 
 
 def is_setext(lines: list[Line], row: int) -> bool:
@@ -212,11 +221,12 @@ def _columns(line: Line) -> list[int]:
 
 def simple_table(lines: list[Line], row: int) -> "tuple[int, list[Line]] | None":
     """(row after it, cells) of the table `row` heads: a dashed border under it, then rows to the
-    next blank line. Pandoc cuts every line at the border's columns and reads each piece alone, so
-    a code span or a link cannot cross a cut. It cuts by display width, so a line with a character
-    outside ASCII yields no cell and stays prose: a cut guessed wrong would hide a citation.
+    next blank line or dashed line, which it takes. Pandoc cuts every line at the border's columns
+    and reads each piece alone, so a code span or a link cannot cross a cut. It cuts by display
+    width, so a line with a character outside ASCII yields no cell and stays prose: a cut guessed
+    wrong would hide a citation.
     """
-    if row + 2 >= len(lines) or is_blank(lines[row + 2]):
+    if row + 2 >= len(lines) or is_blank(lines[row + 2]) or _BORDER_RE.match(lines[row + 2].text):
         return None
     border = lines[row + 1]
     if not _BORDER_RE.match(border.text):
@@ -224,7 +234,7 @@ def simple_table(lines: list[Line], row: int) -> "tuple[int, list[Line]] | None"
     across = _columns(border)
     starts = [across[match.start()] for match in _DASHES_RE.finditer(border.text)]
     end = row + 2
-    while end < len(lines) and not is_blank(lines[end]):
+    while end < len(lines) and not is_blank(lines[end]) and not _BORDER_RE.match(lines[end].text):
         end += 1
     cells = []
     for line in lines[row:end]:
@@ -234,7 +244,21 @@ def simple_table(lines: list[Line], row: int) -> "tuple[int, list[Line]] | None"
         cuts = [bisect.bisect_left(columns, start) for start in starts] + [len(line.text)]
         for first, last in zip(cuts, cuts[1:]):
             cells.append(Line(line.start + first, drop(line, first).col, line.text[first:last]))
-    return end, cells
+    return (end + 1 if end < len(lines) and not is_blank(lines[end]) else end), cells
+
+
+def yaml_end(lines: list[Line], row: int) -> "int | None":
+    """The row after a YAML block opening at `row`, at the top level only. Skipped, not blanked:
+    pandoc reads its values as Markdown, so a `nocite` list there is citations.
+    """
+    if lines[row].text.rstrip(" \t\r") != "---" or (row and not is_blank(lines[row - 1])):
+        return None
+    if row + 1 == len(lines) or is_blank(lines[row + 1]):
+        return None
+    for end in range(row + 1, len(lines)):
+        if lines[end].text.rstrip(" \t\r") in ("---", "..."):
+            return end + 1
+    return None
 
 
 def is_term(lines: list[Line], row: int) -> bool:

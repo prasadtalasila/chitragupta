@@ -7,7 +7,7 @@ from pathlib import Path
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.citation_gate_report import format_file
 from chitragupta.core.corpus import ledger
-from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.ledger_citable import citability
 from chitragupta.core.draft.render_output._substitution import _draft_warnings
 
 
@@ -21,7 +21,7 @@ def gated_warnings(draft_text: str, input_path: Path) -> "list[tuple[str, str]]"
     """
     if citation_gate.extract_citekeys_for(input_path, draft_text):
         with ledger.reading() as con:
-            known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
+            known, unparsed = citability(con)
         result = citation_gate.check_text(input_path, draft_text, known, unparsed)
         if not result.ok:
             raise UngatedDraft(_report(input_path, result))

@@ -336,8 +336,93 @@ SIMPLE_TABLES = [
     (f"名前  Value\n----- -------\naa `c @{OVERVIEW}`\n\nx", {OVERVIEW}),
 ]
 
+BROKEN_COMMENT_ENDS = [
+    (f"a <!-- x -- > @{OVERVIEW} -->", {OVERVIEW}),
+    (f"a <!-- @{SYNC} --!> b -->", {SYNC}),
+    (f"a <!-- b\n\n> Name  Value\n>     --- ---\n>     a @{FACTORY}.\nc --> d", {FACTORY}),
+    (f"<!----\n>@{ANOMALY}-->", {ANOMALY}),
+    (f"<!-- @{FACTORY} --\t> b -->\n", {FACTORY}),
+    (f"a <!-- x -- y @{INTEROP} -->", set()),
+    (f"a <!-- @{OVERVIEW} ---> b @{SYNC}", {SYNC}),
+    (f"a <!-- @{ANOMALY} -->-- > b", set()),
+    (f"a <!-- > @{INTEROP} -->", set()),
+    (f"a <!---- > @{INTEROP} -->", {INTEROP}),
+]
+
+LAZY_RULES_IN_A_LIST_ITEM = [
+    (f"- \t[t](http://x/@{OVERVIEW}) a\n  - - -\n  b\n", {OVERVIEW}),
+    (f"-  [t](http://x/@{SYNC}) a\n  - - -\n  b\n", {SYNC}),
+    (f"- [t](http://x/@{FACTORY}) a\n- - -\nb\n", {FACTORY}),
+    (f"-  [t](http://x/@{ANOMALY}) a\n - - -\n b\n", {ANOMALY}),
+    (f"1.  [t](http://x/@{INTEROP}) a\n  - - -\n  b\n", {INTEROP}),
+    (f"-  aa `x @{SYNC}`\n  - - -\n  b\n", {SYNC}),
+    (f"- [t](http://x/@{OVERVIEW}) a\n-  -  -\nb\n", {OVERVIEW}),
+    (f"> - [t](http://x/@{ANOMALY}) a\n> - - -\n> b\n", {ANOMALY}),
+    (f"- a\n  [t](http://x/@{FACTORY}) b\n  - - -\n  c\n", set()),
+    (f"- a\n[t](http://x/@{ANOMALY}) b\n- - -\nc\n", set()),
+    (f"* [t](http://x/@{INTEROP}) a\n* * *\nb\n", set()),
+    (f"- [t](http://x/@{SYNC}) a\n- - -\n", set()),
+    (f"- [t](http://x/@{FACTORY}) a\n\n- - -\nb\n", set()),
+]
+
+TABLE_CLOSERS = [
+    (
+        f"----- -------\n\\` [t](http://x/@{OVERVIEW}) <!-- x  y ```\n\nName  Value\n-- --  \nb\n",
+        {OVERVIEW},
+    ),
+    (f"----- -------\na [t](http://x/@{SYNC}) b\n\nc\n-- --  \nd\n", {SYNC}),
+    (f"----- -------\na [t](http://x/@{FACTORY}) b\n--\nd\n", {FACTORY}),
+    (f"----- -------\na [t](http://x/@{ANOMALY}) b\n   -\n", {ANOMALY}),
+    (f"----- -------\na [t](http://x/@{INTEROP}) b\n- -\n\nd\n", {INTEROP}),
+    (f"----- -------\na [t](http://x/@{OVERVIEW}) b\n\nc\n----- -------\nd\n", {OVERVIEW}),
+    (f"-- --\na [t](http://x/@{SYNC}) b\n-----\nd\n", {SYNC}),
+    (f"----- -------\na [t](http://x/@{FACTORY}) b\n    -----\nd\n", set()),
+    (f"- -\na[t](http://x/@{ANOMALY}) b\n-----\n", set()),
+    (
+        f"Name  Value\n----- -------\na b\n--\n```\nx\n-----\n\n```\nprose @{OVERVIEW}\n```\n",
+        {OVERVIEW},
+    ),
+    (
+        f"----- -------\nName  Value\n----- -------\na b\n--\n~~~\nx\n-- --\n\n~~~\n"
+        f"prose @{SYNC}\n~~~\n",
+        {SYNC},
+    ),
+    (f"----- -------\na b\n--\n\n```\nx\n-----\n\n```\nprose @{FACTORY}\n```\n", {FACTORY}),
+    (f"----- -------\na b\n--\n```\nx\n-----\n\n```\n@{ANOMALY}\n```\n", set()),
+    (f"Name  Value\n----- -------\na b\n-----\n`@{OVERVIEW}` b\n", set()),
+    (f"```\n-\n--\n-----\n\n```\n@{OVERVIEW}", {OVERVIEW}),
+    (f"~~~\n-- --\n\n@{SYNC}\n~~~\n@{SYNC}", {SYNC}),
+    (f"```\n----- -------\n@{FACTORY}\n--\n```\n", set()),
+]
+
 FRAGMENTS += LIST_MARKERS_OUTSIDE_A_LIST + DEFINITION_CONTINUATIONS + UNMATCHED_BACKTICK_RUNS
-FRAGMENTS += SETEXT_HEADINGS + SIMPLE_TABLES
+FRAGMENTS += SETEXT_HEADINGS + SIMPLE_TABLES + BROKEN_COMMENT_ENDS + LAZY_RULES_IN_A_LIST_ITEM
+COMMENT_BLOCKS = [
+    (f"<!-- a -->\ntext @{ANOMALY}\n", {ANOMALY}),
+    (f"<!-- a --> tail @{OVERVIEW}\n<!-- @{SYNC}\n-\n-->\n", {OVERVIEW}),
+    (f"<!-- a\nb -->\n<!-- @{INTEROP}\n-\n-->\n", set()),
+    (f" <!-- a -->\n<!-- @{FACTORY}\n-\n-->\n", set()),
+    (f"text\n<!-- a -->\n<!-- @{ANOMALY}\n-\n-->\n", set()),
+    (f"> <!-- a -->\n> <!-- @{INTEROP}\n> -\n> -->\n", set()),
+    (f"- <!-- a -->\n  <!-- @{OVERVIEW}\n  -\n  -->\n", set()),
+    (f"<!-- a -->\n# h <!-- @{SYNC}\n\nx -->\n", set()),
+    (f"<!-- a -- > b -->\n    @{ANOMALY}\n", {ANOMALY}),
+    (f"<!-- a -->\n```\n@{INTEROP}\n```\n", set()),
+    (f"<!-- x -->\n---\n    @{OVERVIEW}\n", set()),
+    (f"x\n\n<!-- x -->\n===\nx [t](http://x/@{SYNC}) y\n", set()),
+    (f"> <!-- x -->\n> ===\n>     @{FACTORY}\n", set()),
+    (f"- x\n  <!-- x -->\n  ---\n      @{ANOMALY}\n", {ANOMALY}),
+    (f"<!-- x -->\n-\n    @{INTEROP}\n", set()),
+]
+
+NOT_BLANK_TO_PANDOC = ["\u00a0", "\u3000", "\u2028", "\u0085", "\x0b", "\x0c"]
+UNICODE_SPACES = [
+    (text, {key})
+    for char, key in zip(NOT_BLANK_TO_PANDOC, [OVERVIEW, SYNC, FACTORY, ANOMALY, INTEROP, OVERVIEW])
+    for text in (f"<!-- a -->{char}\n    @{key}\n", f"a\n{char}\n    @{key}\n")
+]
+
+FRAGMENTS += TABLE_CLOSERS + COMMENT_BLOCKS + UNICODE_SPACES
 
 
 @pytest.mark.parametrize("fragment, resolved", FRAGMENTS)
@@ -364,6 +449,10 @@ def test_renumbering_leaves_no_citation_the_gate_extracts(fragment):
     assert gate_ids(references.renumber(fragment, numbers)) == set()
 
 
+# Pandoc 3.1 reads these differently inside a list item's quote; 3.6 and later agree with the gate.
+COMPOSED = [fragment for fragment in FRAGMENTS if fragment not in COMMENT_BLOCKS]
+
+
 def _in_list(text: str, rng: random.Random) -> str:
     marker = rng.choice(["- ", "* ", "1. ", "10. ", "a) ", "-   "])
     pad = " " * len(marker)
@@ -378,7 +467,7 @@ def _in_quote(text: str, _rng: random.Random) -> str:
 def _compose(rng: random.Random) -> str:
     parts = []
     for _ in range(rng.randint(2, 5)):
-        part = rng.choice(FRAGMENTS)[0]
+        part = rng.choice(COMPOSED)[0]
         for _ in range(rng.randint(0, 2)):
             part = rng.choice([_in_list, _in_quote])(part, rng)
         parts.append(part)
@@ -482,6 +571,71 @@ class TestDeliberateDisagreements:
         text = f"Name  Value\n----- -------\n{row}\n\nx"
         assert pandoc_citation_ids(text) == set()
         assert gate_ids(text) == {ANOMALY}
+
+    @needs_pandoc
+    def test_a_footnote_nothing_refers_to_is_still_gated(self):
+        text = f"Text.\n\n[^n]: note @{OVERVIEW}\n"
+        assert pandoc_citation_ids(text) == set()
+        assert gate_ids(text) == {OVERVIEW}
+
+    def test_a_whole_brace_first_note_reports_the_fragment_biblatex_does_not_cite(self):
+        text = f"\\cite[{{see]{{{SYNC}}}}}]{{{OVERVIEW}}}"
+        assert {key for _, key in citation_gate.extract_citekeys(text, latex=True)} == {
+            OVERVIEW,
+            SYNC,
+        }
+
+    @needs_pandoc
+    @pytest.mark.parametrize("ending", ["", " ", "\t"])
+    def test_a_comment_ending_a_line_does_not_end_the_paragraph(self, ending):
+        text = f"<!-- a -->{ending}\n    @{FACTORY}\n"
+        assert pandoc_citation_ids(text) == set()
+        assert gate_ids(text) == {FACTORY}
+
+    EXAMPLE_MARKERS_PANDOC_3_1_CITES = [
+        f"1. \\`\n    @{OVERVIEW}. `\n",
+        f"- a \\`\n    @{OVERVIEW}. `\n",
+        f"- \\``\n    @{OVERVIEW}. ``\n\nSee @{OVERVIEW} again.\n",
+    ]
+
+    @pytest.mark.parametrize("text", EXAMPLE_MARKERS_PANDOC_3_1_CITES)
+    def test_an_example_marker_after_an_escaped_backtick_is_also_read_as_a_citation(self, text):
+        assert gate_ids(text) == {OVERVIEW}
+
+    @needs_pandoc
+    @pytest.mark.parametrize("text", EXAMPLE_MARKERS_PANDOC_3_1_CITES)
+    def test_pandoc_3_1_cites_that_example_marker_and_3_6_reads_a_list_item(self, text):
+        assert pandoc_citation_ids(text) == (set() if _pandoc_version() >= RECORDED else {OVERVIEW})
+
+    def test_an_example_marker_with_no_escaped_backtick_before_it_is_a_list_item(self):
+        assert gate_ids(f"1. a `\n    @{OVERVIEW}. `\n\n@{OVERVIEW}\n") == set()
+
+
+RECORDED_MISSES = [
+    pytest.param(
+        f"<!---->\n <!--@{OVERVIEW}\n-\n-->\n",
+        id="comment-line-then-single-dash-table",
+        marks=pytest.mark.xfail(
+            strict=True, reason="pandoc ends a block at a comment line; the gate reads on"
+        ),
+    ),
+    pytest.param(
+        f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
+        f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
+        f"  `` ``` c d [t](http://x/@{SYNC})\n\nName  Value\n"
+        f"----- -------\n<!-- \\` --!>\n\n--!> <!-- @{OVERVIEW} --> --!> -- > @{FACTORY}.\n-----\n",
+        id="comment-line-then-multiline-table",
+        marks=pytest.mark.xfail(
+            strict=True, reason="a comment line starts a table to pandoc; the gate reads on"
+        ),
+    ),
+]
+
+
+@needs_pandoc
+@pytest.mark.parametrize("text", RECORDED_MISSES)
+def test_a_recorded_miss_still_misses(text):
+    assert pandoc_citation_ids(text) <= gate_ids(text)
 
 
 class TestRawTexInMarkdown:

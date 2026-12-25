@@ -16,7 +16,7 @@ from chitragupta.core.draft.dossier._status_entries import (
     AgendaItemEntry,
     TaskState,
 )
-from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.ledger_citable import citability
 from chitragupta.core.references_section import REFERENCE_TITLE
 
 _BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
@@ -69,7 +69,7 @@ def read_gate(draft: Path | None) -> tuple[citation_gate.GateFile | None, str | 
         return None, None
     try:
         with ledger.reading() as con:
-            known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
+            known, unparsed = citability(con)
     except (ledger.NoLedger, ledger.StaleLedger, ledger.UnreadableLedger, sqlite3.Error) as exc:
         return None, " ".join(str(exc).split())
     checked = citation_gate.check_document(draft, known, unparsed)

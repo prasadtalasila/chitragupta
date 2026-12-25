@@ -5,11 +5,12 @@ so the unchanged gate passes a baseline citing a dropped paper. Citations are fo
 own grammar over its offset-preserving blanking, so exactly what it reads is removed.
 """
 
+import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core.draft import _latex_cites, _pandoc_cites, citation_gate
 from chitragupta.core import config
 from chitragupta.core import ledger_citable
 from chitragupta.core.draft.dossier._versions_figures import _FIGURE_FORMS
@@ -83,13 +84,15 @@ def _joined(pieces: list[str], separator: str) -> str:
 def _latex_keys(prose: str) -> "list[tuple[int, str]]":
     """(command offset, key): what a group item cites in raw LaTeX, beside its Pandoc citations."""
     return [
-        (match.start(), key.strip())
-        for match in citation_gate._LATEX_CITE_RE.finditer(prose)
-        for token in citation_gate._CITE_KEYS_RE.finditer(match.group(1))
-        if token.group(1) is not None
-        for key in token.group(1).split(",")
-        if key.strip()
+        (command.start, key)
+        for command in _latex_cites.commands(prose)
+        for group in command.groups
+        for key in _split(group.group(1))
     ]
+
+
+def _split(keys: str) -> list[str]:
+    return [key.strip() for key in keys.split(",") if key.strip()]
 
 
 def _group_edits(
@@ -144,37 +147,34 @@ def _pandoc_edits(
     return edits
 
 
+def _opening(group: "re.Match", source: str) -> int:
+    """Where a key group starts: its `{`, or the token itself."""
+    return group.start(1) - 1 if source[group.start(1) - 1] == "{" else group.start(1)
+
+
 def _latex_edits(
     prose: str, source: str, gone: Callable[[str], bool]
 ) -> "list[tuple[int, int, str]]":
     edits = []
-    for match in citation_gate._LATEX_CITE_RE.finditer(prose):
-        tokens = list(citation_gate._CITE_KEYS_RE.finditer(match.group(1)))
-        keys = [
-            key.strip()
-            for token in tokens
-            if token.group(1) is not None
-            for key in token.group(1).split(",")
-            if key.strip()
-        ]
+    for command in _latex_cites.commands(prose):
+        keys = [key for group in command.groups for key in _split(group.group(1))]
         if not any(gone(key) for key in keys):
             continue
         if all(gone(key) for key in keys):
-            edits.append((match.start(), match.end(), WITHDRAWN))
+            edits.append((command.start, command.end, WITHDRAWN))
             continue
-        offset = match.start(1)
-        run, notes = [], []
-        for token in tokens:
-            text = source[offset + token.start() : offset + token.end()]
-            if token.group(1) is None:
-                notes.append(text)  # a multicite's note, belonging to the next group
-                continue
-            pieces = text[1:-1].split(",")
+        begin = at = _opening(command.groups[0], source)
+        run = []
+        for group in command.groups:
+            notes = source[at : _opening(group, source)]  # a multicite's notes, for this group
+            pieces = source[group.start(1) : group.end(1)].split(",")
             kept = [piece for piece in pieces if not (piece.strip() and gone(piece.strip()))]
             if any(piece.strip() for piece in kept):
-                run += [*notes, "{" + _joined(kept, ",") + "}"]
-            notes = []
-        edits.append((match.start(1), match.end(1), "".join(run)))
+                braced = source[group.start(1) - 1 : group.start(1)] == "{"
+                joined = _joined(kept, ",")
+                run += [notes, "{" + joined + "}" if braced else joined]
+            at = group.end()
+        edits.append((begin, command.end, "".join(run)))
     return edits
 
 

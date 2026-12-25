@@ -26,6 +26,7 @@ from chitragupta.core.draft._markdown_lines import (
     is_term,
     simple_table,
     unquote,
+    yaml_end,
 )
 from chitragupta.core.draft._markdown_marks import ContainerText, Found
 
@@ -43,6 +44,7 @@ class _Container(ContainerText):
         self._inline = InlineScanner(self)
         self._raw_closers: dict = {}
         self._defining = False
+        self._both_readings: set[int] = set()
 
     def fence_at(self, row: int) -> "int | None":
         # None when the fence is not complete.
@@ -68,9 +70,13 @@ class _Container(ContainerText):
         return bool(openers.DEFINITION_RE.match(rest) or openers.FOOTNOTE_RE.match(rest))
 
     def paragraph_end(self, row: int) -> int:
-        row += 1
+        start = row + 1
+        row = start
         while row < len(self.lines) and not is_blank(self.lines[row]) and not self.interrupts(row):
             row += 1
+        # Pandoc 3.1 lets no list marker interrupt a paragraph after an escaped backtick.
+        if any("\\`" in line.text for line in self.lines[start - 1 : row]):
+            self._both_readings.add(row)
         return row
 
     def scan(self) -> None:
@@ -103,7 +109,8 @@ class _Container(ContainerText):
         return self._inline.scan(row, end)
 
     def _before_heading(self, row: int, chars: int, rest: str) -> "int | None":
-        handled = self._yaml(row, rest) or self._fence(row) or self._raw_block(row, rest)
+        handled = None if self.depth else yaml_end(self.lines, row)
+        handled = handled or self._fence(row) or self._raw_block(row, rest)
         if handled is None and openers.BULLET_RE.match(rest):
             return self._container(row, chars, rest)
         return handled
@@ -145,20 +152,6 @@ class _Container(ContainerText):
         self.mark_rows(row, end - 1, code=True)
         return end
 
-    def _yaml(self, row: int, rest: str) -> "int | None":
-        # Skipped, not blanked: pandoc reads its values as Markdown, so a `nocite` list there is
-        # citations.
-        if self.depth or rest.rstrip() != "---" or rest != self.lines[row].text:
-            return None
-        if row and not is_blank(self.lines[row - 1]):
-            return None
-        if row + 1 == len(self.lines) or is_blank(self.lines[row + 1]):
-            return None
-        for end in range(row + 1, len(self.lines)):
-            if self.lines[end].text.rstrip() in ("---", "..."):
-                return end + 1
-        return None
-
     def _fence(self, row: int) -> "int | None":
         # Code only with its closer: blanking an unclosed fence hides every later citation.
         end = self.fence_at(row)
@@ -184,7 +177,7 @@ class _Container(ContainerText):
         if match:
             example = openers.EXAMPLE_RE.fullmatch(match.group())
             below = self.lines[row + 1].text if row + 1 < len(self.lines) else ""
-            if example and not openers.UNDERLINE_RE.match(below):
+            if example and not openers.UNDERLINE_RE.match(below) and row not in self._both_readings:
                 self.found.labels.add(example.group(1) or example.group(2))
             defines = self._defining = match.group() in (":", "~")
             return self._item(row, chars + match.end(), defines, self.in_item or not defines)
@@ -232,21 +225,13 @@ class _Container(ContainerText):
             columns, chars = indent(nxt)
             if columns >= column:
                 inner.extend(dedent(self.lines[k], column) for k in range(last + 1, end + 1))
-            elif end == last + 1 and not self._interrupts_lazily(nxt.text, chars, listed):
+            elif end == last + 1 and not openers.interrupts_lazily(nxt.text, chars, listed):
                 inner.append(nxt)
             else:
                 break
             last = end
         _Container(inner, self.depth + 1, listed, self.found).scan()
         return last + 1
-
-    @staticmethod
-    def _interrupts_lazily(text: str, chars: int, listed: bool) -> bool:
-        if listed:
-            return bool(openers.ITEM_RE.match(text, chars))
-        return bool(
-            openers.DEFINITION_RE.match(text, chars) or openers.FOOTNOTE_RE.match(text, chars)
-        )
 
     def _raw_block(self, row: int, rest: str) -> "int | None":
         """Raw to their closing tag, as pandoc keeps them. Unclosed, they are prose."""

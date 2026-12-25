@@ -8,7 +8,7 @@ the next word on the line when the match began a sentence.
 import re
 from typing import TypedDict
 
-from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core.draft import _latex_cites, _pandoc_cites
 
 _BRACKETED = re.compile(r"\[[^\[\]]*@[^\[\]]*\]")
 _NOT_A_SENTENCE_START = re.compile(r"[\w,;]$")
@@ -30,7 +30,7 @@ class FixEdit(TypedDict):
 def citation_spans(text: str) -> list[tuple[int, int]]:
     spans = [(start, end) for start, end, _ in _pandoc_cites.citations(text)]
     spans += [match.span() for match in _BRACKETED.finditer(text)]
-    return spans + [m.span() for m in citation_gate._LATEX_CITE_RE.finditer(text)]  # pylint: disable=protected-access
+    return spans + _latex_cites.command_spans(text)
 
 
 def overlaps(spans: list[tuple[int, int]], start: int, end: int) -> bool:

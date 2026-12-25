@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import NamedTuple
 
-from chitragupta.core.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import citable_items
 from chitragupta.core.draft import (
     _reference_cut,
     _tokens,
@@ -206,7 +206,7 @@ def rank(
     # Only parsed rows are ranked: an unparsed row is not citable and takes no part in any IDF.
     # `search` is the cache's one writer.
     with ledger.reading() as con:
-        items = [item for item in ledger.all_items(con) if item["status"] == PARSED]
+        items = citable_items(con)
         members = collection_filter.members(con, items, collection)
 
     index, missing_parsed = retrieval_cache._load_index(items, _tokenize_item)

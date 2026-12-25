@@ -22,23 +22,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _latex_cites, _markdown_inert, _pandoc_cites, gate_liveness
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.ledger_citable import STALE, citable_citekeys, stale_citekeys
-from chitragupta.core.ledger_citable import unparsed_citekeys
+from chitragupta.core.ledger_citable import STALE, citability
 from chitragupta.core.config_path import require_files
-
-# What style and diff callers match a citation command with. The gate itself reads commands through
-# `_latex_cites`, which also follows a `]` inside braces and a command inside another's note.
-# Group 1 is the whole run of {key} groups; trailing groups count only when directly adjacent.
-# No two _WS atoms are ever adjacent, which keeps matching linear and the single-newline cap real.
-_WS = _latex_cites.WS
-_LATEX_CITE_RE = re.compile(
-    r"\\[A-Za-z]*[Cc]ite[A-Za-z]*"
-    rf"(?:{_WS}\*)?(?:{_WS}\([^()]*\)){{0,2}}(?:{_WS}\[[^\]]*\])*{_WS}"
-    r"(\{[^}]+\}(?:(?:\[[^\]]*\]){0,2}\{[^}]+\})*)"
-)
-# Bracket alternative first, so a note like [\emph{cf}] is not read as a key group. Only matches
-# with group(1) set are keys.
-_CITE_KEYS_RE = re.compile(r"\[[^\]]*\]|\{([^}]+)\}")
 
 # Code is blanked, not deleted: offsets give line numbers. The regex scans LaTeX's inert regions
 # left to right, so whichever opens first wins, as in TeX:
@@ -139,6 +124,10 @@ def extract_citekeys(text: str, *, latex: bool = False) -> list[tuple[int, str]]
     return [(place.line, place.citekey) for place in citation_places(text, latex=latex)]
 
 
+# What LaTeX drops around a key; any other space, a no-break space included, is part of the key.
+_TEX_SPACE = " \t\r\n"
+
+
 def _latex_places(text: str) -> Iterator[tuple[int, int, int, str]]:
     """(reported offset, start, end, key) for each key in each LaTeX cite command."""
     last = None
@@ -148,9 +137,9 @@ def _latex_places(text: str) -> Iterator[tuple[int, int, int, str]]:
         last = command
         cursor = group.start(1)
         for part in group.group(1).split(","):
-            key = part.strip()
+            key = part.strip(_TEX_SPACE)
             if key:
-                start = cursor + len(part) - len(part.lstrip())
+                start = cursor + len(part) - len(part.lstrip(_TEX_SPACE))
                 yield reported, start, start + len(key), key
             cursor += len(part) + 1
 
@@ -271,8 +260,7 @@ def citable() -> tuple[set[str], dict[str, str], str]:
     # session-start probe relies on.
     try:
         with ledger.reading() as con:
-            known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
-            stale = dict.fromkeys(stale_citekeys(con), STALE)
+            known, reasons = citability(con)
     except (ledger.StaleLedger, ledger.UnreadableLedger) as exc:
         exc.exit_code = ledger.EXIT_UNREADABLE
         raise
@@ -283,11 +271,11 @@ def citable() -> tuple[set[str], dict[str, str], str]:
     except ledger.NoLedger as exc:
         return set(), {}, " ".join(str(exc).split("\n"))
     # A key gone from the bib is named as that, whatever its row's status.
-    if unparsed:
+    if any(reason != STALE for reason in reasons.values()):
         problem = "the ledger holds no parsed source -- no PDF has been parsed yet."
     else:
         problem = f"ledger is empty -- run `{prog_for('corpus')} sync` first."
-    return known, unparsed | stale, problem
+    return known, reasons, problem
 
 
 def _check(p: str, known: set[str], unparsed: dict[str, str]) -> GateFile:

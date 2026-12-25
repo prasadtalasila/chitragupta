@@ -133,7 +133,7 @@ def _plan(texts: dict[Path, str]) -> tuple[list[tuple[str, str, bool]], dict[str
     try:
         with ledger.reading() as con:
             renames = ledger_tables.renames(con)
-            citable = citable_citekeys(con) - ledger_tables.stale(con)
+            citable = citable_citekeys(con)
     except (ledger.NoLedger, ledger.StaleLedger, ledger.UnreadableLedger) as exc:
         raise DossierError(f"{exc}; run `chitragupta corpus sync` first") from exc
     plan, refused = [], {}

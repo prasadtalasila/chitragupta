@@ -827,8 +827,11 @@ run. A class that could not be scanned (no `content/chroma/`, no
 silent zero.
 
 `chitragupta draft gate` fails on a stale key from this sync on, before
-any prune. If the export was cut short, export again and re-run `sync`:
-the rows were kept, so the keys are citable again and nothing is lost.
+any prune, and `sync` says so in a note on stderr. `draft retrieve search`
+and the webapp's Query page stop offering the key, and `draft retrieve
+evidence` refuses it. If the export was cut short, export again and
+re-run `sync`: the rows were kept, so the keys are citable again and
+nothing is lost.
 
 ### 🔁 When a citekey is renamed
 
@@ -1072,8 +1075,17 @@ from the bib file fails as `no longer in the bib file`, with status
 `stale` in `--json`, though its row is kept until `corpus sync
 --remove-stale`. That line says what to do: export again and sync if the
 export was cut short, or run `draft dossier apply-renames` if the paper
-has a new key. Every argument but `--json`,
-which may come anywhere, is a file to check.
+has a new key. `draft render`'s pre-gate, `draft unit accept` and the
+webapp's dossier steps give each key the same reason. Every argument but
+`--json`, which may come anywhere, is a file to check.
+
+In a `.tex` draft a citation command is read as TeX reads it. A command
+with no `{...}` group cites the next token, so `\cite a` is checked as the
+key `a`, and only a biblatex multicite such as `\cites` takes
+parenthesised notes. A first note wrapped in a whole brace group, as in
+`\citep[{[p.~3]}]{KEY}`, is read both ways, since biblatex keeps the
+braces and the kernel and natbib drop them and read on; a key only one
+reading finds is reported on the command's line.
 
 ```bash
 chitragupta draft gate content/drafts/survey.md

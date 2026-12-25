@@ -107,7 +107,7 @@ class TestLatexCiteRegexBacktracking:
     def test_bracket_run_without_a_key_group_completes_fast(self):
         text = "\\cite" + " [a]" * 64 + " x"
         start = time.perf_counter()
-        assert citation_gate.extract_citekeys(text) == []
+        assert citation_gate.extract_citekeys(text) == [(1, "x")]
         assert time.perf_counter() - start < 2.0
 
     def test_paragraph_break_between_command_and_key_is_not_a_citation(self):
@@ -135,26 +135,42 @@ class TestLatexOptionalArguments:
             f"\\cite[see {{\\emph{{a}} ]}}]{{{OVERVIEW}}}",
             f"\\cite[a{{]}}b][c]{{{OVERVIEW}}}",
             f"\\cite[\\]]{{{OVERVIEW}}}",
-            f"\\cite [{{]}}]\n{{{OVERVIEW}}}",
         ],
     )
     def test_a_bracket_inside_braces_does_not_end_an_optional_argument(self, text):
         assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
 
-    @pytest.mark.parametrize("note", ["{[p.~3]}", "{\\emph{a} ]}"])
-    def test_a_wholly_braced_note_reports_the_key_though_kernel_and_natbib_compiles_cite_a_bracket(
-        self, note
-    ):
-        text = f"\\citep[{note}]{{{OVERVIEW}}}"
-        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
+    @pytest.mark.parametrize(
+        "text, kernel_and_natbib",
+        [
+            (f"\\citep[{{[p.~3]}}]{{{OVERVIEW}}}", "]"),
+            (f"\\citep[{{\\emph{{a}} ]}}]{{{OVERVIEW}}}", "]"),
+            (f"\\cite [{{]}}]\n{{{OVERVIEW}}}", "]"),
+            (f"\\citep[{{a]b}}]{{{OVERVIEW}}}", "b"),
+            (f"\\cite[{{see]{{{SYNC}}}}}]{{{OVERVIEW}}}", SYNC),
+        ],
+    )
+    def test_a_first_note_that_is_one_brace_group_is_read_both_ways(self, text, kernel_and_natbib):
+        keys = citation_gate.extract_citekeys_from_line(text)
+        assert sorted(keys) == sorted([OVERVIEW, kernel_and_natbib])
+
+    def test_a_key_both_readings_find_is_reported_once(self):
+        text = f"\\citep[{{p.~3}}]{{{OVERVIEW}}}"
+        assert citation_gate.extract_citekeys(text, latex=True) == [(1, OVERVIEW)]
+
+    def test_a_later_note_that_is_one_brace_group_keeps_its_braces(self):
+        text = (
+            f"\\citep[see][{{p.~3]}}]{{{OVERVIEW}}} and \\cites{{{OVERVIEW}}}[{{a]}}][b]{{{SYNC}}}"
+        )
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, OVERVIEW, SYNC]
 
     def test_a_braced_bracket_between_two_key_groups_is_a_note(self):
         text = f"\\cites{{{OVERVIEW}}}[{{a]}}][b]{{{SYNC}}}"
         assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
 
-    def test_a_third_note_between_key_groups_ends_the_multicite(self):
+    def test_after_two_notes_a_multicite_takes_the_next_token_as_a_key(self):
         text = f"\\cites{{{OVERVIEW}}}[a][b][c]{{{SYNC}}}"
-        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW]
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, "["]
 
     @pytest.mark.parametrize(
         "text",
@@ -169,7 +185,7 @@ class TestLatexOptionalArguments:
         assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
 
     def test_a_third_parenthesised_group_is_not_a_note(self):
-        assert citation_gate.extract_citekeys_from_line(f"\\cites(a)(b)(c){{{OVERVIEW}}}") == []
+        assert citation_gate.extract_citekeys_from_line(f"\\cites(a)(b)(c){{{OVERVIEW}}}") == ["("]
 
     def test_a_citation_inside_another_citations_note_is_read(self):
         text = f"Shown\n\\citep[see also\n\\citealt{{{SYNC}}}]{{{OVERVIEW}}} and\n"
@@ -180,16 +196,17 @@ class TestLatexOptionalArguments:
         assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC]
 
     @pytest.mark.parametrize(
-        "text",
+        "text, token",
         [
-            f"\\citeauthor (see \\cite{{{SYNC}}})",
-            f"\\cite[see \\citealt{{{SYNC}}}] and no key",
-            f"\\cite[see \\citealt{{{SYNC}}}",
-            f"\\cites(a)(b)(see \\cite{{{SYNC}}})",
+            (f"\\citeauthor (see \\cite{{{SYNC}}})", "("),
+            (f"\\cite[see \\citealt{{{SYNC}}}] and no key", "a"),
+            (f"\\cite[see \\citealt{{{SYNC}}}", None),
+            (f"\\cites(a)(b)(see \\cite{{{SYNC}}})", "("),
         ],
     )
-    def test_a_citation_inside_the_note_of_a_command_with_no_key_is_read(self, text):
-        assert citation_gate.extract_citekeys_from_line(text) == [SYNC]
+    def test_a_citation_inside_the_note_of_a_command_with_no_key_group_is_read(self, text, token):
+        keys = citation_gate.extract_citekeys_from_line(text)
+        assert keys == ([token] if token else []) + [SYNC]
 
     def test_a_citation_in_a_footnote_inside_a_note_is_read_with_the_outer_key(self):
         text = f"\\citep[\\textit{{cf.}} \\footnote{{\\citep[p]{{{SYNC}}}}}]{{{OVERVIEW}}}"
@@ -204,10 +221,55 @@ class TestLatexOptionalArguments:
     def test_a_note_that_never_closes_is_no_citation(self):
         assert citation_gate.extract_citekeys_from_line(f"\\cite[a {{{OVERVIEW}}}") == []
 
-    def test_the_patterns_other_modules_import_read_the_parenthesised_notes(self):
-        match = citation_gate._LATEX_CITE_RE.search(f"\\cites(See)(){{{OVERVIEW}}}[p]{{{SYNC}}}")
-        keys = [m.group(1) for m in citation_gate._CITE_KEYS_RE.finditer(match.group(1))]
-        assert keys == [OVERVIEW, None, SYNC]
+
+class TestLatexSingleTokenKeys:
+    @pytest.mark.parametrize(
+        "text, keys",
+        [
+            ("x \\cite a y", ["a"]),
+            (f"x \\textcite {OVERVIEW} y", [OVERVIEW[0]]),
+            (f"x \\citeauthor (see b) and \\citep {SYNC}.", ["(", SYNC[0]]),
+            (f"x \\cite(see){{{OVERVIEW}}} y", ["("]),
+            ("x \\cite]y", ["]"]),
+            ("x \\cite\\relax y", ["\\relax"]),
+            (f"x \\citep*~{{{OVERVIEW}}}", ["~"]),
+            (f"x \\citep[p.~3] {SYNC}", [SYNC[0]]),
+            ("x \\cite\n a", ["a"]),
+        ],
+    )
+    def test_a_command_with_no_key_group_cites_the_next_token(self, text, keys):
+        assert [key for _, key in citation_gate.extract_citekeys(text, latex=True)] == keys
+
+    @pytest.mark.parametrize(
+        "text",
+        ["x \\cite} y", "x \\cite{} y", "x \\cite\n\n a", f"x \\cite[a {{{OVERVIEW}}}"],
+    )
+    def test_no_token_is_a_key_where_tex_reads_none(self, text):
+        assert citation_gate.extract_citekeys(text, latex=True) == []
+
+    @pytest.mark.parametrize(
+        "text, keys",
+        [
+            (f"x \\cite{{\u00a0{OVERVIEW}}} y", [f"\u00a0{OVERVIEW}"]),
+            (f"x \\cite\u00a0{OVERVIEW} y", ["\u00a0"]),
+            (f"x \\cite{{{OVERVIEW},\u00a0{SYNC}}} y", [OVERVIEW, f"\u00a0{SYNC}"]),
+            (f"x \\cite{{ {OVERVIEW} , {SYNC} }} y", [OVERVIEW, SYNC]),
+        ],
+    )
+    def test_only_ascii_space_around_a_key_is_dropped(self, text, keys):
+        assert [key for _, key in citation_gate.extract_citekeys(text, latex=True)] == keys
+
+    def test_only_a_multicite_takes_parenthesised_notes(self):
+        text = (
+            f"\\cites(a)(b){{{OVERVIEW}}} \\footcitetexts(a)(b){{{SYNC}}} "
+            f"\\parencite(a){{{FACTORY}}}"
+        )
+        assert citation_gate.extract_citekeys_from_line(text) == [OVERVIEW, SYNC, "("]
+
+    def test_a_token_after_a_natbib_group_and_bracket_is_not_a_key(self):
+        assert citation_gate.extract_citekeys_from_line(f"\\citep{{{OVERVIEW}}}[^1]. y") == [
+            OVERVIEW
+        ]
 
 
 class TestExtractPandocCitations:
@@ -689,7 +751,7 @@ class TestBuildGate:
             raise sqlite3.OperationalError("disk I/O error")
 
         ledger.connect().close()
-        monkeypatch.setattr(citation_gate, "citable_citekeys", broken)
+        monkeypatch.setattr(citation_gate, "citability", broken)
         path = content_draft(isolated_config, "draft.md")
         path.write_text("x\n", encoding="utf-8")
 
