@@ -8,16 +8,13 @@ import select
 import sys
 from collections.abc import Callable, Sequence
 
+from chitragupta.cli.front import interrupted
 from chitragupta.core.config_load import ConfigValueError, NoProjectError
 from chitragupta.core.refusals import EnvironmentRefused, Refusal
 
 EXIT_NO_PROJECT = 2
-# What a shell reports for a program ended by SIGINT and by SIGPIPE.
-EXIT_INTERRUPTED = 130
+# What a shell reports for a program ended by SIGPIPE.
 EXIT_PIPE_CLOSED = 141
-INTERRUPTED = (
-    "Interrupted: the command stopped before it finished. Run it again when you are ready."
-)
 PIPE_CLOSED = "Output cut short: the program reading it closed the pipe."
 # `draft gate` could not check anything: the code `citation_gate_hook.py`
 # blocks on as "not a bad citekey". Pinned to `ledger_refusals.EXIT_UNREADABLE`
@@ -28,13 +25,6 @@ EXIT_GATE_COULD_NOT_RUN = 3
 def exit_code(layer: str, args: Sequence[str]) -> int:
     gate = layer == "draft" and list(args[:1]) == ["gate"]
     return EXIT_GATE_COULD_NOT_RUN if gate else EXIT_NO_PROJECT
-
-
-def interrupted() -> int:
-    from chitragupta.cli import _run
-
-    _run.complain(f"\n{INTERRUPTED}")
-    return EXIT_INTERRUPTED
 
 
 def _flushed(run: Callable[[], int]) -> int:

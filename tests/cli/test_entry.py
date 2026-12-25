@@ -96,13 +96,13 @@ def _raising(exc):
 
 def test_an_interrupt_is_a_line_and_130(capsys):
     assert entry.guarded("corpus", [], _raising(KeyboardInterrupt())) == 130
-    assert capsys.readouterr().err == f"\n{entry.INTERRUPTED}\n"
+    assert capsys.readouterr().err == f"\n{front.INTERRUPTED}\n"
 
 
 def test_an_interrupt_while_the_package_loads_is_a_line(monkeypatch, capsys):
     monkeypatch.setattr(front_door, "main", _raising(KeyboardInterrupt()))
     assert front.main([]) == 130
-    assert entry.INTERRUPTED in capsys.readouterr().err
+    assert front.INTERRUPTED in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(("args", "code"), [(["gate", "x.md"], 3), (["diff"], 1)])
@@ -185,7 +185,7 @@ READER_GONE = (
 @pytest.mark.parametrize(
     ("body", "code", "told"),
     [
-        (CTRL_C, 130, entry.INTERRUPTED),
+        (CTRL_C, 130, front.INTERRUPTED),
         (READER_GONE.format(n=9), 141, entry.PIPE_CLOSED),
         (READER_GONE.format(n=99_999), 141, entry.PIPE_CLOSED),
     ],
