@@ -99,6 +99,9 @@
         "irregular": {
           "type": "boolean"
         },
+        "includes_earlier": {
+          "type": "boolean"
+        },
         "harness": {
           "anyOf": [
             {
@@ -165,6 +168,7 @@
         "total",
         "lower_bound",
         "irregular",
+        "includes_earlier",
         "harness",
         "model",
         "effort",

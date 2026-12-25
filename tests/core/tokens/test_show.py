@@ -80,8 +80,9 @@ def test_falling_total_counts_zero_and_flags_irregular(log):
     log(_line(1, 100, "mark", A, "s"), _line(2, 50), _line(3, 80))
     payload = _show.build_tokens_show(None, "draft")
     row = _rows(payload)[A]
-    assert row["total"] == 130
+    assert row["total"] == 100
     assert row["irregular"] is True
+    assert payload["unattributed"]["total"] == 30
 
 
 def test_by_harness_and_by_skill_group(log):
@@ -145,10 +146,11 @@ def test_text_is_a_table_with_a_lower_bound_mark_and_the_unattributed_line(log):
     text = _show.render_show(_show.build_tokens_show(None, "draft"))
     assert text.splitlines() == [
         "key | sessions | harnesses | input | output | total",
-        f"{A} | 1 | 1 | 1,490 | 10 | ≥ 1,500",
+        f"{A} | 1 | 1 | 1,490 | 10 | ≥ 1,500 *",
         "unattributed | 1 | 1 | 30 | 10 | 40",
-        "all | 2 | 1 | 1,520 | 20 | ≥ 1,540",
+        "all | 2 | 1 | 1,520 | 20 | ≥ 1,540 *",
         "2 lines in content/tokens.jsonl",
+        f"* {_show.INCLUDES_EARLIER}",
     ]
 
 
@@ -162,9 +164,9 @@ def test_session_text_carries_what_the_session_screen_shows(log):
     assert text.splitlines()[:4] == [
         "key | sessions | harnesses | input | output | total"
         " | ended | harness | model | effort | skills",
-        "s2 | 1 | 1 | 60 | 10 | ≥ 70 | 2026-12-11 10:00 | codex | m1 | not recorded | s-b",
-        "s1 | 1 | 1 | 120 | 10 | 130 | 2026-12-11 10:00 | claude-code | m1 | not recorded | s-a",
-        "all | 2 | 2 | 180 | 20 | ≥ 200 |  |  |  |  | s-a, s-b",
+        "s2 | 1 | 1 | 60 | 10 | ≥ 70 * | 2026-12-11 10:00 | codex | m1 | not recorded | s-b",
+        "s1 | 1 | 1 | 120 | 10 | 130 * | 2026-12-11 10:00 | claude-code | m1 | not recorded | s-a",
+        "all | 2 | 2 | 180 | 20 | ≥ 200 * |  |  |  |  | s-a, s-b",
     ]
 
 
@@ -278,7 +280,7 @@ def test_names_the_log_and_the_drafts_folder_from_the_project_root(log):
     log(_line(1, 100, "mark", A, "s"))
     payload = _show.build_tokens_show(None, "draft")
     assert (payload["log"], payload["drafts_dir"]) == ("content/tokens.jsonl", "content/drafts")
-    assert _show.render_show(payload).endswith("1 line in content/tokens.jsonl\n")
+    assert "\n1 line in content/tokens.jsonl\n" in _show.render_show(payload)
 
 
 def test_a_number_that_is_not_an_integer_skips_the_line(log):
@@ -321,3 +323,205 @@ def test_a_line_without_a_usable_effort_still_counts(log, extra):
     log(_line(1, 100, "mark", A, "s-a", **extra))
     payload = _show.build_tokens_show(None, "session")
     assert (payload["skipped_lines"], _rows(payload)["s1"]["effort"]) == (0, None)
+
+
+def _own(total):
+    return {"fresh": total - 10, "cache_read": 4, "cache_write": 6, "output": 0}
+
+
+def _in_agent(second, session_total, own_total, kind="mark", draft=None, skill=None, agent="g1"):
+    return _line(second, session_total, kind, draft, skill, agent=agent, own=_own(own_total))
+
+
+def _totals(payload):
+    found = {key: row["total"] for key, row in _rows(payload).items()}
+    if payload["unattributed"]:
+        found["unattributed"] = payload["unattributed"]["total"]
+    return found
+
+
+def test_work_after_the_turn_of_the_last_mark_is_not_tied_to_a_draft(log):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 150), _line(3, 400))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 150, "unattributed": 250}
+    assert payload["summary"]["total"] == 400
+    assert _rows(payload)[A]["lower_bound"] is False
+
+
+def test_a_start_line_leaves_earlier_session_work_unattributed(log):
+    log(_line(1, 100), _line(2, 300, "start", A), _line(3, 450, "mark", A, "s"), _line(4, 460))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 160, "unattributed": 300}
+    assert _rows(payload)[A]["includes_earlier"] is False
+
+
+def test_a_first_mark_with_no_start_includes_earlier_work(log):
+    log(_line(1, 100), _line(2, 300, "mark", A, "s"), _line(3, 500, "mark", B, "s"))
+    payload = _show.build_tokens_show(None, "draft")
+    rows = _rows(payload)
+    assert (rows[A]["includes_earlier"], rows[B]["includes_earlier"]) == (True, False)
+    assert payload["summary"]["includes_earlier"] is True
+    assert _totals(payload) == {A: 300, B: 200}
+
+
+def test_a_session_with_only_a_start_line_is_unattributed(log):
+    log(_line(1, 100, "start", A))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {"unattributed": 100}
+
+
+def test_a_subagent_mark_takes_only_what_its_own_transcript_added(log):
+    log(
+        _line(1, 1000),
+        _in_agent(2, 1100, 50, "start", A),
+        _in_agent(3, 1500, 250, "mark", A, "s"),
+        _line(4, 1600),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 200, "unattributed": 1400}
+    row = _rows(payload)[A]
+    assert (row["input"], row["output"], row["lower_bound"]) == (200, 0, True)
+    assert row["includes_earlier"] is False
+
+
+def test_a_subagent_mark_with_no_start_counts_from_its_first_reply(log):
+    log(_line(1, 1000), _in_agent(2, 1500, 300, "mark", A, "s"))
+    assert _totals(_show.build_tokens_show(None, "draft")) == {A: 300, "unattributed": 1200}
+
+
+def test_two_marks_in_one_subagent_split_its_total(log):
+    log(_in_agent(1, 500, 100, "mark", A, "s"), _in_agent(2, 900, 300, "mark", B, "s"))
+    assert _totals(_show.build_tokens_show(None, "draft")) == {
+        A: 100,
+        B: 200,
+        "unattributed": 600,
+    }
+
+
+def test_two_subagents_in_one_session_are_charged_apart(log):
+    log(
+        _in_agent(1, 400, 120, "mark", A, "s", agent="g1"),
+        _in_agent(2, 900, 210, "mark", B, "s", agent="g2"),
+    )
+    assert _totals(_show.build_tokens_show(None, "draft")) == {
+        A: 120,
+        B: 210,
+        "unattributed": 570,
+    }
+
+
+def test_a_main_agent_mark_does_not_take_a_draft_a_subagent_marked_inside_it(log):
+    log(
+        _line(1, 100, "start", A),
+        _in_agent(2, 600, 300, "mark", B, "s-b"),
+        _line(3, 1000, "mark", A, "s-a"),
+        _line(4, 1010),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 610, B: 300, "unattributed": 100}
+    assert payload["summary"]["total"] == 1010
+
+
+def test_a_subagent_run_spanning_a_main_mark_comes_out_of_both_intervals(log):
+    log(
+        _in_agent(1, 100, 20, "start", B),
+        _line(2, 500, "mark", A, "s-a"),
+        _in_agent(3, 700, 420, "mark", B, "s-b"),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 300, B: 400}
+    assert payload["summary"]["total"] == 700
+
+
+def test_a_subagent_figure_larger_than_the_session_never_goes_below_zero(log):
+    log(_line(1, 100, "mark", A, "s-a"), _in_agent(2, 150, 400, "mark", B, "s-b"))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 10, B: 400}
+
+
+def test_the_all_row_never_counts_a_subagent_mark_twice(log):
+    log(
+        _line(1, 50),
+        _in_agent(2, 300, 90, "start", A, agent="g1"),
+        _in_agent(3, 700, 290, "mark", A, "s", agent="g1"),
+        _in_agent(4, 900, 150, "mark", B, "s", agent="g2"),
+        _line(5, 1000, "mark", "x/c.md", "s"),
+        _line(6, 1100),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    totals = _totals(payload)
+    assert payload["summary"]["total"] == 1100 == sum(totals.values())
+    assert (totals[A], totals[B]) == (200, 150)
+
+
+def test_a_subagent_cost_is_charged_and_taken_from_the_session(log):
+    own = {**_own(300), "cost_usd": 0.25}
+    log(
+        _line(1, 1000, cost=1.0),
+        _line(2, 1500, "mark", A, "s", cost=2.0, agent="g1", own=own),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert _rows(payload)[A]["cost_usd"] == 0.25
+    assert payload["unattributed"]["cost_usd"] == 1.75
+
+
+def test_a_new_log_read_without_its_new_meaning_still_answers(log):
+    lines = [
+        _line(1, 100),
+        _in_agent(2, 300, 40, "start", A),
+        _in_agent(3, 700, 240, "mark", A, "s"),
+        _line(4, 900, "start", B),
+        _line(5, 1300, "mark", B, "s"),
+        _line(6, 1350),
+    ]
+    old = []
+    for line in lines:
+        bare = {k: v for k, v in line.items() if k not in ("agent", "own")}
+        old.append({**bare, "kind": "checkpoint" if bare["kind"] == "start" else bare["kind"]})
+    log(*old)
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["skipped_lines"] == 0
+    assert _totals(payload) == {A: 700, B: 650}
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"agent": 5}, {"agent": "g1", "own": "x"}, {"agent": "g1", "own": {"fresh": 1}}],
+)
+def test_a_line_with_a_bad_agent_or_own_is_skipped(log, extra):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 300, "mark", B, "s", **extra))
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["skipped_lines"] == 1
+
+
+def test_a_line_naming_no_agent_is_session_wide(log):
+    log(_line(1, 100, "mark", A, "s", agent=None, own=None))
+    assert _totals(_show.build_tokens_show(None, "draft")) == {A: 100}
+
+
+def test_text_marks_a_figure_that_includes_earlier_work_and_says_why(log):
+    log(_line(1, 1500, "mark", A, "s"), _line(2, 300, "start", B, session="s2"))
+    text = _show.render_show(_show.build_tokens_show(None, "draft"))
+    assert text.splitlines() == [
+        "key | sessions | harnesses | input | output | total",
+        f"{A} | 1 | 1 | 1,490 | 10 | ≥ 1,500 *",
+        "unattributed | 1 | 1 | 290 | 10 | 300",
+        "all | 2 | 1 | 1,780 | 20 | ≥ 1,800 *",
+        "2 lines in content/tokens.jsonl",
+        f"* {_show.INCLUDES_EARLIER}",
+    ]
+
+
+def test_a_start_right_after_a_mark_adds_no_empty_row(log):
+    log(_line(1, 100, "mark", A, "s"), _line(2, 100, "start", B))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 100}
+
+
+def test_a_subagent_share_never_comes_out_of_a_chunk_closed_before_its_run_began(log):
+    log(
+        _line(1, 100, "mark", A, "s-a"),
+        _in_agent(2, 150, 0, "start", B),
+        _in_agent(3, 200, 120, "mark", B, "s-b"),
+    )
+    assert _totals(_show.build_tokens_show(None, "draft")) == {A: 100, B: 120}

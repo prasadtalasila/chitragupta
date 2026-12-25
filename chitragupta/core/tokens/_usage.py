@@ -19,6 +19,8 @@ class Reading(NamedTuple):
     usage: Usage
     model: str | None
     effort: str | None = None
+    agent: str | None = None
+    own: Usage | None = None
 
 
 def text(value: object) -> str | None:

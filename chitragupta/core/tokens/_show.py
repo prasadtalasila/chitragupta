@@ -8,12 +8,16 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.tokens import _log
-from chitragupta.core.tokens._attribute import Chunk, attribute, read
+from chitragupta.core.tokens._attribute import Chunk, read
 from chitragupta.core.tokens._run_mark import under_drafts
+from chitragupta.core.tokens._walk import attribute
 
 GROUPINGS = ("draft", "skill", "harness", "session")
 NO_SKILL = "(none)"
 NO_EFFORT = "not recorded"
+INCLUDES_EARLIER = (
+    "includes what the same session did before the run started: no start line bounds it."
+)
 
 SHOW = Invocation(
     "draft tokens show",
@@ -31,6 +35,7 @@ class TokensRow(TypedDict):
     total: int
     lower_bound: bool
     irregular: bool
+    includes_earlier: bool
     harness: str | None
     model: str | None
     effort: str | None
@@ -71,6 +76,7 @@ def _row(key: str, chunks: list[Chunk], by: str) -> TokensRow:
         total=spent_in + spent_out,
         lower_bound=any(c.lower_bound for c in chunks),
         irregular=any(c.irregular for c in chunks),
+        includes_earlier=any(c.includes_earlier for c in chunks),
         harness=chunks[0].harness if single else None,
         model=chunks[-1].model if single else None,
         effort=chunks[-1].effort if single else None,
@@ -124,6 +130,7 @@ SESSION_COLUMNS = " | ended | harness | model | effort | skills"
 
 def _line(row: TokensRow, by: str) -> str:
     total = f"{'≥ ' if row['lower_bound'] else ''}{row['total']:,}"
+    total += " *" if row["includes_earlier"] else ""
     cells = [row["key"], f"{row['sessions']:,}", f"{row['harnesses']:,}"]
     cells += [f"{row['input']:,}", f"{row['output']:,}", total]
     if by == "session":
@@ -153,6 +160,7 @@ def render_show(payload: ShowPayload) -> str:
         ]
         noun = "line" if payload["lines"] == 1 else "lines"
         text = "\n".join([*table, f"{payload['lines']:,} {noun} in {payload['log']}"]) + "\n"
+        text += f"* {INCLUDES_EARLIER}\n" if payload["summary"]["includes_earlier"] else ""
     if payload["skipped_lines"]:
         text += f"{payload['skipped_lines']} unreadable log lines skipped.\n"
     return text

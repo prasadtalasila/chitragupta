@@ -314,3 +314,228 @@ def test_opencode_reports_the_variant_as_the_effort(tmp_path, model, effort):
     con.commit()
     con.close()
     assert _opencode.reading(db, "root").effort == effort
+
+
+def _call(call_id, command, tool="Bash"):
+    return {
+        "type": "assistant",
+        "message": {
+            "content": [
+                {"type": "tool_use", "id": call_id, "name": tool, "input": {"command": command}}
+            ]
+        },
+    }
+
+
+def _answer(call_id):
+    return {
+        "type": "user",
+        "message": {"content": [{"type": "tool_result", "tool_use_id": call_id}]},
+    }
+
+
+MARK = "python -m chitragupta.draft tokens mark content/drafts/x/y.md --skill s"
+
+
+def _session(tmp_path, main, agents, metas=None):
+    path = tmp_path / "s1.jsonl"
+    _write(path, main)
+    for name, lines in agents.items():
+        _write(tmp_path / "s1" / "subagents" / f"agent-{name}.jsonl", lines)
+    for name, meta in (metas or {}).items():
+        target = tmp_path / "s1" / "subagents" / f"agent-{name}.meta.json"
+        target.write_text(meta if isinstance(meta, str) else json.dumps(meta), encoding="utf-8")
+    return path
+
+
+def test_claude_caller_is_the_subagent_with_the_unanswered_shell_call(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {
+            "g1": [_assistant("m2", 7), _call("c1", MARK)],
+            "g2": [_assistant("m3", 20), _call("c2", MARK), _answer("c2")],
+        },
+    )
+    got = _claude.reading(path, "y.md")
+    assert got.agent == "g1"
+    assert got.own["output"] == 7
+    assert got.usage["output"] == 127
+
+
+def test_claude_caller_counts_its_nested_subagents(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {
+            "g1": [_assistant("m2", 7), _call("c1", MARK)],
+            "g3": [_assistant("m4", 5)],
+            "g4": [_assistant("m5", 2)],
+        },
+        {"g3": {"parentAgentId": "g1"}, "g4": {"parentAgentId": "g3"}, "g1": {"spawnDepth": 1}},
+    )
+    got = _claude.reading(path, "y.md")
+    assert (got.agent, got.own["output"]) == ("g1", 14)
+
+
+def test_claude_parallel_unanswered_calls_in_one_subagent_still_name_it(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {"g1": [_assistant("m2", 7), _call("c1", MARK), _call("c2", "cat content/drafts/x/y.md")]},
+    )
+    assert _claude.reading(path, "y.md").agent == "g1"
+
+
+def test_claude_two_subagents_naming_the_draft_fall_back_to_the_session(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {
+            "g1": [_assistant("m2", 7), _call("c1", MARK)],
+            "g2": [_assistant("m3", 9), _call("c2", MARK)],
+        },
+    )
+    got = _claude.reading(path, "y.md")
+    assert (got.agent, got.own) == (None, None)
+    assert got.usage["output"] == 116
+
+
+@pytest.mark.parametrize(
+    "main",
+    [
+        [_assistant("m1", 100), _call("c0", MARK)],
+        [_assistant("m1", 100)],
+    ],
+)
+def test_claude_a_main_agent_call_or_no_call_is_session_wide(tmp_path, main):
+    path = _session(tmp_path, main, {"g1": [_assistant("m2", 7)]})
+    assert _claude.reading(path, "y.md").agent is None
+
+
+def test_claude_a_pending_agent_launch_naming_the_draft_is_not_a_caller(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100), _call("c0", "write y.md", tool="Agent")],
+        {"g1": [_assistant("m2", 7), _call("c1", MARK)]},
+    )
+    assert _claude.reading(path, "y.md").agent == "g1"
+
+
+def test_claude_without_a_draft_name_reads_only_the_session(tmp_path):
+    path = _session(tmp_path, [_assistant("m1", 100)], {"g1": [_call("c1", MARK)]})
+    assert _claude.reading(path).agent is None
+
+
+def test_claude_a_caller_that_changes_while_read_falls_back(tmp_path, monkeypatch):
+    path = _session(
+        tmp_path, [_assistant("m1", 100)], {"g1": [_assistant("m2", 7), _call("c1", MARK)]}
+    )
+    sizes = iter([10, 11])
+    monkeypatch.setattr(_claude, "_size", lambda _path: next(sizes))
+    assert _claude.reading(path, "y.md").agent is None
+
+
+@pytest.mark.parametrize("meta", ["{not json", "[1]", '{"parentAgentId": 5}'])
+def test_claude_an_unreadable_subagent_record_falls_back(tmp_path, meta):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {"g1": [_assistant("m2", 7), _call("c1", MARK)], "g3": [_assistant("m4", 5)]},
+        {"g3": meta},
+    )
+    assert _claude.reading(path, "y.md").agent is None
+
+
+def test_claude_odd_content_and_answers_are_ignored(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {
+            "g1": [
+                _assistant("m2", 7),
+                {"type": "user", "message": "plain text"},
+                {"type": "user", "message": {"content": "plain text"}},
+                {"type": "user", "message": {"content": ["x", {"type": "text"}]}},
+                {"type": "assistant", "message": {"content": "plain"}},
+                {
+                    "type": "assistant",
+                    "message": {"content": [{"type": "tool_use", "id": "c9", "name": "Bash"}]},
+                },
+                _call("c1", MARK),
+            ]
+        },
+    )
+    assert _claude.reading(path, "y.md").agent == "g1"
+
+
+def _parts(db: Path, rows: list[tuple]) -> None:
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE part (id TEXT, session_id TEXT, data TEXT)")
+    con.executemany(
+        "INSERT INTO part VALUES (?,?,?)",
+        [
+            (
+                f"p{n}",
+                session,
+                json.dumps(
+                    {
+                        "type": "tool",
+                        "tool": tool,
+                        "state": {"status": status, "input": {"command": command}},
+                    }
+                ),
+            )
+            for n, (session, tool, status, command) in enumerate(rows)
+        ],
+    )
+    con.commit()
+    con.close()
+
+
+def test_opencode_caller_is_the_child_running_the_command(tmp_path):
+    db = tmp_path / "opencode.db"
+    _db(db)
+    _parts(
+        db,
+        [
+            ("kid", "bash", "running", MARK),
+            ("root", "bash", "completed", MARK),
+            ("other", "bash", "running", MARK),
+        ],
+    )
+    got = _opencode.reading(db, "root", "y.md")
+    assert got.agent == "kid"
+    assert got.own == {
+        "fresh": 100,
+        "cache_read": 0,
+        "cache_write": 2,
+        "output": 10,
+        "reasoning": 1,
+        "cost_usd": 0.25,
+    }
+    assert got.usage["output"] == 221
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [("root", "bash", "running", MARK)],
+        [("kid", "bash", "running", MARK), ("grandkid", "bash", "running", MARK)],
+        [("kid", "bash", "running", "ls")],
+        [("kid", "read", "running", MARK)],
+    ],
+)
+def test_opencode_without_one_child_running_the_command_is_session_wide(tmp_path, rows):
+    db = tmp_path / "opencode.db"
+    _db(db)
+    _parts(db, rows)
+    got = _opencode.reading(db, "root", "y.md")
+    assert (got.agent, got.own) == (None, None)
+
+
+def test_opencode_without_a_part_table_is_session_wide(tmp_path):
+    db = tmp_path / "opencode.db"
+    _db(db)
+    got = _opencode.reading(db, "root", "y.md")
+    assert (got.agent, got.usage["output"]) == (None, 221)

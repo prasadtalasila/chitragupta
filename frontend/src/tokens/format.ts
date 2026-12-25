@@ -19,9 +19,11 @@ export function full(count: number): string {
   return count.toLocaleString("en");
 }
 
-export function total(row: TokensRow, form: (count: number) => string): string {
-  return `${row.lower_bound ? "≥ " : ""}${form(row.total)}`;
+export function total(row: TokensRow, form: (count: number) => string, starred = true): string {
+  return `${row.lower_bound ? "≥ " : ""}${form(row.total)}${starred && row.includes_earlier ? " *" : ""}`;
 }
+
+export const INCLUDES_EARLIER = "* includes what the same session did before the run started: no start line bounds it.";
 
 export function share(row: TokensRow): string | null {
   if (!row.total) return null;
@@ -48,5 +50,5 @@ export function recorded(payload: ShowPayload): boolean {
 }
 
 export function menuTotal(payload: ShowPayload | null | undefined): string | undefined {
-  return payload && recorded(payload) ? total(payload.summary, compact) : undefined;
+  return payload && recorded(payload) ? total(payload.summary, compact, false) : undefined;
 }

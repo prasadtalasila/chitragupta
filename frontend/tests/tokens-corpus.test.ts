@@ -67,12 +67,21 @@ describe("the corpus's Project › Tokens", () => {
     expect(rows()).toEqual([
       ["dt-overview/survey.md", "2", "4.50M", "34.0k", "4.53M", ""],
       ["dt-overview/other.md", "3", "3.59M", "52.0k", "≥ 3.64M", ""],
-      ["unattributed (no mark)", "2", "1.21M", "9.00k", "1.22M", ""],
+      ["unattributed (not tied to a draft)", "2", "1.21M", "9.00k", "1.22M", ""],
       ["All", "7", "9.30M", "95.0k", "≥ 9.40M", ""],
     ]);
     expect([...document.querySelectorAll<HTMLElement>("[data-tokens-bar]")].map((found) => found.style.width)).toEqual(["48.3%", "38.8%", "13%"]);
     expect(document.querySelector("[data-tokens-lines]")?.textContent?.trim()).toBe("content/tokens.jsonl · 41 lines");
     expect(document.body.textContent).not.toMatch(/\$|USD|31\.25|0\.42/);
+    expect(document.querySelector("[data-tokens-earlier]")).toBeNull();
+  });
+
+  it("stars a figure that includes earlier session work and says why", async () => {
+    const earlier = { ...BY_DRAFT.rows[0]!, includes_earlier: true };
+    tokensServer({ draft: tokensAnswer({ ...BY_DRAFT, rows: [earlier], summary: { ...BY_DRAFT.summary, includes_earlier: true } }) });
+    await tokensAt();
+    expect(rows()[0]).toEqual(["dt-overview/survey.md", "2", "4.50M", "34.0k", "4.53M *", ""]);
+    expect(document.querySelector("[data-tokens-earlier]")?.textContent).toBe("* includes what the same session did before the run started: no start line bounds it.");
   });
 
   it("links a draft row to the dossier whose draft is exactly that path, and nothing else", async () => {

@@ -576,6 +576,16 @@ above is still not tooling to run: it reads harness files this project
 does not own, and their schema (this directory layout included) is the
 harness's to change.
 
+**Which subagent ran the command.** A subagent's shell sees the same
+`CLAUDE_CODE_SESSION_ID` as the main agent, so `mark` looks for the one
+transcript whose last shell call naming the draft has no result yet:
+Claude Code writes the call before it runs it. It records that
+subagent's total, with the subagents it dispatched in turn (each
+`agent-<id>.meta.json` names its `parentAgentId`), and `show` charges the
+draft only that. Two such transcripts, none, or the main session's own
+leave the mark the whole session's
+([CLI.md](CLI.md#-chitragupta-draft-tokens)).
+
 On a session with no subagent dispatches, `subagent_dir` doesn't exist
 and the split is moot, but the input:output ratio still holds. Run
 against the session that wrote this document's original draft (a

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compact, ended, full, harnessName, menuTotal, plural, share, total } from "@/tokens/format";
+import { compact, ended, full, harnessName, INCLUDES_EARLIER, menuTotal, plural, share, total } from "@/tokens/format";
 
 import { BY_DRAFT, tokensAnswer, tokensRow } from "./tokens-data";
 
@@ -14,6 +14,9 @@ describe("the token figures", () => {
   it("marks a lower bound, and gives the output's share of the total", () => {
     expect(total(tokensRow("a", { total: 3643765, lower_bound: true }), compact)).toBe("≥ 3.64M");
     expect(total(tokensRow("a", { total: 387016 }), full)).toBe("387,016");
+    expect(total(tokensRow("a", { total: 5, lower_bound: true, includes_earlier: true }), full)).toBe("≥ 5 *");
+    expect(total(tokensRow("a", { total: 5, includes_earlier: true }), full, false)).toBe("5");
+    expect(INCLUDES_EARLIER.startsWith("* ")).toBe(true);
     expect(share(tokensRow("all", { output: 52000, total: 3643765 }))).toBe("1%");
     expect(share(tokensRow("all", { output: 1, total: 400 }))).toBe("<1%");
     expect(share(tokensRow("all"))).toBeNull();
@@ -29,6 +32,7 @@ describe("the token figures", () => {
 
   it("gives a menu its total only once the log has rows for it", () => {
     expect(menuTotal(BY_DRAFT)).toBe("≥ 9.40M");
+    expect(menuTotal({ ...BY_DRAFT, summary: { ...BY_DRAFT.summary, includes_earlier: true } })).toBe("≥ 9.40M");
     expect(menuTotal(tokensAnswer({ unattributed: tokensRow("unattributed", { total: 5 }), summary: tokensRow("all", { total: 5 }), lines: 2 }))).toBe("5");
     expect(menuTotal(tokensAnswer({ lines: 4 }))).toBeUndefined();
     expect(menuTotal(tokensAnswer({ rows: BY_DRAFT.rows }))).toBeUndefined();

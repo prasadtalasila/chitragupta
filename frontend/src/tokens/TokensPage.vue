@@ -9,7 +9,7 @@ import { draftUrl } from "@/lib/draftUrls";
 import { useLandingStore } from "@/stores/landing";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 
-import { compact, total } from "./format";
+import { compact, INCLUDES_EARLIER, total } from "./format";
 import TokensState from "./TokensState.vue";
 
 const GROUPINGS: readonly { by: TokensBy; label: string }[] = [
@@ -102,7 +102,7 @@ function width(row: TokensRow, all: TokensRow): string {
             <tbody>
               <tr v-for="row in [...payload.rows, ...(payload.unattributed ? [payload.unattributed] : [])]" :key="row.key" data-tokens-row class="border-b">
                 <th scope="row" class="text-start font-normal break-all">
-                  <em v-if="row === payload.unattributed">unattributed</em><template v-if="row === payload.unattributed"> (no mark)</template>
+                  <em v-if="row === payload.unattributed">unattributed</em><template v-if="row === payload.unattributed"> (not tied to a draft)</template>
                   <RouterLink v-else-if="by === 'draft' && linkOf(row.key, payload.drafts_dir)" :to="linkOf(row.key, payload.drafts_dir)!" class="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-current">{{ row.key }}</RouterLink>
                   <template v-else>{{ row.key }}</template>
                 </th>
@@ -126,8 +126,9 @@ function width(row: TokensRow, all: TokensRow): string {
       </template>
     </TokensState>
     <p class="text-muted-foreground text-xs">
-      Same answer as <code>{{ command }}</code>. ≥ means no end-of-turn record closed a session, so its last call or two are missing.
+      Same answer as <code>{{ command }}</code>. ≥ means a figure misses its last call or two: no end-of-turn record closed the session, or a subagent's figure ends at its mark.
       Input = fresh + cache read + cache write.
+      <template v-if="load?.payload?.summary.includes_earlier"><br /><span data-tokens-earlier>{{ INCLUDES_EARLIER }}</span></template>
     </p>
   </div>
 </template>

@@ -64,7 +64,14 @@ def mark_run(
     # Deferred: `core.draft.authorship` imports this package.
     from chitragupta.core.draft import authorship
 
-    if where is None or not _has_dossier(draft):
+    if where is None:
+        return
+    if phase == "start" and turn is None:
+        # Deferred: `core.tokens` imports this package. A webapp turn passes `turn`.
+        from chitragupta.core.tokens._run_mark import start_line
+
+        start_line(draft, os.environ, config.PROJECT_ROOT)
+    if not _has_dossier(draft):
         return
     mark = authorship.start if phase == "start" else authorship.finish
     mark(draft, authorship.Run(where[0], where[1] or None, skill, turn))

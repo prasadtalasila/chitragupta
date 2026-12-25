@@ -15,6 +15,7 @@ export function tokensRow(key: string, fields: Partial<TokensRow> = {}): TokensR
     total: 0,
     lower_bound: false,
     irregular: false,
+    includes_earlier: false,
     harness: null,
     model: null,
     effort: null,
