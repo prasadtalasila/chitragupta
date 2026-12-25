@@ -7,6 +7,7 @@ from chitragupta.core.draft.dossier._citekeys import rejected_row_lines
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from chitragupta.core.review import _coverage_reject, citation_coverage
 from chitragupta.core.review.candidates import build_candidates
+from tests.journal_named import unfinished
 from tests.core.review.test_candidates import (
     ANOMALY,
     INTEROP,
@@ -340,3 +341,17 @@ class TestTheOtherDraftOfAStem:
             _coverage_reject.unreject(latex, ANOMALY)
         assert (folder / "rejected.md").read_bytes() == before
         assert _coverage_reject.unreject(draft, ANOMALY)
+
+
+class TestAnUnfinishedJournal:
+    @pytest.mark.parametrize("action", sorted(ACTIONS))
+    def test_a_journal_naming_rejected_md_refuses_and_writes_nothing(self, action):
+        draft = _ready()
+        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        before = path.read_bytes()
+        unfinished(path)
+        with pytest.raises(Conflict) as refused:
+            ACTIONS[action](draft)
+        assert path.read_bytes() == before
+        assert "Nothing was written" in str(refused.value)

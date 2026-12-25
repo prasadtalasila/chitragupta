@@ -1,6 +1,8 @@
 import json
 import random
 import re
+import subprocess
+import sys
 import unicodedata
 from pathlib import Path
 
@@ -14,7 +16,7 @@ from chitragupta.core import (
     overlap_skipgram,
 )
 from chitragupta.core.corpus import ledger
-from tests.conftest import add_parsed_item, parsed_text
+from tests.conftest import REPO_ROOT, add_parsed_item, parsed_text
 
 from tests.conftest import (
     WRITE_LOCK_HOLD,
@@ -534,3 +536,16 @@ class TestARebuildForATokenizerChange:
         index = overlap_index.build_corpus_index(n=4)
         assert resumed == ["ccc_2024"]
         assert index.citekeys == ["aaa_2024", "bbb_2024", "ccc_2024"]
+
+
+def test_importing_the_tokenizer_builds_no_pattern_until_a_word_is_read():
+    code = (
+        "from chitragupta.core import overlap_index_doc as d\n"
+        "print(d._patterns.cache_info().currsize, end=' ')\n"
+        "d.words('café')\n"
+        "print(d._patterns.cache_info().currsize)\n"
+    )
+    ran = subprocess.run(
+        [sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+    )
+    assert ran.stdout.split() == ["0", "1"]

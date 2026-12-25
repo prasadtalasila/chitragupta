@@ -8,7 +8,7 @@ the re-read and the replace; nothing a person's editor honours can close it.
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import (
     REJECTED_MD,
     _ROW_SPLIT,
@@ -46,7 +46,7 @@ def _replace(path: Path, held: bytes | None, data: bytes) -> None:
         raise Conflict(
             f"{path} changed while this command ran, so nothing was written. Run the command again."
         )
-    write_atomically(path, data)
+    write_draft_file(f"Writing {path.name}", path, data)
 
 
 def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[int], bytes | None]:

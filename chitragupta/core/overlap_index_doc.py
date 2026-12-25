@@ -2,6 +2,7 @@
 Tier 2 and `core/draft/dossier/_evidence_check.py` import private helpers from here.
 """
 
+import functools
 import hashlib
 import json
 import os
@@ -44,16 +45,31 @@ def _ranges(codes) -> str:
     return "".join(out)
 
 
-_MARKS = _ranges(
-    code
-    for plane in MARK_PLANES
-    for code in range(plane << 16, (plane + 1) << 16)
-    if unicodedata.category(chr(code))[0] == "M"
-)
-# A letter or digit, then letters, digits and the marks on them: `\w` alone cuts an Indic word at
-# every vowel sign, and `_` stays a separator so `snake_case` is two words, as in ASCII.
-WORD = re.compile(f"[^\\W_{_UNSPACED}](?:[^\\W_{_UNSPACED}]|[{_MARKS}])*")
-_CLUSTER = re.compile(f".[{_MARKS}{_JAMO}]*", re.DOTALL)
+@functools.cache
+def _patterns() -> tuple[re.Pattern, re.Pattern]:
+    """`(word, cluster)`, built on first use: the mark class walks three Unicode planes, a cost a
+    command that never reads a word must not pay at import.
+    """
+    marks = _ranges(
+        code
+        for plane in MARK_PLANES
+        for code in range(plane << 16, (plane + 1) << 16)
+        if unicodedata.category(chr(code))[0] == "M"
+    )
+    # A letter or digit, then letters, digits and the marks on them: `\w` alone cuts an Indic word
+    # at every vowel sign, and `_` stays a separator so `snake_case` is two words, as in ASCII.
+    word = re.compile(f"[^\\W_{_UNSPACED}](?:[^\\W_{_UNSPACED}]|[{marks}])*")
+    return word, re.compile(f".[{marks}{_JAMO}]*", re.DOTALL)
+
+
+class _Word:
+    """`WORD` for its importers, the pattern itself built on first use."""
+
+    def __getattr__(self, name: str):
+        return getattr(_patterns()[0], name)
+
+
+WORD = _Word()
 
 
 def fold(text: str) -> str:
@@ -72,7 +88,7 @@ def fold_offsets(text: str) -> tuple[str, list[int] | None]:
     if text.isascii():
         return text.lower(), None
     parts, offsets = [], []
-    for cluster in _CLUSTER.finditer(text):
+    for cluster in _patterns()[1].finditer(text):
         folded = fold(cluster.group())
         parts.append(folded)
         offsets.extend([cluster.start()] * len(folded))
@@ -85,7 +101,7 @@ def words(text: str) -> list[str]:
 
 def cluster_end(text: str, index: int) -> int:
     """Where the base character at `index` and the marks on it end."""
-    return _CLUSTER.match(text, index).end()
+    return _patterns()[1].match(text, index).end()
 
 
 def word_spans(text: str) -> list[tuple[int, int, str]]:
