@@ -208,9 +208,7 @@ class TestEntryPoints:
         assert shim.main(["--stages", "embed"]) == 0
         assert seen == [["enrich.py", "--not-a-flag"]]
 
-    def test_the_chitragupta_front_end_passes_its_arguments_and_leaves_sys_argv(
-        self, monkeypatch
-    ):
+    def test_the_chitragupta_front_end_passes_its_arguments_and_leaves_sys_argv(self, monkeypatch):
         from chitragupta.cli import main as front_door
 
         seen = self._embed_sees(monkeypatch)
