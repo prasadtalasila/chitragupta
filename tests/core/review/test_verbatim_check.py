@@ -470,6 +470,19 @@ class TestTokenizeDraft:
         assert [w.text for w in words] == ["prior", "work", "agrees"]
         assert "fixture_key_2000" in keys[0]
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "\\citep[see \\citet{sample_dt_sync_2023}]{sample_dt_overview_2024}",
+            "\\citep[{p.~[3]}]{sample_dt_overview_2024}",
+            "\\parencite{sample_dt_overview_2024}",
+            "\\cite x",
+        ],
+    )
+    def test_every_latex_citation_command_the_gate_reads_is_blanked(self, command):
+        words, _ = vc._tokenize_draft(f"Prior work {command} agrees.\n", latex=True)
+        assert [w.text for w in words] == ["prior", "work", "agrees"]
+
     def test_two_latex_quotations_leave_every_word_and_citation(self):
         text = (
             "He says ``the digital twin'' \\citep{sample_dt_overview_2024} "
