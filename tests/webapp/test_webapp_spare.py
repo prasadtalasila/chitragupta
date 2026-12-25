@@ -13,7 +13,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import config, results
+from chitragupta.core import config, results, tex_engine
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound
@@ -566,3 +566,11 @@ def test_an_answer_that_cannot_be_pickled_is_encoded_as_a_runtime_error():
     kind, (module, name, args, _) = pickle.loads(_spare_worker.encoded(("ok", threading.Lock())))
     assert (kind, module, name) == ("raised", "builtins", "RuntimeError")
     assert args[0].startswith("The call's answer could not be sent back to the webapp:")
+
+
+def test_an_orphan_that_never_loaded_the_tex_engine_stops_nothing(monkeypatch):
+    stopped = []
+    monkeypatch.setattr(tex_engine, "stop_running", lambda: stopped.append(True))
+    monkeypatch.delitem(sys.modules, tex_engine.__name__)
+    _spare_worker._stop_started()
+    assert stopped == []
