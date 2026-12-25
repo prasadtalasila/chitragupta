@@ -103,14 +103,15 @@ button does this, so you can always see what happened.
 2. Read the first lines. The grey labels, such as
    `sample_dt_factory_2022`, are **citekeys**: each names a paper in the
    library.
-3. Press **Gate** above the text.
+3. Press **Check citations** above the text. In a narrow window it is in
+   the **⋯** menu.
 
-The console shows `Ok: true, Citations: 4`, and the button gets a ✓. The
-**citation gate** checks that every citekey belongs to a paper you have
+A line under the buttons says "All 4 citations are in your corpus.", and
+the button gets a ✓. This check, the **citation gate**, makes sure that every citekey belongs to a paper you have
 and that its PDF was read. It is the one check a draft must pass.
 
 ![The chapter in Read with its toolbar, the steps on the left, and the
-gate's result in the console](../images/web/draft-read-desktop.png)
+check's result under the toolbar](../images/web/draft-read-desktop.png)
 
 ## 🔖 6. Look behind a citation
 
@@ -144,11 +145,11 @@ Now make a change:
 3. Press **Save**.
 
     ![The chapter in Edit after the save: the new sentence at the end of line
-    8, "The gate passes: 4 citations." below the text, and the cards on the
+    8, "All 4 citations are in your corpus." above the text, and the cards on the
     right](../images/web/tutorial-edit-desktop.png)
 
-The line under the text says "The gate passes: 4 citations." Saving runs
-the gate for you. The webapp also took a snapshot of its own, because the
+The line above the text says "All 4 citations are in your corpus." Saving
+checks the citations for you. The webapp also took a snapshot of its own, because the
 file was last written outside it.
 
 The **cards** beside the text are suggestions: a source worth checking, or
@@ -176,7 +177,8 @@ This step sends the chapter to your coding agent and uses its allowance.
    sentences and keep both citations.`
 3. Press **Send**, and watch the steps go by. If a card asks for
    permission, read what it wants to do and answer it.
-4. When it finishes, read the section again and press **Gate**.
+4. When it finishes, read the section again and press **Check
+   citations**.
 5. Press **Agent writes ▾**, then **Take back**, so that the agent can no
    longer write the chapter.
 

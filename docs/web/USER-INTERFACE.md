@@ -99,8 +99,8 @@ by group, each with a box to tick, the guided ones ticked and marked
 "guided"](../images/web/steps-palette-desktop.png)
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done, ▸
-current, ○ pending, – not used, ◌ not recorded by any file and ?
-unknown. ◐ is filled in, not run yet, for Scope, Outline and Retrieval,
+current, ○ pending, – not used, ◌ not tracked, for a step that leaves
+no file to read, and ? unknown. ◐ is filled in, not run yet, for Scope, Outline and Retrieval,
 and ready to expand for Skeleton.
 **!** on Render means its files are out of date. A step without a mark
 is one the status does not report.
@@ -135,9 +135,9 @@ What a step shows:
 ## 📄 Main pane: a draft
 
 A draft opens in **Read**. The toolbar above it switches to **Edit** or
-**Side by side**, runs the citation **Gate**, and hands the draft to the
-agent. [Iterating on a draft](DRAFT-ITERATION.md#-the-toolbar) has every
-button.
+**Side by side**, runs **Check citations**, and hands the draft to the
+agent. A line under it says how the last check, save or stamp went.
+[Iterating on a draft](DRAFT-ITERATION.md#-the-toolbar) has every button.
 
 ![Side by side: the editor on the left with its cards below it, the
 drawn draft on the right, and the toolbar above
@@ -159,7 +159,7 @@ a menu of five groups:
 | --- | --- | --- |
 | Papers | Find | papers by citekey, author or title |
 | Papers | Query | what your papers say about a subject ([Query your papers](QUERY.md)) |
-| Papers | Ledger | every paper in the ledger, as a sortable table |
+| Papers | All papers | every paper in the ledger, as a sortable table |
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
 | Citations | Table, Graph | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
@@ -173,7 +173,7 @@ twin" listing four papers, and the chosen paper's details beside the
 table with Open paper, Ask agent and Copy
 citekey](../images/web/corpus-search-desktop.png)
 
-Find and Ledger filter by **Status** and by **Collection**. Choosing a
+Find and All papers filter by **Status** and by **Collection**. Choosing a
 row shows its details beside the table, with a link to each draft that
 cites the paper. **Open paper**, or a double-click on the row, opens the
 reader, `#/paper/<citekey>`: the results on the left, the paper's
@@ -191,8 +191,8 @@ mark.
 
 ## 🗓 Activity
 
-**Activity** lists every draft on one screen, with its step, its gate
-and which reviews are out of date ([Review a
+**Activity** lists every draft on one screen, with its step, its
+citation check and which reviews are out of date ([Review a
 draft](REVIEW.md#-activity-every-draft-at-once)).
 
 ## 🧾 Console
@@ -204,12 +204,18 @@ to agent, Take back and the agent menu's Roll back have no CLI command,
 so their entries read "webapp: …".
 
 **Copy** copies every entry and **Clear** empties the console, as a
-reload does. The bar folds it to one line showing the last command. A
-run opens the console, except below 900px, where the bar marks new
-output instead.
+reload does.
 
-![A narrow window: the toolbar as one row of Read, Edit, Gate and ⋯,
-the draft in Read, the console showing a gate run, and the Steps, Draft
+The console starts folded to one bar that shows the last command. Press
+**Console** to open it; the browser keeps your choice. **Check
+citations**, **Save** and **Stamp** say their result
+[under the draft's toolbar](DRAFT-ITERATION.md#-the-result-line) and only
+mark the bar. A run whose answer has no other place, such as a read
+under Advanced, opens the console, except below 900px, where the bar
+marks new output instead.
+
+![A narrow window: the toolbar as one row ending in ⋯, the draft in
+Read, the console showing a gate run, and the Steps, Draft
 and Agent tabs at the bottom](../images/web/console-narrow.png)
 
 ## 🤖 Agent pane
@@ -284,7 +290,8 @@ On narrower windows the layout folds:
 - **Below 900px:** each screen becomes a row of tabs, the Agent always
   last, and the console a bar above them. A draft opens on its **Draft**
   tab, with its steps on the **Steps** tab beside it. A draft's
-  toolbar keeps Read, Edit and Gate, and puts the rest in a **⋯** menu.
+  toolbar puts what its row has no room for in a **⋯** menu, as it does
+  at every width.
 
 ## ⏭ Next steps
 

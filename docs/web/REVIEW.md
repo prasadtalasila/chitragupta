@@ -46,7 +46,7 @@ their findings beside the text, as
 
 ### 🖊 Who wrote what
 
-**Agent text**, in the draft's toolbar outside Edit, tints the words an
+**Contributors**, in the draft's toolbar outside Edit, tints the words an
 agent run wrote that no one has changed since, and the equations, code
 blocks and figures it created. Hover one for the skill that wrote it. It
 works on a Markdown draft only.
@@ -56,8 +56,7 @@ person rewrote left plain](../images/web/authorship-tint-desktop.png)
 
 When a person has set
 [`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author), the
-button becomes **Authors** after its first press and opens a row with
-one toggle for each author. Agents are on at first. Each person has a
+button also opens a row with one toggle for each author. Agents are on at first. Each person has a
 colour, and hovering a tinted word names who wrote it, with "(declared)"
 where a person [said so](../CLI.md#-declaring-an-author). After six people
 the colours repeat. Work recorded while no name was set is under
@@ -146,7 +145,7 @@ evidence:
 | none, as no words matched | that no passage shares the sentence's key words | its start, with the reason |
 | not checked yet, or the sentence changed since | "Not checked yet", or that it changed | its start, with the reason |
 | the paper has no readable text | the reason | nowhere, once the citation has been checked; before that, its start, with the reason |
-| the citekey is not in the ledger | that it is not | nowhere |
+| the citekey is not a parsed paper in your corpus | that it is not | nowhere |
 
 A citekey typed since the last save is not checked until you save. The
 reference list and a key in backticks are not citations, so they get no

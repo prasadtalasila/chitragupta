@@ -40,7 +40,7 @@ Picks start folded, so the sections stay in view:
   on a Mac) fold and unfold at the cursor.
 - The count says how many picks name a paper no draft may cite: one the
   ledger does not hold, has not parsed, or that has left your `.bib`.
-  Each of those has "Not in the ledger" beside its citekey. In Edit that
+  Each of those has "Not a parsed paper in your corpus" beside its citekey. In Edit that
   label is not part of the text, and is never saved.
 - A `picks:` line typed by hand needs a blank line before it to fold in
   Read.

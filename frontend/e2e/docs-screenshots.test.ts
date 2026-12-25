@@ -31,7 +31,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "home-desktop");
   });
 
-  it("the draft workspace in Read, with a Gate run in the console", { timeout: SLOW }, async () => {
+  it("the draft workspace in Read, with a citation check on the result line", { timeout: SLOW }, async () => {
     await go(page, `#/drafts/dt-overview/staleness-chapter`, `${READ} h1`);
     await page.waitForSelector(`${READ} [data-citekey]`);
     await clickTool(page, "gate");

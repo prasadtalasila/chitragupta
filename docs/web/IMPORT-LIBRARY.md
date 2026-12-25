@@ -42,12 +42,12 @@ progress](../images/web/sync-desktop.png)
 
 ## 🔍 Checking what the sync found
 
-**Corpus › Papers › Ledger** is `chitragupta corpus ledger` as a
+**Corpus › Papers › All papers** is `chitragupta corpus ledger` as a
 sortable table. Each row's status is Parsed, No PDF, Not yet parsed or
 Parse failed. A column of No PDF is the terminal twin's attachment-path
 trap.
 
-![Corpus › Papers › Ledger: the five sample papers as a table, one row
+![Corpus › Papers › All papers: the five sample papers as a table, one row
 chosen and its details beside the
 table](../images/web/corpus-ledger-desktop.png)
 
