@@ -71,6 +71,25 @@ describe("the draft's toolbar below 900px", () => {
     expect(bar()[0]).toBe("⫼ Side by side");
   });
 
+  it.each([null, PASSING])("names every action as the wide toolbar does, with the agent writing %s", async (bound) => {
+    served();
+    const said = (found: Element) => found.textContent!.replace(/\s+/g, " ").trim();
+    const entry: StepsEntry = { ...stepsEntry(), stage: "draft" };
+    await narrow({ fits: true, carry: () => undefined, entry }, bound);
+    useLayoutStore().setWidth(1440);
+    await settle();
+    const wide = [...document.querySelectorAll("[data-tool]")].map(said);
+    document.querySelector<HTMLElement>("[data-agent-menu]")?.click();
+    await settle();
+    if (bound) wide.push(...items());
+    unmountAll();
+    await narrow({ fits: true, carry: () => undefined, entry }, bound);
+    const phone = [...document.querySelectorAll("[data-tool]:not([data-more])")].map(said);
+    await open();
+    phone.push(...items(), ...(bound ? [said(content()!.querySelector("p")!)] : []));
+    expect(phone.sort()).toEqual(wide.sort());
+  });
+
   it("asks for the tint from the menu, marks it there while on, leaves it out in Edit and disables it for a .tex draft", async () => {
     const fetcher = served();
     await narrow();

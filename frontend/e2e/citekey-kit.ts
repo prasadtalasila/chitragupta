@@ -112,7 +112,7 @@ export async function wheelUnderPointer(page: Page, mode: "read" | "edit", key: 
   const there = await top();
   await page.$eval(scroller, (found) => found.scrollBy(0, 150));
   await pause(200);
-  const away = (await top()) - there;
+  const away = Math.round((await top()) - there); // Firefox takes whole pixels only
   if (away === 0) throw new Error("the text has no room to scroll");
   await page.mouse.move(at.x, at.y, { steps: 3 });
   await page.mouse.wheel({ deltaY: -away });

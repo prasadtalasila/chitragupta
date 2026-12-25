@@ -65,7 +65,7 @@ const rest = computed<MenuAction[]>(() => [
   { id: "stamp", label: "Stamp", mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() },
   ...(writes.value
     ? [
-        { id: "take-back", label: "Take back from the agent", run: takeBack },
+        { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
         { id: "roll-back", label: "Roll back…", run: openRollback },
       ]
     : [{ id: "hand", label: "Hand to agent", disabled: !agent.session || agent.choosing, run: handOrAsk }]),
