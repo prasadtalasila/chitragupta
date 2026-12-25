@@ -134,7 +134,6 @@ def comment_blocks_split(text: str) -> str:
         stop = None if start < done else ends.end(start)
         if stop is None:
             continue
-        done = stop
         eol = text.find("\n", start) % (len(text) + 1)
         underline = text[eol + 1 : text.find("\n", eol + 1) % (len(text) + 1)]
         if stop <= eol and _UNDERLINE_RE.fullmatch(underline):
@@ -142,6 +141,8 @@ def comment_blocks_split(text: str) -> str:
         rest = _SPACES_RE.match(text, stop).end()
         if _reads_the_same(text, match, rest):
             continue
+        # An opener inside a span already blanked closes there too: skipping it keeps this linear.
+        done = rest
         chars[start:rest] = [char if char == "\n" else " " for char in text[start:rest]]
         if rest < len(text) and text[rest] not in "\r\n":
             chars[rest - 1] = "\n"

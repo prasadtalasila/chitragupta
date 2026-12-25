@@ -452,6 +452,13 @@ DEFINITION_MARKERS = [
     (f"a)\n: `\n1. @{OVERVIEW}`\n", {OVERVIEW}),
     (f":\n\na)\n: `\n1. @{SYNC}`\n", {SYNC}),
 ]
+MARKERS_WITH_NO_TERM = [
+    (f": @{SYNC}. text\n\n@{SYNC}\n", {SYNC}),
+    (f": (@{SYNC}) text\n\n@{SYNC}\n", {SYNC}),
+    (f":    @{SYNC}. text\n\n@{SYNC}\n", {SYNC}),
+    (f": ~~~\n@{OVERVIEW}\n~~~\n", {OVERVIEW}),
+    (f"~ ~~~\n@{OVERVIEW}\n~~~\n", {OVERVIEW}),
+]
 TERMS_AFTER_OTHER_BLOCKS = [
     (f"<!-- c -->\nTerm\n\n:   text\n\n    @{INTEROP}\n", {INTEROP}),
     (f"::: note\nTerm\n\n:   text\n\n    @{ANOMALY}\n:::\n", {ANOMALY}),
@@ -469,6 +476,9 @@ COMMENT_LINE_BLOCKS = [
     (f"<!--\n-\n    -->@{OVERVIEW}\n", {OVERVIEW}),
     (f"<!--\n-->x\n -\n[](@{SYNC})\n", {SYNC}),
     (f"a) <!---->[](@{FACTORY})\n    -\n]\n", {FACTORY}),
+    (f"```\n<!-- x\n```\n\n<!---->[](@{SYNC})\n -\n`\n", {SYNC}),
+    (f"<!-- a\n\nb -->\n\n<!---->[](@{SYNC})\n -\n`\n", {SYNC}),
+    (f"<!-- a\n\nb\n<!---->[](@{SYNC})\n -\n`\n", {SYNC}),
     (
         f"<!-- @{SYNC} -->\n  `` ``` c d [t](http://x/@{SYNC})\n----- -------\n"
         f"--!> <!-- @{FACTORY} --> --!> -- > @{ANOMALY}.\n",
@@ -477,6 +487,7 @@ COMMENT_LINE_BLOCKS = [
 ]
 FRAGMENTS += ZERO_WIDTH_TABLE_CELLS + FENCE_INFO_WORDS + ITEM_CONTENT_COLUMNS + DEFINITION_MARKERS
 FRAGMENTS += SHORT_TABLE_BORDERS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS
+FRAGMENTS += MARKERS_WITH_NO_TERM
 
 
 @pytest.mark.parametrize("fragment, resolved", FRAGMENTS)
@@ -507,7 +518,8 @@ def test_renumbering_leaves_no_citation_the_gate_extracts(fragment):
 COMPOSED = [
     fragment
     for fragment in FRAGMENTS
-    if fragment not in COMMENT_BLOCKS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS
+    if fragment
+    not in COMMENT_BLOCKS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS + MARKERS_WITH_NO_TERM
 ]
 
 

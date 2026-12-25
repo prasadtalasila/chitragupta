@@ -181,18 +181,19 @@ class _Container(ContainerText):
         return self._list_item(row, chars, match) if match else None
 
     def _list_item(self, row: int, chars: int, match: "re.Match") -> int:
-        # Pandoc reads a definition marker only after a term, but one the gate cannot place still
-        # keeps its four columns, or an indented line under it would read as code: it only does
-        # not make the next line a term. An example list keeps four columns too.
+        # Pandoc reads a definition marker only after a term. One the gate cannot place has its own
+        # paragraph read as prose, as pandoc reads it, and keeps four columns for what follows, or
+        # an indented line under it would read as code. An example list keeps four columns too.
         marker = match.group() in (":", "~")
         defines = marker and self._after_term and openers.is_definition(match.string, chars)
+        prose = self._inline.scan(row, self.paragraph_end(row)) if marker and not defines else row
         example = openers.EXAMPLE_RE.fullmatch(match.group())
         below = self.lines[row + 1].text if row + 1 < len(self.lines) else ""
         if example and not openers.UNDERLINE_RE.match(below) and row not in self._both_readings:
             self.found.labels.add(example.group(1) or example.group(2))
         self._defining = defines
         four = marker or match.group().lstrip("(").startswith("@")
-        return self._item(row, chars + match.end(), four, self.in_item or not marker)
+        return self._item(row, chars + match.end(), four, self.in_item or not marker, prose)
 
     def _quote(self, row: int) -> int:
         # Includes the lazy lines pandoc lets follow a non-blank one.
@@ -211,10 +212,10 @@ class _Container(ContainerText):
         _Container(inner, self.depth + 1, self.in_item, self.found).scan()
         return end
 
-    def _item(self, row: int, marker_end: int, four: bool, listed: bool) -> int:
+    def _item(self, row: int, marker_end: int, four: bool, listed: bool, prose: int = 0) -> int:
         # Indented and lazy continuation lines belong to the item. A list marker interrupts a
         # paragraph inside only when `listed`: a footnote or definition outside a list keeps such a
-        # line as text, so `@key.` there is a citation.
+        # line as text, so `@key.` there is a citation. Rows before `prose` were read already.
         column, first = item_start(self.lines[row], marker_end, four)
         inner = [first]
         last = row
@@ -230,8 +231,11 @@ class _Container(ContainerText):
             else:
                 break
             last = end
+        inner = [
+            Line(ln.start, ln.col, "") if row + k < prose else ln for k, ln in enumerate(inner)
+        ]
         _Container(inner, self.depth + 1, listed, self.found).scan()
-        return last + 1
+        return max(last + 1, prose)
 
     def _raw_block(self, row: int, rest: str) -> "int | None":
         """Raw to their closing tag, as pandoc keeps them. Unclosed, they are prose."""
