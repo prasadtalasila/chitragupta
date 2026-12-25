@@ -81,7 +81,7 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/graph?groups=2");
     expect(await page.$eval("#topic-groups-reached", (out) => out.textContent)).toBe("2");
     await choose(page, "table");
-    expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["topic-0 +1", "digital twin +2"]);
+    expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["interoperability standards +3", "digital twin"]);
   });
 
   it("answers Why no edge in Path for two topics pinned in the table, with the core's sentence, the pins kept on the graph", async () => {
