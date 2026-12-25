@@ -610,7 +610,7 @@ def _left_half_undone(sample, elsewhere, monkeypatch):
 def test_an_undo_names_what_recovery_found_first(sample, elsewhere, monkeypatch):
     first, log = _left_half_undone(sample, elsewhere, monkeypatch)
     [note] = undo_carry(elsewhere, first)["notes"]
-    assert note.startswith("[warning] Carry or Undo ")
+    assert note.startswith("[warning] Carry, Undo or rollback ")
     assert note.endswith(f" was finished over an edit made since to {log}.")
 
 
@@ -619,7 +619,7 @@ def test_a_refused_undo_names_what_recovery_found_first(sample, elsewhere, monke
     (sample.dossier(elsewhere) / "sections.md").write_text("mine\n", encoding="utf-8")
     with pytest.raises(Conflict) as raised:
         undo_carry(elsewhere, first)
-    assert "so nothing was undone. Carry or Undo " in str(raised.value)
+    assert "so nothing was undone. Carry, Undo or rollback " in str(raised.value)
     assert f" was finished over an edit made since to {log}." in str(raised.value)
     assert "sections.md: changed after it was placed." in str(raised.value)
 

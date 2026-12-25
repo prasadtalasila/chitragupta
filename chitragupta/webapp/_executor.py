@@ -99,7 +99,8 @@ def finish_journals() -> None:
         unplaced = [left for left in outcome.unplaced if left["reason"] != CHANGED]
         if unplaced:
             log.warning(
-                "Carry or Undo %s still has files to place: %s. The next carry or Undo on "
+                "Carry, Undo or rollback %s still has files to place: %s. The next carry, Undo "
+                "or rollback on "
                 "these drafts, or the next webapp start, places them.",
                 txid,
                 ", ".join(f"{left['path']} ({left['reason']})" for left in unplaced),

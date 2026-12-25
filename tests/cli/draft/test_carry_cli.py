@@ -249,7 +249,8 @@ def test_carry_exits_3_and_warns_when_a_file_is_unplaced(sample, capsys, monkeyp
     captured = capsys.readouterr()
     assert [line for line in captured.err.splitlines() if line.startswith("[warning] ")] == [
         "[warning] Carried, but 1 file is still to be placed: "
-        "content/drafts/dt-overview/staleness-chapter.md. The next carry or Undo on these "
+        "content/drafts/dt-overview/staleness-chapter.md. The next carry, Undo or rollback on "
+        "these "
         "drafts, or the next webapp start, places them."
     ]
     if as_json:

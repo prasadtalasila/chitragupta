@@ -1,8 +1,9 @@
 """Rolling a draft back to a version that holds its dossier.
 
 Only a person runs it: `--force` asks every time in the terminal, and the webapp runs it on a
-confirmed click. A rollback first snapshots what it is about to overwrite, so it can itself be
-undone, and deletes nothing: a file created since the version is listed and left.
+confirmed click. A rollback first finishes any abandoned journal on its files, then snapshots what
+it is about to overwrite, so it can itself be undone, and deletes nothing: a file created since the
+version is listed and left. Its writes are one redo-journal transaction.
 """
 
 import secrets
@@ -11,9 +12,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config, results
-from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
+from chitragupta.core import config, events, results
+from chitragupta.core._journal import Outcome, Write, recover, run, told
+from chitragupta.core._journal_steps import _not_written, journal_debris, refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
@@ -110,10 +111,39 @@ def snapshot_files(draft: Path, ref: str) -> dict[Path, Path]:
     return _held(resolve(draft, ref), draft)
 
 
-def _restore(held: dict[Path, Path]) -> None:
-    for target, source in held.items():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        write_atomically(target, source.read_bytes())
+def _inside(draft: Path, path: Path) -> None:
+    roots = (draft.parent, dossier_dir(draft))
+    if not any(config.resolves_inside(path, root) for root in roots):
+        raise OutsideProject(f"{path} resolves outside {draft.parent}; nothing was rolled back.")
+
+
+def _restore(draft: Path, held: dict[Path, Path]) -> Outcome:
+    # Deferred: `core.draft.authorship` imports this package.
+    from chitragupta.core.draft import authorship
+
+    steps = [Write(target.absolute(), source.read_bytes()) for target, source in held.items()]
+    text = _as_read_text(held[draft].read_bytes())
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    with authorship.undoing({draft: text}) as labels:
+        return run(
+            f"rollback-{stamp}-{secrets.token_hex(2)}",
+            "The rollback",
+            [*steps, *(Write(path.absolute(), raw) for path, raw in labels.items())],
+            guard=lambda path: _inside(draft, path),
+            before_commit=lambda: None,
+        )
+
+
+def _warn_unplaced(outcome: Outcome) -> None:
+    unplaced = [left["path"] for left in outcome.unplaced]
+    if unplaced:
+        count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
+        them = "it" if len(unplaced) == 1 else "them"
+        events.note(
+            f"[warning] Rolled back, but {count} still to be placed: {', '.join(unplaced)}. "
+            f"The next carry, Undo or rollback on the draft, or the next webapp start, places "
+            f"{them}."
+        )
 
 
 def _live(draft: Path) -> set[Path]:
@@ -156,22 +186,27 @@ def _names(paths: list[Path]) -> list[str]:
     return sorted(draft_relpath(path) for path in paths)
 
 
-def _apply(draft: Path, plan: RollbackPlan) -> str:
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft import authorship
+def _apply(draft: Path, ref: str) -> tuple[RollbackPlan, str]:
+    """Planned again once recovery has finished a journal, which may have written the files."""
+    from chitragupta.core.draft.authorship._files import journal_path
 
-    refuse_in_flight("The rollback", plan.held)
-    label = _label("before-rollback", None, prefix="")
-    before = take(draft, trigger=MANUAL, label=label, with_dossier=True, ends_run=False)
-    _restore(plan.held)
-    authorship.person_step(draft)
-    return before.path.name
+    plan = plan_rollback(draft, ref)
+    try:
+        found = recover([*plan.held, journal_path(draft)])
+    except OSError as exc:
+        raise _not_written("The rollback", exc) from exc
+    with told(found):
+        plan = plan_rollback(draft, ref) if found else plan
+        refuse_in_flight("The rollback", plan.held)
+        label = _label("before-rollback", None, prefix="")
+        before = take(draft, trigger=MANUAL, label=label, with_dossier=True, ends_run=False)
+        _warn_unplaced(_restore(draft, plan.held))
+    return plan, before.path.name
 
 
 def rollback(draft: Path, ref: str) -> RolledBack:
     """After snapshotting the present state."""
-    plan = plan_rollback(draft, ref)
-    saved = _apply(draft, plan)
+    plan, saved = _apply(draft, ref)
     return RolledBack(
         restored=_names(plan.restore),
         snapshot=saved,
@@ -201,12 +236,12 @@ def build_dossier_rollback(
     draft: str, version: str, *, force: bool = False
 ) -> DossierRollbackPayload:
     path = Path(draft)
-    plan = plan_rollback(path, version)
+    plan, saved = _apply(path, version) if force else (plan_rollback(path, version), "")
     return DossierRollbackPayload(
         draft=draft_relpath(path),
         snapshot=plan.version,
         performed=force,
         restore=_names(plan.restore),
         left=_names(plan.left),
-        saved_as=_apply(path, plan) if force else "",
+        saved_as=saved,
     )

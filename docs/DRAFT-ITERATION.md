@@ -287,7 +287,8 @@ refuses to write a file changed since it last read it.
   to, and its own `mark-revision` snapshots are its history;
 - the draft has been deleted since: the present state cannot be saved
   first;
-- an unfinished carry or Undo still has one of its files to place.
+- a carry, Undo or rollback is still writing one of its files, or left
+  one unfinished that cannot be finished.
 
 ### 📚 Re-grounding after the corpus moves
 
@@ -475,9 +476,14 @@ Without `--force` it lists every file it would write and every file made
 since that it would leave, and writes nothing. With `--force` it works as
 [in the webapp](#-rolling-back-a-webapp-session): a
 `before-rollback-<date>-<time>-<hex>` snapshot first, then every file
-back byte for byte, and nothing deleted. It refuses a version that holds
-no dossier copy, and any version while an unfinished carry or Undo has
-one of the files to place.
+back byte for byte, and nothing deleted. The files are written as one
+journal transaction, like a carry: a rollback killed part way through is
+finished or undone whole by the next carry, Undo or rollback on the
+draft, or the next webapp start, and never leaves the draft at one
+version and its dossier at another. A rollback first finishes such a
+journal left on its own files. It refuses a version that holds no
+dossier copy, and any version while a carry, Undo or rollback is still
+writing one of the files, or left one it cannot finish.
 
 `--force` overwrites what you wrote, so the terminal policy asks a
 person every time an agent runs it, as for `dossier restore --force`.

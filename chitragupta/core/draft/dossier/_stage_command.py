@@ -5,9 +5,11 @@ from pathlib import Path
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
+    STEERING_MD,
     DossierError,
     dossier_dir,
     draft_relpath,
@@ -148,6 +150,7 @@ def build_dossier_stage(draft: str, stage: str) -> DossierStagePayload:
             f"No dossier at {draft_relpath(dossier)}. Create one with "
             f"`{prog_for('draft')} dossier init {draft} --genre <genre> --skeleton`."
         )
+    refuse_in_flight("The stage", [dossier / SCOPE_MD, dossier / STEERING_MD])
     was = stage_of(dossier)
     snapshot, recorded, withdrawn = (
         (_to_skeleton(path, was), [], []) if stage == "skeleton" else _to_expanding(path)

@@ -21,6 +21,7 @@ from chitragupta.core.draft.style_occurrences import (
     sentence_at,
     sentence_in,
 )
+from chitragupta.core.refusals import Refusal
 
 _COLUMNS = ("id", "rule", "match", "replacement", "sentence", "date", "by")
 
@@ -85,7 +86,7 @@ def _add(draft: Path, rows: list[FixedRow]) -> bool:
     try:
         kept = _merged(read(draft), rows)
         _style_table.write_rows(path, "Applied style fixes", _COLUMNS, kept.values())
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, Refusal) as error:
         events.note(f"[warning] the style fixes in {draft.name} were not recorded: {error}")
         return False
     return any(kept[row["id"]] is row for row in rows)

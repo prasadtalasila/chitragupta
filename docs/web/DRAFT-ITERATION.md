@@ -481,8 +481,8 @@ banner with **Undo**, **View changes** and a **Left for you** checklist.
 Undo puts back only what the carry wrote, and refuses, naming the file,
 if any of it changed since. **Draft › Carries**, under Advanced, lists
 every carry into the draft, newest first, and offers Undo while it
-holds. It also names a carry left unfinished, which the next carry or
-Undo on that draft, or the next webapp start, finishes.
+holds. It also names a carry left unfinished, which the next carry,
+Undo or rollback on that draft, or the next webapp start, finishes.
 
 [CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
 when a carry is refused.

@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.figure._block import House, Region, State, classify, newer_than_install, stamp
+from chitragupta.core.refusals import Conflict
 
 
 @dataclass(frozen=True)
@@ -88,8 +89,8 @@ def sync_file(path: Path, house: House, *, check: bool) -> Outcome:
     if not os.access(path, os.W_OK):
         return Outcome(path, "skipped", "read-only")
     try:
-        write_atomically(path, new.encode("utf-8"))
-    except OSError as exc:
+        write_draft_file("The figure sync", path, new.encode("utf-8"))
+    except (OSError, Conflict) as exc:
         return Outcome(path, "skipped", str(exc))
     return Outcome(path, "stamped" if region.state is State.MISSING else "refreshed")
 

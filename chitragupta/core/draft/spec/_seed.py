@@ -10,6 +10,7 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._create import init as _init_dossier
 from chitragupta.core.draft.dossier._outline import parse as _parse_outline
@@ -39,7 +40,7 @@ def _append(path: Path, titles: list[str]) -> None:
         text += "\n"
     # A blank line first, or a heading glues onto a trailing comment.
     body = "".join(f"\n## {title}\n" for title in titles)
-    path.write_text(text + body, encoding="utf-8")
+    write_draft_file("The outline", path, text + body)
 
 
 class SeededChapter(TypedDict):

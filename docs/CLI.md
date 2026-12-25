@@ -1266,11 +1266,15 @@ escapes the extraction directory, or sits outside those directories.
 `restore` appends the token lines and the authorship entries this
 project lacks, never overwriting either
 ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). `restore
---force` and `rollback --force` are refused while an unfinished carry or
-Undo still has a file they would write to place; the refusal names the
-journal, and the next carry or Undo on the draft, or the next webapp
-start, finishes it. `apply-renames` and `draft references` are refused
-the same way.
+--force` is refused while an unfinished carry, Undo or rollback still has
+a file it would write to place; the refusal names the journal, and the
+next carry, Undo or rollback on the draft, or the next webapp start,
+finishes it. `rollback --force` finishes such a journal on its own files
+first, and is refused only while one is still writing or cannot be
+finished. Every other command that writes a draft or its dossier's files,
+such as `stamp`, `stage`, `sections --write`, `prune --apply`,
+`apply-renames`, `mark-revision` and `draft references`, is refused the
+same way.
 
 **Who took a version** is `mark-revision`, `manual`, `skill-` and the
 skill that finished, or the kind of write it was taken before:
@@ -1287,7 +1291,7 @@ Under `--json`:
   is a count there and a list of citekeys in the text. `versions`,
   `fingerprint`, `outline` and `picks` are `null` when there is no draft
   or no `outline.md` to read them from, and `unfinished_carries` holds
-  the id of each carry or Undo left unfinished. `stage` is the draft's
+  the id of each carry, Undo or rollback left unfinished. `stage` is the draft's
   stage or `null`, and `heading_mismatches` lists each `outline.md`
   heading the draft lacks, with its likeliest new one.
 - `stage` that stops for the author's answers is a verdict: the
@@ -1398,7 +1402,7 @@ It refuses, and writes nothing, when:
   nothing has recorded. Declare that change first, or take a snapshot to
   record it as yours;
 - without `--unrecorded`, an agent run is open and has changed the draft;
-- another command is recording the draft, or an unfinished carry or Undo
+- another command is recording the draft, or an unfinished carry, Undo or rollback
   still has its record to place;
 - the draft has no dossier, or the snapshot is not one of its versions;
 - the author is not a valid name, or `--at` and `--unrecorded` are given
@@ -2254,7 +2258,7 @@ names one.
 | Planned (dry run) or carried | 0 |
 | A refusal, with nothing written ([CARRY-TEXT.md](CARRY-TEXT.md#-when-a-carry-is-refused) lists them all) | 1 |
 | Bad usage | 2 |
-| Carried, but files still to be placed; the next carry or Undo on these drafts, or the next webapp start, places them. A `[warning]` line on stderr names them | 3 |
+| Carried, but files still to be placed; the next carry, Undo or rollback on these drafts, or the next webapp start, places them. A `[warning]` line on stderr names them | 3 |
 
 The `--json` payload carries the report, plus `text` (the carried text
 as it lands), `writes`, `choices`, and for a draft that belongs to a book
