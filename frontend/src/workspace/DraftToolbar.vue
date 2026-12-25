@@ -6,6 +6,7 @@ import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status"
 import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { namesPeople, tintOf, toggleTint } from "@/document/tint";
@@ -148,35 +149,30 @@ onUpdated(roving);
 <template>
   <div class="flex flex-col gap-1">
     <div ref="bar" role="toolbar" aria-label="Draft" class="flex flex-wrap items-center gap-1" @keydown="onKeydown" @focusin="onFocusin">
-      <div role="group" aria-label="View" class="flex gap-1">
-        <Button
+      <span v-if="!fits" id="needs-width" class="text-muted-foreground text-xs">{{ NEEDS_WIDTH }}</span>
+      <div role="group" aria-label="View" class="me-2 flex">
+        <ToggleButton
           data-tool
           data-mode="split"
-          size="sm"
-          variant="outline"
-          :aria-pressed="mode === 'split'"
+          :pressed="mode === 'split'"
           :aria-disabled="!fits || undefined"
           :aria-describedby="fits ? undefined : 'needs-width'"
-          :class="!fits && 'opacity-50'"
+          :class="['rounded-e-none focus-visible:z-10', !fits && 'opacity-50']"
           @click="choose('split')"
-        >⫼ Side by side</Button>
-        <span v-if="!fits" id="needs-width" class="sr-only">{{ NEEDS_WIDTH }}</span>
-        <span v-if="!fits" aria-hidden="true" class="text-muted-foreground self-center text-xs">{{ NEEDS_WIDTH }}</span>
-        <Button data-tool data-mode="read" size="sm" variant="outline" :aria-pressed="mode === 'read'" @click="choose('read')">Read</Button>
-        <Button data-tool data-mode="edit" size="sm" variant="outline" :aria-pressed="mode === 'edit'" @click="choose('edit')">Edit</Button>
+        >⫼ Side by side</ToggleButton>
+        <ToggleButton data-tool data-mode="read" class="rounded-none border-x-0 focus-visible:z-10" :pressed="mode === 'read'" @click="choose('read')">Read</ToggleButton>
+        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="choose('edit')">Edit</ToggleButton>
       </div>
-      <Button
+      <ToggleButton
         v-if="mode !== 'edit'"
         data-tool
         data-tint
-        size="sm"
-        variant="outline"
-        :aria-pressed="tint.on"
+        :pressed="tint.on"
         :aria-disabled="tex || undefined"
         :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since, and the equations, code and figures it made'"
         :class="tex && 'opacity-50'"
         @click="tex || toggleTint(draft)"
-      >{{ named ? "Authors" : "Agent text" }}</Button>
+      >{{ named ? "Authors" : "Agent text" }}</ToggleButton>
       <Button data-tool data-gate size="sm" variant="outline" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
         Gate<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>
       </Button>

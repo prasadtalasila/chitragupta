@@ -56,7 +56,9 @@ Every step that shows a file has these buttons, in this order:
 | Carry… | on a Markdown draft's Content step, [carries a section to another draft](#-carrying-a-section-to-another-draft) |
 | Revise… | once the draft holds prose, [asks the agent for a change](#-asking-for-a-revision) |
 
-Gate and Stamp show their mark from the draft's steps.
+The mode you are in is filled in, with a bold label, and so is Agent
+text or Authors while the tint is on. Gate and Stamp show their mark
+from the draft's steps.
 
 ## ✏ Step 1: edit the file where it is
 

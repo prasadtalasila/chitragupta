@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { writeProblem } from "@/api/problems";
 import type { Point, Points } from "@/api/skeleton";
 import { confirmThen } from "@/authored/confirm";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { usePointsStore } from "@/stores/points";
 import { dayOf } from "@/versions/format";
@@ -59,7 +60,7 @@ async function rollBack(): Promise<void> {
       <span class="ms-auto flex flex-wrap gap-2">
         <Button size="sm" variant="outline" data-record-rollback :disabled="!load.points?.read_from" @click="rollBack">Roll back to it…</Button>
         <Button v-if="expanding" size="sm" variant="outline" data-ask-again :disabled="busy" @click="expand">Ask for the expansion again</Button>
-        <Button v-else size="sm" :variant="beside ? 'default' : 'outline'" data-beside :aria-pressed="beside" @click="beside = !beside">Show beside the draft</Button>
+        <ToggleButton v-else data-beside :pressed="beside" @click="beside = !beside">Show beside the draft</ToggleButton>
       </span>
     </div>
     <p v-if="refused || problem || load.problem" role="alert" class="text-destructive text-sm">{{ refused || problem || load.problem }}</p>

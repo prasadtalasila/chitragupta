@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { useLandingStore } from "@/stores/landing";
@@ -131,9 +132,9 @@ watch(
     </section>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div role="group" aria-label="Show chapters" class="flex flex-wrap gap-1">
-        <Button v-for="found in FILTERS" :key="found.id" size="sm" :variant="filter === found.id ? 'default' : 'outline'" class="min-h-11" :aria-pressed="filter === found.id" :data-filter="found.id" @click="filter = found.id">
+        <ToggleButton v-for="found in FILTERS" :key="found.id" class="min-h-11" :pressed="filter === found.id" :data-filter="found.id" @click="filter = found.id">
           {{ found.label }} {{ count(groups, found.id) }}
-        </Button>
+        </ToggleButton>
       </div>
       <div role="group" aria-label="The whole book" class="flex flex-wrap gap-1">
         <Button size="sm" variant="outline" class="min-h-11" data-book-gate :aria-busy="chapters.busy.value || undefined" @click="chapters.gated('Gate: all chapters', lines)">Gate all</Button>

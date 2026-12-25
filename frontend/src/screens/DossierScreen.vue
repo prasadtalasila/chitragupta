@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import { getDossierFiles } from "@/api/dossierFile";
 import type { DossierFileEntry } from "@/api/generated/api/dossier-files";
 import { loadProblem } from "@/api/problems";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import DossierFiles from "@/dossier/DossierFiles.vue";
@@ -109,8 +110,8 @@ function showFiles(): void {
         <template #end>
           <p v-if="entry && !entry.editable" class="text-muted-foreground ms-auto text-xs">Read only: the pipeline writes this file</p>
           <div v-else-if="entry" role="group" aria-label="Show the file as" class="ms-auto flex gap-1">
-            <Button size="sm" :variant="mode === 'read' ? 'default' : 'outline'" :aria-pressed="mode === 'read'" @click="setMode('read')">Read</Button>
-            <Button size="sm" :variant="mode === 'edit' ? 'default' : 'outline'" :aria-pressed="mode === 'edit'" @click="setMode('edit')">Edit</Button>
+            <ToggleButton :pressed="mode === 'read'" @click="setMode('read')">Read</ToggleButton>
+            <ToggleButton :pressed="mode === 'edit'" @click="setMode('edit')">Edit</ToggleButton>
           </div>
         </template>
         <p v-if="problem" role="alert">{{ problem }}</p>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 
-import { Button } from "@/components/ui/button";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { plural } from "@/paper/labels";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
@@ -74,7 +74,7 @@ watch(
       <div v-if="draft && !outline.absent.value" role="group" aria-label="Show the outline as" class="ms-auto flex flex-wrap gap-1">
         <template v-for="[value, label] in VIEWS" :key="value">
           <UnavailableButton v-if="value === 'split' && half" :why="NEEDS_WIDTH" :data-outline-view="value">{{ label }}</UnavailableButton>
-          <Button v-else size="sm" :variant="view === value ? 'default' : 'outline'" :aria-pressed="view === value" :data-outline-view="value" @click="show(value)">{{ label }}</Button>
+          <ToggleButton v-else :pressed="view === value" :data-outline-view="value" @click="show(value)">{{ label }}</ToggleButton>
         </template>
       </div>
     </div>
