@@ -19,7 +19,8 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core import _code_regions
 from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import _latex_cites, _markdown_inert, _pandoc_cites, gate_liveness
+from chitragupta.core.draft import _latex_cites, _markdown_inert, _markdown_openers, _pandoc_cites
+from chitragupta.core.draft import gate_liveness
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.ledger_citable import STALE, citability
@@ -102,11 +103,11 @@ def extract_citekeys_for(path: "str | Path", text: str) -> list[tuple[int, str]]
 
 
 def extract_citekeys_from_line(line: str, *, latex: bool = False) -> list[str]:
-    """For a fragment. Leading whitespace is dropped first, or an indented continuation would read
-    as code. A caller that splits a document into lines loses multi-line fences and wrapped
+    """For a fragment. Leading spaces and tabs are dropped first, or an indented continuation would
+    read as code. A caller that splits a document into lines loses multi-line fences and wrapped
     citations; prefer extract_citekeys() when the whole document is available.
     """
-    flush = "\n".join(part.lstrip() for part in line.split("\n"))
+    flush = "\n".join(part.lstrip(" \t") for part in line.split("\n"))
     return [key for _, key in extract_citekeys(flush, latex=latex)]
 
 
@@ -150,15 +151,14 @@ def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
     """
     source = text
     if latex:
-        text, labels = _blank_code(text, latex=True, prose_only=True), set()
+        text = _blank_code(text, latex=True, prose_only=True)
+        cites = _pandoc_cites.citations(text, set(), latex=True, source=source)
     else:
         text, labels = markdown_prose(text)
+        cites = markdown_citations(source, text, labels)
 
     matches = list(_latex_places(text))
-    matches.extend(
-        (start, start, end, key)
-        for start, end, key in _pandoc_cites.citations(text, labels, latex=latex, source=source)
-    )
+    matches.extend((start, start, end, key) for start, end, key in cites)
     matches.sort(key=lambda m: m[:2])
 
     # One forward sweep, not a count from 0 per match.
@@ -170,6 +170,25 @@ def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
         pos = reported
         places.append(CitationPlace(line_no, start, end, key))
     return places
+
+
+def markdown_citations(source: str, blanked: str, labels: set[str]) -> list[tuple[int, int, str]]:
+    """(start, end, key) of each pandoc citation in Markdown `source`, in order, given
+    `markdown_prose(source)`. A second reading, of `comment_blocks_split`, only ever adds to the
+    first: a reading that drops a citation cannot cost a miss.
+    """
+    cites = _pandoc_cites.citations(blanked, labels, source=source)
+    split = _markdown_openers.comment_blocks_split(source)
+    if split != source:
+        seen = {(start, key) for start, _, key in cites}
+        text, split_labels = markdown_prose(split)
+        cites.extend(
+            cite
+            for cite in _pandoc_cites.citations(text, split_labels, source=split)
+            if (cite[0], cite[2]) not in seen
+        )
+        cites.sort()
+    return cites
 
 
 def check_text(

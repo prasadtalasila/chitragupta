@@ -399,8 +399,9 @@ nothing, which for the gate is a silent pass. So `citation_gate_hook.py`
 stops itself first: a write whose drafts total over `MAX_GATED_LINES`
 (100,000) is blocked as too large before any gate starts, and a gate
 still running at `GATE_TIMEOUT` (20 s, leaving the import probe's 5 s) is
-stopped and blocked. The gate is linear in draft length and well under a
-second at 100k lines.
+stopped and blocked. The gate is linear in draft length: about 3.5 s at
+100k lines of real drafts, half of it the second reading a line-opening
+comment gets.
 
 **Tell "could not check" from "checked and failed".** The hook blocks on
 any non-zero exit of the gate, and its reason says which it was:
