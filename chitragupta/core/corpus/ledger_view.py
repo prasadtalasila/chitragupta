@@ -8,7 +8,7 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Annotated, Literal, TypedDict
 
-from chitragupta.core import collection_filter, config, ledger_tables, results
+from chitragupta.core import collection_filter, config, ledger_citable, ledger_tables, results
 from chitragupta.core.corpus import bib_collections, bib_names, ledger, ledger_find
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option
@@ -27,6 +27,10 @@ ROW_FIELDS = (
     "parse_error",
     "last_synced",
 )
+
+
+# Every column, and whether a draft may cite the row, decided where the gate decides it.
+_COLUMNS = f"*, {ledger_citable.CITABLE} AS citable"
 
 
 class LedgerFailures(TypedDict):
@@ -57,6 +61,7 @@ class LedgerRow(TypedDict):
     parsed_path: str | None
     parse_error: str | None
     last_synced: str | None
+    citable: bool
 
 
 class LedgerItem(Envelope, results.Noted):
@@ -177,11 +182,12 @@ def _authors(row: sqlite3.Row) -> list[str]:
 def _row(row: sqlite3.Row) -> LedgerRow:
     present = row.keys()
     found = {field: row[field] if field in present else None for field in ROW_FIELDS}
+    found["citable"] = bool(row["citable"])
     return {"citekey": row["citekey"], "title": row["title"], "authors": _authors(row), **found}
 
 
 def _item(con: sqlite3.Connection, citekey: str) -> LedgerItem:
-    row = con.execute("SELECT * FROM items WHERE citekey = ?", (citekey,)).fetchone()
+    row = con.execute(f"SELECT {_COLUMNS} FROM items WHERE citekey = ?", (citekey,)).fetchone()
     return {"view": "item", "citekey": citekey, "row": None if row is None else _row(row)}
 
 
@@ -226,7 +232,7 @@ def _filtered(
     subtree. It resolves even when no row matched, since the empty view names the resolved slug.
     """
     rows = con.execute(
-        "SELECT * FROM items WHERE (? IS NULL OR status = ?) ORDER BY citekey",
+        f"SELECT {_COLUMNS} FROM items WHERE (? IS NULL OR status = ?) ORDER BY citekey",
         (status, status),
     ).fetchall()
     if collection is None:

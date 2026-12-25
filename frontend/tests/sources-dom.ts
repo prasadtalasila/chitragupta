@@ -6,6 +6,7 @@ import { h } from "vue";
 import type { Router } from "vue-router";
 
 import * as client from "@/api/client";
+import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
 import { getSources, recheckSources, runSupport } from "@/api/sources";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { buffers } from "@/editor/buffers";
@@ -23,7 +24,7 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
 // The draft on disk and its provenance report as the review index reports it; a test moves them to stand for a
 // change made elsewhere.
-const FIRST = { modified: "2026-12-14T00:00:00Z", stale: false, text: TEXT, expect: OPENED };
+const FIRST = { modified: "2026-12-14T00:00:00Z", stale: false, text: TEXT, expect: OPENED, sections: [] as SectionEntry[] };
 export const disk = { ...FIRST };
 
 function reviewFiles() {
@@ -39,6 +40,7 @@ export function server() {
       if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false });
       if (path.startsWith("/api/draft/style?")) return answer(style([]));
       if (path.startsWith("/api/review/files?")) return answer(reviewFiles());
+      if (path.startsWith("/api/draft/dossier/sections?")) return answer({ verb: "draft dossier sections", command: "c", version: "1", draft: DRAFT, citekeys: false, sections: disk.sections, table: null, written: null, unattributed: [], notes: [] });
       return new Promise(() => undefined);
     }),
   );

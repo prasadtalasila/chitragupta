@@ -25,6 +25,9 @@ interface AxeResult {
 const STILL = "*, *::before, *::after { transition: none !important; animation: none !important; }";
 
 export const FIREFOX = process.env.E2E_BROWSER === "firefox";
+// Puppeteer holds a waitForFunction open as one protocol call, failed at this timeout whatever the wait's own: above
+// the longest wait any test makes (four renders at 180 s each).
+const PROTOCOL_MS = 15 * 60_000;
 
 function pinned(browser: BrowserName, file: string): string {
   return computeExecutablePath({
@@ -292,7 +295,7 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   try {
     const url = await started.url;
     browser = await puppeteer.launch(
-      FIREFOX ? { browser: "firefox", executablePath: executable } : { executablePath: executable, args: ["--no-sandbox"] },
+      FIREFOX ? { browser: "firefox", executablePath: executable, protocolTimeout: PROTOCOL_MS } : { executablePath: executable, args: ["--no-sandbox"], protocolTimeout: PROTOCOL_MS },
     );
     const problems: string[] = [];
     const expected: string[] = [];

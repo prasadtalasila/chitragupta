@@ -18,8 +18,8 @@ import { bufferKey, buffers } from "@/editor/buffers";
 import { tintOf } from "@/document/tint";
 import { PAPER_MIN } from "@/layout/tiers";
 import { OUTLINE_MD } from "@/outline/folds";
-import { useGateMarksStore } from "@/stores/gateMarks";
 import { useLayoutStore } from "@/stores/layout";
+import { useStepsStore } from "@/stores/steps";
 
 import CitationSteps from "./CitationSteps.vue";
 import type { Mode } from "./modes";
@@ -51,7 +51,7 @@ type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Pro
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
 const layout = useLayoutStore();
-const gates = useGateMarksStore();
+const steps = useStepsStore();
 const root = ref<HTMLElement | null>(null);
 const editor = ref<EditorApi | null>(null);
 const reader = ref<ReaderApi | null>(null);
@@ -67,7 +67,9 @@ const tab = ref<"edit" | "read">("edit");
 
 const file = computed(() => props.name ?? props.draft);
 const tex = computed(() => file.value.endsWith(".tex"));
-const unknown = computed(() => (props.name ? [] : (gates.unknown[props.draft] ?? [])));
+// The core's gate, as the steps report it: read when the draft opens, after each save, gate and sync.
+const unknown = computed(() => (props.name ? [] : (steps.drafts[props.draft]?.entry?.gate?.unknown.map((found) => found.citekey) ?? [])));
+if (!props.name && !steps.drafts[props.draft]) void steps.refresh(props.draft);
 const tinted = computed(() => tintOf(props.draft));
 // The ranges name the text they were read from; once it changes they would tint the wrong words.
 watch(text, (now, before) => {
@@ -80,7 +82,7 @@ const editShown = computed(() => props.mode === "edit" || (props.mode === "split
 const readShown = computed(() => props.mode === "read" || (props.mode === "split" && (!tabbed.value || tab.value === "read")));
 const sideBySide = computed(() => props.mode === "split" && !tabbed.value);
 const carryable = computed(() => !props.name && !tex.value);
-const carry = useCarry({ draft: () => props.draft, text, dirty, reader, editor, editShown, readShown });
+const carry = useCarry({ draft: () => props.draft, text, dirty, carryable, reader, editor, editShown, readShown });
 const rewrite = useRewritePart(() => opened.value && !props.readOnly && !props.name, () => carry.editLines.value !== null);
 const barLines = computed(() => (editShown.value && rewrite.settled.value && (!tex.value || rewrite.part.value) ? carry.editLines.value : null));
 
@@ -144,7 +146,6 @@ function saved(next: string, gate: GatePayload | null, fingerprint: string): voi
   text.value = next;
   expect.value = fingerprint;
   carry.saved();
-  if (gate) gates.gated(props.draft, gate);
   emit("saved", gate);
 }
 
@@ -201,15 +202,16 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 // The followed side's scroll events arrive a frame or more later; taken as the person's, they snap the other side back.
+// One that still shows the line it was put at is an echo however late it comes, as a slow browser's can.
 const ECHO_MS = 150;
-let echo: Scrolling | null = null;
+let echo: { side: Scrolling; line: number; fresh: boolean } | null = null;
 let quiet: ReturnType<typeof setTimeout> | undefined;
 function follow(from: Scrolling | null, to: Scrolling | null): void {
-  if (!sideBySide.value || !from || !to || from === echo) return;
-  echo = to;
+  if (!sideBySide.value || !from || !to || (from === echo?.side && (echo.fresh || from.topLine() === echo.line))) return;
   to.scrollToLine(from.topLine());
+  const put = (echo = { side: to, line: to.topLine(), fresh: true as boolean });
   clearTimeout(quiet);
-  quiet = setTimeout(() => (echo = null), ECHO_MS);
+  quiet = setTimeout(() => (put.fresh = false), ECHO_MS);
 }
 onBeforeUnmount(() => clearTimeout(quiet));
 
@@ -264,7 +266,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
               @edit="editAt"
               @scrolled="follow(reader, editor)"
             />
-            <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :text="text!" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
+            <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :sections="carry.sections.value" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
           </div>
         </ReadCards>
       </div>

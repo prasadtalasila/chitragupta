@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from chitragupta.core import config, ledger_tables, runlock
+from chitragupta.core import config, ledger_citable, ledger_tables, runlock
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.ledger_view import STATUSES, build_ledger, ledger_verdict
 from chitragupta.core.envelope import envelope
@@ -131,6 +131,31 @@ class TestViews:
 
     def test_a_citekey_wins_over_a_list(self, ledger_corpus):
         assert build_ledger(citekey="key_0", list_all=True)["view"] == "item"
+
+
+class TestCitable:
+    def test_a_row_is_citable_only_when_parsed_and_still_in_the_bib(
+        self, ledger_corpus, ledger_con
+    ):
+        ledger_tables.replace_stale(ledger_con, {"key_1", "key_2"})
+        ledger_con.commit()
+        rows = build_ledger(list_all=True)["rows"]
+        assert {row["citekey"]: row["citable"] for row in rows} == {
+            "broken_1": False,
+            "key_0": True,
+            "key_1": False,
+            "key_2": False,
+            "key_3": False,
+        }
+        assert {r["citekey"] for r in rows if r["citable"]} == ledger_citable.citable_citekeys(
+            ledger_con
+        )
+
+    def test_an_item_and_a_search_say_it_too(self, ledger_corpus):
+        assert build_ledger(citekey="key_0")["row"]["citable"] is True
+        assert build_ledger(citekey="broken_1")["row"]["citable"] is False
+        found = build_ledger(find="key", grouped=True)
+        assert {row["citekey"]: row["citable"] for row in found["citekeys"]}["key_0"] is True
 
 
 class TestVerdict:

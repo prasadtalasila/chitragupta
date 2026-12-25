@@ -2,8 +2,8 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
-import { useGateMarksStore } from "@/stores/gateMarks";
 import { useLayoutStore } from "@/stores/layout";
+import { useStepsStore } from "@/stores/steps";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import type { Mode } from "@/workspace/modes";
 
@@ -11,7 +11,7 @@ import { withToken } from "./agent-server";
 import { answer, ledgerAnswer, SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { DRAFT, GATE } from "./steps-data";
+import { DRAFT, GATE, stepsAnswer, stepsEntry } from "./steps-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
@@ -19,13 +19,14 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 const TEXT = "# Twins\n\nOne.\n\nTwo.\n";
 const FAILING = { ...GATE, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 3, citekey: SYNC, status: null }], outside: null }] };
 
-type Plan = { text?: () => Promise<unknown>; file?: () => Promise<unknown> };
+type Plan = { text?: () => Promise<unknown>; file?: () => Promise<unknown>; steps?: () => Promise<unknown> };
 
 function serve(plan: Plan = {}) {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/")) return answer(ledgerAnswer(path));
     if (path.startsWith("/api/draft/text?")) return plan.text ? plan.text() : answer({ draft: DRAFT, text: TEXT, expect: "e".repeat(64) });
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: FAILING, agent_bound: false });
+    if (path.startsWith("/api/draft/dossier/status?")) return plan.steps ? plan.steps() : new Promise(() => undefined);
     if (path.startsWith("/api/draft/style")) return answer({ command: "c", version: "1", notes: [], verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path === "/api/draft/dossier/file") return answer({ draft: DRAFT, name: "scope.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });
     if (path.startsWith("/api/draft/dossier/file?")) return plan.file ? plan.file() : answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64), editable: true });
@@ -90,14 +91,30 @@ describe("the draft document", () => {
     expect(EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.state.doc.toString()).toBe(`Mine. ${TEXT}`);
   });
 
-  it("shows Read with the saved text and the gate's marks once Edit saves", async () => {
+  it("says the gate's answer once Edit saves, for the steps it changed to be read again", async () => {
     serve();
     const { saved } = await documentAt("edit");
     await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
     EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.dispatch({ changes: { from: 0, insert: `See [@${SYNC}].\n\n` } });
     (document.querySelector("[data-editor-save]") as HTMLButtonElement).click();
     await vi.waitFor(() => expect(saved).toHaveBeenCalledWith(FAILING));
-    expect(useGateMarksStore().unknown[DRAFT]).toEqual([SYNC]);
+  });
+
+  it("marks the citekeys the steps' gate does not know as the draft opens, and follows each later answer", async () => {
+    const failing = stepsEntry({ gate: { path: DRAFT, ok: false, citations: 1, unknown: [{ line: 3, citekey: SYNC, status: null }], outside: null } });
+    const fetcher = serve({ text: () => answer({ draft: DRAFT, text: `# Twins\n\nSee [@${SYNC}].\n`, expect: "e".repeat(64) }), steps: () => answer(stepsAnswer(failing)) });
+    await documentAt("read");
+    await vi.waitFor(() => expect(side("read")?.querySelector(`[data-citekey="${SYNC}"]`)?.hasAttribute("data-unknown")).toBe(true));
+    expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/dossier/status?"))).toHaveLength(1);
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: stepsEntry({ gate: { path: DRAFT, ok: true, citations: 1, unknown: [], outside: null } }), problem: null };
+    await vi.waitFor(() => expect(side("read")?.querySelector(`[data-citekey="${SYNC}"]`)?.hasAttribute("data-unknown")).toBe(false));
+  });
+
+  it("asks for no steps, and marks nothing, in one of the dossier's files", async () => {
+    const fetcher = serve();
+    await documentAt("read", { name: "scope.md" });
+    await vi.waitFor(() => expect(side("read")?.querySelector("h1")?.textContent).toBe("Scope"));
+    expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/dossier/status?"))).toHaveLength(0);
   });
 
   it("goes to Edit at a block's line on a double-click, and back to Read on Esc with nothing unsaved", async () => {
@@ -145,7 +162,7 @@ describe("the draft document", () => {
     expect(lines).not.toHaveBeenCalled();
     await new Promise((done) => setTimeout(done, 200));
     read.dispatchEvent(new Event("scroll"));
-    expect(lines).toHaveBeenCalled();
+    expect(lines).not.toHaveBeenCalled();
     blocks[1]!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     await vi.waitFor(() => expect(view.state.doc.lineAt(view.state.selection.main.head).number).toBe(3));

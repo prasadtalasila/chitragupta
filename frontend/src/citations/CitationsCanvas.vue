@@ -7,6 +7,7 @@ import type { CitationsNetwork } from "@/api/generated/corpus/citations";
 import { useCitationsStore } from "@/stores/citations";
 import { useThemeStore } from "@/stores/theme";
 import { readTokens } from "@/topics/palette";
+import { paperLink } from "@/usage/links";
 
 import { elementsFor, LINE, marksFor, structureOf, TEXT } from "./elements";
 import { styleOf, TOKENS } from "./palette";
@@ -95,7 +96,7 @@ function listen(): void {
   cy!.on("resize", refit);
   cy!.on("dragpan scrollzoom pinchzoom", () => (citations.fittedTo = null));
   cy!.on("tap", tapped);
-  cy!.on("dbltap", "node[?reader]", (event) => void router.push(`/paper/${event.target.data("paper")}`));
+  cy!.on("dbltap", "node[?reader]", (event) => void router.push(paperLink(String(event.target.data("paper")))));
   cy!.on("mouseover", "node", pointed);
   cy!.on("mouseout", "node", left);
   cy!.on("dragfree", "node", (event) => (citations.placed!.at[event.target.id()] = { ...event.target.position() }));

@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import { useTopicsStore } from "@/stores/topics";
+import { paperLink } from "@/usage/links";
 
 import AnswerCard from "./AnswerCard.vue";
 import PaperCard from "./PaperCard.vue";
@@ -36,7 +37,7 @@ const shown = computed(() => {
       <h3 id="topic-uncovered" class="font-semibold">Uncovered papers</h3>
       <p class="text-muted-foreground text-xs">Papers no topic holds, named or emergent.</p>
       <ul class="mt-2 flex flex-col gap-1">
-        <li v-for="citekey in topics.graph.value!.uncovered" :key="citekey"><RouterLink :to="`/paper/${citekey}`" class="font-mono text-xs underline underline-offset-4">{{ citekey }}</RouterLink></li>
+        <li v-for="citekey in topics.graph.value!.uncovered" :key="citekey"><RouterLink :to="paperLink(citekey)" class="font-mono text-xs underline underline-offset-4">{{ citekey }}</RouterLink></li>
       </ul>
     </section>
     <AnswerCard v-else-if="shown === 'answer'" />

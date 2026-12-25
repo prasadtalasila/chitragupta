@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, reactive } from "vue";
 
+import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 
 import { settle } from "./agent-dom";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 
-const TEXT = "# Title\n\n## One\n\nPara.\n\n## Two\n";
+function section(title: string, level: number, start: number, end: number): SectionEntry {
+  return { title, level, start, end, lines: end - start + 1 };
+}
+
+const SECTIONS = [section("Title", 1, 1, 2), section("One", 2, 3, 6), section("Two", 2, 7, 7)];
 const HTML = '<h1 data-line="1">Title</h1><h2 data-line="3">One</h2><p data-line="5">Para.</p><h2 data-line="7"><em>Two</em></h2>';
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -26,7 +31,7 @@ function pane(html = HTML): HTMLElement {
 }
 
 async function overlay(fields: Record<string, unknown> = {}) {
-  const props = reactive({ root: pane(), text: TEXT, blocked: null as string | null, moveBlocked: null as string | null, chip: null as number | null, narrow: false, ...fields });
+  const props = reactive({ root: pane(), sections: SECTIONS as readonly SectionEntry[], blocked: null as string | null, moveBlocked: null as string | null, chip: null as number | null, narrow: false, ...fields });
   const carry = vi.fn();
   const mounted = await mountWithApp({ setup: () => () => h(ReadOverlay, { ...props, onCarry: carry }) });
   return { props, carry, ...mounted };
@@ -65,7 +70,7 @@ describe("a section's carry button beside the Read pane", () => {
     await over(block(props, 7).querySelector("em")!, "click");
     expect(trigger()?.getAttribute("aria-label")).toBe("Carry the section “Two”");
     expect(props.root.querySelector("[data-heading-carry]")).toBeNull();
-    props.text = "# Title\n";
+    props.sections = [section("Title", 1, 1, 1)];
     await settle();
     expect(trigger()).toBeNull();
   });
@@ -146,7 +151,7 @@ describe("a section's carry button beside the Read pane", () => {
     const { props, wrapper } = await overlay();
     const old = props.root;
     props.root = pane('<h2 data-line="1">One</h2>');
-    props.text = "## One\n";
+    props.sections = [section("One", 2, 1, 1)];
     await settle();
     await over(old.querySelector("h2")!);
     expect(trigger()).toBeNull();
@@ -158,8 +163,7 @@ describe("a section's carry button beside the Read pane", () => {
   });
 
   it("carries a section whose title the draft repeats by its lines", async () => {
-    const text = "# Title\n\n## One\n\nPara.\n\n## One\n";
-    const { props, carry } = await overlay({ text });
+    const { props, carry } = await overlay({ sections: [section("Title", 1, 1, 2), section("One", 2, 3, 6), section("One", 2, 7, 7)] });
     await over(block(props, 7));
     trigger()!.click();
     await settle();

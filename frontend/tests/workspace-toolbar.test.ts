@@ -7,7 +7,6 @@ import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useAgentStore } from "@/stores/agent";
 import { useConsoleStore } from "@/stores/console";
-import { useGateMarksStore } from "@/stores/gateMarks";
 import { useShellStore } from "@/stores/shell";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
 import type { Mode } from "@/workspace/modes";
@@ -92,12 +91,11 @@ describe("the draft's toolbar", () => {
     expect(document.querySelector("[data-stamp]")?.textContent?.trim()).toBe("Stamp○, pending");
   });
 
-  it("gates the draft into the console, marks its unknown citekeys, and logs a refusal", async () => {
+  it("gates the draft into the console, says the draft changed so its steps and marks are read again, and logs a refusal", async () => {
     const fetcher = served({ "/api/draft/gate?draft=content%2Fdrafts%2Ftwin-basics%2Fch-staleness.md": [{ status: 200, body: UNKNOWN_GATE }, { status: 500, body: { detail: "boom" } }] });
     const { changed } = await toolbar();
     (document.querySelector("[data-gate]") as HTMLElement).click();
     await settle();
-    expect(useGateMarksStore().unknown[PASSING]).toEqual(["sample_dt_sync_2023"]);
     expect(changed).toHaveBeenCalledOnce();
     expect(useConsoleStore().last).toMatchObject({ command: "c", failed: false });
     (document.querySelector("[data-gate]") as HTMLElement).click();

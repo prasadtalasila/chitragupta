@@ -6,9 +6,11 @@ import { adoptToken } from "@/api/client";
 import { useConsoleStore } from "@/stores/console";
 import { useJobsStore } from "@/stores/jobs";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
+import { useStepsStore } from "@/stores/steps";
 
 import { answer, ledgerAnswer, OVERVIEW, ROWS } from "./corpus-data";
 import { ENDED, job, jobsServer, line, runner, START } from "./jobs-data";
+import { DRAFT, stepsAnswer } from "./steps-data";
 
 const SYNC_BODY = { reparse: false, remove_stale: false, confirmed: [] };
 
@@ -65,5 +67,18 @@ describe("the ledger's titles after a job", () => {
     fetcher.mockClear();
     useJobsStore().ended(job({ ...ENDED, outcome: "result" }));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/corpus/ledger"))).toHaveLength(0);
+  });
+});
+
+describe("the steps after a job", () => {
+  it("reads again the steps of every draft already read, whose gate the job may have changed, and asks for no other", async () => {
+    const fetcher = vi.fn((path: string) => answer(path.startsWith("/api/draft/dossier/status?") ? stepsAnswer() : ledgerAnswer(path)));
+    vi.stubGlobal("fetch", fetcher);
+    useJobsStore().ended(job({ ...ENDED, outcome: "result" }));
+    expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/dossier/status?"))).toHaveLength(0);
+    await useStepsStore().refresh(DRAFT);
+    fetcher.mockClear();
+    useJobsStore().ended(job({ ...ENDED, outcome: "result" }));
+    await vi.waitFor(() => expect(fetcher.mock.calls.map(([path]) => String(path))).toEqual([`/api/draft/dossier/status?draft=${encodeURIComponent(DRAFT)}&steps=true`]));
   });
 });

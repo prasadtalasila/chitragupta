@@ -15,7 +15,6 @@ import { TASK_MARKS } from "@/steps/marks";
 import { useAgentStore } from "@/stores/agent";
 import { logged, OFFLINE } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
-import { useGateMarksStore } from "@/stores/gateMarks";
 import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
@@ -33,7 +32,6 @@ const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: Ste
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
-const gates = useGateMarksStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
 const bar = ref<HTMLElement | null>(null);
@@ -99,7 +97,7 @@ async function runGate(): Promise<void> {
   busy.value = "gate";
   refused.value = "";
   try {
-    gates.gated(props.draft, await logged("draft gate", gate(props.draft)));
+    await logged("draft gate", gate(props.draft));
     emit("changed");
   } catch (error) {
     sayRefused("Gate", error);

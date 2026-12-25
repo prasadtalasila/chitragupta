@@ -19,6 +19,26 @@ async function focusedName(page: Page): Promise<string | null> {
   return page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? null);
 }
 
+interface Clicked {
+  focused: string | null;
+  before: string;
+  after: string;
+  active: string;
+}
+
+async function clickedOn(page: Page, selector: string): Promise<Clicked> {
+  const box = (await (await page.$(selector))!.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const at = (px: number, py: number) => {
+    const named = (found: Element | null) => (found ? `${found.tagName.toLowerCase()}${found.getAttribute("aria-label") ? `[${found.getAttribute("aria-label")}]` : ""}.${found.className}` : "none");
+    return { found: named(document.elementFromPoint(px, py)), focused: document.activeElement?.getAttribute("aria-label") ?? null, active: named(document.activeElement) };
+  };
+  const before = await page.evaluate(at, x, y);
+  await page.mouse.click(x, y);
+  const after = await page.evaluate(at, x, y);
+  return { focused: after.focused, before: before.found, after: after.found, active: after.active };
+}
+
 async function showShort(page: Page): Promise<void> {
   await page.click(`${PANE} button[aria-label="Show short passages"]`);
   await page.waitForFunction((pane) => document.querySelectorAll(`${pane} article[data-passage]`).length === 4, {}, PANE);
@@ -113,8 +133,8 @@ describe("the Paper pane, on the sample project's papers", () => {
   it("keeps the focused passage across fifty screens of scrolling, and ↓ continues from it", async () => {
     await open(page, ANOMALY);
     await textOf(page, PANE, `pages · ${PAGES} pages`);
-    await page.click(`${PANE} article[data-passage]`);
-    expect(await focusedName(page)).toBe(`Page 1 of ${PAGES}`);
+    const clicked = await clickedOn(page, `${PANE} article[data-passage]`);
+    expect(clicked).toEqual({ focused: `Page 1 of ${PAGES}`, before: expect.any(String), after: expect.any(String), active: expect.any(String) });
     for (let screen = 0; screen < 50; screen += 1) await page.mouse.wheel({ deltaY: 900 });
     await page.waitForFunction((pane) => (document.querySelector(`${pane} [role="feed"]`)?.parentElement?.scrollTop ?? 0) > 20000, {}, PANE);
     expect(await focusedName(page)).toBe(`Page 1 of ${PAGES}`);

@@ -26,10 +26,14 @@ async function opened(): Promise<PDFDocumentLoadingTask> {
   return pdfjs.getDocument({ data, useWasm: false, wasmUrl: `${base}wasm/`, iccUrl: `${base}iccs/` });
 }
 
-// pdf.js refuses a second render on a canvas still drawing: the newest click wins.
+// pdf.js refuses a second render on a canvas still drawing: the newest click wins, even while its page is fetched.
+let asked = 0;
 async function draw(): Promise<void> {
+  const ticket = ++asked;
   drawing?.cancel();
   const shown = await doc.value!.getPage(page.value);
+  if (ticket !== asked) return;
+  drawing?.cancel();
   const viewport = shown.getViewport({ scale: scale.value * window.devicePixelRatio });
   const target = canvas.value!;
   target.width = viewport.width;

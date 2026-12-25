@@ -77,8 +77,12 @@ const types = [...(props.skeleton ? [useSkeletonType(source)] : []), useRewriteT
 const cites = useCitekeys(sources, view, host);
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
+function unload(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
 function setDirty(now: boolean): void {
   dirty.value = now;
+  window[now ? "addEventListener" : "removeEventListener"]("beforeunload", unload);
   emit("dirty", now);
 }
 
@@ -145,6 +149,9 @@ async function save(over?: string): Promise<void> {
       agentBound.value = saved.value.agent_bound;
       emit("saved", text, saved.value.gate as GatePayload, saved.value.expect);
     }
+    // Left while the save was answering: the text kept is on disk now, or newer than it, and no editor shows it.
+    const kept = buffers.get(key);
+    if (kept) return void (kept.text === text ? buffers.delete(key) : (kept.expect = expect.value));
     // Typed into while the save was answering: those words are not on disk yet.
     setDirty(editor!.text() !== text);
     theirs.value = null;
@@ -207,6 +214,7 @@ function tell(): void {
 
 onMounted(load);
 onBeforeUnmount(() => {
+  window.removeEventListener("beforeunload", unload);
   if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value });
   editor?.destroy();
 });

@@ -74,6 +74,14 @@ describe("an outline in Read", () => {
     expect(edit).not.toHaveBeenCalled();
   });
 
+  it("counts a pick whose row the core says no draft may cite, parsed or not, as one the ledger lacks", async () => {
+    const rows = ROWS.map((found) => (found.citekey === OVERVIEW ? { ...found, status: "parsed", citable: false } : found));
+    vi.stubGlobal("fetch", vi.fn((path: string) => answer(ledgerAnswer(path, { rows }))));
+    await read();
+    expect(toggle(7).textContent).toBe("picks: 2 · 2 not in the ledger ▸");
+    expect(useLedgerTitlesStore().titles[OVERVIEW]).toBe(ROWS.find((found) => found.citekey === OVERVIEW)!.title);
+  });
+
   it("folds a whole section from its heading, and passes over what is folded by arrow", async () => {
     await read();
     toggle(3).click();
