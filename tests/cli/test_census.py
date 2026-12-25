@@ -1,3 +1,4 @@
+import re
 from typing import TypedDict
 
 import pytest
@@ -12,8 +13,13 @@ from tests.cli._census import (
     names_follow_the_rule,
     render_takes_its_payload,
 )
+from tests.conftest import REPO_ROOT
 
 SERVES = frozenset({"webapp"})
+CODE_STANDARDS = REPO_ROOT / "docs" / "CODE-STANDARDS.md"
+_LEAVES_SENTENCE = re.compile(
+    r"`tests/cli/test_census\.py` walks the parsers to every command and mode \((\d+) leaves\)"
+)
 
 
 @pytest.fixture(scope="module")
@@ -25,6 +31,28 @@ def test_the_census_walks_the_parsers_down_to_every_mode(found):
     assert len(found) == len(set(found)) == 112
     assert {"draft gate", "draft dossier set-language", "review verbatim locate"} <= set(found)
     assert {"draft dossier", "review verbatim", "draft"} & set(found) == set()
+
+
+def _stated_leaves(text):
+    match = _LEAVES_SENTENCE.search(" ".join(text.split()))
+    assert match, (
+        "docs/CODE-STANDARDS.md no longer has the sentence '`tests/cli/test_census.py` walks the "
+        "parsers to every command and mode (N leaves)'. Restore it or teach this test its shape."
+    )
+    return int(match.group(1))
+
+
+def test_code_standards_states_the_census_size(found):
+    stated = _stated_leaves(CODE_STANDARDS.read_text(encoding="utf-8"))
+    assert stated == len(found), (
+        f"docs/CODE-STANDARDS.md says the census walks {stated} leaves; it walks {len(found)}. "
+        "Correct the number in the sentence '`tests/cli/test_census.py` walks the parsers ...'."
+    )
+
+
+def test_a_reworded_census_sentence_fails_loudly():
+    with pytest.raises(AssertionError, match="docs/CODE-STANDARDS.md"):
+        _stated_leaves("The census walks many leaves.")
 
 
 def test_every_leaf_but_the_server_is_split(found):

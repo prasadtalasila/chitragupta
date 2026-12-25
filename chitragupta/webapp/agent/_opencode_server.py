@@ -32,6 +32,7 @@ NOTE = (
     "dependencies, which can take a few minutes."
 )
 NOT_RESUMED = "Could not resume `{id}`; this is a new conversation."
+BY_PERSON = "Refused by the person."
 STOPPED = "The webapp stopped OpenCode while it started."
 SLOW = (
     "OpenCode did not load this project within {seconds:g} s. Run `opencode` once in "
@@ -182,3 +183,23 @@ async def open_session(client: Client, rules: list[dict], resume: str | None) ->
     if not checks.echoed(rules, echo, patched=bool(found)):
         raise Refused(NOT_KEPT)
     return bool(found), resume if found else echo["id"]
+
+
+def reply_route(request: str, reply: str, message: str) -> tuple[str, dict]:
+    body = (
+        {"reply": reply} if reply == "once" else {"reply": reply, "message": message or BY_PERSON}
+    )
+    return f"/permission/{quote(request, safe='')}/reply", body
+
+
+def session_route(session: str, action: str) -> str:
+    return f"/session/{quote(session, safe='')}/{action}"
+
+
+def reject_route(request: str) -> str:
+    return f"/question/{quote(request, safe='')}/reject"
+
+
+def failure(exc: BaseException, said: str) -> str:
+    message = str(exc) if isinstance(exc, Refused) else f"OpenCode could not start ({exc})."
+    return message + (f" It said: {said}" if said else "")
