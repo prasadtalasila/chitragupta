@@ -19,9 +19,9 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         parser = ClickParser(description="One row per draft: what changed and what is stale.")
     parser.epilog = (
         "Examples:\n"
-        "$ python -m chitragupta.review activity\n"
-        "$ python -m chitragupta.review activity --since 2026-11-01 --stale\n"
-        "$ python -m chitragupta.review activity --draft survey --json"
+        "$ %(prog)s\n"
+        "$ %(prog)s --since 2026-11-01 --stale\n"
+        "$ %(prog)s --draft survey --json"
     )
     parser.add_argument("--since", help="Only drafts changed on or after this date, YYYY-MM-DD")
     parser.add_argument("--draft", help="A draft's dossier path, or part of it")

@@ -16,9 +16,9 @@ BUILD = build_feedback  # pylint: disable=invalid-name
 
 EPILOG = f"""\
 Examples:
-$ python -m chitragupta.review feedback content/drafts/<topic>/<stem>.md
-$ python -m chitragupta.review feedback content/drafts/<topic>/<stem>.md --json
-$ python -m chitragupta.review feedback content/drafts/<topic>/<stem>.md --ground --json
+$ %(prog)s content/drafts/<topic>/<stem>.md
+$ %(prog)s content/drafts/<topic>/<stem>.md --json
+$ %(prog)s content/drafts/<topic>/<stem>.md --ground --json
 
 First write feedback.json in the draft's dossier. It is deleted once read:
 {{"section": "<heading's title, or null for the text above the first section>",
