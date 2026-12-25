@@ -107,10 +107,11 @@ def main(argv: Sequence[str]) -> None:
     sys.stdout = sys.stderr
     # The request and the orphan watch own fd 0, on a copy no program the call starts inherits: its
     # input is the null device. A program given the pipe would wait on input that never comes, and
-    # on Windows the call hung while the watch's read was pending.
-    control = os.fdopen(os.dup(0), "rb")
+    # on Windows the call hung while the watch's read was pending. The copy is never closed: on
+    # Windows a close waits for that pending read, so the process exit ends it instead.
+    control = os.fdopen(os.dup(0), "rb", closefd=False)
     null = os.open(os.devnull, os.O_RDONLY)
     os.dup2(null, 0)
     os.close(null)
-    with channel, control:
+    with channel:
         serve(argv, control, channel)

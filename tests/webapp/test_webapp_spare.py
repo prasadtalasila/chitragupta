@@ -462,7 +462,7 @@ def test_main_keeps_fd_1_for_the_answer_and_fd_0_for_the_request_on_copies(monke
         made.close = lambda fd=fd: seen.append(("closed", fd))
     monkeypatch.setattr(os, "dup", lambda fd: seen.append(("dup", fd)) or {1: 9, 0: 8}[fd])
     monkeypatch.setattr(
-        os, "fdopen", lambda fd, mode: seen.append(("fdopen", fd, mode)) or files[fd]
+        os, "fdopen", lambda fd, mode, **kw: seen.append(("fdopen", fd, mode, kw)) or files[fd]
     )
     monkeypatch.setattr(os, "open", lambda path, flags: seen.append(("open", path)) or 7)
     monkeypatch.setattr(os, "dup2", lambda fd, to: seen.append(("dup2", fd, to)))
@@ -476,15 +476,14 @@ def test_main_keeps_fd_1_for_the_answer_and_fd_0_for_the_request_on_copies(monke
     sys.stdout = stdout
     assert seen == [
         ("dup", 1),
-        ("fdopen", 9, "wb"),
+        ("fdopen", 9, "wb", {}),
         ("dup2", 2, 1),
         ("dup", 0),
-        ("fdopen", 8, "rb"),
+        ("fdopen", 8, "rb", {"closefd": False}),
         ("open", os.devnull),
         ("dup2", 7, 0),
         ("close", 7),
         (["m"], files[8], files[9]),
-        ("closed", 8),
         ("closed", 9),
     ]
 
