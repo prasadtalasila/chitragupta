@@ -87,7 +87,8 @@ there are no pictures.
 **Catches.** An empty horizontal band taller than a third of the
 figure, between the node boxes or between the outermost node and the
 picture's edge, so a far-off node and a stray path or label both show.
-Only vertical gaps count. Target: `figure`. LaTeX sets a figure as one
+Only vertical gaps count. Several pictures in one file are each judged
+against their own extent. Target: `figure`. LaTeX sets a figure as one
 rectangle, so the empty band is page the text cannot use.
 
 Faulty: a note sits 30mm above the row it describes.
@@ -169,9 +170,9 @@ it is a question, not a defect. For a small `pipeline`:
   budget-edges          figure     1 edge; pipeline reference 3 to 4
 ```
 
-They cannot be allowed. A file with several pictures has its height
-and slack under "not measured", since the probe reads only the last
-picture.
+They cannot be allowed. A file with several pictures has its height,
+slack and squash under "not measured": each picture has its own extent,
+and these are not measured across pictures.
 
 ### `size-height`
 

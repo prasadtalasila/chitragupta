@@ -1,0 +1,12 @@
+% figure check fixture: two panels that reuse the node names a and b.
+% In the first they overlap; in the second they stand apart, joined by
+% an arrow.
+\begin{tikzpicture}
+  \node[draw] (a) at (0,0) {A};
+  \node[draw] (b) at (0.2,0.1) {B};
+\end{tikzpicture}\hspace{2em}%
+\begin{tikzpicture}
+  \node[draw] (a) at (0,0) {A};
+  \node[draw] (b) at (2,0) {B};
+  \draw[->] (a) -- (b);
+\end{tikzpicture}%

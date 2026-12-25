@@ -13,7 +13,12 @@ from chitragupta.core.page import ARTICLE
 from chitragupta.core.figure._advisory import UNRECORDED, advise
 from chitragupta.core.figure._allow import Allow, Malformed, parse_allows, settle
 
-from chitragupta.core.figure._connector_check import CONNECTOR, SEVERAL, connector_rules
+from chitragupta.core.figure._connector_check import (
+    CONNECTOR,
+    SEVERAL,
+    connector_rules,
+    panels,
+)
 from chitragupta.core.figure._connectors import connectors
 from chitragupta.core.figure._contrast import CONTRAST, contrast_check
 from chitragupta.core.figure._house import HOUSE, house_check, source_rules
@@ -45,7 +50,7 @@ GEOMETRY = (
     *HOUSE,
 )
 
-# The probe sits in the last `tikzpicture`, so a file with none is not compiled at all, rather than
+# The probe sits in each `tikzpicture`, so a file with none is not compiled at all, rather than
 # blaming the figure for the probe's failure.
 NO_PICTURE = "the file has no tikzpicture environment to measure"
 NO_EXTENT = "the picture's extent was not printed (is its last tikzpicture inside a macro?)"
@@ -115,7 +120,7 @@ def apply(
     advisory += wording_rules(source)[1]
     allows = parse_allows(source)
     settled = settle(allows.wellformed, fired, not_measured, layout, _names(figure))
-    loose = len(connectors(figure.drawn)[1]) if figure.drawn else None
+    loose = sum(len(connectors(d)[1]) for d in panels(figure.drawn)) if figure.drawn else None
     return CheckResult(
         path,
         width_pt,
@@ -146,7 +151,7 @@ def evaluate(
     if not missing:
         findings, not_measured = _size(source, figure, width_pt)
         findings += _geometry(figure)
-        if _pictures(source) > 1:
+        if _pictures(source) > 1 and not _split(figure):
             not_measured.append(("node-overlap", SEVERAL.format(_pictures(source))))
         else:
             findings += _overlaps(figure)
@@ -186,12 +191,10 @@ def _names(figure: FigureResult) -> set[str] | None:
 
 
 def _unmeasurable(source: str, figure: FigureResult) -> str:
-    """`""` when they can. An earlier picture's nodes sit in another frame, so several pictures are
-    not measured.
-    """
+    """`""` when they can. Each picture has its own extent, so several are not measured."""
     pictures = _pictures(source)
     if pictures > 1 and not _missing(figure):
-        return f"{pictures} tikzpictures; only the last one's extent is read"
+        return f"{pictures} tikzpictures; each has its own extent, not measured across them"
     return _missing(figure)
 
 
@@ -248,11 +251,19 @@ def _geometry(figure: FigureResult) -> list[Finding]:
     return found
 
 
+def _split(figure: FigureResult) -> bool:
+    """Whether the probe measured each picture alone."""
+    return bool(figure.drawn.panels if figure.drawn else figure.panels)
+
+
 def _overlaps(figure: FigureResult) -> list[Finding]:
     """Every drawn node where the probe logged them, so unnamed text such as a zone title is
     measured.
     """
-    pairs = drawn_overlaps(figure.drawn) if figure.drawn else figure.overlapping
+    if not figure.drawn:
+        pairs = figure.overlapping
+    else:
+        pairs = [pair for drawn in panels(figure.drawn) for pair in drawn_overlaps(drawn)]
     return [Finding("node-overlap", f"{one}+{other}", "boxes intersect") for one, other in pairs]
 
 
