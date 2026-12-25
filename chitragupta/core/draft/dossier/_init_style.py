@@ -7,6 +7,7 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     draft_relpath,
     known_citekeys,
+    require_own_dossier,
 )
 from chitragupta.core.draft.dossier._runs import mark_run, run_session
 from chitragupta.core.draft.dossier._create import init
@@ -69,6 +70,7 @@ def build_dossier_init(
     skeleton: bool = False,
 ) -> DossierInitPayload:
     path = Path(draft)
+    require_own_dossier(path)
     if skeleton:
         check_plannable(path, genre)
     if title is None:

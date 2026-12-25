@@ -7,7 +7,7 @@ import unicodedata
 from collections import Counter
 from typing import TYPE_CHECKING, TypedDict
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap_index_doc
 from chitragupta.core.review import _blocks
 
 if TYPE_CHECKING:
@@ -59,10 +59,13 @@ def _balanced(match: str) -> bool:
 
 def _all_matched(match: str, fragment: str) -> bool:
     """Whether the scan compared everything the passage says: code and
-    citekeys are blanked before it, and it reads ASCII words only."""
-    if any(ord(c) > 127 and unicodedata.category(c)[0] in "LMNS" for c in match):
+    citekeys are blanked before it, and it reads no symbol beyond ASCII and
+    no script written without spaces."""
+    if overlap_index_doc.NOT_READ.search(match):
         return False
-    return overlap_index.WORD.findall(match.lower()) == fragment.split()
+    if any(ord(c) > 127 and unicodedata.category(c)[0] == "S" for c in match):
+        return False
+    return overlap_index_doc.words(match) == fragment.split()
 
 
 def _stands_alone(text: str, start: int, end: int) -> bool:

@@ -2573,6 +2573,25 @@ class TestUncompared:
         if uncompared:
             assert "no text" in reasons["verbatim-run"]
 
+    @pytest.mark.parametrize(
+        ("version", "uncompared"),
+        [("0.1.0", True), (None, False), ("unknown", False), (3, False), ("same", False)],
+    )
+    def test_verbatim_runs_are_uncompared_against_another_release_series(
+        self, isolated_config, version, uncompared
+    ):
+        draft = content_draft(isolated_config, "drafts/t/survey.md")
+        draft.write_text("# Survey\n")
+        baseline = self._style() | (
+            {}
+            if version is None
+            else {"version": review.version() if version == "same" else version}
+        )
+        reasons = _recheck.uncompared(draft, self._style(), baseline)
+        assert ("verbatim-run" in reasons) is uncompared
+        if uncompared:
+            assert "0.1.0" in reasons["verbatim-run"]
+
     def test_no_verbatim_report_leaves_verbatim_runs_compared(self, isolated_config):
         draft = content_draft(isolated_config, "drafts/t/survey.md")
         draft.write_text("# Survey\n")

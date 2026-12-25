@@ -1,16 +1,11 @@
 """The source document's own text behind a range of global token positions, with its real casing and
-punctuation. Tokenizing with `[A-Za-z0-9]+` then lowercasing must give exactly `_norm`'s tokens;
-`WORD` itself cannot be reused, since on raw text it splits on capitals.
+punctuation. The spans must be `overlap_index_doc.word_spans`, whose words are exactly `_norm`'s:
+any other tokenization shifts every position.
 """
 
 from __future__ import annotations
 
-import re
-
-from chitragupta.core import overlap_index
-
-# Case-preserving counterpart of `overlap_index.WORD`.
-_RAW_WORD = re.compile(r"[A-Za-z0-9]+")
+from chitragupta.core import overlap_index, overlap_index_doc
 
 # citekey -> (validity key, [(page_text, [(char_start, char_end), ...])]). Keyed on
 # `overlap_index._fingerprint_key`, not the citekey: a reparse rewrites the text without touching
@@ -31,7 +26,7 @@ def _tokenized_pages(citekey: str) -> list[tuple[str, list[tuple[int, int]]]] | 
     if cached is not None and cached[0] == key:
         return cached[1]
     pages = [
-        (text, [m.span() for m in _RAW_WORD.finditer(text)])
+        (text, [(start, end) for start, end, _ in overlap_index_doc.word_spans(text)])
         for text in overlap_index._pages_from_parsed_text(parsed_path)
     ]
     _PAGES[citekey] = (key, pages)

@@ -6,7 +6,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from chitragupta.core import config, events
+from chitragupta.core import config, events, review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import draft_relpath
@@ -51,6 +51,8 @@ def read_agenda(draft: Path) -> AgendaEntry | None:
         document = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         document = None
+    if isinstance(document, dict) and not review.filed_for(draft, document):
+        return None
     items = _items(document)
     if items is None:
         events.note(f"{draft_relpath(path)} is not an agenda payload; the agenda is left out.")

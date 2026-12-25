@@ -1,22 +1,24 @@
 """Rejecting a coverage candidate: one marked row in the dossier's `rejected.md`, removing or
 amending only rows written this way. An append keeps the file's own line ending and never fuses with
 a last row that lacks a newline; a rewrite goes through a temp file. No lock: dossier appends are
-lock-free.
+lock-free, so a write refuses when the file changed since it was read. That narrows the window to
+the re-read and the replace; nothing a person's editor honours can close it.
 """
 
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import (
     REJECTED_MD,
     _ROW_SPLIT,
     dossier_dir,
     known_citekeys,
+    require_own_dossier,
 )
 from chitragupta.core.draft.dossier._citekeys import MARK, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._create import _REJECTED_TEMPLATE
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from chitragupta.core.review import _filed_reports
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES, cited_citekeys
 
@@ -32,15 +34,29 @@ def _marked(line: str) -> bool:
     return len(cells) == 3 and MARK.search(cells[2]) is not None
 
 
-def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[int]]:
-    """The file, its lines, and the indexes of the card's rows and the hand-written rows that name
-    `citekey`.
+def _held(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _replace(path: Path, held: bytes | None, data: bytes) -> None:
+    if _held(path) != held:
+        raise Conflict(
+            f"{path} changed while this command ran, so nothing was written. Run the command again."
+        )
+    write_draft_file(f"Writing {path.name}", path, data)
+
+
+def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[int], bytes | None]:
+    """The file, its lines, the indexes of the card's rows and the hand-written rows that name
+    `citekey`, and the bytes read, which a write compares before replacing them.
     """
+    require_own_dossier(draft)
     path = dossier_dir(draft) / REJECTED_MD
-    lines: list[str] = []
-    if path.is_file():
-        with path.open(encoding="utf-8", newline="") as handle:
-            lines = handle.read().splitlines(keepends=True)
+    held = _held(path)
+    lines = [] if held is None else held.decode("utf-8").splitlines(keepends=True)
     known = (known_citekeys() or set()) | {citekey}
     mine, theirs = [], []
     for index, line in enumerate(lines):
@@ -49,7 +65,7 @@ def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[i
             continue
         if citekey in rejected_cell_citekeys(cells[0], known):
             (mine if _marked(line) else theirs).append(index)
-    return path, lines, mine, theirs
+    return path, lines, mine, theirs, held
 
 
 def current_report(draft: Path) -> dict:
@@ -103,7 +119,7 @@ def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str
     known = known_citekeys()
     if known is not None and citekey not in known:
         raise UsageRefused(f"{citekey} is not in the corpus any more; there is nothing to reject.")
-    path, lines, mine, theirs = _rows(draft, citekey)
+    path, lines, mine, theirs, held = _rows(draft, citekey)
     if mine or theirs:
         raise UsageRefused(f"{citekey} is already rejected in {path.name}.")
     row = (
@@ -113,7 +129,7 @@ def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str
     ending = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
     if not lines:
         path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomically(path, (_REJECTED_TEMPLATE + row + "\n").encode("utf-8"))
+        _replace(path, held, (_REJECTED_TEMPLATE + row + "\n").encode("utf-8"))
         return row
     if not lines[-1].endswith(("\n", "\r")):
         lines[-1] += ending
@@ -122,7 +138,7 @@ def reject(draft: Path, citekey: str, reason: str | None, *, today: date) -> str
         lines += [ending, *(line + ending for line in _TABLE), row + ending]
     else:
         lines.insert(end, row + ending)
-    write_atomically(path, "".join(lines).encode("utf-8"))
+    _replace(path, held, "".join(lines).encode("utf-8"))
     return row
 
 
@@ -131,7 +147,7 @@ def reject_or_amend(
 ) -> tuple[str, str]:
     """`("reasoned", row)` when a reason is given for a key only this card has rejected."""
     reason = reason if reason and _cell(reason) else None
-    _, _, mine, theirs = _rows(draft, citekey)
+    _, _, mine, theirs, _ = _rows(draft, citekey)
     if reason and mine and not theirs:
         return "reasoned", amend(draft, citekey, reason)
     return "rejected", reject(draft, citekey, reason, today=today)
@@ -140,7 +156,7 @@ def reject_or_amend(
 def amend(draft: Path, citekey: str, reason: str) -> str:
     if not _cell(reason):
         raise UsageRefused("A blank reason cannot replace a row's reason.")
-    path, lines, mine, _ = _rows(draft, citekey)
+    path, lines, mine, _, held = _rows(draft, citekey)
     if not mine:
         raise UsageRefused(f"{path.name} has no row this card wrote for {citekey}.")
     line = lines[mine[0]]
@@ -152,16 +168,16 @@ def amend(draft: Path, citekey: str, reason: str) -> str:
     )
     row = f"| {cells[0].strip()} | {cells[1].strip()} | {_cell(reason)} {marker} |"
     lines[mine[0]] = row + line[len(body) :]
-    write_atomically(path, "".join(lines).encode("utf-8"))
+    _replace(path, held, "".join(lines).encode("utf-8"))
     return row
 
 
 def unreject(draft: Path, citekey: str) -> list[str]:
-    path, lines, mine, theirs = _rows(draft, citekey)
+    path, lines, mine, theirs, held = _rows(draft, citekey)
     if not mine:
         why = "written by hand" if theirs else "not rejected"
         raise UsageRefused(f"{citekey}'s rejection in {path.name} is {why}; leave it to a person.")
     removed = [lines[index].rstrip("\r\n") for index in mine]
     kept = [line for index, line in enumerate(lines) if index not in set(mine)]
-    write_atomically(path, "".join(kept).encode("utf-8"))
+    _replace(path, held, "".join(kept).encode("utf-8"))
     return removed

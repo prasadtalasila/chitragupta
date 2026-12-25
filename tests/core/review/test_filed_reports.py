@@ -3,8 +3,15 @@ import json
 import pytest
 
 from chitragupta.core import config, review
-from chitragupta.core.refusals import NotFound
-from chitragupta.core.review import _coverage_reject, _filed_reports
+from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.review import (
+    _coverage_reject,
+    _coverage_run,
+    _filed_reports,
+    _support_run,
+    _verbatim_run,
+)
+from chitragupta.core.review._report_files import report_files
 from tests.conftest import content_draft
 
 
@@ -61,3 +68,102 @@ class TestFiled:
         assert json.loads(path.read_text(encoding="utf-8"))["draft"] == str(markdown)
         with pytest.raises(NotFound, match="--write"):
             _coverage_reject.current_report(latex)
+
+
+class TestFilingOverTheOtherDraftsReport:
+    def test_the_json_is_refused_and_left_as_it_was(self, twins):
+        markdown, latex = twins
+        path = file_for(markdown, "verbatim", str(markdown))
+        before = path.read_bytes()
+        with pytest.raises(Conflict) as refused:
+            file_for(latex, "verbatim", str(latex))
+        assert path.read_bytes() == before
+        assert "survey.md" in str(refused.value)
+        assert "nothing was written" in str(refused.value).lower()
+
+    def test_the_markdown_render_is_refused_before_it_is_written(self, twins):
+        markdown, latex = twins
+        file_for(markdown, "verbatim", str(markdown))
+        review.write(markdown, "verbatim", "mine\n", ["md"])
+        with pytest.raises(Conflict):
+            review.write(latex, "verbatim", "theirs\n", ["md"])
+        assert review.report_path(markdown, "verbatim").read_text(encoding="utf-8") == "mine\n"
+
+    def test_the_drafts_own_report_is_replaced(self, twins):
+        markdown = twins[0]
+        file_for(markdown, "verbatim", str(markdown))
+        path = file_for(markdown, "verbatim", str(markdown), findings=[{"id": "a"}])
+        assert json.loads(path.read_text(encoding="utf-8"))["findings"] == [{"id": "a"}]
+
+    @pytest.mark.parametrize("held", ["{}", "[]", "not json", '{"draft": 3}'])
+    def test_a_report_naming_no_draft_is_replaced(self, twins, held):
+        path = review.report_path(twins[1], "verbatim", "json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(held, encoding="utf-8")
+        file_for(twins[1], "verbatim", str(twins[1]))
+        assert json.loads(path.read_text(encoding="utf-8"))["draft"] == str(twins[1])
+
+    def test_a_thesis_chapter_files_beside_its_rendered_preview(self, isolated_config):
+        chapter = content_draft(config, "drafts/t/methods.tex")
+        chapter.write_text("\\section{Methods}\n", encoding="utf-8")
+        preview = content_draft(config, "rendered/t/methods.md")
+        preview.write_text("# Methods\n", encoding="utf-8")
+        assert review.report_path(preview, "verbatim", "json") == review.report_path(
+            chapter, "verbatim", "json"
+        )
+        for _ in range(2):
+            review.write(chapter, "verbatim", "report\n", ["md"])
+            file_for(chapter, "verbatim", "content/drafts/t/methods.tex")
+        assert _filed_reports.filed(chapter, "verbatim")["draft"].endswith("methods.tex")
+
+
+RUNS = {
+    "verbatim": (_verbatim_run.record, lambda draft: _verbatim_run.last(draft)[1]),
+    "coverage": (_coverage_run.record, _coverage_run.last_seconds),
+    "support": (_support_run.record, _support_run.last_seconds),
+}
+
+
+class TestRunRecords:
+    @pytest.mark.parametrize("aid", sorted(RUNS))
+    def test_a_run_of_the_other_draft_is_not_this_drafts(self, twins, aid):
+        record, last = RUNS[aid]
+        record(twins[0], 12.0)
+        assert last(twins[0]) == 12.0
+        assert last(twins[1]) is None
+
+    @pytest.mark.parametrize("aid", sorted(RUNS))
+    def test_a_run_recorded_before_it_named_its_draft_is_read(self, twins, aid):
+        record, last = RUNS[aid]
+        record(twins[0], 12.0)
+        path = {"verbatim": _verbatim_run, "coverage": _coverage_run, "support": _support_run}[
+            aid
+        ].run_path(twins[1])
+        kept = json.loads(path.read_text(encoding="utf-8"))
+        del kept["draft"]
+        path.write_text(json.dumps(kept), encoding="utf-8")
+        assert last(twins[1]) == 12.0
+
+    @pytest.mark.parametrize("aid", sorted(RUNS))
+    def test_a_run_record_that_is_not_an_object_is_absent(self, twins, aid):
+        record, last = RUNS[aid]
+        record(twins[0], 12.0)
+        module = {"verbatim": _verbatim_run, "coverage": _coverage_run, "support": _support_run}
+        module[aid].run_path(twins[0]).write_text("[12]", encoding="utf-8")
+        assert last(twins[0]) is None
+
+
+class TestReportFiles:
+    def test_the_other_drafts_report_is_not_listed(self, twins):
+        markdown, latex = twins
+        file_for(markdown, "verbatim", str(markdown))
+        review.write(markdown, "verbatim", "mine\n", ["md"])
+        theirs = {r["kind"]: r for r in report_files(latex)}["verbatim"]
+        mine = {r["kind"]: r for r in report_files(markdown)}["verbatim"]
+        assert (theirs["md"], theirs["json"], theirs["modified"], theirs["stale"]) == (
+            None,
+            None,
+            None,
+            False,
+        )
+        assert mine["json"] is not None and mine["md"] is not None

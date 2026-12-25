@@ -9,7 +9,8 @@ from chitragupta.core.review import _verbatim_run
 from chitragupta.core.review import verbatim_check as vc
 from chitragupta.core.review.verbatim_check import _lexical, _scan, _scan_notes
 from chitragupta.core.review.verbatim_cards import build_verbatim_cards
-from tests.conftest import add_parsed_item, content_draft
+from chitragupta.core.corpus.pdf_text._backends import _extract_pdftotext
+from tests.conftest import REPO_ROOT, add_parsed_item, content_draft, pdftotext_available
 
 OVERVIEW = "sample_dt_overview_2024"
 SYNC = "sample_dt_sync_2023"
@@ -566,3 +567,39 @@ class TestAnAllowlistThatGrewSinceTheFullScan:
 
         assert _lexical.not_allowlisted(kept, now) == (kept, 0)
         assert len(kept) == 1
+
+
+SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
+SAMPLE_IDS = {
+    "dt-overview/survey.md": None,
+    "dt-overview/staleness-chapter.md": None,
+    "dt-overview/staleness-tutorial.md": None,
+    "dt-overview/trust-chapter.tex": None,
+    "twin-basics/ch-staleness.md": {"dcb1bf8621d0"},
+}
+
+
+def _filed_lexical_ids(name):
+    path = SAMPLE / "content" / "review" / name.rsplit(".", 1)[0]
+    filed = json.loads(path.with_name(f"{path.name}.verbatim.json").read_text(encoding="utf-8"))
+    return {f["id"] for f in filed["findings"] if f["tier"] in _lexical.LEXICAL_TIERS}
+
+
+@pytest.mark.skipif(not pdftotext_available, reason="needs pdftotext")
+class TestTheSampleProjectsIds:
+    def test_every_lexical_finding_keeps_its_id(self, ledger_con, tmp_path):
+        for pdf in sorted((SAMPLE / "papers" / "files").glob("*.pdf")):
+            out = tmp_path / f"{pdf.stem}.txt"
+            _extract_pdftotext(str(pdf), out)
+            add_parsed_item(ledger_con, tmp_path, pdf.stem, out.read_text(encoding="utf-8"))
+        ledger_con.commit()
+        found = {}
+        for name, pinned in SAMPLE_IDS.items():
+            draft = content_draft(config, f"drafts/{name}")
+            draft.write_text((SAMPLE / "content" / "drafts" / name).read_text("utf-8"), "utf-8")
+            expected = _filed_lexical_ids(name) if pinned is None else pinned
+            found[name] = ({f["id"] for f in _lexical.scan(draft, None, 1).findings}, expected)
+        assert {name: got for name, (got, _) in found.items()} == {
+            name: expected for name, (_, expected) in found.items()
+        }
+        assert sum(len(got) for got, _ in found.values()) == 12

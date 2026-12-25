@@ -74,7 +74,7 @@ def test_the_paragraph_must_cite_the_shown_paper(papers, cite):
         f"{HEAD}\n\n{TAIL}",
         f"{HEAD} [@{OVERVIEW}] {TAIL}",
         f"{HEAD} * {TAIL}",
-        f"{HEAD} \N{GREEK SMALL LETTER DELTA}, {TAIL}",
+        f"{HEAD} \N{CJK UNIFIED IDEOGRAPH-4E2D}, {TAIL}",
         f"{HEAD} ** {TAIL}",
         f"{HEAD} _ {TAIL}",
         f"{HEAD} ` {TAIL}",
@@ -85,11 +85,11 @@ def test_the_paragraph_must_cite_the_shown_paper(papers, cite):
         f"{HEAD}\n- {TAIL}",
         f"{HEAD} | {TAIL}",
         f"{HEAD} `own code` {TAIL}",
-        f"{HEAD} \N{GREEK SMALL LETTER DELTA} {TAIL}",
+        f"{HEAD} \N{CJK UNIFIED IDEOGRAPH-4E2D} {TAIL}",
         f"{HEAD} \N{NOT EQUAL TO} {TAIL}",
         f"over-{RUN}",
         f"the o'{RUN}",
-        f"na\N{LATIN SMALL LETTER I WITH DIAERESIS}{RUN}",
+        f"\N{CJK UNIFIED IDEOGRAPH-4E2D}{RUN}",
         f"{RUN}'s",
         f"{RUN}-like",
         f"1.{RUN}",
@@ -155,6 +155,19 @@ def test_a_ligature_in_the_source_is_its_letters(ledger_con, tmp_path):
     add_parsed_item(ledger_con, tmp_path, OVERVIEW, run)
     source = run.replace("fixed", "\N{LATIN SMALL LIGATURE FI}xed")
     assert offered(f"Some say {run}. [@{OVERVIEW}]\n", source=source)["match"] == run
+
+
+@pytest.mark.parametrize(
+    "run",
+    [
+        RUN.replace("bexo", "café").replace("thelos", "naïve"),
+        RUN.replace("bexo", "λόγος"),
+        RUN.replace("gamov", "лиса"),
+    ],
+)
+def test_a_run_with_letters_outside_a_z_is_offered(ledger_con, tmp_path, run):
+    add_parsed_item(ledger_con, tmp_path, OVERVIEW, run)
+    assert offered(f"Some say {run}. [@{OVERVIEW}]\n")["match"] == run
 
 
 def test_a_latex_tie_is_a_space(papers):

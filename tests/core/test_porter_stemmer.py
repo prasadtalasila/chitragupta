@@ -44,3 +44,13 @@ class TestStem:
 
     def test_synonym_swap_does_not_converge(self):
         assert stem("continuous") != stem("constant")
+
+
+class TestWordsOutsideAZ:
+    def test_a_word_with_any_other_letter_is_returned_unchanged(self):
+        assert [stem(word) for word in ("relations", "relationés", "отношения", "λόγοσ")] == [
+            "relat",
+            "relationés",
+            "отношения",
+            "λόγοσ",
+        ]
