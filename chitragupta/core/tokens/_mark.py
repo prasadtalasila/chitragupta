@@ -10,7 +10,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.tokens import _log, _session
-from chitragupta.core.tokens._run_mark import under_drafts
+from chitragupta.core.tokens._run_mark import line, under_drafts
 from chitragupta.core.tokens._usage import Usage
 
 
@@ -19,6 +19,8 @@ class MarkPayload(Envelope, results.Noted):
     harness: str | None
     session: str | None
     usage: Usage | None
+    agent: str | None
+    own: Usage | None
 
 
 MARK = Invocation(
@@ -40,6 +42,8 @@ def _nothing(note: str, found: _session.Session | _session.Lost | None = None) -
         harness=found.harness if found else None,
         session=found.id if found else None,
         usage=None,
+        agent=None,
+        own=None,
     )
 
 
@@ -55,31 +59,36 @@ def build_tokens_mark(draft: str, skill: str | None) -> MarkPayload:
     if isinstance(found, _session.Lost):
         return _nothing(LOST.format(harness=found.harness, id=found.id), found)
     try:
-        got = _session.read(found)
+        got = _session.read(found, path.name)
     except (OSError, ValueError, sqlite3.Error) as exc:
         return _nothing(UNREADABLE.format(harness=found.harness, reason=type(exc).__name__), found)
     try:
-        _log.append(
-            {
-                "kind": "mark",
-                "harness": found.harness,
-                "session": found.id,
-                "model": got.model,
-                "effort": got.effort,
-                "draft": under_drafts(path),
-                "skill": skill,
-                "usage": got.usage,
-            }
-        )
+        _log.append(line("mark", found, got, under_drafts(path), skill))
     except OSError as exc:
         note = UNWRITABLE.format(path=_log.path(), reason=type(exc).__name__)
         return _nothing(note, found)
-    return MarkPayload(recorded=True, harness=found.harness, session=found.id, usage=got.usage)
+    return MarkPayload(
+        recorded=True,
+        harness=found.harness,
+        session=found.id,
+        usage=got.usage,
+        agent=got.agent,
+        own=got.own,
+    )
+
+
+def _total(usage: Usage) -> int:
+    return usage["fresh"] + usage["cache_read"] + usage["cache_write"] + usage["output"]
 
 
 def render_mark(payload: MarkPayload) -> str:
-    usage = payload["usage"]
+    usage, own = payload["usage"], payload["own"]
     if not payload["recorded"] or usage is None:
         return "Nothing recorded.\n"
-    total = usage["fresh"] + usage["cache_read"] + usage["cache_write"] + usage["output"]
-    return f"Recorded {payload['harness']} session {payload['session']}: {total:,} tokens so far.\n"
+    named = f"Recorded {payload['harness']} session {payload['session']}"
+    if payload["agent"] is None or own is None:
+        return f"{named}: {_total(usage):,} tokens so far.\n"
+    return (
+        f"{named}, subagent {payload['agent']}: {_total(own):,} tokens in this subagent so far "
+        f"({_total(usage):,} in the session).\n"
+    )

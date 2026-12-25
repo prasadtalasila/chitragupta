@@ -1,11 +1,20 @@
-"""A mark for a session named from outside it: the webapp's own agent runs."""
+"""Log lines for a run: a mark for a session named from outside it (the webapp's own agent runs),
+and the start line a skill's first command writes.
+"""
 
+import sqlite3
 from collections.abc import Mapping
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.policy.terminal import in_webapp
 from chitragupta.core.tokens import _log, _session
+from chitragupta.core.tokens._usage import Reading
+
+NO_START = (
+    "[warning] no token start line for {draft} ({reason}): its run is bounded by its mark only."
+)
 
 
 def under_drafts(path: Path) -> str:
@@ -13,6 +22,22 @@ def under_drafts(path: Path) -> str:
         return path.resolve().relative_to(config.DRAFTS_DIR.resolve()).as_posix()
     except ValueError:
         return draft_relpath(path)
+
+
+def line(kind: str, found: _session.Session, got: Reading, draft: str, skill: str | None) -> dict:
+    """`agent` null means the line is the whole session's: no single subagent ran the command."""
+    return {
+        "kind": kind,
+        "harness": found.harness,
+        "session": found.id,
+        "model": got.model,
+        "effort": got.effort,
+        "draft": draft,
+        "skill": skill,
+        "usage": got.usage,
+        "agent": got.agent,
+        "own": got.own,
+    }
 
 
 def mark_run(
@@ -29,17 +54,17 @@ def mark_run(
     found = _session.named(harness, session_id, None, root, environ)
     if found is None:
         return None
-    got = _session.read(found)
-    _log.append(
-        {
-            "kind": "mark",
-            "harness": found.harness,
-            "session": found.id,
-            "model": got.model,
-            "effort": got.effort,
-            "draft": under_drafts(root / draft),
-            "skill": None,
-            "usage": got.usage,
-        }
-    )
+    _log.append(line("mark", found, _session.read(found), under_drafts(root / draft), None))
     return _log.size()
+
+
+def start_line(draft: Path, environ: Mapping[str, str], root: Path) -> None:
+    """Never in a webapp agent's shell, never outside a session; a failure is only a note."""
+    found = None if in_webapp(environ) else _session.current(environ, root)
+    if not isinstance(found, _session.Session):
+        return
+    name = under_drafts(draft)
+    try:
+        _log.append(line("start", found, _session.read(found, draft.name), name, None))
+    except (OSError, ValueError, sqlite3.Error) as exc:
+        events.note(NO_START.format(draft=name, reason=type(exc).__name__))

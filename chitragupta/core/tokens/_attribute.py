@@ -1,11 +1,12 @@
-"""Attribute each session's cumulative log lines to drafts: a mark takes what came before it."""
+"""The token log's lines as entries, and the chunks a session's walk cuts them into."""
 
 import json
-from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.tokens._usage import text
+
+Spend = tuple[int, int, float | None]
 
 
 @dataclass
@@ -21,6 +22,8 @@ class Entry:
     input: int
     output: int
     cost: float | None
+    agent: str | None = None
+    own: Spend | None = None
 
 
 @dataclass
@@ -37,15 +40,7 @@ class Chunk:
     cost: float | None = None
     lower_bound: bool = False
     irregular: bool = False
-
-
-@dataclass
-class _Walk:
-    prev_input: int = 0
-    prev_output: int = 0
-    prev_cost: float = 0.0
-    irregular: bool = False
-    chunks: list[Chunk] = field(default_factory=list)
+    includes_earlier: bool = False
 
 
 def _number(value: object) -> int:
@@ -54,18 +49,34 @@ def _number(value: object) -> int:
     return value
 
 
-TEXT_FIELDS = ("model", "draft", "skill")
+TEXT_FIELDS = ("model", "draft", "skill", "agent")
 
 
 def text_fields_ok(row: dict) -> bool:
     return all(isinstance(row.get(name), (str, type(None))) for name in TEXT_FIELDS)
 
 
+def _spend(usage: dict) -> Spend:
+    cost = usage.get("cost_usd")
+    return (
+        sum(_number(usage[name]) for name in ("fresh", "cache_read", "cache_write")),
+        _number(usage["output"]),
+        float(cost) if isinstance(cost, (int, float)) else None,
+    )
+
+
+def _own(row: dict) -> Spend | None:
+    """A line without both `agent` and `own` is session-wide, as every line before them was."""
+    own = row.get("own")
+    if own is not None and not isinstance(own, dict):
+        raise ValueError(own)
+    return _spend(own) if own is not None and row.get("agent") is not None else None
+
+
 def _entry(row: dict) -> Entry:
     if not text_fields_ok(row):
         raise ValueError(row)
-    usage = row["usage"]
-    cost = usage.get("cost_usd")
+    spent_in, spent_out, cost = _spend(row["usage"])
     return Entry(
         ts=str(row["ts"]),
         kind=str(row["kind"]),
@@ -75,9 +86,11 @@ def _entry(row: dict) -> Entry:
         effort=text(row.get("effort")),
         draft=row.get("draft"),
         skill=row.get("skill"),
-        input=sum(_number(usage[name]) for name in ("fresh", "cache_read", "cache_write")),
-        output=_number(usage["output"]),
-        cost=float(cost) if isinstance(cost, (int, float)) else None,
+        input=spent_in,
+        output=spent_out,
+        cost=cost,
+        agent=row.get("agent"),
+        own=_own(row),
     )
 
 
@@ -95,54 +108,3 @@ def read(path: Path) -> tuple[list[Entry], int]:
             except (ValueError, KeyError, TypeError, AttributeError):
                 skipped += 1
     return found, skipped
-
-
-def _step(walk: _Walk, entry: Entry) -> tuple[int, int, float | None]:
-    delta_in, delta_out = entry.input - walk.prev_input, entry.output - walk.prev_output
-    if delta_in < 0 or delta_out < 0:
-        walk.irregular = True
-    walk.prev_input, walk.prev_output = entry.input, entry.output
-    delta_cost = None
-    if entry.cost is not None:
-        delta_cost = entry.cost - walk.prev_cost
-        walk.prev_cost = entry.cost
-        walk.irregular = walk.irregular or delta_cost < 0
-    return max(delta_in, 0), max(delta_out, 0), None if delta_cost is None else max(delta_cost, 0)
-
-
-def _add(chunk: Chunk, delta: tuple[int, int, float | None]) -> None:
-    chunk.input += delta[0]
-    chunk.output += delta[1]
-    if delta[2] is not None:
-        chunk.cost = (chunk.cost or 0.0) + delta[2]
-
-
-def _session(entries: list[Entry]) -> list[Chunk]:
-    walk = _Walk()
-    pending = Chunk(entries[0].harness, entries[0].session, None, None, "", None, None)
-    for entry in entries:
-        walk.irregular = False
-        _add(pending, _step(walk, entry))
-        pending.irregular = pending.irregular or walk.irregular
-        if entry.kind == "mark":
-            pending.draft, pending.skill = entry.draft, entry.skill
-            walk.chunks.append(pending)
-            pending = Chunk(entry.harness, entry.session, None, None, "", None, None)
-    if walk.chunks:
-        _add(walk.chunks[-1], (pending.input, pending.output, pending.cost))
-        walk.chunks[-1].irregular = walk.chunks[-1].irregular or pending.irregular
-    else:
-        walk.chunks.append(pending)
-    for chunk in walk.chunks:
-        chunk.model, chunk.effort = entries[-1].model, entries[-1].effort
-        chunk.ended = entries[-1].ts
-    walk.chunks[-1].lower_bound = entries[-1].kind == "mark"
-    return walk.chunks
-
-
-def attribute(entries: list[Entry]) -> Iterator[Chunk]:
-    by_session: dict[tuple[str, str], list[Entry]] = {}
-    for entry in sorted(entries, key=lambda each: each.ts):
-        by_session.setdefault((entry.harness, entry.session), []).append(entry)
-    for lines in by_session.values():
-        yield from _session(lines)

@@ -104,9 +104,10 @@ def test_show_text_mode_prints_the_table(logged, capsys):
     assert tokens_cli.main(["show"]) == 0
     assert capsys.readouterr().out.splitlines() == [
         "key | sessions | harnesses | input | output | total",
-        "x/y.md | 1 | 1 | 1 | 2 | ≥ 3",
-        "all | 1 | 1 | 1 | 2 | ≥ 3",
+        "x/y.md | 1 | 1 | 1 | 2 | ≥ 3 *",
+        "all | 1 | 1 | 1 | 2 | ≥ 3 *",
         "1 line in content/tokens.jsonl",
+        "* includes what the same session did before the run started: no start line bounds it.",
     ]
 
 

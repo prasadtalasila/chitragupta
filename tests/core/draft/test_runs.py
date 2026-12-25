@@ -1,13 +1,21 @@
+import json
 import shutil
 
 import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import _files, _store, labelled
-from chitragupta.core.draft.dossier import _retrieval, _runs, dossier_dir
+from chitragupta.core.draft.dossier import _retrieval, _runs, _stage, dossier_dir
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._rollback import rollback
-from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, list_versions, take
+from chitragupta.core.draft.dossier._versions import (
+    MANUAL,
+    MARK_REVISION,
+    SKELETON,
+    SKELETON_EDITED,
+    list_versions,
+    take,
+)
 from chitragupta.core.draft.dossier._versions_commands import taken_by
 from chitragupta.core.tokens import _mark
 from tests.conftest import versioned_draft
@@ -288,3 +296,62 @@ def test_a_draft_whose_journal_was_lost_reads_its_other_snapshots(isolated_confi
     shutil.rmtree(_files.folder(draft))
 
     assert set(labelled(draft, []).labels.authors) == {"person"}
+
+
+def _token_lines():
+    target = config.CONTENT_DIR / "tokens.jsonl"
+    return [json.loads(line) for line in target.read_text().splitlines()] if target.exists() else []
+
+
+def test_init_in_a_session_writes_a_token_start_line(isolated_config, tmp_path, monkeypatch):
+    draft = versioned_draft()
+    _in_claude(tmp_path, monkeypatch)
+
+    payload = build_dossier_init(str(draft), "survey")
+
+    (row,) = _token_lines()
+    assert (row["kind"], row["session"]) == ("start", "cc1")
+    assert row["draft"] == draft.relative_to(config.DRAFTS_DIR).as_posix()
+    assert payload["notes"] == []
+
+
+def test_mark_revision_and_stage_in_a_session_write_token_start_lines(
+    isolated_config, tmp_path, monkeypatch
+):
+    draft = _with_dossier()
+    _in_claude(tmp_path, monkeypatch)
+
+    _retrieval.mark_revision(draft, "first")
+    _stage.take_skeleton(draft, SKELETON_EDITED)
+    _stage.take_skeleton(draft, SKELETON)
+
+    assert [row["kind"] for row in _token_lines()] == ["start", "start"]
+
+
+def test_a_webapp_turn_start_writes_no_token_start_line(isolated_config, tmp_path, monkeypatch):
+    draft = _with_dossier()
+    _in_claude(tmp_path, monkeypatch)
+
+    _runs.mark_run(draft, "start", None, ("claude-code", "cc1"), "turn-1")
+
+    assert _token_lines() == []
+
+
+def test_init_outside_a_session_writes_no_token_start_line(isolated_config):
+    build_dossier_init(str(versioned_draft()), "survey")
+
+    assert _token_lines() == []
+
+
+def test_a_token_start_line_that_cannot_be_written_is_only_a_note(
+    isolated_config, tmp_path, monkeypatch
+):
+    draft = versioned_draft()
+    _in_claude(tmp_path, monkeypatch)
+    (config.CONTENT_DIR / "tokens.jsonl").mkdir(parents=True)
+
+    payload = build_dossier_init(str(draft), "survey")
+
+    (note,) = payload["notes"]
+    assert note.startswith("[warning] no token start line for ")
+    assert dossier_dir(draft).is_dir()

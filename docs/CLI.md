@@ -2096,11 +2096,19 @@ chitragupta draft tokens mark content/drafts/survey.md --skill draft-reviser
 `CODEX_THREAD_ID`, then `OPENCODE=1`, then `CLAUDE_CODE_SESSION_ID`.
 It reads the total from the harness's own log, so a model cannot type a
 wrong number. Outside any session, or when that log cannot be read, it
-writes no line and prints a note saying why. It also records the end of
+writes no line and prints a note saying why. Run inside one Claude Code
+subagent or one OpenCode child session, it also records that
+subagent's own total (below). It also records the end of
 the run for `review authorship`, and keeps a snapshot of what it wrote
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)). Each
 harness's end-of-turn hook writes a `checkpoint` line the same way
 ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).
+
+A skill's first command, inside a harness session, writes a `start`
+line the same way: `dossier init`, `dossier mark-revision`, and
+`dossier stage` when it saves the author's skeleton. It is never written
+in the webapp's agent pane, and a start line that cannot be read or
+written is a note, never a failure of the command.
 
 **The log.** `content/tokens.jsonl` is append-only, one JSON object per
 line, each written by a single append so two sessions never interleave:
@@ -2111,27 +2119,95 @@ line, each written by a single append so two sessions never interleave:
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
+| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null), `start` (a skill started a run on `draft`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
 | `effort` | the effort level the harness logged for the session's last main-agent reply (OpenCode's `variant`), else null |
 | `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd` |
+| `agent` | on a `mark` or `start`, the subagent (Claude Code) or child session (OpenCode) running the command, else null: the line is the whole session's. A line written before this field existed has none, and is the whole session's too |
+| `own` | that subagent's running total, its own nested subagents included, in `usage`'s fields; null when `agent` is |
 
 It never holds prompt or response text. It sits outside every dossier,
 so a rollback never rewinds it; `dossier export` and `restore` carry the
 lines that name the exported drafts. `show` skips, and counts, a line it
-cannot read: a torn write, or a `model`, `draft` or `skill` that is
-neither text nor null. `restore` refuses the whole archive over such a
-line.
+cannot read: a torn write, a `model`, `draft`, `skill` or `agent` that
+is neither text nor null, or an `own` that is not a total. `restore`
+refuses the whole archive over a `model`, `draft`, `skill` or `agent`
+that is neither.
 
 **How `show` attributes a session.** It walks each session's running
-totals in time order. What a session spent up to a mark goes to that
-mark's draft; what it spent after its last mark goes to that draft too.
-A session that never marked is `unattributed`. Input is `fresh +
-cache_read + cache_write`; total is input plus output.
+totals in time order. Input is `fresh + cache_read + cache_write`;
+total is input plus output.
 
-A `≥` before a total is a lower bound: the session's last line is a
-`mark`, so no hook closed it and its last call or two are missing. In
+When in doubt, `show` counts rather than drops: a figure may include
+work that was not the draft's, but never leaves out a subagent the
+skill launched.
+
+- **A mark** takes what the session spent since the session began, its
+  previous mark, or a `start` line, whichever came last.
+- **A `start` line** leaves what came before it to no draft: it is
+  `unattributed`, session work not tied to a draft.
+- **A mark by the main agent is the whole session's**, so every subagent
+  a skill launches (deep-research's interviewers and writers,
+  survey-writer's retrieval subagents) counts toward its draft for the
+  time between its start line and its mark.
+- **A mark from inside one subagent** takes only what that subagent
+  added since its own previous line, or since it began, with every
+  subagent it launched in turn, at any depth. The same amount comes out
+  of the session's other figures, latest first, so nothing is counted
+  twice and the `all` row stays the session's total.
+- **A launched subagent with its own mark** is charged to the draft it
+  marked: if that is the launcher's draft, the draft gets it once; if it
+  is another draft, that draft gets it and the launcher's figure does
+  not.
+- **A mark whose caller is unclear** is the whole session's, so it can
+  only overstate: no subagent is running a command that names the
+  draft, two unrelated ones are, a subagent's record of who launched it
+  cannot be read, or its transcript changed while it was read.
+- **After the session's last mark**, its draft keeps what the session
+  spent up to the next end-of-turn checkpoint; anything later is
+  `unattributed`. A session that never marked is `unattributed`.
+
+A `*` after a total means it includes what the same session did before
+the run started: a mark with no start line or earlier mark before it in
+its session. A log written before start lines existed has a `*` on the
+first mark of every session; the text and the webapp say so under the
+table.
+
+**A subagent still running at its launcher's mark.** What it spent up
+to the mark is in the figure. After a main agent's mark, the draft keeps
+its spend up to the end of that turn, as above; later spend goes to the
+session's next mark or `unattributed`. After a subagent's mark, it goes
+to that subagent's next mark if it marks the draft again, and otherwise
+to `unattributed`. One subagent starts a survey at 10
+tokens, spends 40 and launches a helper that spends 25, then marks:
+the draft gets 65. The helper spends 15 more and the main agent's turn
+ends. The draft still shows `≥ 65` and those 15 are `unattributed`; if
+the subagent marks the draft again, they move to it, and it shows
+`≥ 80`.
+
+**By harness.** Claude Code: as above, read from the session's
+transcript and each subagent's own, which name their launcher. OpenCode:
+the figure is the session's whole tree, child sessions included; a mark
+from one child counts that child's subtree. The child case was tried on
+a test database, not a live OpenCode run. Codex: a mark reads the thread
+its environment names. Whether a Codex subagent's spend is in its
+launcher's thread total was not verified; if it is not, a Codex skill
+that launches subagents is undercounted. So a row with a mark from a
+Codex session carries a `†` (`subagents_unknown` in the JSON), and the
+text and the webapp say under the table that those threads may not be
+included.
+
+**An existing log's figures can go down.** Earlier releases gave a
+session's last draft everything the session spent after its mark. Take
+one session that marked `survey.md` at 1,000,000 tokens, ended that turn
+at 1,040,000, and spent two more hours on other work, to 3,000,000.
+Earlier, `survey.md` was charged 3,000,000. Now it is charged 1,040,000,
+with a `*`, and 1,960,000 is `unattributed`. The `all` row is the same.
+
+A `≥` before a total is a lower bound: no hook closed the session after
+its last mark, or the row holds a subagent's figure, which stops at its
+mark, so a call or two are missing. In
 the JSON, `irregular` marks a session whose running total went down
 between two of its lines; that step counts as 0. `--by session` lists
 the sessions newest first, every other grouping the largest total first.
