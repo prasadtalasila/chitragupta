@@ -14,13 +14,20 @@ from chitragupta.core.figure._connector_check import NO_DRAWN
 from chitragupta.core.figure._connectors import MM, connectors, shown_as
 from chitragupta.core.figure._contrast import colour_names
 from chitragupta.core.figure._focal import cgkey_nodes, declaration, styled_nodes
+from chitragupta.core.figure._labels import drawing, nodes
 from chitragupta.core.figure._overlap import is_badge
 from chitragupta.core.figure._rules import FIGURE, Finding
 from chitragupta.core.review.figure_layout import Drawn, DrawnNode, FigureResult
+from chitragupta.core.review.figure_layout._check_one import _expand_loops as expand_loops
 from chitragupta.core.review.figure_layout._paint import Paint
+from chitragupta.core.review.figure_layout._scan import blank_groups, path_spans
 
 HOUSE = ("type-below-floor", "colour-off-palette", "tint-outside-band")
 NO_BLOCK = "the figure carries no house block to read its palette from"
+CANVAS = "a transform canvas scales text where the probe cannot read it"
+_CANVAS_RE = re.compile(r"\btransform canvas\b")
+NESTED = "a picture inside a node label scales text where the probe cannot read it"
+_NESTED_RE = re.compile(r"\\tikz(?![a-zA-Z@])|\\begin\s*\{tikzpicture\}")
 
 # The probe document's body size; TeX's 11.96pt still counts as body.
 FLOOR_PT = 12.0
@@ -31,6 +38,9 @@ BAND = (6, 12)
 _SAME = 1.5 / 255
 
 _PIC_RE = re.compile(r"\\pic\b")
+# Followed by its options, name or type, so the `cg pic colour` key is not one.
+_PATH_PIC_RE = re.compile(r"(?<![\w\\])pic\b(?=\s*[\[({])")
+_POINT_RE = re.compile(r"\(([^()]*)\)")
 _AT_RE = re.compile(r"\bat\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)")
 _WELL_RE = re.compile(r"(?<![\w-])cgwell(?![\w-])")
 # A hue is a palette name the block gives a `Text` shade.
@@ -38,18 +48,34 @@ _HUE_RE = re.compile(r"\\colorlet\{(\w+)Text\}")
 
 
 def house_check(source: str, figure: FigureResult) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """Not measured: all without drawn nodes, the colour rules without a house block."""
+    """Not measured: all without drawn nodes, the colour rules without a house block, the type
+    floor where a scale is hidden from the probe.
+    """
     if figure.drawn is None:
         return [], [(rule, NO_DRAWN) for rule in HOUSE]
-    found = type_floor(figure.drawn)
+    why = _scale_hidden(source)
+    found, unmeasured = ([], [(HOUSE[0], why)]) if why else (type_floor(figure.drawn), [])
     if _block(source) is None:
-        return found, [(rule, NO_BLOCK) for rule in HOUSE[1:]]
-    return found + paint_rules(source, figure.drawn), []
+        return found, unmeasured + [(rule, NO_BLOCK) for rule in HOUSE[1:]]
+    return found + paint_rules(source, figure.drawn), unmeasured
 
 
-def source_rules(source: str) -> list[Finding]:
-    """These hold whether or not the figure compiled."""
+def _scale_hidden(source: str) -> str:
+    """`""` where the probe sees every scale the text prints at."""
+    if _CANVAS_RE.search(strip_comments(source)):
+        return CANVAS
+    if any(_NESTED_RE.search(node.label) for node in nodes(drawing(source))):
+        return NESTED
+    return ""
+
+
+def source_rules(source: str, drawn: Drawn | None = None) -> list[Finding]:
+    """These hold whether or not the figure compiled; `drawn` turns a loop's accent into the nodes
+    it drew.
+    """
     keyed = cgkey_nodes(source)
+    if drawn is not None:
+        keyed = expand_loops(keyed, {}, drawn)
     found = []
     if len(keyed) > 1:
         found.append(
@@ -174,16 +200,30 @@ def unnamed_pics(source: str) -> list[Finding]:
     text = strip_comments(source)
     wells = set(styled_nodes(text, _WELL_RE))
     found = []
-    for match in _PIC_RE.finditer(text):
-        end = declaration(text, match.end())[2]
-        at = _AT_RE.search(text, match.end(), end)
-        where = at.group(1).strip() if at else "0,0"
+    for start, where in _pics(text):
         if where.split(".")[0] in wells:
             continue
+        end = declaration(text, start)[2]
         close = text.find("}", end)
         kind = text[end + 1 : close].strip() if text.startswith("{", end) else "pic"
         found.append(Finding("unnamed-pic", f"{kind} at ({where})", "not in a named cgwell"))
     return found
+
+
+def _pics(text: str) -> list[tuple[int, str]]:
+    """`(offset past the keyword, position)` in source order. A path's `pic` operation sits at the
+    point before it.
+    """
+    found = []
+    for match in _PIC_RE.finditer(text):
+        end = declaration(text, match.end())[2]
+        at = _AT_RE.search(text, match.end(), end)
+        found.append((match.end(), at.group(1).strip() if at else "0,0"))
+    for start, end in path_spans(text):
+        for match in _PATH_PIC_RE.finditer(text, start, end):
+            points = _POINT_RE.findall(blank_groups(text[start : match.start()]))
+            found.append((match.end(), points[-1].strip() if points else "0,0"))
+    return sorted(found)
 
 
 def _written(paint: Paint) -> str:

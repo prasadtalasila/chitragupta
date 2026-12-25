@@ -604,6 +604,26 @@ class TestOverlap:
 
         assert figure_layout.overlaps(boxes) == [("a", "b")]
 
+    def test_two_nodes_stacked_on_one_place_overlap(self):
+        boxes = {"a": (0.0, 0.0, 40.0, 20.0), "b": (0.0, 0.0, 40.0, 20.0)}
+
+        assert figure_layout.overlaps(boxes) == [("a", "b")]
+
+    def test_two_nodes_within_the_tolerance_of_each_other_overlap(self):
+        boxes = {"a": (0.0, 0.0, 56.9, 28.5), "b": (0.57, 0.0, 57.47, 28.5)}
+
+        assert figure_layout.overlaps(boxes) == [("a", "b")]
+
+    def test_stacked_nodes_are_each_a_leaf(self):
+        boxes = {"a": (0.0, 0.0, 40.0, 20.0), "b": (0.0, 0.0, 40.0, 20.0)}
+
+        assert sorted(figure_layout._geometry.leaves(boxes)) == ["a", "b"]
+
+    def test_a_zone_is_not_a_leaf_and_its_child_is(self):
+        boxes = {"zone": (0.0, 0.0, 300.0, 100.0), "a": (20.0, 20.0, 80.0, 60.0)}
+
+        assert figure_layout._geometry.leaves(boxes) == ["a"]
+
     def test_the_picture_bounding_box_is_not_an_overlap_candidate(self):
         boxes = {
             "a": (0.0, 0.0, 10.0, 10.0),

@@ -3,6 +3,7 @@ import json
 import pytest
 
 from chitragupta.cli.draft import figures
+from chitragupta.core import config
 
 from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
@@ -58,6 +59,13 @@ class TestCli:
         assert "[error]" in captured.err
         assert "../../outside.png" in captured.err
 
+    def test_a_truncated_index_is_an_error_on_stderr_not_a_traceback(self, figured_paper, capsys):
+        (config.DOCLING_DIR / "a2024.figures.json").write_text('[{"page": 7', encoding="utf-8")
+        assert figures.main(["a2024"]) == 1
+        err = capsys.readouterr().err
+        assert "[error]" in err and "a2024.figures.json" in err
+        assert "Traceback" not in err
+
     def test_json_reports_an_unenriched_citekey_too(self, figured_paper, capsys):
         assert figures.main(["a2024", "--json"]) == 0
         assert json.loads(capsys.readouterr().out)["reason"]
@@ -109,8 +117,13 @@ class TestRenderText:
         expected = json.dumps(payload, indent=2) + "\n" if flags else figures.render_text(payload)
         assert printed == expected
 
-    def test_a_record_with_no_citation_leaves_the_lines_before_it(self, figured_paper, capsys):
-        _write_index([RECORDS[0], {"page": 2}])
+    def test_a_record_with_no_citation_leaves_the_lines_before_it(
+        self, figured_paper, capsys, monkeypatch
+    ):
+        _write_index([RECORDS[0]])
+        payload = figures.build_figures("a2024")
+        payload["figures"].append({"page": 2})
+        monkeypatch.setattr(figures, "build_figures", lambda *args, **kwargs: payload)
 
         with pytest.raises(KeyError, match="cite"):
             figures.main(["a2024"])
@@ -119,8 +132,13 @@ class TestRenderText:
             "a2024: 2 figure(s).\n"
             "\n  Figure 3 of [@a2024], p.7\n"
             "    caption: Figure 3. Sensor placement\n"
-            f"    image:   {figures.build_figures('a2024')['figures'][0]['image_path']}\n"
+            f"    image:   {payload['figures'][0]['image_path']}\n"
         )
+
+    def test_a_record_with_no_citation_in_the_index_is_refused(self, figured_paper, capsys):
+        _write_index([RECORDS[0], {"page": 2}])
+        assert figures.main(["a2024"]) == 1
+        assert "a2024.figures.json" in capsys.readouterr().err
 
 
 from tests.core.draft.test_draft_figures import evidenced_draft  # noqa: E402,F401

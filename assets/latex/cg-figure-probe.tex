@@ -32,7 +32,10 @@
 % glyphs that share a fill colour, a size, a weight and whether the font
 % is a math font (#1016: one with math constants, so a subscript is told
 % from a shrunk label), as
-% `CGTEXT <r,g,b> <size> <bold> <math> <glyphs> <name>`. A colour change inside
+% `CGTEXT <r,g,b> <size> <bold> <math> <glyphs> <name>`. The size is the
+% printed one: the font's, times the vertical scale of the node's
+% transform and of any \scalebox or \resizebox (a pdf_setmatrix between a
+% pdf_save and its pdf_restore) around the glyph. A colour change inside
 % the box is a colorstack whatsit (xcolor's \color, push/pop/set) or a
 % literal `rg` (pgf's own); the box starts in the colour current at the
 % node. Inlined with `%` and `#` as other characters, which Lua's
@@ -44,6 +47,9 @@ cgprobe = {}
 local GLYPH, DISC, HLIST, VLIST, WHATSIT = node.id('glyph'), node.id('disc'),
   node.id('hlist'), node.id('vlist'), node.id('whatsit')
 local STACK, LITERAL = node.subtype('pdf_colorstack'), node.subtype('pdf_literal')
+local SAVE, MATRIX, RESTORE = node.subtype('pdf_save'), node.subtype('pdf_setmatrix'),
+  node.subtype('pdf_restore')
+local function vertical(c, d) return math.sqrt(c * c + d * d) end
 local function fill(data, current)
   local r, g, b = data:match('([%d.]+) ([%d.]+) ([%d.]+) rg')
   if r then return r .. ',' .. g .. ',' .. b end
@@ -63,17 +69,24 @@ local function weight(id)
   return (heavy and not light) and 1 or 0, (f.size or 0) / 65536,
     (f.mathconstants or f.MathConstants) and 1 or 0
 end
-function cgprobe.runs(box, start, name)
+function cgprobe.runs(box, start, name, c, d)
   local counts, order, stack, current = {}, {}, {}, start
-  local function visit(head)
+  local function visit(head, scale)
+    local saved = {}
     for n in node.traverse(head) do
       if n.id == GLYPH then
         local bold, size, math = weight(n.font)
-        local key = current .. ' ' .. string.format('%.2f', size) .. ' ' .. bold .. ' ' .. math
+        local key = current .. ' ' .. string.format('%.2f', size * scale) .. ' ' .. bold .. ' ' .. math
         if not counts[key] then counts[key] = 0; order[#order + 1] = key end
         counts[key] = counts[key] + 1
-      elseif n.id == HLIST or n.id == VLIST then visit(n.head)
-      elseif n.id == DISC then visit(n.replace)
+      elseif n.id == HLIST or n.id == VLIST then visit(n.head, scale)
+      elseif n.id == DISC then visit(n.replace, scale)
+      elseif n.id == WHATSIT and n.subtype == SAVE then saved[#saved + 1] = scale
+      elseif n.id == WHATSIT and n.subtype == RESTORE then
+        scale = saved[#saved] or scale; saved[#saved] = nil
+      elseif n.id == WHATSIT and n.subtype == MATRIX then
+        local _, _, mc, md = n.data:match('(%S+) (%S+) (%S+) (%S+)')
+        scale = scale * vertical(tonumber(mc) or 0, tonumber(md) or 1)
       elseif n.id == WHATSIT and n.subtype == STACK then
         if n.command == 1 then stack[#stack + 1] = current; current = fill(n.data, current)
         elseif n.command == 2 then current = stack[#stack] or start; stack[#stack] = nil
@@ -82,7 +95,7 @@ function cgprobe.runs(box, start, name)
       end
     end
   end
-  if tex.box[box] then visit(tex.box[box].head) end
+  if tex.box[box] then visit(tex.box[box].head, vertical(c, d)) end
   for _, key in ipairs(order) do
     texio.write_nl('CGTEXT ' .. key .. ' ' .. counts[key] .. ' ' .. name)
   end
@@ -104,10 +117,12 @@ end
     \global\advance\cgunnamed 1
     \edef\cgname{cgu-\the\cgunnamed}%
   \fi
-  % Its text's colours, and the `text=` TikZ was given, by name (#1055).
+  % Its text's colours, and the `text=` TikZ was given, by name (#1055),
+  % with the node's own transform, which scales the text it sets.
   \cgrgb{.}\cgcurrent
+  \pgfgettransformentries\cgma\cgmb\cgmc\cgmd\cgmx\cgmy
   \directlua{cgprobe.runs(\number\pgfnodeparttextbox, "\cgcurrent",
-    "\luaescapestring{\cgname}")}%
+    "\luaescapestring{\cgname}", \cgmc, \cgmd)}%
   \typeout{CGTEXTCOLOR \cgexpr{text}|\cgname}%
   % Names last: a shape (`circle split`) or a node name may hold spaces.
   \typeout{CGNODE \the\wd\pgfnodeparttextbox\space

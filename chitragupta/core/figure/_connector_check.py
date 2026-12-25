@@ -13,7 +13,7 @@ CONNECTOR = tuple(rule for rule in RULES if rule.startswith("c") and rule[1].isd
 # break that.
 NO_DRAWN = "the probe reported no drawn lines"
 CANVAS = "the figure uses `transform canvas`, which moves lines out of the nodes' frame"
-_SEVERAL = "{} tikzpictures; their nodes are not in one frame"
+SEVERAL = "{} tikzpictures; their nodes are not in one frame"
 
 
 def connector_rules(
@@ -45,7 +45,7 @@ def unconnectable(source: str, figure: FigureResult, pictures: int) -> str:
     if figure.drawn is None:
         return NO_DRAWN
     if pictures > 1:
-        return _SEVERAL.format(pictures)
+        return SEVERAL.format(pictures)
     if "transform canvas" in strip_comments(source):
         return CANVAS
     return ""
