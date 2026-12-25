@@ -449,7 +449,8 @@ install_stix_two() {
         # does: every other package here still installs, and `chitragupta
         # doctor` names the missing font. A checksum mismatch, below, is
         # the fatal case.
-        if ! curl -fsSL -o "${stix_tmp}/${name}" "${stix_base}/${name}"; then
+        # --retry: a transient 503 would otherwise leave this host without the font.
+        if ! curl -fsSL --retry 3 -o "${stix_tmp}/${name}" "${stix_base}/${name}"; then
             echo "WARNING: could not download STIX Two (${name}) from ${stix_base}; skipping." >&2
             echo "         pdf renders need it; chitragupta doctor will report it missing." >&2
             rm -rf "$stix_tmp"

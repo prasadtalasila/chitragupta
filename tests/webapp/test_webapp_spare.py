@@ -107,6 +107,16 @@ def test_an_answer_that_cannot_be_sent_back_is_said_so(spares):
         spares.run(builders.lock, {})
 
 
+def test_a_slow_call_that_starts_a_program_answers(spares):
+    asked = spares.submit("program", builders.program, {})
+    assert asked.result(WAIT) == "ran"
+
+
+def test_a_program_a_slow_call_starts_reads_no_input_of_the_lanes(spares):
+    asked = spares.submit("reading", builders.program_reading_its_input, {})
+    assert asked.result(WAIT / 2).strip() == "''"
+
+
 def test_a_child_that_ends_without_an_answer_is_said_so(spares):
     with pytest.raises(_spare.Ended, match=r"exit code 3"):
         spares.run(builders.ended, {})
@@ -445,22 +455,37 @@ def test_serve_writes_nothing_when_the_server_closes_the_pipe_first():
     assert out.getvalue() == b""
 
 
-def test_main_keeps_fd_1_for_the_answer_and_sends_prints_to_stderr(monkeypatch):
+def test_main_keeps_fd_1_for_the_answer_and_fd_0_for_the_request_on_copies(monkeypatch):
     seen = []
-    channel = io.BytesIO()
-    channel.close = lambda: seen.append("closed")
-    monkeypatch.setattr(os, "dup", lambda fd: seen.append(("dup", fd)) or 9)
-    monkeypatch.setattr(os, "fdopen", lambda fd, mode: seen.append(("fdopen", fd, mode)) or channel)
-    monkeypatch.setattr(os, "dup2", lambda fd, to: seen.append(("dup2", fd, to)))
-    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(b"")))
+    files = {9: io.BytesIO(), 8: io.BytesIO()}
+    for fd, made in files.items():
+        made.close = lambda fd=fd: seen.append(("closed", fd))
+    monkeypatch.setattr(os, "dup", lambda fd: seen.append(("dup", fd)) or {1: 9, 0: 8}[fd])
     monkeypatch.setattr(
-        _spare_worker, "serve", lambda warm, reader, writer: seen.append((warm, writer))
+        os, "fdopen", lambda fd, mode, **kw: seen.append(("fdopen", fd, mode, kw)) or files[fd]
+    )
+    monkeypatch.setattr(os, "open", lambda path, flags: seen.append(("open", path)) or 7)
+    monkeypatch.setattr(os, "dup2", lambda fd, to: seen.append(("dup2", fd, to)))
+    monkeypatch.setattr(os, "close", lambda fd: seen.append(("close", fd)))
+    monkeypatch.setattr(
+        _spare_worker, "serve", lambda warm, reader, writer: seen.append((warm, reader, writer))
     )
     stdout = sys.stdout
     _spare_worker.main(["m"])
     assert sys.stdout is sys.stderr
     sys.stdout = stdout
-    assert seen == [("dup", 1), ("fdopen", 9, "wb"), ("dup2", 2, 1), (["m"], channel), "closed"]
+    assert seen == [
+        ("dup", 1),
+        ("fdopen", 9, "wb", {}),
+        ("dup2", 2, 1),
+        ("dup", 0),
+        ("fdopen", 8, "rb", {"closefd": False}),
+        ("open", os.devnull),
+        ("dup2", 7, 0),
+        ("close", 7),
+        (["m"], files[8], files[9]),
+        ("closed", 9),
+    ]
 
 
 def _slow_app(app_dir, sessions, monkeypatch, builder, arguments):

@@ -464,6 +464,56 @@ def test_kill_all_kills_the_whole_group_at_once(project, tmp_path):
         pass
 
 
+class _LateKill:
+    def __init__(self, gate):
+        self.real, self.gate, self.asked = _jobs_process.platform_group(), gate, []
+
+    def __getattr__(self, name):
+        return getattr(self.real, name)
+
+    def kill(self, pid):
+        self.asked.append(pid)
+        self.gate.touch()
+
+
+def test_a_line_the_child_writes_once_kill_all_began_never_names_the_outcome(project, tmp_path):
+    gate = tmp_path / "killing"
+    broke = {"kind": "error", "message": "a pool worker died first"}
+    steps = [{"emit": NOTICE}, {"wait": str(gate)}, {"emit": broke}, {"wait": str(tmp_path / "x")}]
+
+    async def go():
+        group = _LateKill(gate)
+        runner = JobRunner(group=group)
+        job = await runner.start("corpus sync", argv(tmp_path, steps))
+        reader = runner.attach(job, 0)
+        await until(reader, lambda e: e["event"] == "notice")
+        runner.kill_all()
+        await until(reader, lambda e: e["event"] == "error")
+        group.real.kill(job.process.pid)
+        await job.ended.wait()
+        return job, group
+
+    job, group = run(go())
+    assert group.asked == [job.process.pid]
+    assert job.outcome == "stopped"
+
+
+@pytest.mark.parametrize("group", [_jobs_process.PosixGroup, _jobs_process.WindowsGroup])
+def test_a_stop_counts_as_a_kill_from_the_first_step_that_ends_processes(group):
+    job = _job()
+    seen = []
+
+    class Steps:
+        KILLS = group.KILLS
+
+        def __getattr__(self, step):
+            return lambda _pid: seen.append((step, job.killed))
+
+    runner = JobRunner(group=Steps(), graces=(0.0, 0.0), poll=0.001)
+    run(runner._escalate(job))
+    assert seen == [(step, step in group.KILLS) for step in ("interrupt", "terminate", "kill")]
+
+
 def test_pipes_a_leftover_process_holds_are_let_go_after_the_drain(project, tmp_path):
     async def go():
         runner = JobRunner(drain=0.2)

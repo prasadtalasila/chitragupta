@@ -46,6 +46,18 @@ def rendering(*, pidfile):
     return {"pid": os.getpid()}
 
 
+def program(**_kwargs):
+    from tests.conftest import run_python
+
+    return run_python("-c", "print('ran')").stdout.strip()
+
+
+def program_reading_its_input(**_kwargs):
+    from tests.conftest import run_python
+
+    return run_python("-c", "import sys; print(repr(sys.stdin.read()))").stdout
+
+
 def lock():
     return threading.Lock()
 

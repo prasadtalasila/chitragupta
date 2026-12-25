@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Router } from "vue-router";
 
 import { adoptToken } from "@/api/client";
 import { emptyView } from "@/jobs/reduce";
@@ -19,6 +20,15 @@ afterEach(() => {
   useJobsStore().detach();
   unmountAll();
 });
+
+function navigated(router: Router): Promise<void> {
+  return new Promise((done) => {
+    const stop = router.afterEach(() => {
+      stop();
+      done();
+    });
+  });
+}
 
 async function bar(plan: JobsPlan = {}) {
   const fetcher = jobsServer(plan);
@@ -54,7 +64,9 @@ describe("the job in the status bar", () => {
     expect(line.textContent).toBe("Failed");
     expect(document.querySelector("[data-last-sync]")).not.toBeNull();
     expect(document.querySelector("[data-job-status] progress")).toBeNull();
+    const moved = navigated(router);
     line.click();
+    await moved;
     await settle();
     expect(router.currentRoute.value.path).toBe("/corpus/sync");
     jobs.show(true);
@@ -65,7 +77,9 @@ describe("the job in the status bar", () => {
 
   it("goes to the page from Sync, with no overlay", async () => {
     const { router } = await bar();
+    const moved = navigated(router);
     button("Sync").click();
+    await moved;
     await settle();
     expect(router.currentRoute.value.path).toBe("/corpus/sync");
     expect(document.querySelector('[role="dialog"]')).toBeNull();
