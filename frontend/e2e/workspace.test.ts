@@ -184,8 +184,8 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.waitForSelector('[role="tablist"][aria-label="Side by side"]');
     await atWidth(page, 375, "narrow");
     await page.locator('[role="tab"]::-p-text(Draft)').click();
-    await page.waitForFunction(() => document.querySelector('[data-mode="split"]')?.getAttribute("aria-disabled") === "true");
-    expect(await textOf(page, TOOLBAR, "Needs more width")).toContain("Needs more width");
+    await page.waitForFunction((bar) => !document.querySelector(`${bar} [data-mode="split"]`), {}, TOOLBAR);
+    expect(await page.$(`${TOOLBAR} [data-more]`)).not.toBeNull();
     expect(await hasHorizontalScroll(page)).toBe(false);
     await atWidth(page, 1440, "wide");
     await page.locator(`${TOOLBAR} [data-mode="read"]`).click();

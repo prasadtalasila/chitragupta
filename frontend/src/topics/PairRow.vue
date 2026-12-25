@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { X } from "lucide-vue-next";
 
-import { Button } from "@/components/ui/button";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { useTopicsStore } from "@/stores/topics";
 
 import { type Answer, HOPS, type Hops } from "./query";
@@ -39,14 +39,12 @@ function hops(event: Event): void {
     </template>
     <template v-else-if="topics.settings.pins.length === 2">
       <template v-for="action in PAIR" :key="action.answer">
-        <Button
+        <ToggleButton
           v-if="!action.family || topics.settings.families.includes(action.family)"
-          size="sm"
-          :variant="topics.settings.answer === action.answer ? 'default' : 'outline'"
-          :aria-pressed="topics.settings.answer === action.answer"
+          :pressed="topics.settings.answer === action.answer"
           :data-ask="action.answer"
           @click="topics.ask(action.answer)"
-        >{{ action.title }}</Button>
+        >{{ action.title }}</ToggleButton>
       </template>
     </template>
   </div>

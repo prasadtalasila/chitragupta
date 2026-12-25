@@ -186,6 +186,15 @@
   outline-offset: 2px;
 }
 
+/* About 80 characters a line in Read; tables, figures, code and equations keep the pane's width. */
+[data-mode="read"] .draft-read > :is(p, ul, ol, blockquote):not(:has(img, .draft-figure-file)) {
+  max-width: var(--draft-measure);
+}
+
+[data-mode="read"] [data-tex-read] .cm-content {
+  max-width: 80ch;
+}
+
 .draft-cite {
   position: relative;
   display: inline-block;
