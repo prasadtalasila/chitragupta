@@ -14,6 +14,7 @@ from chitragupta.core.figure._connector_check import NO_DRAWN
 from chitragupta.core.figure._connectors import MM, connectors, shown_as
 from chitragupta.core.figure._contrast import colour_names
 from chitragupta.core.figure._focal import cgkey_nodes, declaration, styled_nodes
+from chitragupta.core.figure._labels import drawing, nodes
 from chitragupta.core.figure._overlap import is_badge
 from chitragupta.core.figure._rules import FIGURE, Finding
 from chitragupta.core.review.figure_layout import Drawn, DrawnNode, FigureResult
@@ -25,6 +26,8 @@ HOUSE = ("type-below-floor", "colour-off-palette", "tint-outside-band")
 NO_BLOCK = "the figure carries no house block to read its palette from"
 CANVAS = "a transform canvas scales text where the probe cannot read it"
 _CANVAS_RE = re.compile(r"\btransform canvas\b")
+NESTED = "a picture inside a node label scales text where the probe cannot read it"
+_NESTED_RE = re.compile(r"\\tikz(?![a-zA-Z@])|\\begin\s*\{tikzpicture\}")
 
 # The probe document's body size; TeX's 11.96pt still counts as body.
 FLOOR_PT = 12.0
@@ -45,15 +48,25 @@ _HUE_RE = re.compile(r"\\colorlet\{(\w+)Text\}")
 
 
 def house_check(source: str, figure: FigureResult) -> tuple[list[Finding], list[tuple[str, str]]]:
-    """Not measured: all without drawn nodes, the colour rules without a house block."""
+    """Not measured: all without drawn nodes, the colour rules without a house block, the type
+    floor where a scale is hidden from the probe.
+    """
     if figure.drawn is None:
         return [], [(rule, NO_DRAWN) for rule in HOUSE]
-    found, unmeasured = [], [(HOUSE[0], CANVAS)]
-    if not _CANVAS_RE.search(strip_comments(source)):
-        found, unmeasured = type_floor(figure.drawn), []
+    why = _scale_hidden(source)
+    found, unmeasured = ([], [(HOUSE[0], why)]) if why else (type_floor(figure.drawn), [])
     if _block(source) is None:
         return found, unmeasured + [(rule, NO_BLOCK) for rule in HOUSE[1:]]
     return found + paint_rules(source, figure.drawn), unmeasured
+
+
+def _scale_hidden(source: str) -> str:
+    """`""` where the probe sees every scale the text prints at."""
+    if _CANVAS_RE.search(strip_comments(source)):
+        return CANVAS
+    if any(_NESTED_RE.search(node.label) for node in nodes(drawing(source))):
+        return NESTED
+    return ""
 
 
 def source_rules(source: str, drawn: Drawn | None = None) -> list[Finding]:

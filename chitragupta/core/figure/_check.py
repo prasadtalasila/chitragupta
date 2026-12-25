@@ -13,7 +13,7 @@ from chitragupta.core.page import ARTICLE
 from chitragupta.core.figure._advisory import UNRECORDED, advise
 from chitragupta.core.figure._allow import Allow, Malformed, parse_allows, settle
 
-from chitragupta.core.figure._connector_check import CONNECTOR, connector_rules
+from chitragupta.core.figure._connector_check import CONNECTOR, SEVERAL, connector_rules
 from chitragupta.core.figure._connectors import connectors
 from chitragupta.core.figure._contrast import CONTRAST, contrast_check
 from chitragupta.core.figure._house import HOUSE, house_check, source_rules
@@ -146,6 +146,10 @@ def evaluate(
     if not missing:
         findings, not_measured = _size(source, figure, width_pt)
         findings += _geometry(figure)
+        if _pictures(source) > 1:
+            not_measured.append(("node-overlap", SEVERAL.format(_pictures(source))))
+        else:
+            findings += _overlaps(figure)
         connected, unmeasured = connector_rules(
             source, figure, layout or declared_layout(source), _pictures(source)
         )
@@ -241,11 +245,15 @@ def _geometry(figure: FigureResult) -> list[Finding]:
         )
     if figure.protruding:
         found.append(Finding("content-protrusion", FIGURE, "content protrudes past the main block"))
-    # Every drawn node where the probe logged them, so unnamed text such as a zone title is
-    # measured.
-    pairs = drawn_overlaps(figure.drawn) if figure.drawn else figure.overlapping
-    found += [Finding("node-overlap", f"{one}+{other}", "boxes intersect") for one, other in pairs]
     return found
+
+
+def _overlaps(figure: FigureResult) -> list[Finding]:
+    """Every drawn node where the probe logged them, so unnamed text such as a zone title is
+    measured.
+    """
+    pairs = drawn_overlaps(figure.drawn) if figure.drawn else figure.overlapping
+    return [Finding("node-overlap", f"{one}+{other}", "boxes intersect") for one, other in pairs]
 
 
 def _static(figure: FigureResult) -> list[Finding]:

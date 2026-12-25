@@ -108,8 +108,9 @@ and the render's default. Target: the node. It is read from the
 glyphs, so `\scriptsize`, an inherited size and macros are all seen, at
 the size they print: a node's `scale` or `transform shape`, and a
 `\scalebox` or `\resizebox` in its label, shrink what is measured. A
-`transform canvas` hides its scale from the probe, so a figure using one
-lists this rule under "not measured". A
+`transform canvas`, or a picture inside a node's label, hides its scale
+from the probe, so a figure using one lists this rule under "not
+measured". Scaling written as a raw `\pdfliteral` is not seen at all. A
 math run is left alone unless the node has nothing larger, since a
 subscript sets small on purpose; text inside one (`$k_{\text{in}}$`)
 fires, so write `\mathrm` there. A box with too many words is the

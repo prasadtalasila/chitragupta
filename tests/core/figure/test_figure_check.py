@@ -371,6 +371,7 @@ class TestAgainstRealLualatex:
 
         assert [rule for rule, _ in result.not_measured] == [
             "size-stray",
+            "node-overlap",
             *_check.CONNECTOR,
             *_check.CONTRAST,
             *_house.HOUSE[1:],
@@ -552,16 +553,16 @@ class TestJsonPayload:
                 "measurement": "470.0pt wide (whole input, 2 pictures), target 453.0pt",
             }
         ]
-        assert body["stale"] == [
+        assert body["stale"] == []
+        assert body["unchecked"] == [
             {
                 "rule": "node-overlap",
                 "target": "a+b",
                 "reason": "on purpose",
                 "line": 2,
-                "why": "no node named b",
+                "why": "2 tikzpictures; their nodes are not in one frame",
             }
         ]
-        assert body["unchecked"] == []
         assert body["malformed"] == [
             {"line": 3, "text": "% cg-allow: nope -- typo", "problem": "unknown rule `nope`"}
         ]
@@ -874,6 +875,15 @@ class TestOverlapOfEveryDrawnNode:
         state = node("s", (30, 5, 70, 45), shape="circle")
 
         assert self._overlaps(node("a", (0, 0, 40, 20)), state) == ["a+s"]
+
+    def test_nodes_in_two_pictures_are_not_compared(self):
+        figure = _measured(drawn=drawn([node("a", (0, 0, 40, 20)), node("b", (0, 0, 40, 20))], []))
+        figure.boxes["b"] = (0.0, 0.0, 10.0, 10.0)
+
+        findings, not_measured = _evaluate(source=ONE_PICTURE + ONE_PICTURE, figure=figure)
+
+        assert "node-overlap" not in _rules(findings)
+        assert ("node-overlap", "2 tikzpictures; their nodes are not in one frame") in not_measured
 
     def test_without_drawn_lines_the_named_boxes_are_used(self):
         figure = _measured(drawn=None, overlong=[])

@@ -339,6 +339,25 @@ class TestHouseCheck:
         assert found == []
         assert not_measured == [("type-below-floor", _house.CANVAS)]
 
+    @pytest.mark.parametrize(
+        "label",
+        ["{\\tikz[scale=0.5]\\node{x};}", "{\\begin{tikzpicture}\\node{x};\\end{tikzpicture}}"],
+    )
+    def test_a_picture_inside_a_node_label_leaves_the_type_floor_unmeasured(self, label):
+        figure = self._figure(drawn([_card(runs=[_run(8.0)])], []))
+
+        found, not_measured = _house.house_check(BLOCK + f"\\node (a) {label};", figure)
+
+        assert found == []
+        assert not_measured == [("type-below-floor", _house.NESTED)]
+
+    def test_a_tikzset_inside_a_node_label_is_not_a_picture(self):
+        figure = self._figure(drawn([_card(runs=[_run(12.0)])], []))
+
+        found, not_measured = _house.house_check(BLOCK + "\\node (a) {\\tikzset{}A};", figure)
+
+        assert (found, not_measured) == ([], [])
+
     def test_a_canvas_transform_in_a_comment_is_ignored(self):
         figure = self._figure(drawn([_card(runs=[_run(8.0)])], []))
 
