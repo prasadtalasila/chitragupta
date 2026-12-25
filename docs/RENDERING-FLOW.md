@@ -121,9 +121,11 @@ TeX in a draft or a figure can loop for ever. At the limit, on Ctrl-C and
 on SIGTERM, `tex_engine.run` ends pandoc and the LuaLaTeX it started
 together, and the render is refused. Pandoc's `tex2pdf.*` folder stays in
 the temp directory after such a stop. If the process running the render
-is killed outright (SIGKILL, which the webapp sends its slow-command
-processes when it stops), pandoc and LuaLaTeX are left running, as they
-were before the limit existed.
+is killed outright (SIGKILL), pandoc and LuaLaTeX are left running, as
+they were before the limit existed. The webapp's slow-command processes
+are not killed that way first: when the server stops or dies, each one
+ends the pandoc and LuaLaTeX it started, then exits, and the server
+kills only one still running 5 seconds later.
 
 SIGTERM is caught only on the main thread, where it ends the render as
 Ctrl-C does: `draft render` then exits with status 130, not 143. The

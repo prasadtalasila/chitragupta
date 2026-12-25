@@ -269,8 +269,9 @@ flowchart TB
 - **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
   `review agenda`, `review support`, `draft render`, `draft dossier
   declare-author`, and `dossier status` over every draft) each run in a
-  fresh process that serves one call (`_spare.py`), and ends itself if
-  the server dies before taking its answer. Two run at once and
+  fresh process that serves one call (`_spare.py`), and ends itself,
+  with the pandoc and TeX engine of a render it started, if the server
+  dies or stops before taking its answer. Two run at once and
   eight wait; an identical request is dropped with `503`, and one past
   the queue is refused with `409`.
 - **Slow confirmations** (that of `declare-author`) run in the same kind
@@ -283,7 +284,7 @@ flowchart TB
 - **Semantic searches** go to one child that keeps the models loaded
   (`_searcher.py`), one at a time in order. It opens the index again when
   another process wrote it, and ends when idle, when a sync or enrich
-  starts, and with the server.
+  starts, and with the server, a search it is running included.
 
 The agent is a process of its own too, one harness session per tab
 (`webapp/agent/`). It runs no builder in the server: it types commands as
@@ -293,7 +294,10 @@ runs on a worker thread, off the core thread: the policy reads no
 ledger, corpus or config file, only names on the file system and the
 layout fixed at start-up, and keeps what it walked in a context
 variable that lives for that one decision, so the one-caller rule for
-core reads does not reach it.
+core reads does not reach it. A session keeps every event of the
+current turn, one per streamed text fragment, to replay to a tab that
+attaches again; it empties at the next prompt and is freed 30 seconds
+after its tab leaves.
 
 ### 🧾 What the page may not supply
 

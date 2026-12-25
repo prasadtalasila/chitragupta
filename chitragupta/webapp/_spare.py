@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Callable, Hashable, Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, TypeVar
@@ -30,6 +31,8 @@ SLOTS = 2
 QUEUED = 8
 # Confirmations have slots of their own: a dialog never waits behind a slow command.
 CONFIRMING = 2
+# Seconds all children together get to end their own calls when the lane closes, before a kill.
+GRACE = 5.0
 STOPPED = "The webapp is stopping; ask again once it is back."
 ENDED = "The process running this call ended without an answer (exit code {code})."
 DROPPED = (
@@ -73,7 +76,7 @@ def _asked(child: subprocess.Popen, request: tuple[str, str, dict[str, Any]]) ->
         child.stdin.write(framed(request))  # type: ignore[union-attr]
         child.stdin.flush()  # type: ignore[union-attr]
         return read_frame(child.stdout)  # type: ignore[arg-type]
-    except OSError:
+    except (OSError, ValueError):
         return None
     finally:
         with contextlib.suppress(OSError):
@@ -245,9 +248,17 @@ class Spares:
             self._closed = True
             children = [*self._running, *filter(None, [self._ready])]
             self._ready = None
+        # An input that ends is what a dead server looks like: the child ends what its call started.
         for child in children:
-            child.kill()
-            child.wait()
+            with contextlib.suppress(OSError, ValueError):
+                child.stdin.close()  # type: ignore[union-attr]
+        deadline = time.monotonic() + GRACE
+        for child in children:
+            try:
+                child.wait(timeout=max(0.0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
         self.lanes.shutdown(wait=False, cancel_futures=True)
         self.confirming.shutdown(wait=False, cancel_futures=True)
 

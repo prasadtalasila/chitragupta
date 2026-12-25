@@ -247,3 +247,73 @@ def test_held_is_false_for_a_free_lock_and_true_while_one_holds_it(tmp_path):
 def test_held_is_false_for_a_lock_that_cannot_be_opened(tmp_path):
     (tmp_path / "server.lock").mkdir()
     assert runlock.held(tmp_path / "server.lock") is False
+
+
+def _probe(lock):
+    con = sqlite3.connect(lock, timeout=0, isolation_level=None)
+    con.execute("BEGIN IMMEDIATE")
+    return con
+
+
+def _let_go(con, pauses):
+    def pause():
+        pauses.append(True)
+        con.execute("ROLLBACK")
+
+    return pause
+
+
+def test_a_lock_taken_with_a_retry_waits_out_a_probe_that_holds_it_for_an_instant(
+    tmp_path, monkeypatch
+):
+    lock = tmp_path / "server.lock"
+    with runlock.pipeline_lock(lock):
+        pass
+    probe, pauses = _probe(lock), []
+    monkeypatch.setattr(runlock, "_pause", _let_go(probe, pauses))
+    with runlock.pipeline_lock(lock, retry=True):
+        taken = True
+    probe.close()
+    assert (taken, pauses) == (True, [True])
+
+
+def test_a_lock_still_held_after_the_retry_refuses(tmp_path, monkeypatch):
+    lock = tmp_path / "server.lock"
+    pauses = []
+    monkeypatch.setattr(runlock, "_pause", lambda: pauses.append(True))
+    with runlock.pipeline_lock(lock):
+        with pytest.raises(runlock.AlreadyRunning):
+            with runlock.pipeline_lock(lock, retry=True):
+                pass
+    assert pauses == [True]
+
+
+def test_sync_and_enrich_take_the_lock_without_a_retry(tmp_path, monkeypatch):
+    lock = tmp_path / "server.lock"
+    with runlock.pipeline_lock(lock):
+        pass
+    probe = _probe(lock)
+    monkeypatch.setattr(runlock, "_pause", lambda: pytest.fail("paused"))
+    with pytest.raises(runlock.AlreadyRunning):
+        with runlock.pipeline_lock(lock):
+            pass
+    probe.close()
+
+
+def test_held_reads_a_lock_another_probe_holds_for_an_instant_as_free(tmp_path, monkeypatch):
+    lock = tmp_path / "server.lock"
+    with runlock.pipeline_lock(lock):
+        pass
+    probe, pauses = _probe(lock), []
+    monkeypatch.setattr(runlock, "_pause", _let_go(probe, pauses))
+    assert runlock.held(lock) is False
+    probe.close()
+    assert pauses == [True]
+
+
+def test_the_pause_is_the_file_locks_short_one(monkeypatch):
+    waited = []
+    monkeypatch.setattr(time, "sleep", waited.append)
+    runlock._pause()
+    assert waited == [runlock.RETRY_AFTER]
+    assert 0 < runlock.RETRY_AFTER <= 0.1

@@ -6,6 +6,7 @@ import threading
 import time
 from pathlib import Path
 
+from chitragupta.core import tex_engine
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
@@ -32,6 +33,17 @@ def unparsed(**_kwargs):
 
 def ended(**_kwargs):
     os._exit(3)
+
+
+GRANDCHILD = (
+    "import os, sys, time; part = sys.argv[1] + '.part'; "
+    "open(part, 'w', encoding='utf-8').write(str(os.getpid())); os.replace(part, sys.argv[1]); time.sleep(300)"
+)
+
+
+def rendering(*, pidfile):
+    tex_engine.run(sys.executable, ["-c", GRANDCHILD, pidfile], timeout=600)
+    return {"pid": os.getpid()}
 
 
 def lock():

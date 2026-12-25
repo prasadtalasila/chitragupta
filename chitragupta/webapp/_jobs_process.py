@@ -10,6 +10,8 @@ import sys
 from collections.abc import Callable
 from typing import Any
 
+from chitragupta.webapp import _jobs_winjob
+
 # Named by value: the constants exist only on their own platform.
 SIGKILL = getattr(signal, "SIGKILL", 9)
 CTRL_BREAK_EVENT = getattr(signal, "CTRL_BREAK_EVENT", 1)
@@ -42,6 +44,9 @@ class PosixGroup:
     def spawn() -> dict[str, Any]:
         return {"start_new_session": True}
 
+    def adopt(self, pid: int) -> None:
+        pass
+
     def interrupt(self, pid: int) -> None:
         self._signal(pid, signal.SIGINT)
 
@@ -72,12 +77,22 @@ class WindowsGroup:
         self,
         kill: Callable[[int, int], None] = os.kill,
         run: Callable[..., Any] = subprocess.run,
+        bind: Callable[[], Any] = _jobs_winjob.kernel32,
     ) -> None:
-        self._kill, self._run = kill, run
+        self._kill, self._run, self._bind = kill, run, bind
+        self._api: Any = None
+        self._jobs: dict[int, Any] = {}
 
     @staticmethod
     def spawn() -> dict[str, Any]:
         return {"creationflags": CREATE_NEW_PROCESS_GROUP}
+
+    def adopt(self, pid: int) -> None:
+        if self._api is None:
+            self._api = self._bind()
+        job = _jobs_winjob.kill_on_close(self._api, pid)
+        if job is not None:
+            self._jobs[pid] = job
 
     def interrupt(self, pid: int) -> None:
         try:
@@ -89,10 +104,12 @@ class WindowsGroup:
     def terminate(self, pid: int) -> None:
         self.kill(pid)
 
-    # `taskkill /T` finds a tree only through a living leader, and a dead leader's pid may already
-    # name another process: a member left behind outlives the job.
+    # Never `taskkill /T` here: it finds a tree only through a living leader, and a dead leader's
+    # pid may already name another process. Closing the job's last handle ends every member left.
     def reap(self, pid: int) -> None:
-        pass
+        job = self._jobs.pop(pid, None)
+        if job is not None:
+            self._api.CloseHandle(job)
 
     def kill(self, pid: int) -> None:
         argv = ["taskkill", "/PID", str(pid), "/T", "/F"]

@@ -58,7 +58,8 @@ def _orphan(seconds):
 
 STRAY = (
     "import os, signal, sys, time; "
-    "[signal.signal(s, signal.SIG_IGN) for s in (signal.SIGINT, signal.SIGTERM)]; "
+    "[signal.signal(getattr(signal, s), signal.SIG_IGN) "
+    "for s in ('SIGINT', 'SIGTERM', 'SIGBREAK') if hasattr(signal, s)]; "
     "open(os.path.join(sys.argv[1], str(os.getpid())), 'w').close(); time.sleep(120)"
 )
 

@@ -89,7 +89,7 @@ def _run(port, open_browser, app_dir, agent: Agent) -> int:
     _launch.remove_legacy_files(config.CONTENT_DIR)
     directory = _launch.runtime_dir(agent.root)
     try:
-        with pipeline_lock(_launch.private_lock(directory)):
+        with pipeline_lock(_launch.private_lock(directory), retry=True):
             return _serve_locked(port, open_browser, directory, app_dir, agent)
     except AlreadyRunning:
         return _already_running(directory)
