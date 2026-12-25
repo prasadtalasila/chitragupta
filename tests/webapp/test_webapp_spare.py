@@ -336,7 +336,11 @@ def test_close_gives_every_child_one_shared_bound_then_kills_those_left(monkeypa
 def _grandchild(pidfile, child=None):
     def started():
         assert child is None or child.poll() is None, child.stdout.read()
+        asked = Path(f"{pidfile}.asked").exists()
+        assert pidfile.exists() or time.monotonic() < deadline, f"asked: {asked}"
         return pidfile.exists()
+
+    deadline = time.monotonic() + WAIT - 1
 
     _until(started, WAIT)
     return int(pidfile.read_text(encoding="utf-8"))
