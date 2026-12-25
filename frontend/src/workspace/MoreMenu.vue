@@ -50,6 +50,7 @@ defineExpose({ focus: () => (trigger.value!.$el as HTMLElement).focus() });
           class="justify-start"
           :data-more-item="action.id"
           :disabled="action.disabled"
+          :title="action.title"
           :aria-describedby="action.note ? `more-${action.id}` : undefined"
           @click="choose(action)"
         >{{ action.label }}<template v-if="action.mark"><span aria-hidden="true">{{ action.mark.icon }}</span><span class="sr-only">, {{ action.mark.words }}</span></template></component>

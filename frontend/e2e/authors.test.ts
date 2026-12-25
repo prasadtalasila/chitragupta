@@ -31,7 +31,7 @@ describe("Read view, on a draft by two people and an agent", () => {
   it("shows each author's text in a colour of its own, and takes it off again", { timeout: SLOW }, async () => {
     await page.locator(TINT).click();
     await page.waitForSelector("[data-authors]");
-    expect(await page.$eval(TINT, (button) => button.textContent)).toBe("Authors");
+    expect(await page.$eval(TINT, (button) => button.textContent)).toBe("Contributors");
     expect(await page.$$eval("[data-author]", (found) => found.map((each) => (each as HTMLElement).dataset.author))).toEqual(["person", "ana", "ben", "agents"]);
     expect(await washes(page, "Written by ana")).toEqual([]);
     expect(await filled(page)).toEqual(["agents"]);

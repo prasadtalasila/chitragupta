@@ -111,7 +111,7 @@ describe("applyTint with several authors", () => {
   });
 });
 
-describe("the Authors toggles", () => {
+describe("the contributors toggles", () => {
   let observer: ReturnType<typeof stubResizeObserver>;
 
   beforeEach(() => {
@@ -130,7 +130,7 @@ describe("the Authors toggles", () => {
 
   it("stay away while nobody is named", async () => {
     await open("person", "agents");
-    expect(button().textContent).toBe("Agent text");
+    expect(button().textContent).toBe("Contributors");
     expect(toggles()).toEqual([]);
     expect(marks().map((mark) => [mark.textContent, mark.dataset.hue])).toEqual([["agentsword", undefined]]);
     expect(namesPeople(tintOf(DRAFT))).toBe(false);
@@ -139,7 +139,7 @@ describe("the Authors toggles", () => {
 
   it("take the button's place once the report names a person, agents alone pressed", async () => {
     await open("ana", "ben", "person", "agents");
-    expect(button().textContent).toBe("Authors");
+    expect(button().textContent).toBe("Contributors");
     expect(document.querySelector("[data-authors]")?.getAttribute("aria-label")).toBe("Highlight text by author");
     expect(toggles().map((found) => [found.textContent!.trim(), found.getAttribute("aria-pressed")])).toEqual([
       ["ana", "false"],
@@ -177,7 +177,7 @@ describe("the Authors toggles", () => {
     await press(button());
     expect(toggles()).toEqual([]);
     expect(marks()).toEqual([]);
-    expect(button().textContent).toBe("Authors");
+    expect(button().textContent).toBe("Contributors");
     await press(button());
     expect(marks().map((mark) => mark.textContent)).toEqual(["agentsword"]);
   });

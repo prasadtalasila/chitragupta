@@ -2,7 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, sendSteps, seriousViolations, shortcut, textOf } from "./harness";
-import { topBarOverlaps } from "./page-checks";
+import { clickTool, topBarOverlaps } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const PANE = '[data-pane="agent"]';
@@ -53,7 +53,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     page = app.page;
     await textOf(page, PANE, "asks you before");
     await page.evaluate((hash) => (location.hash = hash), `#/drafts/${DRAFT}`);
-    await page.locator("[data-hand]").click();
+    await clickTool(page, "hand");
     await textOf(page, PANE, `You let the agent write ${TITLE}`);
     await sendSteps(page, [{ text: REPLY }]);
     await textOf(page, PANE, REPLY);

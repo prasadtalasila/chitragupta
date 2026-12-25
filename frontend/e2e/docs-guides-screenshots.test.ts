@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { clearConsole, clickText, confirmWrite, foldConsole, go, launchSample, logged, openWide, READ, shot, SHOTS, size, SLOW, TOOLBAR, VIEW, WEB } from "./docs-shots";
 import { type App, textOf } from "./harness";
+import { clickTool } from "./page-checks";
 
 const GUIDE = { width: 1360, height: 820, deviceScaleFactor: 1.4 };
 const DRAFT = "#/drafts/dt-overview/staleness-chapter";
@@ -72,7 +73,7 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
   it("passes the gate, and shows the draft with its parts numbered", { timeout: SLOW }, async () => {
     await clearConsole(page);
     await go(page, DRAFT, `${READ} [data-citekey]`);
-    await page.click(`${TOOLBAR} [data-gate]`);
+    await clickTool(page, "gate");
     await logged(page, "Ok: true, Citations: 4");
     await numberTheParts(page);
     await shot(page, WEB, "ui-layout-desktop");
