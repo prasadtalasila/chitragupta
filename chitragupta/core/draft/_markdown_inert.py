@@ -5,7 +5,7 @@
 # Blanking prose pandoc reads makes a citation vanish from the gate, so a construct is blanked only
 # when complete, and an unplaceable container is read as a larger indent. Known safe-side gaps:
 # `$math$` and raw inline HTML other than comments.
-# Linear: closers come from an index or memoised search, and containers deeper than `_MAX_DEPTH`
+# Linear: closers come from an index or memoised search, and containers deeper than `MAX_DEPTH`
 # are read as prose.
 
 import re
@@ -31,10 +31,10 @@ from chitragupta.core.draft._markdown_lines import (
 from chitragupta.core.draft._markdown_marks import ContainerText, Found
 
 # A thousand `>` would otherwise recurse past Python's limit.
-_MAX_DEPTH = 32
+MAX_DEPTH = 32
 
 
-class _Container(ContainerText):
+class Container(ContainerText):
     def __init__(self, lines: list[Line], depth: int, in_item: bool, found: Found) -> None:
         super().__init__(lines, found)
         self.depth = depth
@@ -170,7 +170,7 @@ class _Container(ContainerText):
             return self._tables.after(row) or row + 1
         if rest.startswith("--"):
             return self._tables.after(row)
-        if self.depth >= _MAX_DEPTH:
+        if self.depth >= MAX_DEPTH:
             return None
         if rest.startswith(">"):
             return self._quote(row)
@@ -209,7 +209,7 @@ class _Container(ContainerText):
             else:
                 break
             end += 1
-        _Container(inner, self.depth + 1, self.in_item, self.found).scan()
+        type(self)(inner, self.depth + 1, self.in_item, self.found).scan()
         return end
 
     def _item(self, row: int, marker_end: int, four: bool, listed: bool, prose: int = 0) -> int:
@@ -234,7 +234,7 @@ class _Container(ContainerText):
         inner = [
             Line(ln.start, ln.col, "") if row + k < prose else ln for k, ln in enumerate(inner)
         ]
-        _Container(inner, self.depth + 1, listed, self.found).scan()
+        type(self)(inner, self.depth + 1, listed, self.found).scan()
         return max(last + 1, prose)
 
     def _raw_block(self, row: int, rest: str) -> "int | None":
@@ -259,9 +259,9 @@ class _Container(ContainerText):
         return row + 1
 
 
-def _scan(text: str) -> Found:
+def _scan(text: str, container: type[Container] = Container) -> Found:
     found = Found()
-    _Container(document_lines(text), 0, False, found).scan()
+    container(document_lines(text), 0, False, found).scan()
     return found
 
 
@@ -272,11 +272,11 @@ def non_prose_spans(text: str, *, code_only: bool = False) -> list[tuple[int, in
     return [(start, end) for start, end, code in _scan(text).spans if code or not code_only]
 
 
-def prose(text: str) -> tuple[str, set[str]]:
-    """`blank(text)` and the example-list labels `text` defines. Only a list-item marker defines a
-    label: reading `(@label)` elsewhere as one would hide a citation.
+def prose(text: str, container: type[Container] = Container) -> tuple[str, set[str]]:
+    """`blank(text)` and the example-list labels `text` defines, read by `container`. Only a
+    list-item marker defines a label: reading `(@label)` elsewhere as one would hide a citation.
     """
-    found = _scan(text)
+    found = _scan(text, container)
     return _blanked(text, [(start, end) for start, end, _ in found.spans]), found.labels
 
 

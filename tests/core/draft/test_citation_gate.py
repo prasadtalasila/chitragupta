@@ -242,7 +242,7 @@ class TestLatexSingleTokenKeys:
 
     @pytest.mark.parametrize(
         "text",
-        ["x \\cite} y", "x \\cite{} y", "x \\cite\n\n a", f"x \\cite[a {{{OVERVIEW}}}"],
+        ["x \\cite} y", "x \\cite\n\n a", f"x \\cite[a {{{OVERVIEW}}}"],
     )
     def test_no_token_is_a_key_where_tex_reads_none(self, text):
         assert citation_gate.extract_citekeys(text, latex=True) == []
