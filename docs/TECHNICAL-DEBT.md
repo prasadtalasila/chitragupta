@@ -145,7 +145,7 @@ deletes its entry, in the PR that pays it.
   the report headers name different versions.
   *Refactor:* one reader, in `core/version.py`.
 - **R12.** **Two subprocess wrappers in `scripts/`:**
-  `check_version_bump.py:176` (`_git`) and `merge_pr.py:202` (`_gh`); a
+  `check_version_bump.py:176` (`_git`) and `merge_pr.py:187` (`_gh`); a
   third, `relock.py`'s `_run`, went with that script in the move to uv.
   Each re-derives "decode UTF-8, not the locale", and `merge_pr`
   documents this by pointing at `check_version_bump`. *Refactor:* one
@@ -193,10 +193,10 @@ deletes its entry, in the PR that pays it.
 - **R17.** **Two modules are at exactly 250 code lines,**
   `webapp/agent/codex.py` and `webapp/agent/opencode.py`, so the next line
   added to either must split it first. **A further 74 sit between
-  200 and 249,** the largest `scripts/generate_unicode_sty.py` and
-  `merge_pr.py` (248 each), `core/draft/dossier/_status.py` (247),
-  `core/draft/_markdown_inert.py` (246), `check_version_bump.py` (244)
-  and `code_standards.py` (243). The cost is
+  200 and 249,** the largest `scripts/generate_unicode_sty.py` (248),
+  `core/draft/dossier/_status.py` (247),
+  `core/draft/_markdown_inert.py` (246), `code_standards.py` (243),
+  `merge_pr.py` (241) and `check_version_bump.py` (231). The cost is
   already visible: R14's scattered code, and `tests/conftest.py`'s table,
   which exists to dodge C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render

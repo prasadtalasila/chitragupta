@@ -952,7 +952,9 @@ python scripts/merge_pr.py <N>
 
 It reads the body from the PR description's `## Commit message` fence,
 checks it against the format in ["Commit messages"](#-commit-messages),
-prints it, and calls `gh pr merge <N> --squash --body-file -` for you.
+prints it, and calls `gh pr merge <N> --squash --match-head-commit
+<head> --body-file -` for you, pinned to the head commit its checks
+read, so a push after the check makes the merge fail.
 A body that breaks the format is refused with the line number, the rule
 and the offending line (shown escaped, so an invisible character is
 visible); a description with no such section is refused with the empty
@@ -965,8 +967,9 @@ reads a description on stdin and only checks it, which is what CI runs.
 ### 🚦 It refuses a merge that would lose the version bump
 
 Immediately before calling `gh pr merge`, it runs `git fetch origin
---tags` and then `scripts/check_version_bump.py --offline`, **the same
-script `ci.yml` runs**. If that exits 1, it prints why and **exits 1
+--tags`, fetches the PR's head commit, and then runs
+`scripts/check_version_bump.py --offline`, **the same script `ci.yml`
+runs**. If that exits 1, it prints why and **exits 1
 without merging**. `--dry-run` reports the same verdict.
 
 **The `git fetch` is what makes it work.** The script reads `origin/main`
@@ -987,10 +990,11 @@ Three consequences follow:
 - **There is no `--force`.** A refusal's remedy is to bump the version,
   which you have to do regardless.
 - **Exit 1 blocks whatever caused it**, a base ref that cannot be read
-  included. A merge is itself a network operation, so where this cannot
-  tell, `gh pr merge` was not going to work either.
-- **It reads this worktree's `pyproject.toml`**, so run the command from
-  the branch being merged.
+  or a fetch that fails included. A merge is itself a network operation,
+  so where this cannot tell, `gh pr merge` was not going to work either.
+- **It reads this worktree's `pyproject.toml`**, and refuses when the
+  PR's head commit carries another version. Run the command from the
+  branch being merged, with every commit pushed.
 
 **It still does not remove the habit of checking after the merge.**
 Nothing can close the window *after* `gh pr merge` returns, so re-read
@@ -1003,7 +1007,10 @@ git show origin/main:pyproject.toml | grep -m1 '^version'   # must be yours
 
 **No `--subject`, and no `(#N)`.** GitHub composes the title from the PR
 and appends the number itself; `--subject` takes your string verbatim
-instead. The script does not offer the flag.
+instead. The script does not offer the flag. Since the PR title becomes
+the commit subject, it is held to two of the body's rules: a title with
+a control or invisible character, or with a closing keyword, is refused,
+`--dry-run` included.
 
 **A merge without the script loses the body.** Without `--body-file`, no
 value of `squash_merge_commit_message` produces the documented shape. So

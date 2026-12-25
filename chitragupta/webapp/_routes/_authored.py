@@ -4,6 +4,7 @@ call.
 """
 
 import functools
+import hashlib
 import importlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -23,7 +24,7 @@ from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._routes._reads import Text
-from chitragupta.webapp._routes._writes import Body, WriteRoute, typed, written
+from chitragupta.webapp._routes._writes import Body, WriteRoute, body_key, typed, written
 
 CHANGED = "This changed after you confirmed it. Look again before you go on."
 WRITING = "The agent is writing this draft. Stop its turn or wait."
@@ -99,7 +100,7 @@ def _snapshot_words(route: AuthoredRoute, arguments: dict[str, Any]) -> tuple[st
 
 def confirming(route: AuthoredRoute, arguments: dict[str, Any]) -> ConfirmPayload:
     # First: a change made while the words are worked out must not be vouched for.
-    expect = fingerprint(route.watch(arguments))
+    expect = watched(route, arguments)
     said = route.confirm(arguments)
     return ConfirmPayload(
         title=said.title,
@@ -112,7 +113,7 @@ def confirming(route: AuthoredRoute, arguments: dict[str, Any]) -> ConfirmPayloa
 
 
 def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> AuthoredResult:
-    if fingerprint(route.watch(arguments)) != expect:
+    if watched(route, arguments) != expect:
         raise Conflict(CHANGED)
     label = None
     for draft in _kept(route.snapshot(arguments)):
@@ -129,8 +130,11 @@ def _named(home: str, path: str) -> AuthoredRoute:
     return next(route for route in importlib.import_module(home).ROUTES if route.path == path)
 
 
+# Over the route and its arguments as well as the files: an `expect` confirmed for one body never
+# runs another.
 def watched(route: AuthoredRoute, arguments: dict[str, Any]) -> str:
-    return fingerprint(route.watch(arguments))
+    seen = fingerprint(route.watch(arguments)) + "\0" + body_key(route, arguments)
+    return hashlib.sha256(seen.encode("utf-8")).hexdigest()
 
 
 def performed(home: str, path: str, values: dict[str, Any], expect: str) -> AuthoredResult:

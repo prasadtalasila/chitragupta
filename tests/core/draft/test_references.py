@@ -1,9 +1,11 @@
+import json
+
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core import reference_entries, references_ieee, references_section
+from chitragupta.core import _journal_steps, reference_entries, references_ieee, references_section
 from chitragupta.core.draft import references, references_renumber
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
 from tests.conftest import content_draft, make_reference
 from tests.ledger_faults import damage_past_the_header
@@ -611,6 +613,36 @@ class TestApply:
         assert "## Bibliography" not in text
         assert text.count("## References") == 1
         assert text.count("[1] ") == 1
+
+    def test_references_is_refused_while_a_carry_names_the_draft(self, isolated_config):
+        con = ledger.connect()
+        ledger.upsert_reference(
+            con, make_reference(citekey="smith2024", title="A Paper", year="2024")
+        )
+        con.close()
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("Body text citing [@smith2024].\n")
+        folder = _journal_steps.journal_dir()
+        folder.mkdir(exist_ok=True)
+        step = {"op": "write", "path": _journal_steps._relative(draft)}
+        (folder / "tx.committed.json").write_text(json.dumps({"steps": [step]}), encoding="utf-8")
+        with pytest.raises(Conflict, match="still has files to place here"):
+            references.build_references(str(draft))
+        assert draft.read_text() == "Body text citing [@smith2024].\n"
+
+    def test_the_draft_is_written_atomically(self, isolated_config, monkeypatch):
+        con = ledger.connect()
+        ledger.upsert_reference(
+            con, make_reference(citekey="smith2024", title="A Paper", year="2024")
+        )
+        con.close()
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("Body text citing [@smith2024].\n")
+        written = []
+        monkeypatch.setattr(references, "write_atomically", lambda p, t: written.append((p, t)))
+        references.build_references(str(draft))
+        assert written and written[0][0] == draft and "## References" in written[0][1]
+        assert draft.read_text() == "Body text citing [@smith2024].\n"
 
     def test_no_citekeys_returns_message_and_leaves_file_untouched(self, isolated_config, tmp_path):
         draft = content_draft(isolated_config, "draft.md")
