@@ -177,3 +177,29 @@ def test_route_census(app, client):
     assert [(type(r), r.path) for r in others] == [*pages, (Mount, "")]
     for route in others[:-1]:
         assert route.methods == {"GET", "HEAD"}
+
+
+@pytest.mark.parametrize(
+    ("exc", "told"),
+    [
+        (PermissionError(13, "denied", "survey.md"), "Permission denied: survey.md."),
+        (UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid"), "is not UTF-8 text"),
+    ],
+)
+def test_a_file_problem_in_a_route_is_a_refusal(app, client, exc, told):
+    def broken():
+        raise exc
+
+    app.app.router.routes.insert(0, APIRoute("/api/broken", broken))
+    response = client.get("/api/broken", headers=AUTH)
+    assert response.status_code == 422
+    assert told in response.json()["refusal"]["message"]
+
+
+def test_an_unrecognised_error_in_a_route_is_still_raised(app, client):
+    def broken():
+        raise OSError("a bug")
+
+    app.app.router.routes.insert(0, APIRoute("/api/broken", broken))
+    with pytest.raises(OSError, match="a bug"):
+        client.get("/api/broken", headers=AUTH)

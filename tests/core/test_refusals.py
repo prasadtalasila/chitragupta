@@ -36,6 +36,9 @@ CODES = {
     "chitragupta.core.refusals.WriterBusy": (2, 409),
     "chitragupta.core.refusals.CommandRemoved": (64, 410),
     "chitragupta.core.refusals.WriteScopeRefused": (1, 403),
+    "chitragupta.core.refusals.EnvironmentRefused": (1, 422),
+    "chitragupta.core.corpus.bib_reader.NoBibFile": (1, 422),
+    "chitragupta.core.corpus.ledger_refusals.LedgerUnusable": (1, 422),
     "chitragupta.core.corpus.ledger_refusals.NoLedger": (1, 409),
     "chitragupta.core.corpus.ledger_refusals.StaleLedger": (1, 409),
     "chitragupta.core.corpus.ledger_refusals.UnreadableLedger": (1, 503),
@@ -89,6 +92,9 @@ CODES = {
 
 REASONS = {
     "chitragupta.core.refusals.Refusal": "refused",
+    "chitragupta.core.refusals.EnvironmentRefused": "refused",
+    "chitragupta.core.corpus.bib_reader.NoBibFile": "refused",
+    "chitragupta.core.corpus.ledger_refusals.LedgerUnusable": "refused",
     "chitragupta.core.refusals.NotFound": "not_found",
     "chitragupta.core.corpus.discover._data.MissingArtefact": "not_found",
     "chitragupta.core.figure._commands.FigureUnreadable": "not_found",
@@ -168,7 +174,7 @@ BASES = {
     unit.UnitError: (refusals.Conflict,),
     tldr.TldrError: (refusals.Refusal,),
     style_notes.StyleNotesError: (refusals.Refusal,),
-    seed_topics.SeedTopicsError: (refusals.Refusal, RuntimeError),
+    seed_topics.SeedTopicsError: (refusals.EnvironmentRefused, RuntimeError),
     init.ScaffoldSourceMissing: (refusals.Refusal,),
     init.ScaffoldTargetUnsafe: (refusals.Refusal,),
     _accept.NotAcceptable: (refusals.UsageRefused, ValueError),

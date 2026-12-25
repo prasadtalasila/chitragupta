@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import config
-from chitragupta.core.refusals import Refusal
+from chitragupta.core.refusals import EnvironmentRefused, Refusal
 
 # Not 1 (an unresolved citekey) or 2 (bad usage): "could not check" must never read as a verdict
 # (#1066). The bare-python hooks restate it; tests pin both.
@@ -97,3 +97,34 @@ class UnreadableLedger(NoLedger):
             f"{fix.format(sync=_sync())}",
             exit_code=exit_code,
         )
+
+
+_WRITER_CAUSES = (
+    *_CAUSES,
+    (
+        ("SQLITE_READONLY",),
+        "the file, or the folder it is in, is read-only.",
+        "Make both writable, then run this again.",
+    ),
+    (
+        ("SQLITE_FULL",),
+        "the disk is full.",
+        "Free some space, then run this again.",
+    ),
+)
+
+
+class LedgerUnusable(EnvironmentRefused):
+    """The writer could not open or write the ledger."""
+
+
+def unusable(path: Path, error: sqlite3.Error) -> LedgerUnusable | None:
+    """None for an error no cause above covers, which is a bug and not the user's to fix."""
+    name = getattr(error, "sqlite_errorname", None) or ""
+    for prefixes, cause, fix in _WRITER_CAUSES:
+        if name.startswith(prefixes):
+            told = cause.format(journal=path.name + "-journal")
+            return LedgerUnusable(
+                f"The ledger at {path} could not be written: {told}\n{fix.format(sync=_sync())}"
+            )
+    return None

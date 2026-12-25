@@ -641,7 +641,7 @@ its review reports. Add `--with-rendered` to include the PDFs.
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
-| `FileNotFoundError: No bib file at .../papers/bibliography.bib` | no bib export | export your library there and re-run `corpus sync` |
+| `No bib file at .../papers/bibliography.bib` | no bib export | export your library there and re-run `corpus sync` |
 | The ledger has entries but 0 parsed | the bib has no PDF paths, or `pdftotext` is missing (`corpus sync` says which) | re-export with file paths attached, or install poppler, then `corpus sync` |
 | The skill says the ledger is empty and refuses | no corpus yet | `chitragupta corpus sync` |
 | `gate` says `FAIL` | a citekey is not in the corpus | correct it, or drop the claim; never add it by hand |

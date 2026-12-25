@@ -12,7 +12,7 @@ from chitragupta.core.draft.actions import (
     build_actions_list,
     build_actions_save,
 )
-from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
+from chitragupta.core.refusals import Conflict, EnvironmentRefused, NotFound, UsageRefused
 
 IDS = ["tighten", "clarify", "ground"]
 
@@ -311,7 +311,7 @@ class TestTheMove:
             raise OSError(28, "No space left on device", str(path))
 
         monkeypatch.setattr(actions, "write_atomically", full)
-        with pytest.raises(OSError, match="No space"):
+        with pytest.raises(EnvironmentRefused, match="The disk is full"):
             build_actions_save("Plain", instruction="Plain.")
         assert old.read_text("utf-8") == MINE
 

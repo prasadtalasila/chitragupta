@@ -126,6 +126,16 @@ than this:
 | `1` | It refused, and wrote nothing: a missing draft or dossier, a path outside `content/`, no ledger, or a ledger that needs a sync |
 | `2` | Bad usage: an unknown flag, flags that do not combine, a value of the wrong shape; or another run holds the lock |
 | `3` | SQLite will not read the ledger: `corpus ledger`, `corpus citations`, `draft gate` and `draft retrieve`. Any other command that needs it exits 1. `corpus sync`, `enrich` and `draft carry` give `3` their own meaning |
+| `130` | You stopped it with Ctrl+C |
+| `141` | The program reading its output, such as `head`, closed the pipe |
+
+**A problem with your files or your machine is a message, not a
+traceback.** It names the file and what to do, and the command exits
+**1**: a draft that is not UTF-8 text, a file you may not read or write,
+a full disk, a folder where a file is needed, a damaged ledger. For a
+setting that cannot be used, or a `config.toml` that is not valid TOML,
+it exits **2**. `draft gate` exits **3** for all of these, because it
+checked nothing. A traceback is therefore a bug: please report it.
 
 **Before `chitragupta init`, with no `config.toml`**, only `--help`,
 `--version`, `init`, `install` and `doctor` run. Any other command says
@@ -362,9 +372,10 @@ Exactly one of the last four ends the stream; read lines until one
 arrives. The exit code is text mode's, and 130 after `interrupted`.
 SIGKILL ends the process with no last line, and so does SIGTERM, except
 that `draft book assemble` treats it as Ctrl+C.
-The two refusals of `sync` are `writer_busy` (exit 2) and `conflict`
-(the prune refused for a bib file that read as empty); `enrich` adds
-`no_ledger` and `refused` (a `--for-draft` scope, exit 3).
+The refusals of `sync` are `writer_busy` (exit 2), `conflict` (the prune
+refused for a bib file that read as empty) and `refused` (no bib file,
+or a file or ledger it cannot use); `enrich` adds `no_ledger` and
+`refused` for a `--for-draft` scope (exit 3).
 
 The events of `corpus sync`:
 

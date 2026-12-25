@@ -47,6 +47,9 @@ class Job:
         self.readers: set[Reader] = set()
         self.ended = asyncio.Event()
         self.stopper: asyncio.Task | None = None
+        # Once a kill began, a line the child writes as its processes die (a pool's `error`) is no
+        # outcome of its own: the job was stopped.
+        self.killed = False
 
     def snapshot(self) -> JobState:
         return JobState(
@@ -80,7 +83,7 @@ class Job:
             kind = parsed["kind"]
         if kind == "start" and isinstance(parsed.get("command"), str):
             self.command = parsed["command"]
-        if kind in TERMINAL and self.outcome is None:
+        if kind in TERMINAL and self.outcome is None and not self.killed:
             self.outcome = kind
         self.last_id += 1
         line = Line(self.last_id, kind, text)

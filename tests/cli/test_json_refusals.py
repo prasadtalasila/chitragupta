@@ -136,8 +136,6 @@ SPECIAL = {
     "RenamesRefused": lambda cls: cls([], {"k": "planted"}),
 }
 
-CATCHES_NONE = frozenset({"doctor"})
-
 
 def _every(cls):
     for sub in cls.__subclasses__():
@@ -245,7 +243,7 @@ def test_a_refusal_under_json_is_one_document_or_leaves_as_in_text_mode(verb, pr
         }
         assert json_out == json.dumps(document, indent=2) + "\n"
         assert json_err == text_out + text_err
-    assert bool(printed) == (verb not in CATCHES_NONE)
+    assert printed
 
 
 @pytest.mark.parametrize("verb", sorted(ARGV))

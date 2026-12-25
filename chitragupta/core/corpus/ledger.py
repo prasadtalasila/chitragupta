@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import config
@@ -22,6 +22,7 @@ from chitragupta.core.corpus.ledger_refusals import (
     NoLedger,
     StaleLedger,
     UnreadableLedger,
+    unusable,
 )
 
 # A column holding a path is named `*_path` and is stored through `ledger_paths` (#966), never as
@@ -113,11 +114,14 @@ def connect() -> sqlite3.Connection:
 @contextmanager
 def connection() -> Iterator[sqlite3.Connection]:
     """A reader wants `reading()`."""
-    con = connect()
     try:
-        yield con
-    finally:
-        con.close()
+        with closing(connect()) as con:
+            yield con
+    except sqlite3.Error as exc:
+        known = unusable(config.LEDGER_PATH, exc)
+        if known is None:
+            raise
+        raise known from exc
 
 
 # The one read-only opener (#843). `connect()` is wrong for a reader: it takes the write lock and,

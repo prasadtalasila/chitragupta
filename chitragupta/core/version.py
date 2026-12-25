@@ -4,8 +4,8 @@
 def installed_version() -> str:
     """Returns "unknown" rather than raising."""
     try:
-        from importlib.metadata import PackageNotFoundError, version
+        from importlib.metadata import version
 
         return version("chitragupta-cli")
-    except (ImportError, PackageNotFoundError):
+    except ImportError:  # PackageNotFoundError is one; naming it fails when its import was cut off
         return "unknown"

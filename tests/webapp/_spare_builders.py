@@ -27,6 +27,10 @@ def missing(**_kwargs):
     raise NotFound("no such draft", exit_code=3)
 
 
+def read(path):
+    return Path(path).read_text(encoding="utf-8")
+
+
 def unparsed(**_kwargs):
     raise SpecProblems(["no title"], Path("book"))
 
@@ -44,6 +48,18 @@ GRANDCHILD = (
 def rendering(*, pidfile):
     tex_engine.run(sys.executable, ["-c", GRANDCHILD, pidfile], timeout=600)
     return {"pid": os.getpid()}
+
+
+def program(**_kwargs):
+    from tests.conftest import run_python
+
+    return run_python("-c", "print('ran')").stdout.strip()
+
+
+def program_reading_its_input(**_kwargs):
+    from tests.conftest import run_python
+
+    return run_python("-c", "import sys; print(repr(sys.stdin.read()))").stdout
 
 
 def lock():

@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from chitragupta.core._file_lock import RETRY_AFTER
-from chitragupta.core.refusals import WriterBusy
+from chitragupta.core.refusals import EnvironmentRefused, WriterBusy
 
 
 # Changes only the wording: past this a run is probably wedged.
@@ -170,7 +170,14 @@ class pipeline_lock:
         def connect() -> sqlite3.Connection:
             return sqlite3.connect(self._path, timeout=0, isolation_level=None)
 
-        self._con = _begin_or_retry(connect) if self._retry else _begin(connect())
+        try:
+            self._con = _begin_or_retry(connect) if self._retry else _begin(connect())
+        except sqlite3.DatabaseError as exc:
+            raise EnvironmentRefused(
+                f"The lock file {self._path} cannot be used: {exc}.\n"
+                "Check that it and the folder it is in are writable. If the file is damaged and "
+                "no other run is active, delete it. Then run this again."
+            ) from exc
         if self._con is None:
             raise AlreadyRunning(_refusal_message(self._path))
         # Only once the lock is held, so the details describe the winner.

@@ -56,6 +56,10 @@ class NoProjectError(FileNotFoundError):
         )
 
 
+class ConfigError(ValueError):
+    """A setting, or the file it is in, that cannot be used."""
+
+
 def _where(config_path: Path) -> str:
     if os.environ.get("CONFIG_PATH"):
         return f"CONFIG_PATH names {config_path}, which does not exist"
@@ -77,6 +81,10 @@ def load(config_path: Path, *, missing_ok: bool = False) -> None:
             _toml = {}
             return
         raise NoProjectError(config_path) from exc
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"{config_path} is not valid TOML: {exc}.") from exc
+    except UnicodeDecodeError as exc:
+        raise ConfigError(f"{config_path} is not UTF-8 text.") from exc
 
 
 def _get(env_var: str, *toml_path: str, default: str = "") -> str:
@@ -85,7 +93,7 @@ def _get(env_var: str, *toml_path: str, default: str = "") -> str:
     if raw is None:
         return default
     if not isinstance(raw, str):
-        raise ValueError(f"{'/'.join(toml_path)} (or {env_var}) must be a string, not {raw!r}.")
+        raise ConfigError(f"{'/'.join(toml_path)} (or {env_var}) must be a string, not {raw!r}.")
     return raw
 
 
@@ -99,13 +107,13 @@ def _get_float(env_var: str, *toml_path: str, default: float) -> float:
         try:
             value = float(raw)
         except ValueError:
-            raise ValueError(problem) from None
+            raise ConfigError(problem) from None
     elif isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ValueError(problem)
+        raise ConfigError(problem)
     else:
         value = float(raw)
     if math.isnan(value):
-        raise ValueError(_nan_problem(env_var, toml_path, from_env))
+        raise ConfigError(_nan_problem(env_var, toml_path, from_env))
     return value
 
 
@@ -125,15 +133,15 @@ def _get_int(env_var: str, *toml_path: str, default: int) -> int:
         return default
     problem = f"{'/'.join(toml_path)} (or {env_var}) must be a whole number, not {raw!r}."
     if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
-        raise ValueError(problem)
+        raise ConfigError(problem)
     if isinstance(raw, str):
         try:
             return int(raw.strip())
         except ValueError:
-            raise ValueError(problem) from None
+            raise ConfigError(problem) from None
     if isinstance(raw, float):
         if not raw.is_integer():
-            raise ValueError(problem)
+            raise ConfigError(problem)
         return int(raw)
     return raw
 
@@ -147,13 +155,13 @@ def _get_positive_int(env_var: str, *toml_path: str, default: int) -> int:
         return default
     problem = f"{'/'.join(toml_path)} (or {env_var}) must be a whole number >= 1, not {raw!r}."
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
-        raise ValueError(problem)
+        raise ConfigError(problem)
     try:
         value = int(str(raw).strip())
     except ValueError:
-        raise ValueError(problem) from None
+        raise ConfigError(problem) from None
     if value < 1:
-        raise ValueError(problem)
+        raise ConfigError(problem)
     return value
 
 
@@ -179,7 +187,7 @@ def _get_optional_float(
         raw = raw.strip()
         if raw.lower() in ("", "off", "none", "false"):
             return None  # explicitly off, regardless of `default`
-    complaint = ValueError(
+    complaint = ConfigError(
         f"{'/'.join(toml_path)} (or {env_var}) must be a positive number of "
         f'seconds, or "off", not {raw!r}.'
     )
@@ -220,7 +228,7 @@ def _get_bool(env_var: str, *toml_path: str, default: bool) -> bool:
             return False
     elif isinstance(raw, bool):
         return raw
-    raise ValueError(f"{'/'.join(toml_path)} (or {env_var}) must be true or false, not {raw!r}.")
+    raise ConfigError(f"{'/'.join(toml_path)} (or {env_var}) must be true or false, not {raw!r}.")
 
 
 def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
@@ -232,7 +240,7 @@ def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
         if raw.strip().lower() == "auto":
             return "auto"
         raw = raw.strip()
-    complaint = ValueError(
+    complaint = ConfigError(
         f'{"/".join(toml_path)} (or {env_var}) must be a positive integer or "auto", not {raw!r}.'
     )
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
@@ -252,6 +260,6 @@ def _get_choice(env_var: str, *toml_path: str, default: str, choices: tuple[str,
     for choice in choices:
         if choice.lower() == raw.lower():
             return choice
-    raise ValueError(
+    raise ConfigError(
         f"{'/'.join(toml_path)} (or {env_var}) must be one of {', '.join(choices)}, not {raw!r}."
     )

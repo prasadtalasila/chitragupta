@@ -552,7 +552,9 @@ printed for them:
   `chitragupta/webapp/_spare_worker.py`'s `main` with the server's
   interpreter, package, project and current environment, under the
   same scope; it serves that one call and exits, the call and its
-  answer cross only the pipes between the server and that child, and
+  answer cross only the pipes between the server and that child (a
+  program the call starts gets the null device as its input, never
+  those pipes), and
   the server ends every such child when it stops, a forced stop
   included. A child whose server dies before taking its answer ends
   itself, part-way through its call, and first ends the pandoc and TeX

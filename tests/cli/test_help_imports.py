@@ -15,6 +15,7 @@ LOADED_BY_HELP = {
     "chitragupta",
     "chitragupta.__main__",
     "chitragupta.cli",
+    "chitragupta.cli.front",
     "chitragupta.cli.main",
     "chitragupta.cli.command_help",
     "chitragupta.cli.help_format",

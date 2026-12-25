@@ -369,7 +369,7 @@ def test_a_chapter_that_is_not_text_ends_the_run_failed_with_a_reason_not_a_trac
     book_kit.draft(accepted_book, "ch-cost").write_bytes(b"\xff\xfe\x00bad")
     payload = _run.build_book_assemble(str(accepted_book))
     assert payload["state"] == "failed"
-    assert payload["stopped_at"]["message"].startswith("UnicodeDecodeError: 'utf-8' codec")
+    assert "ch-cost.md is not UTF-8 text" in payload["stopped_at"]["message"]
     stored = read_status(_folder(accepted_book))
     assert (stored["state"], bool(stored["ended"])) == ("failed", True)
     assert _run.book_assemble_verdict(payload) == 1

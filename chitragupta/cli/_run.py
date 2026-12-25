@@ -14,7 +14,7 @@ from typing import Any, TextIO
 
 from chitragupta.core import events
 from chitragupta.core.results import printed
-from chitragupta.core.refusals import NotFound, Refusal, WriteScopeRefused
+from chitragupta.core.refusals import EnvironmentRefused, NotFound, Refusal, WriteScopeRefused
 from chitragupta.core.verdicts import exit_code
 
 Style = tuple[str, str]
@@ -121,8 +121,8 @@ def with_dispatched(table: Mapping[type, Style], as_json: bool) -> dict[type, St
     return {_left_to_dispatcher(): DISPATCHED_STYLE, **guarded} if as_json else guarded
 
 
-def print_no_project(exc: BaseException) -> None:
-    print(exc, file=sys.stderr)
+def complain(text: object) -> None:
+    print(text, file=sys.stderr)
 
 
 def print_document(payload: Mapping[str, Any], **options: Any) -> None:
@@ -152,7 +152,7 @@ def run(
     with notices(as_json=as_json, progress=progress):
         try:
             payload = build()
-        except (*catch, WriteScopeRefused) as exc:
+        except (*catch, WriteScopeRefused, EnvironmentRefused) as exc:
             return print_refusal(exc, refusals or {}, as_json=as_json and not shown)
         except Refusal as exc:
             if not dispatched(exc, as_json and not shown, verb.split()[0]):
@@ -257,7 +257,7 @@ def run_lines(
         write_line({"kind": "interrupted", "detail": "stopped by SIGINT"})
         return EXIT_INTERRUPTED
     except Refusal as exc:
-        if not isinstance(exc, (*refusals, WriteScopeRefused)):
+        if not isinstance(exc, (*refusals, WriteScopeRefused, EnvironmentRefused)):
             _error_line(exc)
             raise
         print(f"{refusal_style(exc, refusals)[0]}{exc}", file=sys.stderr)

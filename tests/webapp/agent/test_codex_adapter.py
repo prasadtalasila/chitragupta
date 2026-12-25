@@ -417,7 +417,8 @@ def test_a_probe_codex_did_not_ask_in_is_fatal_and_no_prompt_is_sent(
     tmp_path, root, state, monkeypatch, setup, said
 ):
     _setup(monkeypatch, **setup)
-    monkeypatch.setattr(probe, "TIMEOUT", 0.5)
+    if "in time" in said:
+        monkeypatch.setattr(probe, "TIMEOUT", 0.5)
 
     async def body():
         adapter = _adapter(tmp_path, root)
@@ -506,7 +507,8 @@ def test_an_untrusted_gate_hook_is_reported(tmp_path, root, state, monkeypatch):
 )
 def test_a_start_codex_refuses_or_ignores_is_fatal(tmp_path, root, state, monkeypatch, setup, said):
     _setup(monkeypatch, **setup)
-    monkeypatch.setattr(codex, "CALL_TIMEOUT", 0.5)
+    if "silent" in setup:
+        monkeypatch.setattr(codex, "CALL_TIMEOUT", 0.5)
 
     async def body():
         adapter = _adapter(tmp_path, root)

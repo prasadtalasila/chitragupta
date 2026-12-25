@@ -51,7 +51,10 @@ def answer_of(module: str, name: str, kwargs: dict[str, Any]) -> tuple[str, Any]
     try:
         return "ok", getattr(importlib.import_module(module), name)(**kwargs)
     except Exception as exc:  # noqa: BLE001 - the parent raises it as the route's own
-        return raised(exc)
+        # Here, not in the parent: the traceback that names the file does not cross the pipe.
+        from chitragupta.core.failures import explained
+
+        return raised(explained(exc) or exc)
 
 
 def encoded(answer: tuple[str, Any]) -> bytes:
@@ -115,6 +118,14 @@ def main(argv: Sequence[str]) -> None:
     channel = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)
     sys.stdout = sys.stderr
+    # The request and the orphan watch own fd 0, on a copy no program the call starts inherits: its
+    # input is the null device. A program given the pipe would wait on input that never comes, and
+    # on Windows the call hung while the watch's read was pending. The copy is never closed: on
+    # Windows a close waits for that pending read, so the process exit ends it instead.
+    control = os.fdopen(os.dup(0), "rb", closefd=False)
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
     with channel:
         with quiet_interrupt():
-            serve(argv, sys.stdin.buffer, channel)
+            serve(argv, control, channel)

@@ -9,6 +9,7 @@ from pathlib import Path
 from chitragupta.core.corpus import bib_escapes, bib_integrity, bib_names, bib_parse, bib_tables
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
+from chitragupta.core.refusals import EnvironmentRefused
 
 from chitragupta.core.citekey_safety import citekey_problem  # noqa: F401  # pylint: disable=unused-import
 
@@ -187,9 +188,13 @@ def _reference(entry: dict, bib_dir: Path) -> Reference:
     )
 
 
+class NoBibFile(EnvironmentRefused, FileNotFoundError):
+    pass
+
+
 def read_library() -> Library:
     if not config.BIB_FILE_PATH.exists():
-        raise FileNotFoundError(
+        raise NoBibFile(
             f"No bib file at {config.BIB_FILE_PATH}. Export your reference "
             "manager's library to BibTeX at this path -- or point BIB_FILE / "
             "config.toml's [bib].path at wherever you keep it -- then re-run sync."

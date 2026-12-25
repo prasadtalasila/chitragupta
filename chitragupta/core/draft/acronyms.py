@@ -18,7 +18,7 @@ def _load(path: Path) -> dict[str, str]:
     try:
         with path.open("rb") as handle:
             parsed = tomllib.load(handle)
-    except (tomllib.TOMLDecodeError, OSError) as exc:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as exc:
         if results.once(("acronyms skipped", path)):
             events.note(
                 f"  [note] acronym file skipped, it could not be parsed as TOML: {path}: {exc}"
