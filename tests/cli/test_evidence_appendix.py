@@ -6,11 +6,12 @@ import pytest
 
 from chitragupta.cli.draft import evidence
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import render
 
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import content_draft
+from tests.conftest import content_draft, pandoc_available
 from tests.core.test_evidence_appendix import seed, write_dossier
 
 
@@ -95,6 +96,32 @@ class TestRenderFailuresAreReportedNotRaised:
 
         assert evidence.main([str(draft), "--format", "pdf"]) == 1
         assert "pandoc said no" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("refused", render.REFUSED, ids=lambda kind: kind.__name__)
+    def test_each_render_refusal_is_one_error_line(
+        self, isolated_config, monkeypatch, capsys, refused
+    ):
+        draft = self._quoted_draft(isolated_config)
+
+        def refuse(*_args, **_kwargs):
+            raise refused("the render said no")
+
+        monkeypatch.setattr("chitragupta.core.draft.render_output.render", refuse)
+
+        assert evidence.main([str(draft), "--format", "bogus"]) == 1
+        err = capsys.readouterr().err
+        assert err.endswith("the render said no\n")
+        assert err.startswith(("[error] ", "[missing-binary] "))
+        assert "Traceback" not in err
+
+    @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
+    def test_an_unknown_format_is_an_error_line_not_a_traceback(self, isolated_config, capsys):
+        draft = self._quoted_draft(isolated_config)
+
+        assert evidence.main([str(draft), "--format", "bogus"]) == 1
+        err = capsys.readouterr().err
+        assert err.startswith("[error] ")
+        assert "Traceback" not in err
 
     def test_the_markdown_sidecar_survives_a_failed_pdf_render(
         self, isolated_config, monkeypatch, capsys

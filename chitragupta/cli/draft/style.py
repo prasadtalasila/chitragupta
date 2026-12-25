@@ -19,7 +19,7 @@ from chitragupta.core.draft.style_actions import (
 from chitragupta.core.draft.style_check import StylePayload, build_style
 from chitragupta.core.draft.style_report import report
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 BUILD = build_style  # pylint: disable=invalid-name
 BUILDS = {"fix": build_style_fix, "dismiss": build_style_dismiss, "restore": build_style_restore}  # pylint: disable=invalid-name
@@ -96,7 +96,7 @@ def main(argv=None) -> int:
         lambda: build_style(args.draft, args.language, args.dismissed),
         render_text,
         as_json=args.json,
-        catch=(UsageRefused,),
+        catch=(UsageRefused, NotFound),
     )
 
 

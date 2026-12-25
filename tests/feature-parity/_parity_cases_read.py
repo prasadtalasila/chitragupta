@@ -245,7 +245,10 @@ DOSSIER_CASES = (
         SECTION,
     ),
     _draft(24, BRIEF, {"draft": SURVEY}, "dossier", "brief", SURVEY),
-    _draft(26, ACRONYMS, {"draft": SURVEY}, "dossier", "acronyms-suggest", SURVEY),
+    *(
+        _draft(26, ACRONYMS, {"draft": d}, "dossier", "acronyms-suggest", d)
+        for d in (SURVEY, MISSING)
+    ),
     _draft(28, CHECK_EVIDENCE, {"draft": SURVEY}, "dossier", "check-evidence", SURVEY),
     _draft(
         28,

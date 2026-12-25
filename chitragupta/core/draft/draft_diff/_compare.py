@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core import references_section
+from chitragupta.core import _code_regions, references_section
 from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.core.draft.draft_diff import _sections
 from chitragupta.core.draft.draft_diff._sections import Section
@@ -73,11 +73,21 @@ class ChangeReport:
         )
 
 
-def _words_changed(old: str, new: str) -> int:
-    matcher = difflib.SequenceMatcher(None, old.split(), new.split(), autojunk=False)
+def _changed(old: list[str], new: list[str]) -> int:
+    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
     return sum(
         (i2 - i1) + (j2 - j1) for tag, i1, i2, j1, j2 in matcher.get_opcodes() if tag != "equal"
     )
+
+
+def _code_lines(body: str) -> list[str]:
+    bodies = _code_regions.fenced_bodies(body) + _code_regions.latex_verbatim_bodies(body)
+    return [line.rstrip() for _, code in bodies for line in code.split("\n")]
+
+
+def _words_changed(old: str, new: str) -> int:
+    """When the words are equal, a code line counts whole, as its indentation is meaning."""
+    return _changed(old.split(), new.split()) or _changed(_code_lines(old), _code_lines(new))
 
 
 def _lcs(old: list, new: list) -> set:
@@ -106,17 +116,32 @@ def _key(section: Section) -> tuple[str, int]:
     return (section.title, section.occurrence)
 
 
-def _generated(sections: list[Section], text: str) -> set[tuple[str, int]]:
-    """Lines are counted as `_sections.split` counts them."""
-    flat = text.translate(_sections.OTHER_BREAKS)
-    start = references_section.section_start(flat.splitlines(keepends=True))
-    return {_key(s) for s in sections if start is not None and s.first_line == start + 1}
+def _generated(sections: list[Section], text: str) -> dict[tuple[str, int], str]:
+    """Each generated section's text after its reference list ends, which an author wrote. Lines
+    are counted as `_sections.split` counts them.
+    """
+    lines = text.translate(_sections.OTHER_BREAKS).splitlines(keepends=True)
+    start = references_section.section_start(lines)
+    if start is None:
+        return {}
+    end = references_section.section_end(lines, start)
+    return {
+        _key(s): "".join(lines[end : s.last_line]) for s in sections if s.first_line == start + 1
+    }
 
 
-def _as_generated(change: SectionChange, generated: bool) -> SectionChange:
-    if generated and change.kind != "unchanged":
+def _tails(old: list[Section], old_text: str, new: list[Section], new_text: str) -> dict:
+    old_tails, new_tails = _generated(old, old_text), _generated(new, new_text)
+    return {key: (old_tails.get(key, ""), new_tails.get(key, "")) for key in old_tails | new_tails}
+
+
+def _as_generated(change: SectionChange, tails: tuple[str, str] | None) -> SectionChange:
+    if tails is None or change.kind == "unchanged":
+        return change
+    words = _words_changed(*tails)
+    if not words:
         return SectionChange(change.title, "regenerated", 0)
-    return change
+    return SectionChange(change.title, "changed" if change.kind == "moved" else change.kind, words)
 
 
 def _paired(old: Section, new: Section, in_order: bool) -> SectionChange:
@@ -126,12 +151,12 @@ def _paired(old: Section, new: Section, in_order: bool) -> SectionChange:
 
 
 def _removed(
-    old: list[Section], start: int, stop: int, new_keys: set, generated: set
+    old: list[Section], start: int, stop: int, new_keys: set, generated: dict
 ) -> list[SectionChange]:
     return [
         _as_generated(
             SectionChange(section.title, "removed", len(section.body.split())),
-            _key(section) in generated,
+            generated.get(_key(section)),
         )
         for section in old[start:stop]
         if _key(section) not in new_keys
@@ -139,10 +164,10 @@ def _removed(
 
 
 def _compare_sections(
-    old: list[Section], new: list[Section], generated: set[tuple[str, int]]
+    old: list[Section], new: list[Section], generated: dict[tuple[str, int], tuple[str, str]]
 ) -> list[SectionChange]:
     """In the new order, each removed one after its old predecessor; a change to a key in
-    `generated` is `regenerated`.
+    `generated` is `regenerated` unless the text after its reference list changed.
     """
     old_index = {_key(s): index for index, s in enumerate(old)}
     new_keys = {_key(s) for s in new}
@@ -158,7 +183,7 @@ def _compare_sections(
                 changes.extend(_removed(old, next_old, index, new_keys, generated))
                 next_old = index + 1
             change = _paired(old[index], section, _key(section) in in_order)
-        changes.append(_as_generated(change, _key(section) in generated))
+        changes.append(_as_generated(change, generated.get(_key(section))))
     changes.extend(_removed(old, next_old, len(old), new_keys, generated))
     return changes
 
@@ -232,7 +257,7 @@ def compare(old: VersionView, new: VersionView, key_status: Callable[[str], str]
         sections=_compare_sections(
             old_sections,
             new_sections,
-            _generated(old_sections, old.text) | _generated(new_sections, new.text),
+            _tails(old_sections, old.text, new_sections, new.text),
         ),
         citekeys_added=added,
         citekeys_dropped=dropped,

@@ -9,7 +9,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import style_check, style_language, style_report, style_rules
 from chitragupta.core.draft.style_occurrences import group
-from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.refusals import NotFound, UsageRefused
 from tests.conftest import REPO_ROOT
 
 
@@ -629,11 +629,33 @@ class TestBuildStyle:
 
     def test_an_unreadable_draft_and_a_missing_vale_are_warnings_once(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: None)
+        unreadable = draft.with_name("unreadable.md")
+        unreadable.write_text("Prose.\n", encoding="utf-8")
+        real = style_check.check
 
-        payload = style_check.build_style([str(draft), str(draft), "content/drafts/gone.md"])
+        def check(path, language):
+            if path == unreadable:
+                raise PermissionError("permission denied")
+            return real(path, language)
+
+        monkeypatch.setattr(style_check, "check", check)
+
+        payload = style_check.build_style([str(draft), str(draft), str(unreadable)])
 
         assert payload["notice"] == "Review aid, not a gate."
         assert len(payload["drafts"]) == 2
-        gone, vale = payload["warnings"]
-        assert gone.startswith(f"{Path('content/drafts/gone.md')}: ")
+        refused, vale = payload["warnings"]
+        assert refused == f"{unreadable}: permission denied"
         assert vale.startswith("vale is not on PATH")
+
+    def test_a_missing_draft_is_refused_before_any_draft_is_checked(self, draft, monkeypatch):
+        checked = []
+        monkeypatch.setattr(style_check, "check", lambda path, _language: checked.append(path))
+        gone = draft.with_name("gone.md")
+
+        with pytest.raises(NotFound) as raised:
+            style_check.build_style([str(draft), str(gone)])
+
+        assert str(raised.value) == f"style: no such file: {gone}"
+        assert raised.value.exit_code == 2
+        assert checked == []

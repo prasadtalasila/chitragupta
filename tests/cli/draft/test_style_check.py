@@ -38,15 +38,15 @@ class TestMain:
         assert capsys.readouterr().out.count("WARNING") == 1
 
     def test_an_unreadable_draft_warns_and_still_exits_zero(
-        self, isolated_config, monkeypatch, capsys
+        self, survey_draft, monkeypatch, capsys
     ):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
 
         def _raise(*_args, **_kwargs):
-            raise OSError("no such file")
+            raise OSError("permission denied")
 
         monkeypatch.setattr(style_check, "_run", _raise)
-        assert style.main(["content/drafts/gone.md"]) == 0
+        assert style.main([str(survey_draft)]) == 0
         assert "WARNING" in capsys.readouterr().out
 
     def test_a_broken_exceptions_file_is_a_usage_error_not_a_finding(

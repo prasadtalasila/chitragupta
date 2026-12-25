@@ -97,12 +97,19 @@ def term_pattern(term: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])")
 
 
+def _lowered(text: str) -> str:
+    """As long as `text`, so an offset found in it slices `text`: U+0130 is the one character whose
+    lower case is two.
+    """
+    return "\u0130".join(part.lower() for part in text.split("\u0130"))
+
+
 def _windows(text: str, terms: set[str], width: int, count: int) -> list[str]:
     """In document order. Scored by distinct query terms inside, not raw hits, and anchored on every
     occurrence so late passages are reachable. Deterministic: anchors are sorted and ties break on
     position.
     """
-    lower = text.lower()
+    lower = _lowered(text)
     patterns = {term: term_pattern(term) for term in terms}
     anchors: list[int] = []
     for pattern in patterns.values():
