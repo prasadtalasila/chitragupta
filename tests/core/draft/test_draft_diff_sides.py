@@ -258,3 +258,24 @@ def test_key_status_reads_the_ledger(ledger_con):
     assert status("sample_dt_sync_2023") == "still citable"
     assert status("sample_dt_overview_2024") == "no longer parsed"
     assert status("sample_std_interop_2021") == "no longer in the corpus"
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("A \\citep[{[p.~3]}]{sample_std_interop_2021}.\n", f"A {WITHDRAWN}.\n"),
+        (
+            "A \\citep[see also \\citealt{sample_std_interop_2021}]{sample_dt_sync_2023}.\n",
+            f"A \\citep[see also {WITHDRAWN}]{{sample_dt_sync_2023}}.\n",
+        ),
+        (
+            "A \\citep[{p.~3]}]{sample_std_interop_2021, sample_dt_sync_2023}.\n",
+            "A \\citep[{p.~3]}]{sample_dt_sync_2023}.\n",
+        ),
+    ],
+)
+def test_withdraw_reads_each_command_shape_the_gate_reads(text, expected):
+    out = withdraw(text, ".tex", _citable)
+
+    assert out == expected
+    assert _GONE not in _keys(out, ".tex")

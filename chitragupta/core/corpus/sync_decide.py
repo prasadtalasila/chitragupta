@@ -151,4 +151,9 @@ def _report_stale(
         # Between the names and the invitation to act: this default run is the moment the human
         # confirms.
         sync_residue.report([citekey for citekey, _parsed_path in stale])
+    if stale:
+        events.note(
+            f"`chitragupta draft gate` fails a draft citing any of the {len(stale)} stale "
+            "citekey(s) until the bib file holds it again."
+        )
     return [], stale, suspicious

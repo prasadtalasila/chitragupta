@@ -10,6 +10,8 @@ from chitragupta.core.draft._markdown_lines import Finder, matching_environments
 _AUTOLINK_RE = re.compile(r"<[A-Za-z][A-Za-z0-9+.\-]{1,31}:[^\s<>]*>")
 _BACKTICKS_RE = re.compile(r"`+")
 _EMPTY_COMMENT_RE = re.compile(r"-?>")
+# Before the first `-->`, either of these makes pandoc read the whole comment as text.
+_BROKEN_END_RE = re.compile(r"--(?:\s+|!)>")
 # Raw LaTeX is live in a LaTeX render, not code.
 _RAW_TEX_RE = re.compile(r"\{=(?:latex|tex)\}")
 
@@ -28,6 +30,7 @@ class InlineScanner:
         self._box = container
         self._runs, self._run_starts = _backtick_runs(container.text)
         self._comments = Finder(container.text, re.compile("-->"))
+        self._broken_ends = Finder(container.text, _BROKEN_END_RE)
         self._parens: "dict[int, int] | None" = None
         self._environments: "dict[int, int] | None" = None
 
@@ -82,8 +85,8 @@ class InlineScanner:
 
     def _comment(self, pos: int, end: int) -> tuple[int, int]:
         """It runs to its `-->` even past a blank line, as pandoc's does, and the paragraph carries
-        on from the line that closed it. Unclosed, it is prose; `<!-->` and `<!--->` close
-        themselves.
+        on from the line that closed it. Unclosed or broken, it is prose; `<!-->` and `<!--->`
+        close themselves.
         """
         box = self._box
         empty = _EMPTY_COMMENT_RE.match(box.text, pos + 4)
@@ -91,7 +94,8 @@ class InlineScanner:
             box.mark(pos, empty.end(), code=False)
             return empty.end(), end
         found = self._comments.find(pos + 4)
-        if found is None:
+        broken = self._broken_ends.find(pos + 4)
+        if found is None or (broken is not None and broken.start() < found.start()):
             return pos + 4, end
         box.mark(pos, found.end(), code=False)
         if found.end() > end:

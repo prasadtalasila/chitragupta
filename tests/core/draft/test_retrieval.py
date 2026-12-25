@@ -219,6 +219,14 @@ class TestSearch:
         assert [r.citekey for r in after] == ["parsed_2024"]
         assert after[0].score != 0
 
+    def test_search_never_returns_a_key_the_last_sync_found_gone(self, ledger_con):
+        add_citable(ledger_con, "parsed_2024", title="Robotics In Practice")
+        add_citable(ledger_con, "gone_2024", title="Robotics Gone From The Bib")
+        ledger_con.execute("INSERT INTO stale_citekeys VALUES ('gone_2024')")
+        ledger_con.commit()
+
+        assert [r.citekey for r in retrieval.search("robotics")] == ["parsed_2024"]
+
     def test_uses_parsed_text_when_available(self, ledger_con, tmp_path):
         parsed = parsed_file("a2024")
         parsed.write_text("this document mentions blockchain repeatedly blockchain blockchain")
@@ -645,6 +653,13 @@ class TestEvidence:
     def test_an_empty_query_returns_nothing(self, ledger_con, tmp_path):
         self._seed(ledger_con, tmp_path, "some text")
         assert retrieve.evidence("a2024", "the of and") == []
+
+    def test_a_citekey_the_last_sync_found_gone_is_refused(self, ledger_con, tmp_path):
+        self._seed(ledger_con, tmp_path, "simulation time must follow wall clock time")
+        ledger_con.execute("INSERT INTO stale_citekeys VALUES ('a2024')")
+        ledger_con.commit()
+        with pytest.raises(KeyError, match="a2024 is no longer in the bib file"):
+            retrieve.evidence("a2024", "simulation")
 
     def test_a_citekey_whose_pdf_never_parsed_is_refused(self, ledger_con):
         ledger.upsert_reference(ledger_con, make_reference(citekey="a2024", title="Robotics"))

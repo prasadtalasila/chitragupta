@@ -74,10 +74,14 @@ def evidence(
     with ledger.reading() as con:
         con.row_factory = sqlite3.Row
         row = con.execute(
-            "SELECT title, parsed_path, status FROM items WHERE citekey = ?", (citekey,)
+            "SELECT title, parsed_path, status, citekey IN (SELECT citekey FROM stale_citekeys)"
+            " AS stale FROM items WHERE citekey = ?",
+            (citekey,),
         ).fetchone()
     if row is None:
         raise KeyError(f"{citekey} is not in the ledger")
+    if row["stale"]:
+        raise KeyError(f"{citekey} is no longer in the bib file: the last sync found it gone")
     if row["status"] != PARSED:  # not citable, and no text to read
         raise KeyError(f"{citekey} has no parsed PDF (status {row['status']})")
     # `search`'s own terms, added words included: a paper ranked on "digital twin" for `DT` must

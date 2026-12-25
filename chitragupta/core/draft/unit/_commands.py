@@ -30,7 +30,7 @@ from chitragupta.core.draft.unit import (
     record_text,
     state,
 )
-from chitragupta.core.ledger_citable import citable_citekeys, unparsed_citekeys
+from chitragupta.core.ledger_citable import STALE, citability
 
 
 class UnitContractPayload(Envelope, results.Noted):
@@ -146,7 +146,13 @@ def _refuse_unknown_sources(built: dict, known: "set[str]", unparsed: "dict[str,
         return
     # A .bib entry whose PDF never parsed is refused too, and said so, so nobody re-exports a bib
     # that already holds it.
-    reasons = [f"{s} has no parsed PDF (status {unparsed[s]})" for s in unknown if s in unparsed]
+    reasons = [
+        f"{s} is no longer in the bib file: the last sync found it gone"
+        if unparsed[s] == STALE
+        else f"{s} has no parsed PDF (status {unparsed[s]})"
+        for s in unknown
+        if s in unparsed
+    ]
     absent = [source for source in unknown if source not in unparsed]
     if absent:
         reasons.append(f"{', '.join(absent)} is not in the ledger")
@@ -168,7 +174,7 @@ def accept_unit(
     draft = Path(built["draft"])
     _refuse_before_the_ledger(book, unit, built, draft)
     with ledger.reading() as con:
-        known, unparsed = citable_citekeys(con), unparsed_citekeys(con)
+        known, unparsed = citability(con)
     _refuse_unknown_sources(built, known, unparsed)
     # Read once and gate *that* string: re-reading after gating lets a concurrent write get a
     # record for ungated prose.

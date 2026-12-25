@@ -189,15 +189,14 @@ deletes its entry, in the PR that pays it.
   `core/draft/spec/__init__.py::parse`,
   `webapp/agent/session.py::Session.__init__` and `Session._event`,
   `scripts/check_version_bump.py::main` and
-  `scripts/release.py::build_release`. A further 120 sit at 20 to 24.
-- **R17.** **No module is at the 250-line limit, but 82 sit between
+  `scripts/release.py::build_release`. A further 122 sit at 20 to 24.
+- **R17.** **No module is at the 250-line limit, but 83 sit between
   200 and 249,** the largest `scripts/generate_unicode_sty.py`,
   `core/draft/render_output/_pandoc.py`, `core/draft/dossier/_versions.py`
   and `core/draft/dossier/_steps.py` (248 each),
-  `core/draft/_markdown_inert.py` and `core/corpus/ledger_view.py` (246),
-  and `code_standards.py` (243). `webapp/agent/codex.py` (228) and
-  `webapp/agent/opencode.py` (238) were split below the limit at
-  boundaries they already had. The cost is
+  `core/corpus/ledger_view.py` (246) and `code_standards.py` (243).
+  `webapp/agent/codex.py` (228) and `webapp/agent/opencode.py` (238) were
+  split below the limit at boundaries they already had. The cost is
   already visible: R14's scattered code, and `tests/conftest.py`'s table,
   which exists to dodge C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
@@ -257,8 +256,8 @@ deletes its entry, in the PR that pays it.
   *Refactor:* table-driven dispatch where the branches are cases, as
   `_aid_note`'s are.
 - **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
-  `_Container._item` (25 statements) and `_container` (10 branches), in a
-  246-line module whose block-opener patterns already moved to
+  `_Container._item` (24 statements) and `_container` (10 branches), in a
+  234-line module whose block-opener patterns already moved to
   `_markdown_openers.py`. It is the code every gate run uses to tell
   prose from code and comments. *Refactor:* split the block scanner from
   the inline one.

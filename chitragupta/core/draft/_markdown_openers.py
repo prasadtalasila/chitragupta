@@ -30,3 +30,11 @@ REFERENCE_RE = re.compile(
 )
 # The opening tag must be whole on its line: `<pre` alone is prose.
 RAW_BLOCK_RE = re.compile(r"<(pre|script|style|textarea)(?:[ \t][^>\n]*)?>", re.IGNORECASE)
+
+
+def interrupts_lazily(text: str, chars: int, listed: bool) -> bool:
+    """Whether a line that is not indented into an item still ends it."""
+    if listed:
+        # A rule is not a list marker to pandoc, so `- - -` here can be a table's border.
+        return bool(ITEM_RE.match(text, chars)) and not RULE_RE.match(text, chars)
+    return bool(DEFINITION_RE.match(text, chars) or FOOTNOTE_RE.match(text, chars))

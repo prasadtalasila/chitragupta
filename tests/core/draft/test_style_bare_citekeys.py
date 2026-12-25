@@ -187,3 +187,18 @@ class TestASkeletonsMarkerLines:
         if stage:
             set_line(draft, stage)
         assert found(draft) == [(1, "doe_2024", "edit")]
+
+
+class TestKeysInsideEveryCommandShape:
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "As \\citep[{[p.~3]}]{gil_survey_2024} said.\n",
+            "As \\citep[see also \\citealt{doe_2024}]{gil_survey_2024} said.\n",
+            "As \\citep[{see]{doe_2024}}]{gil_survey_2024} said.\n",
+        ],
+    )
+    def test_a_key_inside_a_citation_command_is_not_bare(self, corpus, tmp_path, body):
+        draft = tmp_path / "chapter.tex"
+        draft.write_text(body, encoding="utf-8")
+        assert found(draft) == []

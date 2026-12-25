@@ -279,6 +279,26 @@ class TestRun:
             con.close()
         assert known == {"smith_example_2024", "noauthor_page_nodate", "doe_broken_2023"}
 
+    def test_a_stale_citekey_is_said_to_fail_the_gate_on_stderr_only(
+        self, basic_corpus, monkeypatch, capsys
+    ):
+        monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text_factory())
+        sync.run()
+        capsys.readouterr()
+        write_bib(
+            basic_corpus.BIB_FILE_PATH,
+            BASIC_BIB.replace(
+                "@misc{noauthor_page_nodate,\n  title = {A Page With No Author},\n}\n\n", ""
+            ),
+        )
+        sync.run()
+        captured = capsys.readouterr()
+
+        assert "draft gate" not in captured.out
+        assert "`chitragupta draft gate` fails a draft citing any of the 1 stale" in captured.err
+        payload = core_sync.build_sync(on_event=lambda _event: None)
+        assert any("draft gate" in note for note in payload["notes"])
+
     def test_remove_stale_flag_deletes_the_stale_citekey(self, basic_corpus, monkeypatch, capsys):
         monkeypatch.setattr(pdf_text, "extract_text", fake_extract_text_factory())
         sync.run()

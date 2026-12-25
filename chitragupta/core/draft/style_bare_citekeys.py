@@ -9,7 +9,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from chitragupta.core.draft import _markdown_inert, _pandoc_cites, citation_gate
+from chitragupta.core.draft import _latex_cites, _markdown_inert, _pandoc_cites, citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core import references_section
 from chitragupta.core.draft import style_elements, style_quotes
@@ -63,7 +63,7 @@ def _without_citations(prose: str, labels: set, source: str, latex: bool) -> str
         (start, end)
         for start, end, _ in _pandoc_cites.citations(prose, labels, latex=latex, source=source)
     ]
-    spans += [match.span() for match in citation_gate._LATEX_CITE_RE.finditer(prose)]
+    spans += _latex_cites.command_spans(prose)
     for start, end in spans:
         prose = _blank(prose, start, end)
     return prose

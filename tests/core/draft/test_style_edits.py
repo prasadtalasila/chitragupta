@@ -1,6 +1,8 @@
+import re
+
 import pytest
 
-from chitragupta.core.draft import style_edits
+from chitragupta.core.draft import citation_gate, style_edits, style_occurrences
 
 
 def fixed(text, match, replacement, line=1, nth=0):
@@ -92,3 +94,61 @@ class TestCitationOverlap:
     def test_an_edit_beside_a_citation_does_not(self):
         text = "Plainly \\citep{sample_dt_overview_2024} here."
         assert not style_edits.overlaps(style_edits.citation_spans(text), 0, 8)
+
+
+OVERVIEW = "sample_dt_overview_2024"
+SYNC = "sample_dt_sync_2023"
+
+COMMAND_SHAPES = [
+    f"As \\citep[{{[p.~3]}}]{{{OVERVIEW}}} said.",
+    f"As \\citep[see also \\citealt{{{SYNC}}}]{{{OVERVIEW}}} said.",
+    f"As \\citep[{{see]{{{SYNC}}}}}]{{{OVERVIEW}}} said.",
+    f"As \\citep {OVERVIEW} said.",
+    f"As \\cite(see){{{OVERVIEW}}} said.",
+    f"As \\cites{{{OVERVIEW}}}[a][b][c]{{{SYNC}}} said.",
+    f"As \\cites(pre)(post)[a][b]{{{OVERVIEW}}}[c][d]{{{SYNC}}} said.",
+    f"As \\cite{{\u00a0{OVERVIEW}}} said.",
+    f"As \\citeauthor (see \\cite{{{SYNC}}}) said.",
+    f"As \\cite [{{]}}]\n{{{OVERVIEW}}} said.",
+]
+
+
+def _keys(text):
+    return [text[p.start : p.end] for p in citation_gate.citation_places(text, latex=True)]
+
+
+class TestEveryCommandShapeKeepsItsKeys:
+    @pytest.mark.parametrize("text", COMMAND_SHAPES)
+    def test_every_key_the_gate_reads_lies_inside_a_citation_span(self, text):
+        spans = style_edits.citation_spans(text)
+        places = citation_gate.citation_places(text, latex=True)
+        assert places
+        assert all(any(low <= p.start and p.end <= high for low, high in spans) for p in places)
+
+    @pytest.mark.parametrize("text", COMMAND_SHAPES)
+    @pytest.mark.parametrize("replacement", ["X", None])
+    def test_no_style_fix_offered_on_a_command_changes_a_key_byte(self, text, replacement):
+        lines = text.split("\n")
+        findings = []
+        for row, line in enumerate(lines, 1):
+            for word in re.finditer(r"[^\s\\{}\[\]()]+", line):
+                action = {"Name": "replace", "Params": [replacement]} if replacement else None
+                findings.append(
+                    {
+                        "Check": "chitragupta.Test",
+                        "Match": word.group(),
+                        "Line": row,
+                        "Span": [word.start() + 1, word.end()],
+                        "Message": "m",
+                        "Severity": "warning",
+                        "Action": action or {"Name": "remove", "Params": None},
+                    }
+                )
+        edits = [
+            edit
+            for found in style_occurrences.group(findings, text)
+            for occurrence in found["occurrences"]
+            for edit in occurrence.get("fix", {}).get("edits", [])
+        ]
+        for edit in edits:
+            assert _keys(style_edits.applied(text, [edit])) == _keys(text)

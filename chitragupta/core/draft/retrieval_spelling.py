@@ -13,7 +13,7 @@ import string
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import retrieval_cache
-from chitragupta.core.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import citable_items
 
 MIN_LENGTH = 5
 MIN_PAPERS = 2
@@ -40,7 +40,7 @@ def _parsed_rows() -> list[sqlite3.Row]:
     """
     try:
         with ledger.reading() as con:
-            return [row for row in ledger.all_items(con) if row["status"] == PARSED]
+            return citable_items(con)
     except (ledger.NoLedger, sqlite3.Error):
         return []
 

@@ -7,7 +7,7 @@ from typing import TypedDict
 
 from chitragupta.core import collection_filter, ledger_paths, ledger_tables
 from chitragupta.core.corpus import bib_collections, ledger
-from chitragupta.core.ledger_citable import PARSED
+from chitragupta.core.ledger_citable import citable_items
 
 
 class QueryCollection(TypedDict):
@@ -32,7 +32,7 @@ def slug_of(collection: QueryCollection | None) -> str | None:
 def parsed_rows(slug: str | None) -> list[sqlite3.Row]:
     """Every parsed paper, or the collection's. A collection that is gone has none."""
     with ledger.reading() as con:
-        rows = [row for row in ledger.all_items(con) if row["status"] == PARSED]
+        rows = citable_items(con)
     if slug is None:
         return rows
     return [row for row in rows if bib_collections.matches(bib_collections.of_row(row), slug)]
