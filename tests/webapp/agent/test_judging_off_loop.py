@@ -4,7 +4,7 @@ import threading
 from chitragupta.core.policy.scope import Scope
 from chitragupta.webapp.agent import _approvals as approvals_module
 from tests.webapp.agent.agent_app import eventually
-from tests.webapp.agent.test_session import _drained, _patch, _request, made  # noqa: F401
+from tests.webapp.agent.test_session import _patch, _request, made  # noqa: F401
 
 DRAFT = "content/drafts/a.md"
 
@@ -42,7 +42,7 @@ def test_the_event_loop_keeps_running_while_a_call_is_judged(made, monkeypatch):
             ticks += 1
         assert adapter.answers == [] and not found.pending
         held.release.set()
-        await _drained(adapter)
+        await eventually(lambda: found.pending)
         return ticks
 
     assert asyncio.run(body()) == 5
@@ -83,7 +83,7 @@ def test_a_scope_changed_during_judging_is_judged_again_under_the_new_one(
         found.scope_file.bind(None)
         held.entered.clear()
         held.release.set()
-        await _drained(adapter)
+        await eventually(lambda: found.pending)
 
     asyncio.run(body())
     assert held.scopes == [Scope(DRAFT), Scope()]
@@ -127,7 +127,7 @@ def test_a_rewrite_begun_during_judging_still_refuses_the_call(made, monkeypatch
         await held.waiting()
         monkeypatch.setattr(found, "_tools_refused", lambda request: refused)
         held.release.set()
-        await _drained(adapter)
+        await eventually(lambda: adapter.answers)
 
     asyncio.run(body())
     assert adapter.answers == [("r1", False, "no tools")]
