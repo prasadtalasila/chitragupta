@@ -128,7 +128,10 @@ when a reload or navigation leaves it, such as Corpus › Search's list
 or collections, and reports each abort just before or just after the
 navigation's own request. The harness accepts such an abort only when
 it is reported back to back with that navigation request, or after it
-for a request the old page sent. An abort the page makes itself is
+for a request the old page sent. Firefox can announce such a request
+only after the navigation's own request; one announced before that
+request is answered is the old page's too, since the new page cannot
+have asked for anything yet. An abort the page makes itself is
 still a failure, and `app.test.ts` checks both cases.
 
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,

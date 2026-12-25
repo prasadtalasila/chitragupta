@@ -93,6 +93,25 @@ class TestRun:
         assert result.stdout.split()[0] == "marked"
         assert Path(result.stdout.split()[1]).resolve() == tmp_path.resolve()
 
+    def test_by_default_output_is_decoded_as_text_mode_always_has(self, monkeypatch):
+        opened = []
+        real = subprocess.Popen
+
+        def popen(*args, **kwargs):
+            opened.append(kwargs)
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(tex_engine.subprocess, "Popen", popen)
+        tex_engine.run(sys.executable, ["-c", "pass"], timeout=30)
+        assert (opened[0]["text"], opened[0]["encoding"], opened[0]["errors"]) == (True, None, None)
+
+    def test_an_encoding_and_an_error_handler_can_be_named(self):
+        code = "import sys; sys.stdout.buffer.write(b'caf\\xc3\\xa9 \\xff')"
+        result = tex_engine.run(
+            sys.executable, ["-c", code], timeout=30, encoding="utf-8", errors="replace"
+        )
+        assert result.stdout == "caf\u00e9 \ufffd"
+
     def test_a_run_past_its_limit_ends_the_whole_process_tree(self, tmp_path, monkeypatch):
         monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 2)
         beat = tmp_path / "beat"

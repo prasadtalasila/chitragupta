@@ -24,13 +24,19 @@ function patternOf(terms: readonly string[]): RegExp | null {
   return compiled.pattern;
 }
 
+// İ is the one letter whose lower case is longer than it: kept as it is, so an offset in the lower-cased text is
+// the same offset in the text, as the core keeps it.
+function lowered(text: string): string {
+  return text.replace(/[^\u0130]+/g, (run) => run.toLowerCase());
+}
+
 // The core's rule, retrieval.term_pattern: a term not preceded or followed by [a-z0-9], in lower-cased text.
 // tests/fixtures/search_match_cases.json holds the two to each other.
 export function matches(text: string, terms: readonly string[]): Span[] {
   const pattern = patternOf(terms);
   const found: Span[] = [];
   if (pattern === null) return found;
-  const lower = text.toLowerCase();
+  const lower = lowered(text);
   pattern.lastIndex = 0;
   for (let hit = pattern.exec(lower); hit !== null; hit = pattern.exec(lower)) found.push([hit.index, pattern.lastIndex]);
   return found;

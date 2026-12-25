@@ -442,3 +442,34 @@ def test_a_dropped_references_section_with_an_appendix_counts_its_words():
     report = compare(_view(_with_refs(_BASE) + _APPENDIX), _view(_BASE), _status)
     refs = next(c for c in report.sections if c.title == "References")
     assert (refs.kind, refs.words_changed) == ("removed", 7)
+
+
+_SETEXT = (
+    "# A survey\n\nOpening.\n\nMethods\n-------\n\nAt a fixed rate.\n\n"
+    "Results\n-------\n\nIt converges.\n"
+)
+
+
+def test_a_setext_heading_cuts_a_section():
+    cuts = _sections.cuts(_SETEXT + "\nNotes\n=====\n\nA title, not a section.\n", ".md")
+    assert [(cut.title, cut.level, cut.line) for cut in cuts] == [
+        ("Methods", 2, 5),
+        ("Results", 2, 10),
+    ]
+
+
+def test_a_change_under_a_setext_heading_is_reported_against_it():
+    new = _swap(_SETEXT, "At a fixed rate.", "Every few seconds.")
+    assert _kinds(compare(_view(_SETEXT), _view(new), _status)) == {
+        "(before the first heading)": "unchanged",
+        "Methods": "changed",
+        "Results": "unchanged",
+    }
+
+
+def test_a_setext_references_section_is_regenerated():
+    refs = '\nReferences\n----------\n\n[@sample_dt_overview_2024] A. Author, "Twins," 2024.\n'
+    new = _SETEXT + refs + '\n[@sample_dt_sync_2023] B. Author, "Clocks," 2023.\n'
+    report = compare(_view(_SETEXT + refs), _view(new), _status)
+    assert _kinds(report)["References"] == "regenerated"
+    assert report.words_changed == 0

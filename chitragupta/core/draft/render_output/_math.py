@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core import config, overlay
+from chitragupta.core.draft.render_output._markers import live, sub_live
 
 
 MAPPING_FILENAME = "math.md"
@@ -160,7 +161,7 @@ def substitute(text: str, mapping: "dict[str, str]") -> str:
             return match.group(0)
         return f"{indent}$$\n{indent}{latex}\n{indent}$$"
 
-    text = _BLOCK_RE.sub(_block, text)
+    text = sub_live(_BLOCK_RE, _block, text, latex=False)
 
     # Marked blocks are gone by now, so any fence left is a code example whose spans the span pass
     # below must not walk into.
@@ -183,8 +184,8 @@ def check(text: str, draft: Path, mapping: "dict[str, str]", path: "Path | None"
     (what a draft rename looks like) and a missing row are reported apart: different cause,
     different fix.
     """
-    blocks = list(_BLOCK_RE.finditer(text))
-    lone = len(_LONE_MARKER_RE.findall(text)) - len(blocks)
+    blocks = live(_BLOCK_RE, text, latex=False)
+    lone = len(live(_LONE_MARKER_RE, text, latex=False)) - len(blocks)
     if not blocks and not lone:
         return
 

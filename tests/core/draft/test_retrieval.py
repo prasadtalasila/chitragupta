@@ -455,7 +455,7 @@ class TestTermPattern:
         "case", SEARCH_MATCH_CASES, ids=[c["name"] for c in SEARCH_MATCH_CASES]
     )
     def test_each_shared_case_marks_its_spans(self, case):
-        lower = case["text"].lower()
+        lower = retrieval._lowered(case["text"])
         spans = sorted(
             [match.start(), match.end()]
             for term in case["terms"]

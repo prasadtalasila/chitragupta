@@ -65,3 +65,19 @@ def test_latex_sections():
     assert lines_of(TEX, ".tex", "One", None) == (1, 4)
     assert lines_of(TEX, ".tex", "In", None) == (3, 4)
     assert lines_of(TEX, ".tex", "Two", None) == (5, 7)
+
+
+SETEXT = (
+    "Title\n=====\n\nOpening.\n\nOne\n---\n\nFirst.\n\n### Inside\n\nMore.\n\nTwo\n---\n\nSecond.\n"
+)
+
+
+def test_a_setext_section_is_named_and_bounded():
+    assert lines_of(SETEXT, ".md", "One", None) == (6, 14)
+    assert lines_of(SETEXT, ".md", "Two", None) == (15, 19)
+    assert lines_of(SETEXT, ".md", None, None) == (1, 5)
+
+
+def test_a_title_underlined_with_equals_is_no_section():
+    with pytest.raises(UsageRefused, match="Its sections are: One, Inside, Two."):
+        lines_of(SETEXT, ".md", "Title", None)

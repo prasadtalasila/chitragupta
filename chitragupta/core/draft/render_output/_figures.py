@@ -13,6 +13,7 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core.draft import _pandoc_cites
 from chitragupta.core import config
 from chitragupta.core import install, programs
+from chitragupta.core.draft.render_output import _markers
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.draft.render_output._figure_anchor import figure_block
 from chitragupta.core.draft.render_output._figure_captions import warnings as _caption_warnings
@@ -59,12 +60,17 @@ _INPUT_WITH_MARKER_RE = re.compile(
 _TEX_FORMATS = {"tex", "latex", "pdf"}
 
 
+def _markdown_bases(text: str) -> list[str]:
+    """A marker shown inside code is an example: it names no figure."""
+    return [m.group(1) for m in _markers.live(_FIGURE_MARKER_MD_RE, text, latex=False)]
+
+
 def _tikz_alt_refs(text: str) -> list[str]:
-    return [_tikz_path(base) for base in _FIGURE_MARKER_MD_RE.findall(text)]
+    return [_tikz_path(base) for base in _markdown_bases(text)]
 
 
 def _markdown_ascii_refs(text: str) -> list[str]:
-    return [_ascii_path(base) for base in _FIGURE_MARKER_MD_RE.findall(text)]
+    return [_ascii_path(base) for base in _markdown_bases(text)]
 
 
 def _figure_refs(text: str) -> list[str]:
@@ -115,7 +121,7 @@ def _substitute_tikz_for_ascii(text: str, draft_dir: Path, anchored: bool = Fals
             return match.group(0)
         return figure_block(ref, match.group(1), anchored)
 
-    return _FIGURE_MARKER_MD_RE.sub(replace, text)
+    return _markers.sub_live(_FIGURE_MARKER_MD_RE, replace, text, latex=False)
 
 
 def _substitute_ascii_for_marker(text: str, draft_dir: Path) -> str:
@@ -128,7 +134,7 @@ def _substitute_ascii_for_marker(text: str, draft_dir: Path) -> str:
         body = target.read_text(encoding="utf-8").rstrip("\n")
         return f"```\n{body}\n```\n"
 
-    return _FIGURE_MARKER_MD_RE.sub(replace, text)
+    return _markers.sub_live(_FIGURE_MARKER_MD_RE, replace, text, latex=False)
 
 
 def _substitute_ascii_for_tikz(text: str, draft_dir: Path) -> str:

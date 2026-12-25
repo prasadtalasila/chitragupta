@@ -4,6 +4,7 @@ import { markRaw } from "vue";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 import { loadProblem } from "@/api/problems";
 
+import { Flights } from "./flights";
 import type { StepsState } from "./steps";
 
 export interface BookLoad {
@@ -14,11 +15,10 @@ export interface BookLoad {
 
 // A book's pipeline as `spec status --pipeline` reports it: every stop's state is the core's.
 export const useBookStore = defineStore("book", {
-  state: () => ({ books: {} as Record<string, BookLoad>, flights: markRaw(new Map<string, Promise<void>>()) }),
+  state: () => ({ books: {} as Record<string, BookLoad>, flights: markRaw(new Flights()) }),
   actions: {
     refresh(book: string): Promise<void> {
-      if (!this.flights.has(book)) this.flights.set(book, this.load(book).finally(() => this.flights.delete(book)));
-      return this.flights.get(book)!;
+      return this.flights.ask(book, () => this.load(book));
     },
     async load(book: string): Promise<void> {
       this.books[book] = { state: "loading", pipeline: this.books[book]?.pipeline ?? null, problem: null };

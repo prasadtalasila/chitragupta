@@ -132,12 +132,12 @@ def _swap_manual_refs_for_citeproc(text: str) -> str:
     return out
 
 
-# Pandoc's metadata block opens the document or follows a blank line, which tells it from a
-# heading's underline, and its next line is not blank, which tells it from a horizontal rule.
-_YAML_BLOCK_RE = re.compile(
-    r"(?:\A|\n[ \t]*\n)---[ \t]*\n(?=\S)(.*?)^(?:---|\.\.\.)[ \t]*$", re.M | re.S
-)
+_YAML_BLOCK_RE = references_section.METADATA_BLOCK_RE
 _REFERENCES_KEY_RE = re.compile(r"^references[ \t]*:", re.M)
+# A key with every line under it: indented, a `- ` item at the margin, or blank.
+_DROPPED_KEY_RE = re.compile(
+    r"^(?:references|bibliography)[ \t]*:.*\n(?:(?:[ \t]+.*|-(?:[ \t].*)?|[ \t]*)\n)*", re.M
+)
 
 
 def ignored_references(text: str) -> list[str]:
@@ -151,3 +151,19 @@ def ignored_references(text: str) -> list[str]:
         "the draft's `references:` block was ignored: entries come only from the project's "
         f"bibliography ({config.BIB_FILE_PATH})"
     ]
+
+
+def without_references(text: str) -> str:
+    """For the md render's output, which no citeproc reads: the two keys `ignored_references`
+    reports leave every metadata block, the rest stays, and a block left empty goes whole.
+    """
+    prose = citation_gate._blank_code(text)
+    for block in reversed(list(_YAML_BLOCK_RE.finditer(prose))):
+        body = text[block.start(1) : block.end(1)]
+        kept = _DROPPED_KEY_RE.sub("", body)
+        if kept.strip():
+            text = text[: block.start(1)] + kept + text[block.end(1) :]
+        else:
+            opening = prose.index("---", block.start())
+            text = text[:opening] + text[block.end() :].lstrip("\n")
+    return text

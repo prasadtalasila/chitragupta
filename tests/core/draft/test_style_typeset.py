@@ -101,6 +101,19 @@ class TestExemptions:
         body = f"# S\n\n## References\n\n[1] A. Author.\n\n## Appendix\n\nSee {URL}.\n"
         assert rules(style_typeset.findings(draft_with(body, tmp_path))) == ["chitragupta.BareUrl"]
 
+    @pytest.mark.parametrize("underline", ["==========", "----------"])
+    def test_a_url_under_a_setext_references_heading_is_not_reported(self, tmp_path, underline):
+        body = f"# S\n\nProse.\n\nReferences\n{underline}\n\n[1] A. Author, {URL}\n"
+        assert style_typeset.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_setext_heading_ends_the_references_section(self, tmp_path):
+        body = f"# S\n\n## References\n\n[1] A. Author.\n\nAppendix\n--------\n\nSee {URL}.\n"
+        assert rules(style_typeset.findings(draft_with(body, tmp_path))) == ["chitragupta.BareUrl"]
+
+    def test_a_rule_after_a_blank_line_does_not_end_the_references_section(self, tmp_path):
+        body = f"# S\n\nReferences\n----------\n\n[1] A.\n\n---\n\n[2] B. {URL}\n"
+        assert style_typeset.findings(draft_with(body, tmp_path)) == []
+
     def test_a_url_inside_an_html_comment_is_not_reported(self, tmp_path):
         body = f"# S\n\nProse <!-- see {URL} --> on.\n\n<!--\n{URL}\n-->\n"
         assert style_typeset.findings(draft_with(body, tmp_path)) == []

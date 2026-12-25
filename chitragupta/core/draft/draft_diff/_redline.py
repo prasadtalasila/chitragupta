@@ -8,13 +8,11 @@ and moved sections are invisible to latexdiff, so they are flagged in the margin
 import re
 import shutil
 from pathlib import Path
-
-# `_run` is the one patch point for launches, faked by tests here only.
-from subprocess import run as _run
+from subprocess import CompletedProcess, TimeoutExpired
 
 from chitragupta.core.progname import prog_for_command
 from chitragupta.core import config
-from chitragupta.core import install, programs
+from chitragupta.core import install, programs, tex_engine
 from chitragupta.core.draft.latex_escape import escape_latex
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, SectionChange
 from chitragupta.core.draft.draft_diff._report import header
@@ -137,22 +135,40 @@ def _refuse_missing(**found: "str | None") -> None:
             )
 
 
-def _write_diff(latexdiff: str, math: str, old: Path, new: Path, target: Path, report) -> None:
-    result = _run(
-        [latexdiff, f"--math-markup={math}", str(old), str(new)],
-        capture_output=True,
-        text=True,
+# The one patch point for launches, faked by tests here only.
+def _run(argv: list[str], *, cwd: "Path | None" = None) -> CompletedProcess[str]:
+    return tex_engine.run(
+        argv[0],
+        argv[1:],
+        timeout=tex_engine.TIMEOUT,
+        cwd=cwd,
+        env=tex_engine.engine_env(),
         encoding="utf-8",
-        check=False,
+        errors="replace",
     )
+
+
+def _launch(argv: list[str], cwd: "Path | None" = None) -> CompletedProcess[str]:
+    """Draft text may be someone else's: every launch has the render's limit and environment."""
+    try:
+        return _run(argv, cwd=cwd)
+    except TimeoutExpired as exc:
+        raise RedlineFailed(
+            f"{Path(argv[0]).name} did not finish in {tex_engine.TIMEOUT} seconds and was "
+            "stopped; a loop in the draft's TeX is the usual cause."
+        ) from exc
+
+
+def _write_diff(latexdiff: str, math: str, old: Path, new: Path, target: Path, report) -> None:
+    result = _launch([latexdiff, f"--math-markup={math}", str(old), str(new)])
     if result.returncode != 0:
         raise RedlineFailed(f"latexdiff failed on {old} and {new}:\n{result.stderr.strip()}")
     target.write_text(patch(result.stdout, report), encoding="utf-8")
 
 
 def _lualatex(lualatex: str, work: Path, name: str) -> bool:
-    argv = [lualatex, "-interaction=nonstopmode", name]
-    return _run(argv, cwd=work, capture_output=True, check=False).returncode == 0
+    argv = [lualatex, *tex_engine.engine_opts(), "-interaction=nonstopmode", name]
+    return _launch(argv, work).returncode == 0
 
 
 def _compile(lualatex: str, bibtexu: str, work: Path, name: str) -> bool:
@@ -170,7 +186,7 @@ def _compile(lualatex: str, bibtexu: str, work: Path, name: str) -> bool:
 
 
 def _bibtex(bibtexu: str, work: Path, name: str) -> None:
-    _run([bibtexu, name], cwd=work, capture_output=True, check=False)
+    _launch([bibtexu, name], work)
     blg = work / f"{name}.blg"
     if not blg.is_file():
         raise RedlineFailed(f"bibtexu wrote no {blg.name} in {work}; it did not run.")

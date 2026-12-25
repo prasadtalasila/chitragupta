@@ -189,6 +189,29 @@ class TestSections:
         (only,) = dossier.sections("## Balanced ##\n")
         assert only.title == "Balanced"
 
+    def test_a_setext_heading_is_a_section_at_the_level_pandoc_gives_it(self):
+        text = "Title\n=====\n\nintro\n\nOne\n---\n\na\n\n## Two\n\nb\n"
+        outline = dossier.sections(text)
+        assert [(s.title, s.level, s.start, s.end) for s in outline] == [
+            ("Title", 1, 1, 5),
+            ("One", 2, 6, 10),
+            ("Two", 2, 11, 13),
+        ]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "---\ntitle: T\n\nabstract: A\n---\n\n## Real\n",
+            "## Real\n\nA wrapped\nline\n---\n",
+            "## Real\n\n```\nCode\n---\n```\n",
+            "## Real\n\n# Hash\n---\n",
+        ],
+    )
+    def test_a_line_over_a_rule_is_a_section_only_where_pandoc_reads_a_heading(self, text):
+        assert [s.title for s in dossier.sections(text)] == ["Real"] + (
+            ["Hash"] if "# Hash" in text else []
+        )
+
     def test_a_draft_with_no_headings_yields_nothing(self):
         assert dossier.sections("just prose\nover two lines\n") == []
 
@@ -2963,3 +2986,26 @@ class TestPassingKnownOnlyEverAdds:
 
     def test_a_key_is_not_reported_twice_when_both_scans_see_it(self):
         assert _sections._citekeys("`a_b_2024`", {"a_b_2024"}) == ["a_b_2024"]
+
+
+_SAMPLE_DRAFTS = sorted(
+    path
+    for path in (REPO_ROOT / "docs" / "examples" / "sample-project" / "content" / "drafts").rglob(
+        "*"
+    )
+    if path.suffix in (".md", ".tex")
+)
+
+
+@pytest.mark.parametrize("draft", _SAMPLE_DRAFTS, ids=lambda path: path.name)
+def test_a_draft_with_no_setext_heading_keeps_its_sections_byte_for_byte(draft, monkeypatch):
+    text = draft.read_text(encoding="utf-8")
+    latex = draft.suffix == ".tex"
+
+    def printed():
+        outline = [section.__dict__ for section in _sections.sections(text)]
+        return repr(outline), _sections.sections_markdown(text, latex=latex)
+
+    after = printed()
+    monkeypatch.setattr(_sections, "setext_rows", lambda _text: {})
+    assert printed() == after

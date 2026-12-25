@@ -2,7 +2,7 @@ import unicodedata
 
 import pytest
 from chitragupta.core.draft import render_output
-from chitragupta.core.draft.render_output._citeproc import _UNSAFE_CONTROL_RE
+from chitragupta.core.draft.render_output._citeproc import _UNSAFE_CONTROL_RE, without_references
 
 _WRITTEN_AS_IS = [
     "5 µm", "10 m²", "H₂O", "½", "Brand™", "Phase Ⅳ", "Step ①",
@@ -298,3 +298,30 @@ class TestDeferringCitationsToTheConsumingDocument:
 
         assert "## References" not in out
         assert "# Chapter 1: Twins" in out
+
+
+class TestWithoutReferences:
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            (
+                "---\ntitle: T\nreferences:\n- id: KEY\n  title: X\n"
+                "bibliography: a.bib\nlang: en\n---\n\nBody.\n",
+                "---\ntitle: T\nlang: en\n---\n\nBody.\n",
+            ),
+            ("---\nreferences:\n  - id: KEY\n\n  - id: KEY2\n...\n\nBody.\n", "Body.\n"),
+            ("---\nbibliography: [a.bib, b.bib]\n---\n# H\n", "# H\n"),
+            ("# H\n\n---\ntitle: T\nreferences: []\n---\n", "# H\n\n---\ntitle: T\n---\n"),
+            ("---\ntitle: T\n---\n\nBody.\n", "---\ntitle: T\n---\n\nBody.\n"),
+            (
+                "```yaml\n---\nreferences:\n- id: x\n---\n```\n",
+                "```yaml\n---\nreferences:\n- id: x\n---\n```\n",
+            ),
+            (
+                "Title\n---\nreferences: see below.\n\n---\n",
+                "Title\n---\nreferences: see below.\n\n---\n",
+            ),
+        ],
+    )
+    def test_only_the_two_keys_leave_the_metadata(self, text, expected):
+        assert without_references(text) == expected
