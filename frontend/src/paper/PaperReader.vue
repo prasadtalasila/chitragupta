@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { useDetailStore } from "@/stores/detail";
 import { useShellStore } from "@/stores/shell";
 import { isStale, readerView, usePaperStore } from "@/stores/paper";
 
-import { IMAGES, placed } from "./figures";
+import { FIGURES_WAIT_MS, IMAGES, placed } from "./figures";
 import { countOf, plural } from "./labels";
 import PassageFeed, { type Marked } from "./PassageFeed.vue";
 import { shortCount, shownIndexes } from "./short";
@@ -25,7 +25,7 @@ const paper = usePaperStore();
 const connection = useConnectionStore();
 const detail = useDetailStore();
 const entry = computed(() => paper.entries[props.citekey]);
-const view = computed(() => readerView(entry.value));
+const loaded = computed(() => readerView(entry.value));
 const payload = computed(() => entry.value?.payload ?? null);
 const stale = computed(() => isStale(entry.value, connection.link));
 const feed = ref<InstanceType<typeof PassageFeed> | null>(null);
@@ -52,13 +52,46 @@ const figuresNote = computed(() => {
   return index.value?.figures === null ? `Figures are not shown: ${index.value.reason}` : null;
 });
 provide(IMAGES, computed(() => (void index.value, new Map<string, Promise<string>>())));
+// The note and the figures would move the passages under the pointer if they came after them; once drawn they stay.
+const drawnFor = ref<string | null>(null);
+const answered = computed(() => Boolean(props.only) || (line.value !== undefined && line.value.state !== "loading"));
+const view = computed(() => (loaded.value === "ready" && drawnFor.value !== props.citekey ? "loading" : loaded.value));
+let wait: ReturnType<typeof setTimeout> | undefined;
+watch(
+  [loaded, answered, () => props.citekey],
+  ([found, done, citekey]) => {
+    clearTimeout(wait);
+    if (found !== "ready" || drawnFor.value === citekey) return;
+    if (done) drawnFor.value = citekey;
+    else wait = setTimeout(() => (drawnFor.value = citekey), FIGURES_WAIT_MS);
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => clearTimeout(wait));
 const hidden = computed(() => payload.value!.passages.length - rows.value.length);
 
-watch(() => props.citekey, (citekey) => void paper.open(citekey), { immediate: true });
-const wanted = computed(() => (view.value === "ready" && line.value === undefined ? props.citekey : null));
+// A scroll asked for while the passages wait for the figure index is made once they are drawn.
+let held: [index: number, align?: "auto" | "start"] | null = null;
+function scrollToPassage(index: number, align?: "auto" | "start"): void {
+  if (feed.value) feed.value.scrollToPassage(index, align);
+  else held = [index, align];
+}
+watch(
+  feed,
+  async (found) => {
+    const asked = held;
+    held = null;
+    if (!found || !asked) return;
+    await nextTick();
+    found.scrollToPassage(...asked);
+  },
+  { flush: "post" },
+);
+watch(() => props.citekey, (citekey) => ((held = null), void paper.open(citekey)), { immediate: true });
+const wanted = computed(() => (loaded.value === "ready" && line.value === undefined ? props.citekey : null));
 watch(wanted, (citekey) => citekey !== null && void detail.read("figures", citekey), { immediate: true });
 onBeforeUnmount(() => paper.close(props.citekey));
-watch(payload, (found) => found && emit("loaded", found), { immediate: true });
+watch(() => (view.value === "loading" ? null : payload.value), (found) => found && emit("loaded", found), { immediate: true });
 // No timer of its own: a paper that could not load is asked for again when the server answers.
 watch(
   () => connection.link,
@@ -81,7 +114,7 @@ async function writeSummary(): Promise<void> {
 
 defineExpose({
   focusPassage: (index: number) => feed.value?.focusPassage(index),
-  scrollToPassage: (index: number, align?: "auto" | "start") => feed.value?.scrollToPassage(index, align),
+  scrollToPassage,
 });
 </script>
 
@@ -92,7 +125,7 @@ defineExpose({
       <div class="min-w-0 flex-1 basis-48">
         <h3 class="text-base font-semibold break-words">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
         <p class="text-muted-foreground text-xs">
-          {{ payload ? `${payload.citekey} · ${countOf(payload)}` : citekey }}
+          {{ payload && view !== "loading" ? `${payload.citekey} · ${countOf(payload)}` : citekey }}
         </p>
       </div>
       <template v-if="view === 'ready'">

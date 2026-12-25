@@ -39,3 +39,20 @@ export function longestText(page: Page): Promise<{ width: number; room: number; 
     return { width: box.width, room, measure: parseFloat(getComputedStyle(text).maxWidth), right: box.right - pane.left };
   });
 }
+
+export interface Held {
+  held: Record<string, (() => void) | undefined>;
+}
+
+export async function hold(page: Page, prefix: string): Promise<void> {
+  await page.evaluate((path) => {
+    const win = window as unknown as Held;
+    const before = window.fetch.bind(window);
+    win.held = win.held ?? {};
+    window.fetch = (input, init) => (String(input).startsWith(path) ? new Promise((done) => (win.held[path] = () => done(before(input, init)))) : before(input, init));
+  }, prefix);
+}
+
+export async function release(page: Page, prefix: string): Promise<void> {
+  await page.evaluate((path) => (window as unknown as Held).held[path]!(), prefix);
+}

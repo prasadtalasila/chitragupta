@@ -6,7 +6,15 @@ import { bufferKey, buffers } from "@/editor/buffers";
 import { touched } from "./where";
 
 export const WRITING = "The agent is still working on this draft. Wait for it to finish, or stop its turn if one is running.";
+export const ROLLING = "This draft is being rolled back. Wait for the rollback to finish, then look at the draft again before you write.";
+export const HELD = "The agent may write this draft. Take it back first (Agent writes ▾ › Take back).";
 export const SAVE_FIRST = "Save first: the editor has unsaved changes.";
+
+// Why Move waits on a draft handed to the agent, in the order the server refuses: a rollback, then the agent's work.
+export function moveHeld(agent: { running: boolean; background: boolean; waiting: boolean; rolling: boolean }): string {
+  if (agent.rolling) return ROLLING;
+  return agent.running || agent.background || agent.waiting ? WRITING : HELD;
+}
 
 // The core's own answers, the first of each its safe default (`ANSWERS` in core/draft/carry/__init__.py).
 export const ANSWERS: Readonly<Record<Answer, readonly string[]>> = {

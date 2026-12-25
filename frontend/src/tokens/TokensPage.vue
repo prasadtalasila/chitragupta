@@ -30,7 +30,8 @@ const choices = computed(() => tokens.answers[tokensKey("draft", "")]?.payload?.
 const heading = computed(() => GROUPINGS.find((found) => found.by === by.value)!.label);
 const command = computed(() => `chitragupta draft tokens show --by ${by.value}${draft.value ? ` --draft ${draft.value}` : ""}`);
 
-watch([by, draft], ([nextBy, nextDraft]) => void tokens.refresh(nextBy, nextDraft), { immediate: true });
+void tokens.ensure(by.value, draft.value);
+watch([by, draft], ([nextBy, nextDraft]) => void tokens.refresh(nextBy, nextDraft));
 onMounted(() => {
   void landing.ensure();
   if (!tokens.answers[tokensKey("draft", "")]) void tokens.refresh("draft");

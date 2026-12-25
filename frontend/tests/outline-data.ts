@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 import { dossierList } from "./runs-data";
 import { answer, hitOf, INTEROP, ledgerAnswer, OVERVIEW, ROWS, searchAnswer, SYNC } from "./corpus-data";
-import { FACTORY, served } from "./paper-dom";
+import { FACTORY, paperRead, served } from "./paper-dom";
 
 export const SURVEY = "content/drafts/survey.md";
 export const NOTES = "content/drafts/notes.md";
@@ -58,7 +58,7 @@ export function outlineServer(plan: OutlinePlan = {}) {
     const query = new URL(path, "http://x").searchParams;
     if (path.startsWith("/api/corpus/ledger") && query.get("find")) return plan.ledger ? plan.ledger() : answer(ledgerAnswer(path));
     if (path.startsWith("/api/corpus/")) return answer(ledgerAnswer(path, { rows: ROWS.filter((found) => found.citekey !== INTEROP) }));
-    if (path.startsWith("/api/paper")) return served(path);
+    if (paperRead(path)) return served(path);
     if (path.startsWith("/api/draft/dossier/outline")) return plan.outline ? plan.outline() : answer(outlinePayload());
     if (path.startsWith("/api/draft/dossier/pick-targets")) return answer(targetsOf(query.get("draft")!, plan.exists === undefined ? true : plan.exists));
     if (path === "/api/draft/dossier/pick") {
