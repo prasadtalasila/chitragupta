@@ -539,3 +539,11 @@ def test_opencode_without_a_part_table_is_session_wide(tmp_path):
     _db(db)
     got = _opencode.reading(db, "root", "y.md")
     assert (got.agent, got.usage["output"]) == (None, 221)
+
+
+def test_claude_two_subagent_files_of_one_name_both_count(tmp_path):
+    main = tmp_path / "s1.jsonl"
+    _write(main, [_assistant("msg_1", 5)])
+    _write(tmp_path / "s1" / "subagents" / "a" / "agent-b.jsonl", [_assistant("msg_2", 11)])
+    _write(tmp_path / "s1" / "subagents" / "c" / "agent-b.jsonl", [_assistant("msg_3", 7)])
+    assert _claude.reading(main).usage["output"] == 23

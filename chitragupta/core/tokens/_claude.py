@@ -132,12 +132,9 @@ def reading(transcript: Path, needle: str | None = None) -> Reading:
         raise FileNotFoundError(transcript)
     main = _scan(transcript, needle)
     folder = transcript.with_suffix("") / "subagents"
-    subs = {
-        _agent(path.stem): (path, _size(path), _scan(path, needle))
-        for path in sorted(folder.rglob("*.jsonl"))
-    }
+    scanned = [(path, _size(path), _scan(path, needle)) for path in sorted(folder.rglob("*.jsonl"))]
     last = dict(main.last)
-    for _, _, scan in subs.values():
+    for _, _, scan in scanned:
         last.update(scan.last)
-    agent, own = _caller(main, subs, folder)
+    agent, own = _caller(main, {_agent(each[0].stem): each for each in scanned}, folder)
     return Reading(_totals(last), main.model, main.effort, agent, own)

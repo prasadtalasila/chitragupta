@@ -13,7 +13,6 @@ NOTHING: Spend = (0, 0, None)
 
 
 def _minus(now: Spend, then: Spend) -> tuple[Spend, bool]:
-    """The step from `then` to `now`, each part at least zero, and whether any part fell."""
     spent_in, spent_out = now[0] - then[0], now[1] - then[1]
     cost = None if now[2] is None else now[2] - (then[2] or 0.0)
     fell = spent_in < 0 or spent_out < 0 or (cost is not None and cost < 0)
