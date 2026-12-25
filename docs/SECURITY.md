@@ -661,9 +661,23 @@ printed for them:
   --force`) first takes a snapshot of the draft with its dossier, and the
   ones that change a draft gate it after and return the gate's result; a
   failing gate is shown, never undone. A write that snapshots, gates or
-  otherwise writes a draft, `draft style fix` included, answers `409`
-  while an agent bound to that draft has a turn or a background subagent
-  running, or a card waiting, as a Save does. `draft actions save` and
+  otherwise writes a draft, `draft style fix` included, or writes a file
+  of its dossier or its `figures/` folder that the bound agent may also
+  write, answers `409` while an agent bound to that draft has a turn or a
+  background subagent running, or a card waiting, as a Save does. A
+  `figures/` folder is held by an agent bound to any draft beside it. The
+  writes this leaves open touch no file of the bound draft's scope, or
+  one that only its own lock or an append guards: the book's spec and
+  unit records, the project's summaries, style notes and acronyms,
+  `declare-author`, the agenda's acceptances and the retrieval log. Each
+  write that waits for the agent, and Save, the dossier-file save, carry,
+  query send and skeleton keep, also answers `409` while the bound session's
+  rollback runs. A write that passed that check just before the rollback
+  began still lands first; the rollback then saves it in its
+  before-rollback snapshot and restores over it. A write that snapshots
+  first is refused before the snapshot while an unfinished carry, Undo
+  or rollback journal names one of the draft's files, so a refused write
+  leaves no snapshot behind. `draft actions save` and
   `delete` take no `expect`: they change only
   `content/style/actions.json`, under a lock (the first change deletes
   the copy an earlier release kept in `content/`), and the click in the
@@ -1142,6 +1156,14 @@ who cannot read your files. They do not stop:
   page and its `sessionStorage`.
 - **Prompt injection** from parsed PDF text: see the next section,
   which covers the webapp and the terminal together.
+- **A subagent's shell after the agent is killed.** Claude Code starts
+  each shell in a session of its own, so no process group the webapp
+  ends reaches it. When the webapp stops an agent it closes its input,
+  then terminates it: Claude Code then ends a subagent's shell itself
+  (measured, 2.1.323). A harness killed outright, because it did not end
+  within the grace or the server was forced to exit, leaves that shell
+  running until it finishes or you end it. Codex and OpenCode are not
+  measured.
 - **Native Windows specifics.** File modes are no-ops there, so the launch
   file relies on the user-profile ACLs, and Ctrl-C is the only way to stop
   the server. Codex on Windows is not measured, and the webapp runs it

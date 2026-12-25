@@ -88,7 +88,7 @@ describe("the Agent pane's header", () => {
 
 describe("agentKey", () => {
   function store(fields: Record<string, unknown>) {
-    return { running: false, draftText: "", stop: vi.fn(), send: vi.fn(), recall: vi.fn(), ...fields } as never;
+    return { running: false, background: false, draftText: "", stop: vi.fn(), send: vi.fn(), recall: vi.fn(), ...fields } as never;
   }
 
   const box = { id: PROMPT_ID } as Element;
@@ -99,6 +99,12 @@ describe("agentKey", () => {
     expect(agentKey("stop", running, null)).toBe(true);
     expect((running as { stop: ReturnType<typeof vi.fn> }).stop).toHaveBeenCalled();
     expect(agentKey("stop", store({}), null)).toBe(false);
+  });
+
+  it("stops from anywhere while only a background subagent runs", () => {
+    const background = store({ background: true });
+    expect(agentKey("stop", background, null)).toBe(true);
+    expect((background as { stop: ReturnType<typeof vi.fn> }).stop).toHaveBeenCalled();
   });
 
   it("sends only from the prompt box", () => {

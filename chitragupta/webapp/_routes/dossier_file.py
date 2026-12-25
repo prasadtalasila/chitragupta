@@ -18,10 +18,10 @@ from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DOSSIERS, DRAFTS, MAX_PATH, confined, refused, unlinked
-from chitragupta.webapp._routes._authored import Expect, fingerprint
+from chitragupta.webapp._routes._authored import Expect, fingerprint, refuse_held
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
-from chitragupta.webapp._routes.draft_text import MAX_TEXT, WRITING
+from chitragupta.webapp._routes.draft_text import MAX_TEXT
 
 NEW_DRAFT = "New draft on Home (`draft dossier init`)"
 # The files a person may edit, and the action that creates each.
@@ -172,9 +172,7 @@ async def read_file(
 
 
 async def save_file(request: Request, body: SaveBody) -> JSONResponse:
-    held = request.app.state.sessions.bound_to(body.draft)
-    if any(session.working for session in held):
-        raise Conflict(WRITING)
+    held = refuse_held(request, [body.draft])
     saved = request.app.state.saved
     return JSONResponse(await _executor.call(request, _save, saved, body, bool(held)))
 

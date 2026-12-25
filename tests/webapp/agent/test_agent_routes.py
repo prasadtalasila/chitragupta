@@ -68,6 +68,7 @@ def test_two_prompts_share_one_process_and_the_reply_streams_after_a_202(agent):
         "resumed": False,
         "resume": None,
         "binding": None,
+        "background": False,
         "seq": 1,
     }
     assert (reply.status_code, reply.json()) == (202, {"turn": 1})

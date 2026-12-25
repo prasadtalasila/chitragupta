@@ -156,10 +156,13 @@ def _many_said(arguments: dict[str, Any]) -> Confirmation:
 
 
 def _seeded_files(arguments: dict[str, Any]) -> list[Path]:
-    book = Path(arguments["book"])
+    drafts = _chapters(arguments)
+    return [*_spec_files(arguments), *(dossier_dir(Path(draft)) / OUTLINE_MD for draft in drafts)]
+
+
+def _chapters(arguments: dict[str, Any]) -> tuple[str, ...]:
     _text, parsed = read_parsed(arguments["book"])
-    drafts = [chapter_draft(book, chapter["id"]) for chapter, _ in chapters(parsed)]
-    return [*_spec_files(arguments), *(dossier_dir(draft) / OUTLINE_MD for draft in drafts)]
+    return tuple(str(chapter_draft(Path(arguments["book"]), c["id"])) for c, _ in chapters(parsed))
 
 
 def _said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
@@ -197,6 +200,7 @@ ROUTES = (
             "creating a {genre} dossier where there is none. It never removes a heading.",
         ),
         _seeded_files,
+        writes=_chapters,
     ),
     AuthoredRoute(
         "/api/draft/spec/sign",

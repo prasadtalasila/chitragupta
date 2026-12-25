@@ -72,7 +72,7 @@ describe("prompting", () => {
 
   it("sends nothing while the agent is starting", async () => {
     const { fake, agent } = await attached();
-    fake.latest().push({ kind: "session", seq: 2, agent: null, session_id: null, harness: "opencode", scope: "read", state: "starting", resumed: false, resume: null, binding: null, note: "Starting OpenCode." });
+    fake.latest().push({ kind: "session", seq: 2, agent: null, session_id: null, harness: "opencode", scope: "read", state: "starting", resumed: false, resume: null, binding: null, background: false, note: "Starting OpenCode." });
     await settle();
     agent.draftText = "x";
     expect(agent.view).toBe("loading");

@@ -35,6 +35,8 @@ class SessionEvent(TypedDict):
     # The terminal command that resumes this conversation, once it has an id.
     resume: str | None
     binding: Binding | None
+    # A subagent runs past its parent's turn, so Stop still has something to end.
+    background: bool
     # While `starting`, what the page shows.
     note: NotRequired[str]
 

@@ -16,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import StringConstraints, ValidationError, create_model
 
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.draft.dossier import dossier_dir
@@ -30,6 +31,10 @@ CHANGED = "This changed after you confirmed it. Look again before you go on."
 WRITING = (
     "The agent is still working on this draft. Wait for it to finish, or stop its turn if one is "
     "running."
+)
+ROLLING = (
+    "This draft is being rolled back. Wait for the rollback to finish, then look at the draft "
+    "again before you write."
 )
 
 Expect = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -54,7 +59,8 @@ class AuthoredRoute(WriteRoute):
     watch: Callable[[dict[str, Any]], Iterable[Path]]
     snapshot: Drafts = _none
     gate: Drafts = _none
-    # The drafts a builder writes that `snapshot` and `gate` leave out, so the refusal sees them.
+    # The drafts, or `figures/` folders, a builder writes in that `snapshot` and `gate` leave out,
+    # so the refusal sees them.
     writes: Drafts = _none
     # Whether `confirm` itself takes seconds: it then leaves the core thread for a slot kept for
     # confirmations, and an identical one still running is joined, not refused.
@@ -120,8 +126,10 @@ def confirming(route: AuthoredRoute, arguments: dict[str, Any]) -> ConfirmPayloa
 def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> AuthoredResult:
     if watched(route, arguments) != expect:
         raise Conflict(CHANGED)
-    label = None
-    for draft in _kept(route.snapshot(arguments)):
+    label, kept = None, _kept(route.snapshot(arguments))
+    # Before any snapshot: a write the journal refuses must leave none behind.
+    refuse_in_flight("The write", [path for draft in kept for path in dossier_files(draft)])
+    for draft in kept:
         label = take_webapp_snapshot(Path(draft), str(route.row)).label
     payload = route.builder(**arguments, write_scope=UNRESTRICTED)
     gated = list(route.gate(arguments))
@@ -162,14 +170,20 @@ def _drafts_written(route: AuthoredRoute, arguments: dict[str, Any]) -> set[str]
     return {*route.snapshot(arguments), *route.gate(arguments), *route.writes(arguments)}
 
 
-# Before the write is queued: a bound agent that is still working may write the same draft.
+# Before the write is queued: a bound agent still working, or a rollback, may write the same draft.
+def refuse_held(request: Request, drafts: Iterable[str]) -> list[Any]:
+    held = [session for draft in drafts for session in request.app.state.sessions.bound_to(draft)]
+    if any(session.rolling for session in held):
+        raise Conflict(ROLLING)
+    if any(session.working for session in held):
+        raise Conflict(WRITING)
+    return held
+
+
 async def _refuse_while_writing(
     request: Request, route: AuthoredRoute, arguments: dict[str, Any]
 ) -> None:
-    sessions = request.app.state.sessions
-    drafts = await _executor.call(request, _drafts_written, route, arguments)
-    if any(session.working for draft in drafts for session in sessions.bound_to(draft)):
-        raise Conflict(WRITING)
+    refuse_held(request, await _executor.call(request, _drafts_written, route, arguments))
 
 
 def endpoint(route: AuthoredRoute, home: str) -> Callable[..., Any]:

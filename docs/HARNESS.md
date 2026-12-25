@@ -578,6 +578,16 @@ real gate hook ran:
   `Edit`, and the edit stays on disk. **The block reaches only the
   model**, unless the process runs with `--include-hook-events`. So the
   webapp runs the gate itself after each change to the bound draft.
+- **D4.** **An `interrupt` sent after the parent's turn has ended stops a
+  background subagent**, with its shell, and does not wake the parent:
+  the subagent's task is reported `killed`, then `background_tasks_changed`
+  lists none. Measured three times on 2.1.323 with a `haiku` subagent
+  running a long shell. So the page's Stop stays while only a background
+  subagent runs. `stop_task` with the task's id stops it too, but the
+  parent then starts a turn of its own to report it.
+- **D5.** **Claude Code starts each shell in a session of its own.** On
+  SIGTERM it ends a running subagent's shell itself; killed outright, it
+  leaves that shell running.
 
 ### The webapp session's Codex app-server
 
@@ -627,6 +637,13 @@ servers or profiles reaches it. Every thread starts with
   which none of it loads. Project hooks run only in a project the person
   trusted; otherwise the page says that Codex will not run the gate hook,
   and the webapp still gates the bound draft.
+
+**Not measured: Stop on a spawned agent.** Codex was not signed in on the
+measuring host. The webapp's Stop sends `turn/interrupt` for each spawned
+agent's thread and turn, taken from that thread's `turn/started`. This
+rests on the 0.173.0 schema (`turn/interrupt` takes a `threadId` and a
+`turnId`) and on the path that already stops a subagent's turn when a
+tool trips the guard, not on a run.
 
 What a driver has to handle:
 

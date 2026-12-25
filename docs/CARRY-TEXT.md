@@ -400,4 +400,5 @@ A refusal writes nothing.
 | Another carry or Undo is still writing one of these files, or left one unfinished that could not be finished | 1 | 409 |
 | Writing failed before the commit (disk full, permission denied): `not_written` | 1 | 500 |
 | The agent bound to a draft the carry would write has a turn or a background subagent running, or a card waiting | -- | 409 |
+| A rollback of a draft the carry would write is running | -- | 409 |
 | Flags that do not combine, `--blocks` that is not a range inside the draft, or a `--ref` for a block the selection does not cite from outside it, with another answer than `bring`, `cut` or `leave`, or answered two ways | 2 | 400 |

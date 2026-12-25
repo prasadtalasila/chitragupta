@@ -13,7 +13,7 @@ function event(fields: Fields): AgentEvent {
 }
 
 function session(fields: Record<string, unknown> = {}): AgentEvent {
-  return event({ kind: "session", session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null, binding: null, ...fields });
+  return event({ kind: "session", session_id: null, harness: "claude", scope: "read", state: "idle", resumed: false, resume: null, binding: null, background: false, ...fields });
 }
 
 function run(...events: AgentEvent[]): Conversation {
@@ -24,7 +24,7 @@ function run(...events: AgentEvent[]): Conversation {
 
 describe("applyEvent", () => {
   it("starts empty", () => {
-    expect(emptyConversation()).toEqual({ session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} });
+    expect(emptyConversation()).toEqual({ session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, background: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} });
   });
 
   it("keeps the session event and its running state", () => {
@@ -32,6 +32,11 @@ describe("applyEvent", () => {
     expect(state.session?.session_id).toBe("s1");
     expect(state.running).toBe(true);
     expect(state.lastSeq).toBe(0);
+  });
+
+  it("keeps whether a subagent runs on past its parent's turn", () => {
+    expect(run(session({ background: true })).background).toBe(true);
+    expect(run(session({ background: true }), session()).background).toBe(false);
   });
 
   it("adds the person's prompt once, and marks the turn running", () => {
