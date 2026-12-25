@@ -423,8 +423,9 @@ def test_a_run_names_what_recovery_found_in_the_journal_it_finished(journal_file
     (journal_files / "a.md").write_bytes(b"mine")
     (journal_files / "b.md").write_bytes(b"edited")
     assert _carried_over(journal_files) == [
-        "[warning] Carry or Undo tx was finished over an edit made since to content/drafts/t/b.md.",
-        "[warning] Carry or Undo tx was finished, leaving alone content/drafts/t/a.md: "
+        "[warning] Carry, Undo or rollback tx was finished over an edit made since to "
+        "content/drafts/t/b.md.",
+        "[warning] Carry, Undo or rollback tx was finished, leaving alone content/drafts/t/a.md: "
         "changed after it was placed.",
     ]
 
@@ -445,7 +446,8 @@ def test_a_refused_run_names_what_recovery_found_in_the_refusal(journal_files, m
     with pytest.raises(Conflict) as raised:
         _carried_over(journal_files, stale)
     assert str(raised.value) == (
-        "Plan it again. Carry or Undo tx was finished, leaving alone content/drafts/t/a.md: "
+        "Plan it again. Carry, Undo or rollback tx was finished, leaving alone "
+        "content/drafts/t/a.md: "
         "changed after it was placed."
     )
 

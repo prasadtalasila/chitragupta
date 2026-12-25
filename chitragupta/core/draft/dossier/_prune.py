@@ -8,6 +8,7 @@ only: `rejected.md` can never be touched, as `recorded_but_uncited` does not rea
 from pathlib import Path
 
 from chitragupta.core import results
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import EVIDENCE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import (
     citekeys_by_section,
@@ -75,8 +76,7 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
         with path.open(encoding="utf-8", newline="") as handle:
             lines = handle.read().splitlines(keepends=True)
         kept = [line for index, line in enumerate(lines) if not _within(index, doomed)]
-        with path.open("w", encoding="utf-8", newline="") as handle:
-            handle.write("".join(kept))
+        write_draft_file("The prune", path, "".join(kept).encode("utf-8"))
     return report
 
 

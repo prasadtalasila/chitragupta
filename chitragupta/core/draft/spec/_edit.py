@@ -8,6 +8,7 @@ from typing import Literal
 
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
 from chitragupta.core.draft.spec import (
     chapter_contexts,
     digest,
@@ -85,10 +86,11 @@ def build_spec_write(book: str, *, text: str, base: str | None = None) -> SpecWr
     problems = parse(text)["problems"]
     if problems:
         raise SpecProblems(problems, spec_path(book))
+    refuse_in_flight("The book outline", [spec_path(book)])
     recorded = recorded_digest(book)
     if recorded == digest(before) and not signed_path(Path(book)).is_file():
         keep_signed_text(Path(book), before)
-    write_atomically(spec_path(book), text)
+    write_draft_file("The book outline", spec_path(book), text)
     now = digest(text)
     state = "unsigned" if recorded is None else "signed" if recorded == now else "changed"
     return SpecWritePayload(path=str(spec_path(book)), digest=now, state=state)

@@ -8,7 +8,7 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.envelope import Envelope
@@ -60,7 +60,7 @@ def write_skeleton(draft: Path) -> Path:
         )
     if outline.exists():
         raise Conflict(EXISTS.format(outline=draft_relpath(outline)))
-    write_atomically(outline, skeleton_text(draft))
+    write_draft_file("The outline", outline, skeleton_text(draft))
     return outline
 
 

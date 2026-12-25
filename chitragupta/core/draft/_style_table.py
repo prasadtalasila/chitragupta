@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Literal
 
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.policy import scope
 from chitragupta.core.tokens import _session
@@ -83,4 +83,4 @@ def write_rows(
     body = (
         _line(_escape(row[column] or "") for column in columns if column in row) for row in rows
     )
-    write_atomically(path, head + "".join(body))
+    write_draft_file(f"The record in {path.name}", path, head + "".join(body))

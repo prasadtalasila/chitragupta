@@ -416,7 +416,7 @@ def test_nothing_is_recorded_over_a_carry_still_to_be_placed(source, target, mon
         start(target, A)
     assert _files.journal_path(target).read_bytes() == journal
     assert notes == [
-        "[warning] authorship of target.md was not recorded: an unfinished carry or Undo "
+        "[warning] authorship of target.md was not recorded: an unfinished carry, Undo or rollback "
         "still has it to place"
     ]
 

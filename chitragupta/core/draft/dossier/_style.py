@@ -14,6 +14,7 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import collection_filter, programs, results
+from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core.draft import style_check, style_notes, style_profile
@@ -128,6 +129,7 @@ def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
             f"{draft} has no dossier ({folder / SCOPE_MD} is missing) -- run `dossier init` first."
         )
     target = folder / STYLE_MD
+    refuse_in_flight("The style profile", [target])
     old = read_doc(target)[1] if target.is_file() else None
     with ledger.reading() as con:
         source, keys = resolve_papers(con, spec)
@@ -138,8 +140,7 @@ def remeasure(draft: Path, spec: str) -> tuple[Path, list[str]]:
             raise StyleError(str(exc)) from exc
     observed, kept, notices = _carried_over(rows, old)
     doc = StyleDoc(source, keys, rows, observed, table_conflicts(rows) + kept, version)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render(doc), encoding="utf-8")
+    write_draft_file("The style profile", target, render(doc))
     return target, notices
 
 

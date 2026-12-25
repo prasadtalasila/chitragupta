@@ -384,8 +384,8 @@ def test_webapp_start_names_a_file_placed_over_an_edit(
     sample.chapter.write_text("edited since\n", encoding="utf-8")
     _started(app_dir, sessions)
     assert (
-        f"Carry or Undo {carry} was finished at start-up over an edit made since to {CHAPTER}."
-        in caplog.text
+        f"Carry, Undo or rollback {carry} was finished at start-up over an edit made since to "
+        f"{CHAPTER}." in caplog.text
     )
 
 
@@ -403,8 +403,9 @@ def test_webapp_start_names_a_file_it_still_cannot_place(
     monkeypatch.setattr(_journal_steps, "_place_one", refused)
     _started(app_dir, sessions)
     assert (
-        f"Carry or Undo {carry} still has files to place: {CHAPTER} (disk full). The next "
-        "carry or Undo on these drafts, or the next webapp start, places them."
+        f"Carry, Undo or rollback {carry} still has files to place: {CHAPTER} (disk full). The "
+        "next "
+        "carry, Undo or rollback on these drafts, or the next webapp start, places them."
     ) in caplog.text
 
 
@@ -446,7 +447,8 @@ def test_webapp_start_names_a_file_changed_after_it_was_placed_and_leaves_it(
     _started(app_dir, sessions)
     assert record.read_text(encoding="utf-8") == "{}\n"
     assert (
-        f"Carry or Undo {carry} was finished at start-up, leaving alone {draft_relpath(record)}: "
+        f"Carry, Undo or rollback {carry} was finished at start-up, leaving alone "
+        f"{draft_relpath(record)}: "
         "changed after it was placed."
     ) in caplog.text
     assert "still has files to place" not in caplog.text
