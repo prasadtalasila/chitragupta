@@ -8,6 +8,7 @@ from chitragupta.core.figure._focal import cgkey_nodes
 from chitragupta.core.review.figure_layout import BBOX_NAME, FigureResult, measure
 from tests.conftest import needs_tikz
 from chitragupta.core.figure._connectors import MM
+from chitragupta.core.review.figure_layout._paint import Paint, TextRun
 from tests.figure_drawn_fixtures import drawn, line, node
 from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
 from tests.conftest import ONE_PICTURE, ONE_TWIN, REPO_ROOT
@@ -371,9 +372,6 @@ class TestAgainstRealLualatex:
 
         assert [rule for rule, _ in result.not_measured] == [
             "size-stray",
-            "node-overlap",
-            *_check.CONNECTOR,
-            *_check.CONTRAST,
             *_house.HOUSE[1:],
             *_advisory.GEOMETRY,
         ]
@@ -932,3 +930,115 @@ def test_a_node_tikz_named_itself_is_never_shown_by_that_name(tmp_path):
     (transit,) = [f for f in findings if f.rule == "c5-transit"]
     assert transit.target.startswith("(") and transit.target.endswith(")->b")
     assert not [f for f in findings if "@" in f.target + f.measurement]
+
+
+def _panels(*panels):
+    nodes = [n for panel_nodes, _ in panels for n in panel_nodes]
+    lines = [one for _, panel_lines in panels for one in panel_lines]
+    whole = drawn(nodes, lines)
+    whole.panels = [drawn(panel_nodes, panel_lines) for panel_nodes, panel_lines in panels]
+    return whole
+
+
+TWO = ONE_PICTURE + ONE_PICTURE
+
+
+class TestPanels:
+    def test_an_overlap_inside_one_panel_is_found_and_none_across(self):
+        figure = _measured(
+            drawn=_panels(
+                ([node("a", (0, 0, 40, 20)), node("c", (10, 5, 50, 25))], []),
+                ([node("b", (0, 0, 40, 20))], []),
+            )
+        )
+
+        findings, not_measured = _evaluate(TWO, figure, width_pt=453.0)
+
+        assert [f.target for f in findings if f.rule == "node-overlap"] == ["a+c"]
+        assert "node-overlap" not in [rule for rule, _ in not_measured]
+
+    def test_connector_rules_run_in_each_panel(self):
+        figure = _measured(
+            drawn=_panels(
+                ([A], []), ([node("a2", (0, 0, 40, 20)), HIGH_B], [line((40, 10), (100, 70))])
+            )
+        )
+
+        findings, not_measured = _evaluate(TWO, figure)
+
+        assert "c1-orthogonal" in _rules(findings)
+        assert not [why for _, why in not_measured if "one frame" in why]
+
+    def test_a_ground_in_one_panel_is_not_a_ground_in_another(self):
+        dark = Paint((0.1, 0.1, 0.1), "cgInk")
+        text = TextRun((0.1, 0.1, 0.1), 12.0, False, 3)
+        figure = _measured(
+            drawn=_panels(
+                ([node("zone", (0, 0, 100, 100), fill=dark)], []),
+                (
+                    [
+                        node(
+                            "label",
+                            (10, 10, 40, 20),
+                            framed=False,
+                            runs=[text],
+                            text_box=(10, 10, 40, 20),
+                        )
+                    ],
+                    [],
+                ),
+            )
+        )
+
+        findings, _ = _evaluate(TWO, figure)
+
+        assert "k2-text" not in _rules(findings)
+
+    def test_loose_lines_are_counted_in_each_panel(self):
+        figure = _measured(
+            drawn=_panels(([A], [line((200, 0), (300, 0))]), ([HIGH_B], [])),
+        )
+
+        result = _check.apply(Path("fig.tex"), 453.0, figure, TWO)
+
+        assert result.loose_lines == 1
+
+
+@pytest.mark.slow
+@needs_tikz
+class TestPanelsAgainstRealLualatex:
+    def test_an_overlap_inside_one_of_two_panels_is_found(self):
+        result = _check.check(FIXTURES / "panel-overlap.tex", page.ARTICLE.text_width_pt)
+
+        assert [(f.rule, f.target) for f in result.findings] == [("node-overlap", "a+c")]
+        assert "node-overlap" not in [rule for rule, _ in result.not_measured]
+
+    def test_reused_names_are_measured_panel_by_panel(self):
+        result = _check.check(FIXTURES / "reused-names.tex", page.ARTICLE.text_width_pt)
+
+        assert [(f.rule, f.target) for f in result.findings] == [("node-overlap", "a+b")]
+        assert not [why for _, why in result.not_measured if "one frame" in why]
+        assert result.loose_lines == 0
+
+    def test_a_panel_higher_than_the_next_does_not_protrude(self):
+        result = _check.check(FIXTURES / "panel-below.tex", page.ARTICLE.text_width_pt)
+
+        assert result.findings == []
+
+    def test_a_picture_inside_a_node_raises_no_false_finding(self, tmp_path):
+        path = tmp_path / "fig.tex"
+        path.write_text(
+            "\\begin{tikzpicture}\n"
+            "\\node[draw] (a) at (0,0) {A};\n"
+            "\\node[draw] (n) at (3,0) {\\begin{tikzpicture}"
+            "\\node[draw] (i) at (0,0) {I};\\end{tikzpicture}};\n"
+            "\\draw[->] (a) -- (n);\n"
+            "\\end{tikzpicture}%\n",
+            encoding="utf-8",
+        )
+        path.with_suffix(".txt").write_text("[ A ] --> [ [ I ] ]\n", encoding="utf-8")
+
+        result = _check.check(path, page.ARTICLE.text_width_pt)
+
+        geometry = {"node-overlap", "content-protrusion", *_check.CONNECTOR, *_check.CONTRAST}
+        assert [f.rule for f in result.findings if f.rule in geometry] == []

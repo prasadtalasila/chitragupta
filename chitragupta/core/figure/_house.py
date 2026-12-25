@@ -10,7 +10,7 @@ import re
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE, _START_RE
 from chitragupta.core.figure._colour import RGB, WHITE, hex_code, mix
-from chitragupta.core.figure._connector_check import NO_DRAWN
+from chitragupta.core.figure._connector_check import NO_DRAWN, panels
 from chitragupta.core.figure._connectors import MM, connectors, shown_as
 from chitragupta.core.figure._contrast import colour_names
 from chitragupta.core.figure._focal import cgkey_nodes, declaration, styled_nodes
@@ -87,7 +87,7 @@ def source_rules(source: str, drawn: Drawn | None = None) -> list[Finding]:
 def type_floor(drawn: Drawn) -> list[Finding]:
     limit = FLOOR_PT - _ROUNDING_PT
     found = []
-    for name, node in drawn.nodes.items():
+    for name, node in _each_node(drawn):
         sizes = [run.size_pt for run in node.runs]
         low = [run.size_pt for run in node.runs if not run.math and run.size_pt < limit]
         if not low and sizes and max(sizes) < limit:
@@ -95,7 +95,12 @@ def type_floor(drawn: Drawn) -> list[Finding]:
         if low:
             measured = f"{min(low):.1f}pt, floor {FLOOR_PT:g}pt"
             found.append(Finding("type-below-floor", shown_as(name, node), measured))
-    return found
+    return list(dict.fromkeys(found))
+
+
+def _each_node(drawn: Drawn) -> list[tuple[str, DrawnNode]]:
+    """Each picture's own, so a name a later one reuses is still read."""
+    return [item for panel in panels(drawn) for item in panel.nodes.items()]
 
 
 class _Palette:
@@ -145,7 +150,7 @@ def paint_rules(source: str, drawn: Drawn) -> list[Finding]:
     """Each colour once per target."""
     palette = _Palette(_block(source) or "")
     found = []
-    for name, node in drawn.nodes.items():
+    for name, node in _each_node(drawn):
         target = shown_as(name, node)
         found += _node_paint(target, node, palette)
         if node.fill is not None and node.runs and not is_badge(node):
@@ -171,7 +176,7 @@ def _node_paint(target: str, node: DrawnNode, palette: _Palette) -> list[Finding
 
 def _line_paint(drawn: Drawn, palette: _Palette) -> list[Finding]:
     """A connector is named by its ends, any other line by its start in mm."""
-    named = {id(con.line): con.name for con in connectors(drawn)[0]}
+    named = {id(con.line): con.name for panel in panels(drawn) for con in connectors(panel)[0]}
     found = []
     for line in drawn.lines:
         if line.stroke is None or palette.has(line.stroke.colour):

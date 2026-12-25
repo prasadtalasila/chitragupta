@@ -10,3 +10,8 @@ _COMMENT_RE = re.compile(r"(?<!\\)%[^\n]*")
 
 def strip_comments(source: str) -> str:
     return _COMMENT_RE.sub("", source)
+
+
+def blank_comments(source: str) -> str:
+    """Comments as spaces, so a match's offset is the source's."""
+    return _COMMENT_RE.sub(lambda match: " " * len(match.group()), source)

@@ -40,6 +40,7 @@ def check_figure(path: Path, skipped: str, *, boxed: bool = False) -> FigureResu
             result.boxes = measured.boxes
             result.input_width = measured.input_width
             result.drawn = measured.drawn
+            result.panels = measured.panels
             if measured.drawn:
                 result.declared = _expand_loops(result.declared, result.boxes, measured.drawn)
     return result

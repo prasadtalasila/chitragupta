@@ -581,3 +581,131 @@ class TestPrintedSizeAgainstRealLualatex:
         plain = _sizes(tmp_path, "\\node (a) {Alpha};")[0]
 
         assert _sizes(tmp_path, "\\node (a) {\\resizebox{4mm}{!}{Alpha beta}};")[0] < plain / 2
+
+
+class TestPanels:
+    def test_each_block_of_the_log_is_a_panel_with_its_own_nodes_and_lines(self):
+        drawn = parse_drawn(
+            _log(
+                "CGNODE 0.0pt 0.0pt 0.0pt rectangle/a",
+                "CGPATH 1 E 0 1 draw,",
+                "CGPP 1 pgfid1",
+                "CGSEG 1 M 0.0 0.0",
+                "CGSEG 1 L 10.0 0.0",
+                "CGPIC pgfid1",
+                "CGNB 0 0 10 10 - - 0 0 a",
+                "CGNODE 0.0pt 0.0pt 0.0pt rectangle/a",
+                "CGPATH 2 E 0 1 draw,",
+                "CGPP 2 pgfid2",
+                "CGSEG 2 M 0.0 5.0",
+                "CGSEG 2 L 10.0 5.0",
+                "CGPIC pgfid2",
+                "CGNB 20 0 30 10 - - 0 0 a",
+            )
+        )
+
+        first, second = drawn.panels
+        assert first.nodes["a"].box == (0.0, 0.0, 10.0, 10.0)
+        assert second.nodes["a"].box == (20.0, 0.0, 30.0, 10.0)
+        assert [line.index for line in first.lines] == [1]
+        assert [line.index for line in second.lines] == [2]
+
+    def test_a_log_without_picture_lines_has_no_panels(self):
+        drawn = parse_drawn(
+            _log(
+                "CGPATH 1 E 0 1 draw,",
+                "CGSEG 1 M 0.0 0.0",
+                "CGSEG 1 L 10.0 0.0",
+                "CGNB 0 0 10 10 - - 0 0 a",
+            )
+        )
+
+        assert drawn.panels == []
+        assert list(drawn.nodes) == ["a"] and len(drawn.lines) == 1
+
+    def test_a_single_block_is_no_split(self):
+        drawn = parse_drawn(_log("CGPIC pgfid1", "CGNB 0 0 10 10 - - 0 0 a"))
+
+        assert drawn.panels == []
+
+    def test_a_line_of_a_picture_with_no_block_is_in_no_panel(self):
+        drawn = parse_drawn(
+            _log(
+                "CGPATH 1 E 0 1 draw,",
+                "CGPP 1 pgfid2",
+                "CGSEG 1 M 0.0 0.0",
+                "CGSEG 1 L 10.0 0.0",
+                "CGPIC pgfid1",
+                "CGNB 0 0 10 10 - - 0 0 a",
+                "CGPIC pgfid3",
+                "CGNB 0 0 10 10 - - 0 0 b",
+            )
+        )
+
+        assert [panel.lines for panel in drawn.panels] == [[], []]
+        assert len(drawn.lines) == 1
+
+    def test_a_reused_name_takes_only_its_own_text_and_frame(self):
+        drawn = parse_drawn(
+            _log(
+                "CGTEXT 0.1,0.1,0.1 12.00 1 0 3 a",
+                "CGTEXTCOLOR cgInk|a",
+                "CGNODE 0.0pt 0.0pt 0.0pt rectangle/a",
+                "CGPAINT 1 0,0,0 1,1,1 |",
+                "CGPATH 1 N 0 0 draw,",
+                "CGPIC pgfid1",
+                "CGNB 0 0 10 10 - - 0 0 a",
+                "CGTEXT 0.4,0.4,0.4 8.40 0 0 5 a",
+                "CGNODE 0.0pt 0.0pt 0.0pt rectangle/a",
+                "CGPIC pgfid2",
+                "CGNB 0 0 10 10 - - 0 0 a",
+            )
+        )
+
+        first, second = drawn.panels
+        assert first.nodes["a"].framed and first.nodes["a"].text_written == "cgInk"
+        assert second.nodes["a"].runs == (TextRun((0.4, 0.4, 0.4), 8.4, False, 5),)
+        assert not second.nodes["a"].framed and second.nodes["a"].text_written == ""
+
+
+@pytest.mark.slow
+@needs_tikz
+class TestPanelsAgainstRealLualatex:
+    def test_two_pictures_reusing_names_come_back_as_two_panels(self, tmp_path):
+        path = tmp_path / "fig.tex"
+        path.write_text(
+            "\\begin{tikzpicture}\n"
+            "\\node[draw] (a) at (0,0) {A};\n"
+            "\\node[draw] (b) at (0.2,0.1) {B};\n"
+            "\\end{tikzpicture}\\hspace{2em}%\n"
+            "\\begin{tikzpicture}\n"
+            "\\node[draw] (a) at (0,0) {A};\n"
+            "\\node[draw] (b) at (3,0) {B};\n"
+            "\\draw[->] (a) -- (b);\n"
+            "\\end{tikzpicture}%\n",
+            encoding="utf-8",
+        )
+
+        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+
+        first, second = drawn.panels
+        assert first.nodes["b"].box[0] < first.nodes["a"].box[2]
+        assert second.nodes["b"].box[0] > second.nodes["a"].box[2]
+        assert (len(first.lines), len(second.lines)) == (0, 1)
+
+    def test_a_picture_inside_a_node_is_its_own_panel(self, tmp_path):
+        path = tmp_path / "fig.tex"
+        path.write_text(
+            "\\begin{tikzpicture}\n"
+            "\\node[draw] (a) at (0,0) {A};\n"
+            "\\node[draw] (n) at (3,0) {\\begin{tikzpicture}"
+            "\\node[draw] (i) at (0,0) {I};\\end{tikzpicture}};\n"
+            "\\end{tikzpicture}%\n",
+            encoding="utf-8",
+        )
+
+        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+
+        inner, outer = drawn.panels
+        assert set(inner.nodes) == {"i"}
+        assert {"a", "n"} <= set(outer.nodes) and "i" not in outer.nodes

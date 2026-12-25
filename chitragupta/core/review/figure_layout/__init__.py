@@ -49,6 +49,7 @@ from chitragupta.core.review.figure_layout._probe import (
     node_names,
     parse_boxes,
     parse_input_width,
+    parse_panels,
     scaffold,
 )
 from chitragupta.core.review.figure_layout._source import (
@@ -94,6 +95,7 @@ __all__ = [
     "overlong_nodes",
     "parse_boxes",
     "parse_input_width",
+    "parse_panels",
     "payload",
     "protrudes",
     "render_markdown",

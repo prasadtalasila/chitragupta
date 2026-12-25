@@ -148,6 +148,8 @@ end
     \cgtip\pgf@start@tip@sequence\space\cgtip\pgf@end@tip@sequence\space#1}%
   % Its line width (#1113): c2 measures a tag from the stroke's edge.
   \typeout{CGLW \the\cgpathcount\space\the\pgflinewidth}%
+  % The picture it is drawn in: each picture has its own frame.
+  \typeout{CGPP \the\cgpathcount\space\pgfpictureid}%
   \begingroup
     \def\pgfsyssoftpath@movetotoken##1##2{\cgseg M{##1}{##2}}%
     \def\pgfsyssoftpath@linetotoken##1##2{\cgseg L{##1}{##2}}%
@@ -188,29 +190,40 @@ end
   \advance\pgf@y by\pgf@pt@y
   \typeout{CGTIP \the\cgpathcount\space\the\cgtipcount\space
     \strip@pt\pgf@x\space\strip@pt\pgf@y}}
-% At the end of the picture: every node's box from its four sides, in
+% At the end of each picture: every node's box from its four sides, in
 % canvas coordinates, its text anchor where its shape has one, and the
 % rotation entries (b, c) of the transform it was set with. The box is
 % `\cgsides`'s, which the probe document defines: the min and max over
 % the four side anchors' points, so a node turned a quarter is measured
-% where it was set, not as a point (#1064).
+% where it was set, not as a point (#1064). `\cgdumpnodes` dumps every
+% node not yet dumped, so the last picture's probe (or a lone one's)
+% also takes a node of a picture that had no probe of its own;
+% `\cgdumpmine` dumps only the current picture's, which pgf records per
+% name and a later picture reusing the name overwrites.
+\def\cgnb#1{%
+  \cgsides{#1}%
+  \dimen@=\cgx\relax\edef\cgw{\strip@pt\dimen@}%
+  \dimen@=\cgy\relax\edef\cgs{\strip@pt\dimen@}%
+  \dimen@=\cgxx\relax\edef\cge{\strip@pt\dimen@}%
+  \dimen@=\cgyy\relax\edef\cgn{\strip@pt\dimen@}%
+  \pgfutil@ifundefined{pgf@anchor@\csname pgf@sh@ns@#1\endcsname @text}%
+    {\def\cgt{- -}}%
+    {\pgfpointanchor{#1}{text}\edef\cgt{\strip@pt\pgf@x\space\strip@pt\pgf@y}}%
+  \begingroup
+    \pgfsettransform{\csname pgf@sh@nt@#1\endcsname}%
+    \pgfgettransformentries{\cgta}{\cgtb}{\cgtc}{\cgtd}{\cgtx}{\cgty}%
+    \xdef\cgturn{\cgtb\space\cgtc}%
+  \endgroup
+  \typeout{CGNB \cgw\space\cgs\space\cge\space\cgn\space\cgt\space\cgturn\space #1}}
 \def\cgdumpnodes{%
-  \begingroup\pgftransformreset
-  \def\cgdo##1{%
-    \cgsides{##1}%
-    \dimen@=\cgx\relax\edef\cgw{\strip@pt\dimen@}%
-    \dimen@=\cgy\relax\edef\cgs{\strip@pt\dimen@}%
-    \dimen@=\cgxx\relax\edef\cge{\strip@pt\dimen@}%
-    \dimen@=\cgyy\relax\edef\cgn{\strip@pt\dimen@}%
-    \pgfutil@ifundefined{pgf@anchor@\csname pgf@sh@ns@##1\endcsname @text}%
-      {\def\cgt{- -}}%
-      {\pgfpointanchor{##1}{text}\edef\cgt{\strip@pt\pgf@x\space\strip@pt\pgf@y}}%
-    \begingroup
-      \pgfsettransform{\csname pgf@sh@nt@##1\endcsname}%
-      \pgfgettransformentries{\cgta}{\cgtb}{\cgtc}{\cgtd}{\cgtx}{\cgty}%
-      \xdef\cgturn{\cgtb\space\cgtc}%
-    \endgroup
-    \typeout{CGNB \cgw\space\cgs\space\cge\space\cgn\space\cgt\space\cgturn\space ##1}}%
+  \begingroup\pgftransformreset\let\cgdo\cgnb\cgnodelist\endgroup
+  \gdef\cgnodelist{}}
+\def\cgdumpmine{%
+  \begingroup\pgftransformreset\gdef\cgkept{}%
+  \def\cgdo##1{\expandafter\ifx\csname pgf@sh@pi@##1\endcsname\pgfpictureid
+    \cgnb{##1}\else
+    \xdef\cgkept{\unexpanded\expandafter{\cgkept}\noexpand\cgdo{##1}}\fi}%
   \cgnodelist
-  \endgroup}
+  \endgroup
+  \global\let\cgnodelist\cgkept}
 \makeatother
