@@ -555,12 +555,15 @@ printed for them:
   answer cross only the pipes between the server and that child, and
   the server ends every such child when it stops, a forced stop
   included. A child whose server dies before taking its answer ends
-  itself, part-way through its call: a file the verb writes whole (a
+  itself, part-way through its call, and first ends the pandoc and TeX
+  engine of a render it started: a file the verb writes whole (a
   temporary file, then a rename) is never left half-written, though
   its temporary file may stay, while one it writes in place (a review
   report's `.md`, the files pandoc writes for a render, the authorship
-  journal it appends to) may be. A child the server kills when it
-  stops leaves the same. At
+  journal it appends to) may be. A stopping server closes each child's
+  input, which the child reads as its server gone, and kills only a
+  child still running 5 seconds later, all children counted together;
+  a child ended either way leaves the same. At
   most two such children run and eight wait; a request past that is
   refused with `409`, saying the queue is full, and one identical
   (same verb, arguments and mode) to one running or waiting is
@@ -631,10 +634,14 @@ printed for them:
   whole group after a grace, and the server's stop runs the same
   escalation before uvicorn's own shutdown. When the child exits, on
   Linux and macOS whatever it left in its group is killed at once, so
-  no process of a job outlives the job or the server. **On Windows it
-  is not:** `taskkill /T` finds a tree only through its living leader,
-  so a pool worker that outlives the child it belonged to runs on
-  until it finishes or is ended by hand. Its lines stream to the page as server-sent
+  no process of a job outlives the job or the server. On Windows the
+  server puts the child in a job object that ends every process in it
+  when the server lets it go, which it does when the child exits, so a
+  pool worker that ignored the break dies then too. Two differences
+  follow on Windows: a server that crashes ends its running job with
+  it, where on Linux and macOS the job runs on; and the child joins the
+  job object just after it starts, so a process it started before that
+  moment would not be in it (the command starts none so early). Its lines stream to the page as server-sent
   events (`GET /api/jobs/{id}/events`), relayed as the child wrote
   them and validated by the page before it shows them. The agent can
   never start either: `decide` denies both commands in every spelling
@@ -1170,7 +1177,10 @@ who cannot read your files. They do not stop:
   only as `codex.exe` on `PATH`: npm's `codex.cmd` goes through
   `cmd.exe`, which re-reads its arguments, so it is refused by name.
   OpenCode on Windows is not measured either: its XDG directories, the
-  login link and the plugin's `shell.env` there are untested.
+  login link and the plugin's `shell.env` there are untested. No webapp
+  session has been run on a real Windows desktop: the server lock's
+  retry under `msvcrt` and the webapp's OpenCode database path there are
+  covered only by CI's Windows run of the unit tests.
 
 ### Prompt injection, in the webapp and the terminal
 
