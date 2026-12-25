@@ -33,6 +33,10 @@ TEXT = "/api/draft/text"
 SURVEY = "content/drafts/dt-overview/survey.md"
 
 
+def _expect(path, draft):
+    return _authored.watched(_authored._named(builders.__name__, path), {"draft": str(draft)})
+
+
 def _slow(module):
     return {route.path for route in module.ROUTES if route.slow}
 
@@ -273,8 +277,8 @@ def test_a_slow_confirmation_is_worked_out_in_a_child_and_a_quick_one_is_not(slo
     with TestClient(slow_app, base_url=BASE, headers=HEADERS) as client:
         for path in (builders.PONDER, STAMP):
             said = client.post("/api/confirm", json={"route": path, "body": {"draft": str(draft)}})
-            assert said.json()["expect"] == _authored.fingerprint([draft])
             seen.append(int(Path(f"{draft}.pid").read_text(encoding="utf-8")))
+            assert said.json()["expect"] == _expect(path, draft)
     assert seen[0] != os.getpid() and seen[1] == os.getpid()
 
 
@@ -282,13 +286,13 @@ def test_asked_finds_its_route_by_name_in_its_module(tmp_path):
     draft = tmp_path / "d.md"
     draft.write_text("x\n", encoding="utf-8")
     found = _authored.asked(builders.__name__, builders.PONDER, {"draft": str(draft)})
-    assert (found["title"], found["expect"]) == ("Stamp", _authored.fingerprint([draft]))
+    assert (found["title"], found["expect"]) == ("Stamp", _expect(builders.PONDER, draft))
 
 
 def test_performed_finds_its_route_by_name_in_its_module(tmp_path):
     draft = tmp_path / "d.md"
     draft.write_text("x\n", encoding="utf-8")
-    expect = _authored.fingerprint([draft])
+    expect = _expect(STAMP, draft)
     found = _authored.performed(builders.__name__, STAMP, {"draft": str(draft)}, expect)
     assert found["payload"] == {"pid": os.getpid(), "checked_in": os.getpid()}
 
@@ -406,7 +410,7 @@ def test_a_cancelled_confirmation_asked_again_at_once_is_answered_from_the_same_
 
     again = asyncio.run(body())
     assert again.status_code == 200
-    assert again.json()["expect"] == _authored.fingerprint([draft])
+    assert again.json()["expect"] == _expect(builders.PONDER, draft)
     assert len(Path(f"{gate}.ran").read_text(encoding="utf-8").split()) == 1
 
 
@@ -425,7 +429,7 @@ def test_a_confirmation_of_a_draft_that_changed_meanwhile_is_worked_out_afresh(s
 
     first, again = asyncio.run(body())
     assert (first.status_code, again.status_code) == (200, 200)
-    assert again.json()["expect"] == _authored.fingerprint([draft]) != first.json()["expect"]
+    assert again.json()["expect"] == _expect(builders.PONDER, draft) != first.json()["expect"]
 
 
 def test_a_confirmation_does_not_wait_for_slow_commands_that_hold_every_slot(

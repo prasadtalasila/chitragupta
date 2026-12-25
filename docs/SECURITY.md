@@ -619,7 +619,9 @@ printed for them:
   tier-4 row of the tier table, the writes to what the person authored or
   signs off, has one authenticated `POST` under
   `chitragupta/webapp/_routes/` that runs only with an `expect`: a SHA-256
-  over each file the write may change and its bytes, or its absence. The
+  over each file the write may change and its bytes, or its absence, and
+  over the route and the body it confirmed, so an `expect` given for one
+  body or route never runs another. The
   page gets it only from `POST /api/confirm`, which validates the route's
   own body, writes nothing, and answers with the dialog's title and words,
   written by the server. The route takes the fingerprint again just before

@@ -12,6 +12,8 @@ from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config, results
+from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.config_path import require_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -138,5 +140,6 @@ def _apply(path: Path, heading: str) -> ReferencesPayload:
     new_text = head.rstrip() + "\n\n" + section.rstrip() + "\n"
     if tail.strip():
         new_text = new_text.rstrip() + "\n\n" + tail.lstrip("\n")
-    path.write_text(new_text, encoding="utf-8")
+    refuse_in_flight("The references section", [path])
+    write_atomically(path, new_text)
     return ReferencesPayload(path=str(path), citekeys=keys)

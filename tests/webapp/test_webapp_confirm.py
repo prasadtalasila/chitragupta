@@ -113,9 +113,17 @@ def test_the_fingerprint_tells_an_absent_file_from_an_empty_one(tmp_path):
     assert _authored.fingerprint([tmp_path]) == _authored.fingerprint([tmp_path])
 
 
+def test_the_expect_is_bound_to_the_route_and_its_arguments_in_any_key_order(project):
+    other = dataclasses.replace(STAMPING, path="/api/other")
+    one = _authored.watched(STAMPING, {"draft": SURVEY, "label": "x"})
+    assert one == _authored.watched(STAMPING, {"label": "x", "draft": SURVEY})
+    assert one != _authored.watched(STAMPING, {"draft": SURVEY, "label": "y"})
+    assert one != _authored.watched(other, {"draft": SURVEY, "label": "x"})
+
+
 def test_a_route_that_gates_returns_the_gate_of_what_it_changed(project):
     route = dataclasses.replace(STAMPING, gate=lambda arguments: (arguments["draft"],))
-    expect = _authored.fingerprint(route.watch({"draft": SURVEY}))
+    expect = _authored.watched(route, {"draft": SURVEY})
     found = _authored.perform(route, {"draft": SURVEY}, expect)
     assert [file["path"] for file in found["gate"]["files"]] == [SURVEY]
 

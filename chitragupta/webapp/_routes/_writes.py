@@ -66,7 +66,7 @@ class SpareRoute(WriteRoute):
         return True
 
 
-def _key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
+def body_key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
     return route.path + json.dumps(arguments, sort_keys=True, default=str)
 
 
@@ -94,7 +94,7 @@ async def written(
     request: Request, route: WriteRoute, arguments: Mapping[str, Any], fn: Callable, /, **kwargs
 ) -> Any:
     """Refused while the same write is in flight."""
-    key = _key(route, arguments)
+    key = body_key(route, arguments)
     writing = request.app.state.writing
     if key in writing or any(in_flight(request, p, arguments["draft"]) for p in route.excludes):
         raise _spare.Dropped(BUSY)
