@@ -36,8 +36,12 @@ the second.
   `running` bash part. Zero or two matches, the main agent's own call, an
   unreadable `meta.json`, or a caller transcript whose size moved during
   the read leave the line session-wide (`agent: null`).
+- **Count rather than drop** (the owner's rule): every uncertain case is
+  session-wide, which can only overstate a figure.
 - **A main agent's mark stays session-wide**, so a skill's own subagents
-  count toward its draft.
+  count toward its draft. A subagent caller counts its descendants at any
+  depth, and when several transcripts of one family are running a command
+  naming the draft, the outermost is the caller.
 - **Lines keep `usage` as the session total** and add `agent` and `own`,
   so an older release reading a new log treats `start` as a checkpoint
   and ignores the rest.
@@ -56,3 +60,8 @@ the second.
 - A subagent's figure stops at its mark (`≥`): its closing reply is not in
   it.
 - Codex and a live OpenCode child session were not tried on a real run.
+  A Codex subagent runs in its own thread; whether its spend reaches the
+  launcher's thread total is unverified, so a Codex skill that launches
+  subagents may be undercounted.
+- A launched subagent's spend after its launcher's mark goes to the next
+  mark that covers it, or to no draft.

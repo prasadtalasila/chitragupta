@@ -2127,20 +2127,31 @@ that is neither.
 totals in time order. Input is `fresh + cache_read + cache_write`;
 total is input plus output.
 
+When in doubt, `show` counts rather than drops: a figure may include
+work that was not the draft's, but never leaves out a subagent the
+skill launched.
+
 - **A mark** takes what the session spent since the session began, its
   previous mark, or a `start` line, whichever came last.
 - **A `start` line** leaves what came before it to no draft: it is
   `unattributed`, session work not tied to a draft.
+- **A mark by the main agent is the whole session's**, so every subagent
+  a skill launches (deep-research's interviewers and writers,
+  survey-writer's retrieval subagents) counts toward its draft for the
+  time between its start line and its mark.
 - **A mark from inside one subagent** takes only what that subagent
-  added since its own previous line, or since it began. The same amount
-  comes out of the session's other figures, latest first, so nothing is
-  counted twice and the `all` row stays the session's total.
-- **A mark whose caller is unclear** is the whole session's:
-  the main agent ran it, no single subagent is running a command that
-  names the draft, two are, or the subagent's transcript changed while
-  it was read. A main agent's mark is the whole session's on purpose, so
-  the subagents a skill dispatched count toward its draft. A Codex mark
-  reads the thread its environment names, whatever spawned it.
+  added since its own previous line, or since it began, with every
+  subagent it launched in turn, at any depth. The same amount comes out
+  of the session's other figures, latest first, so nothing is counted
+  twice and the `all` row stays the session's total.
+- **A launched subagent with its own mark** is charged to the draft it
+  marked: if that is the launcher's draft, the draft gets it once; if it
+  is another draft, that draft gets it and the launcher's figure does
+  not.
+- **A mark whose caller is unclear** is the whole session's, so it can
+  only overstate: no subagent is running a command that names the
+  draft, two unrelated ones are, a subagent's record of who launched it
+  cannot be read, or its transcript changed while it was read.
 - **After the session's last mark**, its draft keeps what the session
   spent up to the next end-of-turn checkpoint; anything later is
   `unattributed`. A session that never marked is `unattributed`.
@@ -2150,6 +2161,27 @@ the run started: a mark with no start line or earlier mark before it in
 its session. A log written before start lines existed has a `*` on the
 first mark of every session; the text and the webapp say so under the
 table.
+
+**A subagent still running at its launcher's mark.** What it spent up
+to the mark is in the figure. After a main agent's mark, the draft keeps
+its spend up to the end of that turn, as above; later spend goes to the
+session's next mark or `unattributed`. After a subagent's mark, it goes
+to that subagent's next mark if it marks the draft again, and otherwise
+to `unattributed`. One subagent starts a survey at 10
+tokens, spends 40 and launches a helper that spends 25, then marks:
+the draft gets 65. The helper spends 15 more and the main agent's turn
+ends. The draft still shows `≥ 65` and those 15 are `unattributed`; if
+the subagent marks the draft again, they move to it, and it shows
+`≥ 80`.
+
+**By harness.** Claude Code: as above, read from the session's
+transcript and each subagent's own, which name their launcher. OpenCode:
+the figure is the session's whole tree, child sessions included; a mark
+from one child counts that child's subtree. The child case was tried on
+a test database, not a live OpenCode run. Codex: a mark reads the thread
+its environment names. Whether a Codex subagent's spend is in its
+launcher's thread total was not verified; if it is not, a Codex skill
+that launches subagents is undercounted.
 
 **An existing log's figures can go down.** Earlier releases gave a
 session's last draft everything the session spent after its mark. Take

@@ -582,8 +582,10 @@ transcript whose last shell call naming the draft has no result yet:
 Claude Code writes the call before it runs it. It records that
 subagent's total, with the subagents it dispatched in turn (each
 `agent-<id>.meta.json` names its `parentAgentId`), and `show` charges the
-draft only that. Two such transcripts, none, or the main session's own
-leave the mark the whole session's
+draft only that. When that subagent's own descendants are running such a
+command too, it is still the caller. Two unrelated such transcripts,
+none, or the main session's own leave the mark the whole session's, which
+can only overstate the draft's figure
 ([CLI.md](CLI.md#-chitragupta-draft-tokens)).
 
 On a session with no subagent dispatches, `subagent_dir` doesn't exist

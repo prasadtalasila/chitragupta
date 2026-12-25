@@ -61,7 +61,8 @@ def _usage(con: sqlite3.Connection, session: str) -> Usage:
 
 
 def _caller(con: sqlite3.Connection, session: str, needle: str | None) -> str | None:
-    """Never a guess: the root itself, two children, or no `part` table is session-wide."""
+    """Count rather than drop: the root itself, two children or no `part` table leaves the line
+    the whole tree's, which can only overstate a draft's figure."""
     if not needle:
         return None
     try:

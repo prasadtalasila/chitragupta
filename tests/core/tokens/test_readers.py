@@ -547,3 +547,13 @@ def test_claude_two_subagent_files_of_one_name_both_count(tmp_path):
     _write(tmp_path / "s1" / "subagents" / "a" / "agent-b.jsonl", [_assistant("msg_2", 11)])
     _write(tmp_path / "s1" / "subagents" / "c" / "agent-b.jsonl", [_assistant("msg_3", 7)])
     assert _claude.reading(main).usage["output"] == 23
+
+
+def test_claude_a_cycle_in_the_subagent_records_falls_back(tmp_path):
+    path = _session(
+        tmp_path,
+        [_assistant("m1", 100)],
+        {"g1": [_call("c1", MARK)], "g3": [_call("c3", MARK)]},
+        {"g1": {"parentAgentId": "g3"}, "g3": {"parentAgentId": "g1"}},
+    )
+    assert _claude.reading(path, "y.md").agent is None

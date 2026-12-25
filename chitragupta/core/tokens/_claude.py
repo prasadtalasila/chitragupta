@@ -111,18 +111,30 @@ def _family(root: str, parents: dict[str, str]) -> set[str]:
     return family
 
 
+def _outermost(calling: list[str], parents: dict[str, str]) -> str | None:
+    """The one calling subagent whose descendants are all the others, else None."""
+    named = set(calling)
+    roots = [name for name in calling if not _ancestors(name, parents) & named]
+    return roots[0] if len(roots) == 1 else None
+
+
+def _ancestors(name: str, parents: dict[str, str]) -> set[str]:
+    found: set[str] = set()
+    while (name := parents.get(name, "")) and name not in found:
+        found.add(name)
+    return found
+
+
 def _caller(main: _Scan, subs: dict, folder: Path) -> tuple[str | None, Usage | None]:
-    """Never a guess: no single calling subagent, or one whose transcript moved, is session-wide."""
+    # Count rather than drop: whenever the caller is not certain, the line is the whole
+    # session's, which can only overstate a draft's figure, never leave out a subagent it launched.
     calling = [name for name, (_, _, scan) in subs.items() if scan.calling]
-    if main.calling or len(calling) != 1:
-        return None, None
-    (name,) = calling
-    path, size, _ = subs[name]
-    parents = _parents(folder)
-    if parents is None or _size(path) != size:
+    parents = _parents(folder) if calling and not main.calling else None
+    name = _outermost(calling, parents) if parents is not None else None
+    if name is None or _size(subs[name][0]) != subs[name][1]:
         return None, None
     last: dict = {}
-    for member in sorted(_family(name, parents) & set(subs)):
+    for member in sorted(_family(name, parents or {}) & set(subs)):
         last.update(subs[member][2].last)
     return name, _totals(last)
 
