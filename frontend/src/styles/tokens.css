@@ -60,7 +60,7 @@
   /* The Paper pane's longest line, a cap rather than a width: a narrower pane wraps sooner. frontend/e2e/paper.test.ts
      measures it in the shipped fonts. */
   --reader-measure: 160ch;
-  /* A paragraph's longest line in a draft's Read view, measured by frontend/e2e/workspace.test.ts. */
+  /* A paragraph's longest line in a draft's Read view, measured by frontend/e2e/screen-sizes.test.ts. */
   --draft-measure: 72ch;
 }
 
