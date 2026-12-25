@@ -105,10 +105,11 @@ def _check_gpu_torch() -> str:
         return "[ok] no GPU detected (nvidia-smi absent) -- the default CPU wheel is correct"
     try:
         import torch  # pylint: disable=import-outside-toplevel
-    except ImportError:
-        return "[skipped] nvidia-smi is present but torch is not installed"
-    # A torch that cannot load a library raises OSError or worse; doctor reports it, never dies.
+    # A torch that cannot load a library raises ImportError, OSError or worse; doctor reports it,
+    # never dies. Only torch itself missing is "not installed".
     except Exception as why:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        if isinstance(why, ModuleNotFoundError) and why.name == "torch":
+            return "[skipped] nvidia-smi is present but torch is not installed"
         return (
             f"[gpu-mismatch] nvidia-smi reports a GPU but torch could not load "
             f"({type(why).__name__}: {why}) -- run: chitragupta install enrich "
