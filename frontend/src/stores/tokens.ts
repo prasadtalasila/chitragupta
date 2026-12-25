@@ -5,6 +5,8 @@ import type { ShowPayload } from "@/api/generated/draft/tokens/show";
 import { loadProblem } from "@/api/problems";
 import { getTokens, type TokensBy } from "@/api/tokens";
 
+import { Flights } from "./flights";
+
 export interface TokensLoad {
   state: "loading" | "ready" | "error" | "offline";
   payload: ShowPayload | null;
@@ -17,12 +19,11 @@ export function tokensKey(by: TokensBy, draft: string): string {
 
 // One answer per grouping and draft, shared by a menu's total and the page that shows it.
 export const useTokensStore = defineStore("tokens", {
-  state: () => ({ answers: {} as Record<string, TokensLoad>, flights: markRaw(new Map<string, Promise<void>>()) }),
+  state: () => ({ answers: {} as Record<string, TokensLoad>, flights: markRaw(new Flights()) }),
   actions: {
     refresh(by: TokensBy, draft = ""): Promise<void> {
       const key = tokensKey(by, draft);
-      if (!this.flights.has(key)) this.flights.set(key, this.load(by, draft).finally(() => this.flights.delete(key)));
-      return this.flights.get(key)!;
+      return this.flights.ask(key, () => this.load(by, draft));
     },
     async load(by: TokensBy, draft: string): Promise<void> {
       const key = tokensKey(by, draft);

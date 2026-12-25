@@ -12,9 +12,7 @@ import re
 import struct
 import tempfile
 
-# This module's one patch point for external launches.
-from subprocess import CompletedProcess
-from subprocess import run as _run
+from subprocess import CompletedProcess, TimeoutExpired
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
@@ -152,16 +150,23 @@ def _failed(figure: Path, detail: str, out_dir: Path | None) -> Look:
     return Look(*paths, "failed", detail=detail)
 
 
+# This module's one patch point for external launches.
+def _run(argv: list[str], *, cwd: Path) -> CompletedProcess[str]:
+    return tex_engine.run(
+        argv[0], argv[1:], timeout=tex_engine.FIGURE_TIMEOUT, cwd=cwd, env=tex_engine.engine_env()
+    )
+
+
 def _engine(tmp: Path, program: str, *args: str) -> CompletedProcess[str]:
     # Draft text may be someone else's: use the pdf render's engine flags, read fence and
-    # environment.
-    return _run(
-        [programs.require_program(program), *args],
-        cwd=tmp,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=tex_engine.engine_env(),
+    # environment, and the figure probe's limit.
+    return _run([programs.require_program(program), *args], cwd=tmp)
+
+
+def _stopped(exc: TimeoutExpired) -> str:
+    return (
+        f"{Path(exc.cmd[0]).name} did not finish in {tex_engine.FIGURE_TIMEOUT} seconds and was "
+        "stopped; a loop in the figure's TeX is the usual cause"
     )
 
 
@@ -170,13 +175,16 @@ def _build(figure: Path, source: str, key: str, out_dir: Path | None, on: Page) 
         work = Path(tmp)
         (work / "look.tex").write_text(document(source, on), encoding="utf-8")
         opts = ("-interaction=nonstopmode", "-halt-on-error", "look.tex")
-        result = _engine(work, "lualatex", *tex_engine.engine_opts(), *opts)
-        match = _LOOK_RE.search(result.stdout)
-        if result.returncode != 0 or match is None:
-            return _failed(figure, _compile_error_detail(result.stdout), out_dir)
-        raster = _engine(
-            work, "pdftoppm", "-r", str(DPI), "-png", "-singlefile", "look.pdf", "look"
-        )
+        try:
+            result = _engine(work, "lualatex", *tex_engine.engine_opts(), *opts)
+            match = _LOOK_RE.search(result.stdout)
+            if result.returncode != 0 or match is None:
+                return _failed(figure, _compile_error_detail(result.stdout), out_dir)
+            raster = _engine(
+                work, "pdftoppm", "-r", str(DPI), "-png", "-singlefile", "look.pdf", "look"
+            )
+        except TimeoutExpired as exc:
+            return _failed(figure, _stopped(exc), out_dir)
         if raster.returncode != 0:
             return _failed(figure, f"pdftoppm: {raster.stderr.strip()}", out_dir)
         sizes = (float(match["wd"]), float(match["ht"]) + float(match["dp"]), float(match["tw"]))

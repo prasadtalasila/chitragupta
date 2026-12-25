@@ -2,15 +2,16 @@ import json
 import math
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core import page, pdf_fonts
+from chitragupta.core import page, pdf_fonts, tex_engine
 from chitragupta.core.figure import _look
 from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
-from tests.conftest import FakeTeX, needs_poppler, needs_tikz
+from tests.conftest import FakeTeX, needs_poppler, needs_tikz, lualatex_available
 
 NARROW = (FIXTURES / "narrow.tex").read_text(encoding="utf-8")
 WIDE = (FIXTURES / "wide.tex").read_text(encoding="utf-8")
@@ -149,6 +150,18 @@ class TestLook:
         assert result.action == "failed" and result.detail == "! Undefined control sequence."
         assert not any(p.exists() for p in (old.pdf, old.png, old.record))
 
+    @pytest.mark.parametrize("program", ["lualatex", "pdftoppm"])
+    def test_a_launch_past_its_limit_fails_the_look(self, fake, flow, monkeypatch, program):
+        def hangs(cmd, cwd=None, **kwargs):
+            if Path(cmd[0]).name == program:
+                raise subprocess.TimeoutExpired(cmd, tex_engine.FIGURE_TIMEOUT)
+            return fake(cmd, cwd=cwd, **kwargs)
+
+        monkeypatch.setattr(_look, "_run", hangs)
+        result = _look.look(flow)
+        assert result.action == "failed"
+        assert result.detail.startswith(f"{program} did not finish in 300 seconds and was stopped")
+
     def test_a_failed_rasterize_reports(self, fake, flow, monkeypatch):
         def no_png(cmd, cwd=None, **kwargs):
             if cmd[0] == "pdftoppm":
@@ -242,3 +255,34 @@ class TestRealCompile:
         spec_md.parent.mkdir(parents=True)
         spec_md.write_text("# A book\n", encoding="utf-8")
         assert _look.look(flow).text_width == pytest.approx(page.BOOK.text_width_pt, abs=0.05)
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not lualatex_available, reason="needs lualatex")
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in pdftoppm is a POSIX script")
+@needs_tikz
+class TestLaunchesForReal:
+    def test_a_looping_figure_is_stopped_behind_the_fence(
+        self, flow, monkeypatch, tex_launches, stand_in
+    ):
+        monkeypatch.setattr(tex_engine, "FIGURE_TIMEOUT", 3)
+        monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 5)
+        stand_in("pdftoppm")
+        flow.write_text("\\loop\\iftrue\\repeat\n", encoding="utf-8")
+        result = _look.look(flow)
+        assert result.action == "failed" and "lualatex did not finish in 3 seconds" in result.detail
+        [(name, args, kwargs)] = tex_launches
+        assert name == "lualatex" and kwargs["timeout"] == 3
+        assert "-no-shell-escape" in args and f"--lua={tex_engine.READ_FENCE}" in args
+        assert kwargs["env"]["openin_any"] == "r"
+
+    def test_a_pdftoppm_that_never_ends_is_stopped(self, flow, monkeypatch, tex_launches, stand_in):
+        monkeypatch.setattr(tex_engine, "FIGURE_TIMEOUT", 20)
+        monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 5)
+        stand_in("pdftoppm")
+        result = _look.look(flow)
+        assert (
+            result.action == "failed" and "pdftoppm did not finish in 20 seconds" in result.detail
+        )
+        assert [launch[0] for launch in tex_launches] == ["lualatex", "pdftoppm"]
+        assert all(launch[2]["timeout"] == 20 for launch in tex_launches)

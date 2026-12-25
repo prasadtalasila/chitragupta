@@ -97,6 +97,26 @@ class TestResolveSibling:
         assert resolved == link / "figures" / "fig1.tex"
 
 
+SHOWN_FIGURE = "````markdown\n<!-- figure: figures/fig1 -->\n````\n"
+
+
+class TestMarkersShownInsideCode:
+    def test_a_shown_marker_names_no_figure(self):
+        assert render_output._figure_refs(SHOWN_FIGURE) == []
+
+    def test_a_shown_marker_is_not_looked_up(self, tmp_path):
+        assert render_output._figure_warnings(SHOWN_FIGURE, tmp_path / "draft.md") == []
+
+    @pytest.mark.parametrize("output_format", ["md", "html", "tex", "pdf"])
+    def test_a_shown_marker_is_left_as_written(self, tmp_path, output_format):
+        figure_pair(tmp_path)
+        draft = tmp_path / "draft.md"
+        text = SHOWN_FIGURE + "\n" + MARKED_MD
+        out = render_output._with_figures_for(text, draft, output_format)
+        assert out.startswith(SHOWN_FIGURE)
+        assert out.count("<!-- figure:") == 1
+
+
 class TestSubstituteTikzForAscii:
     def test_a_marker_becomes_an_input(self, tmp_path):
         figure_pair(tmp_path)

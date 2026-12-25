@@ -145,13 +145,13 @@ describe("the book's states and tiers", () => {
     expect([...document.querySelectorAll('[role="dialog"] thead th')].map((found) => found.textContent?.trim())).not.toContain("Gate");
   });
 
-  it("asks the pipeline once while a read is in flight", async () => {
+  it("asks the pipeline once more for the refreshes asked while a read is in flight", async () => {
     const { fetcher, pinia } = await bookAt(1440, {}, "?stop=assemble");
     const asked = () => fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length;
     const before = asked();
     const books = useBookStore(pinia);
-    await Promise.all([books.refresh(BOOK), books.refresh(BOOK)]);
-    expect(asked()).toBe(before + 1);
+    await Promise.all([books.refresh(BOOK), books.refresh(BOOK), books.refresh(BOOK)]);
+    expect(asked()).toBe(before + 2);
   });
 
   it("draws no panel for a stop the pipeline does not hold at 1440px", async () => {

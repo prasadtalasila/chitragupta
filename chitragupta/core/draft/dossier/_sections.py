@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results
+from chitragupta.core.references_section import setext_rows
 from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
@@ -151,6 +152,7 @@ def sections(text: str) -> list[Section]:
     heading.
     """
     lines = text.splitlines()
+    setext = setext_rows(text)
     found: list[Section] = []
 
     for number, line in _prose_lines(lines):
@@ -170,6 +172,9 @@ def sections(text: str) -> list[Section]:
                     number,
                 )
             )
+            continue
+        if number - 1 in setext:
+            found.append(Section(line.strip(), setext[number - 1], number, number))
 
     for current, following in zip(found, found[1:]):
         current.end = following.start - 1

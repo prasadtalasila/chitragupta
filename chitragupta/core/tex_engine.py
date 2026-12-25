@@ -54,6 +54,8 @@ def run(
     timeout: float,
     cwd: "str | os.PathLike[str] | None" = None,
     env: dict[str, str] | None = None,
+    encoding: str | None = None,
+    errors: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """For a program that can start the engine itself (pandoc): killing that program alone leaves
     its LuaLaTeX running. The whole tree is ended at the limit (`subprocess.TimeoutExpired`), on an
@@ -67,7 +69,15 @@ def run(
     with (
         _terminating(),
         subprocess.Popen(
-            argv, cwd=cwd, env=env, stdout=pipe, stderr=pipe, text=True, **own_session
+            argv,
+            cwd=cwd,
+            env=env,
+            stdout=pipe,
+            stderr=pipe,
+            text=True,
+            encoding=encoding,
+            errors=errors,
+            **own_session,
         ) as process,
         _registered(process),
     ):

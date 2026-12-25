@@ -2138,3 +2138,37 @@ def vale_json(paths: list) -> dict:
         check=True,
     )
     return json.loads(result.stdout or "{}")
+
+
+LOOPING_TEX = (
+    "\\documentclass{article}\n\\begin{document}\n\\loop\\iftrue\\repeat\n\\end{document}\n"
+)
+
+
+@pytest.fixture
+def tex_launches(monkeypatch):
+    from chitragupta.core import tex_engine
+
+    real, seen = tex_engine.run, []
+
+    def spy(program, args, **kwargs):
+        seen.append((Path(program).name, list(args), kwargs))
+        return real(program, args, **kwargs)
+
+    monkeypatch.setattr(tex_engine, "run", spy)
+    return seen
+
+
+@pytest.fixture
+def stand_in(tmp_path, monkeypatch):
+    bin_dir = tmp_path / "stand-in-bin"
+    bin_dir.mkdir()
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}")
+
+    def install(name, body="import time\nwhile True:\n    time.sleep(1)\n"):
+        path = bin_dir / name
+        path.write_text(f"#!{sys.executable}\n{body}", encoding="utf-8")
+        path.chmod(0o755)
+        return str(path)
+
+    return install

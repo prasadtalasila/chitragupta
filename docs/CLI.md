@@ -1488,7 +1488,7 @@ outside the draft's directory. A `pdf` render runs LuaLaTeX without
 shell escape and behind a read fence, which needs a `TMPDIR` with no
 dot-directory in its path; a `.bib` field's raw TeX is printed, never
 run, and a `references:` block in the draft's own metadata is ignored
-with a note. A render whose citation pandoc cannot find in the `.bib` is
+with a note (the `md` output leaves it and any `bibliography:` key out). A render whose citation pandoc cannot find in the `.bib` is
 refused, and so is one pandoc has not finished in 1800 seconds. Lua in
 the draft's own TeX or figures is not fenced:
 [SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)
@@ -2037,7 +2037,9 @@ chitragupta draft diff content/drafts/survey.md --against "sent to supervisor" -
 | `--against REF` | the latest snapshot | A snapshot number (`2`, `002`), a snapshot label, its directory name (`002-sent-to-supervisor`), or a path. A path wins when it exists as a file; a file with no `figures/` beside it leaves the figures uncompared. In an agent's webapp session the file must be one of the bound draft's own ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#the-scope-guard-inside-the-core)) |
 | `--format md\|pdf` | `md` | `md` writes the change report; `pdf` also writes a redline, built with latexdiff from both versions rendered with their citations deferred |
 
-The report lists sections added, removed, moved or changed (each with
+A section starts at a `##` (or deeper) heading or one underlined with
+`---` in Markdown, and at a `\chapter`, `\section` or `\subsection` in
+LaTeX. The report lists sections added, removed, moved or changed (each with
 the `revisions.md` entries naming it), citekeys added and dropped,
 figures changed, and any changed section no log entry explains. A
 changed References section is listed as `regenerated`; text after the
@@ -2681,7 +2683,8 @@ comes of it:
 ```
 
 `section` is a heading's title, with its subsections, or `null` for the
-text above the first section. A Markdown `#` title is no section. When
+text above the first section. A Markdown title, `#` or underlined with
+`===`, is no section; a heading underlined with `---` is one. When
 two headings share a title, `line` gives the one meant. `kind` is
 `question`, `note` or `rewrite`, and a rewrite's `text` is what goes in
 the quote's place. At most 20 comments, each quote and text at most 2,000

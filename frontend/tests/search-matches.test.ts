@@ -30,6 +30,13 @@ describe("matches", () => {
     expect(matches("axb", ["a.b"])).toEqual([]);
   });
 
+  it("keeps its spans on the text after an İ, whose lower case is two code units long", () => {
+    const text = "İzmir hosts a twin, and the TWIN runs.";
+    const spans = matches(text, ["twin"]);
+    expect(spans.map(([start, end]) => text.slice(start, end))).toEqual(["twin", "TWIN"]);
+    expect(matches("İİ twin", ["twin"])).toEqual([[3, 7]]);
+  });
+
   it("ignores an empty term", () => {
     expect(matches("a twin", ["", "twin"])).toEqual([[2, 6]]);
   });

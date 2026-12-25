@@ -78,11 +78,11 @@
     "spans": [[0, 6]]
   },
   {
-    "name": "a dotted capital I lowers to two characters",
+    "name": "a dotted capital I is kept as it is, so spans index the text",
     "text": "\u0130ot device",
     "terms": ["iot", "device"],
-    "spans": [[5, 11]],
-    "note": "Spans index the lower-cased text, one character longer than the text here, so the mark lands one character late: a known limit of the rule, the same in Python and the browser."
+    "spans": [[4, 10]],
+    "note": "The one letter whose lower case is longer than it is left as it is, in Python and the browser, so an offset in the lowered text is the same offset in the text."
   },
   {
     "name": "markup is text",

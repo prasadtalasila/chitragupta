@@ -128,6 +128,9 @@ class TestSubstitute:
         text = "```markdown\nThe gain is `tau` here.\n```\n"
         assert _math.substitute(text, {"tau": "\\tau"}) == text
 
+    def test_a_marked_block_shown_inside_a_fenced_example_is_left_as_written(self, isolated_config):
+        assert _math.substitute(SHOWN_MARKER, {"E = mc^2": "E = mc^{2}"}) == SHOWN_MARKER
+
 
 class TestConvergesOnTheDollarConvention:
     def test_ascii_plus_mapping_equals_the_dollar_spelling(self, isolated_config):
@@ -228,7 +231,21 @@ class TestAnUnmarkedFenceHoldingAnEquation:
         ]
 
 
+SHOWN_MARKER = "````markdown\n<!-- math -->\n```\nE = mc^2\n```\n````\n"
+SHOWN_LONE_MARKER = "```markdown\n<!-- math -->\n```\n"
+
+
 class TestCheckRefusesOnlyTheCertainCases:
+    @pytest.mark.parametrize("shown", [SHOWN_MARKER, SHOWN_LONE_MARKER])
+    def test_a_marker_shown_inside_code_needs_no_mapping(self, isolated_config, shown):
+        draft = _draft(mapping=None, text=shown)
+        _math.check(draft.read_text(encoding="utf-8"), draft, {})
+
+    def test_a_live_marker_beside_a_shown_one_is_still_refused(self, isolated_config):
+        draft = _draft(mapping=None, text=SHOWN_MARKER + "\n<!-- math -->\n```\nx = 1\n```\n")
+        with pytest.raises(_math.MathMappingError, match="renamed or moved"):
+            _math.check(draft.read_text(encoding="utf-8"), draft, {})
+
     def test_a_marker_with_no_mapping_file_is_refused(self, isolated_config):
         draft = _draft(mapping=None)
         with pytest.raises(_math.MathMappingError, match="renamed or moved"):
@@ -298,6 +315,7 @@ class TestImportBoundary:
             "chitragupta.core.config",
             "chitragupta.core.draft.citation_gate",
             "chitragupta.core.draft.references",
+            "chitragupta.core.draft.render_output._markers",
             "chitragupta.core.overlay",
         }
         source = Path(_math.__file__).read_text(encoding="utf-8")

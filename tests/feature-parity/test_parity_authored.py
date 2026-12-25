@@ -36,7 +36,7 @@ def _export(root):
 
 
 def _agenda(root):
-    done = run_cli(root, "review", "agenda", SURVEY, "--json")
+    done = run_cli(root, "review", "agenda", SURVEY, "--json", "--formats", "md")
     assert done.returncode in (0, 1), done.stderr
     items = json.loads(done.stdout)["items"]
     return {"{finding}": next(item["id"] for item in items if item["class"] in ACCEPTABLE)}
@@ -44,7 +44,9 @@ def _agenda(root):
 
 def _accepted(root):
     found = _agenda(root)
-    done = run_cli(root, "review", "agenda", SURVEY, "--accept", found["{finding}"])
+    done = run_cli(
+        root, "review", "agenda", SURVEY, "--accept", found["{finding}"], "--formats", "md"
+    )
     assert done.returncode == 0, done.stderr
     return found
 

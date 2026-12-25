@@ -33,11 +33,14 @@ _LINK_DEFINITION_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*\S+", re.MULTILINE)
 # pandoc reads them.
 _COMMENT_RE = re.compile(r"<!--(?:-?>|.*?-->)", re.DOTALL)
 
-# In step with `vale.ini`'s `BlockIgnores`: reference-list URLs come from the ledger. "Further
-# reading" is this check's own addition.
+# In step with `vale.ini`'s `BlockIgnores` (a test feeds both the same texts): reference-list URLs
+# come from the ledger. "Further reading" is this check's own addition. A heading is `#` or
+# setext, and so is the next one, which ends the section; a setext one follows a blank line.
+_TITLE = rf"(?:{references_section.REFERENCE_TITLE}|Further[ \t]+reading)[ \t]*"
+_UNDERLINE = r"(?:=+|-+)[ \t]*$"
 _REFERENCES_RE = re.compile(
-    rf"(?ism)^(#{{1,6}}[ \t]*(?:{references_section.REFERENCE_TITLE}|Further[ \t]+reading)"
-    r"[ \t]*$.*?)(?:\n#+ |\Z)"
+    rf"(?ism)^((?:#{{1,6}}[ \t]*{_TITLE}|{_TITLE}\n{_UNDERLINE})$.*?)"
+    rf"(?=\n#+ |\n[ \t]*\n[^\n]*\S[^\n]*\n{_UNDERLINE}|\Z)"
 )
 
 # Code bodies come from `_code_regions`, not `citation_gate._blank_code`, which includes the
