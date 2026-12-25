@@ -17,6 +17,13 @@ from chitragupta.core.corpus.enrich.topic_brokerage import brokerage
 from chitragupta.core.corpus.enrich.topic_mcl import communities
 from chitragupta.core.corpus.enrich.topic_paths import next_hop_matrices
 
+# Choices compare similarities rounded to this many places, ties going to the citekey or label that
+# sorts first, so float noise between runs and hosts never picks another bridge or neighbour.
+PLACES = 6
+# A centred centroid this small beside its members is rounding noise (a topic holding every paper
+# centres to zero), and any cosine against it is noise too.
+NEAR_ZERO = 1e-9
+
 
 def _overlap_scan(members: dict, n_docs: int, p_value: float) -> "tuple[list, list]":
     """Drawn edges, and the withheld rows `{a, b, shared, p_value}`. Withheld rows carry no strength
@@ -63,8 +70,9 @@ def _best_match(rows_a, rows_b) -> "tuple[float, int, int]":
     cosines = rows_a @ rows_b.T
     forward = cosines.max(axis=1).mean()
     backward = cosines.max(axis=0).mean()
-    # divmod, not np.unravel_index, which pylint misreads with numpy ignored.
-    i, j = divmod(int(cosines.argmax()), cosines.shape[1])
+    # divmod, not np.unravel_index, which pylint misreads with numpy ignored. argmax takes the first
+    # of equals: the rows and columns are in citekey order.
+    i, j = divmod(int(cosines.round(PLACES).argmax()), cosines.shape[1])
     # Capped at 1: rounding past it makes `1 - similarity` a negative path weight.
     return min(1.0, float((forward + backward) / 2)), int(i), int(j)
 
@@ -101,7 +109,10 @@ def semantic_edges(vectors: dict, neighbors: int) -> list:
                 if other != label and scored[tuple(sorted((label, other)))][0] > 0.0
             ),
             # `this=label` avoids pylint's cell-var-from-loop.
-            key=lambda other, this=label: -scored[tuple(sorted((this, other)))][0],
+            key=lambda other, this=label: (
+                -round(scored[tuple(sorted((this, other)))][0], PLACES),
+                other,
+            ),
         )[:neighbors]
         for label in labels
     }
@@ -136,6 +147,17 @@ def hierarchy(labels: list, centroids: list) -> list:
     return merges
 
 
+def _centroid(rows: list) -> list:
+    import numpy as np
+
+    if not rows:
+        return []
+    matrix = np.asarray(rows, dtype=float)
+    mean = matrix.mean(axis=0)
+    scale = np.linalg.norm(matrix, axis=1).mean()
+    return [] if np.linalg.norm(mean) <= NEAR_ZERO * scale else mean.tolist()
+
+
 def build(topic_set: dict, vectors: dict, p_value: float, neighbors: int) -> dict:
     """Centred once here, so every consumer speaks the same space."""
     import numpy as np
@@ -146,14 +168,13 @@ def build(topic_set: dict, vectors: dict, p_value: float, neighbors: int) -> dic
 
     members = {t["label"]: {m["citekey"] for m in t["members"]} for t in topic_set["topics"]}
     member_vectors = {
-        label: {key: centred[key] for key in keys if key in centred}
+        label: {key: centred[key] for key in sorted(keys) if key in centred}
         for label, keys in members.items()
     }
 
     nodes, labels_with_vectors, centroids = [], [], []
     for topic in topic_set["topics"]:
-        vecs = member_vectors[topic["label"]]
-        centroid = np.asarray(list(vecs.values())).mean(axis=0).tolist() if vecs else []
+        centroid = _centroid(list(member_vectors[topic["label"]].values()))
         nodes.append(
             {
                 "label": topic["label"],

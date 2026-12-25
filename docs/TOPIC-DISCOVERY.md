@@ -79,8 +79,8 @@ digital twin  (seed, 5 papers)
   ...
 
 linked topics:
-  semantically near: anomaly detection  (0.64, bridge: sample_ml_anomaly_2023 <-> sample_ml_anomaly_2023)
-  semantically near: interoperability standards  (0.88, bridge: sample_dt_sync_2023 <-> sample_dt_sync_2023)
+  semantically near: anomaly detection  (0.64, bridge: sample_dt_factory_2022 <-> sample_dt_factory_2022)
+  semantically near: interoperability standards  (0.88, bridge: sample_dt_factory_2022 <-> sample_dt_factory_2022)
   ...
 ```
 
@@ -201,12 +201,19 @@ articles and case studies, say). Three decisions shape a semantic edge:
   every pair is in the top k, and an anti-correlated pair is not near.
   Each edge carries `bridge`, the closest pair of papers across it,
   which is one paper twice when both topics hold it.
+- **The same choices on every run and host.** Ranking neighbours and
+  picking a bridge compare cosines rounded to six places; a tie goes to
+  the label or citekey that sorts first. Float noise between a GPU and a
+  CPU run, or between two runs, never picks another bridge or edge. The
+  stored similarities are not rounded.
 
 ## 🌳 The hierarchy
 
 An agglomerative merge tree over the topic centroids
 (`scipy.cluster.hierarchy.linkage`, average linkage, cosine distance):
-which topics are siblings under a broader theme. It does not use
+which topics are siblings under a broader theme. A topic holding every
+paper centres to zero, so its `centroid` is stored empty and it stays out
+of the tree: any cosine against it would be rounding noise. It does not use
 BERTopic's `hierarchical_topics()`, which needs the fitted model that no
 stage keeps, and covers emergent topics only.
 
