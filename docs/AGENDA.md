@@ -243,6 +243,12 @@ run's `--accept` ids included. The record is written whole or not at
 all: one that cannot be written exits **1** with the earlier record
 intact.
 
+A run with `--accept` or `--unaccept` files the agenda's `.md` and
+`.json` only, so it answers in about a second, and it removes the
+agenda's earlier `.tex` and `.pdf` of that draft, which would no longer
+match. A note names what it removed and the bare `review agenda <draft>`
+that renders them again. The webapp's Accept and Undo do the same.
+
 ## ✅ Accepting a citation from its card
 
 **Accept** on a Source card

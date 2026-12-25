@@ -100,7 +100,13 @@ names each as `quote N of M`. There are three outcomes:
   their decimal point and sign), operators such as `≤` and letters
   outside a-z such as `β` are not: the matched span itself must carry the
   quote's, so "15 dB when β ≤ 0.05" is not found in a source reading
-  "1.5 dB when α ≥ 0.05", even when "15 dB" appears elsewhere on the page;
+  "1.5 dB when α ≥ 0.05", even when "15 dB" appears elsewhere on the page.
+  `>=`, `<=` and `!=` read as `≥`, `≤` and `≠`, while `=` for `≠` is a
+  change. A comma that cannot be a thousands separator is a decimal
+  point, so `1.5` matches a source's `1,5` and `15` does not; one that
+  surely is (`1,200,000`, `1,200.5`) is dropped. `1,200` could be either,
+  so it matches only `1,200`, and a quote reading `1200` is absent, a
+  false alarm rather than a misquote let through;
 - **absent** is the finding, with the page its distinctive words
   concentrate on, so you can tell a fabrication from an edited quotation;
 - **not checkable**: where the only text is `pdftotext -layout` output, a

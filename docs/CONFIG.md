@@ -435,8 +435,12 @@ shows every passage. Nothing but the webapp reads it.
 
 ## 🔤 How values are parsed
 
-A value a setting does not accept raises when the command starts, naming
-the key, the environment variable and what was expected.
+A value a setting does not accept is refused when the command starts:
+one line on stderr, with no traceback, naming the key, the environment
+variable and what was expected, and the command exits 1. A table or
+array where a single value belongs is named as such, never printed. A
+`config.toml` that is not valid TOML is refused the same way, naming
+the file and the line and column.
 
 - **Booleans.** In TOML, write `true` or `false`, unquoted. From an
   environment variable, `1`, `true`, `yes` and `on` mean true, and `0`,
