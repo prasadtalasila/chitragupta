@@ -5,17 +5,46 @@ crosses only the pipes between the server and the child it started.
 
 import importlib
 import os
+import queue
 import sys
-from typing import IO
+import threading
+from collections.abc import Callable
+from typing import IO, Any
 
-from chitragupta.webapp._spare_worker import answer_of, encoded, packed, read_frame
+from chitragupta.webapp._spare_worker import ORPHANED, answer_of, encoded, packed, read_frame
+
+READER = "chitragupta-searcher-read"
 
 
-def serve(reader: IO[bytes], writer: IO[bytes]) -> None:
+def _read(
+    reader: IO[bytes],
+    asked: "queue.SimpleQueue[Any]",
+    unanswered: threading.Semaphore,
+    leave: Callable[[int], object],
+) -> None:
+    # The only reader of the input: a second one would take a request's bytes. The server sends a
+    # request only after it read the last answer, so input that ends with one unanswered means it
+    # died.
     while (kwargs := read_frame(reader)) is not None:
+        unanswered.release()
+        asked.put(kwargs)
+    if unanswered.acquire(blocking=False):
+        unanswered.release()
+        leave(ORPHANED)
+    asked.put(None)
+
+
+def serve(reader: IO[bytes], writer: IO[bytes], leave: Callable[[int], object] = os._exit) -> None:
+    asked: "queue.SimpleQueue[Any]" = queue.SimpleQueue()
+    unanswered = threading.Semaphore(0)
+    watch = (reader, asked, unanswered, leave)
+    threading.Thread(target=_read, args=watch, name=READER, daemon=True).start()
+    while (kwargs := asked.get()) is not None:
         importlib.import_module("chitragupta.core.corpus.enrich.embed_index").reopen()
-        answer = answer_of("chitragupta.core.draft.query", "build_query_run", kwargs)
-        writer.write(packed(encoded(answer)))
+        answer = packed(encoded(answer_of("chitragupta.core.draft.query", "build_query_run", kwargs)))
+        # Before the write: the server may read the answer and close the input before it returns.
+        unanswered.acquire()
+        writer.write(answer)
         writer.flush()
 
 

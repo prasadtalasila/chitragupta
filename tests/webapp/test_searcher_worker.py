@@ -2,6 +2,7 @@ import io
 import os
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -10,13 +11,20 @@ from chitragupta.core.corpus.enrich import _index_reader, embed_index
 from chitragupta.core.draft import query
 from chitragupta.webapp import _jobs, _searcher, _searcher_worker
 from chitragupta.webapp._searcher_worker import serve
-from chitragupta.webapp._spare_worker import framed, read_frame
+from chitragupta.webapp._spare_worker import ORPHANED, framed, read_frame
 from tests.conftest import run_python
 from tests.core.corpus.test_enrich_embed_index import fake_enrich_deps  # noqa: F401
 
 
 def sent(*requests):
     return io.BytesIO(b"".join(framed(request) for request in requests))
+
+
+WAIT = 30
+
+
+def kept(reader, writer):
+    serve(reader, writer, lambda _code: None)
 
 
 def answers(writer):
@@ -37,28 +45,117 @@ def searched(monkeypatch):
 
 def test_it_answers_each_request_and_ends_when_there_are_no_more(searched):
     writer = io.BytesIO()
-    serve(sent({"query": "a"}, {"query": "b"}), writer)
+    kept(sent({"query": "a"}, {"query": "b"}), writer)
     assert answers(writer) == [("ok", {"query": "a"}), ("ok", {"query": "b"})]
 
 
 def test_a_rebuilt_index_is_looked_for_before_each_search(searched):
-    serve(sent({"query": "a"}, {"query": "b"}), io.BytesIO())
+    kept(sent({"query": "a"}, {"query": "b"}), io.BytesIO())
     assert searched == ["reopen", {"query": "a"}, "reopen", {"query": "b"}]
 
 
 @pytest.mark.parametrize("cut", [2, 6])
 def test_a_request_cut_short_is_no_request(searched, cut):
-    serve(io.BytesIO(framed({"query": "a"})[:cut]), io.BytesIO())
+    kept(io.BytesIO(framed({"query": "a"})[:cut]), io.BytesIO())
     assert searched == []
 
 
 def test_a_refusal_is_an_answer_and_the_next_request_is_served(monkeypatch, isolated_config):
     monkeypatch.setattr(embed_index, "reopen", lambda: None)
     writer = io.BytesIO()
-    serve(sent({"query": "a"}, {"query": "b"}), writer)
+    kept(sent({"query": "a"}, {"query": "b"}), writer)
     found = answers(writer)
     assert [kind for kind, _ in found] == ["raised", "raised"]
     assert found[0][1][1] == "NoLedger"
+
+
+@pytest.fixture
+def gated(monkeypatch):
+    started, release = threading.Event(), threading.Event()
+
+    def search(**kwargs):
+        if kwargs.get("held", True):
+            started.set()
+            assert release.wait(WAIT)
+        return kwargs
+
+    monkeypatch.setattr(embed_index, "reopen", lambda: None)
+    monkeypatch.setattr(query, "build_query_run", search)
+    return started, release
+
+
+class Pipes:
+    def __init__(self):
+        asked, self.ask = os.pipe()
+        answered, told = os.pipe()
+        self.reader, self.writer = os.fdopen(asked, "rb"), os.fdopen(told, "wb")
+        self.answers = os.fdopen(answered, "rb")
+        self.left, self.gone = [], threading.Event()
+        self.worker = threading.Thread(target=serve, args=(self.reader, self.writer, self.leave))
+
+    def leave(self, code):
+        self.left.append(code)
+        self.gone.set()
+
+    def send(self, *requests):
+        os.write(self.ask, b"".join(framed(request) for request in requests))
+
+    def end(self):
+        os.close(self.ask)
+
+    def finish(self):
+        self.worker.join(WAIT)
+        for pipe in (self.reader, self.writer, self.answers):
+            pipe.close()
+
+
+def test_a_search_running_when_its_server_goes_ends_the_helper(gated):
+    started, release = gated
+    pipes = Pipes()
+    pipes.send({"query": "a"})
+    pipes.worker.start()
+    assert started.wait(WAIT)
+    pipes.end()
+    assert pipes.gone.wait(WAIT)
+    release.set()
+    pipes.finish()
+    assert pipes.left == [ORPHANED]
+
+
+def test_input_that_ends_between_searches_ends_the_helper_the_normal_way(searched):
+    pipes = Pipes()
+    pipes.worker.start()
+    pipes.send({"query": "a"})
+    assert read_frame(pipes.answers) == ("ok", {"query": "a"})
+    pipes.end()
+    pipes.finish()
+    assert not pipes.worker.is_alive()
+    assert pipes.left == []
+
+
+def test_two_requests_sent_back_to_back_are_each_answered_in_order(searched):
+    pipes = Pipes()
+    pipes.worker.start()
+    pipes.send({"query": "a"}, {"query": "b"})
+    found = [read_frame(pipes.answers), read_frame(pipes.answers)]
+    pipes.end()
+    pipes.finish()
+    assert found == [("ok", {"query": "a"}), ("ok", {"query": "b"})]
+    assert pipes.left == []
+
+
+def test_input_that_ends_with_the_second_of_two_requests_unanswered_ends_the_helper(gated):
+    started, release = gated
+    pipes = Pipes()
+    pipes.worker.start()
+    pipes.send({"query": "a", "held": False}, {"query": "b"})
+    assert read_frame(pipes.answers) == ("ok", {"query": "a", "held": False})
+    assert started.wait(WAIT)
+    pipes.end()
+    assert pipes.gone.wait(WAIT)
+    release.set()
+    pipes.finish()
+    assert pipes.left == [ORPHANED]
 
 
 @pytest.fixture
