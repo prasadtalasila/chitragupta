@@ -74,6 +74,15 @@ describe("the corpus's Project › Tokens", () => {
     expect(document.querySelector("[data-tokens-lines]")?.textContent?.trim()).toBe("content/tokens.jsonl · 41 lines");
     expect(document.body.textContent).not.toMatch(/\$|USD|31\.25|0\.42/);
     expect(document.querySelector("[data-tokens-earlier]")).toBeNull();
+    expect(document.querySelector("[data-tokens-subagents]")).toBeNull();
+  });
+
+  it("marks a figure from a Codex session and says its subagent threads may be missing", async () => {
+    const codex = { ...BY_DRAFT.rows[0]!, subagents_unknown: true };
+    tokensServer({ draft: tokensAnswer({ ...BY_DRAFT, rows: [codex], summary: { ...BY_DRAFT.summary, subagents_unknown: true } }) });
+    await tokensAt();
+    expect(rows()[0]).toEqual(["dt-overview/survey.md", "2", "4.50M", "34.0k", "4.53M †", ""]);
+    expect(document.querySelector("[data-tokens-subagents]")?.textContent).toBe("† marked from a Codex session: what the subagent threads it launched spent may not be included.");
   });
 
   it("stars a figure that includes earlier session work and says why", async () => {

@@ -2181,7 +2181,10 @@ from one child counts that child's subtree. The child case was tried on
 a test database, not a live OpenCode run. Codex: a mark reads the thread
 its environment names. Whether a Codex subagent's spend is in its
 launcher's thread total was not verified; if it is not, a Codex skill
-that launches subagents is undercounted.
+that launches subagents is undercounted. So a row with a mark from a
+Codex session carries a `†` (`subagents_unknown` in the JSON), and the
+text and the webapp say under the table that those threads may not be
+included.
 
 **An existing log's figures can go down.** Earlier releases gave a
 session's last draft everything the session spent after its mark. Take

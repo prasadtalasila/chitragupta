@@ -20,10 +20,12 @@ export function full(count: number): string {
 }
 
 export function total(row: TokensRow, form: (count: number) => string, starred = true): string {
-  return `${row.lower_bound ? "≥ " : ""}${form(row.total)}${starred && row.includes_earlier ? " *" : ""}`;
+  const marks = `${row.includes_earlier ? " *" : ""}${row.subagents_unknown ? " †" : ""}`;
+  return `${row.lower_bound ? "≥ " : ""}${form(row.total)}${starred ? marks : ""}`;
 }
 
 export const INCLUDES_EARLIER = "* includes what the same session did before the run started: no start line bounds it.";
+export const SUBAGENTS_UNKNOWN = "† marked from a Codex session: what the subagent threads it launched spent may not be included.";
 
 export function share(row: TokensRow): string | null {
   if (!row.total) return null;

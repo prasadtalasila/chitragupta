@@ -52,11 +52,19 @@ describe("the draft's Cost › Tokens", () => {
     expect(text()).not.toMatch(/\$|USD|12\.5|0\.42/);
   });
 
+  it("marks the draft's figure from a Codex session and says what may be missing", async () => {
+    const summary = { ...SESSIONS.summary, subagents_unknown: true };
+    await stepsAt(observer, 1440, { tokens: tokensAnswer({ ...SESSIONS, summary }) }, "?step=tokens");
+    expect(tiles()[0]).toBe("≥ 3.64M † tokens spent on this draft");
+    expect(document.querySelector("[data-tokens-subagents]")?.textContent).toContain("subagent threads");
+  });
+
   it("stars the draft's figure and says why when it includes earlier session work", async () => {
     const summary = { ...SESSIONS.summary, includes_earlier: true };
     await stepsAt(observer, 1440, { tokens: tokensAnswer({ ...SESSIONS, summary }) }, "?step=tokens");
     expect(tiles()[0]).toBe("≥ 3.64M * tokens spent on this draft");
     expect(document.querySelector("[data-tokens-earlier]")?.textContent).toContain("no start line bounds it");
+    expect(document.querySelector("[data-tokens-subagents]")).toBeNull();
   });
 
   it("names the mark command when no tokens are recorded for the draft", async () => {

@@ -17,6 +17,7 @@ describe("the token figures", () => {
     expect(total(tokensRow("a", { total: 5, lower_bound: true, includes_earlier: true }), full)).toBe("≥ 5 *");
     expect(total(tokensRow("a", { total: 5, includes_earlier: true }), full, false)).toBe("5");
     expect(INCLUDES_EARLIER.startsWith("* ")).toBe(true);
+    expect(total(tokensRow("a", { total: 5, includes_earlier: true, subagents_unknown: true }), full)).toBe("5 * †");
     expect(share(tokensRow("all", { output: 52000, total: 3643765 }))).toBe("1%");
     expect(share(tokensRow("all", { output: 1, total: 400 }))).toBe("<1%");
     expect(share(tokensRow("all"))).toBeNull();

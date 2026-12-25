@@ -164,9 +164,9 @@ def test_session_text_carries_what_the_session_screen_shows(log):
     assert text.splitlines()[:4] == [
         "key | sessions | harnesses | input | output | total"
         " | ended | harness | model | effort | skills",
-        "s2 | 1 | 1 | 60 | 10 | ≥ 70 * | 2026-12-11 10:00 | codex | m1 | not recorded | s-b",
+        "s2 | 1 | 1 | 60 | 10 | ≥ 70 * † | 2026-12-11 10:00 | codex | m1 | not recorded | s-b",
         "s1 | 1 | 1 | 120 | 10 | 130 * | 2026-12-11 10:00 | claude-code | m1 | not recorded | s-a",
-        "all | 2 | 2 | 180 | 20 | ≥ 200 * |  |  |  |  | s-a, s-b",
+        "all | 2 | 2 | 180 | 20 | ≥ 200 * † |  |  |  |  | s-a, s-b",
     ]
 
 
@@ -525,3 +525,26 @@ def test_a_subagent_share_never_comes_out_of_a_chunk_closed_before_its_run_began
         _in_agent(3, 200, 120, "mark", B, "s-b"),
     )
     assert _totals(_show.build_tokens_show(None, "draft")) == {A: 100, B: 120}
+
+
+def test_a_draft_marked_from_a_codex_session_says_subagent_threads_may_be_missing(log):
+    log(
+        _line(1, 100, "mark", A, "s", harness="codex"),
+        _line(2, 50, "mark", B, "s", session="s2"),
+        _line(3, 40, session="s3", harness="codex"),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    rows = _rows(payload)
+    assert (rows[A]["subagents_unknown"], rows[B]["subagents_unknown"]) == (True, False)
+    assert payload["unattributed"]["subagents_unknown"] is False
+    assert payload["summary"]["subagents_unknown"] is True
+    text = _show.render_show(payload)
+    assert f"{A} | 1 | 1 | 90 | 10 | ≥ 100 * †" in text.splitlines()
+    assert text.splitlines()[-1] == f"† {_show.SUBAGENTS_UNKNOWN}"
+
+
+def test_no_codex_mark_means_no_dagger_and_no_note(log):
+    log(_line(1, 100, "mark", A, "s"))
+    payload = _show.build_tokens_show(None, "draft")
+    assert payload["summary"]["subagents_unknown"] is False
+    assert "†" not in _show.render_show(payload)

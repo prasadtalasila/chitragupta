@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { Card } from "@/components/ui/card";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 
-import { compact, ended, full, harnessName, INCLUDES_EARLIER, plural, share, total } from "./format";
+import { compact, ended, full, harnessName, INCLUDES_EARLIER, plural, share, SUBAGENTS_UNKNOWN, total } from "./format";
 import TokensState from "./TokensState.vue";
 
 const props = defineProps<{ draft: string }>();
@@ -67,6 +67,7 @@ const load = computed(() => tokens.answers[tokensKey("session", props.draft)]);
             ≥ means a figure misses its last call or two: no end-of-turn record closed the session, or a subagent's figure ends at its mark.
             Input = fresh + cache read + cache write.
             <template v-if="payload.summary.includes_earlier"><br /><span data-tokens-earlier>{{ INCLUDES_EARLIER }}</span></template>
+            <template v-if="payload.summary.subagents_unknown"><br /><span data-tokens-subagents>{{ SUBAGENTS_UNKNOWN }}</span></template>
           </p>
         </Card>
       </div>

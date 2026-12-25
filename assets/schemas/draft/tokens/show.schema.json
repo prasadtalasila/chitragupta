@@ -102,6 +102,9 @@
         "includes_earlier": {
           "type": "boolean"
         },
+        "subagents_unknown": {
+          "type": "boolean"
+        },
         "harness": {
           "anyOf": [
             {
@@ -169,6 +172,7 @@
         "lower_bound",
         "irregular",
         "includes_earlier",
+        "subagents_unknown",
         "harness",
         "model",
         "effort",

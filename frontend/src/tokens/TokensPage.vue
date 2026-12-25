@@ -9,7 +9,7 @@ import { draftUrl } from "@/lib/draftUrls";
 import { useLandingStore } from "@/stores/landing";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 
-import { compact, INCLUDES_EARLIER, total } from "./format";
+import { compact, INCLUDES_EARLIER, SUBAGENTS_UNKNOWN, total } from "./format";
 import TokensState from "./TokensState.vue";
 
 const GROUPINGS: readonly { by: TokensBy; label: string }[] = [
@@ -129,6 +129,7 @@ function width(row: TokensRow, all: TokensRow): string {
       Same answer as <code>{{ command }}</code>. ≥ means a figure misses its last call or two: no end-of-turn record closed the session, or a subagent's figure ends at its mark.
       Input = fresh + cache read + cache write.
       <template v-if="load?.payload?.summary.includes_earlier"><br /><span data-tokens-earlier>{{ INCLUDES_EARLIER }}</span></template>
+      <template v-if="load?.payload?.summary.subagents_unknown"><br /><span data-tokens-subagents>{{ SUBAGENTS_UNKNOWN }}</span></template>
     </p>
   </div>
 </template>
