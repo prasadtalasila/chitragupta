@@ -1,7 +1,10 @@
+import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { Refusal } from "@/api/client";
+import ConsolePane from "@/console/ConsolePane.vue";
 import { logged, useConsoleStore } from "@/stores/console";
 import { CONSOLE_OPEN_KEY, useLayoutStore } from "@/stores/layout";
 
@@ -39,5 +42,30 @@ describe("the console in a new browser", () => {
   it.each([[null, false], ["true", true], ["false", false]] as const)("with %s kept starts open: %s", (kept, open) => {
     if (kept !== null) localStorage.setItem(CONSOLE_OPEN_KEY, kept);
     expect(useLayoutStore().consoleShown).toBe(open);
+  });
+});
+
+describe("the console opened from a result", () => {
+  it("opens at the entry asked for and gives it the focus, without keeping the choice, even once it was cleared", async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const wrapper = mount(ConsolePane, { attachTo: document.body });
+    const store = useConsoleStore();
+    const first = store.payload(GATE, false);
+    store.payload(GATE, false);
+    store.reveal(first);
+    await nextTick();
+    await nextTick();
+    expect(useLayoutStore().consoleShown).toBe(true);
+    expect(localStorage.getItem(CONSOLE_OPEN_KEY)).toBeNull();
+    expect(document.activeElement).toBe(wrapper.get(`[data-entry="${first}"]`).element);
+    expect(scrolled).toHaveBeenCalledOnce();
+    useLayoutStore().setConsoleOpen(false);
+    store.clear();
+    store.reveal(first);
+    await nextTick();
+    await nextTick();
+    expect(useLayoutStore().consoleShown).toBe(true);
+    expect(scrolled).toHaveBeenCalledOnce();
   });
 });

@@ -1,6 +1,8 @@
+import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
+import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 import { type Outcome, useOutcomeStore } from "@/stores/outcome";
 import { useStepsStore } from "@/stores/steps";
@@ -13,6 +15,9 @@ import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
 import { DRAFT, stepsEntry } from "./steps-data";
 
+const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
+Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 const PASSED = "All 4 citations are in your corpus.";
 const FAILED = `1 of 4 citations is not a parsed paper in your corpus: ${SYNC}`;
 const UNKNOWN = [{ line: 5, citekey: SYNC }];
@@ -100,11 +105,15 @@ describe("the result line", () => {
 
 describe("the result line under the draft's toolbar", () => {
   let expectNow = "e".repeat(64);
+  let text = "# T\n";
+  beforeEach(() => {
+    text = "# T\n";
+  });
 
   async function documentOf(props: Record<string, unknown> = {}, gate: typeof GATE | null = null) {
     expectNow = "e".repeat(64);
     vi.stubGlobal("fetch", vi.fn((path: string) => {
-      if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# T\n", expect: expectNow });
+      if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text, expect: expectNow });
       if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: DRAFT, name: "scope.md", text: "# T\n", expect: expectNow, editable: true });
       return new Promise(() => undefined);
     }));
@@ -156,5 +165,75 @@ describe("the result line under the draft's toolbar", () => {
   it("is not drawn over a dossier file", async () => {
     await documentOf({ name: "scope.md" }, GATE);
     expect(document.querySelector("[data-result-line]")).toBeNull();
+  });
+
+  const LINES = "# T\n\nOne.\n\nTwo.\n\nThree.\n";
+  const THREE = [{ line: 3, citekey: "sample_a_2020" }, { line: 5, citekey: SYNC }, { line: 7, citekey: "sample_c_2022" }];
+
+  function missing(unknown: Outcome["unknown"]): void {
+    useOutcomeStore().say(DRAFT, { state: "failed", text: FAILED, expect: "e".repeat(64), entry: null, unknown });
+  }
+
+  async function showIt(): Promise<void> {
+    line().querySelector<HTMLElement>("[data-show-unknown]")!.click();
+    await settle();
+  }
+
+  const aimed = () => document.querySelector("[data-read-side] [data-target]")?.textContent;
+
+  it("goes to each missing citation in turn in Read, then to the first again, and starts over for a new result", async () => {
+    text = LINES;
+    await documentOf();
+    missing(THREE);
+    await settle();
+    const seen: (string | null | undefined)[] = [];
+    for (let press = 0; press < 5; press++) {
+      await showIt();
+      seen.push(aimed());
+    }
+    expect(seen).toEqual(["One.", "Two.", "Three.", "One.", "Two."]);
+    expect(document.activeElement?.textContent).toBe("Two.");
+    missing(THREE.slice(1));
+    await settle();
+    await showIt();
+    expect(aimed()).toBe("Two.");
+  });
+
+  it("moves the cursor in Edit without leaving it, and stops at the last line of a shorter text", async () => {
+    text = LINES;
+    const mode = vi.fn();
+    await documentOf({ mode: "edit", onMode: mode });
+    await vi.waitFor(() => expect(document.querySelector("[data-edit-side] .cm-content")).not.toBeNull());
+    const view = EditorView.findFromDOM(document.querySelector("[data-edit-side] .cm-editor") as HTMLElement)!;
+    const at = () => view.state.doc.lineAt(view.state.selection.main.head).number;
+    missing([THREE[1]!, { line: 99, citekey: SYNC }]);
+    await settle();
+    await showIt();
+    expect(at()).toBe(5);
+    await showIt();
+    expect(at()).toBe(view.state.doc.lines);
+    expect(mode).not.toHaveBeenCalled();
+  });
+
+  it("does nothing while the text is still loading", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+    await mountWithApp(DraftDocument, { draft: DRAFT, mode: "read" });
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: stepsEntry({ gate: GATE }), problem: null };
+    await settle();
+    await showIt();
+    expect(aimed()).toBeUndefined();
+  });
+
+  it("opens the console at the run's entry on Command", async () => {
+    await documentOf();
+    const log = useConsoleStore();
+    const entry = log.webapp("Save");
+    useLayoutStore().setConsoleOpen(false);
+    useOutcomeStore().say(DRAFT, { state: "ok", text: PASSED, expect: "e".repeat(64), entry, unknown: [] });
+    await settle();
+    line().querySelector<HTMLElement>("[data-result-command]")!.click();
+    await settle();
+    expect(useLayoutStore().consoleShown).toBe(true);
+    expect(log.revealed).toBe(entry);
   });
 });

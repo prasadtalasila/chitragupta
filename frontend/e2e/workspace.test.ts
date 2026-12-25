@@ -97,7 +97,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
   it("edits at a double-clicked block's line, saves, and shows the saved text in Read", async () => {
     await page.click(`${READ} h1`, { count: 2 });
     await modeIs(page, "edit");
-    expect(await editorRoom(page)).toEqual({ height: true, above: true, open: "true" });
+    expect(await editorRoom(page)).toEqual({ height: true, above: true, open: "false" });
     await page.click("[data-edit-side] .cm-content");
     await page.keyboard.down("Control");
     await page.keyboard.press("End");

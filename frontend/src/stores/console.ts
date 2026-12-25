@@ -26,7 +26,7 @@ type Payload = Record<string, unknown>;
 // The session's runs, newest last; never persisted. A run with nowhere else to answer opens the console; one whose
 // result shows elsewhere (`open` false), and every run on the narrow tier, marks the fold bar unread instead.
 export const useConsoleStore = defineStore("console", {
-  state: () => ({ entries: [] as ConsoleEntry[], next: 1, unread: false }),
+  state: () => ({ entries: [] as ConsoleEntry[], next: 1, unread: false, revealed: null as number | null }),
   getters: {
     last: (state): ConsoleEntry | null => state.entries.at(-1) ?? null,
   },
@@ -53,6 +53,11 @@ export const useConsoleStore = defineStore("console", {
     update(id: number, fields: Partial<Pick<ConsoleEntry, "command" | "text" | "failed" | "running" | "ended">>): void {
       const entry = this.entries.find((found) => found.id === id);
       if (entry) Object.assign(entry, fields);
+    },
+    // Opens the console at an entry, for a result shown elsewhere; the pane goes to it and forgets the asking.
+    reveal(id: number): void {
+      useLayoutStore().setConsoleOpen(true, false);
+      this.revealed = id;
     },
     clear(): void {
       this.entries = [];

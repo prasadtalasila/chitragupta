@@ -260,7 +260,7 @@ describe("authored content, on a copy of the sample project", () => {
     await page.click("[data-editor-save]");
     await page.waitForFunction((key) => document.querySelector('[aria-label="Findings"]')?.textContent?.includes(key), { timeout: 60_000 }, ABSENT);
     expect(await page.$$(".cm-lint-marker-error")).not.toHaveLength(0);
-    expect(await page.$eval('[aria-label="Draft editor"]', (found) => found.textContent ?? "")).toContain("The gate fails");
+    expect(await page.$eval('[data-result-line][data-state="failed"]', (found) => found.textContent ?? "")).toContain("in your corpus");
     expect(app.problems).toEqual([]);
   });
 });

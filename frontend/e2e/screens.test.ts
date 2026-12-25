@@ -92,6 +92,7 @@ describe("the screens and their pane widths", () => {
 
   it("names each screen's handles and moves each by keyboard", async () => {
     await atWidth(page, 1440, "wide");
+    await page.click('[data-console-toggle][aria-expanded="false"]');
     for (const hash of SCREENS) {
       await visit(page, hash);
       const named = await page.$$eval('[role="separator"]', (found) => found.map((handle) => handle.getAttribute("aria-label")));

@@ -22,7 +22,8 @@ const found = computed(() => props.outcome ?? (props.gate && !props.gate.ok ? { 
 
 <template>
   <div data-result-line :data-state="found?.state" :class="found ? 'flex min-w-0 shrink-0 items-center gap-2 rounded-md border px-3 py-1 text-sm' : 'sr-only'">
-    <p role="status" :class="['min-w-0 flex-1', narrow ? 'truncate' : 'wrap-anywhere']">
+    <!-- Positioned, so the hidden words after a cut-off sentence are cut off with it and never widen the page. -->
+    <p role="status" :class="['relative min-w-0 flex-1', narrow ? 'truncate' : 'wrap-anywhere']">
       <template v-if="found">
         <span aria-hidden="true" :class="['me-2 font-semibold', found.state === 'ok' ? 'text-kept-foreground' : 'text-destructive']">{{ SIGNS[found.state].sign }}</span>
         <span class="sr-only">{{ SIGNS[found.state].said }}</span>{{ found.text }}
