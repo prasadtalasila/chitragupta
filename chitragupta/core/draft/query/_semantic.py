@@ -26,7 +26,8 @@ NO_INDEX = (
     "Run Maintain › Sync and enrich with the embed stage."
 )
 NO_COLLECTION = (
-    "The embedding index was built with another model. Run Maintain › Sync and enrich with the embed stage."
+    "The embedding index was built with another model. "
+    "Run Maintain › Sync and enrich with the embed stage."
 )
 
 _WORD = re.compile(r"[a-z0-9]+")
