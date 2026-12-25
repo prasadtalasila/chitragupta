@@ -435,6 +435,18 @@ def test_a_launch_past_its_limit_fails_the_redline(monkeypatch, on_path, tmp_pat
         _redline.redline(old, new, _report(), tmp_path / "out", "survey")
 
 
+def test_each_launch_has_the_render_limit_and_the_engine_environment(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(
+        tex_engine, "run", lambda program, args, **kwargs: seen.append((program, args, kwargs))
+    )
+    _redline._run(["bibtexu", "survey"], cwd=tmp_path)
+    [(program, args, kwargs)] = seen
+    assert (program, args, kwargs["cwd"]) == ("bibtexu", ["survey"], tmp_path)
+    assert kwargs["timeout"] == tex_engine.TIMEOUT and kwargs["env"]["openin_any"] == "r"
+    assert (kwargs["encoding"], kwargs["errors"]) == ("utf-8", "replace")
+
+
 def _fenced(launch):
     program, args, kwargs = launch
     return (

@@ -162,6 +162,18 @@ class TestLook:
         assert result.action == "failed"
         assert result.detail.startswith(f"{program} did not finish in 300 seconds and was stopped")
 
+    def test_each_launch_has_the_figure_limit_and_the_engine_environment(
+        self, monkeypatch, tmp_path
+    ):
+        seen = []
+        monkeypatch.setattr(
+            tex_engine, "run", lambda program, args, **kwargs: seen.append((program, args, kwargs))
+        )
+        _look._run(["lualatex", "look.tex"], cwd=tmp_path)
+        [(program, args, kwargs)] = seen
+        assert (program, args, kwargs["cwd"]) == ("lualatex", ["look.tex"], tmp_path)
+        assert kwargs["timeout"] == tex_engine.FIGURE_TIMEOUT and kwargs["env"]["openin_any"] == "r"
+
     def test_a_failed_rasterize_reports(self, fake, flow, monkeypatch):
         def no_png(cmd, cwd=None, **kwargs):
             if cmd[0] == "pdftoppm":
