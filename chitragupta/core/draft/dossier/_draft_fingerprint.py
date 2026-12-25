@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
@@ -191,7 +192,7 @@ def build_dossier_stamp(draft: str) -> DossierStampPayload:
     except FileNotFoundError as exc:
         raise NotFound(
             f"No dossier at {draft_relpath(dossier_dir(path))}. Create one with "
-            f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
+            f"`{prog_for('draft')} dossier init {draft} --genre <genre>`."
         ) from exc
     target = dossier_dir(path)
     return DossierStampPayload(

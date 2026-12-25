@@ -4,6 +4,7 @@ artefacts the terminal views read, so it cannot disagree with `--json`.
 
 from typing import Literal, NotRequired, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.discover import _data, _origin, _render
 from chitragupta.core.corpus.discover._payload import (
@@ -66,7 +67,7 @@ def build_topic_graph(graph: dict, topic_set: dict, terms: dict) -> dict:
     if strays:
         raise _data.MissingArtefact(
             f"topic_set.json does not know the topics {', '.join(sorted(strays))} -- "
-            "the artefacts have drifted; re-run `python -m chitragupta.enrich "
+            f"the artefacts have drifted; re-run `{prog_for('enrich')} "
             "--stages converge,topic-graph`."
         )
     topics = [

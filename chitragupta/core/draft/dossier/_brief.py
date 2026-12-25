@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier import (
@@ -123,7 +124,7 @@ def build_dossier_brief(
     if not target.is_dir():
         raise NotFound(
             f"No dossier at {draft_relpath(target)}. Create one with "
-            f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
+            f"`{prog_for('draft')} dossier init {draft} --genre <genre>`."
         )
     report = brief(target, citekeys, section)
     if section and report.section is None:

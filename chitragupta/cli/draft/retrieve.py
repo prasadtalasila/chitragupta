@@ -203,7 +203,7 @@ def _missing_parsed_note(count: int) -> str:
     (`ledger_upsert._parse_outputs_present`)."""
     return (
         f"  [note] {count} parsed source(s) have no parsed text on disk and "
-        "were ranked on their title alone; `python -m chitragupta.corpus "
+        f"were ranked on their title alone; `{prog_for('corpus')} "
         "sync` re-parses them."
     )
 

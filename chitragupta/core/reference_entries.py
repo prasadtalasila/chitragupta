@@ -6,6 +6,7 @@ Below `references`, `evidence_appendix` and the corpus-layer `discover` so none 
 import json
 from collections.abc import Iterable
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus import ledger
 from chitragupta.core.references_ieee import format_entry
 
@@ -34,8 +35,8 @@ def entries(citekeys: list[str], con) -> dict[str, str]:
     if missing:
         raise MissingCitekey(
             "citekey(s) cited in the draft but missing from the ledger -- "
-            "run `python -m chitragupta.corpus sync`, or re-check "
-            "`python -m chitragupta.draft gate` "
+            f"run `{prog_for('corpus')} sync`, or re-check "
+            f"`{prog_for('draft')} gate` "
             f"was run and passed first: {', '.join(missing)}",
             citekeys=missing,
         )

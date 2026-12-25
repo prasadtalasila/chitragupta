@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core import install
 from chitragupta.core import overlap_chroma
@@ -67,7 +68,7 @@ def open_for_search() -> tuple[Any, Any]:
         raise IndexNotBuilt(
             f"no embedding index at {config.CHROMA_DIR}, so nothing was searched. "
             "Run the enrich `embed` stage first, or search with "
-            "`python -m chitragupta.draft retrieve search`."
+            f"`{prog_for('draft')} retrieve search`."
         )
     if overlap_chroma.optional_stack() is None:
         raise ImportError(
@@ -81,6 +82,6 @@ def open_for_search() -> tuple[Any, Any]:
         raise IndexNotBuilt(
             f"no {overlap_chroma.corpus_key()} collection in {config.CHROMA_DIR}, so nothing "
             "was searched. Run the enrich `embed` stage for this model first, or search with "
-            "`python -m chitragupta.draft retrieve search`."
+            f"`{prog_for('draft')} retrieve search`."
         )
     return collection, model

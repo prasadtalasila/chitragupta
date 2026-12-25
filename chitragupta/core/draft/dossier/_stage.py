@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import Literal, cast, get_args
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
@@ -42,11 +43,9 @@ _GENRE = re.compile(r"^[ \t]*- genre:[^\r\n]*", re.MULTILINE)
 _SECTION = re.compile(r"^## ", re.MULTILINE)
 
 _NEXT: dict[Stage, str] = {
-    "skeleton-planned": "write its points, then run `python -m chitragupta.draft dossier stage "
-    "{draft} skeleton`",
-    "skeleton": "cut and reorder its points, then run `python -m chitragupta.draft dossier stage "
-    "{draft} expanding`",
-    "expanding": "write its prose, then run `python -m chitragupta.draft dossier stamp {draft}`",
+    "skeleton-planned": "write its points, then run `{prog} dossier stage {draft} skeleton`",
+    "skeleton": "cut and reorder its points, then run `{prog} dossier stage {draft} expanding`",
+    "expanding": "write its prose, then run `{prog} dossier stamp {draft}`",
 }
 
 
@@ -76,7 +75,7 @@ def stage_of_draft(draft: Path) -> Stage | None:
 
 def next_step(draft: str, stage: Stage) -> str | None:
     step = _NEXT.get(stage)
-    return step and step.format(draft=draft)
+    return step and step.format(draft=draft, prog=prog_for("draft"))
 
 
 def with_stage(text: str, stage: Stage) -> str:

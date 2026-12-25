@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
@@ -19,11 +20,13 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 
-_NOT_ENRICHED = (
-    "no figure index for {citekey} -- the enrichment layer's docling stage "
-    "has not run for it. `python -m chitragupta.enrich --stages docling` "
-    "writes one (and needs [enrich].docling_images on)."
-)
+
+def not_enriched(citekey: str) -> str:
+    return (
+        f"no figure index for {citekey} -- the enrichment layer's docling stage "
+        f"has not run for it. `{prog_for('enrich')} --stages docling` "
+        "writes one (and needs [enrich].docling_images on)."
+    )
 
 
 class FigureIndexError(OutsideProject, ValueError):
@@ -43,7 +46,7 @@ def _image_path(name: str, citekey: str) -> str:
         raise FigureIndexError(
             f"{citekey}.figures.json names the image {name!r}, which lands outside "
             f"{config.DOCLING_DIR}. The index is not what the enrichment layer "
-            f"wrote; re-run `python -m chitragupta.enrich --stages docling` for "
+            f"wrote; re-run `{prog_for('enrich')} --stages docling` for "
             f"{citekey} rather than trusting it."
         )
     return str(path)
@@ -74,7 +77,7 @@ def _well_formed(record: object) -> bool:
 
 def _damaged(index: Path, citekey: str, what: str) -> FigureIndexError:
     return FigureIndexError(
-        f"{index.name} {what}. Re-run `python -m chitragupta.enrich --stages docling` for "
+        f"{index.name} {what}. Re-run `{prog_for('enrich')} --stages docling` for "
         f"{citekey} to write it again."
     )
 
@@ -105,7 +108,7 @@ def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
 
     index = citekey_path(config.DOCLING_DIR, citekey, ".figures.json")
     if not index.exists():
-        return None, _NOT_ENRICHED.format(citekey=citekey)
+        return None, not_enriched(citekey)
 
     records = _records(index, citekey)
     for record in records:

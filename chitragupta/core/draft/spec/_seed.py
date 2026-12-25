@@ -8,6 +8,7 @@ headings are never rewritten. An unsigned outline is refused: unsettled names mu
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._create import init as _init_dossier
@@ -97,6 +98,6 @@ def build_spec_seed(book: str, *, genre: str, dry_run: bool = False) -> SpecSeed
     if recorded_digest(book) != digest(text):
         raise Conflict(
             f"{book}'s outline is not signed off, so there is nothing to "
-            f"seed from. `python -m chitragupta.draft spec sign {book}`."
+            f"seed from. `{prog_for('draft')} spec sign {book}`."
         )
     return SpecSeedPayload(dry_run=dry_run, chapters=seed(book, parsed, genre, write=not dry_run))

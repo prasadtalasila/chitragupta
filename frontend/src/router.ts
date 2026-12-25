@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw, type Router, type RouterHistory } from "vue-router";
 
-import { CORPUS_VIEWS } from "@/corpus/views";
+import { CORPUS_VIEWS, SYNC_PATH } from "@/corpus/views";
 import { draftLocation } from "@/lib/draftUrls";
 
 // Every screen loads on first visit, to keep it out of the initial JS (the 170 KB budget).
@@ -18,6 +18,7 @@ const CORPUS: RouteRecordRaw[] = CORPUS_VIEWS.map((view) => ({ path: view.path, 
 // The old screens' links: their queries are the views' own, so each is kept as it was.
 const MOVED: RouteRecordRaw[] = [
   { path: "/corpus", redirect: (to) => ({ path: "/corpus/search", query: to.query }) },
+  { path: "/corpus/enrich", redirect: SYNC_PATH },
   { path: "/topics", redirect: (to) => ({ path: "/corpus/topics/table", query: to.query }) },
   { path: "/topics/graph", redirect: (to) => ({ path: "/corpus/topics/graph", query: to.query }) },
   { path: "/commands/doctor", redirect: (to) => ({ path: "/corpus/doctor", query: to.query }) },

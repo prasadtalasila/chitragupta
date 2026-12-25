@@ -1,14 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { defineComponent, h } from "vue";
 
 import { adoptToken } from "@/api/client";
+import JobPanel from "@/jobs/JobPanel.vue";
 import { emptyView } from "@/jobs/reduce";
+import { timeOf } from "@/lib/day";
 import StatusBar from "@/shell/StatusBar.vue";
 import { useJobsStore } from "@/stores/jobs";
-import { useLayoutStore } from "@/stores/layout";
 
 import { calls, ENDED, enrichResult, ID, job, jobsServer, type JobsPlan, line, OVERVIEW_KEY, refusal, START, SYNC_KEY, syncResult } from "./jobs-data";
 import { mountWithApp, unmountAll } from "./helpers";
-import { button, expectNoNumberedReference, settle, text } from "./landing-dom";
+import { button, expectNoNumberedReference, settle } from "./landing-dom";
 
 beforeEach(() => {
   sessionStorage.setItem("chitragupta.token", "t");
@@ -20,27 +22,21 @@ afterEach(() => {
   unmountAll();
 });
 
-async function bar(plan: JobsPlan = {}) {
+const Page = defineComponent({ render: () => [h(JobPanel), h(StatusBar)] });
+
+async function opened(plan: JobsPlan = {}) {
   const fetcher = jobsServer(plan);
-  const mounted = await mountWithApp(StatusBar, {}, "/");
+  const mounted = await mountWithApp(Page, {}, "/corpus/sync");
   await settle();
   return { ...mounted, fetcher, jobs: useJobsStore() };
 }
 
-async function opened(plan: JobsPlan = {}) {
-  const found = await bar(plan);
-  button("Sync").click();
-  await vi.dynamicImportSettled();
-  await settle();
-  return found;
-}
-
-function sheet(): HTMLElement {
-  return document.querySelector("[data-job-sheet]") as HTMLElement;
+function page(): HTMLElement {
+  return document.querySelector("[data-job-panel]") as HTMLElement;
 }
 
 function box(name: string): HTMLInputElement {
-  return sheet().querySelector(`input[name="${name}"]`) as HTMLInputElement;
+  return page().querySelector(`input[name="${name}"]`) as HTMLInputElement;
 }
 
 function posted(fetcher: ReturnType<typeof jobsServer>, path: string) {
@@ -53,30 +49,33 @@ async function tick(input: HTMLInputElement) {
 }
 
 function startButtons(): HTMLButtonElement[] {
-  return [...sheet().querySelectorAll<HTMLButtonElement>("button")].filter((found) => found.textContent?.trim() === "Start");
+  return [...page().querySelectorAll<HTMLButtonElement>("button")].filter((found) => /^Start /.test(found.textContent!.trim()));
 }
 
-describe("the job sheet", () => {
-  it("opens from Sync with both forms, every option in words and no flag", async () => {
+describe("the Sync and enrich page", () => {
+  it("holds both forms, every option in words and no flag", async () => {
     await opened();
-    expect(sheet().textContent).toContain("Sync and enrich");
-    expect(sheet().querySelectorAll("[data-sync-form], [data-enrich-form]")).toHaveLength(2);
-    expect(sheet().querySelector("[data-job-started]")).toBeNull();
-    expect(sheet().textContent).toContain("Re-parse every PDF");
-    expect(sheet().textContent).toContain("Build the topic graph");
-    expect(sheet().textContent).toContain("In Docker");
-    expect(sheet().textContent).not.toMatch(/--|docling\b|topic-graph/);
+    expect(page().textContent).toContain("closing this tab does not stop it");
+    expect(page().querySelectorAll("[data-sync-form], [data-enrich-form]")).toHaveLength(2);
+    expect(page().querySelector("[data-job-started]")).toBeNull();
+    expect(page().textContent).toContain("Re-parse every PDF");
+    expect(page().textContent).toContain("Build the topic graph");
+    expect(page().textContent).toContain("In Docker");
+    expect(page().textContent).not.toMatch(/--|docling\b|topic-graph/);
     expectNoNumberedReference();
   });
 
-  it("starts a plain sync at once and shows its progress in the sheet and the bar", async () => {
+  it("starts a plain sync at once and shows its progress on the page and in the bar, every option off", async () => {
     const progress = { kind: "progress", done: 1, total: 2, citekey: SYNC_KEY, outcome: "parsed" };
     const { fetcher } = await opened({ streams: [[line(1, START), line(2, { kind: "parsing", count: 2, workers: 1 }), line(3, progress)]] });
     startButtons()[0]!.click();
     await settle();
     expect(posted(fetcher, "/api/corpus/sync")).toEqual([{ reparse: false, remove_stale: false, confirmed: [] }]);
-    expect(sheet().querySelector("[data-job-progress]")?.textContent).toContain(`1 of 2: ${SYNC_KEY}`);
+    expect(page().querySelector("[data-job-progress]")?.textContent).toContain(`1 of 2: ${SYNC_KEY}`);
     expect(document.querySelector("[data-job-line]")?.textContent).toBe("Syncing 1 of 2");
+    expect(document.querySelector("[data-last-sync]")).toBeNull();
+    expect(page().querySelector<HTMLFieldSetElement>("[data-job-options]")!.disabled).toBe(true);
+    expect(page().querySelectorAll("[data-sync-form], [data-enrich-form]")).toHaveLength(2);
     expect(document.querySelector("[data-job-status] progress")?.getAttribute("max")).toBe("2");
     expect(document.querySelector('[role="status"]')?.textContent).toBe("Sync started.");
     expect(button("Sync").getAttribute("aria-busy")).toBe("true");
@@ -92,7 +91,7 @@ describe("the job sheet", () => {
     for (const close of ["Cancel", "Escape", "Close"]) {
       startButtons()[0]!.click();
       await settle();
-      const dialog = document.querySelector('[role="alertdialog"], [role="dialog"]:not([data-job-sheet])') as HTMLElement;
+      const dialog = document.querySelector('[role="alertdialog"], [role="dialog"]') as HTMLElement;
       expect([...dialog.querySelectorAll("[data-confirm-option]")].map((found) => found.getAttribute("data-confirm-option"))).toEqual(sections);
       expect(document.activeElement?.hasAttribute("data-cancel")).toBe(true);
       if (close === "Escape") document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -128,13 +127,13 @@ describe("the job sheet", () => {
       { name: "gone", draft_missing: true, draft: null, genre: null, modified: null, folders: [], title: null, style: null },
     ] };
     const { fetcher } = await opened({ drafts, start: { body: { job: job({ verb: "enrich" }) } } });
-    const options = [...sheet().querySelectorAll<HTMLOptionElement>('select[name="for_draft"] option')].map((found) => found.value);
+    const options = [...page().querySelectorAll<HTMLOptionElement>('select[name="for_draft"] option')].map((found) => found.value);
     expect(options).toEqual(["", "content/drafts/dt-overview/survey.md"]);
-    await tick(sheet().querySelector<HTMLInputElement>('input[value="seed-topics"]')!);
-    const draft = sheet().querySelector<HTMLSelectElement>('select[name="for_draft"]')!;
+    await tick(page().querySelector<HTMLInputElement>('input[value="seed-topics"]')!);
+    const draft = page().querySelector<HTMLSelectElement>('select[name="for_draft"]')!;
     draft.value = options[1]!;
     draft.dispatchEvent(new Event("change"));
-    const target = sheet().querySelector<HTMLSelectElement>('select[name="target"]')!;
+    const target = page().querySelector<HTMLSelectElement>('select[name="target"]')!;
     target.value = "docker";
     target.dispatchEvent(new Event("change"));
     await settle();
@@ -143,32 +142,22 @@ describe("the job sheet", () => {
     expect(posted(fetcher, "/api/enrich")).toEqual([{ target: "docker", stages: ["seed-topics"], for_draft: "content/drafts/dt-overview/survey.md" }]);
   });
 
-  it("closes on Escape and leaves any job running", async () => {
-    const { jobs, fetcher } = await opened();
-    jobs.view = emptyView(job());
-    await settle();
-    sheet().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await settle();
-    expect(jobs.open).toBe(false);
-    expect(calls(fetcher, `/api/jobs/${ID}/cancel`)).toHaveLength(0);
-  });
-
   it("offers no draft when the list cannot load", async () => {
     await opened({ drafts: 500 });
-    expect([...sheet().querySelectorAll<HTMLOptionElement>('select[name="for_draft"] option')].map((found) => found.value)).toEqual([""]);
+    expect([...page().querySelectorAll<HTMLOptionElement>('select[name="for_draft"] option')].map((found) => found.value)).toEqual([""]);
   });
 });
 
-describe("a running job in the sheet", () => {
+describe("a running job on the page", () => {
   it("shows the stages, notices and counts, and Stop asks the server once", async () => {
     const { fetcher, jobs } = await opened();
     jobs.view = { ...emptyView(job({ verb: "enrich", command: "python -m chitragupta.enrich --json" })), notices: ["a notice"], invalid: 2, missed: 3, stages: [{ name: "docling", status: "running", progress: { done: 1, total: 4, label: SYNC_KEY } }, { name: "embed", status: "ok", progress: null }] };
     await settle();
-    for (const words of ["Running. The console shows its command.", "docling: running", "embed: ok", "a notice", "3 earlier lines are no longer held.", "2 events could not be shown."]) expect(sheet().textContent).toContain(words);
+    for (const words of ["Running. The console shows its command.", "docling: running", "embed: ok", "a notice", "3 earlier lines are no longer held.", "2 events could not be shown."]) expect(page().textContent).toContain(words);
     button("Stop").click();
     await settle();
     expect(calls(fetcher, `/api/jobs/${ID}/cancel`)).toHaveLength(1);
-    expect(sheet().textContent).toContain("Stopping. Papers parsed so far are kept.");
+    expect(page().textContent).toContain("Stopping. Papers parsed so far are kept.");
     expect(button("Stop").getAttribute("aria-busy")).toBe("true");
     expect(document.querySelector("[data-job-line]")?.textContent).toBe("Stopping…");
   });
@@ -177,7 +166,7 @@ describe("a running job in the sheet", () => {
     const { jobs } = await opened();
     jobs.view = { ...emptyView(job()), parsed: 3 };
     await settle();
-    expect(sheet().querySelector("[data-parsed]")?.textContent).toBe("3 parsed so far");
+    expect(page().querySelector("[data-parsed]")?.textContent).toBe("3 parsed so far");
   });
 
   it("says it is reconnecting, why it stopped trying, and why a start was refused", async () => {
@@ -185,18 +174,18 @@ describe("a running job in the sheet", () => {
     jobs.view = emptyView(job({ command: null }));
     jobs.offline = true;
     await settle();
-    expect(sheet().textContent).toContain("Reconnecting. The job keeps running on the server.");
-    expect(sheet().textContent).toContain("Starting…");
+    expect(page().textContent).toContain("Reconnecting. The job keeps running on the server.");
+    expect(page().textContent).toContain("Starting…");
     jobs.problem = "The server no longer knows this job; it may have restarted.";
     jobs.notice = "A sync or enrich is already running in this webapp.";
     await settle();
-    expect(sheet().querySelector("[data-job-offline]")).toBeNull();
-    expect(sheet().querySelector("[data-job-problem]")?.textContent).toContain("no longer knows");
-    expect(sheet().querySelector("[data-job-notice]")?.textContent).toContain("already running");
+    expect(page().querySelector("[data-job-offline]")).toBeNull();
+    expect(page().querySelector("[data-job-problem]")?.textContent).toContain("no longer knows");
+    expect(page().querySelector("[data-job-notice]")?.textContent).toContain("already running");
   });
 });
 
-describe("an ended job in the sheet", () => {
+describe("an ended job on the page", () => {
   async function ended(overrides: Parameters<typeof job>[0], terminal: unknown, stale: { citekey: string; detail: string }[] = []) {
     const found = await opened();
     found.jobs.view = { ...emptyView(job({ ...ENDED, ...overrides })), terminal: terminal as never, stale };
@@ -207,13 +196,13 @@ describe("an ended job in the sheet", () => {
   it("shows a sync's counts, its warnings and the stale keys", async () => {
     const result = syncResult({ timed_out: [SYNC_KEY], low_quality: [OVERVIEW_KEY], notes: ["a note"] });
     await ended({ outcome: "result", exit_code: 0 }, result, [{ citekey: OVERVIEW_KEY, detail: "not in the bib" }]);
-    for (const words of ["Parsed 4, skipped 0, failed 1, no PDF 0, stale 1.", `Timed out: ${SYNC_KEY}`, `Lost word boundaries: ${OVERVIEW_KEY}`, "a note", `${OVERVIEW_KEY}: not in the bib`]) expect(sheet().querySelector("[data-job-result]")!.textContent).toContain(words);
+    for (const words of ["Parsed 4, skipped 0, failed 1, no PDF 0, stale 1.", `Timed out: ${SYNC_KEY}`, `Lost word boundaries: ${OVERVIEW_KEY}`, "a note", `${OVERVIEW_KEY}: not in the bib`]) expect(page().querySelector("[data-job-result]")!.textContent).toContain(words);
   });
 
   it("shows an enrich's stages", async () => {
     await ended({ verb: "enrich", outcome: "result", exit_code: 0 }, enrichResult());
-    expect(sheet().querySelector("[data-result-lines]")?.textContent).toBe("docling: okembed: skippedone note");
-    expect(sheet().querySelector("[data-stale]")).toBeNull();
+    expect(page().querySelector("[data-result-lines]")?.textContent).toBe("docling: okembed: skippedone note");
+    expect(page().querySelector("[data-stale]")).toBeNull();
   });
 
   it.each([
@@ -224,56 +213,17 @@ describe("an ended job in the sheet", () => {
     [{ outcome: "stopped", exit_code: -9, stderr_tail: "killed" }, null, ["The job ended without a result (exit -9).", "killed"]],
   ] as const)("shows %j by its outcome", async (overrides, terminal, said) => {
     await ended(overrides, terminal);
-    for (const words of said) expect(sheet().textContent).toContain(words);
-    if (overrides.outcome === "refusal" && said.length === 1) expect(sheet().textContent).not.toContain("perhaps in a terminal");
+    for (const words of said) expect(page().textContent).toContain(words);
+    if (overrides.outcome === "refusal" && said.length === 1) expect(page().textContent).not.toContain("perhaps in a terminal");
   });
 
-  it("closes, and runs again from the forms until a new job starts", async () => {
+  it("names the job and its end above both forms, ready to run again", async () => {
     const { jobs } = await ended({ outcome: "result", exit_code: 0 }, syncResult());
-    button("Run again").click();
+    expect(page().querySelector("[data-job-ended]")?.textContent).toBe(`Last job: sync · ${timeOf(jobs.view.job!.ended_at!)}`);
+    expect(startButtons().map((found) => found.matches(":disabled"))).toEqual([false, false]);
+    expect([...page().querySelectorAll("button")].map((found) => found.textContent?.trim())).toEqual(["Start sync", "Start enrich"]);
+    jobs.view = emptyView(job({ ...ENDED, verb: "enrich", outcome: "stopped", ended_at: null }));
     await settle();
-    expect(sheet().querySelector("[data-sync-form]")).not.toBeNull();
-    jobs.view = emptyView(job({ id: "fedcba9876543210" }));
-    await settle();
-    expect(sheet().querySelector("[data-job-progress]")).not.toBeNull();
-    jobs.view = emptyView(job({ ...ENDED, id: "fedcba9876543210", outcome: "result" }));
-    await settle();
-    button("Close").click();
-    await settle();
-    expect(jobs.open).toBe(false);
-  });
-});
-
-describe("the job in the status bar", () => {
-  it("shows nothing with no job, and Sync is the same element whether a job runs or not", async () => {
-    const { jobs } = await bar();
-    expect(document.querySelector("[data-job-line]")).toBeNull();
-    const idle = button("Sync").outerHTML;
-    jobs.view = emptyView(job());
-    await settle();
-    expect(button("Sync").outerHTML.replace(' aria-busy="true"', "")).toBe(idle);
-  });
-
-  it("shortens its words on a narrow screen", async () => {
-    const { jobs } = await bar();
-    useLayoutStore().setWidth(375);
-    jobs.view = { ...emptyView(job()), progress: { done: 120, total: 400, label: SYNC_KEY } };
-    await settle();
-    expect(document.querySelector("[data-job-line]")?.textContent).toBe("Sync 120/400");
-  });
-
-  it("shows the outcome in one word until the sheet is opened from it", async () => {
-    const { jobs } = await bar();
-    jobs.view = emptyView(job({ ...ENDED, outcome: "error" }));
-    jobs.seen = false;
-    await settle();
-    expect(document.querySelector("[data-job-line]")?.textContent).toBe("Failed");
-    expect(document.querySelector("[data-job-status] progress")).toBeNull();
-    (document.querySelector("[data-job-line]") as HTMLButtonElement).click();
-    await vi.dynamicImportSettled();
-    await settle();
-    expect(sheet()).not.toBeNull();
-    expect(document.querySelector("[data-job-line]")).toBeNull();
-    expect(text()).not.toMatch(/#\d/);
+    expect(page().querySelector("[data-job-ended]")?.textContent).toBe("Last job: enrich");
   });
 });

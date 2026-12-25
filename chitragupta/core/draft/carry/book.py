@@ -5,6 +5,7 @@ is left for the author.
 from pathlib import Path
 from typing import Literal, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core.draft import unit
 from chitragupta.core.draft.dossier import draft_relpath
@@ -76,7 +77,7 @@ def refusal(draft: Path) -> str | None:
     except (unit.UnitError, SpecError):
         return (
             f"{draft.name} belongs to a book whose outline does not parse: "
-            f"`python -m chitragupta.draft spec show {draft_relpath(book)}` lists the problems."
+            f"`{prog_for('draft')} spec show {draft_relpath(book)}` lists the problems."
         )
     return None
 

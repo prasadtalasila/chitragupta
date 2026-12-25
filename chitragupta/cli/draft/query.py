@@ -199,7 +199,7 @@ def _run_lines(payload: QueryRunPayload) -> Iterator[str]:
     if payload["unsearched"]:
         yield (
             f"{payload['unsearched']} parsed paper(s) could not be searched: their text is "
-            "missing. `python -m chitragupta.corpus sync` parses them again.\n"
+            f"missing. `{prog_for('corpus')} sync` parses them again.\n"
         )
     if payload["papers"]:
         within = _within(payload["collection"])

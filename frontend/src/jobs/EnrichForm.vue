@@ -43,6 +43,6 @@ onMounted(async () => {
         <option v-for="(words, target) in TARGET_WORDS" :key="target" :value="target">{{ words }}</option>
       </select>
     </label>
-    <Button size="sm" :disabled="jobs.starting" @click="jobs.start('enrich', enrichBody(form))">Start</Button>
+    <Button size="sm" :disabled="jobs.starting" @click="jobs.start('enrich', enrichBody(form))">Start enrich</Button>
   </section>
 </template>

@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft.dossier import OUTLINE_MD, _resolve_dossier, draft_relpath
 from chitragupta.core.envelope import Envelope
@@ -233,7 +234,7 @@ def build_dossier_outline(draft: str, *, check: bool = False) -> DossierOutlineP
     if not path.is_file():
         raise NotFound(
             f"No {OUTLINE_MD} in {draft_relpath(target)}. Create one with "
-            f"`python -m chitragupta.draft dossier init {draft} --genre <genre> --outline`."
+            f"`{prog_for('draft')} dossier init {draft} --genre <genre> --outline`."
         )
     outline = parse(path.read_text(encoding="utf-8"))
     return DossierOutlinePayload(

@@ -23,10 +23,11 @@ RUN_WORDS = 6
 NO_PACKAGES = "Semantic search needs the enrich packages, which this Python does not have. {remedy}"
 NO_INDEX = (
     "Semantic search is off: this project has no embedding index. "
-    "Run Maintain › Enrich with the embed stage."
+    "Run Maintain › Sync and enrich with the embed stage."
 )
 NO_COLLECTION = (
-    "The embedding index was built with another model. Run Maintain › Enrich with the embed stage."
+    "The embedding index was built with another model. "
+    "Run Maintain › Sync and enrich with the embed stage."
 )
 
 _WORD = re.compile(r"[a-z0-9]+")

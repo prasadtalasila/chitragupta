@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core.refusals import Refusal
 
@@ -12,7 +13,9 @@ from chitragupta.core.refusals import Refusal
 # (#1066). The bare-python hooks restate it; tests pin both.
 EXIT_UNREADABLE = 3
 
-_SYNC = "python -m chitragupta.corpus sync"
+
+def _sync() -> str:
+    return f"{prog_for('corpus')} sync"
 
 
 class NoLedger(Refusal, RuntimeError):
@@ -25,7 +28,7 @@ class NoLedger(Refusal, RuntimeError):
         super().__init__(
             detail
             or f"No ledger at {config.LEDGER_PATH}.\n"
-            "Run `python -m chitragupta.corpus sync` to build it from your bib file.",
+            f"Run `{_sync()}` to build it from your bib file.",
             exit_code=exit_code,
         )
 
@@ -45,7 +48,7 @@ _CAUSES = (
         "{journal} beside it is left over from a write that was interrupted "
         "(a killed `corpus sync`, for example), and a read-only reader cannot "
         "roll that write back.",
-        f"Make sure no sync is running, then run `{_SYNC}`: it opens the ledger "
+        "Make sure no sync is running, then run `{sync}`: it opens the ledger "
         "for writing, which rolls the interrupted write back.",
     ),
     (
@@ -56,7 +59,7 @@ _CAUSES = (
     (
         ("SQLITE_NOTADB", "SQLITE_CORRUPT"),
         "it is not a SQLite database, or it is damaged.",
-        f"Move it aside (keep it), then run `{_SYNC}` to rebuild it from your bib file.",
+        "Move it aside (keep it), then run `{sync}` to rebuild it from your bib file.",
     ),
     (
         ("SQLITE_CANTOPEN", "SQLITE_PERM", "SQLITE_AUTH"),
@@ -86,10 +89,11 @@ class UnreadableLedger(NoLedger):
             (
                 f"SQLite says: {error}.",
                 "Run this again; if it persists, move the ledger aside (keep it) "
-                f"and run `{_SYNC}` to rebuild it from your bib file.",
+                "and run `{sync}` to rebuild it from your bib file.",
             ),
         )
         super().__init__(
-            f"The ledger at {path} exists but could not be read: {cause}\n{fix}",
+            f"The ledger at {path} exists but could not be read: {cause}\n"
+            f"{fix.format(sync=_sync())}",
             exit_code=exit_code,
         )

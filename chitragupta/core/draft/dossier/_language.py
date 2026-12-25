@@ -5,6 +5,7 @@ prose against it.
 import re
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.envelope import Envelope
@@ -51,7 +52,7 @@ def set_language(draft: Path, tag: str) -> Path:
     scope = dossier_dir(draft) / SCOPE_MD
     if not scope.is_file():
         raise FileNotFoundError(
-            f"No scope.md for {draft}. Run `python -m chitragupta.draft dossier init "
+            f"No scope.md for {draft}. Run `{prog_for('draft')} dossier init "
             f"{draft} --genre <genre>` first."
         )
     text, ending = read_scope(scope)

@@ -2,6 +2,8 @@
 beside a passage it was not computed for.
 """
 
+from chitragupta.core.progname import prog_for
+
 CHECK = "Same words, different claim: read the passage before trusting this citation."
 
 
@@ -42,7 +44,7 @@ def _entailment(card) -> str:
 
 
 def _see(card) -> str:
-    command = f"python -m chitragupta.draft paper {card['citekey']}"
+    command = f"{prog_for('draft')} paper {card['citekey']}"
     passage = card["passage"]
     if passage is not None and passage["digest"] is None and passage["page"] is not None:
         return f"{command} --page {passage['page']}"

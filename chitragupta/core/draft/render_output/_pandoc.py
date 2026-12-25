@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core import events, install, pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._citeproc import unaliased
@@ -274,7 +275,7 @@ def _refuse_unresolved(stderr: str, argv: list[str]) -> None:
         f"pandoc could not find {named} in {config.BIB_FILE_PATH}, so nothing was rendered. "
         "The citation gate passed each key from the ledger, so the .bib no longer holds it or "
         "spells its entry in a way pandoc cannot read. Re-export the bibliography, then run "
-        "`python -m chitragupta.corpus sync`."
+        f"`{prog_for('corpus')} sync`."
     )
 
 

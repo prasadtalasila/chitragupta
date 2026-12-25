@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Literal, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft import style_check, style_dismissed, style_fix, style_fixed
@@ -67,7 +68,9 @@ RESTORE = Invocation(
     Positional("id"),
 )
 
-_HIDING = " Your preferences may be hiding it; see `python -m chitragupta.draft preferences list`."
+
+def _hiding() -> str:
+    return f" Your preferences may be hiding it; see `{prog_for('draft')} preferences list`."
 
 
 def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
@@ -81,7 +84,7 @@ def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
         for finding in report["findings"]
     )
     if not found and (report["vale_error"] or report["silenced"]):
-        why = f" {report['vale_error']}" if report["vale_error"] else _HIDING
+        why = f" {report['vale_error']}" if report["vale_error"] else _hiding()
         raise UsageRefused(f"No style finding has the id {ident}.{why}")
     return report["findings"]
 

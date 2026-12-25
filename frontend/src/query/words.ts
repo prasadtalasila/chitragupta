@@ -38,6 +38,6 @@ export function unpickable(papers: readonly Paper[]): string[] {
 // The core's own notes, without the indent and tag a terminal shows, then what could not be searched.
 export function notesOf(result: Pick<QueryRunPayload, "notes" | "unsearched">): string[] {
   const missing = result.unsearched;
-  const unsearched = `${counted(missing, "paper")} could not be searched: ${missing === 1 ? "its" : "their"} parsed text is missing. Run Maintain › Sync.`;
+  const unsearched = `${counted(missing, "paper")} could not be searched: ${missing === 1 ? "its" : "their"} parsed text is missing. Run Maintain › Sync and enrich.`;
   return [...result.notes.map((note) => note.replace(/^\s*\[note\]\s*/, "")), ...(missing ? [unsearched] : [])];
 }

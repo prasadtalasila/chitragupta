@@ -28,7 +28,7 @@ const draft = computed(() => (typeof route.query.draft === "string" ? route.quer
 const load = computed(() => tokens.answers[tokensKey(by.value, draft.value)]);
 const choices = computed(() => tokens.answers[tokensKey("draft", "")]?.payload?.rows.map((row) => row.key) ?? []);
 const heading = computed(() => GROUPINGS.find((found) => found.by === by.value)!.label);
-const command = computed(() => `python -m chitragupta.draft tokens show --by ${by.value}${draft.value ? ` --draft ${draft.value}` : ""}`);
+const command = computed(() => `chitragupta draft tokens show --by ${by.value}${draft.value ? ` --draft ${draft.value}` : ""}`);
 
 watch([by, draft], ([nextBy, nextDraft]) => void tokens.refresh(nextBy, nextDraft), { immediate: true });
 onMounted(() => {

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
@@ -65,8 +66,8 @@ def resolve_scope(for_draft: str, selected: set[str]) -> set[str]:
             f"{'they each build' if len(refused) > 1 else 'it builds'} one whole-corpus "
             "artefact, and a partial one is indistinguishable from a complete one. Run "
             "them as separate commands:\n"
-            f"      python -m chitragupta.enrich --for-draft {for_draft} --stages docling\n"
-            f"      python -m chitragupta.enrich --stages {','.join(refused)}"
+            f"      {prog_for('enrich')} --for-draft {for_draft} --stages docling\n"
+            f"      {prog_for('enrich')} --stages {','.join(refused)}"
         )
 
     draft_path = Path(for_draft)
@@ -114,7 +115,7 @@ def scope_corpus(docs: list, scope: set[str], for_draft: str, selected: set[str]
     if not docs and selected & set(CORPUS_STAGES):
         message = (
             "nothing to enrich -- re-export your bibliography and run "
-            "`python -m chitragupta.corpus sync` first."
+            f"`{prog_for('corpus')} sync` first."
         )
         # The refusal is printed by `cli/`.
         logging_setup.log_only(logger, f"  {message}", level=logging.WARNING)
