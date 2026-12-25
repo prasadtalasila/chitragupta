@@ -5,6 +5,7 @@ next.
 from collections.abc import Iterator
 
 from chitragupta.webapp.agent._approval import Pending
+from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._session_kit import Subscriber
 from chitragupta.webapp.agent.adapter import Adapter
@@ -19,7 +20,7 @@ class PageStream:
     binder: Binder
     models: ModelChoice
     scope_file: ScopeFile
-    buffer: list[dict]
+    buffer: EventBuffer
     pending: dict[str, Pending]
     subscriber: Subscriber | None
     turn: int
@@ -29,14 +30,16 @@ class PageStream:
     background: tuple[str, ...]
     _seq: Iterator[int]
 
-    def attach(self) -> Subscriber:
+    # In one step with no await: a later event goes to the new subscriber, after its replay.
+    def attach(self, after: int = 0) -> Subscriber:
         old, self.subscriber = self.subscriber, Subscriber()
         if old is not None:
             old.put(self._numbered({"kind": "closed", "agent": None, "why": "superseded"}))
             old.end()
         self.subscriber.put(self._numbered(self.session_event()))
-        replay = [*self.buffer]
-        replay += [p.event for p in self.pending.values() if all(p.event is not e for e in replay)]
+        replay = self.buffer.after(after)
+        cards = [p.event for p in self.pending.values() if p.event["seq"] > after]
+        replay += [card for card in cards if all(card is not e for e in replay)]
         for event in replay:
             self.subscriber.put(event)
         # After the replay: the page drops what is numbered below what it has seen.
@@ -71,7 +74,7 @@ class PageStream:
     def _publish(self, event: dict, *, keep: bool = True) -> dict:
         event = self._numbered(event)
         if keep:
-            self.buffer.append(event)
+            self.buffer.add(event)
         if self.subscriber is not None:
             self.subscriber.put(event)
         return event

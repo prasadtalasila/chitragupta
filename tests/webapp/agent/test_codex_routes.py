@@ -124,8 +124,8 @@ def test_a_closed_tab_declines_its_pending_request_after_the_grace(agent):
         return tab
 
     tab = asyncio.run(body())
-    refusal = next(event for event in tab.buffer if event["kind"] == "refusal")
+    refusal = next(event for event in tab.buffer.after(0) if event["kind"] == "refusal")
     assert (refusal["by"], refusal["reason"]) == ("closed", "other_program")
-    assert [e["verdict"] for e in tab.buffer if e["kind"] == "answered"] == ["deny"]
+    assert [e["verdict"] for e in tab.buffer.after(0) if e["kind"] == "answered"] == ["deny"]
     assert _decisions(agent) == ["decline"]
     assert tab.adapter._process.returncode is not None

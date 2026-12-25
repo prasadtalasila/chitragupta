@@ -50,7 +50,7 @@ class Sessions:
         # The app sets it to submit to its one core executor.
         self.run: Run = inline
 
-    async def attach(self, tab: str, resume: str | None = None) -> Subscriber:
+    async def attach(self, tab: str, resume: str | None = None, after: int = 0) -> Subscriber:
         if self.stopping:
             raise Stopping
         timer = self._timers.pop(tab, None)
@@ -65,7 +65,7 @@ class Sessions:
             self._tabs[tab] = session
             self._all.append(session)
             await session.start(resume)
-        return session.attach()
+        return session.attach(after)
 
     def _binder(self, scope_file: ScopeFile) -> Binder:
         watch = functools.partial(DraftWatch, sleep=self._sleep)

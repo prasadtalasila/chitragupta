@@ -73,7 +73,7 @@ export const useAgentStore = defineStore("agent", {
       this.control.controller = controller;
       let read: EventReader;
       try {
-        read = await openSession(this.tab, savedSession(window), controller.signal);
+        read = await openSession(this.tab, savedSession(window), controller.signal, this.lastSeq);
       } catch (error) {
         return this.lost(controller, error);
       }
