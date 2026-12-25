@@ -2119,8 +2119,9 @@ It never holds prompt or response text. It sits outside every dossier,
 so a rollback never rewinds it; `dossier export` and `restore` carry the
 lines that name the exported drafts. `show` skips, and counts, a line it
 cannot read: a torn write, a `model`, `draft`, `skill` or `agent` that
-is neither text nor null, or an `own` that is not a total. `restore` refuses the whole archive over such a
-line.
+is neither text nor null, or an `own` that is not a total. `restore`
+refuses the whole archive over a `model`, `draft`, `skill` or `agent`
+that is neither.
 
 **How `show` attributes a session.** It walks each session's running
 totals in time order. Input is `fresh + cache_read + cache_write`;
