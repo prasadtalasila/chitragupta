@@ -49,37 +49,64 @@ came from.
   and single-reviewer (`quick` depth) peer-review phases.
 - **[K-Dense-AI/scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills)**
   (MIT at the repository root, (c) 2025 K-Dense Inc.; **per-skill
-  `license:` frontmatter diverges from it**: four skills declare none
-  and two are non-commercial, so check the skill rather than the root
-  before reusing anything). Read 2026-08-28 as a peer project: a skills
-  repository in the same format family as `.claude/skills/`. Three ideas
-  are credited to it and none of its text is used.
+  `license:` frontmatter diverges from it**: some skills declare none or
+  "Unknown", and others are GPL, non-commercial or proprietary, so check
+  the skill rather than the root before reusing anything). Read 2026-08-28
+  as a peer project, a skills repository in the same format family as
+  `.claude/skills/`, and read again in full on 2026-12-25 at version
+  2.72.0. The ideas below are credited to it and none of its text is used.
+
+  In use here:
+
+  - **Missing is not zero.** Its rubric records each criterion as rated,
+    missing or not-applicable, refuses to encode a missing one as zero,
+    and emits a coverage warning beside any aggregate.
+    [REVIEW.md](REVIEW.md) adopts the distinction for this project's
+    aids.
+
+  Considered from the first reading:
 
   - **A numeral in prose is a claim too.** Its writing skill errors on a
     line containing a number with no claim marker. This project's gate
     proves a *citekey* is real; nothing proves a *magnitude* came from
     anywhere, which is the gap
     [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)'s C4 records.
-  - **Missing is not zero.** Its rubric records each criterion as rated,
-    missing or not-applicable, refuses to encode a missing one as zero,
-    and emits a coverage warning beside any aggregate.
-    [REVIEW.md](REVIEW.md) adopts the distinction for this project's
-    aids.
   - **Publish a score, then show its fragility.** Its weight-sensitivity
     pass perturbs each weight and reports whether the *ordering* flips:
     a way to let a number exist without it becoming the thing optimised.
 
-  Two things were read and deliberately not taken. Its citation
-  verification is a **human attestation** (two booleans in a JSON file
-  the agent itself writes, with the reference checker network-free and
-  syntax-only by design), so it is an evidence *bookkeeping* system
-  where this project has an enforcement one. And its claim hash is
-  format-checked but never recomputed from the manuscript, so it cannot
-  detect a claim edited after verification: the same
-  decays-while-looking-authoritative failure this project refuses for
-  author provenance
-  ([DESIGN.md](DESIGN.md#-what-happens-to-prose-a-person-supplies)) and
-  avoids by regenerating `sections.md` rather than trusting it.
+  Planned from the second reading, as the KD rows of
+  [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md#-open-items) and the plot and
+  diagram rules of [FIGURE-ROADMAP.md](FIGURE-ROADMAP.md):
+
+  - **A search needs a positive control.** Its primer-design skill refuses
+    to call a search clean unless it finds the target it should. A gap in
+    a survey deserves the same test.
+  - **An identifier can be real and still name the wrong thing.** Its
+    ontology skill compares an id with the label beside it, which is the
+    model for comparing a citekey with the author named in the sentence.
+  - **A result carries its conditions**: what the ± means, what `n`
+    counts, which settings were really used, and whether the value was
+    measured or simulated.
+  - **A plot is honest about its scale, its uncertainty and its missing
+    data.**
+  - **A check that could not run is not a pass**, and says so in its
+    headline.
+
+  *Not taken:*
+
+  - **Its citation verification.** It is a **human attestation**: booleans
+    in a JSON file the agent itself writes, with the reference checker
+    network-free and syntax-only by design. That makes it an evidence
+    *bookkeeping* system where this project has an enforcement one. Its
+    claim hash was once only checked for format. It is now recomputed from
+    the manuscript, so an edited claim is caught, but the verification
+    behind the claim is still self-declared.
+  - **Its request to be cited.** Most of its skills ask the agent to add
+    K-Dense's own paper to the author's references. Here a reference comes
+    from the author's `.bib` or not at all.
+  - **Diagrams drawn by an image model**, for the reason given for
+    PaperBanana [below](#-the-feature-roadmap).
 - **ITER-RETGEN**: Shao, Gong, Shen, Huang, Duan and Chen, *"Enhancing
   Retrieval-Augmented Large Language Models with Iterative
   Retrieval-Generation Synergy"*, Findings of EMNLP 2023, pp. 9248-9274.

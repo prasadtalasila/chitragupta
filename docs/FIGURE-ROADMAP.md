@@ -646,6 +646,26 @@ layout's range.
 **It needs no new code.** `tests/core/figure/test_tikz_scaffolds.py` already keeps
 the exemplars compiling and fitting the render's width.
 
+### VI.5 Say what an arrow asserts
+
+`figure check` measures geometry and compares the two forms. Neither says
+whether the drawing claims more than the text does.
+
+**Proposal.** Rules for `figure-drawer`'s taste gate, each a question the
+skill answers before drawing:
+
+- Does each arrow mean order, association or cause, and can the reader
+  tell which? A proposed link is never drawn as an established one.
+- Is a guarded step reached only through its check? A plain arrow beside
+  the check says that it can be skipped.
+- Does a check in the diagram promise only what the program tests? The
+  citation gate proves that a key exists, not that the paper supports the
+  sentence.
+- Could any decoration, such as a small curve, be read as a result?
+
+**It needs no new code.** Only the second is a candidate for a rule in
+`figure check`, for a figure that declares its guard.
+
 ---
 
 ## 📊 Part VII: Quantitative panels
@@ -687,6 +707,60 @@ which is enough to keep it on the roadmap but not enough to put it first.
 - **Confirm which texlive package ships pgfplots** and whether
   `scripts/install_full_pipeline.sh` needs a line. `texlive-pictures`
   covers the tikz libraries; do not assume it covers this.
+
+### What a plot must say
+
+Rules to ship with the mechanism, so that the first plot follows them.
+They come from the reading of K-Dense's skills credited in
+[INSPIRATION.md](INSPIRATION.md#-the-drafting-layers-method).
+
+**The scale is honest.**
+
+- Bars and filled areas start at zero. A line or point axis that does not
+  is disclosed.
+- A log axis names its base and says how many points it leaves out. The
+  label gives the transform used: `log(x + 1)` is not `log(x)`.
+- Panels meant for comparison share limits and bin edges. Aligned panels
+  replace a second y axis.
+
+**The uncertainty is named.**
+
+- The caption says whether a bar or band is SD, SE or an interval, and
+  gives `n` and what `n` counts.
+- A band for the mean is not a band for a new observation, and one that
+  holds at each point need not hold for the whole curve.
+
+**Missing data stays visible.**
+
+- A line does not bridge a gap, and a missing value is never drawn as
+  zero.
+- A thinned or filtered plot states its rule and the size of the full set.
+- The last period of a time axis is marked when it is incomplete, as the
+  current year is in a papers-per-year plot.
+
+**Colour is not the only cue.**
+
+- Series differ in line style or marker as well as in colour.
+- Colours run one way for amounts, and diverge from a stated centre only
+  for signed values. Unordered groups get a legend, not a colour bar.
+- A colour is never reused for a further group, and a value of zero still
+  shows a mark.
+
+**The data is traceable.**
+
+- The numbers are read from the result file by code, never retyped, and
+  the figure records its source, transformations and exclusions.
+- A curve that was rescaled, smoothed or fitted says so. A fit is not drawn
+  beyond the data.
+- Made-up data says so on the plot.
+
+Decidable, so candidates for `figure check`: a bar axis that does not
+start at zero, compared panels with different limits, a legend entry
+outside the axis limits, and a plotted count that differs from the rows in
+the data file.
+
+**One caution for Part XI.** The data table is the right twin for a plot
+but too long for alternative text, which needs a written sentence.
 
 ---
 
@@ -863,6 +937,11 @@ down to fit is a different figure from one authored for that width.
   foreign thesis lands in a column of unknown width. The target is a
   property of *this* project's output and the figure should not hard-code
   it into geometry; it informs the checks, not the drawing.
+- **What a journal column does to the type floor.** Publishers set figure
+  text at about 5 to 12pt, and `type-below-floor` reports anything under
+  the 12pt body size. A two-column target needs its own floor. Column
+  widths and type sizes differ by publisher and by submission stage, so
+  each is recorded with its source and the date it was read.
 
 ### Why it is worth its own part
 
