@@ -1,0 +1,10 @@
+% figure check fixture: two panels side by side. Inside the first, A and
+% C overlap; B in the second sits where A does in the first, which is no
+% overlap, since each picture has its own frame.
+\begin{tikzpicture}
+  \node[draw] (a) at (0,0) {A};
+  \node[draw] (c) at (0.2,0.1) {C};
+\end{tikzpicture}\hspace{2em}%
+\begin{tikzpicture}
+  \node[draw] (b) at (0,0) {B};
+\end{tikzpicture}%

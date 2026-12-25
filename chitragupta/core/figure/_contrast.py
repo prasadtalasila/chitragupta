@@ -17,7 +17,7 @@ from chitragupta.core.figure._colour import (
     mix,
     text_threshold,
 )
-from chitragupta.core.figure._connector_check import unconnectable
+from chitragupta.core.figure._connector_check import panels, unconnectable
 from chitragupta.core.figure._connectors import LABEL_PREFIX, connectors, shown_as
 from chitragupta.core.figure._rules import Finding
 from chitragupta.core.review.figure_layout import Box, Drawn, DrawnNode, FigureResult, contains
@@ -36,7 +36,7 @@ def contrast_check(
     why = unconnectable(source, figure, pictures)
     if why:
         return [], [(rule, why) for rule in CONTRAST]
-    return contrast_rules(source, figure.drawn), []
+    return [found for drawn in panels(figure.drawn) for found in contrast_rules(source, drawn)], []
 
 
 def contrast_rules(source: str, drawn: Drawn) -> list[Finding]:

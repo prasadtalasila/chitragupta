@@ -8,7 +8,7 @@ from chitragupta.core import review
 from chitragupta.core import tex_engine
 from chitragupta.core.review import figure_layout
 from chitragupta.core.review.figure_layout import _probe
-from tests.conftest import figure_shown, needs_tikz
+from tests.conftest import FIGURE_CHECK_FIXTURES, figure_shown, needs_tikz
 
 
 class TestFiguresIn:
@@ -343,7 +343,7 @@ class TestProbePlacement:
 
         assert "CGBOX a" in before_end
 
-    def test_the_last_picture_is_the_one_measured(self):
+    def test_each_picture_is_probed_before_its_own_end(self):
         source = (
             "\\begin{tikzpicture}\n\\node (a) {A};\n\\end{tikzpicture}\n"
             "\\begin{tikzpicture}\n\\node (b) {B};\n\\end{tikzpicture}\n"
@@ -351,7 +351,38 @@ class TestProbePlacement:
 
         built = figure_layout.scaffold(source, ["a", "b"])
 
-        assert built.index("CGBOX a") > built.index("\\node (b)")
+        first = built[: built.index("\\node (b)")]
+        assert first.count("CGPIC") == 1 and "CGBOX a" in first
+        assert built.count("CGPIC") == 2
+
+    def test_a_commented_end_of_picture_gets_no_probe(self):
+        source = "% ends with \\end{tikzpicture}\n\\begin{tikzpicture}\n\\node (a) {A};\n\\end{tikzpicture}\n"
+
+        built = figure_layout.scaffold(source, ["a"])
+
+        assert built.count("CGPIC") == 1
+        assert built.index("CGPIC") > built.index("\\node (a)")
+
+    def test_cgpic_lines_split_a_log_into_panels(self):
+        log = (
+            "CGPIC pgfid1\n"
+            "CGBOX a 0.0pt 0.0pt 10.0pt 10.0pt\n"
+            "CGPIC pgfid2\n"
+            "CGBOX a 5.0pt 0.0pt 15.0pt 10.0pt\n"
+            "CGBOX current bounding box 0.0pt 0.0pt 20.0pt 10.0pt\n"
+        )
+
+        first, second = figure_layout.parse_panels(log)
+
+        assert first == {"a": (0.0, 0.0, 10.0, 10.0)}
+        assert second["a"] == (5.0, 0.0, 15.0, 10.0)
+        assert figure_layout.BBOX_NAME in second
+
+    def test_a_log_with_one_picture_has_no_panels(self):
+        log = "CGPIC pgfid1\nCGBOX a 0.0pt 0.0pt 10.0pt 10.0pt\n"
+
+        assert figure_layout.parse_panels(log) == []
+        assert figure_layout.parse_panels("CGBOX a 0.0pt 0.0pt 1.0pt 1.0pt\n") == []
 
     def test_cgbox_lines_parse_out_of_a_log(self):
         log = (
@@ -1328,3 +1359,120 @@ class TestBuildFigure:
             "finding_figure": [1, 1],
         }
         assert figure_layout.extras([skipped])["geometry_skipped"] == "no lualatex"
+
+
+def _panel(*boxes, extent):
+    named = {name: tuple(float(v) for v in box) for name, box in boxes}
+    return {**named, figure_layout.BBOX_NAME: tuple(float(v) for v in extent)}
+
+
+class TestPanels:
+    def test_nodes_in_two_panels_are_not_compared(self):
+        result = figure_layout.FigureResult(
+            path=Path("fig.tex"),
+            boxes={},
+            panels=[
+                _panel(("a", (0, 0, 10, 10)), ("c", (2, 2, 14, 14)), extent=(0, 0, 14, 14)),
+                _panel(("b", (0, 0, 10, 10)), extent=(0, 0, 10, 10)),
+            ],
+        )
+
+        assert result.overlapping == [("a", "c")]
+
+    def test_each_panel_is_judged_against_its_own_extent(self):
+        result = figure_layout.FigureResult(
+            path=Path("fig.tex"),
+            boxes={},
+            panels=[
+                _panel(("p", (0, 80, 10, 90)), ("q", (0, 90, 10, 100)), extent=(0, 80, 10, 100)),
+                _panel(("b", (0, 0, 10, 10)), ("d", (20, 0, 30, 10)), extent=(0, 0, 30, 10)),
+            ],
+        )
+
+        assert result.protruding is False
+
+    def test_a_protruding_panel_is_still_reported(self):
+        result = figure_layout.FigureResult(
+            path=Path("fig.tex"),
+            boxes={},
+            panels=[
+                _panel(("p", (0, 0, 10, 10)), ("q", (0, 90, 10, 100)), extent=(0, 0, 10, 100)),
+                _panel(("b", (0, 0, 10, 10)), extent=(0, 0, 10, 10)),
+            ],
+        )
+
+        assert result.protruding is True
+
+    def test_emptiness_over_panels_is_weighted_by_area(self):
+        result = figure_layout.FigureResult(
+            path=Path("fig.tex"),
+            boxes={},
+            panels=[
+                _panel(("a", (0, 0, 10, 10)), extent=(0, 0, 10, 10)),
+                _panel(("b", (0, 0, 10, 10)), extent=(0, 0, 30, 10)),
+            ],
+        )
+
+        assert result.empty_fraction == pytest.approx(0.5)
+
+    def test_a_panel_with_no_proportion_is_left_out_of_the_weighting(self):
+        result = figure_layout.FigureResult(
+            path=Path("fig.tex"),
+            boxes={},
+            panels=[
+                _panel(("a", (0, 0, 10, 10)), extent=(0, 0, 20, 10)),
+                {figure_layout.BBOX_NAME: (0.0, 0.0, 10.0, 10.0)},
+            ],
+        )
+
+        assert result.empty_fraction == pytest.approx(0.5)
+
+    def test_panels_with_no_proportion_give_none(self):
+        result = figure_layout.FigureResult(
+            path=Path("fig.tex"),
+            boxes={},
+            panels=[{figure_layout.BBOX_NAME: (0.0, 0.0, 10.0, 10.0)}] * 2,
+        )
+
+        assert result.empty_fraction is None
+
+
+@pytest.mark.slow
+@needs_tikz
+class TestPanelsAgainstRealLualatex:
+    @pytest.mark.parametrize(
+        ("fixture", "overlapping"),
+        [("two-pictures", []), ("panel-overlap", [("a", "c")]), ("reused-names", [("a", "b")])],
+    )
+    def test_overlaps_are_found_inside_a_panel_and_never_across(self, fixture, overlapping):
+        result = figure_layout.check_figure(FIGURE_CHECK_FIXTURES / f"{fixture}.tex", "")
+
+        assert result.overlapping == overlapping
+
+    def test_a_panel_higher_than_the_next_does_not_protrude(self):
+        result = figure_layout.check_figure(FIGURE_CHECK_FIXTURES / "panel-below.tex", "")
+
+        assert result.protruding is False
+        assert result.overlapping == []
+
+    def test_a_picture_inside_a_node_raises_no_false_finding(self, tmp_path):
+        path = tmp_path / "fig.tex"
+        path.write_text(
+            "\\begin{tikzpicture}\n"
+            "\\node[draw] (a) at (0,0) {A};\n"
+            "\\node[draw] (n) at (3,0) {\\begin{tikzpicture}"
+            "\\node[draw] (i) at (0,0) {I};\\end{tikzpicture}};\n"
+            "\\end{tikzpicture}%\n",
+            encoding="utf-8",
+        )
+
+        result = figure_layout.check_figure(path, "")
+
+        assert result.failed is None and result.unmeasured == []
+        assert (result.overlapping, result.protruding) == ([], False)
+
+
+def test_a_figure_with_no_picture_names_no_picture():
+    built = figure_layout.scaffold("\\tikz \\node (a) {A};%\n", ["a"])
+
+    assert "CGPIC" not in built and "CGBOX a" in built

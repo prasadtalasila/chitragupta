@@ -1,0 +1,11 @@
+% figure check fixture: two panels side by side. The first sits higher in
+% its own frame than the second, which is no protrusion, since each
+% picture is judged against its own extent.
+\begin{tikzpicture}
+  \node[draw] (p) at (0,3) {P};
+  \node[draw] (q) at (0,3.6) {Q};
+\end{tikzpicture}\hspace{2em}%
+\begin{tikzpicture}
+  \node[draw] (b) at (0,0) {B};
+  \node[draw] (d) at (2,0) {D};
+\end{tikzpicture}%

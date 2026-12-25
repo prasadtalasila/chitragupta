@@ -4,7 +4,7 @@ knows it.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # This module's one patch point for external launches (#854): patching the global `subprocess.run`
 # reaches every launch in the process.
@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core._tex_comments import blank_comments
 from chitragupta.core import pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.review.figure_layout._drawn import Drawn, parse_drawn
@@ -69,17 +70,7 @@ def scaffold(source: str, names: list[str], *, boxed: bool = False) -> str:
     Probes go inside the figure's own `tikzpicture`: in a later picture `current bounding box` is
     TikZ's empty sentinel.
     """
-    # A macro-spelled name (`(s\i)`) is undefined after the loop and kills the compile (#1072):
-    # left out here, kept in `names` as unmeasured.
-    probes = "\n".join(
-        f"\\cgsides{{{name}}}%\n"
-        f"\\typeout{{CGBOX {name} \\cgx\\space\\cgy\\space\\cgxx\\space\\cgyy}}%"
-        for name in [*names, BBOX_NAME]
-        if "\\" not in name
-    )
-    if boxed:
-        probes += "\n\\cgdumpnodes%"
-    figure = _with_probes_inside(source, probes)
+    figure = _with_probes_inside(source, names, boxed)
     libraries = libraries_in(source) if boxed else []
     if boxed:
         figure = (
@@ -112,16 +103,53 @@ def _drawing_hook() -> str:
 
 _PICTURE_END_RE = re.compile(r"\\end\{tikzpicture\}")
 
+# pgf records the picture that made each node; a later picture reusing the name overwrites it.
+_MINE = "\\expandafter\\ifx\\csname pgf@sh@pi@{name}\\endcsname\\pgfpictureid"
+_UNSET = "\\expandafter\\ifx\\csname pgf@sh@pi@{name}\\endcsname\\relax"
 
-def _with_probes_inside(source: str, probes: str) -> str:
-    """Before its final picture ends, so a multi-picture figure is measured whole. With no
-    `tikzpicture`, the probes are appended and find nothing.
+
+def _with_probes_inside(source: str, names: list[str], boxed: bool) -> str:
+    """Before each picture ends, as each has its own frame: an earlier one probes only its own
+    nodes, the last every other name too, so a misread name still fails as before. A commented end
+    is no picture's. With no `tikzpicture`, the probes are appended and find nothing.
     """
-    matches = list(_PICTURE_END_RE.finditer(source))
-    if not matches:
-        return f"{source}\n{probes}"
-    cut = matches[-1].start()
-    return f"{source[:cut]}{probes}\n{source[cut:]}"
+    ends = [m.start() for m in _PICTURE_END_RE.finditer(blank_comments(source))]
+    if not ends:
+        return f"{source}\n{_probes(names, boxed, None, outside=True)}"
+    pieces, start = [], 0
+    for number, cut in enumerate(ends, 1):
+        last = number == len(ends)
+        mine = None if len(ends) == 1 else not last
+        pieces += [source[start:cut], _probes(names, boxed, mine), "\n"]
+        start = cut
+    return "".join(pieces) + source[start:]
+
+
+def _probes(names: list[str], boxed: bool, mine: bool | None, outside: bool = False) -> str:
+    """`mine` is `None` for a lone picture, whose probes run unguarded."""
+    # A macro-spelled name (`(s\i)`) is undefined after the loop and kills the compile (#1072):
+    # left out here, kept in `names` as unmeasured.
+    lines = [] if outside else ["\\typeout{CGPIC \\pgfpictureid}%"]
+    for name in [*names, BBOX_NAME]:
+        if "\\" in name:
+            continue
+        probe = (
+            f"\\cgsides{{{name}}}%\n"
+            f"\\typeout{{CGBOX {name} \\cgx\\space\\cgy\\space\\cgxx\\space\\cgyy}}"
+        )
+        if mine is not None and name != BBOX_NAME:
+            probe = _guarded(name, probe, mine)
+        lines.append(f"{probe}%")
+    if boxed:
+        lines.append("\\cgdumpmine%" if mine else "\\cgdumpnodes%")
+    return "\n".join(lines)
+
+
+def _guarded(name: str, probe: str, mine: bool) -> str:
+    own = _MINE.format(name=name)
+    if mine:
+        return f"{own}{probe}\\fi"
+    return f"{_UNSET.format(name=name)}{probe}\\else{own}{probe}\\fi\\fi"
 
 
 def parse_boxes(log: str) -> dict[str, Box]:
@@ -134,6 +162,15 @@ def parse_boxes(log: str) -> dict[str, Box]:
         )
         for match in _CGBOX_RE.finditer(log)
     }
+
+
+_PICTURE_RE = re.compile(r"^CGPIC \S+\s*$", re.MULTILINE)
+
+
+def parse_panels(log: str) -> list[dict[str, Box]]:
+    """Each picture's boxes, in its own frame; `[]` for a lone picture or none."""
+    blocks = _PICTURE_RE.split(log)[1:]
+    return [parse_boxes(block) for block in blocks] if len(blocks) > 1 else []
 
 
 def parse_input_width(log: str) -> float | None:
@@ -150,6 +187,7 @@ class Measurement:
     input_width: float | None = None
     # From the boxed compile's hook only.
     drawn: Drawn | None = None
+    panels: list[dict[str, Box]] = field(default_factory=list)
 
 
 def node_boxes(figure_path: Path) -> dict[str, Box]:
@@ -192,7 +230,7 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
             raise FigureCompileError(_compile_error_detail(result.stdout))
         log = result.stdout
         drawn = parse_drawn(log) if boxed else None
-        return Measurement(parse_boxes(log), parse_input_width(log), drawn)
+        return Measurement(parse_boxes(log), parse_input_width(log), drawn, parse_panels(log))
 
 
 def _compile_error_detail(log: str) -> str:

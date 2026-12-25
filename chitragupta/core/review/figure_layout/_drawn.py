@@ -16,7 +16,8 @@ from chitragupta.core.review.figure_layout._paint import Colours, Paint, TextRun
 
 
 _LINE_RE = re.compile(
-    r"^(CGNODE|CGPATH|CGSEG|CGNB|CGPAINT|CGTEXT|CGTEXTCOLOR|CGLW|CGTIP) (.*)$", re.MULTILINE
+    r"^(CGNODE|CGPATH|CGSEG|CGNB|CGPAINT|CGTEXT|CGTEXTCOLOR|CGLW|CGTIP|CGPP|CGPIC) (.*)$",
+    re.MULTILINE,
 )
 
 
@@ -57,8 +58,13 @@ class DrawnLine:
 
 @dataclass
 class Drawn:
+    """`nodes` keeps the last of a name several pictures reuse. `panels` is each picture alone, in
+    its own frame, where there are several; a line of a picture with no probe is in none.
+    """
+
     nodes: dict[str, DrawnNode] = field(default_factory=dict)
     lines: list[DrawnLine] = field(default_factory=list)
+    panels: list["Drawn"] = field(default_factory=list)
 
 
 @dataclass
@@ -74,6 +80,7 @@ class _Path:
     action: str = ""
     width: float = 0.0
     heads: dict[int, list[Point]] = field(default_factory=dict)
+    picture: str = ""
 
 
 def parse_drawn(log: str) -> Drawn | None:
@@ -88,6 +95,11 @@ def parse_drawn(log: str) -> Drawn | None:
     for index, path in reader.paths.items():
         if path.stroked and not path.in_node:
             drawn.lines += _lines(index, path)
+    if len(reader.pictures) > 1:
+        drawn.panels = [
+            Drawn(nodes, [one for one in drawn.lines if reader.paths[one.index].picture == name])
+            for name, nodes in reader.pictures.items()
+        ]
     return drawn
 
 
@@ -101,8 +113,13 @@ class _Reader:
     pending: list[str] = field(default_factory=list)
     framed: dict[str, _Path] = field(default_factory=dict)
     colours: Colours = field(default_factory=Colours)
+    pictures: dict[str, dict[str, DrawnNode]] = field(default_factory=dict)
+    # Names dumped already: one logged again is a later picture's node.
+    dumped: set[str] = field(default_factory=set)
 
     def take(self, kind: str, rest: str) -> None:
+        if kind in ("CGTEXT", "CGTEXTCOLOR", "CGNODE"):
+            self._forget(_named(kind, rest))
         if kind == "CGNODE":
             *dims, named = rest.split(None, 3)
             shape, name = named.split("/", 1)
@@ -119,19 +136,36 @@ class _Reader:
         elif kind == "CGSEG":
             index, op, x, y = rest.split()
             self.paths[int(index)].segments.append((op, (float(x), float(y))))
-        elif kind in ("CGLW", "CGTIP"):
+        elif kind in ("CGLW", "CGTIP", "CGPP"):
             self._ink(kind, rest.split())
-        elif kind == "CGNB":
-            *fields, name = rest.split(None, 8)
-            node = _node(name, fields, self.texts, name in self.framed)
-            self.nodes[name] = self._coloured(node)
+        elif kind in ("CGPIC", "CGNB"):
+            self._dump(kind, rest)
         else:
             self.colours.take(kind, rest)
+
+    def _dump(self, kind: str, rest: str) -> None:
+        if kind == "CGPIC":
+            self.pictures[rest.strip()] = {}
+            return
+        *fields, name = rest.split(None, 8)
+        node = self._coloured(_node(name, fields, self.texts, name in self.framed))
+        self.nodes[name] = node
+        if self.pictures:
+            self.pictures[next(reversed(self.pictures))][name] = node
+        self.dumped.add(name)
+
+    def _forget(self, name: str) -> None:
+        if name in self.dumped:
+            self.dumped.discard(name)
+            for kept in (self.framed, self.colours.runs, self.colours.written):
+                kept.pop(name, None)
 
     def _ink(self, kind: str, fields: list[str]) -> None:
         path = self.paths[int(fields[0])]
         if kind == "CGLW":
             path.width = _pt(fields[1])
+        elif kind == "CGPP":
+            path.picture = fields[1]
         else:
             path.heads.setdefault(int(fields[1]), []).append((float(fields[2]), float(fields[3])))
 
@@ -145,6 +179,14 @@ class _Reader:
             runs=tuple(self.colours.runs.get(node.name, ())),
             text_written=self.colours.written.get(node.name, ""),
         )
+
+
+def _named(kind: str, rest: str) -> str:
+    if kind == "CGTEXT":
+        return rest.split(None, 5)[-1]
+    if kind == "CGTEXTCOLOR":
+        return rest.partition("|")[2]
+    return rest.split(None, 3)[-1].split("/", 1)[-1]
 
 
 def _pt(dimension: str) -> float:

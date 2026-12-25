@@ -132,6 +132,22 @@ def emptiness(boxes: dict[str, Box]) -> float | None:
     acceptable because `overlaps()` reports them. `None` when the picture has no extent (0.0 would
     read as "perfectly packed") or names no nodes.
     """
+    shares = _filled(boxes)
+    return None if shares is None else max(0.0, 1.0 - shares[0] / shares[1])
+
+
+def panels_emptiness(panels: list[dict[str, Box]]) -> float | None:
+    """`emptiness()` over several pictures, weighted by each one's area; one with no proportion is
+    left out.
+    """
+    shares = [share for share in map(_filled, panels) if share is not None]
+    if not shares:
+        return None
+    return max(0.0, 1.0 - sum(f for f, _ in shares) / sum(a for _, a in shares))
+
+
+def _filled(boxes: dict[str, Box]) -> tuple[float, float] | None:
+    """`(node area, picture area)`."""
     if not has_extent(boxes):
         return None
     nodes = _without_bbox(boxes)
@@ -141,8 +157,7 @@ def emptiness(boxes: dict[str, Box]) -> float | None:
     bbox_area = (bx2 - bx1) * (by2 - by1)
     if bbox_area <= 0:
         return None
-    filled = sum((x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in nodes.values())
-    return max(0.0, 1.0 - filled / bbox_area)
+    return sum((x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in nodes.values()), bbox_area
 
 
 def subpaths(segments: list[tuple[str, Point]]) -> list[tuple[list[Point], bool]]:

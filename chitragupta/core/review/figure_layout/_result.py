@@ -10,6 +10,7 @@ from chitragupta.core.review.figure_layout._geometry import (
     Box,
     emptiness,
     overlaps,
+    panels_emptiness,
     protrudes,
 )
 
@@ -32,9 +33,13 @@ class FigureResult:
     # From `figure check`'s boxed probe only.
     input_width: float | None = None
     drawn: Drawn | None = None
+    # Each picture's boxes where there are several, each in its own frame; `boxes` merges them.
+    panels: list[dict[str, Box]] = field(default_factory=list)
 
     @property
     def overlapping(self) -> list[tuple[str, str]]:
+        if self.panels:
+            return [pair for panel in self.panels for pair in overlaps(panel)]
         return overlaps(self.boxes) if self.boxes else []
 
     @property
@@ -57,10 +62,14 @@ class FigureResult:
 
     @property
     def protruding(self) -> bool:
+        if self.panels:
+            return any(protrudes(panel) for panel in self.panels)
         return protrudes(self.boxes) if self.boxes else False
 
     @property
     def empty_fraction(self) -> float | None:
+        if self.panels:
+            return panels_emptiness(self.panels)
         return emptiness(self.boxes) if self.boxes else None
 
     @property
