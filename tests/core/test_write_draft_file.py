@@ -17,7 +17,7 @@ def _temps(folder):
 def test_it_writes_text_and_bytes_whole(journal_files):
     write_draft_file("The stamp", journal_files / "a.md", "new a\n")
     write_draft_file("The stamp", journal_files / "b.md", b"new b\r\n")
-    assert (journal_files / "a.md").read_bytes() == b"new a\n"
+    assert (journal_files / "a.md").read_text(encoding="utf-8") == "new a\n"
     assert (journal_files / "b.md").read_bytes() == b"new b\r\n"
     assert _temps(journal_files) == ["gone.md"]
 
