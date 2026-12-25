@@ -1,5 +1,6 @@
 import shlex
-import subprocess
+
+import pytest
 
 import chitragupta.core.progname as progname
 
@@ -45,14 +46,30 @@ class TestProgForCommand:
 WORDS = ["chitragupta", "review", "agenda", "content/drafts/a b;c$(x).md"]
 
 
-def test_a_shell_line_parses_back_to_its_words_on_posix(monkeypatch):
-    monkeypatch.setattr(progname, "_WINDOWS", False)
-    line = progname.shell_line(WORDS)
-    assert shlex.split(line) == WORDS
+def test_a_shell_line_parses_back_to_its_words_on_posix():
+    assert shlex.split(progname.shell_line(WORDS, windows=False)) == WORDS
 
 
-def test_a_shell_line_on_windows_is_its_command_line_form(monkeypatch):
-    monkeypatch.setattr(progname, "_WINDOWS", True)
-    words = [*WORDS[:3], r"C:\Users\me\content\drafts\a b.md"]
-    assert progname.shell_line(words) == subprocess.list2cmdline(words)
-    assert progname.shell_line(words).endswith(r'"C:\Users\me\content\drafts\a b.md"')
+@pytest.mark.parametrize(
+    "name",
+    ["a&b.md", "a;b.md", "a $(x).md", "a%PATH%.md", "it's.md", 'a"b.md', "a|b.md", "a^b.md"],
+)
+def test_a_windows_line_with_any_shell_character_is_not_offered(name):
+    assert progname.shell_line([*WORDS[:3], f"content/drafts/{name}"], windows=True) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "line"),
+    [
+        (
+            r"content\drafts\t\survey.md",
+            r"chitragupta review agenda content\drafts\t\survey.md",
+        ),
+        (
+            r"C:\Users\me\drafts\my survey.md",
+            r'chitragupta review agenda "C:\Users\me\drafts\my survey.md"',
+        ),
+    ],
+)
+def test_a_plain_windows_line_is_offered_with_a_space_in_quotes(path, line):
+    assert progname.shell_line([*WORDS[:3], path], windows=True) == line

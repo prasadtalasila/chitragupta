@@ -168,13 +168,20 @@ def _drop_renders(draft: Path) -> list[str]:
     for fmt in gone:
         review.report_path(draft, "agenda", fmt).unlink(missing_ok=True)
     if gone:
-        again = shell_line(["chitragupta", "review", "agenda", dossier.draft_relpath(draft)])
         events.note(
             f"removed this agenda's earlier {' and '.join(gone)}: an accept or un-accept files "
-            f"only its .md and .json, so they would no longer match it; run `{again}` to render "
-            "them again"
+            f"only its .md and .json, so they would no longer match it; {_rerun(draft)} to "
+            "render them again"
         )
     return ["md"]
+
+
+def _rerun(draft: Path) -> str:
+    relpath = dossier.draft_relpath(draft)
+    again = shell_line(["chitragupta", "review", "agenda", relpath])
+    if again is None:
+        return f"run the bare review agenda again for the draft {relpath}"
+    return f"run `{again}`"
 
 
 # `--accept` is a one-time write, recorded in the acceptance file's own envelope; `--baseline`

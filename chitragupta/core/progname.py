@@ -6,8 +6,8 @@ prints.
 """
 
 import os
+import re
 import shlex
-import subprocess
 import sys
 
 # Matched exactly: a prefix test would match `chitragupta-old` or other `cg*` programs.
@@ -31,8 +31,17 @@ def prog_for_command(name: str) -> str:
     return f"{prog_for('')} {name}"
 
 
-def shell_line(words: list[str]) -> str:
-    """A command a person pastes into this platform's shell: each word must read back as itself,
-    so a draft name with a space or `;` stays one argument.
+# The one word shape cmd.exe and PowerShell both read literally; a space is safe in double quotes.
+_PLAIN_ON_WINDOWS = re.compile(r"[A-Za-z0-9_./:\\ -]+")
+
+
+def shell_line(words: list[str], *, windows: bool = _WINDOWS) -> "str | None":
+    """A command a person pastes into this platform's shell, every word reading back as itself.
+    No quoting is safe in both cmd.exe and PowerShell, so on Windows a word with any other
+    character gives None, and the caller says in words what to run.
     """
-    return subprocess.list2cmdline(words) if _WINDOWS else shlex.join(words)
+    if not windows:
+        return shlex.join(words)
+    if not all(_PLAIN_ON_WINDOWS.fullmatch(word) for word in words):
+        return None
+    return " ".join(f'"{word}"' if " " in word else word for word in words)

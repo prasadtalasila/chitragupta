@@ -1,7 +1,7 @@
 import json
 import os
 import shlex
-import subprocess
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -131,15 +131,17 @@ def _earlier_renders(draft):
 
 
 def _removed_note(draft):
-    again = shell_line(["chitragupta", "review", "agenda", draft_relpath(draft)])
     return (
         "removed this agenda's earlier tex and pdf: an accept or un-accept files only its .md "
-        f"and .json, so they would no longer match it; run `{again}` to render them again"
+        f"and .json, so they would no longer match it; {_rerun(draft)} to render them again"
     )
 
 
-def _command_in(note):
-    return note.split("; run `", 1)[1].rsplit("` to render", 1)[0]
+def _rerun(draft):
+    again = shell_line(["chitragupta", "review", "agenda", draft_relpath(draft)])
+    if again is None:
+        return f"run the bare review agenda again for the draft {draft_relpath(draft)}"
+    return f"run `{again}`"
 
 
 def test_a_bare_run_still_renders_every_format(draft, renders):
@@ -175,14 +177,23 @@ def test_an_accept_with_no_earlier_renders_says_nothing_of_them(draft, renders):
     assert not any("earlier" in note for note in payload["notes"])
 
 
+@pytest.mark.parametrize("windows", [False, True])
 @pytest.mark.parametrize("name", ["drafts/t/my survey.md", "drafts/t/a;b$(touch x).md"])
-def test_the_rerender_command_reads_back_as_its_own_words(isolated_config, monkeypatch, name):
+def test_the_rerender_advice_is_a_safe_command_or_words(
+    isolated_config, monkeypatch, name, windows
+):
+    monkeypatch.setattr(agenda, "shell_line", partial(shell_line, windows=windows))
     draft = _a_draft(isolated_config, monkeypatch, name)
     _earlier_renders(draft)
     payload = agenda.build_agenda(draft, accept=[_only_id(draft)], formats=["md"])
     [note] = [note for note in payload["notes"] if note.startswith("removed this agenda's")]
-    words = ["chitragupta", "review", "agenda", draft_relpath(draft)]
-    if os.name == "nt":
-        assert _command_in(note) == subprocess.list2cmdline(words)
+    rel = draft_relpath(draft)
+    words = ["chitragupta", "review", "agenda", rel]
+    if not windows:
+        command = note.split("; run `", 1)[1].rsplit("` to render", 1)[0]
+        assert shlex.split(command) == words
+    elif ";" in name:
+        assert f"; run the bare review agenda again for the draft {rel} to render" in note
+        assert "`" not in note
     else:
-        assert shlex.split(_command_in(note)) == words
+        assert f'; run `chitragupta review agenda "{rel}"` to render' in note
