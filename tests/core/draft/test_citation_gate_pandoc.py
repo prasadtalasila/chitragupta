@@ -688,6 +688,21 @@ class TestDeliberateDisagreements:
 
 
 FORMERLY_MISSED = [
+    f"`\n-\n`@{OVERVIEW}`\n-\n",
+    f"`\n-\n`<!--@{OVERVIEW}\n-->\n",
+    f"- `\n  --\n`@{OVERVIEW}`\n-\n",
+    f"`\n=\n`@{OVERVIEW}`\n",
+    f"1.\n1.\n-\n    @{OVERVIEW}\n",
+    f"1.\n1. [](@{OVERVIEW})\n-- -\n.\n",
+    f"1.\n\n1.\n-\n    @{OVERVIEW}\n",
+    f"1.\n\n1. [](@{OVERVIEW})\n-- -\n.\n",
+    f"i.\nii.\n-\n    @{OVERVIEW}\n",
+    f"i.\nii. [](@{OVERVIEW})\n-- -\n.\n",
+    f"I)\nII)\n-\n    @{OVERVIEW}\n",
+    f"i.\n\nii.\n-\n    @{OVERVIEW}\n",
+    f"<!--\n-->\u3000\n -\n<!--@{OVERVIEW}-->\n",
+    f"><!--\n-->\x0c\n>- -\n[](@{OVERVIEW})\n",
+    f"><!--\n-->x\n>- -\n[](@{OVERVIEW})\n",
     f"<!---->\n <!--@{OVERVIEW}\n-\n-->\n",
     f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
     f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
@@ -711,31 +726,12 @@ def _miss(text: str, name: str, reason: str, *, only_3_15: bool = False):
     return pytest.param(text, id=name, marks=marks)
 
 
-SETEXT = "setext headings are partly supported"
-NEXT_ITEM = "a list's next item is read as a block of its own"
 ODD_SPACE = "a comment's rest after a space pandoc does not skip"
 RECORDED_MISSES = [
-    _miss(f"`\n-\n`@{OVERVIEW}`\n-\n", "setext-heading-over-two-lines", SETEXT),
-    _miss(f"`\n-\n`<!--@{OVERVIEW}\n-->\n", "setext-heading-holding-a-comment", SETEXT),
-    _miss(f"- `\n  --\n`@{OVERVIEW}`\n-\n", "setext-heading-in-a-list-item", SETEXT),
-    _miss(f"`\n=\n`@{OVERVIEW}`\n", "setext-heading-under-equals-signs", SETEXT),
     _miss(
         f"10. Term\n    : def\n      1. b\n\n             @{OVERVIEW}\n",
         "list-in-a-definition-in-a-list-item",
         "a definition's nested list item takes the indented line as code",
-    ),
-    _miss(f"1.\n1.\n-\n    @{OVERVIEW}\n", "next-item-read-as-a-heading", NEXT_ITEM),
-    _miss(f"1.\n1. [](@{OVERVIEW})\n-- -\n.\n", "next-item-read-as-a-table", NEXT_ITEM),
-    _miss(
-        f"<!--\n-->\u3000\n -\n<!--@{OVERVIEW}-->\n", "comment-then-ideographic-space", ODD_SPACE
-    ),
-    _miss(
-        f"><!--\n-->\x0c\n>- -\n[](@{OVERVIEW})\n", "comment-then-form-feed-in-a-quote", ODD_SPACE
-    ),
-    _miss(
-        f"><!--\n-->x\n>- -\n[](@{OVERVIEW})\n",
-        "comment-then-text-in-a-quote",
-        "a comment block in a quote leaves its rest out of the quote",
     ),
     _miss(
         f"><!--\n-->\x0c\n----- -\n x  y [](@{OVERVIEW})\n",
@@ -906,6 +902,14 @@ class TestPathologicalInputsStayLinear:
             lambda n: "<!--\n" * (1_000 * n) + "-->\n",
             lambda n: "<!-- a --> b\n" + " " * (5_000 * n) + "x\n",
             lambda n: "<!-- a -->" + "\n<!-- a --> b" * (500 * n),
+            lambda n: ("`" * 200 + " a ") * (50 * n) + "\n-\n",
+            lambda n: "-->" * (20_000 * n) + "x\n- -\n",
+            lambda n: "`\n-\n" * (2_000 * n),
+            lambda n: "1. a\n---\n" * (2_000 * n),
+            lambda n: "Term\n: def\n1. a\n" * (1_000 * n),
+            lambda n: "<!--\n-->x\n- -\n" * (1_000 * n) + "<!--\n" * (1_000 * n),
+            lambda n: "i" * (20_000 * n) + ".\n-\n",
+            lambda n: "ii.\n\n" * (2_000 * n) + "-\n",
         ],
         ids=[
             "list-markers-on-one-line",
@@ -914,6 +918,14 @@ class TestPathologicalInputsStayLinear:
             "openers-before-one-closer",
             "long-line-under-a-comment",
             "many-comment-lines",
+            "backticks-above-an-underline",
+            "comment-closers-above-a-border",
+            "headings-read-as-text",
+            "items-read-before-a-rule",
+            "definitions-ended-at-a-marker",
+            "comment-rests-split",
+            "long-roman-marker-above-a-rule",
+            "loose-items-before-a-rule",
         ],
     )
     def test_grows_linearly(self, make):

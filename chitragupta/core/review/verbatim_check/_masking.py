@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft import _latex_cites, citation_gate
 from chitragupta.core import overlap_index_doc, quote_spans, references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
@@ -71,9 +71,6 @@ class _DraftWord:
 
 _PARA_SPLIT_RE = re.compile(r"\n\s*\n")
 _CITE_MARKER_RE = re.compile(r"\[@[^\]]+\]")
-# The command name and the key are not prose, and no rewording of the sentence removes them
-# (#1187).
-_LATEX_CITE_RE = re.compile(r"\\cite[a-zA-Z]*\*?\s*(?:\[[^\]]*\]\s*)*\{[^}]*\}")
 
 
 def _alternation(keys: list[str]) -> str:
@@ -121,6 +118,13 @@ def _blank_span(m: re.Match) -> str:
     return re.sub(r"[^\n]", " ", m.group(0))
 
 
+def _blank_spans(text: str, spans: list[tuple[int, int]]) -> str:
+    chars = list(text)
+    for start, end in spans:
+        chars[start:end] = [" " if char != "\n" else char for char in text[start:end]]
+    return "".join(chars)
+
+
 def _tokenize_draft(
     text: str, *, latex: bool = False, citekeys: frozenset[str] = frozenset()
 ) -> tuple[list[_DraftWord], list[set[str]]]:
@@ -136,7 +140,9 @@ def _tokenize_draft(
         paragraph_citekeys.append(set(citation_gate.extract_citekeys_from_line(para, latex=latex)))
         clean = _CITE_MARKER_RE.sub(_blank_span, para)
         if latex:
-            clean = _LATEX_CITE_RE.sub(_blank_span, clean)
+            # The command and its keys are not prose, and no rewording of the sentence removes
+            # them: read as the gate reads them.
+            clean = _blank_spans(clean, _latex_cites.command_spans(clean))
         if bare_re is not None:
             clean = bare_re.sub(_blank_span, clean)
         quote_spans = _quote_char_spans(clean, latex=latex)
