@@ -34,7 +34,7 @@ class Approvals:
     layout: Layout
     pending: dict[str, Pending]
     grants: set[tuple[str, ...]]
-    _once: dict[str, str]
+    _once: dict[str, list[str]]
     _text: str
     _closing: bool
     _publish: Callable[..., dict]
@@ -158,7 +158,10 @@ class Approvals:
     ) -> None:
         words = _approval.once_words(request) if once else None
         if words is not None:
-            self._once[request.call or request.request] = self.scope_file.add_once(words)
+            # A list: a harness may ask twice under one call before it runs, and each entry is
+            # used up by its own command.
+            nonce = self.scope_file.add_once(words)
+            self._once.setdefault(request.call or request.request, []).append(nonce)
         if keep and found is not None:
             self.grants.update(found.decision.grants)
         if found is not None:
@@ -194,6 +197,5 @@ class Approvals:
             await self._refuse(found.request, found.decision.reason, message, by, found)
 
     def _drop_once(self, call: str | None) -> None:
-        nonce = self._once.pop(call, None) if call is not None else None
-        if nonce is not None:
+        for nonce in self._once.pop(call, []):
             self.scope_file.remove_once(nonce)

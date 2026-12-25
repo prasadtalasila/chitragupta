@@ -6,8 +6,8 @@ on children: never run a core call on them.
 import asyncio
 import functools
 import importlib
+import contextlib
 import json
-import pickle
 import subprocess
 import sys
 import threading
@@ -19,6 +19,7 @@ from fastapi import Request
 
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _jobs
+from chitragupta.webapp._spare_worker import framed, read_frame
 
 THREAD_NAME = "chitragupta-spare"
 # By -c, not -m: no submodule carries a __main__ block (docs/ARCHITECTURE.md).
@@ -45,7 +46,7 @@ T = TypeVar("T")
 Spawn = Callable[[tuple[str, ...], dict[str, str]], subprocess.Popen]
 
 
-class Ended(RuntimeError):
+class Ended(Conflict):
     pass
 
 
@@ -63,6 +64,22 @@ def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseE
     exc.args = args
     exc.__dict__.update(state)
     return exc
+
+
+def _asked(child: subprocess.Popen, request: tuple[str, str, dict[str, Any]]) -> Any | None:
+    # Stdin stays open until the answer is read: a child whose input ends first knows its server is
+    # gone, and ends itself.
+    try:
+        child.stdin.write(framed(request))  # type: ignore[union-attr]
+        child.stdin.flush()  # type: ignore[union-attr]
+        return read_frame(child.stdout)  # type: ignore[arg-type]
+    except OSError:
+        return None
+    finally:
+        with contextlib.suppress(OSError):
+            child.stdin.close()  # type: ignore[union-attr]
+        child.stdout.close()  # type: ignore[union-attr]
+        child.wait()
 
 
 def start(warm: tuple[str, ...], env: dict[str, str]) -> subprocess.Popen:
@@ -147,14 +164,13 @@ class Spares:
     def run(self, fn: Callable[..., T], kwargs: dict[str, Any]) -> T:
         child = self._take()
         try:
-            sent = pickle.dumps((fn.__module__, fn.__qualname__, kwargs))
-            out, _ = child.communicate(sent)
+            answer = _asked(child, (fn.__module__, fn.__qualname__, kwargs))
         finally:
             with self._lock:
                 self._running.discard(child)
-        if not out:
+        if answer is None:
             raise Ended(ENDED.format(code=child.returncode))
-        kind, value = pickle.loads(out)
+        kind, value = answer
         if kind == "raised":
             raise rebuilt(*value)
         return value

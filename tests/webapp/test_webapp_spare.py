@@ -3,9 +3,11 @@ import dataclasses
 import io
 import os
 import pickle
+import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -15,7 +17,7 @@ from chitragupta.core import config, results
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound
-from chitragupta.webapp import _executor, _routes, _spare, _spare_worker
+from chitragupta.webapp import _executor, _jobs, _routes, _spare, _spare_worker
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import review_reads
 from tests.webapp import _spare_builders as builders
@@ -28,18 +30,22 @@ WAIT = 60
 WARM = ("tests.webapp._spare_builders",)
 
 
+class Kept(io.BytesIO):
+    def close(self):
+        self.shut = True
+
+
 class Child:
     def __init__(self, out=b"", code=0):
-        self.out, self.returncode = out, code
-        self.sent = None
+        self.stdin, self.stdout, self.returncode = Kept(), Kept(out), code
         self.killed = self.waited = False
+
+    @property
+    def sent(self):
+        return self.stdin.getvalue() or None
 
     def poll(self):
         return None if not self.killed else -9
-
-    def communicate(self, sent):
-        self.sent = sent
-        return self.out, None
 
     def kill(self):
         self.killed = True
@@ -62,7 +68,7 @@ class Spawner:
 
 
 def _answer(value):
-    return pickle.dumps(("ok", value))
+    return _spare_worker.framed(("ok", value))
 
 
 @pytest.fixture
@@ -102,6 +108,142 @@ def test_a_child_that_ends_without_an_answer_is_said_so(spares):
         spares.run(builders.ended, {})
 
 
+CUT = """
+import os, pickle, sys
+sys.stdin.buffer.read(1)
+whole = pickle.dumps(("ok", "x" * 5000))
+os.write(1, whole[: len(whole) // 2])
+os._exit(9)
+"""
+
+
+def _cut(_warm, env):
+    return subprocess.Popen(
+        [sys.executable, "-c", CUT], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env
+    )
+
+
+def test_a_child_that_ends_part_way_through_its_answer_is_said_so():
+    spares = _spare.Spares(WARM, spawn=_cut)
+    try:
+        with pytest.raises(_spare.Ended, match=r"exit code 9"):
+            spares.run(builders.where, {})
+    finally:
+        spares.close()
+
+
+def test_a_child_that_ended_before_its_request_is_said_so():
+    spawner = Spawner((b"", 4))
+    spares = _spare.Spares(WARM, spawn=spawner)
+
+    def broken(_data):
+        raise BrokenPipeError
+
+    spares.prime()
+    spawner.children[0][1].stdin.write = broken
+    with pytest.raises(_spare.Ended, match=r"exit code 4"):
+        spares.run(builders.where, {})
+    spares.close()
+
+
+def test_a_spare_whose_server_is_gone_ends_without_finishing(tmp_path):
+    gate = tmp_path / "gate"
+    child = _spare.start(WARM, _jobs.environment())
+    try:
+        child.stdin.write(_spare_worker.framed((builders.__name__, "held", {"gate": str(gate)})))
+        child.stdin.flush()
+        child.stdin.close()
+        assert child.wait(timeout=WAIT) == _spare_worker.ORPHANED
+        assert child.stdout.read() == b""
+    finally:
+        child.kill()
+        child.wait()
+        child.stdout.close()
+    assert not gate.exists()
+
+
+def test_a_spare_that_answered_exits_cleanly_while_its_server_still_holds_the_input():
+    child = _spare.start(WARM, _jobs.environment())
+    try:
+        child.stdin.write(_spare_worker.framed((builders.__name__, "missing", {})))
+        child.stdin.flush()
+        kind, _ = _spare_worker.read_frame(child.stdout)
+        assert child.wait(timeout=WAIT) == 0
+    finally:
+        child.kill()
+        child.wait()
+        child.stdin.close()
+        child.stdout.close()
+    assert kind == "raised"
+
+
+def _piped(data, *, held=False):
+    read, write = os.pipe()
+    writer = os.fdopen(write, "wb")
+    writer.write(data)
+    writer.flush()
+    if not held:
+        writer.close()
+    return os.fdopen(read, "rb"), writer
+
+
+def test_serve_ends_the_child_when_its_input_closes_before_the_answer_is_taken(tmp_path):
+    gate = tmp_path / "gate"
+    left = []
+
+    def leave(code):
+        left.append(code)
+        gate.write_text("go", encoding="utf-8")
+
+    sent, _ = _piped(_spare_worker.framed((builders.__name__, "held", {"gate": str(gate)})))
+    out = io.BytesIO()
+    with sent:
+        _spare_worker.serve((), sent, out, leave)
+    assert left == [_spare_worker.ORPHANED]
+    assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "ok"
+
+
+def _until(check):
+    deadline = time.monotonic() + WAIT / 3
+    while not check():
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+
+
+def test_serve_never_ends_a_child_that_answered_when_its_input_closes_after():
+    left = threading.Event()
+    reader, writer = _piped(_spare_worker.framed((builders.__name__, "missing", {})), held=True)
+    with reader:
+        with writer:
+            out = io.BytesIO()
+            _spare_worker.serve((), reader, out, lambda _code: left.set())
+            (watcher,) = [t for t in threading.enumerate() if t.name == _spare_worker.WATCHER]
+        watcher.join(WAIT)
+    assert not watcher.is_alive()
+    assert not left.is_set()
+    assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "raised"
+
+
+def test_a_spare_that_answered_exits_by_the_normal_path_when_its_input_closes_at_once(tmp_path):
+    gate = tmp_path / "gate"
+    child = _spare.start(WARM, _jobs.environment())
+    try:
+        child.stdin.write(
+            _spare_worker.framed((builders.__name__, "lingering", {"gate": str(gate)}))
+        )
+        child.stdin.flush()
+        kind, _ = _spare_worker.read_frame(child.stdout)
+        child.stdin.close()
+        _until(Path(f"{gate}.eof").exists)
+        gate.write_text("go", encoding="utf-8")
+        assert child.wait(timeout=WAIT) == 0
+    finally:
+        child.kill()
+        child.wait()
+        child.stdout.close()
+    assert kind == "ok"
+
+
 def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():
     spawner = Spawner((_answer(1),), (_answer(2),))
     spares = _spare.Spares(WARM, spawn=spawner)
@@ -110,11 +252,13 @@ def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():
     assert len(spawner.children) == 1
     assert spares.run(builders.where, {"k": 1}) == 1
     assert len(spawner.children) == 2
-    assert pickle.loads(spawner.children[0][1].sent) == (
+    first = spawner.children[0][1]
+    assert _spare_worker.read_frame(io.BytesIO(first.sent)) == (
         builders.where.__module__,
         "where",
         {"k": 1},
     )
+    assert first.stdin.shut and first.stdout.shut and first.waited
     assert spares.run(builders.where, {}) == 2
     assert [warm for warm, _ in spawner.children] == [WARM] * 3
     spares.close()
@@ -171,7 +315,7 @@ def test_close_ends_a_running_child():
 
 
 def test_a_raised_answer_is_rebuilt_by_class_arguments_and_fields():
-    spawner = Spawner((pickle.dumps(_spare_worker.raised(SpecProblems(["a"], "b"))),))
+    spawner = Spawner((_spare_worker.framed(_spare_worker.raised(SpecProblems(["a"], "b"))),))
     spares = _spare.Spares(WARM, spawn=spawner)
     with pytest.raises(SpecProblems) as raised:
         spares.run(builders.where, {})
@@ -210,11 +354,12 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
 
 def test_serve_imports_the_warm_modules_then_answers_one_call(monkeypatch):
     monkeypatch.delitem(sys.modules, "tests.webapp._spare_builders")
-    sent = io.BytesIO(pickle.dumps((builders.__name__, "missing", {})))
+    sent, _ = _piped(_spare_worker.framed((builders.__name__, "missing", {})))
     out = io.BytesIO()
-    _spare_worker.serve(WARM, sent, out)
+    with sent:
+        _spare_worker.serve(WARM, sent, out, lambda _code: None)
     assert "tests.webapp._spare_builders" in sys.modules
-    kind, (module, name, args, state) = pickle.loads(out.getvalue())
+    kind, (module, name, args, state) = _spare_worker.read_frame(io.BytesIO(out.getvalue()))
     assert (kind, module, name, args, state) == (
         "raised",
         "chitragupta.core.refusals",
@@ -248,20 +393,34 @@ def test_main_keeps_fd_1_for_the_answer_and_sends_prints_to_stderr(monkeypatch):
     assert seen == [("dup", 1), ("fdopen", 9, "wb"), ("dup2", 2, 1), (["m"], channel), "closed"]
 
 
+def _slow_app(app_dir, sessions, monkeypatch, builder, arguments):
+    monkeypatch.setitem(results.REGISTRY, "review support", [builder])
+    slow = dataclasses.replace(
+        next(route for route in review_reads.ROUTES if route.path == "/api/review/support"),
+        builder=builder,
+        arguments=lambda _query: arguments,
+    )
+    monkeypatch.setattr(review_reads, "ROUTES", (slow,))
+    return build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions), slow.path
+
+
 @pytest.fixture
 def held_app(app_dir, sessions, monkeypatch, tmp_path):
     gate = tmp_path / "gate"
-    monkeypatch.setitem(results.REGISTRY, "review support", [builders.held])
-    slow = dataclasses.replace(
-        next(route for route in review_reads.ROUTES if route.path == "/api/review/support"),
-        builder=builders.held,
-        arguments=lambda _query: {"gate": str(gate)},
-    )
-    monkeypatch.setattr(review_reads, "ROUTES", (slow,))
-    built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
-    yield built, slow.path, gate
+    built, path = _slow_app(app_dir, sessions, monkeypatch, builders.held, {"gate": str(gate)})
+    yield built, path, gate
     built.app.state.spares.close()
     built.app.state.core.shutdown(wait=True)
+
+
+def test_a_slow_read_whose_child_ends_without_an_answer_is_a_409_saying_so(
+    app_dir, sessions, monkeypatch
+):
+    app, path = _slow_app(app_dir, sessions, monkeypatch, builders.ended, {})
+    with TestClient(app, base_url=BASE, headers=AUTH) as client:
+        response = client.get(path, params={"draft": "content/drafts/x.md"})
+    assert response.status_code == 409
+    assert response.json()["refusal"]["message"] == _spare.ENDED.format(code=3)
 
 
 def test_a_core_call_answers_while_a_slow_read_runs(held_app):

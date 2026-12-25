@@ -290,6 +290,9 @@ class _Slow(_jobs_process.PosixGroup):
     def kill(self, pid):
         self._step("kill", pid)
 
+    def reap(self, pid):
+        self._step("reap", pid)
+
     def spawn(self):
         return self.real.spawn()
 
@@ -315,11 +318,57 @@ def _cancelled(tmp_path, group, steps=()):
     return run(go())
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
+def test_a_group_member_left_after_the_leader_exits_dies_with_the_job(project, tmp_path):
+    pids = tmp_path / "pids"
+    group = _Slow(_jobs_process.platform_group(), set())
+    job, _found = _cancelled(tmp_path, group, [{"stray": str(pids)}])
+    (stray,) = kit.pids(pids)
+    run(kit.gone(stray))
+    assert group.steps == ["interrupt", "reap"]
+    assert (job.outcome, job.exit_code) == ("interrupted", 130)
+
+
+def test_the_group_is_reaped_once_the_leader_exits_before_the_job_ends(project, tmp_path):
+    group = _Slow(_jobs_process.platform_group(), set())
+
+    async def go():
+        runner = JobRunner(group)
+        job, _found = await _whole(runner, [{"exit": 0}], tmp_path)
+        return job
+
+    job = run(go())
+    assert group.steps == ["reap"]
+    assert job.state == "ended"
+
+
+class _Seen:
+    def __init__(self):
+        self.steps = []
+
+    def kill(self, pid):
+        self.steps.append(("kill", pid))
+
+    def reap(self, pid):
+        self.steps.append(("reap", pid))
+
+
+def test_kill_all_kills_a_live_leader_and_reaps_the_group_of_one_that_exited_unwatched():
+    group = _Seen()
+    runner = JobRunner(group)
+    live, exited, ended = _job(), _job(), _job()
+    exited.process.pid, exited.process.returncode = 8, 0
+    ended.process.pid, ended.process.returncode, ended.state = 9, 0, "ended"
+    runner.slots = {"sync": live, "assemble": exited, "other": ended}
+    runner.kill_all()
+    assert group.steps == [("kill", 7), ("reap", 8)]
+
+
 @pytest.mark.parametrize(
     "skipped, steps",
     [
-        ({"interrupt"}, ["interrupt", "terminate"]),
-        ({"interrupt", "terminate"}, ["interrupt", "terminate", "kill"]),
+        ({"interrupt"}, ["interrupt", "terminate", "reap"]),
+        ({"interrupt", "terminate"}, ["interrupt", "terminate", "kill", "reap"]),
     ],
 )
 def test_a_child_that_outlasts_a_step_meets_the_next(project, tmp_path, skipped, steps):
@@ -334,7 +383,7 @@ def test_cancel_interrupts_the_whole_group_which_ends_interrupted_with_130(proje
     pids = tmp_path / "pids"
     group = _Slow(_jobs_process.platform_group(), set())
     job, found = _cancelled(tmp_path, group, [{"pool": {"workers": 2, "pids": str(pids)}}])
-    assert group.steps == ["interrupt"]
+    assert group.steps == ["interrupt", "reap"]
     assert (job.outcome, job.exit_code) == ("interrupted", 130)
     assert found[-2]["data"] == {"kind": "interrupted", "detail": "fake pool"}
     assert not any(kit.alive(pid) for pid in kit.pids(pids))
@@ -343,7 +392,7 @@ def test_cancel_interrupts_the_whole_group_which_ends_interrupted_with_130(proje
 def test_cancel_before_any_pool_ends_interrupted_with_130(project, tmp_path):
     group = _Slow(_jobs_process.platform_group(), set())
     job, found = _cancelled(tmp_path, group)
-    assert group.steps == ["interrupt"]
+    assert group.steps == ["interrupt", "reap"]
     assert (job.outcome, job.exit_code) == ("interrupted", 130)
     assert found[-2]["data"] == {"kind": "interrupted", "detail": "stopped by SIGINT"}
 
@@ -352,7 +401,7 @@ def test_cancel_before_any_pool_ends_interrupted_with_130(project, tmp_path):
 def test_a_child_ignoring_sigint_is_terminated_after_the_grace(project, tmp_path):
     group = _Slow(_jobs_process.platform_group(), set())
     job, _found = _cancelled(tmp_path, group, [{"ignore": ["SIGINT"]}])
-    assert group.steps == ["interrupt", "terminate"]
+    assert group.steps == ["interrupt", "terminate", "reap"]
     assert job.outcome == "stopped" and job.exit_code == -15
 
 

@@ -52,7 +52,22 @@ def _facts(_value):
 
 
 def _orphan(seconds):
-    subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({seconds})"])
+    code = f"import time; time.sleep({seconds})"
+    subprocess.Popen([sys.executable, "-c", code], start_new_session=True)
+
+
+STRAY = (
+    "import os, signal, sys, time; "
+    "[signal.signal(s, signal.SIG_IGN) for s in (signal.SIGINT, signal.SIGTERM)]; "
+    "open(os.path.join(sys.argv[1], str(os.getpid())), 'w').close(); time.sleep(120)"
+)
+
+
+def _stray(folder):
+    Path(folder).mkdir()
+    subprocess.Popen([sys.executable, "-c", STRAY, folder])
+    while not any(Path(folder).iterdir()):
+        time.sleep(0.02)
 
 
 def _spin(seconds):
@@ -77,6 +92,7 @@ ACTIONS = {
     "ignore": _ignore,
     "facts": _facts,
     "orphan": _orphan,
+    "stray": _stray,
     "exit": os._exit,
 }
 

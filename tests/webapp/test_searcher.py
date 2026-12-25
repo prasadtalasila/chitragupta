@@ -16,8 +16,7 @@ from tests.conftest import REPO_ROOT
 
 FAKE = """
 import os, sys, time
-from chitragupta.webapp._searcher_worker import framed, read_frame
-from chitragupta.webapp._spare_worker import raised
+from chitragupta.webapp._spare_worker import framed, raised, read_frame
 from chitragupta.core.refusals import NotFound
 while (kwargs := read_frame(sys.stdin.buffer)) is not None:
     if kwargs["query"] == "die":

@@ -63,7 +63,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.buffer: list[dict] = []
         self.pending: dict[str, Pending] = {}
         self.grants: set[tuple[str, ...]] = set()
-        self._once: dict[str, str] = {}
+        self._once: dict[str, list[str]] = {}
         self._text = ""
         self.subscriber: Subscriber | None = None
         self._reading: asyncio.Task | None = None
@@ -199,9 +199,8 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         await self._runs.settled()
         await self.binder.release()
         self.background = ()
-        for nonce in self._once.values():
-            self.scope_file.remove_once(nonce)
-        self._once.clear()
+        for call in list(self._once):
+            self._drop_once(call)
         self.running = False
 
     async def _read(self, adapter: Adapter) -> None:

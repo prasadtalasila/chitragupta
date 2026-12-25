@@ -148,6 +148,8 @@ class JobRunner:
     async def _watch(self, job: Job) -> None:
         reading = asyncio.gather(self._relay(job), self._drain_stderr(job))
         await self._exited(job.process, None)
+        # A member the child left behind would hold the pipes, and a pool worker its GPU.
+        self._group.reap(job.process.pid)
         _, pending = await asyncio.wait({reading}, timeout=self._drain)
         if pending:
             reading.cancel()
@@ -188,3 +190,5 @@ class JobRunner:
         for job in self.slots.values():
             if job.process.returncode is None:
                 self._group.kill(job.process.pid)
+            elif job.state != "ended":
+                self._group.reap(job.process.pid)
