@@ -352,7 +352,7 @@ show` reads the log back, by draft, skill, harness or session
 
 A control beside Send chooses the model and effort for a conversation,
 from the lists the running agent gives, and shows the model it reports
-([the webapp guide](web/README.md#-the-agents-model-and-effort)). In a
+([the webapp guide](web/USER-INTERFACE.md#-the-agents-model-and-effort)). In a
 terminal, each agent's own flags and config do this.
 
 ### 📦 Carrying a section to another draft
