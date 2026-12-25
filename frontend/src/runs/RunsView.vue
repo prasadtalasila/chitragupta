@@ -6,7 +6,7 @@ import { getView, type Payload } from "@/api/commands";
 import { getOutput, postWrite } from "@/api/outputs";
 import { loadProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
-import { Button } from "@/components/ui/button";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { filesOf, isPdf, nameOf } from "@/outputs/files";
 import OutputFiles from "@/outputs/OutputFiles.vue";
 import { logged } from "@/stores/console";
@@ -101,16 +101,14 @@ defineExpose({ choose });
 <template>
   <section class="flex flex-col gap-3" :aria-label="title" :aria-busy="busy || undefined">
     <div v-if="!single" role="group" :aria-label="`${title} commands`" class="flex flex-wrap gap-2">
-      <Button
+      <ToggleButton
         v-for="found in resolved"
         :key="found.run"
-        size="sm"
-        :variant="chosen?.run === found.run ? 'default' : 'outline'"
-        :aria-pressed="chosen?.run === found.run"
+        :pressed="chosen?.run === found.run"
         :data-run="found.run"
         :disabled="busy"
         @click="choose(found)"
-      >{{ labelFor(found) }}</Button>
+      >{{ labelFor(found) }}</ToggleButton>
     </div>
     <div v-if="chosen" ref="form" data-run-form :data-for="chosen.run">
       <CommandForm

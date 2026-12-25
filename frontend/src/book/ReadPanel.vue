@@ -6,6 +6,7 @@ import { assemblyOf } from "@/api/assemble";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
 import { getOutput } from "@/api/outputs";
 import { writeProblem } from "@/api/problems";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import OutputViewer from "@/outputs/OutputViewer.vue";
 import { nameOf, open, save } from "@/outputs/files";
@@ -122,19 +123,17 @@ watch(() => props.pipeline, () => void load());
             </select>
           </label>
           <div role="group" aria-label="Format" class="flex" data-formats>
-            <Button
+            <ToggleButton
               v-for="found in tabs"
               :key="found.format"
               type="button"
-              size="sm"
               class="min-h-11 rounded-none first:rounded-s-md last:rounded-e-md"
-              :variant="tab.format === found.format ? 'default' : 'outline'"
-              :aria-pressed="tab.format === found.format"
+              :pressed="tab.format === found.format"
               :aria-disabled="!found.path || undefined"
               :title="found.path ? undefined : `Not built: ${found.reason}`"
               :data-format="found.format"
               @click="found.path && (found.format === 'docx' ? download(found.path) : (format = found.format))"
-            >{{ FORMAT_LABELS[found.format] }}<span v-if="found.format === 'docx'" aria-hidden="true"> ↓</span></Button>
+            >{{ FORMAT_LABELS[found.format] }}<span v-if="found.format === 'docx'" aria-hidden="true"> ↓</span></ToggleButton>
           </div>
           <span class="flex-1" />
           <Button v-if="tab.path" variant="outline" class="min-h-11" data-download :aria-busy="busy || undefined" @click="download(tab.path)">Download</Button>

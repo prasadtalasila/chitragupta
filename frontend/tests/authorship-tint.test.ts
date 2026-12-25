@@ -136,11 +136,13 @@ describe("the Agent text toggle", () => {
     const { fetcher } = await stepsAt(observer, 1440, { authorship: REPORT }, "?step=content&mode=read");
     const toggle = document.querySelector<HTMLButtonElement>("[data-tint]")!;
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.getAttribute("data-variant")).toBe("outline");
     toggle.click();
     await vi.dynamicImportSettled();
     await settle();
     expect(fetcher.mock.calls.some(([path]) => String(path).startsWith("/api/review/authorship?"))).toBe(true);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.getAttribute("data-variant")).toBe("default");
     expect(marks(document)).toEqual(["Twins"]);
     expect(document.querySelector("mark.agent-tint")?.getAttribute("title")).toBe("Untouched since survey-writer wrote it");
     toggle.click();

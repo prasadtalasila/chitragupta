@@ -6,6 +6,7 @@ import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status"
 import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { namesPeople, tintOf, toggleTint } from "@/document/tint";
@@ -19,6 +20,8 @@ import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
 import HandMoveDialog from "./HandMoveDialog.vue";
+import type { MenuAction } from "./moreActions";
+import MoreMenu from "./MoreMenu.vue";
 import { useHand } from "./useHand";
 
 // Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
@@ -36,6 +39,7 @@ const shell = useShellStore();
 const layout = useLayoutStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
+const more = ref<InstanceType<typeof MoreMenu> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
 const refused = ref("");
 const menuOpen = ref(false);
@@ -53,6 +57,21 @@ const writtenTask = computed(() => taskOf("draft", "write"));
 const prose = computed(() => props.entry?.stage === "draft" || props.entry?.stage === "revised" || (props.entry?.stage === null && writtenTask.value?.state === "done"));
 const revising = ref(false);
 const stampTask = computed(() => taskOf("output", "stamp"));
+const narrow = computed(() => layout.tier === "narrow");
+const tintName = computed(() => (named.value ? "Authors" : "Agent text"));
+// Below 900px, every tool the one row has no place for.
+const rest = computed<MenuAction[]>(() => [
+  ...(props.mode === "edit" ? [] : [{ id: "tint", label: tintName.value, pressed: tint.value.on, disabled: tex.value, note: tex.value ? "Markdown drafts only" : null, run: () => void toggleTint(props.draft) }]),
+  { id: "stamp", label: "Stamp", mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() },
+  ...(writes.value
+    ? [
+        { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
+        { id: "roll-back", label: "Roll back…", run: openRollback },
+      ]
+    : [{ id: "hand", label: "Hand to agent", disabled: !agent.session || agent.choosing, run: handOrAsk }]),
+  ...(props.carry ? [{ id: "carry", label: "Carry…", disabled: !!props.carryBlocked, note: props.carryBlocked, run: props.carry }] : []),
+  ...(prose.value ? [{ id: "revise", label: "Revise…", disabled: props.dirty, note: props.dirty ? "Save first: the agent reads the saved file" : null }] : []),
+]);
 
 function taskOf(stage: string, id: string): StepTask | null {
   return props.entry?.stages.find((found) => found.id === stage)?.tasks.find((task) => task.id === id) ?? null;
@@ -133,12 +152,17 @@ function menuClosed(event: Event): void {
   if (!rollbackAsked) return;
   rollbackAsked = false;
   event.preventDefault();
+  openRollback();
+}
+
+function openRollback(): void {
   rollbackLoaded.value = true;
   shell.rollbackOpen = true;
 }
 
 function focusMenu(): void {
-  (menuButton.value?.$el as HTMLElement | undefined)?.focus();
+  if (more.value) more.value.focus();
+  else (menuButton.value?.$el as HTMLElement | undefined)?.focus();
 }
 
 onMounted(roving);
@@ -148,66 +172,68 @@ onUpdated(roving);
 <template>
   <div class="flex flex-col gap-1">
     <div ref="bar" role="toolbar" aria-label="Draft" class="flex flex-wrap items-center gap-1" @keydown="onKeydown" @focusin="onFocusin">
-      <div role="group" aria-label="View" class="flex gap-1">
-        <Button
+      <span v-if="!fits && !narrow" id="needs-width" class="text-muted-foreground text-xs">{{ NEEDS_WIDTH }}</span>
+      <div role="group" aria-label="View" class="me-2 flex">
+        <ToggleButton
+          v-if="fits || !narrow"
           data-tool
           data-mode="split"
-          size="sm"
-          variant="outline"
-          :aria-pressed="mode === 'split'"
+          :pressed="mode === 'split'"
           :aria-disabled="!fits || undefined"
           :aria-describedby="fits ? undefined : 'needs-width'"
-          :class="!fits && 'opacity-50'"
+          :class="['rounded-e-none focus-visible:z-10', !fits && 'opacity-50']"
           @click="choose('split')"
-        >⫼ Side by side</Button>
-        <span v-if="!fits" id="needs-width" class="sr-only">{{ NEEDS_WIDTH }}</span>
-        <span v-if="!fits" aria-hidden="true" class="text-muted-foreground self-center text-xs">{{ NEEDS_WIDTH }}</span>
-        <Button data-tool data-mode="read" size="sm" variant="outline" :aria-pressed="mode === 'read'" @click="choose('read')">Read</Button>
-        <Button data-tool data-mode="edit" size="sm" variant="outline" :aria-pressed="mode === 'edit'" @click="choose('edit')">Edit</Button>
+        >⫼ Side by side</ToggleButton>
+        <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits || !narrow ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="choose('read')">Read</ToggleButton>
+        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="choose('edit')">Edit</ToggleButton>
       </div>
-      <Button
-        v-if="mode !== 'edit'"
+      <ToggleButton
+        v-if="mode !== 'edit' && !narrow"
         data-tool
         data-tint
-        size="sm"
-        variant="outline"
-        :aria-pressed="tint.on"
+        :pressed="tint.on"
         :aria-disabled="tex || undefined"
         :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since, and the equations, code and figures it made'"
         :class="tex && 'opacity-50'"
         @click="tex || toggleTint(draft)"
-      >{{ named ? "Authors" : "Agent text" }}</Button>
+      >{{ tintName }}</ToggleButton>
       <Button data-tool data-gate size="sm" variant="outline" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
         Gate<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>
       </Button>
-      <Button data-tool data-stamp size="sm" variant="outline" :aria-busy="busy === 'stamp' || undefined" :disabled="busy !== null" @click="stamp">
-        Stamp<template v-if="stampTask"><span aria-hidden="true">{{ TASK_MARKS[stampTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[stampTask.state].words }}</span></template>
-      </Button>
-      <Popover v-if="writes" v-model:open="menuOpen">
-        <PopoverTrigger as-child>
-          <Button ref="menuButton" data-tool data-agent-menu size="sm" variant="outline">Agent writes<ChevronDown aria-hidden="true" /></Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" class="flex w-48 flex-col gap-1 p-1" @close-auto-focus="menuClosed">
-          <Button variant="ghost" size="sm" class="justify-start" data-take-back @click="takeBack">Take back</Button>
-          <Button variant="ghost" size="sm" class="justify-start" data-roll-back @click="askRollback">Roll back…</Button>
-        </PopoverContent>
-      </Popover>
+      <MoreMenu v-if="narrow" ref="more" :actions="rest">
+        <p v-if="bound && !writes" data-agent-note class="text-muted-foreground px-3 pb-1 text-xs">The agent writes <DraftName :draft="bound" /></p>
+        <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
+      </MoreMenu>
       <template v-else>
-        <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.session || agent.choosing" @click="handOrAsk">Hand to agent</Button>
-        <span v-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
+        <Button data-tool data-stamp size="sm" variant="outline" :aria-busy="busy === 'stamp' || undefined" :disabled="busy !== null" @click="stamp">
+          Stamp<template v-if="stampTask"><span aria-hidden="true">{{ TASK_MARKS[stampTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[stampTask.state].words }}</span></template>
+        </Button>
+        <Popover v-if="writes" v-model:open="menuOpen">
+          <PopoverTrigger as-child>
+            <Button ref="menuButton" data-tool data-agent-menu size="sm" variant="outline">Agent writes<ChevronDown aria-hidden="true" /></Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" class="flex w-48 flex-col gap-1 p-1" @close-auto-focus="menuClosed">
+            <Button variant="ghost" size="sm" class="justify-start" data-take-back @click="takeBack">Take back</Button>
+            <Button variant="ghost" size="sm" class="justify-start" data-roll-back @click="askRollback">Roll back…</Button>
+          </PopoverContent>
+        </Popover>
+        <template v-else>
+          <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.session || agent.choosing" @click="handOrAsk">Hand to agent</Button>
+          <span v-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
+        </template>
+        <template v-if="carry">
+          <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry()">Carry…</Button>
+          <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
+        </template>
+        <Popover v-if="prose" v-model:open="revising">
+          <PopoverTrigger as-child>
+            <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? 'Save first: the agent reads the saved file' : undefined">Revise…</Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
+            <ReviseForm :draft="draft" @done="revising = false" />
+          </PopoverContent>
+        </Popover>
       </template>
-      <template v-if="carry">
-        <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry()">Carry…</Button>
-        <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
-      </template>
-      <Popover v-if="prose" v-model:open="revising">
-        <PopoverTrigger as-child>
-          <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? 'Save first: the agent reads the saved file' : undefined">Revise…</Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
-          <ReviseForm :draft="draft" @done="revising = false" />
-        </PopoverContent>
-      </Popover>
     </div>
     <AuthorToggles v-if="named && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>

@@ -62,18 +62,17 @@ describe("the draft steps at 375px", () => {
   it("has a Steps tab with the menu, a Draft tab with the step, and the Agent; a choice goes to the Draft tab", async () => {
     const { router } = await stepsAt(observer, 375);
     expect([...document.querySelectorAll('[role="tab"]')].map((found) => found.textContent?.trim())).toEqual(["Steps", "Draft", "Agent"]);
-    expect(tab("Steps").getAttribute("aria-selected")).toBe("true");
+    expect(tab("Draft").getAttribute("aria-selected")).toBe("true");
     expect(menu()).toHaveLength(5);
-    tab("Draft").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    await settle();
-    expect(router.currentRoute.value.query.pane).toBe("draft");
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
     expect(document.querySelector('[role="toolbar"][aria-label="Draft"]')).not.toBeNull();
     tab("Steps").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
-    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(router.currentRoute.value.query.pane).toBe("steps");
     document.querySelector<HTMLButtonElement>('[data-step-id="report"]')!.click();
     await settle();
-    expect(router.currentRoute.value.query).toMatchObject({ step: "report", pane: "draft" });
+    expect(router.currentRoute.value.query).toMatchObject({ step: "report" });
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
     tab("Steps").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     button("Advanced").click();

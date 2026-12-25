@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { Button } from "@/components/ui/button";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { useTopicsStore } from "@/stores/topics";
 
 import GroupsSlider from "./GroupsSlider.vue";
@@ -20,6 +20,6 @@ const uncovered = computed(() => topics.graph.value!.uncovered.length);
     <TopicPickers />
     <GroupsSlider />
     <p v-if="topics.capped" role="status" class="text-muted-foreground basis-full text-xs">Papers show for three topics at a time: close one before opening another.</p>
-    <Button v-if="uncovered" variant="outline" size="sm" class="ms-auto" :aria-pressed="topics.settings.answer === 'uncovered'" data-ask="uncovered" @click="topics.ask('uncovered')">Uncovered · {{ uncovered }}</Button>
+    <ToggleButton v-if="uncovered" class="ms-auto" :pressed="topics.settings.answer === 'uncovered'" data-ask="uncovered" @click="topics.ask('uncovered')">Uncovered · {{ uncovered }}</ToggleButton>
   </div>
 </template>
