@@ -7,7 +7,6 @@ agenda, with the absence named. Neither it nor `--accept` touches the draft. `--
 the aids first: a pre-edit `.json` would silently report an unresolved finding resolved.
 """
 
-import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -168,7 +167,7 @@ def _drop_renders(draft: Path) -> list[str]:
     for fmt in gone:
         review.report_path(draft, "agenda", fmt).unlink(missing_ok=True)
     if gone:
-        again = shlex.join(["chitragupta", "review", "agenda", dossier.draft_relpath(draft)])
+        again = f"chitragupta review agenda {dossier.draft_relpath(draft)}"
         events.note(
             f"removed this agenda's earlier {' and '.join(gone)}: an accept or un-accept files "
             f"only its .md and .json, so they would no longer match it; run `{again}` to render "
