@@ -32,7 +32,7 @@ class TestGetHelpers:
     def test_raises_when_leaf_is_not_a_string(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"section": {"key": 123}})
         monkeypatch.delenv("MY_VAR", raising=False)
-        with pytest.raises(ValueError, match="must be a string"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a string"):
             config._get("MY_VAR", "section", "key", default="fallback")
 
     def test_float_env_var_wins(self, monkeypatch):
@@ -58,20 +58,20 @@ class TestGetHelpers:
     def test_float_raises_when_bool_in_toml(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": True}})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
-        with pytest.raises(ValueError, match="must be a number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
 
     def test_float_raises_when_string_in_toml(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": "3.0"}})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
-        with pytest.raises(ValueError, match="must be a number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
 
     @pytest.mark.parametrize("raw", ["nan", "NaN", " -nan "])
     def test_a_nan_float_from_the_environment_is_refused_naming_it(self, monkeypatch, raw):
         monkeypatch.setattr(config_load, "_toml", {})
         monkeypatch.setenv("PROVENANCE_WEAK_SCORE", raw)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(config_load.ConfigValueError) as excinfo:
             config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
         message = str(excinfo.value)
         assert "PROVENANCE_WEAK_SCORE" in message and "environment" in message
@@ -80,7 +80,7 @@ class TestGetHelpers:
     def test_a_nan_float_in_config_toml_is_refused_naming_it(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"provenance": {"weak_score": float("nan")}})
         monkeypatch.delenv("PROVENANCE_WEAK_SCORE", raising=False)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(config_load.ConfigValueError) as excinfo:
             config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
         message = str(excinfo.value)
         assert "[provenance].weak_score" in message and "config.toml" in message
@@ -103,7 +103,7 @@ class TestGetHelpers:
     def test_float_raises_named_error_on_unparseable_env_var(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": 3.0}})
         monkeypatch.setenv("MY_TIMEOUT", "not-a-number")
-        with pytest.raises(ValueError, match="MY_TIMEOUT.*must be a number"):
+        with pytest.raises(config_load.ConfigValueError, match="MY_TIMEOUT.*must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
 
     @pytest.mark.parametrize(
@@ -131,7 +131,7 @@ class TestGetHelpers:
     @pytest.mark.parametrize("raw", ["ture", "flase", "2", "enabled", "y", "nope"])
     def test_bool_env_var_rejects_a_word_it_does_not_know(self, monkeypatch, raw):
         monkeypatch.setenv("MY_FLAG", raw)
-        with pytest.raises(ValueError, match="MY_FLAG.*must be true or false"):
+        with pytest.raises(config_load.ConfigValueError, match="MY_FLAG.*must be true or false"):
             config._get_bool("MY_FLAG", "enrich", "flag", default=True)
 
     @pytest.mark.parametrize("value", [True, False])
@@ -161,7 +161,7 @@ class TestGetHelpers:
         self, monkeypatch, getter, kwargs, raw
     ):
         monkeypatch.setenv("MY_SETTING", raw)
-        with pytest.raises(ValueError, match="MY_SETTING"):
+        with pytest.raises(config_load.ConfigValueError, match="MY_SETTING"):
             getter("MY_SETTING", "enrich", "setting", **kwargs)
 
     def test_bool_falls_back_to_toml(self, monkeypatch):
@@ -179,7 +179,7 @@ class TestGetHelpers:
     def test_bool_raises_when_toml_leaf_is_not_a_bool(self, monkeypatch):
         monkeypatch.delenv("MY_FLAG", raising=False)
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"flag": "yes"}})
-        with pytest.raises(ValueError, match="must be true or false"):
+        with pytest.raises(config_load.ConfigValueError, match="must be true or false"):
             config._get_bool("MY_FLAG", "enrich", "flag", default=False)
 
     def test_int_env_var_wins(self, monkeypatch):
@@ -210,32 +210,32 @@ class TestGetHelpers:
     def test_int_raises_on_fractional_toml_value(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3.9}})
         monkeypatch.delenv("MY_COUNT", raising=False)
-        with pytest.raises(ValueError, match="must be a whole number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     def test_int_raises_on_fractional_env_var(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3}})
         monkeypatch.setenv("MY_COUNT", "3.5")
-        with pytest.raises(ValueError, match="must be a whole number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     def test_int_raises_on_bool_in_toml(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": True}})
         monkeypatch.delenv("MY_COUNT", raising=False)
-        with pytest.raises(ValueError, match="must be a whole number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     @pytest.mark.parametrize("raw", ["3.0", "1e3"])
     def test_int_raises_on_a_float_shaped_string(self, monkeypatch, raw):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": raw}})
         monkeypatch.delenv("MY_COUNT", raising=False)
-        with pytest.raises(ValueError, match="must be a whole number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     def test_int_raises_on_non_numeric_string(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": "many"}})
         monkeypatch.delenv("MY_COUNT", raising=False)
-        with pytest.raises(ValueError, match="must be a whole number"):
+        with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
 
@@ -301,17 +301,17 @@ class TestGetWorkers:
     @pytest.mark.parametrize("raw", ["0", "-1"])
     def test_below_one_is_rejected(self, monkeypatch, raw):
         monkeypatch.setenv("W", raw)
-        with pytest.raises(ValueError, match="positive integer"):
+        with pytest.raises(config_load.ConfigValueError, match="positive integer"):
             config._get_workers("W", "parser", "workers", default=1)
 
     def test_nonsense_string_is_rejected(self, monkeypatch):
         monkeypatch.setenv("W", "lots")
-        with pytest.raises(ValueError, match="positive integer"):
+        with pytest.raises(config_load.ConfigValueError, match="positive integer"):
             config._get_workers("W", "parser", "workers", default=1)
 
     def test_bool_is_rejected(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"parser": {"workers": True}})
-        with pytest.raises(ValueError, match="positive integer"):
+        with pytest.raises(config_load.ConfigValueError, match="positive integer"):
             config._get_workers("W", "parser", "workers", default=1)
 
 
@@ -335,22 +335,22 @@ class TestGetPositiveInt:
     @pytest.mark.parametrize("raw", ["0", "-1"])
     def test_below_one_is_rejected(self, monkeypatch, raw):
         monkeypatch.setenv("N", raw)
-        with pytest.raises(ValueError, match="whole number >= 1"):
+        with pytest.raises(config_load.ConfigValueError, match="whole number >= 1"):
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
     def test_nonsense_string_is_rejected(self, monkeypatch):
         monkeypatch.setenv("N", "several")
-        with pytest.raises(ValueError, match="whole number >= 1"):
+        with pytest.raises(config_load.ConfigValueError, match="whole number >= 1"):
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
     def test_bool_is_rejected(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"embed_top_k": True}})
-        with pytest.raises(ValueError, match="whole number >= 1"):
+        with pytest.raises(config_load.ConfigValueError, match="whole number >= 1"):
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
     def test_a_float_is_rejected_rather_than_truncated(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"embed_top_k": 2.7}})
-        with pytest.raises(ValueError, match="whole number >= 1"):
+        with pytest.raises(config_load.ConfigValueError, match="whole number >= 1"):
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
 
@@ -398,14 +398,14 @@ class TestGetStartMethod:
 
     def test_a_typo_is_rejected_with_the_alternatives(self, monkeypatch):
         monkeypatch.setenv("M", "forkserv")
-        with pytest.raises(ValueError, match="auto, forkserver, spawn"):
+        with pytest.raises(config_load.ConfigValueError, match="auto, forkserver, spawn"):
             config._get_choice(
                 "M", "parser", "start_method", default="auto", choices=config.PARSER_START_METHODS
             )
 
     def test_fork_is_rejected(self, monkeypatch):
         monkeypatch.setenv("M", "fork")
-        with pytest.raises(ValueError, match="auto, forkserver, spawn"):
+        with pytest.raises(config_load.ConfigValueError, match="auto, forkserver, spawn"):
             config._get_choice(
                 "M", "parser", "start_method", default="auto", choices=config.PARSER_START_METHODS
             )
@@ -447,7 +447,9 @@ class TestGetLogLevel:
 
     def test_a_typo_is_rejected_with_the_alternatives(self, monkeypatch):
         monkeypatch.setenv("M", "WARN")
-        with pytest.raises(ValueError, match="DEBUG, INFO, WARNING, ERROR, CRITICAL"):
+        with pytest.raises(
+            config_load.ConfigValueError, match="DEBUG, INFO, WARNING, ERROR, CRITICAL"
+        ):
             config._get_choice("M", "logging", "level", default="INFO", choices=config.LOG_LEVELS)
 
 
@@ -503,7 +505,7 @@ class TestModuleReloadWithEnvOverrides:
         self, monkeypatch, _empty_config_toml, bad
     ):
         monkeypatch.setenv("RETRIEVAL_WEIGHT_TITLE", bad)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(config_load.ConfigValueError) as excinfo:
             importlib.reload(config)
         assert "weight_title" in str(excinfo.value)
         monkeypatch.delenv("RETRIEVAL_WEIGHT_TITLE")
@@ -518,7 +520,9 @@ class TestModuleReloadWithEnvOverrides:
 
     def test_an_unknown_parser_backend_is_rejected_at_load(self, monkeypatch, _empty_config_toml):
         monkeypatch.setenv("PARSER", "ocrmypdf")
-        with pytest.raises(ValueError, match="pdftotext, docling, not 'ocrmypdf'"):
+        with pytest.raises(
+            config_load.ConfigValueError, match="pdftotext, docling, not 'ocrmypdf'"
+        ):
             importlib.reload(config)
         monkeypatch.delenv("PARSER")
         importlib.reload(config)
@@ -561,7 +565,7 @@ class TestModuleReloadWithEnvOverrides:
     @pytest.mark.parametrize("bad", ["-0.5", "inf", "nan"])
     def test_a_negative_or_non_finite_k1_is_rejected(self, monkeypatch, _empty_config_toml, bad):
         monkeypatch.setenv("RETRIEVAL_K1", bad)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(config_load.ConfigValueError) as excinfo:
             importlib.reload(config)
         assert "[retrieval].k1" in str(excinfo.value)
         monkeypatch.delenv("RETRIEVAL_K1")
@@ -570,7 +574,7 @@ class TestModuleReloadWithEnvOverrides:
     @pytest.mark.parametrize("bad", ["-0.1", "1.5"])
     def test_a_b_outside_the_unit_interval_is_rejected(self, monkeypatch, _empty_config_toml, bad):
         monkeypatch.setenv("RETRIEVAL_B", bad)
-        with pytest.raises(ValueError) as excinfo:
+        with pytest.raises(config_load.ConfigValueError) as excinfo:
             importlib.reload(config)
         assert "[retrieval].b" in str(excinfo.value)
         monkeypatch.delenv("RETRIEVAL_B")
@@ -694,7 +698,9 @@ class TestModuleReloadWithEnvOverrides:
 
     def test_a_negative_min_passage_chars_is_rejected(self, monkeypatch, _empty_config_toml):
         monkeypatch.setenv("WEBAPP_MIN_PASSAGE_CHARS", "-1")
-        with pytest.raises(ValueError, match=r"min_passage_chars \(or WEBAPP_MIN_PASSAGE_CHARS\)"):
+        with pytest.raises(
+            config_load.ConfigValueError, match=r"min_passage_chars \(or WEBAPP_MIN_PASSAGE_CHARS\)"
+        ):
             importlib.reload(config)
         monkeypatch.delenv("WEBAPP_MIN_PASSAGE_CHARS")
         importlib.reload(config)
@@ -729,22 +735,22 @@ class TestGetOptionalPositiveInt:
     @pytest.mark.parametrize("raw", ["0", "-5"])
     def test_non_positive_is_rejected(self, monkeypatch, raw):
         monkeypatch.setenv("K", raw)
-        with pytest.raises(ValueError, match=">= 1"):
+        with pytest.raises(config_load.ConfigValueError, match=">= 1"):
             config_load._get_optional_positive_int("K", "enrich", "k")
 
     def test_nonsense_is_rejected(self, monkeypatch):
         monkeypatch.setenv("K", "lots")
-        with pytest.raises(ValueError, match=">= 1"):
+        with pytest.raises(config_load.ConfigValueError, match=">= 1"):
             config_load._get_optional_positive_int("K", "enrich", "k")
 
     def test_bool_in_toml_is_rejected(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": True}})
-        with pytest.raises(ValueError, match=">= 1"):
+        with pytest.raises(config_load.ConfigValueError, match=">= 1"):
             config_load._get_optional_positive_int("K", "enrich", "k")
 
     def test_a_float_is_rejected(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": 8.5}})
-        with pytest.raises(ValueError, match=">= 1"):
+        with pytest.raises(config_load.ConfigValueError, match=">= 1"):
             config_load._get_optional_positive_int("K", "enrich", "k")
 
 
@@ -774,17 +780,17 @@ class TestGetOptionalFloat:
     @pytest.mark.parametrize("raw", ["0", "-5"])
     def test_non_positive_is_rejected(self, monkeypatch, raw):
         monkeypatch.setenv("T", raw)
-        with pytest.raises(ValueError, match="positive number"):
+        with pytest.raises(config_load.ConfigValueError, match="positive number"):
             config._get_optional_float("T", "parser", "t")
 
     def test_nonsense_is_rejected(self, monkeypatch):
         monkeypatch.setenv("T", "soon")
-        with pytest.raises(ValueError, match="positive number"):
+        with pytest.raises(config_load.ConfigValueError, match="positive number"):
             config._get_optional_float("T", "parser", "t")
 
     def test_bool_in_toml_is_rejected(self, monkeypatch):
         monkeypatch.setattr(config_load, "_toml", {"parser": {"t": True}})
-        with pytest.raises(ValueError, match="positive number"):
+        with pytest.raises(config_load.ConfigValueError, match="positive number"):
             config._get_optional_float("T", "parser", "t")
 
     @pytest.mark.parametrize("raw", ["off", "none", "OFF", " off "])
@@ -802,7 +808,7 @@ class TestGetOptionalFloat:
     @pytest.mark.parametrize("raw", ["nan", "inf", "-inf", "Infinity"])
     def test_non_finite_durations_are_rejected(self, monkeypatch, raw):
         monkeypatch.setenv("T", raw)
-        with pytest.raises(ValueError, match="positive number"):
+        with pytest.raises(config_load.ConfigValueError, match="positive number"):
             config._get_optional_float("T", "parser", "t")
 
 
@@ -1012,6 +1018,42 @@ class TestAuthorId:
         ],
     )
     def test_a_bad_author_id_is_refused(self, monkeypatch, name):
-        with pytest.raises(ValueError, match="author/id") as refused:
+        with pytest.raises(config_load.ConfigValueError, match="author/id") as refused:
             self._read(monkeypatch, {"author": {"id": name}})
         assert repr(name) in str(refused.value)
+
+
+@pytest.mark.parametrize(
+    ("getter", "kwargs"),
+    [
+        (config_load._get, {}),
+        (config_load._get_float, {"default": 1.0}),
+        (config_load._get_int, {"default": 1}),
+        (config_load._get_positive_int, {"default": 1}),
+        (config_load._get_optional_float, {}),
+        (config_load._get_bool, {"default": True}),
+        (config_load._get_workers, {"default": 1}),
+        (config_load._get_choice, {"default": "a", "choices": ("a", "b")}),
+    ],
+)
+@pytest.mark.parametrize(
+    ("node", "shown"), [({"token": "s3cret"}, "a table"), (["s3cret"], "an array")]
+)
+def test_a_table_or_array_where_a_value_belongs_is_named_not_printed(
+    monkeypatch, getter, kwargs, node, shown
+):
+    monkeypatch.delenv("MY_SETTING", raising=False)
+    monkeypatch.setattr(config_load, "_toml", {"enrich": {"setting": node}})
+    with pytest.raises(config_load.ConfigValueError) as refused:
+        getter("MY_SETTING", "enrich", "setting", **kwargs)
+    assert "s3cret" not in str(refused.value)
+    assert str(refused.value).endswith(f"not {shown}.")
+
+
+def test_a_malformed_config_toml_is_one_refusal_naming_the_file(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[retrieval\nsecret = "s3cret"\n', encoding="utf-8")
+    with pytest.raises(config_load.ConfigValueError) as refused:
+        config_load.load(path)
+    assert str(refused.value).startswith(f"{path} is not valid TOML: ")
+    assert "s3cret" not in str(refused.value)

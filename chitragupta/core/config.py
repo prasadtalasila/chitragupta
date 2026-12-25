@@ -105,7 +105,7 @@ def _get_field_weight(field: str) -> float:
         f"RETRIEVAL_WEIGHT_{field.upper()}", "retrieval", f"weight_{field}", default=1.0
     )
     if not 0.0 <= weight < math.inf:
-        raise ValueError(
+        raise config_load.ConfigValueError(
             f"[retrieval].weight_{field} must be a finite number at least 0, not {weight!r}. "
             "1.0 leaves ranking exactly as it is."
         )
@@ -123,7 +123,7 @@ def _get_bm25_constant(key: str, default: float, upper: float) -> float:
     value = _get_float(f"RETRIEVAL_{key.upper()}", "retrieval", key, default=default)
     if not (math.isfinite(value) and 0.0 <= value <= upper):
         allowed = "at least 0" if upper == math.inf else f"between 0 and {upper:g}"
-        raise ValueError(
+        raise config_load.ConfigValueError(
             f"[retrieval].{key} must be a finite number {allowed}, not {value!r}. "
             f"{default} is what this project ships, and what #788's sweep examined."
         )
@@ -271,7 +271,7 @@ WEBAPP_MIN_PASSAGE_CHARS = _get_int(
     "WEBAPP_MIN_PASSAGE_CHARS", "webapp", "min_passage_chars", default=60
 )
 if WEBAPP_MIN_PASSAGE_CHARS < 0:
-    raise ValueError(
+    raise config_load.ConfigValueError(
         "webapp/min_passage_chars (or WEBAPP_MIN_PASSAGE_CHARS) must be a whole number >= 0,"
         f" not {WEBAPP_MIN_PASSAGE_CHARS!r}."
     )

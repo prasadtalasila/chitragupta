@@ -263,9 +263,89 @@ class TestNumbersAndSymbols:
     def test_a_quote_with_no_number_or_symbol_is_unchanged(self):
         assert match.locate("the band by", passages(SENTENCE)) == ("exact", [4])
 
-    def test_a_thousands_comma_reads_as_the_same_number(self):
-        source = passages("The corpus holds 1,200 papers on twins in total.")
-        assert match.locate("holds 1200 papers on twins", source) == ("exact", [4])
+    @pytest.mark.parametrize(
+        ("source", "quote", "located"),
+        [
+            ("holds 1,200,000 papers on twins", "holds 1200000 papers on twins", ("exact", [4])),
+            ("holds 1,200.5 papers on twins", "holds 1200.5 papers on twins", ("exact", [4])),
+            ("holds 1,200 papers on twins", "holds 1,200 papers on twins", ("exact", [4])),
+            ("holds 1,200 papers on twins", "holds 1200 papers on twins", None),
+            ("holds 1200 papers on twins", "holds 1,200 papers on twins", None),
+            ("an error rate of 1,5 percent here", "an error rate of 15 percent here", None),
+            (
+                "an error rate of 1,5 percent here",
+                "an error rate of 1.5 percent here",
+                ("exact", [4]),
+            ),
+            (
+                "an error rate of 1.5 percent here",
+                "an error rate of 1,5 percent here",
+                ("exact", [4]),
+            ),
+            ("an error rate of 1,25 percent here", "an error rate of 125 percent here", None),
+            (
+                "an error rate of 1,5 percent here",
+                "an error rate of 1,5 percent here",
+                ("exact", [4]),
+            ),
+        ],
+    )
+    def test_a_comma_is_a_decimal_point_unless_it_is_surely_a_thousands_separator(
+        self, source, quote, located
+    ):
+        assert match.locate(quote, passages(source)) == located
+
+    @pytest.mark.parametrize(
+        ("source", "quote"),
+        [
+            (
+                "the bound holds when x ≥ 4 for every input",
+                "the bound holds when x >= 4 for every input",
+            ),
+            (
+                "the bound holds when x >= 4 for every input",
+                "the bound holds when x ≥ 4 for every input",
+            ),
+            (
+                "the bound holds when x ≤ 4 for every input",
+                "the bound holds when x <= 4 for every input",
+            ),
+            (
+                "the bound holds when x ≠ 4 for every input",
+                "the bound holds when x != 4 for every input",
+            ),
+            (
+                "the bound holds when x != 4 for every input",
+                "the bound holds when x ≠ 4 for every input",
+            ),
+        ],
+    )
+    def test_a_two_character_comparison_is_its_one_character_sign(self, source, quote):
+        assert match.locate(quote, passages(source)) == ("exact", [4])
+
+    @pytest.mark.parametrize(
+        ("source", "quote"),
+        [
+            (
+                "the bound holds when x ≠ 4 for every input",
+                "the bound holds when x = 4 for every input",
+            ),
+            (
+                "the bound holds when x = 4 for every input",
+                "the bound holds when x ≠ 4 for every input",
+            ),
+            (
+                "the bound holds when x ≥ 4 for every input",
+                "the bound holds when x > 4 for every input",
+            ),
+            (
+                "the bound holds when x ≮ 4 for every input",
+                "the bound holds when x < 4 for every input",
+            ),
+        ],
+    )
+    def test_a_dropped_negation_or_equality_is_not_found(self, source, quote):
+        assert match.locate(quote, passages(source)) is None
 
     def test_an_elided_piece_with_an_altered_number_is_not_found(self):
         quote = "attenuates the band by 15 dB ... a second stage adds 15 dB"

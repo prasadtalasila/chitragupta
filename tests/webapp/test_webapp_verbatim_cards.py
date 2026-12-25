@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import results, review
+from chitragupta.core import config, results, review
 from chitragupta.core.corpus import ledger
 from chitragupta.webapp import _spare
 from chitragupta.webapp._app import build_app
@@ -67,6 +67,19 @@ def test_the_read_runs_the_core_and_says_no_full_run_is_in_flight(project, clien
     assert body["scan_running"] is False
     assert body["verb"] == "review verbatim-cards"
     assert [card["kind"] for card in body["cards"]] == ["copied"]
+
+
+def test_the_read_says_in_its_notes_that_no_parsed_text_was_compared(project, client):
+    _copying(project)
+    for parsed in config.PARSED_DIR.iterdir():
+        parsed.unlink()
+    body = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()
+    assert body["cards"] == []
+    assert [note.split(":")[0] for note in body["notes"]] == [
+        "tier exact did not run",
+        "tier skip-gram did not run",
+    ]
+    assert all("restore `content/parsed/`" in note for note in body["notes"])
 
 
 def test_the_read_of_a_missing_draft_is_the_cores_refusal(project, client):
@@ -210,9 +223,15 @@ def test_accept_after_refile_records_every_id(project, client):
     assert client.post(REFILE, json={"draft": COPIED}, headers=_headers()).status_code == 200
     ready = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()["cards"][0]
     assert ready["needs_refile"] is False
+    earlier = review.report_path(project / COPIED, "agenda", "pdf")
+    earlier.write_bytes(b"%PDF-1.4 earlier")
     body = {"draft": COPIED, "accept": ready["agenda_ids"]}
     accepted = confirmed(client, "/api/review/agenda/accept", body)
     assert accepted.status_code == 200, accepted.text
+    payload = accepted.json()["payload"]
+    assert sorted(payload["written"]) == ["json", "md"]
+    assert not earlier.exists()
+    assert any(note.startswith("removed this agenda's earlier pdf: ") for note in payload["notes"])
     after = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()["cards"][0]
     assert after["state"] == "accepted"
     assert after["accepted_ids"] == ready["agenda_ids"]

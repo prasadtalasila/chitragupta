@@ -198,6 +198,7 @@ REGISTER = {
     "review/_coverage_run.py::record": (68,),
     "review/_verbatim_run.py::record": (64,),
     "review/_coverage_reject.py::reject": (126,),
+    "review/agenda/__init__.py::_drop_renders": (83, 123),
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
     "review/figure_layout/_probe.py::measure": "temp",
