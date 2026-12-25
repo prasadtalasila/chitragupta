@@ -49,7 +49,7 @@ describe("the landing, on a copy of the sample project", () => {
     await atWidth(page, width, tier);
     expect(await page.$('form[aria-label="Find a paper"]')).not.toBeNull();
     expect(Boolean(await page.$('[data-genre="survey"]'))).toBe(cards);
-    expect(Boolean(await page.$("::-p-text(+ New)"))).toBe(!cards);
+    expect(Boolean(await page.$("[data-new-draft]"))).toBe(!cards);
     expect(await page.$('[aria-label="Continue"][role="tablist"]')).toBeNull();
     await page.waitForSelector('[role="tree"][aria-label="Drafts"] [data-kind="draft"]');
     expect(Boolean(await page.$("[data-draft-actions] a"))).toBe(tier === "wide");

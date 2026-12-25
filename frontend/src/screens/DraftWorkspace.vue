@@ -136,10 +136,10 @@ function choose(next: Mode): void {
   setQuery({ mode: next === "read" && step.value.id !== "skeleton" ? undefined : next });
 }
 
-// On the narrow tier the step's view is the Draft tab, so choosing a step goes there.
+// On the narrow tier the step's view is the Draft tab, which no `pane` opens, so choosing a step goes there.
 function select(id: string): void {
   shell.corpusDrawerOpen = false;
-  setQuery({ step: id, pane: layout.tier === "narrow" ? "draft" : (route.query.pane as string | undefined) });
+  setQuery({ step: id, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined) });
 }
 
 function openGroup(group: Group | null): void {

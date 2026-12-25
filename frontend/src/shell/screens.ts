@@ -26,7 +26,7 @@ export const SCREENS: Readonly<Record<Screen, ScreenSpec>> = {
   landing: { flex: "main", side: null, tabs: ["home", "agent"], first: "main", middle: null },
   corpus: { flex: "view", side: "menu", tabs: ["corpus", "view", "agent"], second: "view", start: "view", first: "menu", middle: "view", yields: true },
   reader: { flex: "reader", side: "list", tabs: ["home", "corpus", "agent"], first: "list", middle: "reader" },
-  draft: { flex: "step", side: "rail", tabs: ["steps", "draft", "agent"], second: "draft", first: "rail", middle: "step", yields: true },
+  draft: { flex: "step", side: "rail", tabs: ["steps", "draft", "agent"], second: "draft", start: "draft", first: "rail", middle: "step", yields: true },
   book: { flex: "stop", side: "subway", tabs: ["book", "agent"], first: "subway", middle: "stop", yields: true },
   dossier: { flex: "file", side: "files", tabs: ["files", "file", "agent"], second: "file", first: "files", middle: "file", yields: true },
   review: { flex: "report", side: "files", tabs: ["reviews", "report", "agent"], second: "report", first: "files", middle: "report", yields: true },

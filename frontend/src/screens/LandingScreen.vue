@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Plus } from "lucide-vue-next";
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -46,9 +47,12 @@ onBeforeUnmount(() => (shell.landingNotice = null));
           <PaperSearch />
           <div class="grid gap-6 @[720px]:grid-cols-2">
             <GenreCards v-if="layout.tier === 'wide'" class="order-last @[720px]:order-first" @choose="choose" />
-            <ContinueList />
+            <ContinueList>
+              <template v-if="layout.tier !== 'wide'" #start>
+                <Button variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
+              </template>
+            </ContinueList>
           </div>
-          <Button v-if="layout.tier !== 'wide'" variant="outline" class="self-start" @click="cardsOpen = true">+ New</Button>
         </div>
       </PaneSection>
     </template>

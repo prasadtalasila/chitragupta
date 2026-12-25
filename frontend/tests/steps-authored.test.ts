@@ -125,9 +125,11 @@ describe("tier-4 writes on the draft's steps", () => {
     await vi.waitFor(() => expect(said()?.textContent).toBe("Gate refused: The list could not load (500: boom)."));
     const served = fetcher.getMockImplementation()!;
     fetcher.mockImplementation(((path: string) => (path === "/api/draft/dossier/stamp" ? Promise.reject(new TypeError("network")) : served(path))) as typeof served);
-    (document.querySelector("[data-stamp]") as HTMLButtonElement).click();
+    (document.querySelector("[data-more]") as HTMLButtonElement).click();
     await settle();
-    expect(said()?.textContent).toBe("");
+    (document.querySelector('[data-more-item="stamp"]') as HTMLButtonElement).click();
+    await settle();
+    await vi.waitFor(() => expect(said()?.textContent).toBe(""));
     await go();
     await vi.waitFor(() => expect(said()?.textContent).toBe("Stamp refused: The server is not answering."));
   });

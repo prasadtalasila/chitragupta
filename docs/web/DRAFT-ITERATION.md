@@ -21,14 +21,17 @@ A draft opens in **Read**, on its **Content** step.
   follow each Save, Gate, gate the agent runs and corpus sync. A link
   such as `[see](#methods)` goes to
   the heading with that identifier. A `.tex` draft shows its source,
-  highlighted, with its math drawn.
+  highlighted, with its math drawn. A line of text stops at about 80
+  characters on a wide screen; tables, figures and equations use the
+  whole pane.
 - **Edit** is the editor, in the same pane. Unsaved text survives a
   switch to Read and back. Reloading or closing the page while any text
   is unsaved asks first.
 - **⫼ Side by side** shows Edit on the left and Read on the right,
   scrolled together; Read refreshes on Save. It needs a pane of 760px,
   or the button says "Needs more width". In a window under 1200px the
-  halves are tabs.
+  halves are tabs. Under 900px the button is left out where the pane is
+  too narrow for it.
 
 ![Side by side: the editor on the left with its cards below it, the
 drawn draft on the right, and the toolbar above
@@ -59,6 +62,9 @@ Every step that shows a file has these buttons, in this order:
 The mode you are in is filled in, with a bold label, and so is Agent
 text or Authors while the tint is on. Gate and Stamp show their mark
 from the draft's steps.
+
+In a window under 900px the toolbar is one row: Read, Edit, Gate and a
+**⋯** menu, which holds the other buttons.
 
 ## ✏ Step 1: edit the file where it is
 
