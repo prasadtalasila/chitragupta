@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -202,18 +203,45 @@ def test_serve_ends_the_child_when_its_input_closes_before_the_answer_is_taken(t
     assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "ok"
 
 
-def test_serve_leaves_the_child_running_while_its_server_keeps_the_input_open():
+def _until(check):
+    deadline = time.monotonic() + WAIT / 3
+    while not check():
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+
+
+def test_serve_never_ends_a_child_that_answered_when_its_input_closes_after():
     left = threading.Event()
     reader, writer = _piped(_spare_worker.framed((builders.__name__, "missing", {})), held=True)
     with reader:
         with writer:
             out = io.BytesIO()
             _spare_worker.serve((), reader, out, lambda _code: left.set())
-            answered = _spare_worker.read_frame(io.BytesIO(out.getvalue()))
-            still = left.is_set()
-        assert left.wait(WAIT)
-    assert answered[0] == "raised"
-    assert not still
+            (watcher,) = [t for t in threading.enumerate() if t.name == _spare_worker.WATCHER]
+        watcher.join(WAIT)
+    assert not watcher.is_alive()
+    assert not left.is_set()
+    assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "raised"
+
+
+def test_a_spare_that_answered_exits_by_the_normal_path_when_its_input_closes_at_once(tmp_path):
+    gate = tmp_path / "gate"
+    child = _spare.start(WARM, _jobs.environment())
+    try:
+        child.stdin.write(
+            _spare_worker.framed((builders.__name__, "lingering", {"gate": str(gate)}))
+        )
+        child.stdin.flush()
+        kind, _ = _spare_worker.read_frame(child.stdout)
+        child.stdin.close()
+        _until(Path(f"{gate}.eof").exists)
+        gate.write_text("go", encoding="utf-8")
+        assert child.wait(timeout=WAIT) == 0
+    finally:
+        child.kill()
+        child.wait()
+        child.stdout.close()
+    assert kind == "ok"
 
 
 def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():

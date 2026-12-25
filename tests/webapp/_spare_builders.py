@@ -1,3 +1,4 @@
+import atexit
 import dataclasses
 import os
 import sys
@@ -40,6 +41,16 @@ def lock():
 def held(*, gate, **_kwargs):
     while not Path(gate).exists():
         time.sleep(0.02)
+    return {"pid": os.getpid()}
+
+
+def lingering(*, gate):
+    def linger():
+        os.read(0, 1)
+        Path(f"{gate}.eof").touch()
+        held(gate=gate)
+
+    atexit.register(linger)
     return {"pid": os.getpid()}
 
 

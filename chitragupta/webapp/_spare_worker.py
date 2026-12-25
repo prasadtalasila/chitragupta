@@ -16,6 +16,7 @@ from typing import IO, Any
 UNPICKLABLE = "The call's answer could not be sent back to the webapp: {error}"
 # The exit of a child whose server went away before taking its answer.
 ORPHANED = 75
+WATCHER = "chitragupta-spare-watch"
 
 _LENGTH = struct.Struct(">I")
 
@@ -59,13 +60,15 @@ def encoded(answer: tuple[str, Any]) -> bytes:
         return pickle.dumps(raised(RuntimeError(UNPICKLABLE.format(error=exc))))
 
 
-def _orphaned(fd: int, leave: Callable[[int], object]) -> None:
+def _orphaned(fd: int, answered: threading.Event, leave: Callable[[int], object]) -> None:
     # The server writes nothing after the request and keeps stdin open until it has read the answer,
-    # so the read returns only when it died. The raw fd, never the buffered reader: a lock this
-    # thread held would abort the interpreter's own shutdown.
+    # so a read that returns before the answer is written means it died; after, the child is left to
+    # exit by the normal path, its atexit handlers included. The raw fd, never the buffered reader:
+    # a lock this thread held would abort the interpreter's own shutdown.
     with contextlib.suppress(OSError):
         os.read(fd, 1)
-    leave(ORPHANED)
+    if not answered.is_set():
+        leave(ORPHANED)
 
 
 def serve(
@@ -79,8 +82,13 @@ def serve(
     asked = read_frame(reader)
     if asked is None:
         return
-    threading.Thread(target=_orphaned, args=(reader.fileno(), leave), daemon=True).start()
-    writer.write(packed(encoded(answer_of(*asked))))
+    answered = threading.Event()
+    watch = (reader.fileno(), answered, leave)
+    threading.Thread(target=_orphaned, args=watch, name=WATCHER, daemon=True).start()
+    answer = packed(encoded(answer_of(*asked)))
+    # Before the write: the server may read the answer and close stdin before the flush returns.
+    answered.set()
+    writer.write(answer)
     writer.flush()
 
 
