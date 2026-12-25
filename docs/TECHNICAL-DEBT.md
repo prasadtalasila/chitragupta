@@ -190,7 +190,7 @@ deletes its entry, in the PR that pays it.
   `webapp/agent/session.py::Session.__init__` and `Session._event`,
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 120 sit at 20 to 24.
-- **R17.** **No module is at the 250-line limit, but 81 sit between
+- **R17.** **No module is at the 250-line limit, but 82 sit between
   200 and 249,** the largest `scripts/generate_unicode_sty.py`,
   `core/draft/render_output/_pandoc.py`, `core/draft/dossier/_versions.py`
   and `core/draft/dossier/_steps.py` (248 each),
