@@ -5,6 +5,7 @@ wrote and computes nothing about topics, which is why `corpus discover` sits in 
 import json
 import sqlite3
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core import reference_entries
 from chitragupta.core.corpus import ledger
@@ -25,7 +26,7 @@ def _read(path, key: str, stage: str) -> dict:
         found = None
     if not isinstance(found, dict) or not isinstance(found.get(key), list):
         raise MissingArtefact(
-            f"{path} cannot be read whole. Re-run `python -m chitragupta.enrich "
+            f"{path} cannot be read whole. Re-run `{prog_for('enrich')} "
             f"--stages {stage}` to write it again."
         )
     return found
@@ -34,7 +35,7 @@ def _read(path, key: str, stage: str) -> dict:
 def load_graph() -> dict:
     if not config.TOPIC_GRAPH_PATH.exists():
         raise MissingArtefact(
-            f"No {config.TOPIC_GRAPH_PATH}. Run `python -m chitragupta.enrich "
+            f"No {config.TOPIC_GRAPH_PATH}. Run `{prog_for('enrich')} "
             "--stages topic-graph` (after the earlier stages) to derive the topic graph."
         )
     return _read(config.TOPIC_GRAPH_PATH, "topics", "topic-graph")
@@ -43,7 +44,7 @@ def load_graph() -> dict:
 def load_topic_set() -> dict:
     if not config.TOPIC_SET_PATH.exists():
         raise MissingArtefact(
-            f"No {config.TOPIC_SET_PATH}. Run `python -m chitragupta.enrich "
+            f"No {config.TOPIC_SET_PATH}. Run `{prog_for('enrich')} "
             "--stages converge` to join the topic artefacts first."
         )
     return _read(config.TOPIC_SET_PATH, "topics", "converge")
@@ -59,7 +60,7 @@ def check_fresh(graph: dict, topic_set: dict) -> None:
         raise MissingArtefact(
             "topic_graph.json is stale against topic_set.json: "
             f"{', '.join(sorted(in_graph ^ in_set))} in one and not the other. Re-run "
-            "`python -m chitragupta.enrich --stages topic-graph`."
+            f"`{prog_for('enrich')} --stages topic-graph`."
         )
 
 
@@ -121,7 +122,7 @@ def entries_for(citekeys: list) -> dict:
         raise MissingArtefact(
             "the topic artefacts name papers this ledger no longer holds: "
             f"{', '.join(missing.citekeys)}. Rebuild them from the current ledger "
-            "with `python -m chitragupta.enrich --stages "
+            f"with `{prog_for('enrich')} --stages "
             "embed,bertopic,extract-keywords,seed-topics,converge,topic-graph`."
         ) from missing
     finally:

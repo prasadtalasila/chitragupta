@@ -12,6 +12,7 @@ from pathlib import Path
 # `_run` is the one patch point for launches, faked by tests here only.
 from subprocess import run as _run
 
+from chitragupta.core.progname import prog_for_command
 from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.latex_escape import escape_latex
@@ -52,11 +53,13 @@ _BIBLIOGRAPHY = re.compile(r"\\bibliography\{[^}]*\}")
 _BIB_FILE = "bibliography.bib"
 _HEADING = re.compile(r"\\(?:sub){0,2}section\*?\{")
 
-_LATEXDIFF_HINT = (
-    "'latexdiff' is not on PATH; the redline needs it. On Debian/Ubuntu, "
-    f"`apt install latexdiff`, or {install.remedy('os-deps')}; "
-    "`python -m chitragupta doctor` checks it. The Markdown report does not need it."
-)
+
+def _latexdiff_hint() -> str:
+    return (
+        "'latexdiff' is not on PATH; the redline needs it. On Debian/Ubuntu, "
+        f"`apt install latexdiff`, or {install.remedy('os-deps')}; "
+        f"`{prog_for_command('doctor')}` checks it. The Markdown report does not need it."
+    )
 
 
 class RedlineFailed(RuntimeError):
@@ -126,7 +129,7 @@ def patch(diff_tex: str, report: ChangeReport) -> str:
 
 def _refuse_missing(**found: "str | None") -> None:
     if found["latexdiff"] is None:
-        raise MissingBinary(_LATEXDIFF_HINT)
+        raise MissingBinary(_latexdiff_hint())
     for name, path in found.items():
         if path is None:
             raise MissingBinary(

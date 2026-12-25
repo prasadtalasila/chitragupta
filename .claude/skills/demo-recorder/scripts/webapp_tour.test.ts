@@ -463,10 +463,10 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await quietConsole(page);
 
   await go(page, "#/corpus/sync", "[data-sync-form]");
-  await caption(page, r, "Maintain › Sync: re-read the .bib and parse the PDFs", 2.5);
+  await caption(page, r, "Maintain › Sync and enrich: re-read the .bib and parse the PDFs", 2.5);
   await masked(page, async () => {
     await tap(page, '[data-sync-form] input[name="reparse"]');
-    await tapText(page, "[data-sync-form]", "Start");
+    await tapText(page, "[data-sync-form]", "Start sync");
     await page.waitForSelector('[role="dialog"][data-state="open"] [data-confirm-option="reparse"]');
     await caption(page, r, "A re-parse asks first", 2);
     await tapText(page, '[role="dialog"][data-state="open"]', "Confirm and start");
@@ -475,7 +475,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
     await go(page, `#/book/${BOOK}`, 'nav[aria-label="Book pipeline"] a');
     await caption(page, r, "The Book screen: a book's outline, units and sign-offs, as rows of commands", 4);
     await fast(page, r, "The Book screen, while the sync finishes", async () => {
-      await page.waitForFunction(() => /Synced/.test(document.querySelector("[data-status-bar] [data-job-line]")?.textContent ?? ""), { timeout: LONG_WAIT });
+      await page.waitForFunction(() => /^Last sync at/.test(document.querySelector("[data-status-bar] [data-last-sync]")?.textContent ?? ""), { timeout: LONG_WAIT });
     });
   });
   await caption(page, r, "Synced. chitragupta: every citation a real paper from your own library", 4);

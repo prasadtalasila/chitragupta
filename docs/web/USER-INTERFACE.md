@@ -160,7 +160,7 @@ a menu of five groups:
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
 | Citations | Table, Graph | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
-| Maintain | Sync, Enrich | the two jobs ([Import your library](IMPORT-LIBRARY.md)) |
+| Maintain | Sync and enrich | the two jobs, on one page ([Import your library](IMPORT-LIBRARY.md)) |
 | Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
 | Project | Tokens | what the harness sessions spent (below) |
 | Project | Doctor | `chitragupta doctor` |
@@ -243,10 +243,13 @@ config: `~/.claude/settings.json`, `~/.codex/config.toml` or
 
 ## 📊 Status bar
 
-The status bar gives the last sync, how many dossiers have drifted,
-**Health** and **Sync**. **Health** opens what the ledger holds, what
-drifted in each dossier, and a link to Doctor. **Sync** opens the sync
-and enrich form over the page. While a job runs, its progress shows here.
+The status bar gives the time of the last sync, such as "Last sync at 25
+Dec 2026, 09:24", how many dossiers have drifted, **Health** and
+**Sync**. While a sync runs, its progress takes the place of the time:
+"Syncing 2 of 5". An enrich shows its progress beside the time. Click the
+progress, or **Sync**, to open the **Sync and enrich** page. **Health**
+opens what the ledger holds, what drifted in each dossier, and a link to
+Doctor.
 
 ## ↔ Resize and hide panes
 

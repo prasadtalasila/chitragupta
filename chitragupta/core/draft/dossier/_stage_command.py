@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft import citation_gate
@@ -72,7 +73,7 @@ def _gate(draft: Path) -> None:
 def _no_point(report: PointsReport) -> DossierError:
     draft = report["draft"]
     return DossierError(
-        f"{draft} holds no point. If its prose is written instead, `python -m chitragupta.draft "
+        f"{draft} holds no point. If its prose is written instead, `{prog_for('draft')} "
         f"dossier stamp {draft}` records it as a draft. Nothing was written."
     )
 
@@ -144,8 +145,8 @@ def build_dossier_stage(draft: str, stage: str) -> DossierStagePayload:
     dossier = dossier_dir(path)
     if not (dossier / SCOPE_MD).is_file():
         raise NotFound(
-            f"No dossier at {draft_relpath(dossier)}. Create one with `python -m "
-            f"chitragupta.draft dossier init {draft} --genre <genre> --skeleton`."
+            f"No dossier at {draft_relpath(dossier)}. Create one with "
+            f"`{prog_for('draft')} dossier init {draft} --genre <genre> --skeleton`."
         )
     was = stage_of(dossier)
     snapshot, recorded, withdrawn = (

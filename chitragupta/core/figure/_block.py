@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for_command
 from chitragupta.core import config
 from chitragupta.core._tex_comments import strip_comments
 
@@ -23,7 +24,10 @@ _START_RE = re.compile(r"^[ \t]*% >>> chitragupta figure style v(\d+)\b[^\n]*$",
 _END_RE = re.compile(r"^[ \t]*% >>> end chitragupta figure style <<<[ \t]*\r?$", re.M)
 # Above the first library or picture, so the styles exist before anything uses them.
 _ANCHOR_RE = re.compile(r"\\usetikzlibrary\b|\\begin\s*\{tikzpicture\}")
-_COMMAND = "python -m chitragupta figure sync"
+
+
+def _command() -> str:
+    return f"{prog_for_command('figure')} sync"
 
 
 class State(Enum):
@@ -128,21 +132,21 @@ def finding(text: str, house: House) -> str | None:
     if region.state is State.CURRENT:
         return None
     if region.state is State.MISSING:
-        return f"carries no house figure-style block -- `{_COMMAND}` stamps one"
+        return f"carries no house figure-style block -- `{_command()}` stamps one"
     if region.state is State.STALE:
         old = house.released[digest(text[region.start : region.end])]
         return (
             f"house figure-style block is v{old}, current is v{house.version} "
-            f"-- `{_COMMAND}` refreshes it"
+            f"-- `{_command()}` refreshes it"
         )
     if region.state is State.MALFORMED:
         return (
-            f"house figure-style markers are unpaired or repeated; `{_COMMAND}` will not touch it"
+            f"house figure-style markers are unpaired or repeated; `{_command()}` will not touch it"
         )
     if (region.marker_version or 0) > house.version:
         return newer_than_install(region, house)
     return (
-        f"house figure-style block was edited inside its markers; `{_COMMAND}` will not "
+        f"house figure-style block was edited inside its markers; `{_command()}` will not "
         "touch it -- move a local style below the block (docs/TIKZ-STYLE.md)"
     )
 

@@ -150,7 +150,7 @@ describe("the corpus's Project › Tokens", () => {
     tokensServer();
     await tokensAt();
     expect(document.querySelector("[data-tokens-table]")).toBeNull();
-    expect(document.querySelector("[data-tokens-empty]")?.textContent).toContain("python -m chitragupta.draft tokens mark");
+    expect(document.querySelector("[data-tokens-empty]")?.textContent).toContain("chitragupta draft tokens mark");
     expect([...document.querySelectorAll("[data-corpus-menu] a")].find((link) => link.textContent?.includes("Tokens"))?.textContent?.trim()).toBe("Tokens");
   });
 });

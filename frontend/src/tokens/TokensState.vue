@@ -16,7 +16,7 @@ defineSlots<{ default(props: { payload: ShowPayload }): unknown }>();
     <p>No token usage is recorded here yet.</p>
     <p>
       Every writing and revising skill records its session's tokens against the draft it worked on by running
-      <code class="text-foreground">python -m chitragupta.draft tokens mark &lt;draft&gt; --skill &lt;name&gt;</code>
+      <code class="text-foreground">chitragupta draft tokens mark &lt;draft&gt; --skill &lt;name&gt;</code>
       as its last step; the end-of-turn hooks close each session.
     </p>
   </div>

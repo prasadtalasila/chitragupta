@@ -6,6 +6,7 @@ regenerated.
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
@@ -55,7 +56,7 @@ def write_skeleton(draft: Path) -> Path:
     if not outline.parent.is_dir():
         raise NotFound(
             f"No dossier for `{draft_relpath(draft)}`. Create one with "
-            f"`python -m chitragupta.draft dossier init {draft_relpath(draft)} --genre <genre>`."
+            f"`{prog_for('draft')} dossier init {draft_relpath(draft)} --genre <genre>`."
         )
     if outline.exists():
         raise Conflict(EXISTS.format(outline=draft_relpath(outline)))

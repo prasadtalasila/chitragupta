@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.core.draft.dossier import DossierListPayload
 from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
@@ -31,7 +32,7 @@ def export_lines(payload: DossierExportPayload) -> Iterator[Line]:
     if payload["tokens_lines"]:
         yield out(f"  tokens.jsonl: {payload['tokens_lines']} line(s) for these drafts\n")
     yield out("\n  Restore with:\n")
-    yield out(f"    python -m chitragupta.draft dossier restore {quoted(archive)} --force\n")
+    yield out(f"    {prog_for('draft')} dossier restore {quoted(archive)} --force\n")
 
 
 def render_export(payload: DossierExportPayload) -> str:
@@ -64,7 +65,7 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
     if not performed:
         yield out("\n  Dry run. Re-run with --force to write:\n")
         archive = quoted(payload["archive"])
-        yield out(f"    python -m chitragupta.draft dossier restore {archive} --force\n")
+        yield out(f"    {prog_for('draft')} dossier restore {archive} --force\n")
 
 
 def render_restore(payload: DossierRestorePayload) -> str:
@@ -93,7 +94,7 @@ def rollback_lines(payload: DossierRollbackPayload) -> Iterator[Line]:
     else:
         yield out("\n  Dry run. Re-run with --force to write:\n")
         yield out(
-            f"    python -m chitragupta.draft dossier rollback {quoted(payload['draft'])} "
+            f"    {prog_for('draft')} dossier rollback {quoted(payload['draft'])} "
             f"{payload['snapshot']} --force\n"
         )
 

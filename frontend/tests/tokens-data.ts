@@ -28,7 +28,7 @@ export function tokensRow(key: string, fields: Partial<TokensRow> = {}): TokensR
 export function tokensAnswer(fields: Partial<ShowPayload> = {}): ShowPayload {
   return {
     verb: "draft tokens show",
-    command: "python -m chitragupta.draft tokens show --json",
+    command: "chitragupta draft tokens show --json",
     version: "9.12.0",
     notes: [],
     by: "draft",

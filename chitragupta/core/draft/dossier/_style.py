@@ -12,6 +12,7 @@ from pathlib import Path
 from subprocess import run as _run
 from typing import TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import collection_filter, programs, results
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_collections, ledger
@@ -76,13 +77,9 @@ def resolve_papers(con, spec: str) -> tuple[str, list[str]]:
             raise StyleError(f"{key!r} cannot be an example paper: {problem}.")
         row = con.execute("SELECT status FROM items WHERE citekey = ?", (key,)).fetchone()
         if row is None:
-            raise StyleError(
-                f"{key} is not in the ledger -- run `python -m chitragupta.corpus sync`."
-            )
+            raise StyleError(f"{key} is not in the ledger -- run `{prog_for('corpus')} sync`.")
         if row[0] != PARSED:
-            raise StyleError(
-                f"{key} has no parsed text yet -- run `python -m chitragupta.corpus sync`."
-            )
+            raise StyleError(f"{key} has no parsed text yet -- run `{prog_for('corpus')} sync`.")
     return label, keys
 
 

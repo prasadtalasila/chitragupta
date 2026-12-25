@@ -9,6 +9,7 @@ import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.draft import _style_table
 from chitragupta.core.draft.dossier import STYLE_DISMISSED_MD
 from chitragupta.core.draft.style_occurrences import Occurrence
@@ -64,7 +65,7 @@ def _writable(draft: Path) -> Path:
     if path is None or not path.parent.is_dir():
         raise UsageRefused(
             f"{draft} has no dossier to record a dismissal in. "
-            f"Run `python -m chitragupta.draft dossier init {draft}` first."
+            f"Run `{prog_for('draft')} dossier init {draft}` first."
         )
     return path
 

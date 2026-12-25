@@ -56,7 +56,7 @@ describe("the draft's Cost › Tokens", () => {
     await stepsAt(observer, 1440, { tokens: tokensAnswer({ by: "session" }) }, "?step=tokens");
     expect(menu()).toContain("Cost: Tokens");
     expect(document.querySelector("[data-tokens-tile]")).toBeNull();
-    expect(document.querySelector("[data-tokens-empty]")?.textContent).toContain("python -m chitragupta.draft tokens mark");
+    expect(document.querySelector("[data-tokens-empty]")?.textContent).toContain("chitragupta draft tokens mark");
     expect(document.querySelector("[data-tokens-empty]")?.textContent).toContain("writing and revising skill");
   });
 

@@ -11,6 +11,7 @@ import hashlib
 import sqlite3
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 
 
@@ -80,14 +81,14 @@ def parsed_fingerprint(
     row = con.execute("SELECT parsed_path FROM items WHERE citekey = ?", (citekey,)).fetchone()
     if row is None:
         raise error(
-            f"{citekey} is not in the ledger -- run `python -m chitragupta.corpus sync`. "
+            f"{citekey} is not in the ledger -- run `{prog_for('corpus')} sync`. "
             f"{keyed} is keyed to a citekey that already exists; it never mints one."
         )
     # A path outside `content/parsed/` counts as no parsed text.
     parsed = parsed_file(row[0])
     if parsed is None or not parsed.is_file():
         raise error(
-            f"{citekey} has no parsed text yet -- run `python -m chitragupta.corpus "
+            f"{citekey} has no parsed text yet -- run `{prog_for('corpus')} "
             f"sync` first, then {then}."
         )
     text = parsed.read_text(encoding="utf-8", errors="replace")

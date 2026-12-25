@@ -61,10 +61,10 @@ describe.skipIf(!SHOTS)("the docs' sync screenshot, on a copy of the sample proj
     await app?.close();
   });
 
-  it("Maintain › Sync while it runs", { timeout: SLOW }, async () => {
+  it("Maintain › Sync and enrich while a sync runs", { timeout: SLOW }, async () => {
     await page.waitForSelector(`${CORPUS_VIEW} [data-sync-form]`);
     await page.locator(`${CORPUS_VIEW} [data-sync-form] input[name="reparse"]`).click();
-    await clickText(page, `${CORPUS_VIEW} [data-sync-form]`, "Start");
+    await clickText(page, `${CORPUS_VIEW} [data-sync-form]`, "Start sync");
     await page.waitForSelector('[role="dialog"] [data-confirm-option="reparse"]');
     await clickText(page, '[role="dialog"]', "Confirm and start");
     await page.waitForFunction(() => /Syncing [2-4] of 5/.test(document.querySelector("[data-status-bar] [data-job-line]")?.textContent ?? ""), { timeout: SLOW });

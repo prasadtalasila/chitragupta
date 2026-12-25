@@ -55,7 +55,8 @@ export const useJobsStore = defineStore("jobs", {
   state: () => ({
     view: emptyView(),
     loaded: false,
-    open: false,
+    // Whether the page that shows the job is open.
+    shown: false,
     // Whether the person has seen the last job's outcome; the status bar shows it until they have.
     seen: true,
     starting: false,
@@ -165,7 +166,7 @@ export const useJobsStore = defineStore("jobs", {
     },
     ended(job: JobState): void {
       this.ledgerEpoch += 1;
-      this.seen = this.open;
+      this.seen = this.shown;
       this.announcement = `${NAMES[job.verb]} ended: ${outcomeWord(job)}.`;
       if (this.entry !== null) useConsoleStore().update(this.entry, { running: false, failed: ![null, "result"].includes(job.outcome), ended: this.announcement });
       this.entry = null;
@@ -188,9 +189,9 @@ export const useJobsStore = defineStore("jobs", {
       this.control.attempt += 1;
       this.control.timer = setTimeout(() => void this.attach(), delay);
     },
-    openSheet(): void {
-      this.open = true;
-      this.seen = true;
+    show(shown: boolean): void {
+      this.shown = shown;
+      if (shown) this.seen = true;
     },
   },
 });

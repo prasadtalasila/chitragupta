@@ -10,7 +10,7 @@ import { type App, textOf } from "./harness";
 const GUIDE = { width: 1360, height: 820, deviceScaleFactor: 1.4 };
 const DRAFT = "#/drafts/dt-overview/staleness-chapter";
 const CHAPTER_FILE = join("content", "drafts", "dt-overview", "staleness-chapter.md");
-const SHEET = '[data-slot="sheet-content"]';
+const SYNC_PAGE = "[data-job-panel]";
 const SENTENCE = " You need no programming for this.";
 // Each part, and where its number sits in it as shares of its width and height, clear of the words.
 const PARTS: [string, number, number][] = [
@@ -54,11 +54,10 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
 
   it("reads the five papers in from the status bar", { timeout: SLOW }, async () => {
     await clickText(page, "[data-status-bar]", "Sync");
-    await textOf(page, SHEET, "Re-parse every PDF");
-    await clickText(page, SHEET, "Start");
-    await textOf(page, SHEET, "Parsed 5, skipped 0, failed 0, no PDF 0, stale 0.");
-    await clickText(page, SHEET, "Close");
-    await page.waitForFunction((sheet) => !document.querySelector(sheet), {}, SHEET);
+    await textOf(page, SYNC_PAGE, "Re-parse every PDF");
+    await clickText(page, SYNC_PAGE, "Start sync");
+    await textOf(page, SYNC_PAGE, "Parsed 5, skipped 0, failed 0, no PDF 0, stale 0.");
+    await textOf(page, "[data-status-bar]", "Last sync at");
     await clearConsole(page);
   });
 

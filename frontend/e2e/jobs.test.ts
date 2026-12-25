@@ -4,9 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type App, atWidth, launch, seriousViolations } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
-const SHEET = '[data-job-sheet][data-state="open"]';
-const DIALOG = '[role="dialog"][data-state="open"]:not([data-job-sheet])';
-const ANY_DIALOG = '[role="dialog"]:not([data-job-sheet])';
+const PAGE = "[data-job-panel]";
+const DIALOG = '[role="dialog"][data-state="open"]';
+const ANY_DIALOG = '[role="dialog"]';
 const LINE = "[data-status-bar] [data-job-line]";
 // Five papers at eight seconds each over two workers, with room for a slow runner.
 const SYNCING = 60_000;
@@ -37,14 +37,20 @@ function currentCommand(page: Page): Promise<string | null> {
   });
 }
 
+// The page keeps its options while it stays open.
+async function tickReparse(page: Page): Promise<void> {
+  await page.locator(`${PAGE} input[name="reparse"]`).wait();
+  await page.$eval(`${PAGE} input[name="reparse"]`, (box) => (box as HTMLInputElement).checked || (box as HTMLInputElement).click());
+}
+
 async function confirmReparse(page: Page): Promise<void> {
   await atWidth(page, 1440, "wide");
-  await openSheet(page);
-  await page.locator(`${SHEET} input[name="reparse"]`).click();
-  await clickText(page, "[data-sync-form]", "Start");
+  await openPage(page);
+  await tickReparse(page);
+  await clickText(page, "[data-sync-form]", "Start sync");
   await page.waitForSelector(`${DIALOG} [data-confirm-option="reparse"]`);
   await clickText(page, DIALOG, "Confirm and start");
-  const started = `${SHEET} [data-job-progress] [data-job-started]`;
+  const started = `${PAGE} [data-job-progress] [data-job-started]`;
   await page.waitForSelector(started);
   await page.waitForFunction((where) => document.querySelector(where)?.textContent !== "Starting…", {}, started);
 }
@@ -61,9 +67,9 @@ async function followed(page: Page): Promise<void> {
   await lineIs(page, "^Syncing \\d of 5$");
 }
 
-async function openSheet(page: Page): Promise<void> {
+async function openPage(page: Page): Promise<void> {
   await page.locator('[data-status-bar] [data-action="sync"]').click();
-  await page.waitForSelector(`${SHEET} [data-sync-form]`);
+  await page.waitForSelector(`${PAGE} [data-sync-form]`);
 }
 
 describe("sync from the status bar, on a copy of the sample project", () => {
@@ -92,10 +98,10 @@ describe("sync from the status bar, on a copy of the sample project", () => {
     [1440, "wide"],
   ])("asks before a re-parse at %ipx, and Cancel and Escape send nothing", async (width, tier) => {
     await atWidth(page, width, tier);
-    await openSheet(page);
-    await page.locator(`${SHEET} input[name="reparse"]`).click();
+    await openPage(page);
+    await tickReparse(page);
     for (const leave of ["Cancel", "Escape"]) {
-      await clickText(page, "[data-sync-form]", "Start");
+      await clickText(page, "[data-sync-form]", "Start sync");
       await page.waitForSelector(`${DIALOG} [data-confirm-option="reparse"]`);
       expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-cancel"))).toBe(true);
       expect(await seriousViolations(page)).toEqual([]);
@@ -105,27 +111,26 @@ describe("sync from the status bar, on a copy of the sample project", () => {
     }
     expect(posts).toEqual([]);
     expect(await currentCommand(page)).toBeNull();
-    await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
   });
 
   it("re-parses for real, shows progress on every screen and width, survives a reload, and refreshes the reads", async () => {
     await confirmReparse(page);
     expect(posts).toHaveLength(1);
     expect(await currentCommand(page)).toBe("python -m chitragupta.corpus sync --reparse --json");
-    await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    expect(await page.$eval(`${PAGE} [data-job-options]`, (options) => (options as HTMLFieldSetElement).disabled)).toBe(true);
+    await page.evaluate(() => (window.location.hash = "#/"));
     await followed(page);
     const ledgerReads = await page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/api/corpus/ledger")).length);
-    await lineIs(page, "^Synced$");
+    await page.waitForFunction((where) => /^Last sync at \d/.test(document.querySelector(where)?.textContent ?? ""), { timeout: SYNCING }, "[data-status-bar] [data-last-sync]");
+    expect(await page.$(LINE)).toBeNull();
     await page.waitForFunction(
       (before) => performance.getEntriesByType("resource").filter((entry) => entry.name.includes("/api/corpus/ledger")).length > before,
       {},
       ledgerReads,
     );
-    await page.locator(LINE).click();
-    await page.waitForSelector(`${SHEET} [data-job-result]`);
-    expect(await page.$eval(SHEET, (sheet) => sheet.textContent ?? "")).toContain("Parsed 5, skipped 0, failed 0");
+    await openPage(page);
+    await page.waitForSelector(`${PAGE} [data-job-result]`);
+    expect(await page.$eval(PAGE, (found) => found.textContent ?? "")).toContain("Parsed 5, skipped 0, failed 0");
     expect(await seriousViolations(page)).toEqual([]);
     expect(posts).toHaveLength(1);
     expect(app.problems).toEqual([]);

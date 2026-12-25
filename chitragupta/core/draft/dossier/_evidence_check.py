@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft.dossier import _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import duplicate_evidence_keys, evidence_blocks
@@ -195,7 +196,7 @@ def build_dossier_check_evidence(draft: str, *, score: bool = False) -> DossierC
     if not target.is_dir():
         raise NotFound(
             f"No dossier at {draft_relpath(target)}. Create one with "
-            f"`python -m chitragupta.draft dossier init {draft} --genre <genre>`."
+            f"`{prog_for('draft')} dossier init {draft} --genre <genre>`."
         )
     duplicates = [
         DuplicateEntry(citekey=key, count=count)

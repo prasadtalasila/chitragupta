@@ -3,6 +3,7 @@
 import difflib
 import sqlite3
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus.discover import _data, _resolve
 from chitragupta.core.draft.dossier._discover_shapes import TopicRow, TopicsRow
 from chitragupta.core.refusals import NotFound
@@ -27,7 +28,7 @@ def resolve_label(topic_set: dict, phrase: str) -> str:
     closest = difflib.get_close_matches(phrase, labels, n=5, cutoff=0)
     raise NotFound(
         f"No topic label matches {phrase!r}. Closest: {', '.join(closest)}. "
-        "List them all with `python -m chitragupta.draft dossier discover --topics`."
+        f"List them all with `{prog_for('draft')} dossier discover --topics`."
     )
 
 

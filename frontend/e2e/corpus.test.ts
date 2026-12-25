@@ -19,8 +19,7 @@ const READY: readonly (readonly [string, string, string])[] = [
   ["citations-table", "Citations · Table", "[data-citations-view]"],
   ["citations-graph", "Citations · Graph", "[data-citations-view]"],
   ["tokens", "Tokens", "[data-tokens-empty]"],
-  ["sync", "Sync", "[data-sync-form]"],
-  ["enrich", "Enrich", "[data-enrich-form]"],
+  ["sync", "Sync and enrich", "[data-sync-form]"],
   ["discover", "Discover", '[data-run="POST /api/corpus/discover/out"]'],
   ["doctor", "Doctor", '[data-run-form][data-for="GET /api/doctor"]'],
 ];
@@ -80,11 +79,11 @@ describe("the corpus screen, on a copy of the sample project", () => {
     await page.waitForSelector('[data-screen="landing"] [data-screen-heading]');
   });
 
-  it("starts a sync from Maintain › Sync, its options in words, and shows its result there", async () => {
+  it("starts a sync from Maintain › Sync and enrich, its options in words, and shows its result there", async () => {
     await visit(page, "#/corpus/sync");
     expect(await page.$eval(`${VIEW} [data-sync-form]`, (form) => form.textContent ?? "")).toContain("Re-parse every PDF");
     expect(await page.$eval(VIEW, (view) => view.textContent ?? "")).not.toContain("--");
-    await clickText(page, `${VIEW} [data-sync-form]`, "Start");
+    await clickText(page, `${VIEW} [data-sync-form]`, "Start sync");
     await page.waitForSelector(`${VIEW} [data-job-result]`, { timeout: 60_000 });
     expect(await page.$eval(`${VIEW} [data-job-result]`, (result) => result.textContent ?? "")).toContain("Parsed");
     await logged(page, "chitragupta corpus sync");

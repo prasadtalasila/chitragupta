@@ -185,9 +185,9 @@ differ. The step scans (`tests/test_skill_*_step.py`) read only
 
 ### Developer-only skills
 
-A skill for working on this repository rather than with the pipeline,
-`demo-recorder` and `skill-bench` today, carries one extra frontmatter
-field:
+A skill for working on this repository rather than with the pipeline
+(`demo-recorder`, `docs-updater` and `skill-bench` today) carries one
+extra frontmatter field:
 
 ```yaml
 metadata:

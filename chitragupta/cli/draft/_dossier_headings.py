@@ -3,6 +3,7 @@
 import shlex
 from collections.abc import Iterator
 
+from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch
 
@@ -16,4 +17,4 @@ def mismatch_lines(draft: str, found: list[HeadingMismatch]) -> Iterator[Line]:
             continue
         words = [draft, "--from", one["outline"], "--to", one["draft"], "--apply"]
         yield out(f"  {one['outline']} -- now {one['draft']}? To rename it in the outline:\n")
-        yield out(f"    python -m chitragupta.draft dossier rename-heading {shlex.join(words)}\n")
+        yield out(f"    {prog_for('draft')} dossier rename-heading {shlex.join(words)}\n")

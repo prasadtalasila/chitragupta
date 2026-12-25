@@ -235,7 +235,7 @@ describe("the screens and their pane widths", () => {
     const rows = await page.$$eval("[data-review-kind]", (found) => found.map((row) => row.textContent?.replace(/\s+/g, " ").trim()));
     expect(rows).toHaveLength(8);
     expect(rows.every((row) => row?.endsWith("not run"))).toBe(true);
-    expect(await textOf(page, '[data-pane="report"] code', "chitragupta.review agenda")).toBe("python -m chitragupta.review agenda content/drafts/notes.md");
+    expect(await textOf(page, '[data-pane="report"] code', "chitragupta review agenda")).toBe("chitragupta review agenda content/drafts/notes.md");
     await atWidth(page, 375, "narrow");
     const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
     expect(tabs).toEqual(["Reviews", "Report", "Agent"]);
