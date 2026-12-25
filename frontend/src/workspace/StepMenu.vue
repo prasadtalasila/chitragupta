@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { step as moved } from "@/lib/roving";
 
@@ -36,8 +37,8 @@ function move(event: KeyboardEvent): void {
 <template>
   <nav aria-label="Draft steps" class="flex flex-col gap-3 text-sm">
     <div role="group" aria-label="Steps shown" class="flex gap-1">
-      <Button size="sm" :variant="advanced ? 'outline' : 'default'" :aria-pressed="!advanced" data-menu-mode="guided" @click="advanced = false">Guided</Button>
-      <Button size="sm" :variant="advanced ? 'default' : 'outline'" :aria-pressed="advanced" data-menu-mode="advanced" @click="advanced = true">Advanced</Button>
+      <ToggleButton :pressed="!advanced" data-menu-mode="guided" @click="advanced = false">Guided</ToggleButton>
+      <ToggleButton :pressed="advanced" data-menu-mode="advanced" @click="advanced = true">Advanced</ToggleButton>
     </div>
     <div ref="list" class="flex flex-col gap-3" @keydown="move">
       <section v-for="group in groups" :key="group.id" :aria-labelledby="`step-group-${group.id}`" :data-group="group.id">

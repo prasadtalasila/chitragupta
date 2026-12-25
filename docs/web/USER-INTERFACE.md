@@ -208,10 +208,9 @@ reload does. The bar folds it to one line showing the last command. A
 run opens the console, except below 900px, where the bar marks new
 output instead.
 
-![A narrow window: the toolbar with Side by side disabled and "Needs
-more width" beside it, the draft in Read, the console showing a gate
-run, and the Steps, Draft and Agent tabs at the
-bottom](../images/web/console-narrow.png)
+![A narrow window: the toolbar as one row of Read, Edit, Gate and ⋯,
+the draft in Read, the console showing a gate run, and the Steps, Draft
+and Agent tabs at the bottom](../images/web/console-narrow.png)
 
 ## 🤖 Agent pane
 
@@ -283,7 +282,9 @@ On narrower windows the layout folds:
   become the icon strip, and an icon opens its group in a drawer. The
   place switcher becomes one button that names the place.
 - **Below 900px:** each screen becomes a row of tabs, the Agent always
-  last, and the console a bar above them.
+  last, and the console a bar above them. A draft opens on its **Draft**
+  tab, with its steps on the **Steps** tab beside it. A draft's
+  toolbar keeps Read, Edit and Gate, and puts the rest in a **⋯** menu.
 
 ## ⏭ Next steps
 

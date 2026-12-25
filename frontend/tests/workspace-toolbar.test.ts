@@ -51,6 +51,7 @@ describe("the draft's toolbar", () => {
     expect(document.querySelector('[role="toolbar"]')?.getAttribute("aria-label")).toBe("Draft");
     expect(tools().map((found) => found.textContent?.replace(/\s+/g, " ").trim())).toEqual(["⫼ Side by side", "Read", "Edit", "Gate", "Stamp", "Hand to agent"]);
     expect(document.querySelector('[data-mode="edit"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect([...document.querySelectorAll('[data-mode][data-variant="default"]')].map((found) => found.getAttribute("data-mode"))).toEqual(["edit"]);
     (document.querySelector('[data-mode="split"]') as HTMLElement).click();
     (document.querySelector('[data-mode="read"]') as HTMLElement).click();
     (document.querySelector('[data-mode="edit"]') as HTMLElement).click();

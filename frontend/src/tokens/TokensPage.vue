@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import type { TokensRow } from "@/api/generated/draft/tokens/show";
 import type { TokensBy } from "@/api/tokens";
-import { Button } from "@/components/ui/button";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { draftUrl } from "@/lib/draftUrls";
 import { useLandingStore } from "@/stores/landing";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
@@ -57,15 +57,13 @@ function width(row: TokensRow, all: TokensRow): string {
       <div class="flex items-center gap-2">
         <span id="tokens-by" class="text-muted-foreground">Group by</span>
         <div role="group" aria-labelledby="tokens-by" data-tokens-by class="flex">
-          <Button
+          <ToggleButton
             v-for="(found, at) in GROUPINGS"
             :key="found.by"
-            size="sm"
-            :variant="found.by === by ? 'default' : 'outline'"
-            :aria-pressed="found.by === by"
+            :pressed="found.by === by"
             :class="[at > 0 && 'rounded-s-none border-s-0', at < GROUPINGS.length - 1 && 'rounded-e-none']"
             @click="setQuery({ by: found.by === 'draft' ? undefined : found.by })"
-          >{{ found.label }}</Button>
+          >{{ found.label }}</ToggleButton>
         </div>
       </div>
       <label class="flex items-center gap-2">

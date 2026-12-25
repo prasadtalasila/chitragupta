@@ -7,7 +7,7 @@ import type { ReviewReport } from "@/api/generated/api/review-files";
 import { getOutput } from "@/api/outputs";
 import { loadProblem } from "@/api/problems";
 import { getReviewFiles } from "@/api/reviewFiles";
-import { Button } from "@/components/ui/button";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { useDraftKey } from "@/composables/useDraftKey";
 import { focusOf } from "@/document/focus";
 import { draftUrl } from "@/lib/draftUrls";
@@ -120,8 +120,8 @@ function showList(): void {
         <template #start><UsageBack /></template>
         <template #end>
           <div v-if="report?.md && report.json" role="group" aria-label="Show the report as" class="ms-auto flex gap-1">
-            <Button size="sm" :variant="json ? 'outline' : 'default'" :aria-pressed="!json" @click="showAs('md')">.md</Button>
-            <Button size="sm" :variant="json ? 'default' : 'outline'" :aria-pressed="json" @click="showAs('json')">.json</Button>
+            <ToggleButton :pressed="!json" @click="showAs('md')">.md</ToggleButton>
+            <ToggleButton :pressed="json" @click="showAs('json')">.json</ToggleButton>
           </div>
         </template>
         <p v-if="problem" role="alert">{{ problem }}</p>

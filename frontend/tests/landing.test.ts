@@ -175,10 +175,12 @@ describe("a genre named in the address", () => {
 });
 
 describe("at 900 to 1199px", () => {
-  it("shows + New in place of the genre cards, opening the same sheet", async () => {
+  it("shows New draft in place of the genre cards, opening the same sheet", async () => {
     await landing(1024);
     expect(document.querySelector("[data-genre]")).toBeNull();
-    button("+ New").click();
+    const tree = document.querySelector('[role="tree"]')!;
+    expect(button("New draft").compareDocumentPosition(tree) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    button("New draft").click();
     await settle();
     expect(document.querySelectorAll('[role="dialog"] [data-genre]')).toHaveLength(7);
   });
@@ -211,10 +213,10 @@ describe("below 900px", () => {
     expect(treeItem(PASSING_TITLE).textContent).not.toContain("ch-staleness.md");
   });
 
-  it("shows the Continue list alone and opens the cards from + New", async () => {
+  it("shows the Continue list alone and opens the cards from New draft", async () => {
     await landing(375);
     expect(document.querySelector("[data-genre]")).toBeNull();
-    button("+ New").click();
+    button("New draft").click();
     await settle();
     expect(document.querySelectorAll('[role="dialog"] [data-genre]')).toHaveLength(7);
     (document.querySelector('[role="dialog"] [data-genre="tutorial"]') as HTMLButtonElement).click();
@@ -223,7 +225,7 @@ describe("below 900px", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("New tutorial");
     button("Close").click();
     await settle();
-    button("+ New").click();
+    button("New draft").click();
     await settle();
     button("Close").click();
     await settle();

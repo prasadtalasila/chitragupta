@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 
 import { listDrafts } from "@/api/drafts";
 import { getDraftUse } from "@/api/topics";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
@@ -73,12 +74,12 @@ onMounted(() => {
     </div>
     <div class="flex flex-wrap items-center gap-2" data-segmented role="group" aria-label="Verdict">
       <span class="text-sm font-medium">Verdict</span>
-      <Button type="button" size="sm" :variant="verdict ? 'outline' : 'default'" :aria-pressed="!verdict" @click="verdict = undefined">Any</Button>
-      <Button v-for="name in VERDICTS" :key="name" type="button" size="sm" :variant="verdict === name ? 'default' : 'outline'" :aria-pressed="verdict === name" @click="verdict = name">{{ titled(name) }}</Button>
+      <ToggleButton type="button" :pressed="!verdict" @click="verdict = undefined">Any</ToggleButton>
+      <ToggleButton v-for="name in VERDICTS" :key="name" type="button" :pressed="verdict === name" @click="verdict = name">{{ titled(name) }}</ToggleButton>
     </div>
     <div class="flex flex-wrap items-center gap-2" data-segmented role="group" aria-label="Group by">
       <span class="text-sm font-medium">Group by</span>
-      <Button v-for="name in GROUPS" :key="name" type="button" size="sm" :variant="group === name ? 'default' : 'outline'" :aria-pressed="group === name" @click="group = group === name ? undefined : name">{{ titled(name) }}</Button>
+      <ToggleButton v-for="name in GROUPS" :key="name" type="button" :pressed="group === name" @click="group = group === name ? undefined : name">{{ titled(name) }}</ToggleButton>
     </div>
     <div data-field="limit" class="flex flex-col gap-1">
       <label for="usage-limit" class="text-sm font-medium">Limit</label>

@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import type { RenderedFile } from "@/api/generated/api/rendered-files";
 import { getOutput } from "@/api/outputs";
 import { writeProblem } from "@/api/problems";
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { useRenderedStore } from "@/stores/rendered";
 
@@ -113,7 +114,7 @@ defineExpose({ viewing });
         <template v-if="file.path">
           <p class="text-muted-foreground truncate font-mono text-xs">{{ nameOf(file.path) }} · {{ sizeOf(file.size!) }}</p>
           <div class="flex flex-wrap gap-1">
-            <Button v-if="VIEWABLE.includes(file.format)" size="sm" :variant="viewing === file.format ? 'default' : 'outline'" :aria-label="`View ${nameOf(file.path)}`" :aria-pressed="viewing === file.format" @click="viewing = file.format as Viewable">View</Button>
+            <ToggleButton v-if="VIEWABLE.includes(file.format)" :aria-label="`View ${nameOf(file.path)}`" :pressed="viewing === file.format" @click="viewing = file.format as Viewable">View</ToggleButton>
             <Button size="sm" variant="outline" :aria-label="`Download ${nameOf(file.path)}`" :aria-busy="busy === file.path || undefined" @click="download(file)">Download</Button>
             <Button v-if="file.format === 'pdf'" size="sm" variant="outline" :aria-label="`Open ${nameOf(file.path)}`" title="Open in a new tab" @click="openTab(file)">↗</Button>
           </div>

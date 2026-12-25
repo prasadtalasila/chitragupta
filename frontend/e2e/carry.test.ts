@@ -30,7 +30,7 @@ function extend(project: string): void {
 
 async function open(page: Page, key: string, query = ""): Promise<void> {
   await page.evaluate((hash) => (location.hash = hash), `#/drafts/${key}${query}`);
-  await page.waitForSelector('[role="toolbar"][aria-label="Draft"] [data-carry]');
+  await page.waitForSelector('[role="toolbar"][aria-label="Draft"] :is([data-carry], [data-more])');
 }
 
 function headingNamed(page: Page, title: string) {

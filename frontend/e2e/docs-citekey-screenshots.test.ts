@@ -5,7 +5,8 @@ import { launchSample, openWide, PAPERS, shot, SHOTS, SLOW, SURVEY, WEB } from "
 import type { App } from "./harness";
 
 const PARAGRAPH = '[data-read-side] [data-read] > [data-line="5"]';
-const ROOM_FOR_THE_PREVIEW = 200;
+const ROOM_BELOW = 200;
+const ROOM_BESIDE = 72;
 
 describe.skipIf(!SHOTS)("the docs' picture of a citekey's preview, on a copy of the sample project", () => {
   let app: App;
@@ -24,6 +25,6 @@ describe.skipIf(!SHOTS)("the docs' picture of a citekey's preview, on a copy of 
     await openedIn(page, SURVEY, "read");
     await point(page, { line: 14 });
     await previewSays(page, LINE_14);
-    await shot(page, WEB, "citekey-preview-desktop", PARAGRAPH, ROOM_FOR_THE_PREVIEW);
+    await shot(page, WEB, "citekey-preview-desktop", PARAGRAPH, ROOM_BELOW, ROOM_BESIDE);
   });
 });

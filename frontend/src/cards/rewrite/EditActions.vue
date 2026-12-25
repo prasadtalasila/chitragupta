@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
 
+import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 
 import { MAX_INSTRUCTION, MAX_NAME, takenBy } from "./limits";
@@ -81,7 +82,7 @@ pick(props.start ?? store.rows[0]?.id ?? null);
         >
           {{ one.label }}
         </button>
-        <Button type="button" size="xs" variant="outline" class="sm:mx-2 sm:mt-1" :disabled="busy" :aria-pressed="chosen === null" @click="pick(null)">+ New action</Button>
+        <ToggleButton type="button" size="xs" class="sm:mx-2 sm:mt-1" :disabled="busy" :pressed="chosen === null" @click="pick(null)">+ New action</ToggleButton>
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <label class="flex flex-col gap-1 text-xs">

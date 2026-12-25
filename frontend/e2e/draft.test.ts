@@ -159,8 +159,8 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
   it("draws the toolbar on the Draft tab below 900px, on 44px targets", async () => {
     await atWidth(page, 375, "narrow");
     await page.locator('[role="tab"]::-p-text(Draft)').click();
-    await page.waitForFunction(() => document.querySelector("[data-agent-menu]")?.checkVisibility());
-    expect(await page.$eval("[data-agent-menu]", (found) => Math.round(found.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
+    await page.waitForFunction(() => document.querySelector("[data-more]")?.checkVisibility());
+    expect(await page.$eval("[data-more]", (found) => Math.round(found.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
     expect(await seriousViolations(page)).toEqual([]);
     await atWidth(page, 1440, "wide");
   });

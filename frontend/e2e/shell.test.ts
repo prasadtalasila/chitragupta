@@ -34,8 +34,8 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   it.each([
     [1440, "wide", ["rail", "step", "agent"]],
     [1024, "medium", ["step", "agent"]],
-    [768, "narrow", ["rail"]],
-    [375, "narrow", ["rail"]],
+    [768, "narrow", ["step"]],
+    [375, "narrow", ["step"]],
   ])("at %ipx lays out the %s tier with no horizontal scroll", async (width, tier, panes) => {
     const agent = await page.$('[data-pane="agent"]');
     await atWidth(page, width, tier);
@@ -78,7 +78,7 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     expect(await visiblePanes(page)).toEqual(["agent"]);
     expect(await page.$('[role="tablist"][aria-label="Screens"]')).not.toBeNull();
     await page.locator('[role="tab"]::-p-text(Steps)').click();
-    await page.waitForFunction(() => !location.hash.includes("pane=agent"));
+    await page.waitForFunction(() => location.hash.includes("pane=steps"));
   });
 
   it("focuses each pane with Ctrl+Shift+1/2/3 from inside a text box, and leaves the box with Esc", async () => {
