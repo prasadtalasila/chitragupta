@@ -1,5 +1,6 @@
 import json
 import time
+from pathlib import Path
 
 import pytest
 
@@ -7,6 +8,7 @@ from chitragupta.core.draft.authorship import Run, _files, _store, drain, finish
 from chitragupta.core.draft import style_fixed
 from chitragupta.core.draft.dossier import _versions, dossier_dir
 from chitragupta.core.draft.style_occurrences import group_id, occurrence_id
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
@@ -54,6 +56,19 @@ def test_a_save_is_written_as_sent_and_gated(project, client):
     assert [file["path"] for file in saved["gate"]["files"]] == [SURVEY]
     assert saved["expect"] == _read(client)["expect"]
     assert saved["agent_bound"] is False
+
+
+def test_a_save_of_a_crlf_draft_writes_lf_and_answers_the_fingerprint_of_what_it_wrote(
+    project, client
+):
+    (project / SURVEY).write_bytes(b"# T\r\n\r\nOne.\r\n")
+    found = _read(client)
+    saved = _save(client, found["text"] + "More.\n", found["expect"])
+    assert saved.status_code == 200, saved.text
+    written = (project / SURVEY).read_bytes()
+    assert written == b"# T\n\nOne.\nMore.\n"
+    assert saved.json()["expect"] == fingerprint([Path(SURVEY)], {Path(SURVEY): written})
+    assert saved.json()["expect"] == _read(client)["expect"]
 
 
 def test_a_failing_gate_keeps_the_save_and_names_the_key(project, client):

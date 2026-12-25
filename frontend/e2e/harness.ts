@@ -1,5 +1,4 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
-import { once } from "node:events";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve, sep } from "node:path";
@@ -8,9 +7,12 @@ import { fileURLToPath } from "node:url";
 import { Browser as BrowserName, computeExecutablePath } from "@puppeteer/browsers";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
 import { copySample, installedAs, type SampleOptions } from "./sample-copy";
+import { serverUrl, stop } from "./server-life";
 import { scratchXdg } from "./xdg";
 
 import { goToStart, reportInText, watchProblems } from "./page-checks";
+
+export { stop } from "./server-life";
 
 const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = resolve(FRONTEND, "..");
@@ -151,17 +153,7 @@ export function startServer(
   }
   const argv = ["-m", "chitragupta", "webapp", "--no-browser", "--agent", agent];
   const server = spawn(python, argv, { cwd: project, env, stdio: ["ignore", "pipe", "inherit"] });
-  const url = new Promise<string>((found, fail) => {
-    let seen = "";
-    server.stdout?.setEncoding("utf8");
-    server.stdout?.on("data", (chunk: string) => {
-      seen += chunk;
-      const match = /http:\/\/127\.0\.0\.1:\d+\/#token=\S+/.exec(seen);
-      if (match) found(match[0]);
-    });
-    server.on("exit", (code) => fail(new Error(`the server exited (${code})`)));
-  });
-  return { server, url };
+  return { server, url: serverUrl(server) };
 }
 
 // `expected` holds "<status> <path and query>" for an error status a test asks for on purpose.
@@ -260,13 +252,6 @@ export async function seriousViolations(page: Page, within = "html"): Promise<st
     .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
 }
 
-export async function stop(server: ChildProcess | undefined): Promise<void> {
-  if (!server || server.exitCode !== null) return;
-  const exited = once(server, "exit");
-  server.kill("SIGTERM");
-  await exited;
-}
-
 export interface App {
   server: ChildProcess;
   project: string;
@@ -285,14 +270,17 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
   mkdirSync(project);
-  const started = startServer(project, options);
+  let started: ReturnType<typeof startServer> | undefined;
   let browser: Browser | undefined;
   const close = async () => {
-    await browser?.close();
-    await stop(started.server);
-    rmSync(scratch, { recursive: true, force: true });
+    try {
+      await browser?.close();
+    } finally {
+      await stop(started?.server).finally(() => rmSync(scratch, { recursive: true, force: true }));
+    }
   };
   try {
+    started = startServer(project, options);
     const url = await started.url;
     browser = await puppeteer.launch(
       FIREFOX ? { browser: "firefox", executablePath: executable, protocolTimeout: PROTOCOL_MS } : { executablePath: executable, args: ["--no-sandbox"], protocolTimeout: PROTOCOL_MS },

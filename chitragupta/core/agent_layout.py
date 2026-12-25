@@ -7,6 +7,10 @@ from chitragupta.core import config, webapp_runtime
 from chitragupta.core.policy.actions import Layout
 
 
+# The webapp's own OpenCode home, under the person's OpenCode data directory.
+WEBAPP_OPENCODE = "chitragupta-webapp"
+
+
 def _xdg(name: str, fallback: str) -> Path:
     value = os.environ.get(name)
     return Path(value) if value else Path.home() / fallback

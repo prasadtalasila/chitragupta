@@ -3,7 +3,10 @@
 Thirty-nine files, each starting its own `chitragupta webapp` and its own
 headless browser through `harness.ts`, and ten more that skip unless run
 by hand (below): `pdf-facts.test.ts` and the nine
-`docs-*screenshots.test.ts`:
+`docs-*screenshots.test.ts`. One more, `server-life.test.ts`, starts
+no webapp: it checks, on small Node processes, that `server-life.ts`
+kills a server that ignores SIGTERM and stops waiting for a URL that
+never comes.
 
 | File | What it drives |
 | --- | --- |

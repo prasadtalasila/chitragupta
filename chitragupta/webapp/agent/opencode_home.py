@@ -10,10 +10,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.agent_layout import person_config, person_data
+from chitragupta.core.agent_layout import WEBAPP_OPENCODE, person_config, person_data
 from chitragupta.webapp.agent import _auth_link, _opencode_plugin_files
 
-DIRECTORY = "chitragupta-webapp"
+DIRECTORY = WEBAPP_OPENCODE
 PERSON_FILES = ("config.json", "opencode.json", "opencode.jsonc")
 COPIED = ("model", "small_model", "provider", "enabled_providers", "disabled_providers")
 # The adapter checks `share`, `autoupdate`, `snapshot` and `permission["*"]`

@@ -697,9 +697,10 @@ distribution, the hook launchers and a launcher config that registers
 no citation-gate hook, the terminal policy each harness's
 config carries, the security log and any hook failure it records,
 OpenCode's skill copies, the PDF fonts, and whether the webapp is built
-(and, in a checkout, older than `frontend/src/`). Installs nothing and
-always exits `0`. Without a project it runs the same checks, with one
-`[project]` line in place of the approval-log check.
+(and, in a checkout, older than `frontend/src/`, its generated API
+types aside). Installs nothing and always exits `0`. Without a project
+it runs the same checks, with one `[project]` line in place of the
+approval-log check.
 
 ### 🔧 `chitragupta install`
 
@@ -2103,7 +2104,10 @@ line, each written by a single append so two sessions never interleave:
 
 It never holds prompt or response text. It sits outside every dossier,
 so a rollback never rewinds it; `dossier export` and `restore` carry the
-lines that name the exported drafts.
+lines that name the exported drafts. `show` skips, and counts, a line it
+cannot read: a torn write, or a `model`, `draft` or `skill` that is
+neither text nor null. `restore` refuses the whole archive over such a
+line.
 
 **How `show` attributes a session.** It walks each session's running
 totals in time order. What a session spent up to a mark goes to that
@@ -2906,7 +2910,7 @@ One install path for both a bare machine and the Docker image. Takes
 | `cpu-torch` | Swaps torch to the CPU-only wheel and removes the CUDA runtime. Never part of `all`: it asserts a GPU is absent *for good*, which the script cannot infer |
 | `gpu-torch` | Runs `ensure_gpu_torch` (below) against `CHITRAGUPTA_PYTHON` rather than the script's venv; what `chitragupta install enrich` and `chitragupta install images` run as their last step |
 | `actionlint`, `vale`, `stix-two`, `ripgrep` | Installs that one tool or font alone |
-| `frontend-deps` | On Linux and macOS, installs [nvm](https://github.com/nvm-sh/nvm) into `NVM_DIR` (default `~/.nvm`) if it is not there, from a pinned release whose installer is checksum-verified before it runs and which adds nvm to your shell profile. nvm then installs Node at the major version `frontend/.nvmrc` names and makes it the default, and the stage runs `npm ci --ignore-scripts` for the root manifest and for `frontend/`. Elsewhere it names that Node version for you to install. For building and testing `frontend/` and for `scripts/check_local.sh`. Never part of `dev-deps` |
+| `frontend-deps` | On Linux and macOS, installs [nvm](https://github.com/nvm-sh/nvm) into `NVM_DIR` (default `~/.nvm`) if it is not there, from a pinned release whose installer is checksum-verified before it runs and which adds nvm to your shell profile. nvm then installs Node at the major version `frontend/.nvmrc` names and makes it the default, and the stage runs `npm ci --ignore-scripts` in `frontend/`. Elsewhere it names that Node version for you to install. For building and testing `frontend/` and for `scripts/check_local.sh`. Never part of `dev-deps` |
 | `all` | `os-deps` + `python-deps`. **Does not include `dev-deps`** |
 
 ```bash

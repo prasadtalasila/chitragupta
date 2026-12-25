@@ -30,6 +30,15 @@ def missing_build_message(app_dir: Path) -> str | None:
     )
 
 
+# Every npm script rewrites the generated API types, so their age says nothing about the build.
+GENERATED = Path("api", "generated")
+
+
 def stale_build(app_dir: Path, source_dir: Path) -> bool:
     built = (app_dir / "index.html").stat().st_mtime
-    return any(path.stat().st_mtime > built for path in source_dir.rglob("*") if path.is_file())
+    generated = source_dir / GENERATED
+    return any(
+        path.stat().st_mtime > built
+        for path in source_dir.rglob("*")
+        if path.is_file() and not path.is_relative_to(generated)
+    )

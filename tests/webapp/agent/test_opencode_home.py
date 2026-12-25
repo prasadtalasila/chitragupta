@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.tokens import _session
 from chitragupta.webapp.agent import _opencode_plugin_files, opencode_home
 
 PERSON = """{
@@ -272,3 +273,17 @@ def test_the_environment_moves_the_xdg_directories_and_drops_opencodes_own(perso
 def test_the_resume_command_names_the_homes_data_directory():
     home = opencode_home.Home(Path("/h/chitragupta-webapp"), Path("/h"))
     assert opencode_home.data_home(home) == Path("/h/chitragupta-webapp/data")
+
+
+def test_a_webapp_agents_token_mark_reads_the_database_of_the_home_its_server_uses(
+    person, tmp_path
+):
+    scope = tmp_path / "chitragupta-webapp-x" / "scope-0123456789abcdef"
+    scope.parent.mkdir()
+    scope.write_text("", encoding="utf-8")
+    home = opencode_home.Home(opencode_home.home_path(), person[1])
+    served = opencode_home.environment(home, os.environ)
+    shell = {**os.environ, "CHITRAGUPTA_WRITE_SCOPE_FILE": str(scope)}
+    expected = opencode_home.data_home(home) / "opencode" / "opencode.db"
+    assert _session._opencode_db(shell) == expected
+    assert _session._opencode_db({**served, "CHITRAGUPTA_WRITE_SCOPE_FILE": str(scope)}) == expected

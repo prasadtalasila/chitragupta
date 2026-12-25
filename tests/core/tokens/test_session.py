@@ -149,3 +149,44 @@ def test_named_finds_a_codex_rollout_under_the_given_codex_home(tmp_path, monkey
     environ = {"CODEX_HOME": str(tmp_path / "webapp-home")}
     got = _session.named("codex", "thr1", None, tmp_path, environ)
     assert got == _session.Session("codex", "thr1", rollout)
+
+
+def _webapp_shell(tmp_path: Path, data: Path, scope_dir: str) -> dict:
+    scope = _touch(tmp_path / scope_dir / "scope-0123456789abcdef")
+    return {
+        "OPENCODE": "1",
+        "HOME": str(tmp_path),
+        "XDG_DATA_HOME": str(data),
+        "CHITRAGUPTA_WRITE_SCOPE_FILE": str(scope),
+    }
+
+
+def _two_databases(tmp_path: Path, root: Path) -> tuple[Path, Path, Path]:
+    person = tmp_path / "xdg"
+    webapp = person / "opencode" / "chitragupta-webapp" / "data"
+    _opencode_db(person, [("ses_person", None, str(root), 2)])
+    _opencode_db(webapp, [("ses_webapp", None, str(root), 1)])
+    return person, webapp, webapp / "opencode" / "opencode.db"
+
+
+def test_an_opencode_shell_in_the_webapp_reads_the_webapp_database(tmp_path):
+    root = tmp_path / "proj"
+    person, _, db = _two_databases(tmp_path, root)
+    environ = _webapp_shell(tmp_path, person, "chitragupta-webapp-x")
+    assert _session.current(environ, root) == _session.Session("opencode", "ses_webapp", db)
+    assert _session.named("opencode", "ses_webapp", None, root, environ).log == db
+
+
+def test_the_webapp_opencode_server_is_not_moved_twice(tmp_path):
+    root = tmp_path / "proj"
+    _, webapp, db = _two_databases(tmp_path, root)
+    environ = _webapp_shell(tmp_path, webapp, "chitragupta-webapp-x")
+    assert _session.current(environ, root) == _session.Session("opencode", "ses_webapp", db)
+    assert _session.named("opencode", "ses_webapp", None, root, environ).log == db
+
+
+def test_a_scope_variable_naming_no_webapp_scope_file_reads_the_persons_database(tmp_path):
+    root = tmp_path / "proj"
+    person, _, _ = _two_databases(tmp_path, root)
+    environ = _webapp_shell(tmp_path, person, "elsewhere")
+    assert _session.current(environ, root).id == "ses_person"

@@ -6,6 +6,7 @@ import types
 import pytest
 
 from tests.conftest import run_python
+from chitragupta.core import _file_lock
 from chitragupta.core._file_lock import Busy, held, is_held
 
 CHILD_IS_HELD = (
@@ -64,6 +65,56 @@ def test_the_lock_is_released_when_the_body_raises(tmp_path):
     with pytest.raises(RuntimeError), held(lock):
         raise RuntimeError
     assert not is_held(lock)
+
+
+@pytest.fixture
+def busy_once(monkeypatch):
+    taken = []
+    pauses = []
+    real = _file_lock._take
+
+    def take(fd):
+        taken.append(fd)
+        if len(taken) == 1:
+            raise Busy
+        real(fd)
+
+    monkeypatch.setattr(_file_lock, "_take", take)
+    monkeypatch.setattr(_file_lock, "_pause", lambda: pauses.append(_file_lock.RETRY_AFTER))
+    return taken, pauses
+
+
+def test_held_takes_a_lock_that_a_probe_held_for_an_instant(tmp_path, busy_once):
+    taken, pauses = busy_once
+    with held(tmp_path / "x.lock"):
+        assert (len(taken), pauses) == (2, [_file_lock.RETRY_AFTER])
+
+
+def test_is_held_reads_a_lock_a_probe_held_for_an_instant_as_free(tmp_path, busy_once):
+    lock = tmp_path / "x.lock"
+    lock.write_bytes(b"")
+    taken, pauses = busy_once
+    assert not is_held(lock)
+    assert (len(taken), len(pauses)) == (2, 1)
+
+
+def test_a_lock_still_busy_after_the_pause_is_busy(tmp_path, monkeypatch):
+    pauses = []
+    monkeypatch.setattr(_file_lock, "_pause", lambda: pauses.append(1))
+    lock = tmp_path / "x.lock"
+    with held(lock):
+        assert is_held(lock)
+        with pytest.raises(Busy), held(lock):
+            pass
+    assert pauses == [1, 1]
+
+
+def test_the_pause_waits_a_short_while(monkeypatch):
+    waited = []
+    monkeypatch.setattr(_file_lock.time, "sleep", waited.append)
+    _file_lock._pause()
+    assert waited == [_file_lock.RETRY_AFTER]
+    assert 0 < _file_lock.RETRY_AFTER <= 0.1
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="flock is POSIX-only")
