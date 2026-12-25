@@ -306,9 +306,7 @@ ATOMIC = {
     "init.py::_settle": "project scaffold",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
-    "review/_coverage_reject.py::reject": "rejected.md, left to the review aids' own change",
-    "review/_coverage_reject.py::amend": "rejected.md, left to the review aids' own change",
-    "review/_coverage_reject.py::unreject": "rejected.md, left to the review aids' own change",
+    "review/_coverage_reject.py::_replace": "rejected.md, refused when it changed since it was read",
 }
 
 
