@@ -7,7 +7,9 @@ Status: **how-to.**
 This page assumes a project directory that `chitragupta init` made, as
 the terminal twin's first block does. The webapp comes with `pip install
 chitragupta-cli`; a git checkout needs a build
-([PACKAGING.md](../PACKAGING.md#-what-carries-the-webapp)).
+([PACKAGING.md](../PACKAGING.md#-what-carries-the-webapp)). To try the
+webapp on sample papers first, follow the [beginner's
+tutorial](TUTORIAL.md).
 
 ## 🔧 0. Start the webapp
 

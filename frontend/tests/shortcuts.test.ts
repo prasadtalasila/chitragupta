@@ -65,7 +65,7 @@ describe("SHORTCUTS", () => {
 
   it("lists the passage list's keys as available, described for the Paper pane", () => {
     expect(SHORTCUTS.find((row) => row.keys === "↑ ↓ Home End Enter")).toEqual({
-      keys: "↑ ↓ Home End Enter",
+      group: "Papers", keys: "↑ ↓ Home End Enter",
       description: "Move between the Paper pane's passages, and select the focused one",
     });
   });
@@ -170,7 +170,7 @@ describe("match", () => {
 
   it("matches nothing for an unbound key, or for a row listed only", () => {
     expect(match(press({ key: "j", code: "KeyJ", ctrlKey: true }), "other")).toBeNull();
-    const listed: Shortcut[] = [{ keys: "Ctrl+K", description: "d", key: "k", primary: true }];
+    const listed: Shortcut[] = [{ group: "General", keys: "Ctrl+K", description: "d", key: "k", primary: true }];
     expect(match(press({ key: "k", ctrlKey: true }), "other", listed)).toBeNull();
   });
 
@@ -183,7 +183,7 @@ describe("match", () => {
 
   it("puts Cmd in place of Ctrl on macOS for a primary-modifier row", () => {
     const table: Shortcut[] = [
-      { action: "escape", keys: "Ctrl+.", description: "d", key: ".", primary: true },
+      { group: "General", action: "escape", keys: "Ctrl+.", description: "d", key: ".", primary: true },
     ];
     expect(match(press({ key: ".", ctrlKey: true }), "other", table)).toBe("escape");
     expect(match(press({ key: ".", metaKey: true }), "other", table)).toBeNull();
