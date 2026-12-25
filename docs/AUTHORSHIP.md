@@ -801,7 +801,7 @@ start and end of a run for retention. Entries do that.
 
 | Code | What happened to it |
 | --- | --- |
-| `core/draft/dossier/_checkpoints.py` | Now `_runs.py`: `mark_run` writes to the journal only |
+| `core/draft/dossier/_checkpoints.py` | Now `_runs.py`: `mark_run` writes to the journal, and a run's start outside the webapp's agent pane also adds a `start` line to the token log ([CLI.md](CLI.md#-chitragupta-draft-tokens)) |
 | The callers: `dossier init` (`_init_style.py`), `mark-revision` (`_retrieval.py`), `draft tokens mark` (`core/tokens/_mark.py`) | Call `mark_run`. `draft tokens mark` also keeps one ordinary snapshot, `skill-<name>-*`, so a first draft stays recoverable after edits no snapshot saw |
 | `webapp/agent/_turn_checkpoints.py` | Now `_turn_runs.py`. Keeps its ordering of start and end; writes entries, not snapshots |
 | `PHASES` and `RunMark` in `_versions.py` | Removed. `AGENT_RUN` and the manifest's run fields are still read from snapshots already on disk |

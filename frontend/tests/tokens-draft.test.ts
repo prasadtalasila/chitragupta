@@ -45,11 +45,26 @@ describe("the draft's Cost › Tokens", () => {
     expect(sessionRows()).toEqual([
       ["2026-12-11 14:31", "Claude Code", "claude-sonnet-5-5", "high", "draft-reviser", "384,016", "3,000", "387,016", ""],
       ["2026-12-09 10:02", "Codex", "qwen3.6-35b-a3b", "not recorded", "draft-reviser", "377,749", "5,521", "383,270", ""],
-      ["2026-12-02 16:40", "OpenCode", "qwen3.6-35b-a3b", "not recorded", "textbook-chapter-writer", "2,830,000", "43,479", "≥ 2,873,479", "no end-of-turn record"],
+      ["2026-12-02 16:40", "OpenCode", "qwen3.6-35b-a3b", "not recorded", "textbook-chapter-writer", "2,830,000", "43,479", "≥ 2,873,479", "last call or two missing"],
     ]);
     expect(text()).toContain("Input = fresh + cache read + cache write");
     expect(text()).toContain(`tokens show --draft ${DRAFT} --by session`);
     expect(text()).not.toMatch(/\$|USD|12\.5|0\.42/);
+  });
+
+  it("marks the draft's figure from a Codex session and says what may be missing", async () => {
+    const summary = { ...SESSIONS.summary, subagents_unknown: true };
+    await stepsAt(observer, 1440, { tokens: tokensAnswer({ ...SESSIONS, summary }) }, "?step=tokens");
+    expect(tiles()[0]).toBe("≥ 3.64M † tokens spent on this draft");
+    expect(document.querySelector("[data-tokens-subagents]")?.textContent).toContain("subagent threads");
+  });
+
+  it("stars the draft's figure and says why when it includes earlier session work", async () => {
+    const summary = { ...SESSIONS.summary, includes_earlier: true };
+    await stepsAt(observer, 1440, { tokens: tokensAnswer({ ...SESSIONS, summary }) }, "?step=tokens");
+    expect(tiles()[0]).toBe("≥ 3.64M * tokens spent on this draft");
+    expect(document.querySelector("[data-tokens-earlier]")?.textContent).toContain("no start line bounds it");
+    expect(document.querySelector("[data-tokens-subagents]")).toBeNull();
   });
 
   it("names the mark command when no tokens are recorded for the draft", async () => {

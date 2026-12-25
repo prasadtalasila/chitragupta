@@ -47,6 +47,26 @@
         }
       ]
     },
+    "agent": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "own": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Usage"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -62,6 +82,8 @@
     "harness",
     "session",
     "usage",
+    "agent",
+    "own",
     "notes"
   ],
   "additionalProperties": false,

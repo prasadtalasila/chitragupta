@@ -2,8 +2,9 @@ import json
 
 import pytest
 
-from chitragupta.core import config, tokens
+from chitragupta.core import config, events, tokens
 from chitragupta.core.tokens import _log
+from chitragupta.core.tokens._run_mark import start_line
 
 DRAFT = "content/drafts/a.md"
 
@@ -70,3 +71,62 @@ def test_an_earlier_turns_mark_does_not_stop_this_one(project):
 def test_an_unknown_session_writes_nothing(project):
     assert tokens.mark_run("claude-code", "gone", DRAFT, _environ(project), project, 0) is None
     assert not _log.path().exists()
+
+
+def _in_session(root, **extra):
+    return {**_environ(root), "CLAUDE_CODE_SESSION_ID": "cc1", **extra}
+
+
+def _noted(fn, *args):
+    seen = []
+    with events.sink(seen.append):
+        fn(*args)
+    return [event["text"] for event in seen]
+
+
+def test_a_run_start_writes_a_start_line_naming_the_draft(project):
+    assert _noted(start_line, project / DRAFT, _in_session(project), project) == []
+    (row,) = _rows()
+    assert (row["kind"], row["draft"], row["skill"]) == ("start", "a.md", None)
+    assert (row["harness"], row["session"], row["agent"], row["own"]) == (
+        "claude-code",
+        "cc1",
+        None,
+        None,
+    )
+    assert row["usage"]["output"] == 7
+
+
+def test_no_start_line_outside_a_session(project):
+    assert _noted(start_line, project / DRAFT, _environ(project), project) == []
+    assert not _log.path().exists()
+
+
+def test_no_start_line_in_a_webapp_agent_shell(project):
+    scope = project / "chitragupta-webapp-x" / "scope-0123456789abcdef"
+    scope.parent.mkdir()
+    scope.write_text("read\n", encoding="utf-8")
+    environ = _in_session(project, CHITRAGUPTA_WRITE_SCOPE_FILE=str(scope))
+    assert _noted(start_line, project / DRAFT, environ, project) == []
+    assert not _log.path().exists()
+
+
+def test_a_start_whose_session_log_is_not_found_writes_nothing_quietly(project):
+    environ = {**_in_session(project), "CLAUDE_CODE_SESSION_ID": "gone"}
+    assert _noted(start_line, project / DRAFT, environ, project) == []
+    assert not _log.path().exists()
+
+
+def test_an_unreadable_session_log_is_a_note(project):
+    transcript = project / "claude" / "projects" / "-x" / "cc1.jsonl"
+    transcript.unlink()
+    transcript.mkdir()
+    (note,) = _noted(start_line, project / DRAFT, _in_session(project), project)
+    assert note.startswith("[warning] no token start line for a.md")
+    assert not _log.path().exists()
+
+
+def test_an_unwritable_token_log_is_a_note(project):
+    _log.path().mkdir(parents=True)
+    (note,) = _noted(start_line, project / DRAFT, _in_session(project), project)
+    assert note.startswith("[warning] no token start line for a.md")

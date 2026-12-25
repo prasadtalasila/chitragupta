@@ -121,9 +121,10 @@ def named(
     return Session(harness, session_id, found) if found else None
 
 
-def read(session: Session) -> Reading:
+def read(session: Session, needle: str | None = None) -> Reading:
+    """`needle`, a draft's file name, finds the subagent running the command; Codex has its own."""
     if session.harness == "claude-code":
-        return _claude.reading(session.log)
+        return _claude.reading(session.log, needle)
     if session.harness == "codex":
         return _codex.reading(session.log)
-    return _opencode.reading(session.log, session.id)
+    return _opencode.reading(session.log, session.id, needle)
