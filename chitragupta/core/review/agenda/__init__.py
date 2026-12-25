@@ -166,7 +166,7 @@ def _drop_renders(draft: Path) -> list[str]:
     """
     gone = [fmt for fmt in review.FORMATS[1:] if review.report_path(draft, "agenda", fmt).exists()]
     for fmt in gone:
-        review.report_path(draft, "agenda", fmt).unlink()
+        review.report_path(draft, "agenda", fmt).unlink(missing_ok=True)
     if gone:
         again = shlex.join(["chitragupta", "review", "agenda", dossier.draft_relpath(draft)])
         events.note(
