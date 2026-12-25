@@ -309,7 +309,9 @@ A section whose heading the draft writes more than once is carried by
 its lines. All three wait with "Save first" while the editor has unsaved
 changes, because a carry reads the drafts from disk; so does Undo. Move
 is disabled while the agent is bound to the draft, since a move writes
-it; Copy stays enabled.
+it; Copy stays enabled. Beside Move the page says why: wait while the
+agent works or a rollback runs, or, with the agent idle, take the draft
+back first (**Agent writes ▾** › **Take back**).
 
 The dialog has three steps:
 

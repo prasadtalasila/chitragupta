@@ -2,7 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, PAGES, seriousViolations, stop, textOf, widthOf } from "./harness";
-import { lineLengths, longestText, overlaps, PANE } from "./paper-measure";
+import { type Held, hold, lineLengths, longestText, overlaps, PANE, release } from "./paper-measure";
 
 const BOX = "#agent-prompt";
 const OVERVIEW = "sample_dt_overview_2024";
@@ -112,28 +112,28 @@ describe("the Paper pane, on the sample project's papers", () => {
     expect(await page.$$eval(`${PANE} button`, (buttons) => buttons.map((b) => b.textContent?.trim()))).toContain("Try again");
   });
 
-  it("says it is loading while the server's answer is held", async () => {
-    await page.evaluate(() => {
-      const held = window as unknown as { release?: () => void };
-      const real = window.fetch.bind(window);
-      window.fetch = (input, init) => {
-        if (!String(input).startsWith("/api/paper")) return real(input, init);
-        return new Promise((done) => (held.release = () => done(real(input, init))));
-      };
-    });
+  it("says it is loading while the answers are held, and draws the passages only with the figures note", async () => {
+    await hold(page, "/api/paper");
+    await hold(page, "/api/draft/figures");
     await open(page, ANOMALY);
     expect(await textOf(page, PANE, "Loading the paper…")).toContain(ANOMALY);
     expect(await page.$(`${PANE} [aria-busy="true"]`)).not.toBeNull();
-    await page.evaluate(() => (window as unknown as { release: () => void }).release());
-    await textOf(page, PANE, `pages · ${PAGES} pages`);
+    await release(page, "/api/paper");
+    await page.waitForFunction(() => typeof (window as unknown as Held).held["/api/draft/figures"] === "function");
+    expect([await textOf(page, PANE, "Loading the paper…"), await page.$(`${PANE} article[data-passage]`)]).toEqual([expect.stringContaining(ANOMALY), null]);
+    await release(page, "/api/draft/figures");
+    const first = await page.waitForSelector(`${PANE} article[data-passage]`);
+    const drawn = await first!.evaluate((found) => found.getBoundingClientRect().top);
+    expect(await page.$(`${PANE} [data-figures-note]`)).not.toBeNull();
+    expect((await clickedOn(page, `${PANE} article[data-passage]`)).focused).toBe(`Page 1 of ${PAGES}`);
+    expect(await first!.evaluate((found) => found.getBoundingClientRect().top)).toBe(drawn);
     await page.reload();
     await textOf(page, "header", "Connected");
   });
 
   it("keeps the focused passage across fifty screens of scrolling, and ↓ continues from it", async () => {
     await open(page, ANOMALY);
-    await textOf(page, PANE, `pages · ${PAGES} pages`);
-    await page.waitForSelector(`${PANE} [data-figures-note]`);
+    await page.waitForSelector(`${PANE} article[data-passage]`);
     const clicked = await clickedOn(page, `${PANE} article[data-passage]`);
     expect(clicked).toEqual({ focused: `Page 1 of ${PAGES}`, before: expect.any(String), after: expect.any(String), active: expect.any(String) });
     for (let screen = 0; screen < 50; screen += 1) await page.mouse.wheel({ deltaY: 900 });

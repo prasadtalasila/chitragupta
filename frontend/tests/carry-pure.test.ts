@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { applyCarry, getCarryTargets, listCarries, planCarry, undoCarry } from "@/api/carry";
-import { answerOf, blockCount, nameOf, placed, summary, unsaved } from "@/carry/labels";
+import { answerOf, blockCount, HELD, moveHeld, nameOf, placed, ROLLING, summary, unsaved, WRITING } from "@/carry/labels";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useCarryStore } from "@/stores/carry";
 
@@ -34,6 +34,14 @@ describe("the carry's words", () => {
   it("tells a draft with text an editor kept unsaved", () => {
     buffers.set(bufferKey(CHAPTER), { text: "x", expect: "e" });
     expect([unsaved(CHAPTER), unsaved(SURVEY)]).toEqual([true, false]);
+  });
+
+  it("says why Move waits on a handed-over draft: rolling back, working, or only held", () => {
+    const idle = { running: false, background: false, waiting: false, rolling: false };
+    expect(moveHeld(idle)).toBe(HELD);
+    expect(HELD).toBe("The agent may write this draft. Take it back first (Agent writes ▾ › Take back).");
+    expect([{ running: true }, { background: true }, { waiting: true }].map((found) => moveHeld({ ...idle, ...found }))).toEqual([WRITING, WRITING, WRITING]);
+    expect(moveHeld({ ...idle, running: true, rolling: true })).toBe(ROLLING);
   });
 });
 
