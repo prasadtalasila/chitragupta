@@ -140,8 +140,9 @@ is looked for.
 **A config value a setting refuses**, or a `config.toml` that is not
 valid TOML, stops any command that reads the configuration, `doctor`
 and a layer's `--help` included, with one line on stderr naming the key
-(or the file), and no traceback. It exits **1**, `draft gate` included, and the webapp does
-not start ([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
+(or the file), and no traceback. It exits **1**, `draft gate` included,
+and the webapp does not start
+([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
 
 ## 🚀 The full first run, step by step
 

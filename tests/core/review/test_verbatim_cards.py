@@ -4,7 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config, ledger_paths, overlap_index, overlap_index_corpus, overlap_index_doc, review
+from chitragupta.core import (
+    config,
+    ledger_paths,
+    overlap_index,
+    overlap_index_corpus,
+    overlap_index_doc,
+    review,
+)
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.fingerprint import fingerprint

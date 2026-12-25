@@ -253,7 +253,8 @@ def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
             return "auto"
         raw = raw.strip()
     complaint = ConfigValueError(
-        f'{"/".join(toml_path)} (or {env_var}) must be a positive integer or "auto", not {_shown(raw)}.'
+        f'{"/".join(toml_path)} (or {env_var}) must be a positive integer or "auto", '
+        f"not {_shown(raw)}."
     )
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
         raise complaint
@@ -273,5 +274,5 @@ def _get_choice(env_var: str, *toml_path: str, default: str, choices: tuple[str,
         if choice.lower() == raw.lower():
             return choice
     raise ConfigValueError(
-        f"{'/'.join(toml_path)} (or {env_var}) must be one of {', '.join(choices)}, not {_shown(raw)}."
+        f"{'/'.join(toml_path)} (or {env_var}) must be one of {', '.join(choices)}, not {raw!r}."
     )
