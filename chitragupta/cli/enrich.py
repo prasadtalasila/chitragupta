@@ -41,7 +41,7 @@ DESCRIPTION = (
 )
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv=None) -> argparse.Namespace:
     parser = ClickParser(prog=prog_for("enrich"), description=DESCRIPTION)
     parser.add_argument(
         "--target",
@@ -70,7 +70,7 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Machine-readable output: JSON Lines, the events and then the result",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def _line(event: events.Event) -> str | None:
@@ -112,11 +112,11 @@ def render_text(payload: EnrichPayload) -> str:
     return text
 
 
-def main(configure_logging: bool = False) -> int:
+def main(argv=None, configure_logging: bool = False) -> int:
     """`configure_logging` is set only by the chitragupta/enrich.py shim. configure() must happen
     inside the lock, which the builder takes.
     """
-    args = parse_args()
+    args = parse_args(argv)
     # Past the parse, so `--help` loads no more than it needs.
     from chitragupta.cli._run import run, run_lines
 

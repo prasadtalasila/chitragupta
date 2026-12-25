@@ -91,12 +91,4 @@ def _run_layer(layer: str, rest: list[str]) -> int:
 
     module = importlib.import_module(CHOICES[layer][0])
     with notices():
-        # `enrich` reads sys.argv itself; restored afterwards so a second main() call does not
-        # inherit it.
-        if layer == "enrich":
-            saved, sys.argv = sys.argv, [prog_for("enrich"), *rest]
-            try:
-                return module.main()
-            finally:
-                sys.argv = saved
         return module.main(rest)
