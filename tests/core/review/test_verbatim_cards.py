@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config, overlap_index, overlap_index_corpus, overlap_index_doc, review
+from chitragupta.core import config, ledger_paths, overlap_index, overlap_index_corpus, overlap_index_doc, review
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.fingerprint import fingerprint
@@ -19,6 +19,7 @@ from chitragupta.core.review import (
 from chitragupta.core.review.agenda._items_findings import verbatim_run_items
 from chitragupta.core.review.agenda._sources import AidSource
 from chitragupta.core.review.verbatim_check import _scan
+from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
 from tests.conftest import accept_agenda_ids, content_draft
 
 SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"
@@ -593,3 +594,50 @@ class TestARebuildForATokenizerChange:
     def test_the_scan_says_so_in_its_notes(self, paper, monkeypatch):
         draft = self._an_index_of_the_old_tokenizer(paper, monkeypatch)
         assert overlap_index_corpus.REBUILDING in verbatim_check.build_verbatim_scan(draft)["notes"]
+
+
+class TestSourcesWithoutParsedText:
+    def _gone(self, ledger_con, *citekeys):
+        for citekey in citekeys:
+            [(path,)] = ledger_con.execute(
+                "SELECT parsed_path FROM items WHERE citekey = ?", (citekey,)
+            ).fetchall()
+            ledger_paths.parsed_file(path).unlink()
+
+    def _scan_lines(self, draft):
+        scanned = verbatim_check.build_verbatim_scan(draft)["tiers_not_run"]
+        lexical = [entry for entry in scanned if entry["tier"] in ("exact", "skip-gram")]
+        return _not_run_lines(lexical)
+
+    def test_no_text_at_all_is_said_in_the_notes(self, paper, ledger_con):
+        paper(OVERVIEW, RUN)
+        paper(SYNC, words(13, 20))
+        self._gone(ledger_con, OVERVIEW, SYNC)
+        draft = written(f"Some say {RUN}.\n")
+        payload = verbatim_cards.build_verbatim_cards(draft)
+        assert payload["cards"] == []
+        assert payload["notes"] == self._scan_lines(draft)
+        assert payload["notes"][0] == (
+            "tier exact did not run: none of the ledger's 2 parsed sources has its text on "
+            "disk, so nothing was compared -- restore `content/parsed/`, or re-parse with "
+            "`chitragupta corpus sync --reparse`"
+        )
+        assert payload["notes"][1].startswith("tier skip-gram did not run: ")
+
+    def test_some_text_missing_is_said_as_a_partial_run(self, paper, ledger_con):
+        paper(OVERVIEW, RUN)
+        paper(SYNC, words(13, 20))
+        self._gone(ledger_con, SYNC)
+        draft = written(f"Some say {RUN}.\n")
+        payload = verbatim_cards.build_verbatim_cards(draft)
+        assert len(payload["cards"]) == 1
+        assert payload["notes"] == self._scan_lines(draft)
+        assert [note.split(":")[0] for note in payload["notes"]] == [
+            "tier exact ran, but not against everything",
+            "tier skip-gram ran, but not against everything",
+        ]
+
+    def test_every_text_present_adds_no_note(self, paper):
+        paper(OVERVIEW, RUN)
+        payload = verbatim_cards.build_verbatim_cards(written(f"Some say {RUN}.\n"))
+        assert payload["notes"] == []

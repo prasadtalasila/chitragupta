@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import results, review
+from chitragupta.core import config, results, review
 from chitragupta.core.corpus import ledger
 from chitragupta.webapp import _spare
 from chitragupta.webapp._app import build_app
@@ -67,6 +67,19 @@ def test_the_read_runs_the_core_and_says_no_full_run_is_in_flight(project, clien
     assert body["scan_running"] is False
     assert body["verb"] == "review verbatim-cards"
     assert [card["kind"] for card in body["cards"]] == ["copied"]
+
+
+def test_the_read_says_in_its_notes_that_no_parsed_text_was_compared(project, client):
+    _copying(project)
+    for parsed in config.PARSED_DIR.iterdir():
+        parsed.unlink()
+    body = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()
+    assert body["cards"] == []
+    assert [note.split(":")[0] for note in body["notes"]] == [
+        "tier exact did not run",
+        "tier skip-gram did not run",
+    ]
+    assert all("restore `content/parsed/`" in note for note in body["notes"])
 
 
 def test_the_read_of_a_missing_draft_is_the_cores_refusal(project, client):
