@@ -366,3 +366,79 @@ def test_only_the_bibliography_heading_is_generated():
     report = compare(_view(old), _view(new), _status)
     assert _kinds(report)["References and notes"] == "changed"
     assert report.unlogged == ["References and notes"]
+
+
+_CODE = "## Code\n\nRun this loop.\n\n```python\nfor x in y:\n    b()\n    a()\n```\n"
+
+
+def test_a_reindented_code_line_is_a_change():
+    new = _swap(_CODE, "    a()\n```", "a()\n```")
+    report = compare(_view(_CODE), _view(new), _status)
+    code = report.sections[0]
+    assert (code.kind, code.words_changed) == ("changed", 2)
+    assert report.has_changes
+
+
+def test_a_reindented_verbatim_line_in_tex_is_a_change():
+    old = "\\section{Code}\n\nRun it.\n\n\\begin{verbatim}\nfor x in y:\n    a()\n\\end{verbatim}\n"
+    new = _swap(old, "    a()", "a()")
+    report = compare(_view(old, ".tex"), _view(new, ".tex"), _status)
+    assert _kinds(report) == {"Code": "changed"}
+
+
+def test_trailing_whitespace_in_a_code_line_is_no_change():
+    new = _swap(_CODE, "    b()\n", "    b()   \n")
+    report = compare(_view(_CODE), _view(new), _status)
+    assert _kinds(report) == {"Code": "unchanged"}
+
+
+def test_rewrapped_prose_is_still_no_change():
+    old = "## Prose\n\nOne long sentence that wraps\nacross two lines.\n"
+    new = "## Prose\n\nOne long sentence\nthat wraps across two lines.\n"
+    report = compare(_view(old), _view(new), _status)
+    assert not report.has_changes
+
+
+def test_a_changed_code_word_is_counted_once():
+    new = _swap(_CODE, "    a()\n```", "    c()\n```")
+    report = compare(_view(_CODE), _view(new), _status)
+    assert report.sections[0].words_changed == 2
+
+
+_APPENDIX = "\n# Appendix A\n\nThe value is 3.\n"
+
+
+def test_a_changed_appendix_after_references_is_changed():
+    old = _with_refs(_BASE) + _APPENDIX
+    new = _with_refs(_BASE) + _swap(_APPENDIX, "3.", "4.")
+    report = compare(_view(old), _view(new), _status)
+    refs = next(c for c in report.sections if c.title == "References")
+    assert (refs.kind, refs.words_changed) == ("changed", 2)
+    assert report.unlogged == ["References"]
+
+
+def test_a_changed_reference_list_with_an_appendix_is_still_regenerated():
+    old = _with_refs(_BASE) + _APPENDIX
+    new = _with_refs(_BASE, extra="[@sample_dt_sync_2023] B. Author.\n") + _APPENDIX
+    report = compare(_view(old), _view(new), _status)
+    assert _kinds(report)["References"] == "regenerated"
+    assert report.words_changed == 0
+
+
+def test_an_appendix_added_after_references_is_changed():
+    report = compare(_view(_with_refs(_BASE)), _view(_with_refs(_BASE) + _APPENDIX), _status)
+    assert _kinds(report)["References"] == "changed"
+
+
+def test_a_moved_references_section_with_a_changed_appendix_is_changed():
+    notes = "\n## Notes\n\nA note.\n"
+    old = _BASE + notes + _with_refs("") + _APPENDIX
+    new = _BASE + _with_refs("") + _swap(_APPENDIX, "3.", "4.") + notes
+    report = compare(_view(old), _view(new), _status)
+    assert _kinds(report)["References"] == "changed"
+
+
+def test_a_dropped_references_section_with_an_appendix_counts_its_words():
+    report = compare(_view(_with_refs(_BASE) + _APPENDIX), _view(_BASE), _status)
+    refs = next(c for c in report.sections if c.title == "References")
+    assert (refs.kind, refs.words_changed) == ("removed", 7)

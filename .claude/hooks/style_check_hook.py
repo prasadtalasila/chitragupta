@@ -27,11 +27,10 @@ facts about it, and both would be bugs if assumed the other way:
 
 - **It exits 0 whatever it finds**, so the return code carries no
   information and `--json` is the only signal.
-- **A path that does not exist reports zero findings**, because the
-  checker never inspects Vale's return code. So this hook stats the file
-  itself; without that, a draft deleted or renamed between the write and
-  the check comes back as a clean bill of health, which is the one
-  outcome an advisory check must never fake.
+- **A path that does not exist is refused with exit 2**, with no JSON
+  document of findings. This hook stats the file itself anyway, so a
+  draft deleted or renamed between the write and the check says nothing
+  rather than a refusal on every write.
 """
 
 import json

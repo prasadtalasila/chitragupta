@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft import acronyms
 from chitragupta.core import config, results
+from chitragupta.core.config_path import require_files
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._glossary import glossary_terms
 from chitragupta.core.envelope import Envelope
@@ -92,6 +93,7 @@ ACRONYMS_SUGGEST = Invocation(
 def build_dossier_acronyms_suggest(
     draft: str, *, apply: bool = False
 ) -> DossierAcronymsSuggestPayload:
+    require_files("acronyms-suggest", [draft])
     path = Path(draft)
     refused = None
     if not apply:

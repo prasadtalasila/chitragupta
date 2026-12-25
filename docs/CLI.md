@@ -1147,7 +1147,9 @@ It prints only `quote:` fields, never `claim:` or a legacy `support:`
 ([DOSSIER.md](DOSSIER.md)). It reads the draft's own citations, both
 `[@citekey]` and `\citep{...}`, so it cannot introduce a citekey, and
 the gate blanks the ones it prints. With no dossier or no `quote:` it
-prints `no quoted evidence recorded` and exits **0**.
+prints `no quoted evidence recorded` and exits **0**. A render that
+fails, an unknown `--format` included, prints one `[error]` line on
+stderr and exits 1; the Markdown sidecar is already written.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -1186,7 +1188,7 @@ read-only.
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before. Also sets the draft's [stage](DOSSIER.md#-the-stage-of-a-draft) to `draft`, or `revised` after a revision. **Exits 1** at `skeleton-planned`, `skeleton` or `expanding` while a skeleton marker is left or the draft holds only a title and headings |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
-| `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml`, or if the file would not then parse as TOML. A definition wrapped over two lines is written on one |
+| `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml`, or if the file would not then parse as TOML. A definition wrapped over two lines is written on one. A draft path that names no file exits 2 |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)). **Exits 1 if nothing resolves** |
 | `check-evidence <draft>` | Advisory: a citekey with **more than one block** (readers get only the first), a block that repeats `claim:`, `relevance:` or `support:` (only the first is read), and a `claim:` that reads like one of its block's `quote:` lines with the words moved |
 | `discover [query]` | Read-only, across every dossier: which drafts kept, rejected or cited a paper. With no argument it lists every (draft, paper) pair ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)) |
@@ -1573,7 +1575,9 @@ recorded dialect, acronym drift, and checks computed in plain Python
 (listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`).
 Takes one or more drafts. **A review aid: it exits 0 whatever it
 finds**, and nothing blocks on it; a draft it cannot read is a `WARNING:`
-line, also exit 0. A malformed `content/style/style_exceptions.toml` or
+line, also exit 0. A path that names no file, or a directory, is refused
+with exit 2 before any draft is checked, as `draft gate` refuses one. A
+malformed `content/style/style_exceptions.toml` or
 `content/style/preferences.json` is refused with exit 2, since reading it
 as empty would report again what you set aside.
 
@@ -1594,7 +1598,7 @@ maps every rule, Vale's included, to its standard):
 | `chitragupta.AcronymCase` | `review`. An acronym's expansion written in a different case from `content/acronyms.toml`. A capital at a sentence, line or heading start is accepted |
 | `chitragupta.AcronymRepeat` | `review`. An acronym expanded a second time, as in "digital twin (DT)" twice. One finding per acronym; an expansion inside a quotation is not counted as the repeat (§2) |
 | `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw. A parsed key in prose without its `@` may be repaired unattended to `[@key]`; a key set as code, inside a quotation or with no parsed PDF is `review`, and one such occurrence makes the whole finding `review` (§16). The marker lines of a skeleton are skipped until its prose is written |
-| `chitragupta.BareUrl` | A URL printed raw where a `[text](https://…)` link would read better. A code span that is *only* a URL counts; one holding a command that contains a URL does not, nor does a URL inside a quotation |
+| `chitragupta.BareUrl` | A URL printed raw where a `[text](https://…)` link would read better. A code span that is *only* a URL counts; one holding a command that contains a URL does not, nor does a URL inside a quotation or an HTML comment |
 | `chitragupta.WideCodeLine` | `review`. A code line wider than the page. In a Markdown draft the render wraps it; in a `.tex` fragment it runs into the margin |
 | `chitragupta.ChapterSelfNumbered` | A `.tex` unit's `\chapter{}` states its own number or appendix letter (`Chapter 1: …`), so the book prints it twice. A Markdown unit's `--fragment` render drops the prefix |
 | `profile.HeadingCase`, `profile.WePerParagraph` | With a `style.md` only: a heading not in the case measured from the example papers, and a paragraph with more "we" than their `high` (`review`) |
@@ -2035,7 +2039,12 @@ chitragupta draft diff content/drafts/survey.md --against "sent to supervisor" -
 The report lists sections added, removed, moved or changed (each with
 the `revisions.md` entries naming it), citekeys added and dropped,
 figures changed, and any changed section no log entry explains. A
-changed References section is listed as `regenerated`. It is written to
+changed References section is listed as `regenerated`; text after the
+reference list, such as an appendix under a `#` heading, is compared as
+prose, so a change there lists the section as changed. Prose is compared
+word by word, so re-wrapping is no change; a line in a code block or a
+verbatim environment is compared whole, so re-indenting it is one (trailing
+spaces are not). It is written to
 `content/review/<topic>/<stem>.diff.{md,json}` before any PDF work;
 `pdf` adds `<stem>.diff.tex` and `<stem>.diff.pdf`. A baseline citation
 that is no longer citable becomes `(citation withdrawn)` in the

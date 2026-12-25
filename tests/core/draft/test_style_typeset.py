@@ -101,6 +101,23 @@ class TestExemptions:
         body = f"# S\n\n## References\n\n[1] A. Author.\n\n## Appendix\n\nSee {URL}.\n"
         assert rules(style_typeset.findings(draft_with(body, tmp_path))) == ["chitragupta.BareUrl"]
 
+    def test_a_url_inside_an_html_comment_is_not_reported(self, tmp_path):
+        body = f"# S\n\nProse <!-- see {URL} --> on.\n\n<!--\n{URL}\n-->\n"
+        assert style_typeset.findings(draft_with(body, tmp_path)) == []
+
+    def test_a_url_after_a_comment_closes_is_reported_on_its_own_line(self, tmp_path):
+        body = f"# S\n\n<!--\nnote\n-->\n\nSee {URL}.\n"
+        found = style_typeset.findings(draft_with(body, tmp_path))
+        assert [(f["rule"], f["line"]) for f in found] == [("chitragupta.BareUrl", 7)]
+
+    def test_a_self_closing_comment_hides_nothing_after_it(self, tmp_path):
+        body = f"# S\n\nA <!--> then {URL} and -->.\n"
+        assert rules(style_typeset.findings(draft_with(body, tmp_path))) == ["chitragupta.BareUrl"]
+
+    def test_a_url_after_an_unclosed_comment_is_reported(self, tmp_path):
+        body = f"# S\n\nA <!-- never closed, see {URL}.\n"
+        assert rules(style_typeset.findings(draft_with(body, tmp_path))) == ["chitragupta.BareUrl"]
+
 
 class TestATexFragmentGetsTheWidthCheckOnly:
     def _tex(self, body: str, tmp_path: Path) -> Path:

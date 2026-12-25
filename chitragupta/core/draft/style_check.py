@@ -26,6 +26,7 @@ from chitragupta.core.draft import (
 )
 from chitragupta.core import config
 from chitragupta.core import install, programs, results
+from chitragupta.core.config_path import require_files
 from chitragupta.core.draft.style_language import resolve_language, rule_filter
 from chitragupta.core.draft.style_occurrences import Occurrence, group
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
@@ -244,8 +245,9 @@ def build_style(
 ) -> StylePayload:
     """Any finding, with or without Vale, is a result. A broken `style_exceptions.toml` or
     `preferences.json` raises `UsageRefused`: loading it as empty would silently report again what
-    a person set aside.
+    a person set aside. A path that names no file is refused before any draft is checked.
     """
+    require_files("style", drafts)
     payloads, warnings = [], []
     for name in drafts:
         draft = Path(name)
