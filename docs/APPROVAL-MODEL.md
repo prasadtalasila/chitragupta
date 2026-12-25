@@ -509,7 +509,8 @@ write asks.
 
 You may edit `outline.md` yourself in Prepare › Outline. Its save goes
 through `/api/draft/dossier/file`, which refuses while the bound agent
-has a turn or a background subagent running, or a card waiting. A pick
+has a turn or a background subagent running, or a card waiting, and
+while its rollback runs. A pick
 names a passage by citekey and index, never its text, so it files only
 words the parse holds.
 

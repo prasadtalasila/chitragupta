@@ -12,7 +12,15 @@ from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.style_authored import MAX_NOTE
-from chitragupta.webapp._routes.draft_authored import INIT, Init, OnDraft, draft_of, said, watched
+from chitragupta.webapp._routes.draft_authored import (
+    INIT,
+    Init,
+    OnDraft,
+    draft_of,
+    said,
+    the_draft,
+    watched,
+)
 
 Free = Annotated[str, StringConstraints(max_length=MAX_NOTE)]
 Terms = Annotated[tuple[Free, ...], Field(max_length=MAX_ITEMS)]
@@ -111,6 +119,7 @@ ROUTES = (
         lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": True},
         _outline_said,
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/init/draft",
@@ -131,6 +140,7 @@ ROUTES = (
         },
         _created,
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/figure-conventions",
@@ -145,5 +155,6 @@ ROUTES = (
             "Nothing goes to the agent now.",
         ),
         watched,
+        writes=the_draft,
     ),
 )

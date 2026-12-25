@@ -27,7 +27,12 @@ from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.review.feedback import MAX_TEXT as MAX_COMMENT
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
-from chitragupta.webapp._routes._authored import WRITING, Expect, dossier_files, fingerprint
+from chitragupta.webapp._routes._authored import (
+    Expect,
+    dossier_files,
+    fingerprint,
+    refuse_held,
+)
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
 from chitragupta.webapp._routes.feedback import MAX_HELD, CommentId, Quote
@@ -196,9 +201,7 @@ def _record_later(request: Request, draft: str) -> None:
 
 async def save_text(request: Request, body: SaveBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
-    held = request.app.state.sessions.bound_to(body.draft)
-    if any(session.working for session in held):
-        raise Conflict(WRITING)
+    held = refuse_held(request, [body.draft])
     saved = request.app.state.saved
     found = await _executor.call(request, _save, saved, body, draft, bool(held))
     _record_later(request, draft)

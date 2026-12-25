@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier._stage import save_edited
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, confined
-from chitragupta.webapp._routes._authored import CHANGED, WRITING, Expect, fingerprint
+from chitragupta.webapp._routes._authored import CHANGED, Expect, fingerprint, refuse_held
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
 
@@ -39,8 +39,7 @@ def _keep(body: KeepBody, draft: str) -> SkeletonKept:
 
 async def keep(request: Request, body: KeepBody) -> JSONResponse:
     draft = confined(body.draft, "draft", DRAFTS)
-    if any(session.working for session in request.app.state.sessions.bound_to(body.draft)):
-        raise Conflict(WRITING)
+    refuse_held(request, [body.draft])
     return JSONResponse(await _executor.call(request, _keep, body, draft))
 
 

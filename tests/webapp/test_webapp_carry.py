@@ -8,7 +8,7 @@ from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import draft_text
+from chitragupta.webapp._routes import _authored
 from chitragupta.webapp._routes.carry import UNDO
 from tests.core.draft.carry.conftest import abandoned
 from tests.core.draft.carry.conftest import elsewhere, extend, sample  # noqa: F401
@@ -36,7 +36,7 @@ def _interop_parsed(project):
 
 class _Session:
     def __init__(self, working):
-        self.working = working
+        self.working, self.rolling = working, False
 
 
 def _tree():
@@ -121,7 +121,7 @@ def test_a_target_an_agent_is_writing_is_listed_as_ineligible_and_a_tex_source_s
     _bind(client, monkeypatch, True, {CHAPTER})
     found = client.get(TARGETS, params={"draft": SURVEY}, headers=HEADERS).json()
     assert CHAPTER not in {t["draft"] for t in found["targets"]}
-    assert {"draft": CHAPTER, "reason": draft_text.WRITING} in found["ineligible"]
+    assert {"draft": CHAPTER, "reason": _authored.WRITING} in found["ineligible"]
     tex = client.get(TARGETS, params={"draft": TRUST}, headers=HEADERS).json()
     assert tex["eligible"] is False and "not a Markdown draft" in tex["reason"]
 
@@ -231,7 +231,7 @@ def test_an_agent_writing_a_draft_the_carry_writes_refuses_it(
     body = {**_body(move=move), **sent}
     answer = client.post(APPLY, json=body, headers=HEADERS)
     assert answer.status_code == 409
-    assert answer.json()["refusal"]["message"] == draft_text.WRITING
+    assert answer.json()["refusal"]["message"] == _authored.WRITING
 
 
 def test_a_copy_ignores_an_agent_writing_the_source(sample, client, monkeypatch):
@@ -323,7 +323,7 @@ def test_undo_while_an_agent_writes_a_moved_source_is_409(sample, client, monkey
     _bind(client, monkeypatch, True, {SURVEY})
     answer = _undo(client, found["carry"])
     assert answer.status_code == 409
-    assert answer.json()["refusal"]["message"] == draft_text.WRITING
+    assert answer.json()["refusal"]["message"] == _authored.WRITING
 
 
 def test_undo_with_an_agent_bound_between_turns_says_so(sample, client, monkeypatch):

@@ -4,7 +4,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _stage, _versions
 from chitragupta.core.draft.dossier._outline import span_digest
 from chitragupta.core.draft.dossier._stage_command import build_dossier_stage
-from chitragupta.webapp._routes import skeleton_keep
+from chitragupta.webapp._routes import _authored, skeleton_keep
 from tests.webapp._papers import SYNC
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
@@ -106,10 +106,10 @@ def test_a_missing_draft_and_one_outside_the_drafts_are_refused(skeleton, client
 
 def test_a_skeleton_is_not_kept_while_the_agent_writes_it(skeleton, client, monkeypatch):
     class Working:
-        working = True
+        working, rolling = True, False
 
     monkeypatch.setattr(client.app.app.state.sessions, "bound_to", lambda _draft: [Working()])
-    assert _refused(_keep(client), 409) == skeleton_keep.WRITING
+    assert _refused(_keep(client), 409) == _authored.WRITING
     assert _labels(skeleton) == ["skeleton"]
 
 

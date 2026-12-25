@@ -6,6 +6,7 @@ server.
 import asyncio
 import contextlib
 import functools
+import posixpath
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -80,10 +81,14 @@ class Sessions:
             raise NoSession(tab)
         return found
 
-    def bound_to(self, draft: str) -> list[Session]:
+    # `path` is a draft, or a `figures/` folder, which every draft beside it shares.
+    def bound_to(self, path: str) -> list[Session]:
         held = [(session, session.binder.state()) for session in self._all]
-        root = self._layout.root
-        return [s for s, bound in held if bound and same_draft(root, bound["draft"], draft)]
+        return [s for s, bound in held if bound and self._holds(bound["draft"], path)]
+
+    def _holds(self, draft: str, path: str) -> bool:
+        figures = posixpath.join(posixpath.dirname(draft), "figures")
+        return any(same_draft(self._layout.root, mine, path) for mine in (draft, figures))
 
     def detached(self, tab: str, subscriber: Subscriber) -> None:
         session = self._tabs.get(tab)

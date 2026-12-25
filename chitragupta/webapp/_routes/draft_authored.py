@@ -152,6 +152,7 @@ ROUTES = (
         lambda b: {"draft": draft_of(b), "genre": b.genre, "outline": False},
         said("Create the dossier?", INIT),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/mark-revision",
@@ -165,6 +166,7 @@ ROUTES = (
             "draft if it changed since its last snapshot.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/snapshot",
@@ -177,6 +179,7 @@ ROUTES = (
             "This keeps `{draft}` as it is now, labelled `{label}`, as its next numbered version.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/stamp",
@@ -190,6 +193,7 @@ ROUTES = (
             "status stops reporting it as changed.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/skeleton",
@@ -199,6 +203,7 @@ ROUTES = (
         drafted(),
         skeleton_said,
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/apply-renames",
@@ -257,6 +262,7 @@ ROUTES = (
             "style and the skills then write to.",
         ),
         watched,
+        writes=the_draft,
     ),
     AuthoredRoute(
         "/api/draft/dossier/acronyms-suggest/apply",

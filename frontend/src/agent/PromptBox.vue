@@ -33,7 +33,7 @@ const send = platformOf(navigator) === "mac" ? "Cmd+Enter" : "Ctrl+Enter";
         <ModelControl v-if="agent.models" :models="agent.models" />
         <p id="agent-prompt-hint" :class="agent.models ? 'sr-only' : 'text-muted-foreground text-xs'">{{ send }} sends</p>
       </div>
-      <Button v-if="agent.running" type="button" variant="outline" size="sm" @click="agent.stop()">Stop</Button>
+      <Button v-if="agent.running || agent.background" type="button" variant="outline" size="sm" @click="agent.stop()">Stop</Button>
       <Button type="submit" size="sm" :title="`${send} sends`" :disabled="!agent.canSend" :inert="agent.waiting || undefined">Send</Button>
     </div>
   </form>

@@ -1,4 +1,5 @@
 import importlib
+import json
 import pkgutil
 import re
 from pathlib import Path
@@ -6,13 +7,23 @@ from pathlib import Path
 import pytest
 
 import chitragupta.webapp._routes as routes_package
+from chitragupta.core import _journal_steps
 from chitragupta.core.draft.dossier._archive import build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
-from chitragupta.webapp._routes import _authored, draft_text
+from chitragupta.webapp._routes import _authored
 from chitragupta.webapp._routes._authored import AuthoredRoute
 from tests.conftest import REPO_ROOT
 from tests.webapp._tree import tree_state
-from tests.webapp.authored import SURVEY, TRUST, confirm, HEADERS
+from tests.webapp.authored import (
+    BOOK,
+    HEADERS,
+    SURVEY,
+    TRUST,
+    TUTORIAL,
+    UNIT_DRAFT,
+    confirm,
+    confirmed,
+)
 
 WRITES_THE_DRAFT = {
     "/api/draft/dossier/apply-renames",
@@ -21,42 +32,86 @@ WRITES_THE_DRAFT = {
     "/api/draft/dossier/restore/force",
     "/api/draft/style/fix",
 }
-LEAVES_THE_DRAFT_ALONE = {
-    "/api/draft/spec/init",
-    "/api/draft/spec/write",
+WRITES_ITS_FILES = {
     "/api/draft/spec/seed",
-    "/api/draft/spec/sign",
-    "/api/draft/unit/accept",
-    "/api/draft/unit/accept-many",
-    "/api/draft/dossier/declare-author",
     "/api/draft/dossier/init",
+    "/api/draft/dossier/init/outline",
+    "/api/draft/dossier/init/draft",
+    "/api/draft/dossier/init/skeleton",
+    "/api/draft/dossier/init/style",
+    "/api/draft/dossier/figure-conventions",
     "/api/draft/dossier/mark-revision",
     "/api/draft/dossier/snapshot",
     "/api/draft/dossier/stamp",
     "/api/draft/dossier/skeleton",
     "/api/draft/dossier/set-language",
+    "/api/draft/dossier/points/settle",
+    "/api/draft/dossier/stage",
+    "/api/draft/dossier/rename-heading/apply",
+    "/api/draft/dossier/drop-pick/apply",
+    "/api/review/coverage/reject",
+    "/api/review/coverage/unreject",
+    "/api/draft/style/dismiss",
+    "/api/draft/style/restore",
+    "/api/figure/sync/write",
+    "/api/figure/new",
+}
+LEAVES_THE_DRAFT_ALONE = {
+    "/api/draft/spec/init",
+    "/api/draft/spec/write",
+    "/api/draft/spec/sign",
+    "/api/draft/unit/accept",
+    "/api/draft/unit/accept-many",
+    "/api/draft/dossier/declare-author",
     "/api/draft/dossier/acronyms-suggest/apply",
-    "/api/draft/dossier/init/outline",
-    "/api/draft/dossier/init/draft",
-    "/api/draft/dossier/figure-conventions",
     "/api/draft/tldr/write",
     "/api/review/agenda/accept",
     "/api/review/agenda/unaccept",
-    "/api/review/coverage/reject",
-    "/api/review/coverage/unreject",
-    "/api/figure/sync/write",
-    "/api/figure/new",
     "/api/draft/retrieve/search/log",
     "/api/draft/retrieve/evidence/log",
-    "/api/draft/dossier/points/settle",
-    "/api/draft/dossier/stage",
-    "/api/draft/dossier/init/skeleton",
-    "/api/draft/dossier/rename-heading/apply",
-    "/api/draft/dossier/drop-pick/apply",
-    "/api/draft/dossier/init/style",
     "/api/draft/style-notes/write",
-    "/api/draft/style/dismiss",
-    "/api/draft/style/restore",
+}
+FIGURES = "content/drafts/dt-overview/figures"
+ZERO = "0" * 64
+KEY = "sample_dt_sync_2023"
+ITS_FILES = {
+    "/api/draft/spec/seed": ({"book": BOOK, "genre": "textbook-chapter"}, UNIT_DRAFT),
+    "/api/draft/dossier/init": ({"draft": SURVEY, "genre": "survey"}, SURVEY),
+    "/api/draft/dossier/init/outline": ({"draft": SURVEY, "genre": "survey"}, SURVEY),
+    "/api/draft/dossier/init/draft": (
+        {"draft": "content/drafts/dt-overview/new.md", "genre": "survey", "title": "T"},
+        "content/drafts/dt-overview/new.md",
+    ),
+    "/api/draft/dossier/init/skeleton": ({"draft": SURVEY, "genre": "survey"}, SURVEY),
+    "/api/draft/dossier/init/style": (
+        {"draft": SURVEY, "genre": "survey", "style_from": KEY},
+        SURVEY,
+    ),
+    "/api/draft/dossier/figure-conventions": ({"draft": SURVEY}, SURVEY),
+    "/api/draft/dossier/mark-revision": ({"draft": SURVEY}, SURVEY),
+    "/api/draft/dossier/snapshot": ({"draft": SURVEY, "label": "x"}, SURVEY),
+    "/api/draft/dossier/stamp": ({"draft": SURVEY}, SURVEY),
+    "/api/draft/dossier/skeleton": ({"draft": SURVEY}, SURVEY),
+    "/api/draft/dossier/set-language": ({"draft": SURVEY, "language": "en-GB"}, SURVEY),
+    "/api/draft/dossier/points/settle": (
+        {"draft": SURVEY, "settle": [["0123abcd", "same"]]},
+        SURVEY,
+    ),
+    "/api/draft/dossier/stage": ({"draft": SURVEY, "stage": "skeleton"}, SURVEY),
+    "/api/draft/dossier/rename-heading/apply": ({"draft": SURVEY, "old": "A", "new": "B"}, SURVEY),
+    "/api/draft/dossier/drop-pick/apply": (
+        {"draft": SURVEY, "heading": "A", "citekey": KEY, "digest": "0" * 12},
+        SURVEY,
+    ),
+    "/api/review/coverage/reject": ({"draft": SURVEY, "reject": KEY}, SURVEY),
+    "/api/review/coverage/unreject": ({"draft": SURVEY, "unreject": KEY}, SURVEY),
+    "/api/draft/style/dismiss": ({"draft": SURVEY, "id": "s1.1"}, SURVEY),
+    "/api/draft/style/restore": ({"draft": SURVEY, "id": "s1.1"}, SURVEY),
+    "/api/figure/sync/write": ({"paths": [f"{FIGURES}/f.tex"]}, TUTORIAL),
+    "/api/figure/new": (
+        {"figures_dir": FIGURES, "name": "f", "layout": "pipeline"},
+        "content/drafts/dt-overview/unwritten.md",
+    ),
 }
 
 
@@ -69,14 +124,14 @@ class _Binder:
 
 
 class _Session:
-    def __init__(self, working, binding):
-        self.working = working
+    def __init__(self, working, binding, rolling=False):
+        self.working, self.rolling = working, rolling
         self.binder = _Binder(binding)
 
 
-def _bind(client, monkeypatch, working, draft=SURVEY):
+def _bind(client, monkeypatch, working, draft=SURVEY, rolling=False):
     sessions = client.app.app.state.sessions
-    monkeypatch.setattr(sessions, "_all", [_Session(working, {"draft": draft})])
+    monkeypatch.setattr(sessions, "_all", [_Session(working, {"draft": draft}, rolling)])
 
 
 def _bodies(project):
@@ -128,13 +183,52 @@ def test_a_bound_session_between_turns_does_not_refuse_the_write(
     assert _send(client, route, body).status_code == 200
 
 
+@pytest.mark.parametrize("route", sorted(ITS_FILES))
+def test_a_working_bound_agent_refuses_a_write_to_its_drafts_files(
+    project, client, monkeypatch, route
+):
+    body, bound = ITS_FILES[route]
+    _bind(client, monkeypatch, working=True, draft=bound)
+    before = tree_state(project)
+    answer = client.post(route, json={**body, "expect": ZERO}, headers=HEADERS)
+    assert answer.status_code == 409, answer.text
+    assert answer.json()["refusal"]["message"] == _authored.WRITING
+    assert tree_state(project) == before
+
+
+@pytest.mark.parametrize("route", ["/api/figure/new", "/api/draft/dossier/stamp"])
+def test_an_agent_bound_elsewhere_does_not_refuse_a_write_to_its_drafts_files(
+    project, client, monkeypatch, route
+):
+    _bind(client, monkeypatch, working=True, draft="content/drafts/twin-basics/ch-staleness.md")
+    body = ITS_FILES[route][0]
+    assert confirmed(client, route, body).status_code == 200
+
+
+def test_a_rolling_back_bound_session_refuses_the_write(project, client, monkeypatch):
+    _bind(client, monkeypatch, working=False, rolling=True)
+    before = tree_state(project)
+    answer = _send(client, "/api/draft/references", {"draft": SURVEY})
+    assert answer.status_code == 409, answer.text
+    assert answer.json()["refusal"]["message"] == _authored.ROLLING
+    assert tree_state(project) == before
+
+
+def test_an_unfinished_carry_refuses_the_write_before_its_snapshot(project, client):
+    folder = _journal_steps.journal_dir()
+    folder.mkdir(exist_ok=True)
+    step = {"op": "write", "path": _journal_steps._relative(project / SURVEY)}
+    (folder / "tx.committed.json").write_text(json.dumps({"steps": [step]}), encoding="utf-8")
+    before = tree_state(project)
+    answer = _send(client, "/api/draft/references", {"draft": SURVEY})
+    assert answer.status_code == 409, answer.text
+    assert "still has files to place here" in answer.json()["refusal"]["message"]
+    assert tree_state(project) == before
+
+
 def test_a_turn_running_on_another_draft_does_not_refuse_the_write(project, client, monkeypatch):
     _bind(client, monkeypatch, working=True, draft=TRUST)
     assert _send(client, "/api/draft/references", {"draft": SURVEY}).status_code == 200
-
-
-def test_the_refusal_is_the_saves_own_words():
-    assert draft_text.WRITING is _authored.WRITING
 
 
 def _authored_routes():
@@ -157,6 +251,7 @@ def test_every_authored_route_names_the_drafts_it_writes_or_leaves_every_draft_a
     routes = _authored_routes()
     named = {path for path, route in routes.items() if _names_a_draft(route)}
     assert WRITES_THE_DRAFT <= named
+    assert WRITES_ITS_FILES <= named
     assert named.isdisjoint(LEAVES_THE_DRAFT_ALONE)
     assert named | LEAVES_THE_DRAFT_ALONE == set(routes)
 

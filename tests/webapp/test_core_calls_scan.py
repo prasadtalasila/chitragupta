@@ -57,6 +57,7 @@ REGISTER = {
     ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.fingerprint.fingerprint"): AUTHORED,
+    ("_routes/_authored.py", "chitragupta.core._journal_steps.refuse_in_flight"): AUTHORED,
     (
         "_routes/_authored.py",
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",

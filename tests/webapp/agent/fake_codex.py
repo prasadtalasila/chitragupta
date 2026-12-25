@@ -143,7 +143,7 @@ class Thread:
             self.path().write_text(json.dumps(self.history), encoding="utf-8")
 
     def item(self, method, item, thread=None):
-        notify(method, item=item, threadId=thread or self.id, turnId=self.turn)
+        notify(method, item=item, threadId=thread or self.id, turnId=thread or self.turn)
 
     def control(self, message):
         if message.get("method") == "turn/interrupt":
@@ -168,7 +168,11 @@ class Thread:
             {
                 "method": method,
                 "id": rpc,
-                "params": {"threadId": thread, "turnId": self.turn, **params},
+                "params": {
+                    "threadId": thread,
+                    "turnId": self.turn if thread in (None, self.id) else thread,
+                    **params,
+                },
             }
         )
         if after:
@@ -194,7 +198,7 @@ class Thread:
             notify(
                 "item/agentMessage/delta",
                 threadId=thread or self.id,
-                turnId=self.turn,
+                turnId=thread or self.turn,
                 itemId=call,
                 delta=text[start : start + size],
             )
@@ -444,8 +448,18 @@ def answer(message, thread):
     elif method == "turn/start":
         thread.run_turn(rpc, params)
     elif rpc is not None and method is not None:
-        emit({"id": rpc, "result": {}})
+        replied(thread, method, rpc, params)
     return thread
+
+
+def replied(thread, method, rpc, params):
+    emit({"id": rpc, "result": {}})
+    child = params.get("threadId")
+    if method == "turn/interrupt" and thread is not None and child in thread.open:
+        thread.open.remove(child)
+        notify(
+            "turn/completed", threadId=child, turn={"id": params["turnId"], "status": "interrupted"}
+        )
 
 
 def main():

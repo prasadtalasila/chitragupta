@@ -68,9 +68,8 @@ gate on it:
   failing citekey shows at its line, so you can fix it and save again.
 - Save is refused while the agent bound to the draft has a turn or a
   background subagent running, or a card waiting. Once its turn has
-  ended, Stop does not reach a subagent that runs on: **New
-  conversation** in the Agent pane ends it and takes the draft back,
-  and so does closing the tab, shortly after.
+  ended, **Stop** stays in the Agent pane while a subagent runs on, and
+  ends it. Save is refused, too, while a rollback of the draft runs.
 - Save is refused when the file changed on disk since Edit read it.
   **Compare** shows both texts, **Discard mine** loads the one on disk,
   and **Keep mine**, then **Replace it**, replaces it.

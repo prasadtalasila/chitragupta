@@ -22,13 +22,13 @@ from chitragupta.core.draft.carry.undo import (
 )
 from chitragupta.core.draft.dossier._status import unfinished_carries
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
-from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
-from chitragupta.webapp._routes.draft_text import WRITING
+from chitragupta.webapp._routes._authored import WRITING, refuse_held
+
 
 UNDO = "webapp: undo carry"
 # Every file a plan reads or writes is fingerprinted, figures included.
@@ -104,10 +104,7 @@ def _carry(body: PlanBody, apply: bool) -> CarryPayload:
 
 
 def _bound(request: Request, drafts: list[str]) -> bool:
-    held = [session for draft in drafts for session in request.app.state.sessions.bound_to(draft)]
-    if any(session.working for session in held):
-        raise Conflict(WRITING)
-    return bool(held)
+    return bool(refuse_held(request, drafts))
 
 
 def _undone(draft: str, carry: str, bound: bool) -> CarryUndone:
