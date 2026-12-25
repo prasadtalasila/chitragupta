@@ -24,9 +24,15 @@ If the developer asked only for the screenshots, do steps 1, 4, 5 and 7.
   copy of `docs/examples/sample-project`, or open the screen. Never
   correct a page from memory or from another page.
 - **Change what is false or missing, nothing else.** No rewording.
-- **A page that a skill reads is an instruction.** List those pages with
-  `grep -rhoE 'docs/[A-Za-z/-]+\.md' .claude/skills .claude/skills-common .claude/agents | sort -u`.
-  On them, correct only the wrong fact, and name the page in the PR.
+- **A page that a skill reads is an instruction.** On such a page,
+  correct only the wrong fact, and name the page in the PR. This lists
+  them:
+
+  ```bash
+  grep -rhoE 'docs/[A-Za-z/-]+\.md' .claude/skills .claude/skills-common \
+    .claude/agents | sort -u
+  ```
+
 - **Leave the `docs/WRITE-A-*.md` guides alone.** Report what is stale in
   them, and let the developer decide.
 - Never invent a citekey, in a page or in a picture. The sample project
@@ -89,7 +95,7 @@ If the developer asked only for the screenshots, do steps 1, 4, 5 and 7.
 7. **Check.** Run each line on its own:
 
    ```bash
-   markdownlint-cli2 "docs/**/*.md" "*.md"
+   markdownlint-cli2 "docs/**/*.md" "*.md" "!docs/examples/*/content"
    mkdocs build --strict -d /tmp/chitragupta-site
    python -m pytest -q -n 8 tests -k "doc or docs or shortcut or cheatsheet or diagram"
    (cd frontend && npm run build)
