@@ -118,7 +118,7 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "sections": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},
     "outline": {NotFound: _BARE, DossierError: _ERROR},
     "brief": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},
-    "acronyms-suggest": {DossierError: _ERROR},
+    "acronyms-suggest": {NotFound: _BARE, DossierError: _ERROR},
     "check-evidence": {NotFound: ("", "stdout"), DossierError: _ERROR},
     "discover": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},
 }

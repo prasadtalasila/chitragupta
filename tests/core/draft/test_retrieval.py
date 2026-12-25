@@ -489,6 +489,14 @@ class TestWindows:
         (window,) = retrieval._windows(text, {"ai"}, 30, 1)
         assert "AI systems" in window
 
+    def test_a_dotted_capital_i_before_the_term_keeps_it_in_the_window(self):
+        text = "İ" * 80 + " the digital twin model " + "x " * 300
+        (window,) = retrieval._windows(text, {"twin"}, 60, 1)
+        assert "digital twin model" in window
+
+    def test_a_dotted_capital_i_is_not_read_as_a_plain_i(self):
+        assert retrieval._windows("İstanbul twin", {"istanbul"}, 30, 1) == []
+
     def test_a_boundary_the_tokenizer_splits_on_still_anchors(self):
         text = "ai_model is the subject of this paper, at some length here"
         (window,) = retrieval._windows(text, {"ai"}, 30, 1)

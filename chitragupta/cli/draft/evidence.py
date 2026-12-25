@@ -4,7 +4,7 @@ import argparse
 
 from chitragupta.cli.draft.render import _format_arg
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.config import OutsideContentDir
+from chitragupta.core.draft.render import REFUSED
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.evidence_appendix import EvidencePayload, PandocFailed, build_evidence
 from chitragupta.core.progname import prog_for
@@ -12,7 +12,7 @@ from chitragupta.core.refusals import NotFound, Refusal
 
 BUILD = build_evidence  # pylint: disable=invalid-name
 
-CATCH = (NotFound, OutsideContentDir, MissingBinary, PandocFailed)
+CATCH = (NotFound, PandocFailed, *REFUSED)
 REFUSALS = {MissingBinary: ("[missing-binary] ", "stderr"), Refusal: ("[error] ", "stderr")}
 
 

@@ -36,6 +36,14 @@ class TestSuggestAcronyms:
         assert dossier_cli.main(["acronyms-suggest", str(draft)]) == 0
         assert "No new acronyms" in capsys.readouterr().out
 
+    @pytest.mark.parametrize("apply", [[], ["--apply"]])
+    def test_a_missing_draft_is_refused_exit_2(self, draft, capsys, apply):
+        gone = draft.with_name("gone.md")
+        assert dossier_cli.main(["acronyms-suggest", str(gone), *apply]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == f"acronyms-suggest: no such file: {gone}\n"
+
     def test_cli_prints_a_suggestion_and_writes_nothing(self, draft, capsys, monkeypatch):
         monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
         dossier.init(draft, "survey")

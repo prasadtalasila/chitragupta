@@ -29,6 +29,9 @@ _URL_ONLY_SPAN_RE = re.compile(r"`(https?://[^`\s]+)`")
 # Blanked so a correct link's URL is not itself reported.
 _LINK_TARGET_RE = re.compile(r"\]\([^)]*\)")
 _LINK_DEFINITION_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*\S+", re.MULTILINE)
+# Nothing prints a comment. `<!-->` and `<!--->` close themselves and an unclosed one is prose, as
+# pandoc reads them.
+_COMMENT_RE = re.compile(r"<!--(?:-?>|.*?-->)", re.DOTALL)
 
 # In step with `vale.ini`'s `BlockIgnores`: reference-list URLs come from the ledger. "Further
 # reading" is this check's own addition.
@@ -51,7 +54,7 @@ def _blank(pattern: "re.Pattern", text: str) -> str:
 
 
 def _bare_urls(text: str) -> "list[dict]":
-    scannable = _blank(_LINK_DEFINITION_RE, _blank(_LINK_TARGET_RE, text))
+    scannable = _blank(_LINK_DEFINITION_RE, _blank(_LINK_TARGET_RE, _blank(_COMMENT_RE, text)))
     scannable = _blank(_REFERENCES_RE, scannable)
     quotes = style_quotes.spans(text, latex=False)
     found = []

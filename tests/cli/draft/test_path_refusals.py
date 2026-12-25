@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.cli.draft import evidence, gate, references, render
+from chitragupta.cli.draft import evidence, gate, references, render, style
 from chitragupta.core.corpus import ledger
 
 from tests.cli._refusal import refusal_in
@@ -13,6 +13,7 @@ COMMANDS = [
     pytest.param(render, "render", ["--format", "tex"], id="render"),
     pytest.param(render, "render", ["--format", "tex", "--fragment"], id="render-fragment"),
     pytest.param(gate, "gate", [], id="gate"),
+    pytest.param(style, "style", [], id="style"),
 ]
 
 
@@ -116,7 +117,20 @@ class TestTheGate:
         assert captured.err == f"gate: is a directory: {folder}\ngate: no such file: {missing}\n"
 
 
-@pytest.mark.parametrize("word", ["references", "evidence", "render", "gate"])
+class TestStyle:
+    def test_a_missing_draft_among_good_ones_checks_nothing(self, isolated_config, capsys, folder):
+        good = folder / "good.md"
+        good.write_text("Prose.\n", encoding="utf-8")
+        missing = folder / "missing.md"
+
+        assert style.main([str(good), str(missing)]) == 2
+
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == f"style: no such file: {missing}\n"
+
+
+@pytest.mark.parametrize("word", ["references", "evidence", "render", "gate", "style"])
 def test_the_module_form_prints_no_traceback(isolated_config, missing, word):
     result = run_python("-m", "chitragupta.draft", word, str(missing), encoding="utf-8")
     assert result.returncode == 2
