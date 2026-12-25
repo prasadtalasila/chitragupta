@@ -26,8 +26,9 @@ function eventOf(message: SseMessage): AgentEvent {
   return doc;
 }
 
-export async function openSession(tab: string, resume: string | null, signal: AbortSignal): Promise<EventReader> {
-  const read = await openStream("/api/agent/session", resume ? { tab, resume } : { tab }, signal);
+export async function openSession(tab: string, resume: string | null, signal: AbortSignal, after = 0): Promise<EventReader> {
+  const body = { tab, ...(resume && { resume }), ...(after > 0 && { after }) };
+  const read = await openStream("/api/agent/session", body, signal);
   return (onEvent) => read((message) => onEvent(eventOf(message)));
 }
 

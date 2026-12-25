@@ -138,9 +138,9 @@ def test_a_closed_tab_rejects_its_pending_request_after_the_grace(agent):
         return tab
 
     tab = asyncio.run(asyncio.wait_for(body(), 60))
-    refusal = next(event for event in tab.buffer if event["kind"] == "refusal")
+    refusal = next(event for event in tab.buffer.after(0) if event["kind"] == "refusal")
     assert (refusal["by"], refusal["reason"]) == ("closed", "other_program")
-    assert [e["verdict"] for e in tab.buffer if e["kind"] == "answered"] == ["deny"]
+    assert [e["verdict"] for e in tab.buffer.after(0) if e["kind"] == "answered"] == ["deny"]
     assert _replies(agent) == ["reject"]
     assert tab.adapter._server.process.returncode is not None
 

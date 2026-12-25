@@ -160,7 +160,7 @@ def test_a_failing_reader_reports_refuses_what_is_pending_and_waits_for_a_new_co
         await _drained(adapter)
         adapter.queue.put_nowait(RuntimeError("protocol"))
         await found._reading
-        failed, stops = list(found.buffer), adapter.stops
+        failed, stops = list(found.buffer.after(0)), adapter.stops
         with pytest.raises(session_module.Busy):
             await found.prompt("again")
         found._closing = True
@@ -194,7 +194,7 @@ def test_a_one_shot_entry_that_cannot_be_written_refuses(made, monkeypatch):
         return await found.answer("r1", "once")
 
     assert asyncio.run(body()) == "deny"
-    refusal = found.buffer[-1]
+    refusal = found.buffer.after(0)[-1]
     assert (refusal["kind"], refusal["reason"], refusal["by"]) == ("refusal", "error", "policy")
     assert adapter.answers == [("r1", False, approvals_module.UNJUDGED)]
 
@@ -210,7 +210,7 @@ def test_a_call_arriving_while_the_session_closes_is_refused(made):
 
     asyncio.run(body())
     assert adapter.answers == [("r1", False, approvals_module.BY_CLOSED)]
-    assert found.buffer[-1]["by"] == "closed"
+    assert found.buffer.after(0)[-1]["by"] == "closed"
 
 
 def test_a_withdrawn_request_that_is_not_pending_is_ignored(made):
@@ -222,7 +222,7 @@ def test_a_withdrawn_request_that_is_not_pending_is_ignored(made):
         await _drained(adapter)
 
     asyncio.run(body())
-    assert found.buffer == []
+    assert found.buffer.after(0) == []
 
 
 def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(made):
@@ -313,7 +313,7 @@ def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(mad
 
     assert asyncio.run(body()) == 2
     assert [answer[:2] for answer in adapter.answers] == [("r1", True), ("r2", True)]
-    assert [event["kind"] for event in found.buffer] == ["approval", "answered"]
+    assert [event["kind"] for event in found.buffer.after(0)] == ["approval", "answered"]
 
 
 @pytest.mark.parametrize(
@@ -456,7 +456,7 @@ def test_a_patch_over_two_files_asks_once_and_a_conversation_answer_holds_both(m
         await found.start()
         adapter.queue.put_nowait(_patch("r1", first, second))
         await _drained(adapter)
-        card = found.buffer[-1]
+        card = found.buffer.after(0)[-1]
         assert await found.answer("r1", "conversation") == "allow"
         adapter.queue.put_nowait(_patch("r2", second, first))
         adapter.queue.put_nowait(_patch("r3", second))
@@ -482,7 +482,7 @@ def test_a_patch_with_one_denied_file_is_refused_whole(made):
 
     asyncio.run(body())
     assert adapter.answers[0][:2] == ("r1", False)
-    assert found.buffer[-1]["reason"] == "protected"
+    assert found.buffer.after(0)[-1]["reason"] == "protected"
 
 
 def test_a_request_withdrawn_by_policy_is_refused_with_its_own_message(made):
@@ -496,7 +496,7 @@ def test_a_request_withdrawn_by_policy_is_refused_with_its_own_message(made):
         await _drained(adapter)
 
     asyncio.run(body())
-    answered, refusal = found.buffer[-2:]
+    answered, refusal = found.buffer.after(0)[-2:]
     assert (answered["kind"], answered["verdict"]) == ("answered", "deny")
     assert (refusal["by"], refusal["message"]) == ("policy", approvals_module.BY_CHANGED)
     assert adapter.answers == []
@@ -521,7 +521,9 @@ def test_a_held_grant_never_covers_a_sign_off_joined_to_its_write(made):
     asyncio.run(body())
     assert [a[:2] for a in adapter.answers] == [("r1", True), ("r2", False), ("r3", False)]
     assert found.pending == {}
-    assert [e["reason"] for e in found.buffer if e["kind"] == "refusal"] == ["sign_off"] * 2
+    assert [e["reason"] for e in found.buffer.after(0) if e["kind"] == "refusal"] == [
+        "sign_off"
+    ] * 2
 
 
 def test_the_session_event_and_each_turn_end_carry_the_resume_command(made):
@@ -539,7 +541,7 @@ def test_the_session_event_and_each_turn_end_carry_the_resume_command(made):
     before, after = asyncio.run(body())
     assert before["resume"] is None
     assert after["resume"] == "claude --resume abc"
-    assert found.buffer[-1]["resume"] == "claude --resume abc"
+    assert found.buffer.after(0)[-1]["resume"] == "claude --resume abc"
 
 
 def test_a_file_inside_the_root_is_named_from_it_on_the_card_and_the_refusal(made, tmp_path):
@@ -551,9 +553,9 @@ def test_a_file_inside_the_root_is_named_from_it_on_the_card_and_the_refusal(mad
         await found.start()
         adapter.queue.put_nowait(_patch("r1", str(inside), str(outside)))
         await _drained(adapter)
-        card = found.buffer[-1]
+        card = found.buffer.after(0)[-1]
         await found.answer("r1", "deny")
-        return card, found.buffer[-1]
+        return card, found.buffer.after(0)[-1]
 
     card, refused = asyncio.run(body())
     assert card["subject"] == f"content/drafts/a.md, {outside}"
@@ -573,7 +575,7 @@ def test_a_fatal_error_ends_the_turn_without_a_resume_command(made):
 
     asyncio.run(body())
     assert found.running is False
-    assert "resume" not in found.buffer[-1]
+    assert "resume" not in found.buffer.after(0)[-1]
 
 
 def test_while_the_adapter_starts_the_session_says_so_and_refuses_a_prompt(made):
@@ -597,7 +599,7 @@ def test_while_the_adapter_starts_the_session_says_so_and_refuses_a_prompt(made)
     assert (ready["kind"], ready["state"], ready["session_id"]) == ("session", "idle", "abc")
     assert "note" not in ready
     assert ready["seq"] > first["seq"]
-    assert found.buffer == []
+    assert found.buffer.after(0) == []
     assert found.turn == 0
     assert issubclass(session_module.Starting, session_module.Busy)
 

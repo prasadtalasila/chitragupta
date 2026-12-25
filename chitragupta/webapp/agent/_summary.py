@@ -13,6 +13,7 @@ from chitragupta.core.draft.query._passages import Mode, QueryPassage, ref_of
 from chitragupta.core.draft.query._store import QuerySummary, attach_summary, now
 from chitragupta.core.draft.query._summary import check_summary, summary_label, summary_prompt
 from chitragupta.core.refusals import NotFound
+from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._session_kit import DraftBound, RewriteRuns, SummaryRuns
 from chitragupta.webapp.agent.adapter import Adapter
@@ -75,7 +76,7 @@ class SummaryRelay:
     adapter: Adapter
     binder: Binder
     models: ModelChoice
-    buffer: list[dict]
+    buffer: EventBuffer
     _run: Run
     _marks: set[asyncio.Task]
     _publish: Callable[..., dict]
@@ -180,11 +181,7 @@ class SummaryRelay:
 
     # In place of the summary's earlier events, so a later page is told once.
     def _final(self, event: dict) -> None:
-        self.buffer[:] = [
-            held
-            for held in self.buffer
-            if (held["kind"], held.get("id")) != ("summary", event["id"])
-        ]
+        self.buffer.drop("summary", event["id"])
         self._publish(event)
 
     # One of the marks, which the session's end waits for.
