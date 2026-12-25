@@ -295,9 +295,12 @@ ledger, corpus or config file, only names on the file system and the
 layout fixed at start-up, and keeps what it walked in a context
 variable that lives for that one decision, so the one-caller rule for
 core reads does not reach it. A session keeps every event of the
-current turn, one per streamed text fragment, to replay to a tab that
-attaches again; it empties at the next prompt and is freed 30 seconds
-after its tab leaves.
+current turn to replay to a tab that attaches again, with adjacent text
+of one agent held as one run. The tab names the last event it applied,
+and the replay sends only later ones, each run of text as one event
+numbered as its last fragment, so a tab that lost its connection
+mid-reply gets the rest of it once. The events empty at the next prompt
+and are freed 30 seconds after the tab leaves.
 
 ### 🧾 What the page may not supply
 

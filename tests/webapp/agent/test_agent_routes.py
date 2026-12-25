@@ -137,6 +137,28 @@ def test_a_reload_within_the_grace_keeps_the_process_and_replays_the_turn(agent)
     assert len(agent.runs()) == 1
 
 
+def test_a_page_attaching_again_is_replayed_what_it_lacks_one_event_per_run(agent):
+    async def body():
+        async with served(agent) as client:
+            async with opened(client) as stream:
+                await stream.next()
+                await prompt(client, steps({"text": "abcdefghij", "chunks": 10}))
+                live = await stream.until(turn_end)
+            deltas = [event for event in live if event["kind"] == "text"]
+            async with opened(client, after=deltas[3]["seq"]) as stream:
+                cut = [await stream.next() for _ in range(3)]
+            async with opened(client) as stream:
+                full = [await stream.next() for _ in range(4)]
+        return deltas, cut, full
+
+    deltas, cut, full = asyncio.run(body())
+    assert len(deltas) == 10
+    assert kinds(cut) == ["session", "text", "turn_end"]
+    assert (cut[1]["delta"], cut[1]["seq"]) == ("efghij", deltas[-1]["seq"])
+    assert kinds(full) == ["session", "prompt", "text", "turn_end"]
+    assert (full[2]["delta"], full[2]["seq"]) == ("abcdefghij", deltas[-1]["seq"])
+
+
 def test_a_closed_tab_stops_its_process_and_denies_its_card_after_the_grace(agent):
     async def body():
         async with served(agent) as client:
@@ -152,9 +174,9 @@ def test_a_closed_tab_stops_its_process_and_denies_its_card_after_the_grace(agen
 
     tab, gone = asyncio.run(body())
     assert gone.status_code == 404
-    refusal = next(event for event in tab.buffer if event["kind"] == "refusal")
+    refusal = next(event for event in tab.buffer.after(0) if event["kind"] == "refusal")
     assert (refusal["by"], refusal["reason"]) == ("closed", "other_program")
-    assert [e["verdict"] for e in tab.buffer if e["kind"] == "answered"] == ["deny"]
+    assert [e["verdict"] for e in tab.buffer.after(0) if e["kind"] == "answered"] == ["deny"]
     assert not tab.scope_file.path.exists()
     assert tab.adapter._process.returncode is not None
 
@@ -468,6 +490,8 @@ def test_the_scope_directory_is_private_and_gone_after_shutdown(agent):
         ("session", {"tab": "x" * 65}, 422),
         ("session", {"tab": TAB, "resume": "--dangerously-skip-permissions"}, 422),
         ("session", {"tab": TAB, "extra": 1}, 422),
+        ("session", {"tab": TAB, "after": -1}, 422),
+        ("session", {"tab": TAB, "after": "x"}, 422),
         ("prompt", {"tab": TAB, "text": "hi"}, 404),
         ("prompt", {"tab": TAB, "text": ""}, 422),
         ("approval", {"tab": TAB, "request": "r", "answer": "once"}, 404),

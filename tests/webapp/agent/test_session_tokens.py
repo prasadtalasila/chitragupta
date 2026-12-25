@@ -149,7 +149,7 @@ def test_a_failing_mark_is_logged_and_the_turn_still_ends(tmp_path, caplog):
     with caplog.at_level(logging.WARNING, logger=session_module.__name__):
         _turn(found, adapter)
     assert found.running is False
-    assert any(event["kind"] == "turn_end" for event in found.buffer)
+    assert any(event["kind"] == "turn_end" for event in found.buffer.after(0))
     assert "marking the token log failed (OSError)" in caplog.text
 
 

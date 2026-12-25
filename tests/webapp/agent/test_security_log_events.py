@@ -141,7 +141,7 @@ def test_a_conversation_answer_holds_the_next_edit_and_logs_who_answered(made): 
 
     asyncio.run(body())
     assert [answer[:2] for answer in adapter.answers] == [("r1", True), ("r2", True)]
-    assert [event["kind"] for event in found.buffer] == ["approval", "answered"]
+    assert [event["kind"] for event in found.buffer.after(0)] == ["approval", "answered"]
     logged = [(e["event"], e["id"], e.get("answer"), e.get("by")) for e in _events(found)]
     assert logged == [
         ("decision", "call-r1", None, None),
