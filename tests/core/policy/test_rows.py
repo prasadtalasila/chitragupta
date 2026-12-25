@@ -1,8 +1,10 @@
+import re
 from collections import Counter
 
 import pytest
 
 from chitragupta.core.policy import display, rows
+from tests.conftest import REPO_ROOT
 
 ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98, 131, 137}
 EVERY_TIME = {
@@ -197,3 +199,37 @@ def test_the_verbatim_card_read_is_a_tier_1_read():
 
 def test_line_selects_no_row_of_the_verbatim_scan():
     assert "line" in display.DISPLAY["review verbatim scan"]
+
+
+APPROVAL_MODEL = REPO_ROOT / "docs" / "APPROVAL-MODEL.md"
+_TABLE_SENTENCE = re.compile(
+    r"The tier table has (\d+) rows \((\d+) commands, (\d+) flag-selected modes\) in five "
+    r"classes: (\d+) read, (\d+) regenerable output, (\d+) pipeline writers, (\d+) authored "
+    r"content, (\d+) excluded\."
+)
+
+
+def _stated_sizes(text):
+    match = _TABLE_SENTENCE.search(" ".join(text.split()))
+    assert match, (
+        "docs/APPROVAL-MODEL.md no longer has the sentence 'The tier table has N rows (N commands, "
+        "N flag-selected modes) in five classes: ...'. Restore it or teach this test the new shape."
+    )
+    return tuple(int(group) for group in match.groups())
+
+
+def test_approval_model_states_the_table_sizes_the_code_has():
+    commands = len({row.verb for row in rows.ROWS})
+    tiers = Counter(row.tier for row in rows.ROWS)
+    measured = (len(rows.ROWS), commands, len(rows.ROWS) - commands)
+    measured += tuple(tiers[tier] for tier in (1, 2, 3, 4, "X"))
+    stated = _stated_sizes(APPROVAL_MODEL.read_text(encoding="utf-8"))
+    assert stated == measured, (
+        f"docs/APPROVAL-MODEL.md's sentence 'The tier table has {stated[0]} rows ...' states "
+        f"{stated}; core/policy/rows.py has {measured}. Correct the sentence."
+    )
+
+
+def test_a_reworded_table_sentence_fails_loudly():
+    with pytest.raises(AssertionError, match="docs/APPROVAL-MODEL.md"):
+        _stated_sizes("The table has many rows.")

@@ -114,3 +114,35 @@ class TestArchitectureDefersRatherThanRestates:
             "again. That list lives in docs/REVIEW.md; two copies is how the "
             "count went stale in the first place."
         )
+
+
+AGENTS = REPO_ROOT / "AGENTS.md"
+
+
+@pytest.fixture(scope="module")
+def agents_layer() -> str:
+    text = " ".join(AGENTS.read_text(encoding="utf-8").split())
+    start = text.index("**Layer 4, the review layer")
+    end = text.index("**Having one correct answer", start)
+    return text[start:end]
+
+
+class TestAgentsMdStatesTheCount:
+    @pytest.mark.parametrize(
+        "sentence",
+        ["{word} aids that read over a finished draft", "these {word} answer questions"],
+    )
+    def test_its_number_word_matches_the_aids(self, agents_layer, sentence):
+        expected = sentence.format(word=_NUMBER_WORDS[len(review.AIDS)].lower())
+        assert expected in agents_layer, (
+            f"AGENTS.md's Layer 4 bullet should say '{expected}': "
+            f"chitragupta/core/review/__init__.py's AIDS has {len(review.AIDS)} entries. "
+            "Correct the number word in that sentence."
+        )
+
+    @pytest.mark.parametrize("aid", sorted(review.AIDS))
+    def test_its_list_names_every_aid(self, agents_layer, aid):
+        assert f"`{aid}`" in agents_layer, (
+            f"AGENTS.md's Layer 4 bullet does not list `{aid}`. Add it to the sentence "
+            "that lists the aids by subcommand."
+        )

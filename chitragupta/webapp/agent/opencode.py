@@ -10,7 +10,6 @@ import os
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 from typing import Literal
-from urllib.parse import quote
 
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _opencode_checks as checks
@@ -29,7 +28,6 @@ STOP_GRACE = 3.0
 READY_TIMEOUT = 300.0
 # OC1's request came at most a millisecond before its call's input.
 HOLD_LIMIT = 5.0
-BY_PERSON = "Refused by the person."
 FAILURES = (checks.Refused, HttpError, OSError, ValueError, TimeoutError, KeyError, TypeError)
 
 _END = object()
@@ -103,10 +101,7 @@ class OpenCodeAdapter:
         if self._stopping:
             return
         said = await server.said() if server is not None else ""
-        message = (
-            str(exc) if isinstance(exc, checks.Refused) else f"OpenCode could not start ({exc})."
-        )
-        self._refused = message + (f" It said: {said}" if said else "")
+        self._refused = server_.failure(exc, said)
         self._queue.put_nowait(error(self._refused, fatal=True))
 
     async def _launch(self) -> None:
@@ -162,7 +157,7 @@ class OpenCodeAdapter:
             self._queue.put_nowait(error(self._refused, fatal=True))
             return
         self._reader.running = True
-        path = f"/session/{quote(self._reader.session_id or '', safe='')}/prompt_async"
+        path = server_.session_route(self._reader.session_id or "", "prompt_async")
         try:
             body = {"parts": [{"type": "text", "text": text}], **it.chosen(self._choice)}
             await self._call("POST", path, body)
@@ -180,13 +175,8 @@ class OpenCodeAdapter:
             await self._reply(request.request, "once" if allow else "reject", message)
 
     async def _reply(self, request: str, reply: Literal["once", "reject"], message: str) -> None:
-        body = (
-            {"reply": reply}
-            if reply == "once"
-            else {"reply": reply, "message": message or BY_PERSON}
-        )
         with contextlib.suppress(*FAILURES):
-            await self._call("POST", f"/permission/{quote(request, safe='')}/reply", body)
+            await self._call("POST", *server_.reply_route(request, reply, message))
 
     async def interrupt(self) -> None:
         # Withdrawn before any reply: a reply can end the turn before it returns.
@@ -196,9 +186,7 @@ class OpenCodeAdapter:
             await self._item(item)
         if abort and self._reader.session_id:
             with contextlib.suppress(*FAILURES):
-                await self._call(
-                    "POST", f"/session/{quote(self._reader.session_id, safe='')}/abort"
-                )
+                await self._call("POST", server_.session_route(self._reader.session_id, "abort"))
 
     async def stop(self) -> None:
         self._stopping = True
@@ -290,7 +278,7 @@ class OpenCodeAdapter:
             loop.call_later(self.hold, self._inbox.put_nowait, item)
         elif isinstance(item, it.RejectQuestion):
             with contextlib.suppress(*FAILURES):
-                await self._call("POST", f"/question/{quote(item.request, safe='')}/reject")
+                await self._call("POST", server_.reject_route(item.request))
         elif isinstance(item, it.Tripped):
             self._queue.put_nowait(error(it.TRIPPED.format(tool=item.tool)))
             await self.interrupt()

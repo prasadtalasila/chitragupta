@@ -178,6 +178,53 @@ class TestMain:
         assert "stage(s) errored" not in capsys.readouterr().out
 
 
+class TestEntryPoints:
+    @pytest.fixture(autouse=True)
+    def _isolated(self, isolated_config, monkeypatch):
+        monkeypatch.setattr(corpus, "build_corpus", lambda: [])
+        monkeypatch.setattr(sys, "argv", ["enrich.py", "--not-a-flag"])
+
+    def _embed_sees(self, monkeypatch):
+        seen = []
+        monkeypatch.setitem(
+            STAGE_FUNCS,
+            "embed",
+            lambda d, a: seen.append(list(sys.argv)) or {"status": "ok", "detail": "e"},
+        )
+        return seen
+
+    def test_parse_args_reads_the_arguments_it_is_given(self):
+        assert enrich_script.parse_args(["--stages", "embed"]).stages == "embed"
+
+    def test_main_runs_the_arguments_it_is_given(self, monkeypatch):
+        seen = self._embed_sees(monkeypatch)
+        assert enrich_script.main(["--stages", "embed"]) == 0
+        assert seen == [["enrich.py", "--not-a-flag"]]
+
+    def test_the_python_m_shim_passes_its_arguments(self, monkeypatch):
+        from chitragupta import enrich as shim
+
+        seen = self._embed_sees(monkeypatch)
+        assert shim.main(["--stages", "embed"]) == 0
+        assert seen == [["enrich.py", "--not-a-flag"]]
+
+    def test_the_chitragupta_front_end_passes_its_arguments_and_leaves_sys_argv(self, monkeypatch):
+        from chitragupta.cli import main as front_door
+
+        seen = self._embed_sees(monkeypatch)
+        assert front_door.main(["enrich", "--stages", "embed"]) == 0
+        assert seen == [["enrich.py", "--not-a-flag"]]
+        assert sys.argv == ["enrich.py", "--not-a-flag"]
+
+    def test_the_front_ends_help_names_the_console_script(self, monkeypatch, capsys):
+        from chitragupta.cli import main as front_door
+
+        monkeypatch.setattr(sys, "argv", ["chitragupta", "enrich", "--help"])
+        with pytest.raises(SystemExit):
+            front_door.main()
+        assert capsys.readouterr().out.startswith("Usage: chitragupta enrich ")
+
+
 class TestForDraftScope:
     @pytest.fixture(autouse=True)
     def _isolated(self, isolated_config):

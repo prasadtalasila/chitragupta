@@ -172,31 +172,32 @@ deletes its entry, in the PR that pays it.
   `content/`. *Refactor:* have config expose its derived-path table,
   and build both from it.
 
-### Size held exactly at the limit
+### Size at or near the limit
 
 - **R16.** **Fifteen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are
+  `cli/draft/_dossier_status.py::dossier_status_lines`,
+  `cli/draft/dossier.py::build_parser`,
   `core/corpus/discover/_render.py::render_topic`,
   `core/corpus/enrich/_docling_pool.py::_drain`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
   `core/corpus/pdf_text/_converter.py::_docling_converter`,
-  `core/draft/_markdown_inert.py::_Container._item`,
   `core/draft/carry/closure.py::_cited`,
-  `core/draft/dossier/_init_create.py::create`,
   `core/draft/passages.py::source_passages`,
   `core/draft/render_output/__init__.py::render`,
   `core/draft/render_output/_pandoc.py::_pandoc_command`,
   `core/draft/spec/__init__.py::parse`,
   `webapp/agent/session.py::Session.__init__` and `Session._event`,
   `scripts/check_version_bump.py::main` and
-  `scripts/release.py::build_release`. A further 110 sit at 20 to 24.
-- **R17.** **Two modules are at exactly 250 code lines,**
-  `webapp/agent/codex.py` and `webapp/agent/opencode.py`, so the next line
-  added to either must split it first. **A further 74 sit between
-  200 and 249,** the largest `scripts/generate_unicode_sty.py` (248),
-  `core/draft/dossier/_status.py` (247),
-  `core/draft/_markdown_inert.py` (246), `code_standards.py` (243),
-  `merge_pr.py` (241) and `check_version_bump.py` (231). The cost is
+  `scripts/release.py::build_release`. A further 120 sit at 20 to 24.
+- **R17.** **No module is at the 250-line limit, but 82 sit between
+  200 and 249,** the largest `scripts/generate_unicode_sty.py`,
+  `core/draft/render_output/_pandoc.py`, `core/draft/dossier/_versions.py`
+  and `core/draft/dossier/_steps.py` (248 each),
+  `core/draft/_markdown_inert.py` and `core/corpus/ledger_view.py` (246),
+  and `code_standards.py` (243). `webapp/agent/codex.py` (228) and
+  `webapp/agent/opencode.py` (238) were split below the limit at
+  boundaries they already had. The cost is
   already visible: R14's scattered code, and `tests/conftest.py`'s table,
   which exists to dodge C1.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
@@ -381,7 +382,7 @@ worse.
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:87`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
 | `_load_cache`/`_save_cache` duplicated in `core/draft/retrieval_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and each docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
-| 52 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each has a stated cause and a `# noqa: BLE001` marker that `ruff` reads. See [5.4](#-54-ruff-a-measured-baseline) |
+| 54 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. See [5.4](#-54-ruff-a-measured-baseline) |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |
 | C2 permits a registered module to grow | [Deliberate](CODE-STANDARDS.md#-what-a-ratchet-is-and-the-debt-register). Pinning each to today's size fails on every ordinary edit and gets the rule turned off |
 | No timestamp in any review report | A product rule: two runs over unchanged input produce byte-identical output, so reports diff across revisions |

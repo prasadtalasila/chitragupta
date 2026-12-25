@@ -5,7 +5,6 @@ config, checked through `config/read`, turns off what would run without one.
 
 import asyncio
 import contextlib
-import itertools
 import json
 import os
 from asyncio.subprocess import PIPE, Process
@@ -17,6 +16,7 @@ from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_messages as cx
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _codex_start, _pipes, _resume
+from chitragupta.webapp.agent._codex_rpc import Calls
 from chitragupta.webapp.agent._codex_values import as_text
 from chitragupta.webapp.agent._errors import error, exited
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Background, Item, Reported, Withdrawn
@@ -39,8 +39,7 @@ class CodexAdapter:
         self._cwd, self._home, self._scope_file = cwd, home, scope_file
         self._reader = cx.Reader(cwd.resolve())
         self._queue: asyncio.Queue = asyncio.Queue()
-        self._ids = itertools.count(1)
-        self._calls: dict[int, asyncio.Future] = {}
+        self._rpc = Calls()
         self._process: Process | None = None
         self._pumping: asyncio.Task | None = None
         self._stopping = self._starting = False
@@ -166,9 +165,9 @@ class CodexAdapter:
             await self._stop_turn(self._reader.thread_id, self._reader.turn_id)
 
     async def _stop_turn(self, thread: str | None, turn: str | None) -> None:
-        params = {"threadId": thread, "turnId": turn}
+        params, rpc = {"threadId": thread, "turnId": turn}, self._rpc.next_id()
         await self._write(
-            {"jsonrpc": "2.0", "id": next(self._ids), "method": "turn/interrupt", "params": params}
+            {"jsonrpc": "2.0", "id": rpc, "method": "turn/interrupt", "params": params}
         )
 
     async def stop(self) -> None:
@@ -191,24 +190,7 @@ class CodexAdapter:
             await self._pumping
 
     async def _call(self, method: str, params: dict) -> dict:
-        rpc = next(self._ids)
-        waiting = asyncio.get_running_loop().create_future()
-        self._calls[rpc] = waiting
-        sent = await self._write({"jsonrpc": "2.0", "id": rpc, "method": method, "params": params})
-        try:
-            if not sent:
-                raise checks.Refused(f"Codex did not take the {method} request: it has exited.")
-            try:
-                response = await asyncio.wait_for(waiting, CALL_TIMEOUT)
-            except TimeoutError:
-                raise checks.Refused(f"Codex did not answer {method} in time.") from None
-        finally:
-            self._calls.pop(rpc, None)
-        if "error" in response:
-            said = as_text((response.get("error") or {}).get("message")) or "no reason given"
-            raise checks.Refused(f"Codex refused {method}: {said}")
-        result = response.get("result")
-        return result if isinstance(result, dict) else {}
+        return await self._rpc.call(self._write, method, params, CALL_TIMEOUT)
 
     async def _write(self, message: dict) -> bool:
         return await _pipes.write(self._process, message)
@@ -230,9 +212,7 @@ class CodexAdapter:
             await self._line(line)
         said, code = await stderr, await process.wait()
         self._probe.ended.set()
-        for waiting in self._calls.values():
-            with contextlib.suppress(asyncio.InvalidStateError):
-                waiting.set_exception(checks.Refused(f"Codex exited (exit code {code})."))
+        self._rpc.fail_all(code)
         quiet = self._stopping or self._starting
         lost = self._reader.lost("interrupted" if quiet else "error")
         crash = [] if quiet else [exited("Codex", code, said)]
@@ -263,9 +243,7 @@ class CodexAdapter:
 
     def _read(self, message: dict) -> list:
         if "method" not in message:
-            waiting = self._calls.get(message.get("id"))
-            if waiting is not None and not waiting.done():
-                waiting.set_result(message)
+            self._rpc.settle(message)
             return []
         if self._probe.owns(message):
             return [cx.Reply(reply) for reply in self._probe.read(message)]
