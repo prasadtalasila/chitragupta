@@ -4,6 +4,7 @@ import random
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -451,6 +452,13 @@ DEFINITION_MARKERS = [
     (f"a)\n: `\n1. @{OVERVIEW}`\n", {OVERVIEW}),
     (f":\n\na)\n: `\n1. @{SYNC}`\n", {SYNC}),
 ]
+TERMS_AFTER_OTHER_BLOCKS = [
+    (f"<!-- c -->\nTerm\n\n:   text\n\n    @{INTEROP}\n", {INTEROP}),
+    (f"::: note\nTerm\n\n:   text\n\n    @{ANOMALY}\n:::\n", {ANOMALY}),
+    (f"<div>\nTerm\n\n:   text\n\n    @{FACTORY}\n</div>\n", {FACTORY}),
+    (f"Term\n\n:   text\n\n    @{OVERVIEW}\n", {OVERVIEW}),
+    (f"<!-- c -->\nTerm\n:   text\n\n    @{SYNC}\n", {SYNC}),
+]
 SHORT_TABLE_BORDERS = [
     (f"--\na `x\n@{OVERVIEW} b`\n--\n", {OVERVIEW}),
     (f"x\n\n--\na <!-- x\n@{SYNC} b -->\n--\n\nz\n", {SYNC}),
@@ -468,7 +476,7 @@ COMMENT_LINE_BLOCKS = [
     ),
 ]
 FRAGMENTS += ZERO_WIDTH_TABLE_CELLS + FENCE_INFO_WORDS + ITEM_CONTENT_COLUMNS + DEFINITION_MARKERS
-FRAGMENTS += SHORT_TABLE_BORDERS + COMMENT_LINE_BLOCKS
+FRAGMENTS += SHORT_TABLE_BORDERS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS
 
 
 @pytest.mark.parametrize("fragment, resolved", FRAGMENTS)
@@ -499,7 +507,7 @@ def test_renumbering_leaves_no_citation_the_gate_extracts(fragment):
 COMPOSED = [
     fragment
     for fragment in FRAGMENTS
-    if fragment not in COMMENT_BLOCKS and fragment not in COMMENT_LINE_BLOCKS
+    if fragment not in COMMENT_BLOCKS + COMMENT_LINE_BLOCKS + TERMS_AFTER_OTHER_BLOCKS
 ]
 
 
@@ -699,6 +707,11 @@ RECORDED_MISSES = [
     _miss(f"`\n-\n`<!--@{OVERVIEW}\n-->\n", "setext-heading-holding-a-comment", SETEXT),
     _miss(f"- `\n  --\n`@{OVERVIEW}`\n-\n", "setext-heading-in-a-list-item", SETEXT),
     _miss(f"`\n=\n`@{OVERVIEW}`\n", "setext-heading-under-equals-signs", SETEXT),
+    _miss(
+        f"10. Term\n    : def\n      1. b\n\n             @{OVERVIEW}\n",
+        "list-in-a-definition-in-a-list-item",
+        "a definition's nested list item takes the indented line as code",
+    ),
     _miss(f"1.\n1.\n-\n    @{OVERVIEW}\n", "next-item-read-as-a-heading", NEXT_ITEM),
     _miss(f"1.\n1. [](@{OVERVIEW})\n-- -\n.\n", "next-item-read-as-a-table", NEXT_ITEM),
     _miss(
@@ -732,7 +745,32 @@ def test_a_recorded_miss_still_misses(text):
     assert pandoc_citation_ids(text) <= gate_ids(text)
 
 
+LATEX_UNDER_COMMENT_LINES = [
+    f"<!---->\n <!--\\citep{{{OVERVIEW}}}\n-\n-->\n",
+    f"<!---->[](\\citep{{{OVERVIEW}}})\n -\n`\n",
+    f"<!--\n-\n    -->\\citep{{{OVERVIEW}}}\n",
+    f"<!--\n-->x\n -\n[](\\citep{{{OVERVIEW}}})\n",
+]
+
+
 class TestRawTexInMarkdown:
+    @pytest.mark.parametrize("text", LATEX_UNDER_COMMENT_LINES)
+    def test_a_latex_cite_only_the_comment_block_reading_sees_is_gated(self, text):
+        assert gate_ids(text) == {OVERVIEW}
+
+    @needs_pandoc
+    @pytest.mark.parametrize("text", LATEX_UNDER_COMMENT_LINES)
+    def test_pandoc_passes_that_latex_cite_to_latex(self, text):
+        latex = subprocess.run(
+            [PANDOC, "-f", "markdown", "-t", "latex"],
+            input=text,
+            capture_output=True,
+            text=True,
+            check=True,
+            encoding="utf-8",
+        ).stdout
+        assert f"\\citep{{{OVERVIEW}}}" in latex
+
     def test_an_indented_cite_inside_an_environment_is_gated(self):
         text = "\\begin{figure}\n\n    \\caption{From \\citet{env_key}}\n\n\\end{figure}\n"
         assert gate_ids(text) == {"env_key"}
@@ -836,6 +874,38 @@ class TestPathologicalInputsStayLinear:
     )
     def test_completes_within_its_own_limit(self, text):
         citation_gate.extract_citekeys(text)
+
+    @staticmethod
+    def _seconds(text: str) -> float:
+        best = float("inf")
+        for _ in range(3):
+            start = time.perf_counter()
+            citation_gate.extract_citekeys(text)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    @pytest.mark.timeout(120)
+    @pytest.mark.parametrize(
+        "make",
+        [
+            lambda n: ("a) 1) " * (6 * n) + "x\n") * 200,
+            lambda n: ("(1) @a. > " * (6 * n) + "<!-- x -->\n") * 200,
+            lambda n: ('~~~ {k="' + "\\\\" * (6 * n) + "x\n@a\n") * 200,
+            lambda n: "<!--\n" * (1_000 * n) + "-->\n",
+            lambda n: "<!-- a --> b\n" + " " * (5_000 * n) + "x\n",
+            lambda n: "<!-- a -->" + "\n<!-- a --> b" * (500 * n),
+        ],
+        ids=[
+            "list-markers-on-one-line",
+            "list-markers-before-a-comment",
+            "escapes-in-a-fence-attribute",
+            "openers-before-one-closer",
+            "long-line-under-a-comment",
+            "many-comment-lines",
+        ],
+    )
+    def test_grows_linearly(self, make):
+        assert self._seconds(make(16)) < 40 * self._seconds(make(1)) + 0.5
 
 
 SUFFIX_RULE = re.compile(r"""suffix(?:\.lower\(\))?\s*==\s*["']\.tex["']""")

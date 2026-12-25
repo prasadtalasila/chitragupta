@@ -180,18 +180,19 @@ class _Container(ContainerText):
         match = openers.ITEM_RE.match(rest)
         return self._list_item(row, chars, match) if match else None
 
-    def _list_item(self, row: int, chars: int, match: "re.Match") -> "int | None":
-        # Pandoc reads a definition marker only after a term; an example list keeps four columns.
-        defines = match.group() in (":", "~")
-        if defines and not (self._after_term and openers.is_definition(match.string, chars)):
-            return None
+    def _list_item(self, row: int, chars: int, match: "re.Match") -> int:
+        # Pandoc reads a definition marker only after a term, but one the gate cannot place still
+        # keeps its four columns, or an indented line under it would read as code: it only does
+        # not make the next line a term. An example list keeps four columns too.
+        marker = match.group() in (":", "~")
+        defines = marker and self._after_term and openers.is_definition(match.string, chars)
         example = openers.EXAMPLE_RE.fullmatch(match.group())
         below = self.lines[row + 1].text if row + 1 < len(self.lines) else ""
         if example and not openers.UNDERLINE_RE.match(below) and row not in self._both_readings:
             self.found.labels.add(example.group(1) or example.group(2))
         self._defining = defines
-        four = defines or match.group().lstrip("(").startswith("@")
-        return self._item(row, chars + match.end(), four, self.in_item or not defines)
+        four = marker or match.group().lstrip("(").startswith("@")
+        return self._item(row, chars + match.end(), four, self.in_item or not marker)
 
     def _quote(self, row: int) -> int:
         # Includes the lazy lines pandoc lets follow a non-blank one.
