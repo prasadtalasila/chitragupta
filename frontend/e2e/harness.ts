@@ -11,6 +11,7 @@ import { serverUrl, stop } from "./server-life";
 import { scratchXdg } from "./xdg";
 
 import { goToStart, reportInText, watchProblems } from "./page-checks";
+import { watchSlowCalls } from "./slow-calls";
 
 export { stop } from "./server-life";
 
@@ -162,6 +163,7 @@ export async function watchedPage(browser: Browser, problems: string[], expected
   const page = await context.newPage();
   await reportInText(page);
   watchProblems(page, problems, expected);
+  watchSlowCalls(page);
   return page;
 }
 

@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 
 import pytest
 
@@ -40,7 +41,17 @@ def test_snapshot_command_on_a_missing_draft_exits_1(isolated_config, capsys):
     assert "No such draft" in capsys.readouterr().err
 
 
-def test_versions_command_lists_and_json(isolated_config, capsys):
+class _Clock:
+    def __init__(self, *times):
+        self.times = iter(times)
+
+    def now(self):
+        return next(self.times)
+
+
+def test_versions_command_lists_and_json(isolated_config, capsys, monkeypatch):
+    straddling = (datetime(2026, 1, 1, 12, 0, 59), datetime(2026, 1, 1, 12, 1, 0))
+    monkeypatch.setattr(_versions, "datetime", _Clock(*straddling))
     draft = _draft()
     _retrieval.mark_revision(draft, "shorten §4")
     _versions.take(draft, trigger="manual", label="sent to supervisor")
@@ -48,12 +59,11 @@ def test_versions_command_lists_and_json(isolated_config, capsys):
 
     assert dossier_cli.main(["versions", str(draft)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    day, minute = _versions.latest(draft).taken_at[:16].split("T")
-    assert lines[1].split() == ["001", day, minute, "mark-revision", '"shorten', '§4"']
+    first, second = (snap.taken_at[:16].split("T") for snap in _versions.list_versions(draft))
+    assert lines[1].split() == ["001", *first, "mark-revision", '"shorten', '§4"']
     assert lines[0].split() == [
         "002",
-        day,
-        minute,
+        *second,
         "manual",
         "sent",
         "to",
