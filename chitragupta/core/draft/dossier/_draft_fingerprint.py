@@ -13,7 +13,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
@@ -63,13 +63,14 @@ def stamp(draft: Path) -> Path:
         raise FileNotFoundError(f"No scope.md at {scope} -- run `dossier init` before stamping.")
     written = draft.read_text(encoding="utf-8")
     line = f"- draft digest: `{text_digest(written)}`"
-    text = with_stage(read_scope(scope.parent), stamped_stage(draft, written))
+    kept = read_scope(scope.parent)
+    text = with_stage(kept, stamped_stage(draft, written))
     if _DRAFT_DIGEST_LINE.search(text):
         text = _DRAFT_DIGEST_LINE.sub(lambda _match: line, text, count=1)
     else:
         ending = "\r\n" if "\r\n" in text else "\n"
         text = text.rstrip("\r\n") + ending + line + ending
-    write_draft_file("The stamp", scope, text.encode("utf-8"))
+    write_unchanged("The stamp", scope, kept.encode("utf-8"), text.encode("utf-8"))
     return scope
 
 

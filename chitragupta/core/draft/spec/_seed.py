@@ -10,10 +10,11 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._create import init as _init_dossier
 from chitragupta.core.draft.dossier._outline import parse as _parse_outline
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.spec import digest, recorded_digest
 from chitragupta.core.draft.spec._align import chapter_draft, chapters, normalise, section_described
 from chitragupta.core.draft.spec._read import read_parsed
@@ -35,12 +36,13 @@ def _missing(declared: list[dict], path: Path) -> list[str]:
 
 
 def _append(path: Path, titles: list[str]) -> None:
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    held = read_held(path)
+    text = "" if held is None else _as_read_text(held)
     if text and not text.endswith("\n"):
         text += "\n"
     # A blank line first, or a heading glues onto a trailing comment.
     body = "".join(f"\n## {title}\n" for title in titles)
-    write_draft_file("The outline", path, text + body)
+    write_unchanged("The outline", path, held, text + body)
 
 
 class SeededChapter(TypedDict):

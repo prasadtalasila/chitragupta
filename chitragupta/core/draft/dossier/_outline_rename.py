@@ -10,7 +10,8 @@ from pathlib import Path
 
 from chitragupta.core import results
 from chitragupta.core._journal import Unplaced, Write, run
-from chitragupta.core.draft.dossier import EVIDENCE_MD, dossier_dir, draft_relpath
+from chitragupta.core._journal_steps import read_held, unchanged
+from chitragupta.core.draft.dossier import EVIDENCE_MD, OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline_add import (
     _HEADING,
     _live,
@@ -25,6 +26,7 @@ from chitragupta.core.refusals import Conflict, NotFound
 
 NOT_IN_DRAFT = "{draft} has no heading `{new}`. The outline takes a heading the draft has."
 TAKEN = "The outline already has a section `{new}`."
+_NAMES = (OUTLINE_MD, EVIDENCE_MD)
 
 
 class DossierRenameHeadingPayload(Envelope, results.Noted):
@@ -75,7 +77,7 @@ def figures_renamed(text: str, old: str, new: str) -> tuple[str, int]:
     return "".join(lines), count
 
 
-def _write(changed: dict[Path, str]) -> list[Unplaced]:
+def _write(changed: dict[Path, str], held: dict[Path, bytes | None]) -> list[Unplaced]:
     # One transaction: neither file is left naming a heading the other no longer has.
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     outcome = run(
@@ -83,7 +85,7 @@ def _write(changed: dict[Path, str]) -> list[Unplaced]:
         "The rename",
         [Write(path.absolute(), text.encode("utf-8")) for path, text in changed.items()],
         guard=lambda _path: None,
-        before_commit=lambda: None,
+        before_commit=lambda: unchanged({path: held[path] for path in changed}),
     )
     return outcome.unplaced
 
@@ -109,6 +111,7 @@ def build_dossier_rename_heading(
     draft: str, old: str, new: str, *, apply: bool = False
 ) -> DossierRenameHeadingPayload:
     path = Path(draft)
+    held = {dossier_dir(path) / name: read_held(dossier_dir(path) / name) for name in _NAMES}
     changed, figures = plan_rename(path, old, new)
     return DossierRenameHeadingPayload(
         draft=draft_relpath(path),
@@ -117,5 +120,5 @@ def build_dossier_rename_heading(
         new=new,
         applied=apply,
         figures=figures,
-        unplaced=_write(changed) if apply else [],
+        unplaced=_write(changed, held) if apply else [],
     )

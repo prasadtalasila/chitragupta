@@ -240,9 +240,10 @@ NAMED = frozenset(
         "SPEC_MD",
     }
 )
-GUARDS = frozenset({"write_draft_file", "refuse_in_flight"})
+GUARDS = frozenset({"write_draft_file", "refuse_in_flight", "write_unchanged"})
 GUARDED = frozenset(
     {
+        "_journal_steps.py::write_unchanged",
         "draft/_style_table.py::write_rows",
         "draft/authorship/_declare.py::_check",
         "draft/dossier/_archive.py::restore",
@@ -272,7 +273,9 @@ GUARDED = frozenset(
         "draft/style_actions.py::build_style_fix",
         "figure/_new.py::new_figure",
         "figure/_sync.py::sync_file",
-        "review/_coverage_reject.py::_replace",
+        "review/_coverage_reject.py::amend",
+        "review/_coverage_reject.py::reject",
+        "review/_coverage_reject.py::unreject",
     }
 )
 UNGUARDED = {

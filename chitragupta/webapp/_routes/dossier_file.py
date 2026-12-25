@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.refusals import Conflict, NotFound
@@ -136,6 +137,8 @@ def _save(saved: dict, body: SaveBody, bound: bool) -> DossierSaved:
     found, path = _located(body.draft, body.name)
     if fingerprint([path]) != body.expect:
         raise Conflict(MOVED)
+    # Before the snapshot: a refused save leaves none behind.
+    refuse_in_flight("The save", [path])
     key = (found, body.name)
     label = None
     if saved.get(key) != hashlib.sha256(path.read_bytes()).hexdigest() and Path(found).is_file():

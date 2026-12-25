@@ -8,7 +8,7 @@ only: `rejected.md` can never be touched, as `recorded_but_uncited` does not rea
 from pathlib import Path
 
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft.dossier import EVIDENCE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import (
     citekeys_by_section,
@@ -55,6 +55,9 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
     span**, never by matching reconstructed text.
     """
     target = dossier_dir(draft)
+    path = target / EVIDENCE_MD
+    # Before the spans are read: they are line numbers in these bytes.
+    held = read_held(path)
     orphaned = recorded_but_uncited(draft)
     spans = evidence_block_spans(target)
     duplicates = duplicate_evidence_keys(target)
@@ -70,13 +73,9 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
             doomed.append(spans[key])
 
     if apply and doomed:
-        path = target / EVIDENCE_MD
-        # `newline=""` on both halves preserves line endings. Via `open()` because
-        # `Path.read_text(newline=)` is 3.13+ and we support 3.12.
-        with path.open(encoding="utf-8", newline="") as handle:
-            lines = handle.read().splitlines(keepends=True)
+        lines = (held or b"").decode("utf-8").splitlines(keepends=True)
         kept = [line for index, line in enumerate(lines) if not _within(index, doomed)]
-        write_draft_file("The prune", path, "".join(kept).encode("utf-8"))
+        write_unchanged("The prune", path, held, "".join(kept).encode("utf-8"))
     return report
 
 

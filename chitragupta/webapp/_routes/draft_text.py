@@ -15,8 +15,10 @@ from pydantic import Field, StringConstraints
 
 from chitragupta.core import events
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft import _one_line, authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
+from chitragupta.core.draft.dossier import REVISIONS_MD, STYLE_FIXED_MD, dossier_dir
 from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._stage import Stage, stage_of_draft
@@ -157,10 +159,18 @@ def _record_fixes(path: Path, before: bytes, after: bytes, fixed: tuple[FixedBod
         log.warning("the style fixes in %s were not recorded: %s", path.name, why)
 
 
+def _written(path: Path, body: SaveBody) -> list[Path]:
+    folder = dossier_dir(path)
+    records = [(body.accepted, REVISIONS_MD), (body.fixed, STYLE_FIXED_MD)]
+    return [path, *(folder / name for named, name in records if named)]
+
+
 def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> DraftSaved:
     path = Path(draft)
     if fingerprint([path]) != body.expect:
         raise Conflict(MOVED)
+    # Before the snapshot: a refused save leaves none behind.
+    refuse_in_flight("The save", _written(path, body))
     label = None
     if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
         label = take_webapp_snapshot(path, "edit", records=False).label
