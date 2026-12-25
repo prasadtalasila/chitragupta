@@ -16,8 +16,8 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         parser = ClickParser(description="Every citation's Source card, from the filed reports.")
     parser.epilog = (
         "Examples:\n"
-        "$ python -m chitragupta.review sources content/drafts/<topic>/<stem>.md\n"
-        "$ python -m chitragupta.review sources content/drafts/<topic>/<stem>.md --json"
+        "$ %(prog)s content/drafts/<topic>/<stem>.md\n"
+        "$ %(prog)s content/drafts/<topic>/<stem>.md --json"
     )
     parser.add_argument("draft", help="Path to the draft")
     parser.add_argument(

@@ -8,6 +8,7 @@ from chitragupta.core import events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.citation_gate import CHECKED, INVOCATION, GatePayload, build_gate
 from chitragupta.core.draft.citation_gate_report import format_file
+from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, Refusal
 
 BUILD = build_gate  # pylint: disable=invalid-name
@@ -19,8 +20,10 @@ COULD_NOT_READ = (
 )
 REFUSALS = {ledger.NoLedger: (COULD_NOT_READ, "stderr"), NotFound: ("", "stderr")}
 
+
 # Laid out like argparse's --help (#1230), by hand: no non-stdlib imports.
-USAGE = f"""Usage: python -m chitragupta.draft gate [OPTIONS] FILE...
+def usage() -> str:
+    return f"""Usage: {prog_for("draft")} gate [OPTIONS] FILE...
 
   Fail if a draft cites a citekey the ledger doesn't hold as a parsed
   source: in the .bib, and its PDF parsed. Exit 0 = every citation
@@ -45,10 +48,10 @@ def main(argv: list[str] | None = None) -> int:
     as_json = "--json" in argv
     argv = [arg for arg in argv if arg != "--json"]
     if len(argv) < 1:
-        print(USAGE, file=sys.stderr)
+        print(usage(), file=sys.stderr)
         return 2
     if argv[0] in ("-h", "--help"):
-        print(USAGE)
+        print(usage())
         return 0
     from chitragupta.cli import _run
     from chitragupta.core.verdicts import exit_code
