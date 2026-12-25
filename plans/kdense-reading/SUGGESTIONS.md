@@ -1,10 +1,11 @@
 <!-- markdownlint-disable -->
 
-# Every idea from the K-Dense reading, in the order found
+# Ideas from the K-Dense reading, in the order found
 
 Status: **working notes.** The merged list is [README.md](README.md), and
 where the two differ that page is right. Sections 0 to 7 come from batches
-1 to 13; the rounds after them are tagged with their batch number.
+1 to 13; the rounds after them are tagged with their batch number. Smaller
+ideas are only in the notes.
 
 ## 0. Start here: the strongest ideas from both rounds
 1. A results manifest that proves a number: command, inputs, commit, settings actually used, n and its unit,
@@ -360,12 +361,15 @@ Added as each batch is checked. The batch number is in brackets.
 - Data files: "NA" can be a real name and "0001" keeps its zeros; a repeated header shows only in the raw first line. [59]
 - Ours, reader's finding, not re-checked: coverage reports 100% without naming queries that found nothing; "Figure 2 of Smith et al." resolves to the paper's own Figure 2; a query with no searchable words logs 0 results like a real search. [59]
 - OUR BUG, reproduced, same file as [58]: a quotation that starts or ends inside a word or number is reported as found, exact. "200 drafts" matches "1200 drafts", "0.42" matches "-0.42" and "10.42", and "safe for use" matches "unsafe for use". [59]
+- OUR BUG, read in the code: passage search ranks `all_items`, document search `citable_items` (`retrieval_passages.py:94`, `retrieval.py:209`), so passage search can offer a citekey that has left the `.bib`. The gate still refuses it. [60]
+- OUR BUG, reproduced: `review quotation` skips a quotation, and does not count it, when an abbreviation stands between it and its citekey, as in `"..." (cf. [@a])`. [60]
+- OUR BUG, read in the code: `draft retrieve search --k` accepts 0 and negative numbers. [60]
 - Ours, measured by the reader on 40 local drafts: `TableNumberAbsent` gave 27 findings and none looked like a wrong number; 17 were labels such as "Chapter 3". Skipping numbers after a label word, and tables with no numbers, would remove most. [61]
 - Ours, reader reproduced: "nothing checked" reads as clean in `review uncited` (a draft of headings only) and `review synthesis`; `review coverage` hides a query that found nothing; `review support` prints 0.004 as "0%". [61]
 - Checks: a status of "completed" never proves a full search. A mean of whole-number scores over small n can take only certain values, so a program can check it. [61]
 - Results: averaging batch scores is not the score over all items (0.5 against 8/11 in their case). A share kept names its denominator. A metric is reported with its settings. [60]
 - Checks: whether higher is better is declared, never guessed. Expected values come from the original authors' table where one exists. Each rule has a match and a near miss. [60]
-- OUR BUG, more, reproduced: prose "0.03" passes against a cell "0.42 ± 0.03", and "a score of 5" passes when only the row label says "Model 5"; "75%" is flagged against "30/40". [63]
+- OUR BUG, more, reproduced: prose "0.03" passes against a cell "0.42 ± 0.03", and "a score of 5" passes when only the row label says "Model 5"; "75%" is flagged against "30/40". [62]
 - Results: a value and its uncertainty convert differently (20 ± 0.5 °C is 68 ± 0.9 °F). An overall pass can hide a group with none. A mean over time gives n at each point, since members leave. [62-63]
 - `paper.md`: each research question says what result would settle nothing. Venue rules keep "last verified" and "last tried" apart. [63]
 - Surveys: "no" in a comparison cell carries a source just as "yes" does; "unknown" says why. For "first to", write "earliest located in this search". [63]

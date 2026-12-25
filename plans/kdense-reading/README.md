@@ -16,14 +16,16 @@ The repository at commit `e4e38c1` (version 2.72.0): all 2,580 text files,
 28 MB, in 63 batches. The 200 binary files, nearly all images, were not
 opened. Model readers did the reading. Each ticked every file it finished,
 and a script compared those ticks and the text each reader was shown with
-the clone. This page was then checked against all 63 notes, read in full.
+the clone. This page was then checked twice against all 63 notes, read in
+full, the second time with the 63 summaries and by a separate reader.
 
 - `notes/NN.md`: one file per batch, with `path:line` for every finding.
 - `summaries/NN.md`: each reader's own closing report on its batch, with
   what it judged strongest.
-- [SUGGESTIONS.md](SUGGESTIONS.md): every idea in the order it was found,
-  with its batch number in brackets. It repeats itself. This page is the
-  merged version, and where the two differ this page is right.
+- [SUGGESTIONS.md](SUGGESTIONS.md): the ideas taken from the batches, in the
+  order they were found, with the batch number in brackets. It repeats
+  itself, and smaller ideas are only in the notes. This page is the merged
+  version, and where the two differ this page is right.
 - [BRIEF.md](BRIEF.md): what the readers were asked to do.
 
 A finding about their code comes from reading it, unless the note says it
@@ -64,6 +66,10 @@ the search covers one author's library.
 ledger. An advisory check compares the name in the prose with the ledger's
 authors and year. Its answers are match, known variant, mismatch (showing
 both) and could not tell.
+
+A DOI in the `.bib` can point at another paper in the same way. Comparing
+titles and years needs the DOI's own record, which chitragupta does not
+fetch. A lookup that fails is "could not tell", never "wrong".
 
 ### KD-3: hand-typed references
 
@@ -112,7 +118,8 @@ Additions to the results manifest and `dossier paper --check` (#1176):
 - the metric's working definition, and whether higher is better;
 - whether a value was measured, simulated, predicted or assumed;
 - a checksum, so an entry lapses when its file changes;
-- which runs entered an average, and which failed.
+- which runs entered an average, and which failed. A planned run with no
+  output is a failed run, so the planned list is compared with the file.
 
 `artefact.md` needs a place for a **calculated** number. A mean, a ratio or
 a speed-up is in no result file, so its block names the inputs, the formula
@@ -135,13 +142,17 @@ citekey was the only origin a number had.
 - A correctly rounded value passes. The plan's exact-copy rule would
   reject one.
 - One quantity has one value, unit and `n` in the abstract, text, tables
-  and figures.
+  and figures. A stated `n` matches the items counted in the result file,
+  when both count the same thing.
 - When two numbers differ by 60, 100 or 1000, name the likely unit slip.
 - A tolerance has a written reason and is never widened to pass a
   mismatch. Ids and counts have none.
 - A source's own table may not add up. Say by how much, apart from the
   author's own mistakes.
 - Report an artefact id with no block, and a block that no section uses.
+- Every rule here and in KD-4 has two tests: an input that must trigger it,
+  and a near miss that must not. Several of K-Dense's own checks can never
+  fire.
 
 It must not reuse the number reading in `style_tables.py` as it stands; see
 "Faults found in our own checks" below.
@@ -161,7 +172,8 @@ For the `references/` file of #1178:
   far the result moved, and whether it was compared with measurement.
 - "Threats to validity" names which uncertainty was covered: sampling,
   parameters, model structure, model against reality, or scenario.
-  Repeated runs cover only the first.
+  Repeated runs cover only the first. Each mitigation says what shows that
+  it worked.
 - A speed-up needs equal answers, the hardware, and what the time includes.
   "3%" says whether it is relative or in percentage points.
 - A comparison with a published score needs the same data split, metric
@@ -171,7 +183,8 @@ For the `references/` file of #1178:
   run, and do not count replies served from a cache.
 - An example or case study says why it was chosen.
 - Methods text names the method that ran, not the one that was asked for.
-  "We applied X's rule" lists the criteria that were run.
+  "We applied X's rule" lists the criteria that were run. If changing an
+  input that ought to matter moves nothing, the step did not run.
 - Funding, ethics, conflicts, data and AI-use statements come from the
   author or stay marked missing.
 - Venue rules carry their source, the date checked, the submission stage,
@@ -181,13 +194,16 @@ For the `references/` file of #1178:
 
 ### KD-8: "nothing checked" is not "all clear"
 
-[REVIEW.md](../../docs/REVIEW.md) already states the principle. Two aids
+[REVIEW.md](../../docs/REVIEW.md) already states the principle. Three aids
 break it, as their code shows. `review uncited` on a draft with only
 headings says "Every claim-bearing sentence in this draft carries a
-citation". `review coverage` gives one percentage and does not name a query
-that found nothing. `review quotation` does it right, with a line that
-keeps "nothing to check" apart from "clean". An aid says what it looked at,
-and a check that could not run changes the headline.
+citation". `review synthesis` on a draft that cites nothing says so, then
+adds "Every unit that cites at all cites more than one source".
+`review coverage` gives one percentage and names neither a query that found
+nothing nor the papers that had no text to search. `review quotation` does
+it right, with a line that keeps "nothing to check" apart from "clean". An
+aid says what it looked at, and a check that could not run changes the
+headline.
 
 ### KD-9: fair evidence in a survey
 
@@ -204,14 +220,16 @@ and a check that could not run changes the headline.
   a second source.
 - Keep limitations the authors state apart from those the draft infers.
 - Report a draft that cites a paper `corpus citations` marks as retracted,
-  or both a preprint and its published version.
+  or both a preprint and its published version. The version cited is the
+  version that was read.
 - Shortening a sentence can strengthen its claim by dropping a limit. The
   guard in `draft-reviser` covers copy-edits only.
 
 ### KD-10: equations and worked examples
 
 - A row in `## Symbols` holds the unit and the convention together: cycles
-  or radians, standard deviation or variance, natural log or base 2.
+  or radians, standard deviation or variance, natural log or base 2, a
+  fraction by mass or by volume.
 - A scaling claim names what is held fixed. A Fourier transform states its
   sign and normalisation, and a sum over pairs says whether each pair
   counts once or twice.
@@ -234,8 +252,9 @@ checklist for the methodology reviewer.
 
 - `skill-bench` names the skill in its prompts, so it cannot see a skill
   that fires too often or not at all. Add a small set that does not name
-  it, each with a near miss. `skeleton-writer` and `skeleton-expander` have
-  no task.
+  it, each with a near miss. A task that passes with and without the skill
+  measures nothing, and a run must not be able to read the expected
+  answers. `skeleton-writer` and `skeleton-expander` have no task.
 - `demo-recorder`'s `install_tools.sh` downloads the latest `agg` to a
   fixed path and installs it with `sudo`, with no version or checksum. The
   `shellcheck` step does not cover scripts under `.claude/skills/`.
@@ -253,9 +272,10 @@ checklist for the methodology reviewer.
 
 A read-only check before submission: every font embedded, the page count
 against the venue's limit, image resolution at the size it is placed, and
-titles that BibTeX lower-cased ("LLM" printed as "llm"). For an anonymous
-paper it also looks for names and paths in the PDF's metadata. A missing
-tool gives "not checked", never a pass.
+titles that BibTeX lower-cased ("LLM" printed as "llm"), and references
+with no year, for which BibTeX only warns. For an anonymous paper it also
+looks for names and paths in the PDF's metadata. A missing tool gives "not
+checked", never a pass.
 
 ### Later: a reply to reviewers
 
@@ -282,7 +302,7 @@ roadmap items, and the first is the most serious.
 | `review coverage` | Searches the whole corpus with `k` of 5, whatever collection and `k` the query was logged with | Read in the code |
 | Figure references | "Supplementary Figure 2" and "Figure 2 of Smith et al." are read as the paper's own Figure 2 | Reproduced |
 | Passage search | Uses `all_items`, not `citable_items`, so it can offer a citekey that has left the `.bib`. The gate still refuses it | Read in the code |
-| `draft retrieve search --k` | Accepts 0 and negative numbers | Reader's report |
+| `draft retrieve search --k` | Accepts 0 and negative numbers. With 0 the log shows "results 0", like a real empty search | Read in the code |
 
 ## Whether to install their skills
 
