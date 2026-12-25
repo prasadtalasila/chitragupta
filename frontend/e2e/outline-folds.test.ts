@@ -30,7 +30,7 @@ describe("an outline's folds, on a copy of the sample project", () => {
 
   it("opens the picks from their count in Sections, with the missing paper's labelled", async () => {
     const { page } = app;
-    expect(await text("[data-picks-fold]")).toBe("2 picks · 1 not in the ledger▸");
+    expect(await text("[data-picks-fold]")).toBe("2 picks · 1 not parsed in your corpus▸");
     expect(await text("[data-outline-section]")).not.toContain("Two.");
     await page.click("[data-picks-fold]");
     await page.waitForFunction(() => document.querySelector<HTMLElement>("[data-outline-section]")!.innerText.includes("Two."));
@@ -43,7 +43,7 @@ describe("an outline's folds, on a copy of the sample project", () => {
     await page.waitForSelector('[data-read] [data-fold="picks"] strong');
     expect(await text("[data-read]")).not.toContain("Two.");
     await page.click('[data-read] [data-fold="picks"]');
-    expect(await text("[data-read]")).toContain(`${GONE}Not in the ledger, p. 2: Two.`);
+    expect(await text("[data-read]")).toContain(`${GONE}Not a parsed paper in your corpus, p. 2: Two.`);
     await page.click('[data-read] [data-fold="section"]');
     expect(await text("[data-read]")).not.toContain("brief: one");
     expect(await text("[data-read]")).toContain("brief: two");

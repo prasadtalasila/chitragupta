@@ -76,7 +76,7 @@ describe("the book, on a copy of the sample project", () => {
   it("gates every chapter and prints the lines in the paper, relative to the book", async () => {
     await page.click("[data-book-gate]");
     await page.waitForSelector("[data-book-result]");
-    expect(await page.$eval("[data-book-result]", (found) => found.textContent ?? "")).toContain("Gate: all chapters");
+    expect(await page.$eval("[data-book-result]", (found) => found.textContent ?? "")).toContain("Citations: all chapters");
     expect(await page.$('[role="dialog"][data-state="open"]')).toBeNull();
     await page.waitForFunction(() => document.querySelector('[role="log"]')?.textContent?.includes("draft gate"));
   });

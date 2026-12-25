@@ -8,9 +8,9 @@ export const PLAIN = "bg-muted rounded-full px-2 py-0.5 text-xs";
 export const ONE_LINE = "whitespace-nowrap";
 
 export function gateLabel(row: ActivityRow): string {
-  if (row.gate === "pass") return "gate pass";
-  if (row.gate === "fail") return `gate fail · ${row.gate_failures}`;
-  return row.gate_problem ?? "gate not run";
+  if (row.gate === "pass") return "citations pass";
+  if (row.gate === "fail") return `citations fail · ${row.gate_failures}`;
+  return row.gate_problem ?? "citations not checked";
 }
 
 export function agendaLabel(row: ActivityRow): string | null {
@@ -24,5 +24,5 @@ export function changeSource(row: ActivityRow): string {
 
 export function summaryLine(found: ReviewActivityPayload): string {
   const shown = `${found.summary.shown} of ${found.total} drafts`;
-  return `${shown} · ${found.summary.with_stale} with stale reviews · ${found.summary.gate_failing} failing the gate`;
+  return `${shown} · ${found.summary.with_stale} with stale reviews · ${found.summary.gate_failing} failing the citation check`;
 }

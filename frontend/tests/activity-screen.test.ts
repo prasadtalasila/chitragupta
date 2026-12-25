@@ -60,9 +60,9 @@ describe("the Activity screen", () => {
     await at("/activity?since=2026-11-01&stale=true");
     expect(spy).toHaveBeenCalledWith({ since: "2026-11-01", stale: true, limit: 50 });
     expect(texts("[data-chip]")).toEqual(["since 2026-11-01 ✕", "stale only ✕"]);
-    expect(texts("[data-activity-summary]")).toEqual(["2 of 23 drafts · 4 with stale reviews · 1 failing the gate"]);
-    expect(texts("[data-activity-row]:nth-child(1) td")).toEqual(["dt/surveysurvey", "3 Dec revisions.md", "Check", "gate pass", "agenda 3 open · stale", "supportverbatim · 28 Nov"]);
-    expect(texts("[data-activity-row]:nth-child(2) td")).toEqual(["sim/digestno genre", "26 Nov file date", "no steps", "gate fail · 8", "none filed", "none filed"]);
+    expect(texts("[data-activity-summary]")).toEqual(["2 of 23 drafts · 4 with stale reviews · 1 failing the citation check"]);
+    expect(texts("[data-activity-row]:nth-child(1) td")).toEqual(["dt/surveysurvey", "3 Dec revisions.md", "Check", "citations pass", "agenda 3 open · stale", "supportverbatim · 28 Nov"]);
+    expect(texts("[data-activity-row]:nth-child(2) td")).toEqual(["sim/digestno genre", "26 Nov file date", "no steps", "citations fail · 8", "none filed", "none filed"]);
   });
 
   it("links each draft to its steps and each report to its review", async () => {
@@ -77,7 +77,7 @@ describe("the Activity screen", () => {
     serve(payload([row({ gate: null, gate_problem: "No ledger yet.", last_change: { date: null, source: null } }), row({ dossier: "b/b", gate: null, gate_problem: null })]));
     await at("/activity");
     expect(texts("[data-activity-row]:nth-child(1) td").slice(1, 4)).toEqual(["no date", "Check", "No ledger yet."]);
-    expect(texts("[data-activity-row]:nth-child(2) td")[3]).toBe("gate not run");
+    expect(texts("[data-activity-row]:nth-child(2) td")[3]).toBe("citations not checked");
   });
 
   it("removes a chip's filter and asks again", async () => {
@@ -194,12 +194,12 @@ describe("the Activity screen", () => {
       "sim/digest",
       "no genre · changed 26 Nov (file date)",
       "scope.md records no genre",
-      "no stepsgate fail · 8",
+      "no stepscitations fail · 8",
       "No reviews filed",
     ]);
-    expect(texts("[data-activity-cards] [data-activity-row]:nth-child(1) > *")).toEqual(["dt/survey", "survey · changed 3 Dec (revisions.md)", "Checkgate passagenda 3 open · stale", "supportverbatim · 28 Nov"]);
+    expect(texts("[data-activity-cards] [data-activity-row]:nth-child(1) > *")).toEqual(["dt/survey", "survey · changed 3 Dec (revisions.md)", "Checkcitations passagenda 3 open · stale", "supportverbatim · 28 Nov"]);
     expect(texts("[data-filters-button]")).toEqual(["Filters (1)"]);
-    expect(texts("[data-activity-cards] [data-activity-row]:nth-child(3) > *")[2]).toBe("Checkgate passagenda 0 open");
+    expect(texts("[data-activity-cards] [data-activity-row]:nth-child(3) > *")[2]).toBe("Checkcitations passagenda 0 open");
     document.querySelector<HTMLButtonElement>("[data-filters-button]")!.click();
     await settle();
     document.querySelector<HTMLFormElement>("[data-activity-filters]")!.dispatchEvent(new Event("submit"));

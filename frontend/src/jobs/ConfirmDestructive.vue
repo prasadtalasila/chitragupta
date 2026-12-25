@@ -25,11 +25,11 @@ function confirm(): void {
     <DialogContent @open-auto-focus="focusCancel">
       <DialogHeader>
         <DialogTitle>Start this sync?</DialogTitle>
-        <DialogDescription>It changes what the ledger keeps.</DialogDescription>
+        <DialogDescription>It removes papers from your corpus.</DialogDescription>
       </DialogHeader>
       <section v-if="options.includes('remove_stale')" data-confirm-option="remove_stale" class="space-y-1 text-sm">
         <h3 class="font-semibold">Remove papers no longer in the bibliography</h3>
-        <p>Papers whose citekeys are no longer in your bibliography are deleted from the ledger. Their parsed text stays on disk.</p>
+        <p>Papers whose citekeys are no longer in your bibliography are removed from All papers. Their parsed text stays on disk.</p>
         <template v-if="stale !== null">
           <p v-if="!stale.length">The last sync in this webapp found no stale papers.</p>
           <template v-else>

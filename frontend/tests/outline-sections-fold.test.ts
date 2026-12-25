@@ -11,7 +11,7 @@ describe("the picks in Sections", () => {
     await split();
     await vi.waitFor(() => expect(document.querySelectorAll("[data-picks-fold]")).toHaveLength(2));
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("[data-picks-fold]")];
-    await vi.waitFor(() => expect(buttons.map((found) => found.textContent!.replace(/\s+/g, " ").trim())).toEqual(["1 pick▸", "1 pick · 1 not in the ledger▸"]));
+    await vi.waitFor(() => expect(buttons.map((found) => found.textContent!.replace(/\s+/g, " ").trim())).toEqual(["1 pick▸", "1 pick · 1 not parsed in your corpus▸"]));
     const lists = [...document.querySelectorAll<HTMLElement>('[aria-label="Picks"]')];
     expect(lists.map((found) => found.style.display)).toEqual(["none", "none"]);
     buttons[1]!.click();

@@ -12,7 +12,7 @@ const ITEMS: readonly { id: MenuItem; label: string }[] = [
   { id: "edit", label: "Edit the draft ▸" },
   { id: "changes", label: "Changes since the last snapshot ▸" },
   { id: "contract", label: "Unit contract" },
-  { id: "gate", label: "Run gate" },
+  { id: "gate", label: "Check citations" },
   { id: "agenda", label: "Show agenda" },
   { id: "render", label: "Render this chapter ▸" },
   { id: "copy", label: "Copy section to another draft… ▸" },

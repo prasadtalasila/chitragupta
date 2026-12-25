@@ -69,7 +69,7 @@ describe("a gate item", () => {
   it("is one quiet line when the gate passes, with no button", async () => {
     await pane(items({ kind: "gate", key: 7, agent: null, gate: gate({ ok: true, verdict: 0, files: [file({ ok: true, unknown: [] })], notes: ["a note"] }) }));
     const item = document.querySelector('[data-item="gate"]') as HTMLElement;
-    expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate passed on ${NAME}.`);
+    expect(item.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation check passed on ${NAME}.`);
     expect(item.querySelector("details, button")).toBeNull();
   });
 
@@ -86,10 +86,10 @@ describe("a gate item", () => {
     await pane(items({ kind: "gate", key: 7, agent: null, gate: failed }));
     const details = document.querySelector('[data-item="gate"] details') as HTMLDetailsElement;
     expect(details.open).toBe(true);
-    expect(details.querySelector("summary")?.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation gate failed on ${NAME}`);
+    expect(details.querySelector("summary")?.textContent?.replace(/\s+/g, " ").trim()).toBe(`The citation check failed on ${NAME}`);
     const keys = [...details.querySelectorAll("li")].map((li) => li.textContent?.replace(/\s+/g, " ").trim());
     expect(keys).toEqual(["Line 12: <citekey>", "Line 30: sample_dt_sync_2023 (ignored)", "The gate ran at a version no hook saw."]);
-    expect(details.querySelector("ul")?.getAttribute("aria-label")).toBe(`Citekeys not in the ledger, in ${DRAFT}`);
+    expect(details.querySelector("ul")?.getAttribute("aria-label")).toBe(`Citekeys that are not parsed papers in your corpus, in ${DRAFT}`);
     expect(details.textContent).toContain("The ledger could not be read.");
     expect(details.textContent).toContain("It is outside content/drafts/.");
     expect(details.textContent).not.toContain("ok.md");

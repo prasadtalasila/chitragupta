@@ -213,7 +213,7 @@ describe("the Agent pane's grant", () => {
     const agent = useAgentStore();
     const grant = () => document.querySelector("[data-agent-grant]") as HTMLElement;
     expect(grant().textContent?.trim()).toBe("Reads only");
-    for (const [gate, said, mark] of [["pass", "the citation gate passes", "pass"], ["fail", "the citation gate fails", "fail"], ["unchecked", "not gated yet", null]] as const) {
+    for (const [gate, said, mark] of [["pass", "the citation check passes", "pass"], ["fail", "the citation check fails", "fail"], ["unchecked", "not checked yet", null]] as const) {
       agent.$patch({ session: { ...SESSION, binding: binding(PASSING, { gate }) } });
       await settle();
       expect(grant().textContent).toContain(`Writes: ${PASSING_TITLE}`);

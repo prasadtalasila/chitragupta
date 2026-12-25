@@ -91,7 +91,7 @@ describe("the draft workspace, on a copy of the sample project", () => {
     await page.locator(`${TOOLBAR} [data-gate]`).click();
     await textOf(page, "[data-console-log]", `$ chitragupta draft gate ${SURVEY}`);
     await page.waitForSelector(`${READ} [data-citekey="${UNKNOWN}"][data-unknown]`);
-    expect(await page.$eval(`${READ} [data-citekey="${UNKNOWN}"] button`, (found) => found.textContent)).toContain("not in the ledger");
+    expect(await page.$eval(`${READ} [data-citekey="${UNKNOWN}"] button`, (found) => found.textContent)).toContain("not a parsed paper in your corpus");
   });
 
   it("edits at a double-clicked block's line, saves, and shows the saved text in Read", async () => {

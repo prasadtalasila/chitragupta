@@ -88,7 +88,7 @@ describe("the paper answer", () => {
     expect(link(STALENESS, card(0))).toBeUndefined();
     expect(card(0).textContent).toContain(STALENESS);
     expect(card(0).querySelectorAll("[data-cited] a")).toHaveLength(0);
-    expect(card(0).textContent).toContain("Not parsed in the ledger: do not cite");
+    expect(card(0).textContent).toContain("Not a parsed paper in your corpus: do not cite");
   });
 
   it("links no dossier file it does not know", async () => {
@@ -125,7 +125,7 @@ describe("the draft answer", () => {
     expect(texts("[data-usage-draft] tbody tr:nth-child(3) [data-cited] a")).toEqual(["§2. Keeping the twin true · line 22", "§2. Keeping the twin true · line 31", "§6. Conclusion · line 84"]);
     expect(texts("[data-usage-draft] tbody tr:nth-child(5) [data-pill]")).toEqual(["KEPT", "REJECTED"]);
     expect(rows[4]!.textContent).toContain("Rejected for “digital twin synchronisation staleness”: surfaced for this query");
-    expect(rows[4]!.textContent).toContain("Not parsed in the ledger: do not cite");
+    expect(rows[4]!.textContent).toContain("Not a parsed paper in your corpus: do not cite");
     expect(rows[4]!.querySelector("td")!.firstElementChild!.textContent).toBe(FIELD);
     expect(rows[2]!.textContent).not.toContain("Not parsed");
     expect(texts("[data-usage-draft] tbody tr:nth-child(5) [data-dossier] a")).toEqual(["Evidence block", "Rejected row"]);

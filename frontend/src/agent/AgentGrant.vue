@@ -9,7 +9,7 @@ import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { useAgentStore } from "@/stores/agent";
 import { useLandingStore } from "@/stores/landing";
 
-const MARKS = { pass: "the citation gate passes", fail: "the citation gate fails", unchecked: "not gated yet" } as const;
+const MARKS = { pass: "the citation check passes", fail: "the citation check fails", unchecked: "not checked yet" } as const;
 
 const agent = useAgentStore();
 const landing = useLandingStore();

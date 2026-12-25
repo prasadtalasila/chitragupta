@@ -46,8 +46,8 @@ describe("the editor's findings", () => {
 
   it("maps the gate's unknown keys and draft style's findings to their lines", () => {
     expect(gateFindings(saved() as never)).toEqual([
-      { line: 2, message: "sample_absent_2020 is not a parsed citekey in the ledger.", severity: "error", source: "gate" },
-      { line: 3, message: "sample_unparsed_2021 is not a parsed citekey in the ledger (missing_pdf).", severity: "error", source: "gate" },
+      { line: 2, message: "sample_absent_2020 is not a parsed paper in your corpus.", severity: "error", source: "gate" },
+      { line: 3, message: "sample_unparsed_2021 is not a parsed paper in your corpus (missing_pdf).", severity: "error", source: "gate" },
     ]);
     expect(styleFindings(STYLE as never, "teh\nx\nwas done").map((found) => [found.line, found.severity, found.level, found.message])).toEqual([
       [1, "error", "error", "Did you mean 'the'?"],
@@ -127,7 +127,7 @@ describe("the draft editor", () => {
     expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
     await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(2));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/style"))).toHaveLength(2);
-    named("Line 2 · gate: sample_absent_2020 is not a parsed citekey in the ledger.").click();
+    named("Line 2 · gate: sample_absent_2020 is not a parsed paper in your corpus.").click();
     expect(document.body.textContent).toContain("Saved on disk");
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     view.dispatch({ changes: { from: 0, insert: "x" } });

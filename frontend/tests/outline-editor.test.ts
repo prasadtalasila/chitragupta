@@ -73,10 +73,10 @@ describe("an outline in Edit", () => {
     editor.ledger(null);
     expect(document.querySelector(".cm-not-in-ledger")).toBeNull();
     editor.ledger(new Set([OVERVIEW]));
-    expect(pill().textContent).toBe("2 picks · 1 not in the ledger");
+    expect(pill().textContent).toBe("2 picks · 1 not parsed in your corpus");
     const labels = [...document.querySelectorAll(".cm-not-in-ledger")];
     expect(labels).toHaveLength(1);
-    expect(labels[0]!.closest(".cm-line")!.textContent).toBe(`- \`${INTEROP}\`Not in the ledger, p. ?: Two.`);
+    expect(labels[0]!.closest(".cm-line")!.textContent).toBe(`- \`${INTEROP}\`Not a parsed paper in your corpus, p. ?: Two.`);
     expect(editor.text()).toBe(TEXT);
     view.dispatch({ changes: { from: view.state.doc.length, insert: "x" } });
     expect(document.querySelectorAll(".cm-not-in-ledger")).toHaveLength(1);

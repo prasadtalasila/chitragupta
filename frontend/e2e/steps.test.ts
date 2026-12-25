@@ -24,7 +24,7 @@ const WORDS: Readonly<Record<string, string>> = {
   current: "current",
   pending: "pending",
   not_used: "not used",
-  unrecorded: "not recorded by any file",
+  unrecorded: "not tracked",
   unknown: "unknown",
 };
 
