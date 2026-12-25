@@ -37,7 +37,7 @@ def ended(**_kwargs):
 
 GRANDCHILD = (
     "import os, sys, time; part = sys.argv[1] + '.part'; "
-    "open(part, 'w').write(str(os.getpid())); os.replace(part, sys.argv[1]); time.sleep(300)"
+    "open(part, 'w', encoding='utf-8').write(str(os.getpid())); os.replace(part, sys.argv[1]); time.sleep(300)"
 )
 
 

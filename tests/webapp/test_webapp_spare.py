@@ -349,11 +349,11 @@ def _reaped(pid):
 def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
     pidfile = tmp_path / "grandchild"
     child = _spare.start(WARM, _jobs.environment())
+    request = (builders.__name__, "rendering", {"pidfile": str(pidfile)})
+    child.stdin.write(_spare_worker.framed(request))
+    child.stdin.flush()
+    grandchild = _grandchild(pidfile)
     try:
-        request = (builders.__name__, "rendering", {"pidfile": str(pidfile)})
-        child.stdin.write(_spare_worker.framed(request))
-        child.stdin.flush()
-        grandchild = _grandchild(pidfile)
         child.stdin.close()
         assert child.wait(timeout=WAIT) == _spare_worker.ORPHANED
     finally:
