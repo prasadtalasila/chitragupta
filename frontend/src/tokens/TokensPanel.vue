@@ -63,7 +63,7 @@ const load = computed(() => tokens.answers[tokensKey("session", props.draft)]);
             </table>
           </div>
           <p class="text-muted-foreground text-xs">
-            Same answer as <code>python -m chitragupta.draft tokens show --draft {{ draft }} --by session</code>.
+            Same answer as <code>chitragupta draft tokens show --draft {{ draft }} --by session</code>.
             ≥ means no end-of-turn record closed the session, so its last call or two are missing.
             Input = fresh + cache read + cache write.
           </p>

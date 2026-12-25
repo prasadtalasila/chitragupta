@@ -113,16 +113,16 @@ describe("the review page at 1440px", () => {
     await choose("quotation");
     expect(router.currentRoute.value.path).toBe(`${AT}/quotation`);
     expect(text()).toContain("Not run yet");
-    expect(document.querySelector('[data-pane="report"] code')?.textContent).toBe(`python -m chitragupta.review quotation ${DRAFT} --write`);
+    expect(document.querySelector('[data-pane="report"] code')?.textContent).toBe(`chitragupta review quotation ${DRAFT} --write`);
     expect(button(".json")).toBeUndefined();
   });
 
   it.each([
-    ["agenda", `python -m chitragupta.review agenda ${DRAFT}`],
-    ["coverage", `python -m chitragupta.review coverage ${DRAFT} --query "…" --write`],
-    ["verbatim", `python -m chitragupta.review verbatim scan ${DRAFT} --write`],
-    ["provenance", `python -m chitragupta.review provenance ${DRAFT}`],
-    ["support", `python -m chitragupta.review support ${DRAFT} --write`],
+    ["agenda", `chitragupta review agenda ${DRAFT}`],
+    ["coverage", `chitragupta review coverage ${DRAFT} --query "…" --write`],
+    ["verbatim", `chitragupta review verbatim scan ${DRAFT} --write`],
+    ["provenance", `chitragupta review provenance ${DRAFT}`],
+    ["support", `chitragupta review support ${DRAFT} --write`],
   ])("names %s's own command", async (kind, command) => {
     await reviewAt(1440, `${AT}/${kind}`, { run: [] });
     expect(document.querySelector('[data-pane="report"] code')?.textContent).toBe(command);
@@ -162,8 +162,8 @@ describe("the review page at 1440px", () => {
   });
 
   it("quotes a draft path the shell would split", () => {
-    expect(commandFor("agenda", "content/drafts/my draft's.md")).toBe("python -m chitragupta.review agenda 'content/drafts/my draft'\\''s.md'");
-    expect(commandFor("support", "content/drafts/a$b.md")).toBe("python -m chitragupta.review support 'content/drafts/a$b.md' --write");
+    expect(commandFor("agenda", "content/drafts/my draft's.md")).toBe("chitragupta review agenda 'content/drafts/my draft'\\''s.md'");
+    expect(commandFor("support", "content/drafts/a$b.md")).toBe("chitragupta review support 'content/drafts/a$b.md' --write");
   });
 });
 

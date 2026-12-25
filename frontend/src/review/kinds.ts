@@ -18,7 +18,7 @@ function quoted(word: string): string {
 export function commandFor(kind: string, draft: string): string | null {
   if (!(KINDS as readonly string[]).includes(kind)) return null;
   const path = quoted(draft);
-  const base = `python -m chitragupta.review ${kind}`;
+  const base = `chitragupta review ${kind}`;
   if (kind === "verbatim") return `${base} scan ${path} --write`;
   if (kind === "coverage") return `${base} ${path} --query "…" --write`;
   return FILED.has(kind) ? `${base} ${path}` : `${base} ${path} --write`;

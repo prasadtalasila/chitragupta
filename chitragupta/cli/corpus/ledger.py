@@ -187,7 +187,7 @@ def _summary(payload: LedgerSummary) -> str:
     if not payload["total"]:
         return (
             f"Ledger at {payload['ledger']} is empty.\n"
-            "Run `python -m chitragupta.corpus sync` to populate it from your bib file.\n"
+            f"Run `{prog_for('corpus')} sync` to populate it from your bib file.\n"
         )
     text = (
         f"Ledger: {payload['ledger']}   ({payload['total']} item(s) from {payload['bib_file']})\n\n"
@@ -204,8 +204,8 @@ def _attention(failures: LedgerFailures) -> str:
         return (
             f"\n  {failures['deterministic']} item(s) need attention -- not retried "
             "automatically.\n  Fix or remove the PDF, or re-run "
-            "`python -m chitragupta.corpus sync --reparse`.\n"
-            "  See which: python -m chitragupta.corpus ledger --status parse_failed\n"
+            f"`{prog_for('corpus')} sync --reparse`.\n"
+            f"  See which: {prog_for('corpus')} ledger --status parse_failed\n"
         )
     if failures["transient"]:
         return (

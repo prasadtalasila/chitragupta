@@ -3,6 +3,7 @@
 artefact.
 """
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus.discover import _data
 
 
@@ -66,7 +67,7 @@ def _graph_node(graph: dict, label: str) -> dict:
     if node is None:
         raise _data.MissingArtefact(
             f"topic_graph.json does not know the topic {label!r} -- the graph is "
-            "stale against topic_set.json; re-run `python -m chitragupta.enrich "
+            f"stale against topic_set.json; re-run `{prog_for('enrich')} "
             "--stages topic-graph`."
         )
     return node

@@ -141,7 +141,7 @@ class TestBuildFigures:
             "version": version(),
             "citekey": "a2024",
             "figures": None,
-            "reason": draft_figures._NOT_ENRICHED.format(citekey="a2024"),
+            "reason": draft_figures.not_enriched("a2024"),
             "draft": None,
             "section": None,
             "unmatched": [],

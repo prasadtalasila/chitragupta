@@ -137,9 +137,7 @@ def render_fix(payload: StyleFixPayload) -> str:
         lines.append(f"  snapshot: {payload['snapshot']}")
     gate = payload["gate"]
     failed = [f["path"] for f in gate["files"] if not f["ok"]]
-    verdict = (
-        f"FAIL -- run `python -m chitragupta.draft gate {payload['draft']}`" if failed else "PASS"
-    )
+    verdict = f"FAIL -- run `{prog_for('draft')} gate {payload['draft']}`" if failed else "PASS"
     return "\n".join([*lines, f"  gate: {verdict}"]) + "\n" + _uncounted(payload["by"])
 
 

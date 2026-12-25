@@ -3,6 +3,7 @@
 from collections.abc import Iterator, Mapping
 from typing import Any
 
+from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.core.draft.spec._align import SpecAlignPayload
 from chitragupta.core.draft.spec._commands import (
@@ -33,7 +34,7 @@ def breakdown(counts: Mapping[str, int]) -> str:
 def wrote_spec(written: Mapping[str, Any]) -> Iterator[Line]:
     yield out(
         f"Wrote {written['path']}. Edit it, then approve it with "
-        f"`python -m chitragupta.draft spec sign {written['book']}`.\n"
+        f"`{prog_for('draft')} spec sign {written['book']}`.\n"
     )
 
 

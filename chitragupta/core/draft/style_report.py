@@ -4,6 +4,7 @@ authority, because a report that omits findings nobody enabled looks like a clea
 
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.draft.style_rules import DIALECT_RULES
 
 
@@ -26,7 +27,7 @@ def _dialect_lines(payload: dict) -> list[str]:
         counts = ", ".join(f"{tag}: {n}" for tag, n in measured)
         lines.append(f"  it reads as {proposal['language']} ({counts}). To record that:")
         lines.append(
-            f"    python -m chitragupta.draft dossier set-language "
+            f"    {prog_for('draft')} dossier set-language "
             f"{proposal['language']} {payload['draft']}"
         )
     return lines

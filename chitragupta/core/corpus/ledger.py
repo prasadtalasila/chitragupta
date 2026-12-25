@@ -8,6 +8,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core import ledger_paths, ledger_tables
 from chitragupta.core.refusals import Conflict
@@ -138,7 +139,7 @@ def read_connection() -> sqlite3.Connection:
         if version < len(_MIGRATIONS):
             raise StaleLedger(
                 f"The ledger at {config.LEDGER_PATH} predates this version's schema.\n"
-                "Run `python -m chitragupta.corpus sync` to migrate it."
+                f"Run `{prog_for('corpus')} sync` to migrate it."
             )
     except BaseException as exc:
         con.close()

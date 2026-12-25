@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry import (
     Answers,
@@ -109,7 +110,7 @@ def why_not(draft: Path) -> str | None:
     if not folder.is_dir():
         return (
             f"{draft.name} has no dossier, which a carry writes and snapshots: run "
-            f"`python -m chitragupta.draft dossier init {draft_relpath(draft)}` first."
+            f"`{prog_for('draft')} dossier init {draft_relpath(draft)}` first."
         )
     return book.refusal(draft)
 

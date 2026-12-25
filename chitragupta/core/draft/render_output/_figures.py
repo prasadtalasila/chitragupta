@@ -9,6 +9,7 @@ import re
 import subprocess
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.draft import _pandoc_cites
 from chitragupta.core import config
 from chitragupta.core import install, programs
@@ -175,7 +176,7 @@ def _figure_warnings(text: str, input_path: Path) -> list[str]:
         elif _figure_has_citekey(resolved):
             found.append(
                 f"{ref}: contains a citekey. Figure files are not read by "
-                "`python -m chitragupta.draft gate`, so a citekey here is ungated -- "
+                f"`{prog_for('draft')} gate`, so a citekey here is ungated -- "
                 "move the claim into the prose"
             )
     if not is_markdown:

@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from typing import Any
 
+from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_drift import drift_lines
 from chitragupta.cli.draft._dossier_headings import mismatch_lines
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
@@ -26,7 +27,7 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
     if payload["view"] == "no_dossier":
         yield out(f"No dossier at {report['dossier']}.\n")
         yield out(
-            "Create one with `python -m chitragupta.draft dossier init "
+            f"Create one with `{prog_for('draft')} dossier init "
             f"{payload['requested']} --genre <genre>`.\n"
         )
         return

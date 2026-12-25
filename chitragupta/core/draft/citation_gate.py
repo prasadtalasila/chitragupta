@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import _code_regions
 from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
@@ -285,7 +286,7 @@ def citable() -> tuple[set[str], dict[str, str], str]:
     if unparsed:
         problem = "the ledger holds no parsed source -- no PDF has been parsed yet."
     else:
-        problem = "ledger is empty -- run `python -m chitragupta.corpus sync` first."
+        problem = f"ledger is empty -- run `{prog_for('corpus')} sync` first."
     return known, unparsed | stale, problem
 
 

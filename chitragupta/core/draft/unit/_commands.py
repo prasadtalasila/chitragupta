@@ -5,6 +5,7 @@ it.
 from pathlib import Path
 from typing import Literal, TypedDict
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, spec
@@ -112,17 +113,17 @@ def _refuse_before_the_ledger(book: str, unit: str, built: dict, draft: Path) ->
             raise UnitError(
                 f"{book}'s outline is not signed off for {unit}: its part `{part}` changed "
                 "after the outline was signed. A re-sign clears it: "
-                f"`python -m chitragupta.draft spec sign {book}`."
+                f"`{prog_for('draft')} spec sign {book}`."
             )
         raise UnitError(
             f"{book}'s outline is not signed off, so there is nothing to "
-            f"accept a unit against. `python -m chitragupta.draft spec sign {book}`."
+            f"accept a unit against. `{prog_for('draft')} spec sign {book}`."
         )
     drifted = misalignment(book, chapter_of(built))
     if drifted:
         raise UnitError(
             f"{unit}'s chapter no longer matches the outline it was approved "
-            f"against ({drifted}). `python -m chitragupta.draft spec align {book}` "
+            f"against ({drifted}). `{prog_for('draft')} spec align {book}` "
             "lists what moved."
         )
     if not draft.is_file():
@@ -151,7 +152,7 @@ def _refuse_unknown_sources(built: dict, known: "set[str]", unparsed: "dict[str,
         reasons.append(f"{', '.join(absent)} is not in the ledger")
     raise UnitError(
         "; ".join(reasons) + ", so it cannot be recorded as a source this unit is grounded in. "
-        "`python -m chitragupta.corpus sync` picks up a newly exported .bib."
+        f"`{prog_for('corpus')} sync` picks up a newly exported .bib."
     )
 
 

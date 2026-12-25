@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterator
 from typing import Any
 
+from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier._drift import is_clean
 from chitragupta.core.draft.dossier._status import DossierStatusPayload
@@ -119,7 +120,7 @@ def _coda(reports: list[dict[str, Any]], ledger: str) -> Iterator[Line]:
         yield out(
             f"  {len(unknown)} of {len(reports)} dossier(s) could not be checked: "
             f"no readable ledger at {ledger}.\n"
-            "  Run `python -m chitragupta.corpus sync` to build one; until then drift is unknown,\n"
+            f"  Run `{prog_for('corpus')} sync` to build one; until then drift is unknown,\n"
             "  not absent.\n"
         )
     if not stale:

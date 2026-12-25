@@ -6,6 +6,7 @@ import json
 import sqlite3
 from dataclasses import dataclass
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus.discover import _data
 from chitragupta.core.draft.dossier import _corpus_rows, known_citekeys
 from chitragupta.core.draft.dossier._discover_index import search
@@ -43,7 +44,7 @@ def _title_key(words: str, *, alone: bool = False) -> str:
     rows = _corpus_rows()
     if rows is None:
         raise NotFound(
-            "No readable ledger to look a title up in. Run `python -m chitragupta.corpus sync`, "
+            f"No readable ledger to look a title up in. Run `{prog_for('corpus')} sync`, "
             "or pass the citekey with --paper."
         )
     needles = words.lower().split()
@@ -54,12 +55,12 @@ def _title_key(words: str, *, alone: bool = False) -> str:
         raise NotFound(
             f"{words!r} is no citekey a dossier, draft or the ledger names, and no title "
             f"holds that word. Find the citekey with "
-            f"`python -m chitragupta.draft retrieve search {words!r}`."
+            f"`{prog_for('draft')} retrieve search {words!r}`."
         )
     if not found:
         raise NotFound(
             f"No parsed paper has every word of {words!r} in its title. Find the citekey with "
-            f"`python -m chitragupta.draft retrieve search {words!r}`."
+            f"`{prog_for('draft')} retrieve search {words!r}`."
         )
     if len(found) > 1:
         listed = "; ".join(f"{r['citekey']} ({r['title']})" for r in found[:CANDIDATES])
@@ -98,7 +99,7 @@ def _paper(collected: Collected, paper: str | None, title: str | None) -> str | 
     if key not in mentioned:
         raise NotFound(
             f"No dossier or draft mentions {key}. Search the dossiers' text with "
-            f'`python -m chitragupta.draft dossier discover "<text>"`.'
+            f'`{prog_for("draft")} dossier discover "<text>"`.'
         )
     return key
 

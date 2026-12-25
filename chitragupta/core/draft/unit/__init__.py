@@ -8,6 +8,7 @@ citation gate rather than adding a second.
 import json
 from pathlib import Path
 
+from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._align import align_chapter, chapters, section_described
@@ -28,14 +29,14 @@ def _parsed_spec(book: Path) -> tuple[str, dict]:
     path = spec.spec_path(book)
     if not path.is_file():
         raise UnitError(
-            f"No spec at {path}. Write one with `python -m chitragupta.draft spec init {book}`."
+            f"No spec at {path}. Write one with `{prog_for('draft')} spec init {book}`."
         )
     text = path.read_text(encoding="utf-8")
     parsed = spec.parse(text)
     if parsed["problems"]:
         raise UnitError(
             f"{path} does not parse: {len(parsed['problems'])} problem(s). "
-            f"`python -m chitragupta.draft spec show {book}` lists them."
+            f"`{prog_for('draft')} spec show {book}` lists them."
         )
     return text, parsed
 
