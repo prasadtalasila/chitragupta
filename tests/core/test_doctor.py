@@ -207,7 +207,7 @@ class TestCheckGpuTorch:
         [
             OSError("libcudnn.so.9: cannot open shared object file"),
             RuntimeError("bad build"),
-            ImportError("libtorch_cuda.so: cannot open shared object file: No such file or directory"),
+            ImportError("libtorch_cuda.so: cannot open shared object file: No such file"),
             ModuleNotFoundError("No module named 'typing_extensions'", name="typing_extensions"),
         ],
     )

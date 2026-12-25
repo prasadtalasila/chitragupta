@@ -108,7 +108,7 @@ def _check_gpu_torch() -> str:
     # A torch that cannot load a library raises ImportError, OSError or worse; doctor reports it,
     # never dies. Only torch itself missing is "not installed".
     except Exception as why:  # noqa: BLE001  # pylint: disable=broad-exception-caught
-        if isinstance(why, ModuleNotFoundError) and why.name == "torch":
+        if isinstance(why, ModuleNotFoundError) and getattr(why, "name", None) == "torch":
             return "[skipped] nvidia-smi is present but torch is not installed"
         return (
             f"[gpu-mismatch] nvidia-smi reports a GPU but torch could not load "

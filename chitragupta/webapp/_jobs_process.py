@@ -104,8 +104,8 @@ class WindowsGroup:
     def terminate(self, pid: int) -> None:
         self.kill(pid)
 
-    # Never `taskkill /T` here: it finds a tree only through a living leader, and a dead leader's pid
-    # may already name another process. Closing the job's last handle ends every member left in it.
+    # Never `taskkill /T` here: it finds a tree only through a living leader, and a dead leader's
+    # pid may already name another process. Closing the job's last handle ends every member left.
     def reap(self, pid: int) -> None:
         job = self._jobs.pop(pid, None)
         if job is not None:

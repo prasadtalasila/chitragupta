@@ -1,5 +1,5 @@
-"""A Windows job object that ends every process in it when its last handle closes. It imports on every
-platform and binds kernel32 only when first used, so it is tested everywhere with a fake.
+"""A Windows job object that ends every process in it when its last handle closes. It imports on
+every platform and binds kernel32 only when first used, so it is tested everywhere with a fake.
 """
 
 import ctypes
@@ -65,7 +65,7 @@ def kernel32() -> Any:
 
 
 def kill_on_close(api: Any, pid: int) -> Any:
-    """The job's handle, or None when Windows refuses one: the child then runs as it would without."""
+    """The job's handle, or None when Windows refuses one: the child then runs as without one."""
     job = api.CreateJobObjectW(None, None)
     if not job:
         return None

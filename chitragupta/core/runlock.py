@@ -164,6 +164,7 @@ class pipeline_lock:
 
     def __enter__(self) -> "pipeline_lock":
         self._path.parent.mkdir(parents=True, exist_ok=True)
+
         # timeout=0: a skipped cycle costs nothing. isolation_level=None so sqlite3's implicit
         # transactions cannot make BEGIN IMMEDIATE fail as nested.
         def connect() -> sqlite3.Connection:

@@ -41,9 +41,10 @@ def serve(reader: IO[bytes], writer: IO[bytes], leave: Callable[[int], object] =
     threading.Thread(target=_read, args=watch, name=READER, daemon=True).start()
     while (kwargs := asked.get()) is not None:
         importlib.import_module("chitragupta.core.corpus.enrich.embed_index").reopen()
-        answer = packed(encoded(answer_of("chitragupta.core.draft.query", "build_query_run", kwargs)))
+        found = answer_of("chitragupta.core.draft.query", "build_query_run", kwargs)
+        answer = packed(encoded(found))
         # Before the write: the server may read the answer and close the input before it returns.
-        unanswered.acquire()
+        unanswered.acquire()  # pylint: disable=consider-using-with
         writer.write(answer)
         writer.flush()
 
