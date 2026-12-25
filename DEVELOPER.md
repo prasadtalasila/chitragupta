@@ -188,8 +188,8 @@ assets/                   data files the pipeline reads at runtime, tracked and 
   book/, latex/, pandoc/    a book's front-matter and index templates; TeX support files; Lua filters
   style/, tikz/, vale/      acronym and style settings; figure scaffolds; the vendored Vale style
 .claude/skills/           the drafting layer: sixteen skills a user gets (docs/ARCHITECTURE.md),
-                          plus demo-recorder and skill-bench, developer-only, which no distribution
-                          ships. Each has a SKILL.md and, where it needs one, a references/ folder
+                          plus demo-recorder, docs-updater and skill-bench, developer-only, which no
+                          distribution ships. Each has a SKILL.md and, where it needs one, a references/ folder
 .claude/skills-common/    references/ shared by several skills, kept once for all harnesses
 .claude/agents/           deep-research's subagents: deep-research-interviewer, deep-research-writer,
                           peer-reviewer
