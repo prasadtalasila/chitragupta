@@ -619,6 +619,16 @@ RECORDED_MISSES = [
             strict=True, reason="pandoc ends a block at a comment line; the gate reads on"
         ),
     ),
+    pytest.param(
+        f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
+        f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
+        f"  `` ``` c d [t](http://x/@{SYNC})\n\nName  Value\n"
+        f"----- -------\n<!-- \\` --!>\n\n--!> <!-- @{OVERVIEW} --> --!> -- > @{FACTORY}.\n-----\n",
+        id="comment-line-then-multiline-table",
+        marks=pytest.mark.xfail(
+            strict=True, reason="a comment line starts a table to pandoc; the gate reads on"
+        ),
+    ),
 ]
 
 
