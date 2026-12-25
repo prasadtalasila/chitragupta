@@ -56,6 +56,18 @@ class NoProjectError(FileNotFoundError):
         )
 
 
+class ConfigValueError(ValueError):
+    """A setting's value refused: the CLI prints the message alone, so it names the key and its own
+    value and never another one."""
+
+
+def _shown(raw: Any) -> str:
+    """A table or array is named, never printed: it may hold other settings."""
+    if isinstance(raw, dict):
+        return "a table"
+    return "an array" if isinstance(raw, list) else repr(raw)
+
+
 def _where(config_path: Path) -> str:
     if os.environ.get("CONFIG_PATH"):
         return f"CONFIG_PATH names {config_path}, which does not exist"
@@ -77,6 +89,8 @@ def load(config_path: Path, *, missing_ok: bool = False) -> None:
             _toml = {}
             return
         raise NoProjectError(config_path) from exc
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigValueError(f"{config_path} is not valid TOML: {exc}") from None
 
 
 def _get(env_var: str, *toml_path: str, default: str = "") -> str:
@@ -85,7 +99,9 @@ def _get(env_var: str, *toml_path: str, default: str = "") -> str:
     if raw is None:
         return default
     if not isinstance(raw, str):
-        raise ValueError(f"{'/'.join(toml_path)} (or {env_var}) must be a string, not {raw!r}.")
+        raise ConfigValueError(
+            f"{'/'.join(toml_path)} (or {env_var}) must be a string, not {_shown(raw)}."
+        )
     return raw
 
 
@@ -93,19 +109,19 @@ def _get_float(env_var: str, *toml_path: str, default: float) -> float:
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
-    problem = f"{'/'.join(toml_path)} (or {env_var}) must be a number, not {raw!r}."
+    problem = f"{'/'.join(toml_path)} (or {env_var}) must be a number, not {_shown(raw)}."
     from_env = env_var in os.environ
     if from_env:
         try:
             value = float(raw)
         except ValueError:
-            raise ValueError(problem) from None
+            raise ConfigValueError(problem) from None
     elif isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ValueError(problem)
+        raise ConfigValueError(problem)
     else:
         value = float(raw)
     if math.isnan(value):
-        raise ValueError(_nan_problem(env_var, toml_path, from_env))
+        raise ConfigValueError(_nan_problem(env_var, toml_path, from_env))
     return value
 
 
@@ -123,17 +139,17 @@ def _get_int(env_var: str, *toml_path: str, default: int) -> int:
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
-    problem = f"{'/'.join(toml_path)} (or {env_var}) must be a whole number, not {raw!r}."
+    problem = f"{'/'.join(toml_path)} (or {env_var}) must be a whole number, not {_shown(raw)}."
     if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
-        raise ValueError(problem)
+        raise ConfigValueError(problem)
     if isinstance(raw, str):
         try:
             return int(raw.strip())
         except ValueError:
-            raise ValueError(problem) from None
+            raise ConfigValueError(problem) from None
     if isinstance(raw, float):
         if not raw.is_integer():
-            raise ValueError(problem)
+            raise ConfigValueError(problem)
         return int(raw)
     return raw
 
@@ -145,15 +161,17 @@ def _get_positive_int(env_var: str, *toml_path: str, default: int) -> int:
     raw = _raw_setting(env_var, toml_path)
     if raw is None:
         return default
-    problem = f"{'/'.join(toml_path)} (or {env_var}) must be a whole number >= 1, not {raw!r}."
+    problem = (
+        f"{'/'.join(toml_path)} (or {env_var}) must be a whole number >= 1, not {_shown(raw)}."
+    )
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
-        raise ValueError(problem)
+        raise ConfigValueError(problem)
     try:
         value = int(str(raw).strip())
     except ValueError:
-        raise ValueError(problem) from None
+        raise ConfigValueError(problem) from None
     if value < 1:
-        raise ValueError(problem)
+        raise ConfigValueError(problem)
     return value
 
 
@@ -179,9 +197,9 @@ def _get_optional_float(
         raw = raw.strip()
         if raw.lower() in ("", "off", "none", "false"):
             return None  # explicitly off, regardless of `default`
-    complaint = ValueError(
+    complaint = ConfigValueError(
         f"{'/'.join(toml_path)} (or {env_var}) must be a positive number of "
-        f'seconds, or "off", not {raw!r}.'
+        f'seconds, or "off", not {_shown(raw)}.'
     )
     if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
         raise complaint
@@ -220,7 +238,9 @@ def _get_bool(env_var: str, *toml_path: str, default: bool) -> bool:
             return False
     elif isinstance(raw, bool):
         return raw
-    raise ValueError(f"{'/'.join(toml_path)} (or {env_var}) must be true or false, not {raw!r}.")
+    raise ConfigValueError(
+        f"{'/'.join(toml_path)} (or {env_var}) must be true or false, not {_shown(raw)}."
+    )
 
 
 def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
@@ -232,8 +252,8 @@ def _get_workers(env_var: str, *toml_path: str, default: int) -> "int | str":
         if raw.strip().lower() == "auto":
             return "auto"
         raw = raw.strip()
-    complaint = ValueError(
-        f'{"/".join(toml_path)} (or {env_var}) must be a positive integer or "auto", not {raw!r}.'
+    complaint = ConfigValueError(
+        f'{"/".join(toml_path)} (or {env_var}) must be a positive integer or "auto", not {_shown(raw)}.'
     )
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
         raise complaint
@@ -252,6 +272,6 @@ def _get_choice(env_var: str, *toml_path: str, default: str, choices: tuple[str,
     for choice in choices:
         if choice.lower() == raw.lower():
             return choice
-    raise ValueError(
-        f"{'/'.join(toml_path)} (or {env_var}) must be one of {', '.join(choices)}, not {raw!r}."
+    raise ConfigValueError(
+        f"{'/'.join(toml_path)} (or {env_var}) must be one of {', '.join(choices)}, not {_shown(raw)}."
     )
