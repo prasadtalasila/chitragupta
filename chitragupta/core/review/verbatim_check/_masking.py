@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import quote_spans, references_section
+from chitragupta.core import overlap_index_doc, quote_spans, references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
 # Double-quoted spans come from `chitragupta/core/quote_spans.py`, shared with the prose check so
@@ -106,21 +106,11 @@ def _paragraphs(text: str) -> list[tuple[int, str]]:
 
 
 def _lower_offsets(text: str) -> tuple[str, list[int] | None]:
-    """`str.lower()` is not length-preserving (`"İ"` becomes two code points), so the offsets map
-    the result back to `text`; `None` when nothing moved. The lowercasing must stay:
-    `overlap_index.py` fingerprints with `text.lower()`.
+    """`overlap_index_doc.fold`, which is not length-preserving (a ligature becomes two letters, an
+    accent and its letter one), and offsets mapping the result back to `text`; `None` when nothing
+    moved. The folding must stay the overlap index's own, or a draft and its sources read apart.
     """
-    lowered = text.lower()
-    if len(lowered) == len(text):
-        return lowered, None
-    parts = []
-    offsets = []
-    for i, ch in enumerate(text):
-        low = ch.lower()
-        parts.append(low)
-        offsets.extend([i] * len(low))
-    # Rebuilt so the searched string is the one these offsets describe.
-    return "".join(parts), offsets
+    return overlap_index_doc.fold_offsets(text)
 
 
 def _original_index(offsets: list[int] | None, i: int) -> int:
@@ -153,7 +143,7 @@ def _tokenize_draft(
         lowered, offsets = _lower_offsets(clean)
         for m in WORD.finditer(lowered):
             start = _original_index(offsets, m.start())
-            end = _original_index(offsets, m.end() - 1) + 1
+            end = overlap_index_doc.cluster_end(clean, _original_index(offsets, m.end() - 1))
             words.append(
                 _DraftWord(
                     m.group(0),

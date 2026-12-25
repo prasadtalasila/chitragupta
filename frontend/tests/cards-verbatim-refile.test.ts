@@ -8,7 +8,7 @@ import { BEHIND, CHANGED } from "@/cards/verbatim/shared";
 import { DRAFT } from "./sources-data";
 import { button, click, opened, tearDown, text } from "./sources-dom";
 import { by, CARDS, verbatim } from "./verbatim-data";
-import { alert, BUSY, card, openCard, setUpVerbatim, toast } from "./verbatim-dom";
+import { alert, BUSY, card, openCard, report, setUpVerbatim, toast } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -88,5 +88,17 @@ describe("an accept whose filed report falls behind again", () => {
     expect(refileVerbatim).toHaveBeenCalledTimes(3);
     expect(acceptSources).not.toHaveBeenCalled();
     expect(text(alert())).toBe(BEHIND);
+  });
+});
+
+describe("the Verbatim report's notes", () => {
+  beforeEach(setUpVerbatim);
+  afterEach(tearDown);
+
+  it("shows the core's notes, such as a one-time rebuild of the index", async () => {
+    always({ notes: ["rebuilding the overlap index once"] });
+    await opened();
+    const lines = [...(await report()).querySelectorAll("[data-verbatim-report] p")].map((found) => text(found));
+    expect(lines.at(-1)).toBe("rebuilding the overlap index once");
   });
 });

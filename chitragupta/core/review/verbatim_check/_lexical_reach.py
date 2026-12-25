@@ -1,14 +1,15 @@
 """What the exact and skip-gram tiers could not read, as `tiers_not_run` entries: a source whose
-parsed text is gone, and draft wording in letters the tokenizer drops. Without these an empty scan
-would read as a checked draft.
+parsed text is gone, and draft wording in scripts the tokenizer does not read. Without these an
+empty scan would read as a checked draft.
 """
 
+from chitragupta.core.overlap_index_doc import NOT_READ
 from chitragupta.core.overlap_index_ledger import parsed_reach
 
 LEXICAL_TIERS = ("exact", "skip-gram")
 
-# The tokenizer reads a-z and 0-9 only; at this share of other letters a clean result is worth a
-# caveat, below it (a name's accent, a Greek symbol) it is not.
+# Scripts written without spaces between words are not read; at this share of their letters a clean
+# result is worth a caveat, below it (a name in Chinese characters) it is not.
 UNREAD_SHARE = 0.2
 
 _NAMED = 3
@@ -45,13 +46,14 @@ def _corpus_gap() -> tuple[str, bool] | None:
 
 def _script_gap(text: str, read_any: bool) -> tuple[str, bool] | None:
     letters = [ch for ch in text if ch.isalpha()]
-    unread = sum(1 for ch in letters if not ("a" <= ch.lower() <= "z" and ch.isascii()))
+    unread = sum(1 for ch in letters if NOT_READ.match(ch))
     if not letters or unread / len(letters) < UNREAD_SHARE:
         return None
     share = round(100 * unread / len(letters))
     return (
-        f"{share}% of the draft's letters are outside a-z, which these tiers do not read, so "
-        "wording in them was not compared",
+        f"{share}% of the draft's letters are in scripts written without spaces (Chinese, "
+        "Japanese, Thai, Lao, Khmer, Myanmar), which these tiers do not read, so wording in them "
+        "was not compared",
         read_any,
     )
 

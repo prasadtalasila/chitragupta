@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.mtime import iso_modified
 from chitragupta.core.review._paths import report_dir
@@ -32,9 +33,12 @@ class ReportFile(TypedDict):
     stale: bool
 
 
-def _report(folder: Path, base: str, kind: str, draft_ns: int) -> ReportFile:
-    md, data = folder / f"{base}.{kind}.md", folder / f"{base}.{kind}.json"
+def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
+    """The other file of the stem's report is not this draft's: neither of its files is listed."""
+    md, data = folder / f"{draft.stem}.{kind}.md", folder / f"{draft.stem}.{kind}.json"
     found = [path for path in (md, data) if path.is_file()]
+    if review.filed_elsewhere(draft, data) is not None:
+        found = []
     newest = max((path.stat().st_mtime_ns for path in found), default=None)
     return ReportFile(
         kind=kind,
@@ -58,7 +62,7 @@ def _kinds(folder: Path, stem: str) -> list[str]:
 def report_files(draft: Path) -> list[ReportFile]:
     folder = report_dir(draft)
     draft_ns = draft.stat().st_mtime_ns
-    return [_report(folder, draft.stem, kind, draft_ns) for kind in _kinds(folder, draft.stem)]
+    return [_report(folder, draft, kind, draft_ns) for kind in _kinds(folder, draft.stem)]
 
 
 def filed(report: ReportFile) -> bool:

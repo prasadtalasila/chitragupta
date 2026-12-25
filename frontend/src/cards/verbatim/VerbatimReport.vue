@@ -19,6 +19,7 @@ const changed = computed(() => found.value!.restatements.changed);
         <p>Copied wording re-checks after each save · restatements {{ unchecked(found) ? "not checked" : "checked by the last full run" }}</p>
         <p v-if="changed">{{ changed }} {{ changed === 1 ? "restatement no longer matches" : "restatements no longer match" }} the draft.</p>
         <p v-for="(tier, index) in found.restatements.not_run" :key="index" class="text-muted-foreground wrap-anywhere">{{ tier.reason }}</p>
+        <p v-for="(said, index) in found.notes" :key="`note-${index}`" class="text-muted-foreground wrap-anywhere">{{ said }}</p>
       </div>
       <span v-if="verbatim.running" role="status" class="text-muted-foreground">the full run is going in the background…</span>
       <Button v-else size="xs" variant="outline" class="ms-auto" data-run @click="verbatim.asking = true">Run verbatim…</Button>

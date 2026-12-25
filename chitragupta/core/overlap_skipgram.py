@@ -11,6 +11,7 @@ Caches are separate files with their own version constants, so a stemmer change 
 from __future__ import annotations
 
 import json
+import unicodedata
 from array import array
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
@@ -35,8 +36,8 @@ from chitragupta.core.porter_stemmer import stem
 # Counted in content words: 5 stems span about tier 1's 8 raw words.
 DEFAULT_N = 5
 
-# Bump when the stemmer, stopwords or family split change; it is the whole cache migration.
-_TOKENIZER_VERSION = 3
+# Bump when the stemmer, stopwords, family split or `_norm` change; it is the whole cache migration.
+_TOKENIZER_VERSION = f"4-unicode-{unicodedata.unidata_version}"
 _HEADER_VERSION = 1
 
 # A window counts only if fewer than this share of its stems are bare numbers: numeric tables match

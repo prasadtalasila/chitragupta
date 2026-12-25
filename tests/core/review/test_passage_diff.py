@@ -48,6 +48,16 @@ class TestNormalisationIsNotReportedAsADifference:
         draft, source = annotate("machine s dt", "machine's DT")
         assert source == "machine's DT"
 
+    def test_accents_ligatures_and_other_scripts_compare_as_words(self):
+        draft, source = annotate("le café \ufb01nal бурая лиса", "Le CAFÉ final бурая лиса")
+        assert "*" not in draft
+        assert "*" not in source
+
+    def test_a_changed_word_outside_a_z_is_marked(self):
+        draft, source = annotate("бурая лиса", "серая лиса")
+        assert draft == "**бурая** лиса"
+        assert source == "**серая** лиса"
+
     def test_punctuation_between_matched_words_is_carried_through(self):
         _draft, source = annotate("a b c", "a, b -- c")
         assert source == "a, b -- c"
