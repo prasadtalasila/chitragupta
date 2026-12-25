@@ -107,6 +107,13 @@ def _check_gpu_torch() -> str:
         import torch  # pylint: disable=import-outside-toplevel
     except ImportError:
         return "[skipped] nvidia-smi is present but torch is not installed"
+    # A torch that cannot load a library raises OSError or worse; doctor reports it, never dies.
+    except Exception as why:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+        return (
+            f"[gpu-mismatch] nvidia-smi reports a GPU but torch could not load "
+            f"({type(why).__name__}: {why}) -- run: chitragupta install enrich "
+            "(or images, whichever you installed)"
+        )
     if torch.cuda.is_available():
         return "[ok] torch sees the GPU"
     return (

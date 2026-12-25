@@ -202,6 +202,25 @@ class TestCheckGpuTorch:
         assert "[gpu-mismatch]" in result
         assert "chitragupta install enrich" in result
 
+    @pytest.mark.parametrize(
+        "failure",
+        [OSError("libcudnn.so.9: cannot open shared object file"), RuntimeError("bad build")],
+    )
+    def test_a_torch_that_cannot_load_is_a_gpu_mismatch_naming_why(self, monkeypatch, failure):
+        monkeypatch.setattr(doctor.programs, "resolve_program", lambda b: "/usr/bin/nvidia-smi")
+        real_import = __import__
+
+        def fake_import(name, *args, **kwargs):
+            if name == "torch":
+                raise failure
+            return real_import(name, *args, **kwargs)
+
+        monkeypatch.setattr("builtins.__import__", fake_import)
+        result = doctor._check_gpu_torch()
+        assert result.startswith("[gpu-mismatch]")
+        assert f"{type(failure).__name__}: {failure}" in result
+        assert "chitragupta install enrich" in result
+
 
 class TestCompetingDistribution:
     def test_no_other_distribution_is_ok(self, monkeypatch):

@@ -290,6 +290,18 @@ def test_a_number_that_is_not_an_integer_skips_the_line(log):
     assert _show.render_show(payload).endswith("1 unreadable log lines skipped.\n")
 
 
+@pytest.mark.parametrize("field", ["model", "draft", "skill"])
+@pytest.mark.parametrize("value", [["a"], 5, {"x": 1}])
+@pytest.mark.parametrize("by", _show.GROUPINGS)
+def test_a_line_whose_text_field_is_not_text_is_skipped(log, field, value, by):
+    bad = _line(2, 300, "mark", B, "s-b", session="s2")
+    bad[field] = value
+    log(_line(1, 100, "mark", A, "s-a"), bad, _line(3, 200, "mark", "x/c.md", "s-c", session="s3"))
+    payload = _show.build_tokens_show(None, by)
+    assert payload["skipped_lines"] == 1
+    assert payload["summary"]["total"] == 300
+
+
 def test_a_log_outside_the_project_root_is_named_in_full(log, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path / "elsewhere")
     payload = _show.build_tokens_show(None, "draft")

@@ -46,8 +46,7 @@
 #   frontend-deps -- nvm (pinned, its installer checksum-verified, on
 #                Linux and macOS) installs Node at the major version
 #                frontend/.nvmrc names and makes it the default, then
-#                `npm ci --ignore-scripts` for the root manifest and
-#                frontend/.
+#                `npm ci --ignore-scripts` in frontend/.
 #                Needed to build or test frontend/ and to run
 #                scripts/check_local.sh. Opt-in, and not part of
 #                `dev-deps`: the Python test suite needs no Node.
@@ -629,7 +628,7 @@ install_frontend_deps() {
         echo "No npm on PATH, so the node packages were not installed." >&2
         return 1
     fi
-    (cd "$REPO_ROOT" && npm ci --ignore-scripts && npm --prefix frontend ci --ignore-scripts) || return 1
+    (cd "$REPO_ROOT" && npm --prefix frontend ci --ignore-scripts) || return 1
     if [[ -n "$nvm_used" ]]; then
         echo "Node ${major} is now nvm's default. To use it here, open a new shell or run:"
         echo "    source \"${NVM_DIR}/nvm.sh\""

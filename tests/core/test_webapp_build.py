@@ -76,3 +76,14 @@ def test_a_source_newer_than_the_build_is_stale(tmp_path):
     source.mkdir(parents=True)
     (source / "View.vue").write_text("x", encoding="utf-8")
     assert webapp_build.stale_build(app, tmp_path / "src")
+
+
+def test_the_generated_api_types_never_make_the_build_stale(tmp_path):
+    app = _built(tmp_path / "app")
+    _age(app / "index.html", -60)
+    generated = tmp_path / "src" / "api" / "generated"
+    generated.mkdir(parents=True)
+    (generated / "doctor.ts").write_text("x", encoding="utf-8")
+    assert not webapp_build.stale_build(app, tmp_path / "src")
+    (tmp_path / "src" / "api" / "client.ts").write_text("x", encoding="utf-8")
+    assert webapp_build.stale_build(app, tmp_path / "src")

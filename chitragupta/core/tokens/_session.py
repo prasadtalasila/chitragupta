@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, NamedTuple
 
+from chitragupta.core.agent_layout import WEBAPP_OPENCODE
+from chitragupta.core.policy.terminal import in_webapp
 from chitragupta.core.tokens import _claude, _codex, _opencode
 from chitragupta.core.tokens._usage import Reading
 
@@ -36,8 +38,12 @@ def _codex_log(environ: Mapping[str, str], thread: str) -> Path | None:
     return next(iter(sorted((base / "sessions").glob(f"**/rollout-*-{thread}.jsonl"))), None)
 
 
+# A webapp agent's shell gets the person's XDG directories back, but its session is in the
+# webapp's own home; the webapp's OpenCode server already has that home as its XDG data.
 def _opencode_db(environ: Mapping[str, str]) -> Path:
     data = Path(environ.get("XDG_DATA_HOME") or _home(environ) / ".local" / "share")
+    if in_webapp(environ) and WEBAPP_OPENCODE not in data.parts:
+        data = data / "opencode" / WEBAPP_OPENCODE / "data"
     return data / "opencode" / "opencode.db"
 
 

@@ -150,6 +150,31 @@ def test_a_malformed_line_refuses_the_whole_restore(isolated_config, tmp_path, d
     assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
 
 
+@pytest.mark.parametrize("field", ["model", "draft", "skill"])
+def test_a_line_whose_text_field_is_not_text_refuses_the_whole_restore(
+    isolated_config, tmp_path, field
+):
+    good = _row("dt/survey.md", "a")
+    data = (json.dumps(good) + "\n" + json.dumps({**good, field: ["a"]}) + "\n").encode()
+    archive = _with_member(tmp_path, data)
+
+    with pytest.raises(DossierError, match="line 2"):
+        build_dossier_restore(str(archive), force=True)
+
+    assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
+
+
+@pytest.mark.parametrize("draft", [["dt/survey.md"], {"x": 1}, 5])
+def test_export_passes_over_a_line_whose_draft_is_not_text(isolated_config, tmp_path, draft):
+    _two_drafts()
+    _log(_row(draft, "bad"), _row("dt/survey.md", "a"))
+
+    payload = build_dossier_export(["dt/survey"], out=str(tmp_path / "b.tar.gz"))
+
+    assert _bundle_rows(tmp_path / "b.tar.gz") == [_row("dt/survey.md", "a")]
+    assert payload["tokens_lines"] == 1
+
+
 def test_export_text_names_the_lines(isolated_config, tmp_path, capsys):
     _two_drafts()
     _log(_row("dt/survey.md", "a"))

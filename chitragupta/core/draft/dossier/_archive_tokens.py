@@ -13,6 +13,7 @@ from pathlib import PurePosixPath
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.tokens import _log
+from chitragupta.core.tokens._attribute import text_fields_ok
 
 MEMBER = _log.LOG_NAME
 
@@ -35,7 +36,9 @@ def _drafts(names: list[str]) -> set[str]:
 
 def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
     drafts = _drafts(names)
-    lines = [row for row in _log.rows() if row.get("draft") in drafts]
+    lines = [
+        row for row in _log.rows() if isinstance(row.get("draft"), str) and row["draft"] in drafts
+    ]
     if not lines:
         return 0
     data = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in lines).encode()
@@ -52,7 +55,7 @@ def _parsed(raw: bytes) -> list[dict]:
             row = json.loads(line)
         except ValueError:
             row = None
-        if not isinstance(row, dict):
+        if not isinstance(row, dict) or not text_fields_ok(row):
             raise DossierError(
                 f"{MEMBER} line {number} in the archive is not a token record. "
                 "Refusing the whole archive."

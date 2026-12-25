@@ -72,6 +72,7 @@ gate on it:
   and **Keep mine**, then **Replace it**, replaces it.
 - When the file on disk is not what the webapp last saved (a skill or
   your own editor wrote it), Save takes a snapshot first.
+- Save writes the draft with LF line endings, even one that had CRLF.
 
 After a save to a draft the agent is bound to, **Tell the agent** puts a
 note in the prompt box. **Discard**, beside Save while there is unsaved

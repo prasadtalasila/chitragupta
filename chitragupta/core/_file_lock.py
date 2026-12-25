@@ -4,6 +4,7 @@ import contextlib
 import errno
 import os
 import sys
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -40,6 +41,23 @@ def _take(fd: int) -> None:
         _take_posix(fd)
 
 
+# `is_held` probes by taking the lock, so a probe can hold it for an instant: one retry after this
+# many seconds tells that apart from a real holder.
+RETRY_AFTER = 0.02
+
+
+def _pause() -> None:
+    time.sleep(RETRY_AFTER)
+
+
+def _take_or_retry(fd: int) -> None:
+    try:
+        _take(fd)
+    except Busy:
+        _pause()
+        _take(fd)
+
+
 def _open(path: Path, create: bool) -> int:
     flags = os.O_RDWR | getattr(os, "O_BINARY", 0) | (os.O_CREAT if create else 0)
     return os.open(path, flags, 0o644)
@@ -50,7 +68,7 @@ def held(path: Path) -> Iterator[None]:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = _open(path, True)
     try:
-        _take(fd)
+        _take_or_retry(fd)
         yield
     finally:
         os.close(fd)
@@ -62,7 +80,7 @@ def is_held(path: Path) -> bool:
     except FileNotFoundError:
         return False
     try:
-        _take(fd)
+        _take_or_retry(fd)
     except Busy:
         return True
     finally:

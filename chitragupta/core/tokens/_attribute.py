@@ -54,7 +54,16 @@ def _number(value: object) -> int:
     return value
 
 
+TEXT_FIELDS = ("model", "draft", "skill")
+
+
+def text_fields_ok(row: dict) -> bool:
+    return all(isinstance(row.get(name), (str, type(None))) for name in TEXT_FIELDS)
+
+
 def _entry(row: dict) -> Entry:
+    if not text_fields_ok(row):
+        raise ValueError(row)
     usage = row["usage"]
     cost = usage.get("cost_usd")
     return Entry(

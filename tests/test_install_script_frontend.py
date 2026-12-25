@@ -185,21 +185,20 @@ class TestNodeComesFromNvm:
         assert "MINGW64_NT-10.0" in result.stderr
         assert f"Node {NVMRC}" in result.stderr
         assert not (tmp_path / "urls").exists()
-        assert len(host.npm_calls()) == 2
+        assert host.npm_calls() == [f"{host.repo}: --prefix frontend ci --ignore-scripts"]
         assert "nvm.sh" not in result.stdout
 
 
 class TestTheNodePackagesAreInstalled:
-    def test_both_manifests_are_installed_with_nvms_node_and_the_shell_is_named(self, tmp_path):
+    def test_only_the_frontend_manifest_is_installed_with_nvms_node_and_the_shell_is_named(
+        self, tmp_path
+    ):
         host = Host(tmp_path)
         host.nvm_present()
         host.npm_after_nvm_use()
         result = host.run()
         assert result.returncode == 0, result.stderr
-        assert host.npm_calls() == [
-            f"{host.repo}: ci --ignore-scripts",
-            f"{host.repo}: --prefix frontend ci --ignore-scripts",
-        ]
+        assert host.npm_calls() == [f"{host.repo}: --prefix frontend ci --ignore-scripts"]
         assert "open a new shell" in result.stdout
         assert f'source "{host.nvm_dir}/nvm.sh"' in result.stdout
 
