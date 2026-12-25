@@ -26,29 +26,29 @@ export function useOneRow<T extends { id: string }>(
   const widths = new Map<string, number>();
 
   function measure(): void {
-    for (const item of items.value) {
-      const tool = tools.value.find((found) => found.id === item.dataset.toolId);
-      if (tool) widths.set(keyOf(tool), item.offsetWidth);
+    for (const tool of tools.value) {
+      const item = items.value.find((found) => found.dataset.toolId === tool.id);
+      if (item) widths.set(keyOf(tool), item.offsetWidth);
     }
   }
 
   // Only a tool in the row has a width to read, so one not measured yet is drawn there first, before the browser paints.
   async function place(): Promise<void> {
-    if (!bar.value?.clientWidth) return;
+    const shown = bar.value;
+    if (!shown?.clientWidth) return;
     measure();
     if (tools.value.some((tool) => !widths.has(keyOf(tool)))) {
       measuring.value = count.value !== Infinity;
       count.value = Infinity;
       await nextTick();
-      if (!bar.value) return;
       measure();
     }
     const held = document.activeElement?.closest("[data-tool-id], [data-more]");
-    const view = bar.value.querySelector<HTMLElement>('[role="group"]')!.offsetWidth + VIEW_MARGIN + GAP;
-    count.value = fitting(tools.value.map((tool) => widths.get(keyOf(tool)) ?? 0), bar.value.clientWidth - view, MORE, GAP, forced());
+    const view = shown.querySelector<HTMLElement>('[role="group"]')!.offsetWidth + VIEW_MARGIN + GAP;
+    count.value = fitting(tools.value.map((tool) => widths.get(keyOf(tool))!), shown.clientWidth - view, MORE, GAP, forced());
     measuring.value = false;
     await nextTick();
-    if (held && !held.isConnected) lost();
+    if (held && !held.isConnected && shown.isConnected) lost();
   }
 
   onMounted(place);

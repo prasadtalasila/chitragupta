@@ -61,6 +61,7 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     page = app.page;
     draft = (path) => readFileSync(join(app.project, path), "utf8");
     await textOf(page, PANE, "asks you before");
+    await page.setViewport({ width: 1920, height: 1080 });
   });
 
   afterAll(() => app?.close());

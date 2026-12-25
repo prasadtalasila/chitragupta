@@ -4,6 +4,7 @@ import { h, ref } from "vue";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { tintOf } from "@/document/tint";
 import { useAgentStore } from "@/stores/agent";
+import { useConfirmStore } from "@/stores/confirm";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
 import { fitting } from "@/workspace/fit";
 import { TOOL_NAMES } from "@/workspace/toolNames";
@@ -142,6 +143,15 @@ describe("the draft toolbar's one row", () => {
     document.querySelector<HTMLElement>("[data-more]")!.focus();
     await resize(6);
     expect(document.activeElement).toBe(document.querySelector("[data-carry]"));
+  });
+
+  it("asks before stamping from the menu", async () => {
+    await shown(0);
+    await openMenu();
+    document.querySelector<HTMLElement>('[data-more-item="stamp"]')!.click();
+    await settle();
+    await settle();
+    expect(useConfirmStore().pending?.route).toBe("/api/draft/dossier/stamp");
   });
 
   it("checks the citations from the menu", async () => {

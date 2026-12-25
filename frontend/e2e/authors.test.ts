@@ -23,6 +23,7 @@ describe("Read view, on a draft by two people and an agent", () => {
     app = await launch({ sample: true, start: "" });
     page = app.page;
     writeAsAnaAndBen(app);
+    await page.setViewport({ width: 1920, height: 1080 });
     await go(page, "#/drafts/dt-overview/survey?step=content", `${READ} h1`);
   }, SLOW);
 
