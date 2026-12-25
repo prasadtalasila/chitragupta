@@ -70,7 +70,7 @@ def test_no_passages_sends_the_query_alone(saved, drafted):
 
 def test_sending_twice_adds_nothing_and_writes_no_file(saved, drafted, monkeypatch):
     send(saved, drafted, [1])
-    monkeypatch.setattr("chitragupta.core.draft.query._send.write_atomically", None)
+    monkeypatch.setattr("chitragupta.core.draft.query._send.write_draft_file", None)
     again = send(saved, drafted, [1])
     assert (again["queries"], again["picks"], again["skeleton"]) == ([], [], False)
 

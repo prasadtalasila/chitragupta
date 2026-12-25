@@ -121,18 +121,11 @@ REGISTER = {
     "draft/dossier/_discover_filters.py::choose": "temp",
     "draft/dossier/_discover_index.py::_fts5_available": "temp",
     "draft/dossier/_discover_index.py::open_index": "temp",
-    "draft/dossier/_draft_fingerprint.py::stamp": (18,),
-    "draft/dossier/_figure_conventions.py::switch_on": (11,),
-    "draft/dossier/_language.py::write_scope": (11, 25, 100, 103),
-    "draft/dossier/_prune.py::prune_evidence": (22,),
     "draft/dossier/_renames.py::_write_all": (15,),
     "draft/dossier/_renames.py::_log": (15,),
-    "draft/dossier/_rollback.py::_restore": "person",
     "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
     "draft/dossier/_retrieval.py::mark_revision": (14,),
     "draft/dossier/_scope_fill.py::fill_scope": (113, 114),
-    "draft/dossier/_style.py::remeasure": (100, 103),
-    "draft/dossier/_sections.py::_sections_citekeys": (20,),
     "draft/dossier/_runs.py::_delete_old": "authorship",
     "draft/dossier/_versions.py::_claimed": (16,),
     "draft/dossier/_versions.py::_copy_dossier": "person",
@@ -174,7 +167,6 @@ REGISTER = {
     "draft/spec/_commands.py::build_spec_sign": (43,),
     "draft/spec/_scaffold.py::_copy_once": (41,),
     "draft/spec/_scaffold.py::stamp_year": (41,),
-    "draft/spec/_seed.py::_append": (47,),
     "draft/style_notes.py::write": (101,),
     "draft/tldr.py::write": (56,),
     "draft/unit/_commands.py::accept_unit": (49, 131),
@@ -226,6 +218,97 @@ REGISTER = {
     "security_log.py::_rotate": "security-log",
     "security_log.py::write": "security-log",
     "tokens/_log.py::append_rows": "token-log",
+}
+
+NAMED = frozenset(
+    {
+        "SCOPE_MD",
+        "EVIDENCE_MD",
+        "REJECTED_MD",
+        "OUTLINE_MD",
+        "SECTIONS_MD",
+        "STEERING_MD",
+        "REVISIONS_MD",
+        "RETRIEVAL_MD",
+        "STYLE_MD",
+        "STYLE_FIXED_MD",
+        "STYLE_DISMISSED_MD",
+        "FIGURE_CONVENTIONS_MD",
+        "SETTLED_JSON",
+        "PAPER_MD",
+        "MAPPING_FILENAME",
+        "SPEC_MD",
+    }
+)
+GUARDS = frozenset({"write_draft_file", "refuse_in_flight"})
+GUARDED = frozenset(
+    {
+        "draft/_style_table.py::write_rows",
+        "draft/authorship/_declare.py::_check",
+        "draft/dossier/_archive.py::restore",
+        "draft/dossier/_create.py::init",
+        "draft/dossier/_draft_fingerprint.py::stamp",
+        "draft/dossier/_figure_conventions.py::switch_on",
+        "draft/dossier/_language.py::write_scope",
+        "draft/dossier/_outline_drop.py::build_dossier_drop_pick",
+        "draft/dossier/_picks.py::add_pick",
+        "draft/dossier/_points_settled.py::record",
+        "draft/dossier/_prune.py::prune_evidence",
+        "draft/dossier/_renames.py::apply_renames",
+        "draft/dossier/_retrieval.py::log_retrieval",
+        "draft/dossier/_retrieval.py::mark_revision",
+        "draft/dossier/_revision_log.py::log_accepted",
+        "draft/dossier/_rollback.py::_apply",
+        "draft/dossier/_sections.py::_sections_citekeys",
+        "draft/dossier/_skeleton.py::write_skeleton",
+        "draft/dossier/_stage.py::set_stage",
+        "draft/dossier/_stage_command.py::build_dossier_stage",
+        "draft/dossier/_stage_cuts.py::record_cuts",
+        "draft/dossier/_style.py::remeasure",
+        "draft/query/_send.py::send",
+        "draft/references.py::_apply",
+        "draft/spec/_edit.py::build_spec_write",
+        "draft/spec/_seed.py::_append",
+        "draft/style_actions.py::build_style_fix",
+        "figure/_new.py::new_figure",
+        "figure/_sync.py::sync_file",
+    }
+)
+UNGUARDED = {
+    "draft/dossier/_init_create.py::_note_topic": "a new draft: create refuses an existing one",
+    "draft/dossier/_renames.py::_log": "its one caller, apply_renames, refuses first",
+    "draft/dossier/_scope_fill.py::fill_scope": "a new draft: create refuses an existing one",
+    "draft/dossier/_stage_command.py::_to_skeleton": (
+        "puts back the scope.md bytes the same command wrote a moment earlier; a refusal there "
+        "would hide the error that undid it"
+    ),
+}
+ATOMIC = {
+    "corpus/enrich/topic_converge.py::run_topic_converge": "corpus",
+    "corpus/enrich/topic_graph.py::run_topic_graph": "corpus",
+    "corpus/enrich/topic_model.py::run_topic_model": "corpus",
+    "corpus/pdf_text/_backends.py::_write_parsed": "corpus",
+    "draft/_passage_sidecar.py::write_sidecar": "cache",
+    "draft/_preference_store.py::_write": "style store",
+    "draft/actions.py::_write": "style store",
+    "draft/style_notes.py::write": "style store",
+    "draft/authorship/_record.py::saved.work": "authorship",
+    "draft/authorship/_shared.py::write_git_files": "authorship",
+    "draft/authorship/_shared.py::join_lines": "authorship",
+    "draft/authorship/_store.py::commit": "authorship",
+    "draft/authorship/_store.py::write_open": "authorship",
+    "draft/book/_status.py::Status.flush": "book build",
+    "draft/dossier/_stage_command.py::_to_skeleton": "unguarded",
+    "draft/query/_store.py::_write": "query store",
+    "draft/spec/_edit.py::keep_signed_text": "sign-off copy",
+    "figure/_look.py::_build": "figure look",
+    "figure/_look_draft.py::_page": "figure look",
+    "init.py::_settle": "project scaffold",
+    "review/__init__.py::write_json": "report",
+    "review/agenda/_accept.py::write": "report",
+    "review/_coverage_reject.py::reject": "rejected.md, left to the review aids' own change",
+    "review/_coverage_reject.py::amend": "rejected.md, left to the review aids' own change",
+    "review/_coverage_reject.py::unreject": "rejected.md, left to the review aids' own change",
 }
 
 
@@ -376,3 +459,77 @@ def test_a_read_is_not_a_write_site(source):
 def test_a_write_at_module_level_and_in_a_method_is_named_by_its_scope():
     source = "Path('x').mkdir()\nclass A:\n    def m(self, p):\n        p.touch()\n"
     assert _sites_in("new.py", source) == {"new.py::<module>", "new.py::A.m"}
+
+
+class _Uses(ast.NodeVisitor):
+    def __init__(self):
+        self.scope = []
+        self.calls = {}
+        self.named = {}
+
+    def _nested(self, node):
+        self.scope.append(node.name)
+        self.generic_visit(node)
+        self.scope.pop()
+
+    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _nested
+
+    def _site(self):
+        return ".".join(self.scope) or "<module>"
+
+    def visit_Call(self, node):
+        func = node.func
+        name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+        self.calls.setdefault(self._site(), set()).add(name)
+        self.generic_visit(node)
+
+    def visit_Name(self, node):
+        if node.id in NAMED:
+            self.named.setdefault(self._site(), set()).add(node.id)
+
+    def visit_Attribute(self, node):
+        if node.attr in NAMED:
+            self.named.setdefault(self._site(), set()).add(node.attr)
+        self.generic_visit(node)
+
+
+def _uses():
+    calls, named = {}, {}
+    for path in sorted(CORE.rglob("*.py")):
+        name = path.relative_to(CORE).as_posix()
+        visitor = _Uses()
+        visitor.visit(ast.parse(path.read_text(encoding="utf-8")))
+        calls |= {f"{name}::{site}": found for site, found in visitor.calls.items()}
+        named |= {f"{name}::{site}": found for site, found in visitor.named.items()}
+    return calls, named
+
+
+def test_every_caller_of_write_atomically_says_why_no_journal_names_its_file():
+    calls, _ = _uses()
+    found = {site for site, names in calls.items() if "write_atomically" in names}
+    assert sorted(found - set(ATOMIC) - {"_journal_steps.py::write_draft_file"}) == []
+    assert sorted(set(ATOMIC) - found) == []
+    assert all(ATOMIC[site] != "unguarded" or site in UNGUARDED for site in ATOMIC)
+
+
+def test_every_guarded_writer_refuses_while_a_journal_names_its_file():
+    calls, _ = _uses()
+    found = {site for site, names in calls.items() if names & GUARDS}
+    assert sorted(found - GUARDED - {"_journal_steps.py::write_draft_file"}) == []
+    assert sorted(GUARDED - found) == []
+
+
+def test_a_writer_naming_a_dossier_file_goes_through_the_guard():
+    calls, named = _uses()
+    writers = _census() | {site for site, names in calls.items() if "write_atomically" in names}
+    unguarded = {site for site in writers & set(named) if site not in GUARDED}
+    assert sorted(unguarded - set(UNGUARDED)) == []
+    assert sorted(set(UNGUARDED) - unguarded) == []
+
+
+def test_a_new_writer_of_a_dossier_file_is_seen_by_the_guard_census():
+    visitor = _Uses()
+    visitor.visit(ast.parse("def f(d):\n    write_atomically(d / SCOPE_MD, b'')\n"))
+    assert "write_atomically" in visitor.calls["f"]
+    assert visitor.named == {"f": {"SCOPE_MD"}}
+    assert "new.py::f" not in GUARDED | set(UNGUARDED) | set(ATOMIC)

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core import results
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
@@ -144,7 +144,7 @@ def build_dossier_drop_pick(
     after = plan_drop(path, heading, citekey, digest)
     outline = existing_outline(path)
     if apply:
-        write_atomically(outline, after.text.encode("utf-8"))
+        write_draft_file("The pick", outline, after.text.encode("utf-8"))
     return DossierDropPickPayload(
         draft=draft_relpath(path),
         outline=draft_relpath(outline),

@@ -679,7 +679,7 @@ def test_content_on_another_drive_than_the_project_carries_and_reads(journal_fil
     assert not list(journal_dir().glob("*.json"))
 
 
-FINISHES = "The next carry or Undo on the draft, or the next webapp start, "
+FINISHES = "The next carry, Undo or rollback on the draft, or the next webapp start, "
 
 
 @pytest.mark.parametrize(
@@ -688,25 +688,27 @@ FINISHES = "The next carry or Undo on the draft, or the next webapp start, "
         (
             "tx.pending.json",
             True,
-            "a carry or Undo (content/.journal/tx.pending.json) is writing these files. "
+            "a carry, Undo or rollback (content/.journal/tx.pending.json) is writing these files. "
             "Try again in a moment.",
         ),
         (
             "tx.committed.json",
             True,
-            "a carry or Undo (content/.journal/tx.committed.json) is writing these files. "
+            "a carry, Undo or rollback (content/.journal/tx.committed.json) is writing these "
+            "files. "
             "Try again in a moment.",
         ),
         (
             "tx.committed.json",
             False,
-            "an unfinished carry or Undo (content/.journal/tx.committed.json) still has "
+            "an unfinished carry, Undo or rollback (content/.journal/tx.committed.json) still has "
             f"files to place here. {FINISHES}finishes it.",
         ),
         (
             "tx.pending.json",
             False,
-            "an abandoned carry or Undo (content/.journal/tx.pending.json) left temporary "
+            "an abandoned carry, Undo or rollback (content/.journal/tx.pending.json) left "
+            "temporary "
             f"files here. {FINISHES}removes them.",
         ),
     ],
@@ -725,9 +727,9 @@ def test_the_refusal_names_each_journal_under_what_it_is_doing(journal_files):
     with pytest.raises(Conflict) as raised:
         refuse_in_flight("The rollback", [journal_files / "a.md"])
     assert str(raised.value) == (
-        "The rollback was refused: an unfinished carry or Undo "
+        "The rollback was refused: an unfinished carry, Undo or rollback "
         "(content/.journal/a.committed.json, content/.journal/b.committed.json) still has "
-        f"files to place here. {FINISHES}finishes it. Also, an abandoned carry or Undo "
+        f"files to place here. {FINISHES}finishes it. Also, an abandoned carry, Undo or rollback "
         f"(content/.journal/c.pending.json) left temporary files here. {FINISHES}removes "
         "them. Nothing was written."
     )

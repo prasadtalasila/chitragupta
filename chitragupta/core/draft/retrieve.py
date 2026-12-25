@@ -16,7 +16,7 @@ from chitragupta.core.draft.retrieval import short_query_terms
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.ledger_citable import PARSED
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import NotFound, Refusal, UsageRefused
 
 EVIDENCE_CHARS = 600
 EVIDENCE_WINDOWS = 2
@@ -120,7 +120,7 @@ def _logged(draft: str | None, entry: dict) -> tuple[str | None, str | None]:
         if not path.is_file() and not dossier.dossier_dir(path).is_dir():
             return None, f"No draft at {draft} and no dossier for it; check the --log path."
         return str(dossier.log_retrieval(path, **entry)), None
-    except (dossier.DossierError, OSError) as exc:
+    except (Refusal, OSError) as exc:
         return None, str(exc)
 
 

@@ -207,7 +207,7 @@ def findings(found: list[tuple[str, Outcome]], when: str = "") -> list[str]:
     """What no later run can say: a file still unplaced keeps its journal."""
     said = []
     for txid, outcome in found:
-        named = f"Carry or Undo {txid}"
+        named = f"Carry, Undo or rollback {txid}"
         if outcome.overwritten:
             files = ", ".join(outcome.overwritten)
             said.append(f"{named} was finished{when} over an edit made since to {files}.")

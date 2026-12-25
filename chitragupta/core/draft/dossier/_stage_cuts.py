@@ -7,7 +7,7 @@ from collections.abc import Collection
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import STEERING_MD
 from chitragupta.core.draft.dossier._create import _STEERING_TEMPLATE
 from chitragupta.core.draft.dossier._points_command import PointEntry, PointsReport
@@ -72,5 +72,5 @@ def record_cuts(dossier: Path, report: PointsReport) -> tuple[list[str], list[st
         heading = _HEADING.format(date.today().isoformat())
         after += ending.join(["", heading, "", *fresh, ""])
     if fresh or withdrawn:
-        write_atomically(steering, after.encode("utf-8"))
+        write_draft_file("The stage", steering, after.encode("utf-8"))
     return fresh, withdrawn

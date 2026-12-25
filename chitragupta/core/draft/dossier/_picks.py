@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Outline, Pick, parse
 from chitragupta.core.draft.dossier._outline_add import (
@@ -83,7 +83,7 @@ def add_pick(draft: Path, heading: str, pick: Pick) -> PickAdded:
     before = skeleton_text(draft) if skeleton else read_outline(outline)
     text, _, lines = add_lines(with_heading(before, heading), heading, None, [pick])
     if lines or skeleton:
-        write_atomically(outline, text.encode("utf-8"))
+        write_draft_file("The pick", outline, text.encode("utf-8"))
     return PickAdded(
         draft=draft_relpath(draft),
         outline=draft_relpath(outline),

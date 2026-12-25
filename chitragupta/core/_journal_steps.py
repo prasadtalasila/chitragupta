@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._file_lock import is_held
 from chitragupta.core.refusals import Conflict, Refusal
 
@@ -164,12 +165,12 @@ def paths_in_flight(paths: Iterable[Path], under: Iterable[Path] = ()) -> list[s
     return sorted({txid for txid, journal in _journals() if _holds(journal, names, folders)})
 
 
-_FINISHER = "The next carry or Undo on the draft, or the next webapp start,"
+_FINISHER = "The next carry, Undo or rollback on the draft, or the next webapp start,"
 _IN_FLIGHT = {
-    "writing": "a carry or Undo ({}) is writing these files. Try again in a moment.",
-    "committed": "an unfinished carry or Undo ({}) still has files to place here. "
+    "writing": "a carry, Undo or rollback ({}) is writing these files. Try again in a moment.",
+    "committed": "an unfinished carry, Undo or rollback ({}) still has files to place here. "
     f"{_FINISHER} finishes it.",
-    "pending": "an abandoned carry or Undo ({}) left temporary files here. "
+    "pending": "an abandoned carry, Undo or rollback ({}) left temporary files here. "
     f"{_FINISHER} removes them.",
 }
 
@@ -195,6 +196,13 @@ def refuse_in_flight(what: str, paths: Iterable[Path]) -> None:
             if doing in found
         )
         raise Conflict(f"{what} was refused: {said} Nothing was written.")
+
+
+def write_draft_file(what: str, path: Path, data: bytes | str) -> None:
+    """Every write of a file a journal can name, outside the journal: refused while one names it,
+    and whole or not at all."""
+    refuse_in_flight(what, [path])
+    write_atomically(path, data)
 
 
 def _inside(relative: str) -> Path:

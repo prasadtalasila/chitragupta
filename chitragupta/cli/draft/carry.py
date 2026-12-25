@@ -144,7 +144,8 @@ def render_text(payload: CarryPayload) -> str:
         "add --apply to carry.\n"
     )
     unfinished = "".join(
-        f"Unfinished carry or Undo {carry}: the next carry or Undo on these drafts, "
+        f"Unfinished carry, Undo or rollback {carry}: the next carry, Undo or rollback on these "
+        "drafts, "
         "or the next webapp start, finishes it.\n"
         for carry in payload["unfinished"]
     )
@@ -167,7 +168,8 @@ def _warnings(payload: CarryPayload) -> Iterator[str]:
         count = "1 file is" if len(unplaced) == 1 else f"{len(unplaced)} files are"
         yield (
             f"[warning] Carried, but {count} still to be placed: {', '.join(unplaced)}. "
-            "The next carry or Undo on these drafts, or the next webapp start, places them."
+            "The next carry, Undo or rollback on these drafts, or the next webapp start, places "
+            "them."
         )
 
 

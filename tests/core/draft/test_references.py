@@ -639,7 +639,7 @@ class TestApply:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("Body text citing [@smith2024].\n")
         written = []
-        monkeypatch.setattr(references, "write_atomically", lambda p, t: written.append((p, t)))
+        monkeypatch.setattr(_journal_steps, "write_atomically", lambda p, t: written.append((p, t)))
         references.build_references(str(draft))
         assert written and written[0][0] == draft and "## References" in written[0][1]
         assert draft.read_text() == "Body text citing [@smith2024].\n"

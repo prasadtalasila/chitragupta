@@ -151,15 +151,15 @@ describe("the Carries step", () => {
     expect(text("[data-undo-warnings]")).toBe("figures/a.tex was deleted, and notes.md uses it.");
   });
   it("names a carry the journal has not finished, and an Undo that still has files to place", async () => {
-    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: ["20261214-101500-ab12"] } }], [UNDO]: [{ body: undone({ notes: ["[warning] Carry or Undo x was finished over an edit made since to y."], overwritten: [`${DOSSIER}/evidence.md`], unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
+    server({ [LIST]: [{ body: { draft: CHAPTER, carries: [listed()], unfinished: ["20261214-101500-ab12"] } }], [UNDO]: [{ body: undone({ notes: ["[warning] Carry, Undo or rollback x was finished over an edit made since to y."], overwritten: [`${DOSSIER}/evidence.md`], unplaced: [{ path: CHAPTER, reason: "disk full" }] }) }] });
     await panel();
-    expect(text("[data-carries-unfinished]")).toBe("Unfinished carry or Undo 20261214-101500-ab12: the next carry or Undo on this draft, or the next webapp start, finishes it.");
+    expect(text("[data-carries-unfinished]")).toBe("Unfinished carry, Undo or rollback 20261214-101500-ab12: the next carry, Undo or rollback on this draft, or the next webapp start, finishes it.");
     document.querySelector<HTMLButtonElement>("[data-row-undo]")!.click();
     await settle();
     expect([...document.querySelectorAll("[data-undo-warnings] li")].map((found) => found.textContent)).toEqual([
-      "Carry or Undo x was finished over an edit made since to y.",
+      "Carry, Undo or rollback x was finished over an edit made since to y.",
       `These files were changed after the Undo began and were overwritten by it: ${DOSSIER}/evidence.md.`,
-      `Undone, but these files are still to be placed: ${CHAPTER}. The next carry or Undo on these drafts, or the next webapp start, places them.`,
+      `Undone, but these files are still to be placed: ${CHAPTER}. The next carry, Undo or rollback on these drafts, or the next webapp start, places them.`,
     ]);
   });
 

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
+from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
@@ -68,7 +69,7 @@ def stamp(draft: Path) -> Path:
     else:
         ending = "\r\n" if "\r\n" in text else "\n"
         text = text.rstrip("\r\n") + ending + line + ending
-    scope.write_bytes(text.encode("utf-8"))
+    write_draft_file("The stamp", scope, text.encode("utf-8"))
     return scope
 
 

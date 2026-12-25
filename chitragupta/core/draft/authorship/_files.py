@@ -100,7 +100,7 @@ def locked(draft: Path) -> Iterator[None]:
                 time.sleep(0.05)
         # Recovery would place that carry's copy over anything written now.
         if paths_in_flight({journal_path(draft), *journal_files(draft)}):
-            raise JournalRefused("an unfinished carry or Undo still has it to place")
+            raise JournalRefused("an unfinished carry, Undo or rollback still has it to place")
         yield
 
 

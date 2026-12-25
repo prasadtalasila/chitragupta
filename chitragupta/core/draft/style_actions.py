@@ -5,10 +5,10 @@ from typing import Literal, TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
 from chitragupta.core.draft import style_check, style_dismissed, style_fix, style_fixed
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import STYLE_FIXED_MD, dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_cli_snapshot
 from chitragupta.core.draft.style_dismissed import DismissedRow
 from chitragupta.core.draft.style_occurrences import sentence_at
@@ -120,8 +120,9 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
     text = path.read_bytes().decode("utf-8")
     edits, skipped = style_fix.plan(findings, id, with_)
     fixed = style_fix.applied(text, edits)
+    refuse_in_flight("The style fix", [path, dossier_dir(path) / STYLE_FIXED_MD])
     snapshot = _snapshot(path)
-    write_atomically(path, fixed.encode("utf-8"))
+    write_draft_file("The style fix", path, fixed.encode("utf-8"))
     by = style_fixed.record(path, text, edits)
     return StyleFixPayload(
         draft=draft,

@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import _journal_steps, config
 from chitragupta.core._journal import journal_dir
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.carry.listing import carry_records
@@ -118,15 +118,28 @@ def test_a_move_spelled_through_a_symlink_to_the_project_carries_whole(sample, e
 
 def _in_flight_refusal(what, carry):
     return (
-        f"{what} was refused: an unfinished carry or Undo "
+        f"{what} was refused: an unfinished carry, Undo or rollback "
         f"(content/.journal/{carry}.committed.json) still has files to place here. The next "
-        "carry or Undo on the draft, or the next webapp start, finishes it. Nothing was written."
+        "carry, Undo or rollback on the draft, or the next webapp start, finishes it. Nothing "
+        "was written."
     )
 
 
-def test_a_rollback_while_a_carry_is_unfinished_is_refused_and_writes_nothing(sample, monkeypatch):
+def test_a_rollback_finishes_an_unfinished_carry_on_its_draft_then_rolls_back(sample, monkeypatch):
     carry = abandoned(sample, monkeypatch, sample.chapter)
+    version = list_versions(sample.chapter)[-1]
+    held = version.source.read_bytes()
+    rolled = build_dossier_rollback(str(sample.chapter), version.path.name, force=True)
+    assert rolled["performed"] is True
+    assert sample.chapter.read_bytes() == held
+    assert not list(journal_dir().glob(f"{carry}.*.json"))
+
+
+def test_a_rollback_is_refused_while_an_unfinished_carry_cannot_be_finished(sample, monkeypatch):
+    carry = abandoned(sample, monkeypatch, sample.chapter)
+    monkeypatch.setattr(_journal_steps, "_place_one", _disk_full)
     version = list_versions(sample.chapter)[-1].path.name
+    count = len(list_versions(sample.chapter))
     before = _content()
     with pytest.raises(Conflict) as raised:
         rollback(sample.chapter, version)
@@ -135,7 +148,12 @@ def test_a_rollback_while_a_carry_is_unfinished_is_refused_and_writes_nothing(sa
     with pytest.raises(Conflict):
         build_dossier_rollback(str(sample.chapter), version, force=True)
     assert _content() == before
+    assert len(list_versions(sample.chapter)) == count
     assert build_dossier_rollback(str(sample.chapter), version)["performed"] is False
+
+
+def _disk_full(entry, guard, placing):
+    raise OSError("disk full")
 
 
 def test_a_restore_while_a_carry_is_unfinished_is_refused_and_writes_nothing(
