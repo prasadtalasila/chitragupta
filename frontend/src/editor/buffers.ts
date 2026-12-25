@@ -1,5 +1,34 @@
+export interface Buffer {
+  text: string;
+  expect: string;
+}
+
+export function holdUnsaved(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+
+// While any buffer is held the page asks before it unloads, and only then: a reload would lose the text.
+class Buffers extends Map<string, Buffer> {
+  override set(key: string, value: Buffer): this {
+    super.set(key, value);
+    window.addEventListener("beforeunload", holdUnsaved);
+    return this;
+  }
+
+  override delete(key: string): boolean {
+    const found = super.delete(key);
+    if (this.size === 0) window.removeEventListener("beforeunload", holdUnsaved);
+    return found;
+  }
+
+  override clear(): void {
+    super.clear();
+    window.removeEventListener("beforeunload", holdUnsaved);
+  }
+}
+
 // Unsaved text kept when an editor is taken down, as by a change of tier, and given back when it opens again.
-export const buffers = new Map<string, { text: string; expect: string }>();
+export const buffers = new Buffers();
 
 export function bufferKey(draft: string, name?: string | null): string {
   return `${draft}\n${name ?? ""}`;

@@ -170,6 +170,21 @@ describe("the viewer on a rendered PDF", () => {
     expect(wrapper.get('[role="alert"]').text()).toContain("Bad XObject.");
   });
 
+  it("draws only the last of two fast page turns, whose pages arrive together, on its one canvas", async () => {
+    const wrapper = await shown("pdf");
+    await vi.waitFor(() => expect(wrapper.get("[data-page]").text()).toBe("1 / 3"));
+    const held: (() => void)[] = [];
+    const hold = () => new Promise<typeof pdfjs.page>((done) => held.push(() => done(pdfjs.page)));
+    pdfjs.doc.getPage.mockImplementationOnce(hold).mockImplementationOnce(hold);
+    pdfjs.render.mockClear();
+    await wrapper.get('[aria-label="Next page"]').trigger("click");
+    await wrapper.get('[aria-label="Next page"]').trigger("click");
+    held.forEach((release) => release());
+    await flushPromises();
+    expect(pdfjs.render).toHaveBeenCalledOnce();
+    expect(wrapper.get("[data-page]").text()).toBe("3 / 3");
+  });
+
   it("says why a PDF could not be drawn", async () => {
     pdfjs.getDocument.mockReturnValueOnce({ promise: Promise.reject(new Error("Invalid PDF structure.")), destroy: pdfjs.destroy });
     const wrapper = await shown("pdf");

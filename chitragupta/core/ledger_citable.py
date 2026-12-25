@@ -20,9 +20,13 @@ STALE = "stale"
 _NOT_STALE = "citekey NOT IN (SELECT citekey FROM stale_citekeys)"
 
 
+# A row's citability as one SQL expression over `items`, for a reader that lists rows rather than
+# keys; `citable_citekeys` is the same test.
+CITABLE = f"(status = '{PARSED}' AND {_NOT_STALE})"
+
+
 def citable_citekeys(con: sqlite3.Connection) -> set[str]:
-    query = f"SELECT citekey FROM items WHERE status = ? AND {_NOT_STALE}"
-    return {row[0] for row in con.execute(query, (PARSED,))}
+    return {row[0] for row in con.execute(f"SELECT citekey FROM items WHERE {CITABLE}")}
 
 
 def stale_citekeys(con: sqlite3.Connection) -> set[str]:

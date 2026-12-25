@@ -166,12 +166,16 @@ describe("one set of Source cards for a draft shown in Edit and Read", () => {
   });
 
   it("draws Carry's heading button beside the text, not beside the cards", async () => {
-    Object.assign(disk, { text: `${TEXT}\n## Later\n\nMore words.\n` });
+    const sections = [
+      { title: "Twins", level: 1, start: 1, end: 10, lines: 10 },
+      { title: "Later", level: 2, start: 11, end: 13, lines: 3 },
+    ];
+    Object.assign(disk, { text: `${TEXT}\n## Later\n\nMore words.\n`, sections });
     await documentAt("read");
     await readCards();
     const heading = [...side("read").querySelectorAll<HTMLElement>("[data-read] h2")].find((found) => found.textContent === "Later")!;
     heading.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-    await settle();
+    await vi.waitFor(() => expect(document.querySelector("[data-heading-carry]")).not.toBeNull());
     const carry = document.querySelector<HTMLElement>("[data-heading-carry]")!;
     expect(carry.parentElement).toBe(side("read").querySelector("[data-read]")!.parentElement);
     expect(carry.parentElement!.classList.contains("relative")).toBe(true);

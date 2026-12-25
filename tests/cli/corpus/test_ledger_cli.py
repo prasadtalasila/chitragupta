@@ -237,6 +237,21 @@ class TestJson:
         )
         assert document["notes"] == []
 
+    def test_a_listed_row_says_whether_a_draft_may_cite_it_in_json_and_not_in_text(
+        self, ledger_corpus, capsys
+    ):
+        assert ledger_cli.main(["--list", "--json"]) == 0
+        rows = json.loads(capsys.readouterr().out)["rows"]
+        assert {row["citekey"]: row["citable"] for row in rows} == {
+            "broken_1": False,
+            "key_0": True,
+            "key_1": True,
+            "key_2": False,
+            "key_3": False,
+        }
+        assert ledger_cli.main(["--list"]) == 0
+        assert "citable" not in capsys.readouterr().out
+
     def test_the_command_keeps_the_parsers_order_not_the_order_typed(self, ledger_corpus, capsys):
         assert ledger_cli.main(["--status", "parsed", "--list", "--json"]) == 0
         document = json.loads(capsys.readouterr().out)

@@ -5,6 +5,8 @@ import type { RenderedFiles } from "@/api/generated/api/rendered-files";
 import { loadProblem } from "@/api/problems";
 import { getRendered } from "@/api/rendered";
 
+import { Flights } from "./flights";
+
 export interface RenderedLoad {
   state: "loading" | "ready" | "error" | "offline";
   files: RenderedFiles | null;
@@ -13,11 +15,10 @@ export interface RenderedLoad {
 
 // A draft's rendered files, shared by the Render panel and the steps' mark.
 export const useRenderedStore = defineStore("rendered", {
-  state: () => ({ drafts: {} as Record<string, RenderedLoad>, flights: markRaw(new Map<string, Promise<void>>()) }),
+  state: () => ({ drafts: {} as Record<string, RenderedLoad>, flights: markRaw(new Flights()) }),
   actions: {
     refresh(draft: string): Promise<void> {
-      if (!this.flights.has(draft)) this.flights.set(draft, this.load(draft).finally(() => this.flights.delete(draft)));
-      return this.flights.get(draft)!;
+      return this.flights.ask(draft, () => this.load(draft));
     },
     async load(draft: string): Promise<void> {
       const kept = this.drafts[draft]?.files ?? null;

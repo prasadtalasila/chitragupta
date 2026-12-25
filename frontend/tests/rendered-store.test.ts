@@ -40,16 +40,23 @@ describe("the render step's mark", () => {
 });
 
 describe("the rendered store", () => {
-  it("asks once per draft at a time, and keeps what it said", async () => {
-    const fetcher = vi.fn(() => answer(rendered()));
+  it("asks once per draft at a time, then once more for every ask made while it was asking, and keeps the last answer", async () => {
+    const answers: (() => void)[] = [];
+    const fetcher = vi.fn(() => new Promise((done) => answers.push(() => void answer(rendered({ stale: answers.length > 1 })).then(done))));
     vi.stubGlobal("fetch", fetcher);
     const store = useRenderedStore();
-    const both = [store.refresh(DRAFT), store.refresh(DRAFT)];
+    const first = store.refresh(DRAFT);
     expect(store.drafts[DRAFT]?.state).toBe("loading");
-    await Promise.all(both);
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    const later = [store.refresh(DRAFT), store.refresh(DRAFT)];
+    answers[0]!();
+    await first;
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    answers[1]!();
+    await Promise.all(later);
+    expect(fetcher).toHaveBeenCalledTimes(2);
     expect((fetcher.mock.calls[0] as unknown[])[0]).toBe(`/api/draft/rendered?draft=${encodeURIComponent(DRAFT)}`);
-    expect(store.drafts[DRAFT]).toEqual({ state: "ready", files: rendered(), problem: null });
+    expect(store.drafts[DRAFT]).toEqual({ state: "ready", files: rendered({ stale: true }), problem: null });
   });
 
   it("keeps the earlier files when a reload is refused, and says why", async () => {

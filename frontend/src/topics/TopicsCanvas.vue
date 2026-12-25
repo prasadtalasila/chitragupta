@@ -6,6 +6,7 @@ import { useRouter } from "vue-router";
 import type { DiscoverPath } from "@/api/generated/corpus/discover";
 import { useThemeStore } from "@/stores/theme";
 import { useTopicsStore } from "@/stores/topics";
+import { paperLink } from "@/usage/links";
 
 import { elementsFor, structureOf } from "./elements";
 import { paletteOf, styleOf } from "./palette";
@@ -72,7 +73,7 @@ function opened(event: EventObject): void {
   const kind = event.target.data("kind");
   if (kind === "group") topics.toggleExpanded(event.target.data("group"));
   else if (kind === "topic") topics.toggleOpen(event.target.data("label"));
-  else if (kind === "paper") void router.push(`/paper/${event.target.data("label")}`);
+  else if (kind === "paper") void router.push(paperLink(String(event.target.data("label"))));
 }
 
 function pointed(event: EventObject): void {

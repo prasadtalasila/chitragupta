@@ -50,7 +50,7 @@ export function createAppRouter(): Router {
       // Any text after /paper/ reaches the core, whose citekey check is the one that refuses.
       { path: "/paper/:citekey(.*)", name: "paper", component: ReaderScreen, meta: { screen: "reader" } },
       // The retired workspace: its Corpus and Paper live in a draft's Outline step now.
-      { path: "/workspace/:citekey(.*)?", redirect: (to) => (to.params.citekey ? `/paper/${String(to.params.citekey)}` : "/") },
+      { path: "/workspace/:citekey(.*)?", redirect: (to) => (to.params.citekey ? { name: "paper", params: { citekey: String(to.params.citekey) } } : "/") },
       // The key is the dossier list's `name`; the views after "/-/" are matched first.
       { path: "/drafts/:key(.*)/-/dossier/:file?", name: "dossier", component: DossierScreen, meta: { screen: "dossier" } },
       { path: "/drafts/:key(.*)/-/reviews/:kind?", name: "reviews", component: ReviewScreen, meta: { screen: "review" } },

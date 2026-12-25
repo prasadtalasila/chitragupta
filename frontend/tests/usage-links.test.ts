@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { createAppRouter } from "@/router";
+
 import { dossierFile } from "@/usage/parts";
 import { dossierLink, draftLink, draftOpen, draftScreen, paperLink, reviewLink, topicsLink, usageOf } from "@/usage/links";
 
@@ -31,9 +33,26 @@ describe("links out of a usage answer", () => {
   });
 
   it("opens a paper in the reader", () => {
-    expect(paperLink("sample_dt_sync_2023")).toBe("/paper/sample_dt_sync_2023");
+    expect(paperLink("sample_dt_sync_2023")).toEqual({ name: "paper", params: { citekey: "sample_dt_sync_2023" } });
     expect(topicsLink("digital twin")).toEqual({ path: "/corpus/topics/table", query: { sel: "digital twin" } });
     expect(usageOf("sample_dt_sync_2023")).toEqual({ path: "/corpus/usage", query: { paper: "sample_dt_sync_2023", ask: "1" } });
+  });
+});
+
+describe("a paper's link, for every character a citekey may hold", () => {
+  const KEYS = ["KEY#b", "KEY?b", "KEY%23b", "KEY%b", "KEY/b", "KEY_ü"];
+
+  it("names the same citekey once the router reads it back", () => {
+    const router = createAppRouter();
+    for (const key of KEYS) expect(router.resolve(paperLink(key)).params.citekey).toBe(key);
+  });
+
+  it("keeps the citekey whole through the old workspace address", async () => {
+    const router = createAppRouter();
+    for (const key of KEYS) {
+      await router.push(`/workspace/${encodeURIComponent(key)}`);
+      expect([router.currentRoute.value.name, router.currentRoute.value.params.citekey]).toEqual(["paper", key]);
+    }
   });
 });
 

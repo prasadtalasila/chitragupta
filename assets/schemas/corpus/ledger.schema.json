@@ -511,6 +511,9 @@
               "type": "null"
             }
           ]
+        },
+        "citable": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -525,7 +528,8 @@
         "pdf_path",
         "parsed_path",
         "parse_error",
-        "last_synced"
+        "last_synced",
+        "citable"
       ],
       "additionalProperties": false
     },

@@ -6,6 +6,7 @@ import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { getSteps } from "@/api/steps";
 
 import { logged } from "./console";
+import { Flights } from "./flights";
 
 export type StepsState = "loading" | "ready" | "error" | "offline";
 
@@ -17,11 +18,10 @@ export interface StepsLoad {
 
 // The steps view per draft, as `dossier status --steps` reports it: the page decides no state of its own.
 export const useStepsStore = defineStore("steps", {
-  state: () => ({ drafts: {} as Record<string, StepsLoad>, flights: markRaw(new Map<string, Promise<void>>()) }),
+  state: () => ({ drafts: {} as Record<string, StepsLoad>, flights: markRaw(new Flights()) }),
   actions: {
     refresh(draft: string, asked = false): Promise<void> {
-      if (!this.flights.has(draft)) this.flights.set(draft, this.load(draft, asked).finally(() => this.flights.delete(draft)));
-      return this.flights.get(draft)!;
+      return this.flights.ask(draft, () => this.load(draft, asked));
     },
     async load(draft: string, asked = false): Promise<void> {
       const kept = this.drafts[draft];

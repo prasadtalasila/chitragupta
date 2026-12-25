@@ -130,10 +130,16 @@ export async function openStream(path: string, body: unknown, signal: AbortSigna
   return async (onMessage) => {
     const decoder = new TextDecoder();
     const parser = new SseParser();
-    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-      parser.push(decoder.decode(chunk.value, { stream: true })).forEach(onMessage);
+    try {
+      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+        parser.push(decoder.decode(chunk.value, { stream: true })).forEach(onMessage);
+      }
+      [...parser.push(decoder.decode()), ...parser.end()].forEach(onMessage);
+    } catch (error) {
+      // A reader left open keeps the connection, and the server counts the tab as attached.
+      await reader.cancel().catch(() => undefined);
+      throw error;
     }
-    [...parser.push(decoder.decode()), ...parser.end()].forEach(onMessage);
   };
 }
 

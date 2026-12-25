@@ -404,17 +404,29 @@ printed for them:
   ESLint refuses `v-html` (`vue/no-v-html`) and a static `style`
   attribute, which Vue can turn into the inline style this policy
   blocks.
-- **One `v-html`, for the Help sheet's own docs.** `HelpArticle.vue`,
-  the only file ESLint lets use it, shows an HTML fragment the build
-  converts from a page of the docs site's nav (`frontend/build/`, with
-  `markdown-it`), never anything from the agent, the ledger or a
-  request. Raw HTML in a doc keeps only its text; an outside image
-  becomes a link; table alignment becomes a class. The build fails on a
-  fragment holding a `<script>`, `<style>`, `<iframe>`, `<object>` or
-  `<embed>` element, a `style` or `on…` attribute, or a `src` that is
-  not relative, and when the help folder outgrows its size cap. The
-  page fetches the fragments and their images from this server's
-  static files, with no token and no change to the policy.
+- **Four places write markup, each named in `eslint.config.js`.** Outside
+  them, ESLint refuses `v-html` and, in the page's own code, an
+  `innerHTML` or `outerHTML` assignment, `insertAdjacentHTML` and
+  `document.write`. `tests/document-sinks.test.ts` feeds a draft written
+  to inject through the two that draw draft text, and proves the rule
+  refuses the same writes anywhere else.
+  - `HelpArticle.vue` (`v-html`) shows an HTML fragment the build
+    converts from a page of the docs site's nav (`frontend/build/`, with
+    `markdown-it`), never anything from the agent, the ledger or a
+    request. Raw HTML in a doc keeps only its text; an outside image
+    becomes a link; table alignment becomes a class. The build fails on
+    a fragment holding a `<script>`, `<style>`, `<iframe>`, `<object>` or
+    `<embed>` element, a `style` or `on…` attribute, or a `src` that is
+    not relative, and when the help folder outgrows its size cap. The
+    page fetches the fragments and their images from this server's
+    static files, with no token and no change to the policy.
+  - `FormulaText.vue` (`v-html`) shows a paper's equation as KaTeX's
+    MathML alone, with trust off and no style attribute.
+  - `document/patch.ts` (`innerHTML` on a detached template) draws
+    Read's blocks from a draft: `markdown-it` with raw HTML off, every
+    text and attribute escaped, and KaTeX's MathML.
+  - `document/tex.ts` (`innerHTML`) draws a `.tex` draft's math as
+    KaTeX's MathML, trust off, and its citation chips from escaped text.
 - **One style nonce per page load, never `'unsafe-inline'`.** The page
   (`/` and `/index.html`) is served by a route, not as a static file:
   the middleware picks `secrets.token_urlsafe(16)` for each load, the
