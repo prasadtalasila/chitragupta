@@ -24,9 +24,9 @@ describe("the Agent pane with a stand-in Codex behind the server", () => {
     expect(await textOf(page, CARD, "ls")).toContain("Allow this command?");
     await page.locator(`${CARD} button::-p-text(Once)`).click();
     await page.waitForFunction((card) => !document.querySelector(card), {}, CARD);
-    const shown = await textOf(page, PANE, "Listed the project.");
+    const shown = await textOf(page, PANE, "config.toml");
     expect(shown).toContain("You allowed this once.");
-    expect(shown).toContain("config.toml");
+    expect(shown).toContain("Listed the project.");
     await page.waitForSelector('[aria-label^="Copy resume command for session "]');
   });
 
