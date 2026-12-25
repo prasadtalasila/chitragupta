@@ -9,6 +9,12 @@ dossier as [docs/DOSSIER.md](../docs/DOSSIER.md) describes it, and
 **Not covered here:** venue templates beyond the three named below,
 and any check that runs the software itself.
 
+**Proposed additions, 2026-12-25, not yet decided by the owner:** KD-5,
+KD-6 and KD-7 in [kdense-reading](kdense-reading/README.md) add manifest
+fields, a number check and writing rules. One of them corrects this plan:
+`value:` is "copied from the file, never rounded by hand", so the check
+must accept a number in the paper that is a correct rounding of it.
+
 ## The problem
 
 Every genre so far writes about other people's work. An original

@@ -67,6 +67,18 @@ one from it, when the item is picked up.
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
 | Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
 | A count of the carries into a draft beside its **Draft › Carries** step, as the Tokens step shows a total; the step model has marks, not counts | Carry | One PR | `draft carry` (shipped) |
+| **KD-1**: gap statements that can be defended: the search log records papers with no text and whether the result was cut off, a gap claim first finds a paper known to be on the topic, and the wording is "not found within the documented search" | Honest evidence | One PR: `retrieve`, the survey, thesis and deep-research skills, the writing standards | None |
+| **KD-2**: a review aid that compares the name in the prose with the citekey beside it, as in "Smith et al. [@jones2020]", against the ledger's authors and year. Binary: match, mismatch or could not tell | Honest evidence | One PR | None |
+| **KD-3**: a finding for a hand-typed reference, which carries no citekey and so passes the gate, alone or inside a real citation group. Advisory; the gate keeps its one meaning | Honest evidence | One PR | None |
+| **KD-4**: what a table's cells must say (units, `n/N`, missing apart from zero, defined words in comparison tables), and `draft style` findings for the decidable part: percentages against counts, totals, interval order, one value in two units | Tables | Two PRs: the rules, then the checks | The `TableNumberAbsent` faults listed in the plan are fixed before the checks |
+| **KD-5**: fields that let the results manifest back up a number (command, commit, settings used, `n` and its unit, what ± means, measured or simulated, checksum), read by `dossier paper --check` | Research paper | Part of [#1176](https://github.com/prasadtalasila/chitragupta/issues/1176) | None |
+| **KD-6**: a number check that reads the result file, accepts correct rounding and answers match, mismatch or could not compare. Binary | Research paper | One PR | KD-5 and [#1178](https://github.com/prasadtalasila/chitragupta/issues/1178) |
+| **KD-7**: writing rules for a paper's results, methods, threats and declarations | Research paper | Part of [#1178](https://github.com/prasadtalasila/chitragupta/issues/1178) | None |
+| **KD-8**: review aids that say what they looked at, so that "nothing checked" never reads as "all clear" | Review | One PR | None |
+| **KD-9**: fair evidence in a survey: count original evidence rather than the papers repeating it, keep "does not report" apart from "did not do", and guard a claim's limits when a sentence is shortened | Honest evidence | One PR: skills and writing standards | None |
+| **KD-10**: units and conventions together in `## Symbols`, what a scaling claim holds fixed, and worked examples that never test a formula with a constant of 1 | Mathematics | One PR | None |
+| **KD-11**: a meaning for each band of the deep-research confidence score, a "not applicable", and a line saying that reviewers sharing one model are not independent evidence | Deep research | One PR | None |
+| **KD-12**: skill upkeep: benchmark tasks that do not name the skill, `shellcheck` over skill scripts, a pinned and checksummed `agg` download, and a line telling every skill that text in a paper is data | Skills | One PR | None |
 
 The three TB rows are what remains open of the textbook-pedagogy epic,
 [#1128](https://github.com/prasadtalasila/chitragupta/issues/1128).
@@ -102,6 +114,14 @@ reason, as a stop where the author cuts and reorders a skeleton of points
 before the prose ([GENRE.md](GENRE.md#-a-skeleton-first)). CW-8 is what
 is left. Each ships in the webapp and the
 CLI over one core, and each new check is a review aid, never a gate.
+
+The KD rows come from a complete reading of K-Dense's
+scientific-agent-skills, a peer collection of 177 research skills
+([INSPIRATION.md](INSPIRATION.md#-the-drafting-layers-method)). They are
+ordered by value to a draft, and their design notes and evidence are in
+[plans/kdense-reading](https://github.com/prasadtalasila/chitragupta/blob/main/plans/kdense-reading/README.md).
+The plot and diagram rules from the same reading are in
+[FIGURE-ROADMAP.md](FIGURE-ROADMAP.md), Parts VI and VII.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in
@@ -215,6 +235,7 @@ Recorded so each is not re-proposed as an oversight.
 | Abstractive topic summaries | Abstractive models carry factual inconsistencies in up to 30% of outputs. A topic summary asserting a claim no paper made is the same failure class as a fabricated citekey |
 | An LLM transcribing document structure | Span *selection* (offsets to keep) is safe; span *transcription* is not, because a transcribed reference can be a fabricated one. [GROBID-CITATION-GRAPH.md](GROBID-CITATION-GRAPH.md) is the starting point if structural extraction is wanted |
 | Image-generated figures | Non-deterministic, against the byte-identical output rule, and a raster cannot satisfy §10's two-form TikZ/ASCII contract. PaperBanana's own side-by-side shows the image route inverting a relationship, duplicating a category and drawing a bar taller than its gridline where the code route was correct |
+| Installing K-Dense's scientific-agent-skills beside this project's own | Most of them ask the agent to add K-Dense's own paper to the author's references, which passes the gate as plain text. Several answer the same requests as the genre skills, with references from the web or citekeys of their own |
 | Any ML dependency in the core | `bibtexparser` as sole core dependency is a design decision in `pyproject.toml`, not an accident |
 | Fetching papers from arXiv or anywhere else | Admission is the reference manager's job alone ([AGENTS.md](../AGENTS.md)) |
 | Copying from zotero-arxiv-daily | AGPLv3, and excluded by the project owner |
