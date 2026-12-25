@@ -140,10 +140,12 @@ measured, with the reason, when the figure does not compile, has no
 `tikzpicture` sits in a macro body that never runs.
 
 Several pictures in one file are measured together for width (they
-print side by side); `size-stray`, height, slack, squash, the connector
-rules and the contrast rules are not measured for them. The connector and
-contrast rules are not measured under `transform canvas` either, nor are
-the picture's own size rules, since TikZ then records no extent for it.
+print side by side); `size-stray`, height, slack, squash, `node-overlap`,
+the connector rules and the contrast rules are not measured for them.
+The connector and contrast rules are not measured under `transform
+canvas` either, nor is `type-below-floor`, since the probe cannot read
+that scale, nor are the picture's own size rules, since TikZ then
+records no extent for it.
 
 These rules measure what TikZ drew: `(a.north |- b.south)` is measured
 where it landed. So fix a finding by changing what you ask TikZ for (a

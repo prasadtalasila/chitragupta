@@ -157,6 +157,16 @@ def test_an_untrustworthy_index_reads_as_not_indexed(figured_paper):
     assert figure_refs.resolve("a2024", "Figure 3")["status"] == "not_indexed"
 
 
+def test_a_truncated_index_reads_as_not_indexed(figured_paper):
+    (config.DOCLING_DIR / "a2024.figures.json").write_text('[{"page": 7, "cap', encoding="utf-8")
+    assert figure_refs.resolve("a2024", "Figure 3")["status"] == "not_indexed"
+
+
+def test_a_captioned_record_without_a_cite_reads_as_not_indexed(figured_paper):
+    _index([{"page": 7, "caption": "Figure 3. Sensor placement", "image": None}])
+    assert figure_refs.resolve("a2024", "Figure 3")["status"] == "not_indexed"
+
+
 def test_a_citekey_the_ledger_lacks_reads_as_not_indexed(figured_paper):
     assert figure_refs.resolve("gone2024", "Figure 3")["status"] == "not_indexed"
 

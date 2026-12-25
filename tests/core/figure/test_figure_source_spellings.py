@@ -1,14 +1,15 @@
 import pytest
 
 from chitragupta.core import page
-from chitragupta.core.figure import _check
+from chitragupta.core.figure import _check, _house
 from chitragupta.core.review.figure_layout import edge_list
-from chitragupta.core.review.figure_layout._probe import node_names
+from chitragupta.core.review.figure_layout._probe import Measurement, node_names
 from chitragupta.core.review.figure_layout._source import (
     ambiguous_edges,
     overlong_nodes,
     stranded_arrowheads,
 )
+from chitragupta.core.review.figure_layout import _check_one
 from chitragupta.core.review.figure_layout._check_one import _expand_loops
 from tests.conftest import needs_tikz
 from tests.figure_drawn_fixtures import drawn, node
@@ -186,3 +187,129 @@ def test_a_loop_name_with_no_literal_part_stays_unmeasured(tmp_path):
 
     [budget] = [f for f in result.advisory if f.rule == "budget-nodes"]
     assert budget.measurement.startswith("2 nodes")
+
+
+TWENTY = " ".join(f"word{n}" for n in range(20))
+
+
+class TestPathNodes:
+    def test_a_path_node_declares_its_name(self):
+        source = "\\path node[cgkey] (a) at (0,0) {A};\n\\draw node (b) at (4,0) {B};\n"
+
+        assert node_names(source) == ["a", "b"]
+
+    def test_a_node_after_an_edge_or_to_declares_its_name(self):
+        source = "\\draw (0,0) edge node (t) {x} (1,0) to node (u) {y} (2,0);\n"
+
+        assert node_names(source) == ["t", "u"]
+
+    def test_node_inside_a_path_label_declares_nothing(self):
+        source = "\\draw (a) -- node {a node (of sorts) here} (b);\n"
+
+        assert node_names(source) == []
+
+    def test_two_path_accents_are_a_focal_count(self):
+        source = "\\path node[cgkey] (a) at (0,0) {A};\n\\path node[cgkey] (b) at (4,0) {B};\n"
+
+        assert [(f.rule, f.measurement) for f in _house.source_rules(source)] == [
+            ("focal-count", "2 accented nodes: a, b")
+        ]
+
+    def test_a_loop_accent_counts_each_node_it_drew(self):
+        source = "\\foreach \\x in {0,3,6} { \\node[cgkey] (n\\x) at (\\x,0) {N}; }\n"
+        logged = drawn(
+            [node(f"n{i}", (i, 0, i + 1, 1)) for i in (0, 3, 6)] + [node("m", (9, 0, 10, 1))], []
+        )
+
+        assert [f.measurement for f in _house.source_rules(source, logged)] == [
+            "3 accented nodes: n0, n3, n6"
+        ]
+
+    def test_a_loop_accent_with_nothing_drawn_counts_once(self):
+        source = "\\foreach \\x in {0,3,6} { \\node[cgkey] (n\\x) at (\\x,0) {N}; }\n"
+
+        assert _house.source_rules(source) == []
+
+
+class TestUnnamedNodeWords:
+    def test_an_unnamed_overlong_node_is_reported(self):
+        assert overlong_nodes(f"\\node[cgbox] at (0,0) {{{TWENTY}}};\n") == [("(unnamed)", 20)]
+
+    def test_an_overlong_path_node_is_reported_by_name(self):
+        assert overlong_nodes(f"\\path node[cgbox] (z) at (0,0) {{{TWENTY}}};\n") == [("z", 20)]
+
+    def test_a_node_whose_label_never_opens_declares_nothing(self):
+        assert node_names("\\path node (a);\n\\node (b) {B};\n") == ["b"]
+
+    def test_a_macro_definitions_label_is_not_counted(self):
+        source = f"\\newcommand\\card[1]{{\\node {{#1 {TWENTY}}};}}\n"
+
+        assert overlong_nodes(source) == []
+
+
+class TestRelativeAndNamedJunctions:
+    def test_a_relative_end_is_not_read_as_absolute(self):
+        source = "\\draw[->] (5,0) -- +(2,0);\n\\draw (2,0) -- (3,0);\n"
+
+        assert stranded_arrowheads(source) == []
+
+    def test_a_relative_start_is_not_read_as_absolute(self):
+        source = "\\draw[->] (0,0) -- (2,0);\n\\draw (5,0) ++(2,0) -- (3,0);\n"
+
+        assert stranded_arrowheads(source) == []
+
+    def test_a_head_at_a_named_coordinate_is_stranded(self):
+        source = "\\coordinate (j) at (3,0);\n\\draw[->] (a) -- (j);\n\\draw (j) -- (b);\n"
+
+        assert stranded_arrowheads(source) == ["j"]
+
+    def test_a_coordinate_declared_on_a_path_is_a_junction(self):
+        source = "\\path (3,0) coordinate (j);\n\\draw[->] (a) -- (j);\n\\draw (j) -- (b);\n"
+
+        assert stranded_arrowheads(source) == ["j"]
+
+    def test_a_head_at_a_named_node_is_still_not_stranded(self):
+        source = "\\draw[->] (a) -- (j);\n\\draw (j) -- (b);\n"
+
+        assert stranded_arrowheads(source) == []
+
+
+@pytest.mark.slow
+@needs_tikz
+def test_path_nodes_are_measured(tmp_path):
+    path = tmp_path / "fig.tex"
+    path.write_text(
+        "\\begin{tikzpicture}\n"
+        "\\path node[draw] (a) at (0,0) {A};\n"
+        "\\path node[draw] (b) at (3,0) {B};\n"
+        "\\end{tikzpicture}%\n",
+        encoding="utf-8",
+    )
+
+    result = _check.check(path, page.ARTICLE.text_width_pt)
+
+    assert "nothing-measurable" not in [f.rule for f in result.findings]
+    assert sorted(result.figure.declared) == ["a", "b"]
+
+
+class TestCheckFigureWithoutTeX:
+    def _checked(self, tmp_path, monkeypatch, measured):
+        monkeypatch.setattr(_check_one, "measure", lambda path, boxed: measured)
+        path = tmp_path / "fig.tex"
+        path.write_text("\\node[draw] (s\\i) {S};\n\\node (a) {A};\n", encoding="utf-8")
+        return _check_one.check_figure(path, "", boxed=True)
+
+    def test_a_measure_with_nothing_drawn_leaves_the_declared_names_as_written(
+        self, tmp_path, monkeypatch
+    ):
+        result = self._checked(tmp_path, monkeypatch, Measurement({"a": (0.0, 0.0, 1.0, 1.0)}))
+
+        assert result.declared == ["s\\i", "a"]
+        assert result.drawn is None
+
+    def test_a_measure_with_drawn_nodes_expands_a_loop_name(self, tmp_path, monkeypatch):
+        logged = drawn([node("s1", (0, 0, 1, 1)), node("a", (2, 0, 3, 1))], [])
+
+        result = self._checked(tmp_path, monkeypatch, Measurement({}, 10.0, logged))
+
+        assert result.declared == ["s1", "a"]

@@ -22,6 +22,7 @@ __all__ = [
     "edge_list",
     "loads_library_by_hand",
     "named_nodes",
+    "node_keywords",
     "overlong_nodes",
     "stranded_arrowheads",
     "strip_comments",
@@ -32,17 +33,42 @@ __all__ = [
 _NODE_KEYWORD = r"(?:\\node|(?<=[{;\]>|)\-])\s*node)"
 
 _NODE_START_RE = re.compile(_NODE_KEYWORD)
+# Inside a path, `node` may follow any operator (`\path node`, `edge node`), which the lookbehind
+# above leaves out.
+_PATH_NODE_RE = re.compile(r"(?<!\\)\bnode\b(?=\s*(?:[\[({]|at\b))")
+
+
+def node_keywords(text: str) -> list[int]:
+    """The offset past each `node` keyword, in source order. One inside an earlier node's label is
+    prose, and would make the probe fail to compile the figure.
+    """
+    starts = {match.end() for match in _NODE_START_RE.finditer(text)}
+    starts |= {m.end() for s, e in path_spans(text) for m in _PATH_NODE_RE.finditer(text, s, e)}
+    found, covered = [], 0
+    for end in sorted(starts):
+        if end < covered:
+            continue
+        declared = declaration(text, end)
+        if declared is not None:
+            covered = declared[2]
+        found.append(end)
+    return found
+
+
+def _declared(source: str) -> list[tuple[str, str]]:
+    """`(name, label)` in source order, comments stripped; the name is `""` for an unnamed node."""
+    text = strip_comments(source)
+    found = []
+    for end in node_keywords(text):
+        declared = declaration(text, end)
+        if declared is not None:
+            found.append((declared[0], declared[1]))
+    return found
 
 
 def named_nodes(source: str) -> list[tuple[str, str]]:
     """In source order, comments stripped."""
-    text = strip_comments(source)
-    found = []
-    for match in _NODE_START_RE.finditer(text):
-        declared = declaration(text, match.end())
-        if declared is not None and declared[0]:
-            found.append((declared[0], declared[1]))
-    return found
+    return [(name, label) for name, label in _declared(source) if name]
 
 
 _PAREN_TOKEN_RE = re.compile(r"\(([^)]*)\)")
@@ -70,9 +96,9 @@ def _label_words(label: str) -> int:
 def overlong_nodes(source: str) -> list[tuple[str, int]]:
     """The fix is to cut the text or split the node, never a smaller font (docs/TIKZ-STYLE.md)."""
     return [
-        (name, count)
-        for name, label in named_nodes(source)
-        if (count := _label_words(label)) > MAX_NODE_WORDS
+        (name or "(unnamed)", count)
+        for name, label in _declared(source)
+        if "#" not in label and (count := _label_words(label)) > MAX_NODE_WORDS
     ]
 
 
@@ -133,6 +159,11 @@ def _point(token: str) -> str:
     return ",".join(part.strip() for part in token.strip().split(","))
 
 
+# A `+` or `++` point is relative to one before it, so its text is not where it lands.
+_POINT_RE = re.compile(r"(\+?)\+?\s*\(([^)]*)\)")
+_COORDINATE_NAME_RE = re.compile(r"\bcoordinate\s*(?:\[[^\]]*\]\s*)?\(\s*([^(),]+?)\s*\)")
+
+
 def stranded_arrowheads(source: str) -> list[str]:
     """Every bare coordinate where an arrowhead lands mid-stroke (#399). The junction must be a bare
     coordinate: a line through a named node is clipped at its border. Only a second statement
@@ -141,10 +172,13 @@ def stranded_arrowheads(source: str) -> list[str]:
     """
     text = strip_comments(source)
     styles = {**house_styles(), **style_definitions(text)}
+    junctions = set(_COORDINATE_NAME_RE.findall(text))
     ends_with_head, opens_at = [], set()
     for start, end in path_spans(text):
         options, body = _split_options(text[start:end])
-        points = [_point(token) for token in _PAREN_TOKEN_RE.findall(body)]
+        points = [
+            None if relative else _point(token) for relative, token in _POINT_RE.findall(body)
+        ]
         if not points:
             continue
         start_head, end_head = tips(options, styles)
@@ -154,7 +188,8 @@ def stranded_arrowheads(source: str) -> list[str]:
             ends_with_head.append(points[-1])
     found = []
     for point in ends_with_head:
-        if point in opens_at and point not in found and _COORDINATE_RE.match(point):
+        bare = point is not None and (_COORDINATE_RE.match(point) or point in junctions)
+        if bare and point in opens_at and point not in found:
             found.append(point)
     return found
 

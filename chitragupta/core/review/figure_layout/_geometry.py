@@ -27,13 +27,14 @@ def _without_bbox(boxes: dict[str, Box]) -> dict[str, Box]:
 
 def overlaps(boxes: dict[str, Box]) -> list[tuple[str, str]]:
     """Edge-to-edge touching and containment are not collisions: a zone wholly containing its
-    children is the idiom docs/TIKZ-STYLE.md recommends.
+    children is the idiom docs/TIKZ-STYLE.md recommends. Two boxes each containing the other are
+    one stacked on the other, which is.
     """
     nodes = sorted(_without_bbox(boxes).items())
     found = []
     for index, (name, box) in enumerate(nodes):
         for other_name, other in nodes[index + 1 :]:
-            if intersects(box, other) and not _either_contains(box, other):
+            if intersects(box, other) and not (_holds(box, other) or _holds(other, box)):
                 found.append((name, other_name))
     return found
 
@@ -49,6 +50,10 @@ def intersects(one: Box, other: Box) -> bool:
 
 def _either_contains(one: Box, other: Box) -> bool:
     return contains(one, other) or contains(other, one)
+
+
+def _holds(one: Box, other: Box) -> bool:
+    return contains(one, other) and not contains(other, one)
 
 
 def contains(outer: Box, inner: Box) -> bool:
@@ -71,7 +76,7 @@ def leaves(boxes: dict[str, Box]) -> list[str]:
     return [
         name
         for name, box in nodes.items()
-        if not any(contains(box, other) for key, other in nodes.items() if key != name)
+        if not any(_holds(box, other) for key, other in nodes.items() if key != name)
     ]
 
 

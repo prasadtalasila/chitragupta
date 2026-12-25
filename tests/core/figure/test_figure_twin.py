@@ -280,6 +280,35 @@ class TestAgree:
             ("t3-panels", _twin.NO_TWIN),
         ]
 
+    @pytest.mark.parametrize(
+        ("body", "rule", "spelling"),
+        [
+            ("\\node[label=above:{Zeta}] (a) {A};", "t1-labels", "label="),
+            ("\\node[label={[red]below:Psi}] (a) {A};", "t1-labels", "label="),
+            ("\\node[pin=right:{Omega}] (a) {A};", "t1-labels", "pin="),
+            ("\\node[node contents={Theta}] (a);", "t1-labels", "node contents="),
+            ("\\matrix (m) [matrix of nodes] { Rho & Tau \\\\ };", "t1-labels", "matrix of nodes"),
+            ('\\node (a) {A};\\node (b) {B};\\draw (a) to["Sigma"] (b);', "t2-tags", "quotes"),
+        ],
+    )
+    def test_text_the_comparison_cannot_read_is_listed_as_not_measured(self, body, rule, spelling):
+        findings, not_measured = _twin.agree(_picture(body), "A B", "f.txt")
+
+        assert findings == []
+        assert not_measured == [(rule, f"text set by {spelling} is not compared")]
+
+    def test_every_unread_spelling_is_named_once_per_rule(self):
+        body = "\\node[label=above:Zeta, pin=left:Psi] (a) {A};\\node[label=below:Mu] (b) {B};"
+
+        _, not_measured = _twin.agree(_picture(body), "A B", "f.txt")
+
+        assert not_measured == [("t1-labels", "text set by label=, pin= is not compared")]
+
+    def test_a_label_distance_or_a_quote_inside_a_label_is_read(self):
+        body = '\\node[label distance=2mm] (a) {A ``quoted"};'
+
+        assert _twin.agree(_picture(body), "A quoted", "f.txt") == ([], [])
+
     def test_an_empty_twin_fires_once_per_name(self):
         source = _picture("\\node (a) {Alpha};\\node (b) {Beta};")
 

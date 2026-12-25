@@ -49,6 +49,36 @@ def _image_path(name: str, citekey: str) -> str:
     return str(path)
 
 
+_SHAPE = {"page": int, "caption": str, "image": str, "bbox": list}
+
+
+def _records(index: Path, citekey: str) -> list:
+    try:
+        records = json.loads(index.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise _damaged(index, citekey, f"is not readable JSON ({exc})") from exc
+    if not isinstance(records, list) or not all(_well_formed(record) for record in records):
+        raise _damaged(index, citekey, "is not a list of figure records")
+    return records
+
+
+def _well_formed(record: object) -> bool:
+    if not isinstance(record, dict) or not isinstance(record.get("cite"), str):
+        return False
+    return all(
+        record.get(key) is None
+        or (isinstance(record[key], kind) and not isinstance(record[key], bool))
+        for key, kind in _SHAPE.items()
+    )
+
+
+def _damaged(index: Path, citekey: str, what: str) -> FigureIndexError:
+    return FigureIndexError(
+        f"{index.name} {what}. Re-run `python -m chitragupta.enrich --stages docling` for "
+        f"{citekey} to write it again."
+    )
+
+
 class FigureRecord(TypedDict):
     page: int | None
     caption: str | None
@@ -77,7 +107,7 @@ def figures(citekey: str) -> "tuple[list[FigureRecord] | None, str | None]":
     if not index.exists():
         return None, _NOT_ENRICHED.format(citekey=citekey)
 
-    records = json.loads(index.read_text(encoding="utf-8"))
+    records = _records(index, citekey)
     for record in records:
         name = record.get("image")
         record["image_path"] = _image_path(name, citekey) if name else None

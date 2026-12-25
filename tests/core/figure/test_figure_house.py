@@ -267,6 +267,28 @@ class TestUnnamedPic:
     def test_a_pic_cut_off_before_its_type_is_read_without_one(self):
         assert [f[1] for f in self._pics("\\pic at (0,1)")] == ["pic at (0,1)"]
 
+    def test_a_pic_operation_on_a_path_at_a_coordinate_fires(self):
+        assert self._pics("\\path (2,2) pic {cgdocs};") == [
+            ("unnamed-pic", "cgdocs at (2,2)", "not in a named cgwell")
+        ]
+
+    def test_a_pic_operation_with_options_and_a_name_reads_its_type(self):
+        body = "\\draw (0,1) -- (3,1) pic[cg pic colour=cgAlt] (p) {cgstore};"
+
+        assert [f[1] for f in self._pics(body)] == ["cgstore at (3,1)"]
+
+    def test_a_pic_operation_in_a_named_well_is_clean(self):
+        assert self._pics(self.WELL + "\\path (well) pic {cgstore};") == []
+
+    def test_a_pic_operation_with_no_point_before_it_is_at_the_origin(self):
+        assert [f[1] for f in self._pics("\\path pic {cgchip};")] == ["cgchip at (0,0)"]
+
+    def test_the_pic_colour_key_in_a_path_is_not_a_pic(self):
+        assert self._pics("\\draw[cg pic colour=cgAlt] (0,0) -- (1,0);") == []
+
+    def test_a_pic_operation_cut_off_before_its_type_is_read_without_one(self):
+        assert [f[1] for f in self._pics("\\path (1,1) pic[red]")] == ["pic at (1,1)"]
+
 
 class TestSourceRules:
     def test_two_accents_and_a_loose_pic_are_both_reported(self):
@@ -307,6 +329,42 @@ class TestHouseCheck:
 
         assert found == []
         assert [rule for rule, _ in not_measured] == list(_house.HOUSE)
+
+    def test_a_canvas_transform_leaves_the_type_floor_unmeasured(self):
+        figure = self._figure(drawn([_card(runs=[_run(8.0)])], []))
+        source = BLOCK + "\\node[transform canvas={scale=0.5}] (a) {A};"
+
+        found, not_measured = _house.house_check(source, figure)
+
+        assert found == []
+        assert not_measured == [("type-below-floor", _house.CANVAS)]
+
+    @pytest.mark.parametrize(
+        "label",
+        ["{\\tikz[scale=0.5]\\node{x};}", "{\\begin{tikzpicture}\\node{x};\\end{tikzpicture}}"],
+    )
+    def test_a_picture_inside_a_node_label_leaves_the_type_floor_unmeasured(self, label):
+        figure = self._figure(drawn([_card(runs=[_run(8.0)])], []))
+
+        found, not_measured = _house.house_check(BLOCK + f"\\node (a) {label};", figure)
+
+        assert found == []
+        assert not_measured == [("type-below-floor", _house.NESTED)]
+
+    def test_a_tikzset_inside_a_node_label_is_not_a_picture(self):
+        figure = self._figure(drawn([_card(runs=[_run(12.0)])], []))
+
+        found, not_measured = _house.house_check(BLOCK + "\\node (a) {\\tikzset{}A};", figure)
+
+        assert (found, not_measured) == ([], [])
+
+    def test_a_canvas_transform_in_a_comment_is_ignored(self):
+        figure = self._figure(drawn([_card(runs=[_run(8.0)])], []))
+
+        found, not_measured = _house.house_check(BLOCK + "% transform canvas\n", figure)
+
+        assert [f.rule for f in found] == ["type-below-floor"]
+        assert not_measured == []
 
     def test_with_the_block_every_rule_runs(self):
         figure = self._figure(drawn([_card(fill=_tint(45))], []))

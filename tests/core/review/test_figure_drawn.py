@@ -540,3 +540,44 @@ def test_spaced_shape_and_node_names_compile_and_measure(tmp_path):
         assert {run.size_pt for run in b.runs} == {12.0}
         (line,) = drawn.lines
         assert line.stroke.written == "hot"
+
+
+def _sizes(tmp_path, body):
+    path = tmp_path / "fig.tex"
+    path.write_text(
+        "\\usetikzlibrary{calc}%\n\\begin{tikzpicture}\n" + body + "\n\\end{tikzpicture}%\n",
+        encoding="utf-8",
+    )
+    drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+    return sorted({run.size_pt for run in drawn.nodes["a"].runs})
+
+
+@pytest.mark.slow
+@needs_tikz
+class TestPrintedSizeAgainstRealLualatex:
+    @pytest.mark.parametrize(
+        ("body", "scales"),
+        [
+            ("\\node (a) {Alpha};", [1.0]),
+            ("\\node[scale=0.5] (a) {Alpha};", [0.5]),
+            ("\\node[transform shape, scale=0.5] (a) {Alpha};", [0.5]),
+            ("\\begin{scope}[scale=0.5, transform shape]\\node (a) {Alpha};\\end{scope}", [0.5]),
+            ("\\begin{scope}[scale=0.5]\\node (a) {Alpha};\\end{scope}", [1.0]),
+            ("\\node[rotate=90] (a) {Alpha};", [1.0]),
+            ("\\node[xscale=0.5] (a) {Alpha};", [1.0]),
+            ("\\node (a) {\\scalebox{0.5}{Alpha}};", [0.5]),
+            ("\\node (a) {\\scalebox{1}[0.5]{Alpha}};", [0.5]),
+            ("\\node (a) {\\rotatebox{90}{Alpha}};", [1.0]),
+            ("\\node[scale=0.5] (a) {\\scalebox{0.5}{Alpha}};", [0.25]),
+            ("\\node (a) {\\scalebox{0.5}{Al} pha};", [0.5, 1.0]),
+        ],
+    )
+    def test_text_is_measured_at_the_size_it_prints(self, tmp_path, body, scales):
+        plain = _sizes(tmp_path, "\\node (a) {Alpha};")[0]
+
+        assert _sizes(tmp_path, body) == pytest.approx([plain * s for s in scales], abs=0.02)
+
+    def test_a_resized_box_is_measured_smaller(self, tmp_path):
+        plain = _sizes(tmp_path, "\\node (a) {Alpha};")[0]
+
+        assert _sizes(tmp_path, "\\node (a) {\\resizebox{4mm}{!}{Alpha beta}};")[0] < plain / 2
