@@ -18,6 +18,7 @@ from typing import NamedTuple, TypedDict
 from chitragupta.core.corpus import ledger
 from chitragupta.core import ledger_tables, results
 from chitragupta.core._atomic_write import temp_sibling
+from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.ledger_citable import citable_citekeys
 from chitragupta.core.citekey_safety import citekey_pattern
 from chitragupta.core.draft.dossier import (
@@ -213,6 +214,8 @@ def apply_renames(draft: Path) -> Applied:
         return Applied([], [])
     by_key = section_citekeys(dossier_dir(draft), {old for old, _new, _same in plan})
     applied, changed, dropped = _swap(texts, draft, plan)
+    written = (*SWAPPED_FILES, REVISIONS_MD)
+    refuse_in_flight("The rename", [draft, *(dossier_dir(draft) / name for name in written)])
     _write_all({path: texts[path] for path in changed})
     sections = sorted({title for old, _n, _s in plan for title in by_key.get(old, [])})
     _log(draft, applied, sections, dropped)

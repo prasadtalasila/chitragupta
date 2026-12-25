@@ -5,7 +5,7 @@ from chitragupta.core.draft.authorship import journal_files, person_step
 from chitragupta.core.draft.dossier import _versions, dossier_dir
 from chitragupta.core.draft.dossier._archive import build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
-from chitragupta.core.draft.spec import spec_path
+from chitragupta.core.draft.spec import signoff_path, spec_path
 from chitragupta.core.draft.tldr import sidecar_path
 from chitragupta.core.figure._layout import layout_names
 from chitragupta.webapp._routes import _authored, draft_authored
@@ -184,6 +184,52 @@ def test_an_outline_read_at_another_digest_is_409_and_writes_nothing(project, cl
     answer = confirmed(client, SPEC, {"book": BOOK, "text": before + "\n", "base": "0" * 12})
     assert answer.status_code == 409 and "changed since it was read" in answer.text
     assert _outline(project) == before
+
+
+def _expect(client, route, body):
+    return confirm(client, route, body).json()["expect"]
+
+
+def _post(client, route, body, expect):
+    return client.post(route, json={**body, "expect": expect}, headers=HEADERS)
+
+
+def test_an_expect_confirmed_for_one_outline_does_not_write_another(project, client):
+    before = _outline(project)
+    expect = _expect(client, SPEC, {"book": BOOK, "text": before.replace("# ", "# A ", 1)})
+    answer = _post(client, SPEC, {"book": BOOK, "text": before.replace("# ", "# B ", 1)}, expect)
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"] == _authored.CHANGED
+    assert _outline(project) == before
+
+
+def test_an_expect_confirmed_for_a_write_does_not_sign(project, client):
+    signed = signoff_path(project / BOOK)
+    before = signed.read_bytes() if signed.exists() else None
+    expect = _expect(client, SPEC, {"book": BOOK, "text": _outline(project) + "\n"})
+    answer = _post(client, "/api/draft/spec/sign", {"book": BOOK, "by": "Someone"}, expect)
+    assert answer.status_code == 409
+    assert (signed.read_bytes() if signed.exists() else None) == before
+
+
+def test_the_same_body_in_another_key_order_keeps_its_expect(project, client):
+    edited = _outline(project).replace("# ", "# Edited ", 1)
+    expect = _expect(client, SPEC, {"book": BOOK, "text": edited})
+    answer = client.post(
+        SPEC, json={"expect": expect, "text": edited, "book": BOOK}, headers=HEADERS
+    )
+    assert answer.status_code == 200, answer.text
+    assert _outline(project) == edited
+
+
+def test_an_outline_changed_after_its_confirmation_is_still_409(project, client):
+    body = {"book": BOOK, "text": _outline(project).replace("# ", "# Edited ", 1)}
+    expect = _expect(client, SPEC, body)
+    spec_path(project / BOOK).write_text(_outline(project) + "\nMoved.\n", encoding="utf-8")
+    moved = _outline(project)
+    answer = _post(client, SPEC, body, expect)
+    assert answer.status_code == 409
+    assert _outline(project) == moved
 
 
 @pytest.mark.parametrize(

@@ -1,10 +1,13 @@
+import json
 import shutil
 
 import pytest
 
+from chitragupta.core import _journal_steps
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _drift, _renames
+from chitragupta.core.refusals import Conflict
 from tests.conftest import seed_renames as _seed
 
 
@@ -96,6 +99,20 @@ class TestApply:
         assert sorted(applied[0].files) == sorted(
             [str(draft), *(str(target / n) for n in ("evidence.md", "rejected.md", "sections.md"))]
         )
+
+    @pytest.mark.parametrize("named", ["", "evidence.md", "revisions.md"])
+    def test_apply_renames_is_refused_while_a_carry_names_the_draft(self, draft, named):
+        _seed(["new_2023"], [("old_2023", "new_2023", True)])
+        target = dossier.dossier_dir(draft)
+        path = target / named if named else draft
+        folder = _journal_steps.journal_dir()
+        folder.mkdir(exist_ok=True)
+        step = {"op": "write", "path": _journal_steps._relative(path)}
+        (folder / "tx.committed.json").write_text(json.dumps({"steps": [step]}), encoding="utf-8")
+        before = {p: p.read_bytes() for p in [draft, *target.iterdir()] if p.is_file()}
+        with pytest.raises(Conflict, match="still has files to place here"):
+            _renames.apply_renames(draft)
+        assert {p: p.read_bytes() for p in [draft, *target.iterdir()] if p.is_file()} == before
 
     def test_logs_a_revision(self, draft):
         _seed(["new_2023"], [("old_2023", "new_2023", True)])

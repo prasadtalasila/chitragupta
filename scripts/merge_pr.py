@@ -174,24 +174,9 @@ def commit_body(pr_body: str) -> CommitBody:
 _CODE_SPAN_RE = re.compile(r"```.*?```|`[^`]*`", re.DOTALL)
 
 
+# Reported, never blocking: GitHub silently ignores a keyword inside a code span, and a PR
+# legitimately quoting one (this repository's plans do) must still be mergeable.
 def inert_closing_keywords(pr_body: str) -> list[str]:
-    """Closing keywords sitting inside a code span, which do nothing.
-
-    GitHub links and closes an issue from `Closes #N` in a PR body, and
-    silently does not when the same text is inside backticks or a fence.
-    The failure has no symptom at merge time: the PR merges, the issue
-    stays open, and the next person reads a closed PR beside an open
-    issue and cannot tell whether that was deliberate.
-
-    Seen on #430, which carried ``Closes #421.`` in backticks -- copied
-    from `plans/f3-agenda-reviser.md`, which quotes that line as what PR
-    1 should say. The issue had to be closed by hand afterwards.
-
-    Reported rather than corrected, and never blocking: a PR
-    legitimately quoting a keyword (this repository's own plans do) must
-    still be mergeable. `--dry-run` is where a person sees this, which is
-    the point at which it is still cheap to fix.
-    """
     return [
         match.group(0)
         for span in _CODE_SPAN_RE.finditer(pr_body)
@@ -215,23 +200,31 @@ def _gh(*args: str, input_text: "str | None" = None) -> str:
     return result.stdout
 
 
-def _pr_body(pr_number: int) -> str:
-    """The description as written. Parsed here rather than by `--jq`,
-    which decoded the text `\\u0000` into a NUL byte (#1166)."""
-    return json.loads(_gh("pr", "view", str(pr_number), "--json", "body"))["body"]
+# Parsed here rather than by `--jq`, which decodes the text `\u0000` into a NUL byte.
+def _pr(pr_number: int) -> dict:
+    return json.loads(_gh("pr", "view", str(pr_number), "--json", "body,title,headRefOid"))
 
 
-def _merge(pr_number: int, body: str) -> None:
-    """`gh pr merge --squash`, with the checked body on stdin.
+# GitHub makes the title the commit subject, so it is held to the body's printable and
+# closing-keyword rules.
+def _title_problem(title: str) -> "str | None":
+    if not title.isprintable():
+        return "the PR title contains a control or invisible character"
+    keyword = _CLOSING_RE.search(title)
+    if keyword:
+        return (
+            f"the PR title carries the closing keyword {keyword.group(0)!r}, which closes that "
+            "issue when the commit lands on main. Put it in the PR description instead"
+        )
+    return None
 
-    On this host `gh pr merge` has reported a worktree-cleanup error even
-    when the remote merge succeeded -- cosmetic, not a real failure, and
-    re-running the merge is the wrong response to it (the PR is already
-    merged). So a failure here is checked against the PR's actual state
-    before being treated as real.
-    """
+
+# Pinned to the head the checks read. `gh pr merge` has reported a worktree-cleanup error after a
+# remote merge succeeded, so a failure is checked against the PR's state before it counts.
+def _merge(pr_number: int, body: str, head: str) -> None:
     try:
-        _gh("pr", "merge", str(pr_number), "--squash", "--body-file", "-", input_text=body)
+        merge = ("--squash", "--match-head-commit", head, "--body-file", "-")
+        _gh("pr", "merge", str(pr_number), *merge, input_text=body)
     except subprocess.CalledProcessError:
         state = _gh("pr", "view", str(pr_number), "--json", "state", "--jq", ".state").strip()
         if state != "MERGED":
@@ -306,18 +299,23 @@ def main(argv: "list[str] | None" = None) -> int:
         # reasoning as `_gh`.
         body = _checked(sys.stdin.buffer.read().decode("utf-8"))
         return 0 if body is not None else 1
-    body = _checked(_pr_body(args.pr_number))
+    pr = _pr(args.pr_number)
+    body = _checked(pr["body"])
     if body is None:
+        return 1
+    problem = _title_problem(pr["title"])
+    if problem:
+        print(f"refusing: {problem}: {pr['title']!r}", file=sys.stderr)
         return 1
     # Last, and immediately before the merge: the value of the check is
     # that nothing happens between it and `gh pr merge`. `--dry-run`
     # reports it too, since that is where a person looks first and a
     # body for a merge that would be refused is misleading.
-    if _sibling("check_version_bump").blocks_a_merge():
+    if _sibling("check_version_bump").blocks_a_merge(pr["headRefOid"]):
         return 1
     if args.dry_run:
         return 0
-    _merge(args.pr_number, str(body))
+    _merge(args.pr_number, str(body), pr["headRefOid"])
     return 0
 
 
