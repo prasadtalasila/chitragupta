@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core import _atomic_write, config, init, results
 from chitragupta.core.config_load import ConfigValueError, load
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
-from chitragupta.core.draft import acronyms
+from chitragupta.core.draft import acronyms, citation_gate
 from chitragupta.core.draft.citation_gate import build_gate
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.failures import explained
@@ -73,7 +73,21 @@ def test_a_builder_refuses_with_its_envelope(isolated_config):
     draft.write_bytes(BINARY)
     with pytest.raises(EnvironmentRefused, match="survey.md is not UTF-8 text") as raised:
         build_gate([str(draft)])
-    assert results.refusal_document(raised.value)["verb"] == "draft gate"
+    document = results.refusal_document(raised.value)
+    assert (document["verb"], document["refusal"]["exit_code"]) == ("draft gate", 3)
+
+
+def test_the_gate_raises_what_nothing_explains(isolated_config, monkeypatch):
+    draft = isolated_config.DRAFTS_DIR / "survey.md"
+    draft.parent.mkdir(parents=True, exist_ok=True)
+    draft.write_text("Text.\n", encoding="utf-8")
+
+    def broken(*_args):
+        raise OSError("a bug")
+
+    monkeypatch.setattr(citation_gate, "_check", broken)
+    with pytest.raises(OSError, match="a bug"):
+        build_gate([str(draft)])
 
 
 @pytest.mark.parametrize(

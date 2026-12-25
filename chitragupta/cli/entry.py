@@ -19,14 +19,6 @@ INTERRUPTED = (
     "Interrupted: the command stopped before it finished. Run it again when you are ready."
 )
 PIPE_CLOSED = 141
-INTERRUPTED = (
-    "Interrupted: the command stopped before it finished. Run it again when you are ready."
-)
-BAD_SETTINGS = (
-    "The settings cannot be used: {exc}\n"
-    "Correct config.toml or the environment variable, then run this again."
-)
-PIPE_CLOSED = "Output cut short: the program reading it closed the pipe."
 # `draft gate` could not check anything: the code `citation_gate_hook.py`
 # blocks on as "not a bad citekey". Pinned to `ledger_refusals.EXIT_UNREADABLE`
 # in tests/cli/test_entry.py.
