@@ -16,6 +16,7 @@ from chitragupta.core import events, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.policy import guard
+from chitragupta.core.progname import shell_line
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import UsageRefused
@@ -167,7 +168,7 @@ def _drop_renders(draft: Path) -> list[str]:
     for fmt in gone:
         review.report_path(draft, "agenda", fmt).unlink(missing_ok=True)
     if gone:
-        again = f"chitragupta review agenda {dossier.draft_relpath(draft)}"
+        again = shell_line(["chitragupta", "review", "agenda", dossier.draft_relpath(draft)])
         events.note(
             f"removed this agenda's earlier {' and '.join(gone)}: an accept or un-accept files "
             f"only its .md and .json, so they would no longer match it; run `{again}` to render "

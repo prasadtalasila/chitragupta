@@ -6,10 +6,13 @@ prints.
 """
 
 import os
+import shlex
+import subprocess
 import sys
 
 # Matched exactly: a prefix test would match `chitragupta-old` or other `cg*` programs.
 CONSOLE_SCRIPTS = ("chitragupta", "cg")
+_WINDOWS = os.name == "nt"
 
 
 def prog_for(layer: str) -> str:
@@ -26,3 +29,10 @@ def prog_for(layer: str) -> str:
 def prog_for_command(name: str) -> str:
     """For a command with no `python -m chitragupta.<name>` module, such as `webapp`."""
     return f"{prog_for('')} {name}"
+
+
+def shell_line(words: list[str]) -> str:
+    """A command a person pastes into this platform's shell: each word must read back as itself,
+    so a draft name with a space or `;` stays one argument.
+    """
+    return subprocess.list2cmdline(words) if _WINDOWS else shlex.join(words)

@@ -1,3 +1,6 @@
+import shlex
+import subprocess
+
 import chitragupta.core.progname as progname
 
 
@@ -37,3 +40,19 @@ class TestProgForCommand:
     def test_console_script_form_matches_prog_for(self, monkeypatch):
         monkeypatch.setattr(progname.sys, "argv", ["/venv/bin/cg"])
         assert progname.prog_for_command("webapp") == "cg webapp"
+
+
+WORDS = ["chitragupta", "review", "agenda", "content/drafts/a b;c$(x).md"]
+
+
+def test_a_shell_line_parses_back_to_its_words_on_posix(monkeypatch):
+    monkeypatch.setattr(progname, "_WINDOWS", False)
+    line = progname.shell_line(WORDS)
+    assert shlex.split(line) == WORDS
+
+
+def test_a_shell_line_on_windows_is_its_command_line_form(monkeypatch):
+    monkeypatch.setattr(progname, "_WINDOWS", True)
+    words = [*WORDS[:3], r"C:\Users\me\content\drafts\a b.md"]
+    assert progname.shell_line(words) == subprocess.list2cmdline(words)
+    assert progname.shell_line(words).endswith(r'"C:\Users\me\content\drafts\a b.md"')

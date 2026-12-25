@@ -1,5 +1,7 @@
 import json
 import os
+import shlex
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -7,6 +9,7 @@ import pytest
 from chitragupta.core import review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.progname import shell_line
 from chitragupta.core.review import agenda
 from chitragupta.core.review.agenda import _accept
 from tests.conftest import content_draft
@@ -16,7 +19,11 @@ SENTENCE = "Digital twins are widely deployed in industry."
 
 @pytest.fixture
 def draft(isolated_config, monkeypatch):
-    path = content_draft(isolated_config, "drafts/t/survey.md")
+    return _a_draft(isolated_config, monkeypatch, "drafts/t/survey.md")
+
+
+def _a_draft(isolated_config, monkeypatch, name):
+    path = content_draft(isolated_config, name)
     path.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
     monkeypatch.setattr(
         agenda._sources.style_check,
@@ -124,11 +131,15 @@ def _earlier_renders(draft):
 
 
 def _removed_note(draft):
+    again = shell_line(["chitragupta", "review", "agenda", draft_relpath(draft)])
     return (
         "removed this agenda's earlier tex and pdf: an accept or un-accept files only its .md "
-        "and .json, so they would no longer match it; run "
-        f"`chitragupta review agenda {draft_relpath(draft)}` to render them again"
+        f"and .json, so they would no longer match it; run `{again}` to render them again"
     )
+
+
+def _command_in(note):
+    return note.split("; run `", 1)[1].rsplit("` to render", 1)[0]
 
 
 def test_a_bare_run_still_renders_every_format(draft, renders):
@@ -162,3 +173,16 @@ def test_an_accept_with_no_earlier_renders_says_nothing_of_them(draft, renders):
     payload = agenda.build_agenda(draft, accept=[_only_id(draft)])
     assert renders == []
     assert not any("earlier" in note for note in payload["notes"])
+
+
+@pytest.mark.parametrize("name", ["drafts/t/my survey.md", "drafts/t/a;b$(touch x).md"])
+def test_the_rerender_command_reads_back_as_its_own_words(isolated_config, monkeypatch, name):
+    draft = _a_draft(isolated_config, monkeypatch, name)
+    _earlier_renders(draft)
+    payload = agenda.build_agenda(draft, accept=[_only_id(draft)], formats=["md"])
+    [note] = [note for note in payload["notes"] if note.startswith("removed this agenda's")]
+    words = ["chitragupta", "review", "agenda", draft_relpath(draft)]
+    if os.name == "nt":
+        assert _command_in(note) == subprocess.list2cmdline(words)
+    else:
+        assert shlex.split(_command_in(note)) == words
