@@ -25,7 +25,7 @@ export function watchSlowCalls(page: Page): void {
 beforeEach(({ task, onTestFailed }) => {
   slow = [];
   onTestFailed(() => {
-    const open = [...started].map(([request, at]) => `${named(request)} unanswered after ${Date.now() - at} ms`);
+    const open = [...started].filter(([, at]) => Date.now() - at >= SLOW_MS).map(([request, at]) => `${named(request)} unanswered after ${Date.now() - at} ms`);
     if (slow.length + open.length > 0) console.error(`API calls of "${task.name}" over ${SLOW_MS} ms:\n${[...slow, ...open].join("\n")}`);
   });
 });
