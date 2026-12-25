@@ -68,7 +68,7 @@ const file = computed(() => props.name ?? props.draft);
 const tex = computed(() => file.value.endsWith(".tex"));
 // The core's gate, as the steps report it: read when the draft opens, after each save, gate and sync.
 const unknown = computed(() => (props.name ? [] : (steps.drafts[props.draft]?.entry?.gate?.unknown.map((found) => found.citekey) ?? [])));
-const result = useResult(() => props.draft, expect, ({ line, citekey }) => (editShown.value ? editAt(line) : reader.value?.target(line, citekey)));
+const result = useResult(() => props.draft, () => Boolean(props.name), expect, ({ line, citekey }) => (editShown.value ? editAt(line) : reader.value?.target(line, citekey)));
 if (!props.name && !steps.drafts[props.draft]) void steps.refresh(props.draft);
 const tinted = computed(() => tintOf(props.draft));
 // The ranges name the text they were read from; once it changes they would tint the wrong words.
@@ -209,7 +209,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
     <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
-    <ResultLine v-if="!name" :outcome="result.outcome.value" :gate="result.gate.value" @show="result.show" @command="result.command" />
+    <ResultLine :outcome="result.outcome.value" :gate="result.gate.value" @show="result.show" @command="result.command" />
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
     <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />

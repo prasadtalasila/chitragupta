@@ -55,6 +55,7 @@ defineExpose({ focus: () => (trigger.value!.$el as HTMLElement).focus() });
           @click="choose(action)"
         >{{ action.label }}<template v-if="action.mark"><span aria-hidden="true">{{ action.mark.icon }}</span><span class="sr-only">, {{ action.mark.words }}</span></template></component>
         <p v-if="action.note" :id="`more-${action.id}`" class="text-muted-foreground px-3 pb-1 text-xs">{{ action.note }}</p>
+        <hr v-if="action.last && action !== actions.at(-1)">
       </template>
       <slot v-if="!forming" />
     </PopoverContent>

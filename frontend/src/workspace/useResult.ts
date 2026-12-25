@@ -12,16 +12,18 @@ interface Shown {
   command(): void;
 }
 
-// What the line under the toolbar says of the draft whose text on disk is `expect`. `go`: to one missing citation.
-export function useResult(draft: () => string, expect: Ref<string>, go: (place: Outcome["unknown"][number]) => void): Shown {
+// What the line under the toolbar says of the draft whose text on disk is `expect`. `file`: one of its
+// dossier's files is shown instead, which holds no citation to go to. `go`: to one missing citation.
+export function useResult(draft: () => string, file: () => boolean, expect: Ref<string>, go: (place: Outcome["unknown"][number]) => void): Shown {
   const outcomes = useOutcomeStore();
   const steps = useStepsStore();
   const log = useConsoleStore();
   const outcome = computed(() => {
     const last = outcomes.last[draft()];
-    return last?.expect === expect.value ? last : null;
+    if (last?.expect !== expect.value) return null;
+    return file() ? { ...last, unknown: [] } : last;
   });
-  const gate = computed(() => steps.drafts[draft()]?.entry?.gate ?? null);
+  const gate = computed(() => (file() ? null : steps.drafts[draft()]?.entry?.gate) ?? null);
   let shown: Outcome["unknown"] = [];
   let next = 0;
   // Each press goes to the next one; another result starts from its first.

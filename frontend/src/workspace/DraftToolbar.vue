@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from "lucide-vue-next";
-import { computed, defineAsyncComponent, onMounted, onUpdated, ref } from "vue";
+import { computed, defineAsyncComponent, onMounted, onUpdated, ref, watch } from "vue";
 
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
 import { gate } from "@/api/reads";
@@ -74,7 +74,7 @@ const all = computed<Tool[]>(() => [
     actions: writes.value
       ? [
           { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
-          { id: "roll-back", label: "Roll back…", run: openRollback },
+          { id: "roll-back", label: "Roll back…", last: true, run: openRollback },
         ]
       : [{ id: "hand", label: "Hand to agent", disabled: !agent.session || agent.choosing, run: handOrAsk }],
   },
@@ -90,6 +90,11 @@ const { row, inMenu, measuring } = useOneRow(all, {
   keyOf: (tool) => [tool.id, bound.value, ...tool.actions.flatMap((action) => [action.label, action.mark?.icon, action.note])].join(" "),
   forced: () => !props.fits,
   lost: () => (more.value ? more.value.focus() : tools().at(-1)!.focus()),
+});
+// A form left open as its tool went to the menu must not open by itself when the tool comes back.
+watch(row, (shown) => {
+  if (!shown.some((tool) => tool.id === "revise")) revising.value = false;
+  if (!shown.some((tool) => tool.id === "hand")) menuOpen.value = false;
 });
 const split = computed<MenuAction[]>(() => (props.fits ? [] : [{ id: "split", label: "⫼ Side by side", pressed: props.mode === "split", disabled: true, note: NEEDS_WIDTH }]));
 const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => tool.actions)]);

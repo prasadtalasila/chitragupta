@@ -145,6 +145,24 @@ describe("the draft toolbar's one row", () => {
     expect(document.activeElement).toBe(document.querySelector("[data-carry]"));
   });
 
+  it("sets the agent's own actions apart from the tools after them in the menu", async () => {
+    await shown(0, {}, PASSING);
+    await openMenu();
+    const kids = [...document.querySelector('[data-slot="popover-content"]')!.children].map((found) => found.getAttribute("data-more-item") ?? found.tagName);
+    expect(kids.slice(0, 6)).toEqual(["revise", "P", "take-back", "roll-back", "HR", "gate"]);
+  });
+
+  it("never opens a form by itself when its tool comes back to the row", async () => {
+    const resize = await shown(null);
+    document.querySelector<HTMLElement>("[data-revise]")!.click();
+    await settle();
+    expect(document.querySelector('[data-slot="popover-content"]')).not.toBeNull();
+    await resize(0);
+    await resize(6);
+    expect(document.querySelector("[data-revise]")).not.toBeNull();
+    expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
+  });
+
   it("asks before stamping from the menu", async () => {
     await shown(0);
     await openMenu();

@@ -24,6 +24,10 @@ export const useOutcomeStore = defineStore("outcome", {
     say(draft: string, outcome: Omit<Outcome, "time">): void {
       this.last[draft] = { ...outcome, time: Date.now() };
     },
+    // After a corpus job: a result may have been about papers it added or removed.
+    forget(): void {
+      this.last = {};
+    },
     // A check of the one draft. `problem` says why no citekey can be checked, so nothing passes under it.
     check(draft: string, { files, problem }: GatePayload, expect: string, entry: number): void {
       const file = files[0]!;

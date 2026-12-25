@@ -123,6 +123,17 @@ describe("the Skeleton step of a skeleton", () => {
     await vi.waitFor(() => expect(strip().querySelector('[role="alert"]')?.textContent).toContain("network"));
   });
 
+  it("reads the text again after a rollback of this draft, and not of another", async () => {
+    const { fetcher } = await at({ stage: "skeleton" });
+    const before = calls(fetcher, "/api/draft/text?");
+    const rolled = (draft: string, key: number) => useAgentStore().items.push({ kind: "rollback", key, agent: null, rollback: { kind: "rollback", seq: key, agent: null, draft, restored_from: "001", saved_as: "002", restored: [], left: [] } } as never);
+    rolled("content/drafts/other.md", 3);
+    await settle();
+    expect(calls(fetcher, "/api/draft/text?")).toBe(before);
+    rolled(DRAFT, 4);
+    await vi.waitFor(() => expect(calls(fetcher, "/api/draft/text?")).toBe(before + 2));
+  });
+
   it("reads the text again after a gate the agent ran", async () => {
     const { fetcher } = await at({ stage: "skeleton" });
     const before = calls(fetcher, "/api/draft/text?");

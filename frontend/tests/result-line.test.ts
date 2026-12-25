@@ -162,9 +162,13 @@ describe("the result line under the draft's toolbar", () => {
     expect(status().textContent).toContain(FAILED);
   });
 
-  it("is not drawn over a dossier file", async () => {
+  it("says a run's result over a dossier file too, with no place in it to go to, and nothing unasked", async () => {
     await documentOf({ name: "scope.md" }, GATE);
-    expect(document.querySelector("[data-result-line]")).toBeNull();
+    expect(status().textContent).toBe("");
+    useOutcomeStore().say(DRAFT, { state: "failed", text: FAILED, expect: "e".repeat(64), entry: 1, unknown: UNKNOWN });
+    await settle();
+    expect(status().textContent).toContain(FAILED);
+    expect(buttons()).toEqual(["Command"]);
   });
 
   const LINES = "# T\n\nOne.\n\nTwo.\n\nThree.\n";
