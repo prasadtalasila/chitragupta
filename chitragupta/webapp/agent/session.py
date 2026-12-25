@@ -13,6 +13,7 @@ from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _rewrite
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
+from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._feedback import FeedbackRelay
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_runs import TurnRuns
@@ -60,7 +61,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.turn, self.running, self.resumed, self.stopped = 0, False, False, False
         self._closing = self._broken = self._rolling = False
         self.background: tuple[str, ...] = ()
-        self.buffer: list[dict] = []
+        self.buffer = EventBuffer()
         self.pending: dict[str, Pending] = {}
         self.grants: set[tuple[str, ...]] = set()
         self._once: dict[str, list[str]] = {}
@@ -107,7 +108,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
                 self._publish(self.session_event(), keep=False)
             raise
         self.turn += 1
-        self.buffer, self._text = [], ""
+        self.buffer, self._text = EventBuffer(), ""
         said = text if asked is None else asked.label
         self._publish({"kind": "prompt", "agent": None, "text": said, "turn": self.turn})
         self._begins(asked)
@@ -167,7 +168,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.grants.clear()
         self.binder.forget()
         self.scope_file.reset()
-        self.buffer, self._text, self.turn = [], "", 0
+        self.buffer, self._text, self.turn = EventBuffer(), "", 0
         self._summaries.clear()
         self._tools_back()
         self.adapter = self._spawn(self.scope_file)

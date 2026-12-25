@@ -209,7 +209,7 @@ def test_the_page_hears_the_list_the_choice_and_the_reported_model(made):
         await eventually(lambda: session.models.running == "model-b")
         told = _models(subscriber)
         replayed = _events(session.attach())
-        kept = [event["kind"] for event in session.buffer]
+        kept = [event["kind"] for event in session.buffer.after(0)]
         await session.close()
         return listed, fixed, told, replayed, kept
 

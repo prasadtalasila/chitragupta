@@ -12,7 +12,7 @@ never comes.
 | --- | --- |
 | `app.test.ts` | the top bar, the token, the licence notices, the style nonce, `axe-core` finding a seeded violation |
 | `shell.test.ts` | the four widths on a draft's Outline step (its steps, the step and the Agent pane), each pane scrolling on its own, the steps drawer at 1024px closed by `Esc`, `Ctrl+Shift+1/2/3` and `Esc` from a text box, the resize handles and the steps collapsed to their icon form by `Enter` and kept after a reload, landmarks, 44px targets, reduced motion, `axe-core` in both themes, the step kept at its minimum after a drag of the Agent's handle with the steps yielding to their icon form after a reload, and saved widths too wide for the window fitted beside the step |
-| `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, New conversation, offline |
+| `agent.test.ts` | a streamed reply, Stop and `Ctrl+.`, `Ctrl+Enter`, `↑`, the stream across the four widths with `Esc` pressed, a reload, a stream broken twice mid-reply and the reply shown whole and once, New conversation, offline |
 | `card.test.ts` | the approval card: focus, `inert`, `Tab`, `Esc` and `Enter`, a reload, each answer, a sign-off, two requests at once ("1 of 2"), `Ctrl+Shift+3`, Stop |
 | `help.test.ts` | the Help sheet, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
 | `search.test.ts` | the top bar's box on the sample project's papers: `Ctrl+K` from the prompt box, `Esc` closing the popup, emptying the box and leaving it, `Enter` showing every match in Find with no ranking request while typing, a query sent to the Query page and the box back on Find, `axe-core` with each popup open at 1440 and 375px |

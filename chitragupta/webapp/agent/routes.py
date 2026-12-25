@@ -45,6 +45,8 @@ class _Body(BaseModel):
 
 class SessionBody(_Body):
     resume: Annotated[str | None, Field(pattern=SESSION_ID)] = None
+    # The last event the page applied: the replay holds only later ones.
+    after: Annotated[int, Field(ge=0)] = 0
 
 
 class PromptBody(_Body):
@@ -139,7 +141,7 @@ class EventStream(StreamingResponse):
 
 def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
     async def open_session(body: SessionBody) -> Response:
-        subscriber = await sessions.attach(body.tab, body.resume)
+        subscriber = await sessions.attach(body.tab, body.resume, body.after)
         return EventStream(
             stream(subscriber, keepalive), lambda: sessions.detached(body.tab, subscriber)
         )

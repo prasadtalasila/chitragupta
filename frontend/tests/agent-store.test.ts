@@ -43,7 +43,7 @@ describe("attaching", () => {
     expect(sessionStorage.getItem(SESSION_KEY)).toBe("s-1");
     expect(agent.view).toBe("conversation");
     await agent.attach();
-    expect(fake.bodies["/api/agent/session"]?.at(-1)).toEqual({ tab: agent.tab, resume: "s-1" });
+    expect(fake.bodies["/api/agent/session"]?.at(-1)).toEqual({ tab: agent.tab, resume: "s-1", after: 3 });
   });
 
   it("does not keep the id of a conversation nobody has written in", async () => {

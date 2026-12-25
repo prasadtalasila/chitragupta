@@ -63,6 +63,12 @@ describe("openSession", () => {
     expect(sentBody(fetcher)[1]).toEqual({ tab: "tab-1", resume: "abc" });
   });
 
+  it("sends the last seq the page applied, so the replay holds only later events", async () => {
+    const fetcher = streaming([]);
+    await openSession("tab-1", "abc", new AbortController().signal, 7);
+    expect(sentBody(fetcher)[1]).toEqual({ tab: "tab-1", resume: "abc", after: 7 });
+  });
+
   it("refuses an event that is not JSON, or that does not match the schema", async () => {
     streaming(["data: {nope\n\n"]);
     const bad = await openSession("t", null, new AbortController().signal);
