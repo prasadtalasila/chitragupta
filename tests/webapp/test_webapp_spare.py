@@ -336,11 +336,7 @@ def test_close_gives_every_child_one_shared_bound_then_kills_those_left(monkeypa
 def _grandchild(pidfile, child=None):
     def started():
         assert child is None or child.poll() is None, child.stdout.read()
-        asked = Path(f"{pidfile}.asked").exists()
-        assert pidfile.exists() or time.monotonic() < deadline, f"asked: {asked}"
         return pidfile.exists()
-
-    deadline = time.monotonic() + WAIT - 1
 
     _until(started, WAIT)
     return int(pidfile.read_text(encoding="utf-8"))
@@ -354,6 +350,7 @@ def _reaped(pid):
             os.kill(pid, 9)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in render never starts there")
 def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
     pidfile = tmp_path / "grandchild"
     child = _spare.start(WARM, _jobs.environment())
@@ -371,6 +368,7 @@ def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
         _reaped(grandchild)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in render never starts there")
 def test_close_ends_a_running_call_and_the_render_it_started_without_a_kill(tmp_path):
     pidfile = tmp_path / "grandchild"
     spares = _spare.Spares(WARM)

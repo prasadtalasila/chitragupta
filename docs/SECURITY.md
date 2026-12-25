@@ -1181,7 +1181,9 @@ who cannot read your files. They do not stop:
   login link and the plugin's `shell.env` there are untested. No webapp
   session has been run on a real Windows desktop: the server lock's
   retry under `msvcrt` and the webapp's OpenCode database path there are
-  covered only by CI's Windows run of the unit tests.
+  covered only by CI's Windows run of the unit tests. That a slow
+  command's process ends the pandoc and TeX engine it started is tested
+  on Linux only.
 
 ### Prompt injection, in the webapp and the terminal
 

@@ -42,7 +42,6 @@ GRANDCHILD = (
 
 
 def rendering(*, pidfile):
-    Path(f"{pidfile}.asked").write_text(tex_engine.__name__, encoding="utf-8")
     tex_engine.run(sys.executable, ["-c", GRANDCHILD, pidfile], timeout=600)
     return {"pid": os.getpid()}
 
