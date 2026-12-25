@@ -15,7 +15,8 @@ from chitragupta.core.draft.style_acronym_case import _prose
 
 RULES = {"acronym-repeat": "chitragupta.AcronymRepeat"}
 
-_ACRONYM = re.compile(r"\(([A-Z]{2,6})\)")
+# Any letter, so a capital outside ASCII counts; `findings` keeps only the upper-case ones.
+_ACRONYM = re.compile(r"\(([^\W\d_]{2,6})\)")
 _LOOK_BACK = 200
 # Up to eight words. A blank line, a table cell or punctuation ends the
 # phrase; a hard wrap does not.
@@ -45,7 +46,7 @@ def findings(draft: Path) -> list[dict]:
     for match in _ACRONYM.finditer(text):
         acronym = match.group(1)
         written = _expansion(text[max(0, match.start() - _LOOK_BACK) : match.start()], acronym)
-        if written is None or acronym in found:
+        if not acronym.isupper() or written is None or acronym in found:
             continue
         line = line_of(text, match.start())
         if acronym not in first:

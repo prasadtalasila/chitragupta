@@ -42,10 +42,19 @@ def test_an_expansion_with_more_words_than_letters_is_read_whole(tmp_path):
         FIRST + "They call it ``an asset administration shell (AAS) for all''.\n",
         FIRST + "```text\nasset administration shell (AAS)\n```\n",
         FIRST + "## References\n\nAsset administration shell (AAS).\n",
+        "Uses ein Übertragungs Äquivalent (ÜÄq).\n\nUses ein Übertragungs Äquivalent (ÜÄq).\n",
+        "Unter der Übung (über).\n\nUnter der Übung (über).\n",
     ],
 )
 def test_what_is_not_a_second_expansion(tmp_path, text):
     assert _run(tmp_path, text) == []
+
+
+def test_an_acronym_with_a_non_ascii_capital_is_checked(tmp_path):
+    text = "The Übertragungs Ämter Organisation (ÜÄO) met.\n\n" * 2
+    [found] = _run(tmp_path, text)
+    assert found["match"] == "Übertragungs Ämter Organisation (ÜÄO)"
+    assert found["line"] == 3
 
 
 def test_draft_style_runs_it():
