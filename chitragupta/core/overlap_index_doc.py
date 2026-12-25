@@ -65,7 +65,7 @@ def _patterns() -> tuple[re.Pattern, re.Pattern]:
 class _Word:
     """`WORD` for its importers, the pattern itself built on first use."""
 
-    def __getattr__(self, name: str):
+    def __getattr__(self, name: str) -> object:
         return getattr(_patterns()[0], name)
 
 
