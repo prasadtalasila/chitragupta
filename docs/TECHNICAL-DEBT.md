@@ -256,8 +256,8 @@ deletes its entry, in the PR that pays it.
   *Refactor:* table-driven dispatch where the branches are cases, as
   `_aid_note`'s are.
 - **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
-  `_Container._item` (24 statements) and `_container` (10 branches), in a
-  234-line module whose block-opener patterns already moved to
+  `_Container._block` (20 statements, 12 branches) and `_list_item`
+  (9 branches), in a 233-line module whose block-opener patterns already moved to
   `_markdown_openers.py`. It is the code every gate run uses to tell
   prose from code and comments. *Refactor:* split the block scanner from
   the inline one.

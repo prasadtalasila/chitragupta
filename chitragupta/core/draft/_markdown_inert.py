@@ -19,11 +19,11 @@ from chitragupta.core.draft._markdown_lines import (
     TableBorders,
     dedent,
     document_lines,
-    drop,
     indent,
     is_blank,
     is_setext,
     is_term,
+    item_start,
     simple_table,
     unquote,
     yaml_end,
@@ -45,6 +45,7 @@ class _Container(ContainerText):
         self._raw_closers: dict = {}
         self._defining = False
         self._both_readings: set[int] = set()
+        self._after_term = False
 
     def fence_at(self, row: int) -> "int | None":
         # None when the fence is not complete.
@@ -65,9 +66,9 @@ class _Container(ContainerText):
         rest = line.text[chars:]
         if rest.startswith("```") and self.fence_at(row) is not None:
             return True
-        if self.in_item and openers.ITEM_RE.match(rest):
+        if self.in_item and openers.ITEM_RE.match(rest) and not openers.RULE_RE.match(rest):
             return True
-        return bool(openers.DEFINITION_RE.match(rest) or openers.FOOTNOTE_RE.match(rest))
+        return bool(openers.is_definition(rest, columns) or openers.FOOTNOTE_RE.match(rest))
 
     def paragraph_end(self, row: int) -> int:
         start = row + 1
@@ -94,6 +95,7 @@ class _Container(ContainerText):
         columns, chars = indent(line)
         rest = line.text[chars:]
         defining, self._defining = self._defining, False
+        self._after_term = defining
         handled = self._term(row) if defining and columns < 4 else None
         handled = handled or (self._before_heading(row, chars, rest) if columns < 4 else None)
         handled = handled or self._heading(row) or self._table(row)
@@ -166,6 +168,8 @@ class _Container(ContainerText):
     def _container(self, row: int, chars: int, rest: str) -> "int | None":
         if openers.RULE_RE.match(rest):
             return self._tables.after(row) or row + 1
+        if rest.startswith("--"):
+            return self._tables.after(row)
         if self.depth >= _MAX_DEPTH:
             return None
         if rest.startswith(">"):
@@ -174,14 +178,22 @@ class _Container(ContainerText):
         if match:
             return self._item(row, chars + match.end(), True, self.in_item)
         match = openers.ITEM_RE.match(rest)
-        if match:
-            example = openers.EXAMPLE_RE.fullmatch(match.group())
-            below = self.lines[row + 1].text if row + 1 < len(self.lines) else ""
-            if example and not openers.UNDERLINE_RE.match(below) and row not in self._both_readings:
-                self.found.labels.add(example.group(1) or example.group(2))
-            defines = self._defining = match.group() in (":", "~")
-            return self._item(row, chars + match.end(), defines, self.in_item or not defines)
-        return None
+        return self._list_item(row, chars, match) if match else None
+
+    def _list_item(self, row: int, chars: int, match: "re.Match") -> int:
+        # Pandoc reads a definition marker only after a term. One the gate cannot place has its own
+        # paragraph read as prose, as pandoc reads it, and keeps four columns for what follows, or
+        # an indented line under it would read as code. An example list keeps four columns too.
+        marker = match.group() in (":", "~")
+        defines = marker and self._after_term and openers.is_definition(match.string, chars)
+        prose = self._inline.scan(row, self.paragraph_end(row)) if marker and not defines else row
+        example = openers.EXAMPLE_RE.fullmatch(match.group())
+        below = self.lines[row + 1].text if row + 1 < len(self.lines) else ""
+        if example and not openers.UNDERLINE_RE.match(below) and row not in self._both_readings:
+            self.found.labels.add(example.group(1) or example.group(2))
+        self._defining = defines
+        four = marker or match.group().lstrip("(").startswith("@")
+        return self._item(row, chars + match.end(), four, self.in_item or not marker, prose)
 
     def _quote(self, row: int) -> int:
         # Includes the lazy lines pandoc lets follow a non-blank one.
@@ -200,22 +212,11 @@ class _Container(ContainerText):
         _Container(inner, self.depth + 1, self.in_item, self.found).scan()
         return end
 
-    def _item(self, row: int, marker_end: int, four: bool, listed: bool) -> int:
-        # The content column is the first non-space after the marker, or one past it when 5+ spaces
-        # open indented code; a footnote's or a definition's is four (`four`). Indented and lazy
-        # continuation lines belong to the item. A list marker interrupts a paragraph inside only
-        # when `listed`: a footnote or definition outside a list keeps such a line as text, so
-        # `@key.` there is a citation.
-        line = self.lines[row]
-        after = drop(line, marker_end)
-        gap, gap_chars = indent(after)
-        marker = after.col - line.col
-        if four:
-            column, first = 4, drop(after, gap_chars)
-        elif 0 < gap <= 4 and not is_blank(after):
-            column, first = marker + gap, drop(after, gap_chars)
-        else:
-            column, first = marker + 1, dedent(after, 1)
+    def _item(self, row: int, marker_end: int, four: bool, listed: bool, prose: int = 0) -> int:
+        # Indented and lazy continuation lines belong to the item. A list marker interrupts a
+        # paragraph inside only when `listed`: a footnote or definition outside a list keeps such a
+        # line as text, so `@key.` there is a citation. Rows before `prose` were read already.
+        column, first = item_start(self.lines[row], marker_end, four)
         inner = [first]
         last = row
         for end in range(row + 1, len(self.lines)):
@@ -230,8 +231,11 @@ class _Container(ContainerText):
             else:
                 break
             last = end
+        inner = [
+            Line(ln.start, ln.col, "") if row + k < prose else ln for k, ln in enumerate(inner)
+        ]
         _Container(inner, self.depth + 1, listed, self.found).scan()
-        return last + 1
+        return max(last + 1, prose)
 
     def _raw_block(self, row: int, rest: str) -> "int | None":
         """Raw to their closing tag, as pandoc keeps them. Unclosed, they are prose."""

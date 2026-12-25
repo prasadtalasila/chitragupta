@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 from chitragupta.core.progname import prog_for
-from chitragupta.core.draft import _pandoc_cites
+from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.render_output import _markers
@@ -156,14 +156,18 @@ def _ascii_alt_refs(text: str) -> list[str]:
     return [_ascii_path(base) for base in _FIGURE_MARKER_TEX_RE.findall(text)]
 
 
-# `_pandoc_cites` covers the `[@key]` spelling; figure files are checked for both.
+# `_pandoc_cites` covers `[@key]`; the regex and the gate's own LaTeX reading cover the commands.
 _LATEX_CITE_RE = re.compile(r"\\cite[a-zA-Z]*\s*[\[{]")
 
 
 def _figure_has_citekey(path: Path) -> bool:
     """`errors="replace"`: an advisory check must not be what stops a render."""
     body = path.read_text(encoding="utf-8", errors="replace")
-    return bool(_pandoc_cites.citations(body) or _LATEX_CITE_RE.search(body))
+    return bool(
+        _pandoc_cites.citations(body)
+        or _LATEX_CITE_RE.search(body)
+        or citation_gate.extract_citekeys(body, latex=True)
+    )
 
 
 def _figure_warnings(text: str, input_path: Path) -> list[str]:

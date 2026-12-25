@@ -3,7 +3,7 @@
 import bisect
 import re
 
-from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core.draft import citation_gate
 
 # Which citations to renumber is the gate's call: `renumber` takes its (start, end, key) spans, so
 # two readings cannot drift apart.
@@ -84,7 +84,7 @@ def renumber(text: str, numbers: dict[str, int]) -> str:
     left as written. A key with no number is left untouched, never `[None]`.
     """
     blanked, labels = citation_gate.markdown_prose(text)
-    cites = _pandoc_cites.citations(blanked, labels, source=text)
+    cites = citation_gate.markdown_citations(text, blanked, labels)
     edits, covered = _group_edits(text, blanked, cites, numbers)
     edits.extend(
         (start, end, f"[{numbers[key]}]")

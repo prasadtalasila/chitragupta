@@ -34,7 +34,7 @@ class TestCitable:
     def test_an_empty_ledger_has_nothing_either_way(self, ledger_con):
         assert ledger_citable.citable_citekeys(ledger_con) == set()
         assert ledger_citable.unparsed_citekeys(ledger_con) == {}
-        assert ledger_citable.stale_citekeys(ledger_con) == set()
+        assert ledger_citable.citability(ledger_con) == (set(), {})
 
 
 class TestStale:
@@ -47,11 +47,13 @@ class TestStale:
     def test_stale_names_only_keys_that_still_have_a_row(self, ledger_con, tmp_path):
         _seed_every_status(ledger_con, tmp_path)
         ledger_tables.replace_stale(ledger_con, {"parsed_a_2024", "nopdf_b_2024", "pruned_f_2024"})
-        assert ledger_citable.stale_citekeys(ledger_con) == {"parsed_a_2024", "nopdf_b_2024"}
+        reasons = ledger_citable.citability(ledger_con)[1]
+        assert {key for key, why in reasons.items() if why == ledger_citable.STALE} == {
+            "parsed_a_2024",
+            "nopdf_b_2024",
+        }
 
-    @pytest.mark.parametrize(
-        "read", [ledger_citable.citable_citekeys, ledger_citable.stale_citekeys]
-    )
+    @pytest.mark.parametrize("read", [ledger_citable.citable_citekeys, ledger_citable.citability])
     def test_a_stale_table_that_cannot_be_read_raises_and_passes_no_key(
         self, ledger_con, tmp_path, read
     ):
