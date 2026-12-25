@@ -7,7 +7,7 @@ from chitragupta.core import _journal_steps, reference_entries, references_ieee,
 from chitragupta.core.draft import references, references_renumber
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
-from tests.conftest import content_draft, make_reference
+from tests.conftest import SAMPLE_SURVEY, content_draft, make_reference
 from tests.ledger_faults import damage_past_the_header
 
 
@@ -279,6 +279,24 @@ class TestFormatNumbers:
     )
     def test_ieee_contraction_rules(self, numbers, expected):
         assert references_renumber._format_numbers(numbers) == expected
+
+
+def _comment_before_each_paragraph(text: str) -> str:
+    return "\n\n".join(f"<!-- note {n} -->\n{part}" for n, part in enumerate(text.split("\n\n")))
+
+
+class TestRenumberAroundCommentLines:
+    @pytest.mark.parametrize("name", ["survey.md", "staleness-chapter.md", "staleness-tutorial.md"])
+    def test_comment_lines_change_no_number_in_a_sample_draft(self, name):
+        text = (SAMPLE_SURVEY / "dt-overview" / name).read_text(encoding="utf-8")
+        numbers = {key: n for n, key in enumerate(references.used_citekeys(text), start=1)}
+        assert numbers
+        renumbered = references.renumber(_comment_before_each_paragraph(text), numbers)
+        assert renumbered == _comment_before_each_paragraph(references.renumber(text, numbers))
+
+    def test_a_citation_only_the_comment_block_reading_sees_is_renumbered(self):
+        text = "<!---->[](@sample_dt_sync_2023)\n -\n`\n"
+        assert references.renumber(text, {"sample_dt_sync_2023": 1}) == "<!---->[]([1])\n -\n`\n"
 
 
 class TestRenumber:

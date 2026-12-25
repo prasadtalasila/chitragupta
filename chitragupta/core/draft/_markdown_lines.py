@@ -188,7 +188,7 @@ class TableBorders:
     def after(self, row: int) -> "int | None":
         """None when no table starts there."""
         if (
-            self._lines[row].text.count("-") < 3
+            (self._lines[row].text.count("-") < 3 and "--" not in self._lines[row].text)
             or not self._is_border(row)
             or not self._is_row(row + 1)
         ):
@@ -210,12 +210,14 @@ def is_setext(lines: list[Line], row: int) -> bool:
 
 
 def _columns(line: Line) -> list[int]:
-    """The column of each character, counted from the line's first, tabs expanded."""
+    """The column of each character, counted from the line's first, tabs expanded. Pandoc gives an
+    ASCII control character no width.
+    """
     columns = []
     col = line.col
     for char in line.text:
         columns.append(col - line.col)
-        col += TAB_STOP - col % TAB_STOP if char == "\t" else 1
+        col += TAB_STOP - col % TAB_STOP if char == "\t" else char.isprintable()
     return columns
 
 
@@ -263,10 +265,25 @@ def yaml_end(lines: list[Line], row: int) -> "int | None":
 
 def is_term(lines: list[Line], row: int) -> bool:
     """A definition marker follows, straight away or after one blank line: the line is a term,
-    which pandoc reads alone.
+    which pandoc reads alone. Pandoc's marker has at most two spaces before it.
     """
     after = row + 2 if row + 1 < len(lines) and is_blank(lines[row + 1]) else row + 1
     if after >= len(lines):
         return False
     columns, chars = indent(lines[after])
-    return columns < 4 and bool(_DEFINITION_RE.match(lines[after].text, chars))
+    return columns < 3 and bool(_DEFINITION_RE.match(lines[after].text, chars))
+
+
+def item_start(line: Line, marker_end: int, four: bool) -> tuple[int, Line]:
+    """(content column, first line) of the list item whose marker ends at `marker_end`. Pandoc's
+    column is the marker and the spaces after it, at most four of them; one when five or more open
+    indented code. An example list's and a footnote's or definition's (`four`) is four.
+    """
+    after = drop(line, marker_end)
+    gap, gap_chars = indent(after)
+    marker = after.col - line.col
+    if four:
+        return 4, drop(after, gap_chars)
+    if gap <= 4 and (gap or is_blank(after)):
+        return marker + gap, drop(after, gap_chars)
+    return marker + 1, dedent(after, 1)

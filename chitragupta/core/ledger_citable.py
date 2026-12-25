@@ -45,11 +45,6 @@ def citable_items(con: sqlite3.Connection) -> list[sqlite3.Row]:
     return cursor.execute(f"SELECT * FROM items WHERE {CITABLE} ORDER BY citekey").fetchall()
 
 
-def stale_citekeys(con: sqlite3.Connection) -> set[str]:
-    """Only keys that still have a row: a pruned one is simply absent."""
-    return {row[0] for row in con.execute(f"SELECT citekey FROM items WHERE NOT {_NOT_STALE}")}
-
-
 def unparsed_citekeys(con: sqlite3.Connection) -> dict[str, str]:
     """citekey -> status, so a refusal can say why a real `.bib` entry is not citable rather than
     calling it absent.
