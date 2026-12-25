@@ -11,7 +11,7 @@ const GRID = "[data-results-grid]";
 const SCROLLER = "[data-results-scroller]";
 const LIST = "[data-reader-list]";
 const LISTED = "q=twin&status=parsed&sort=year";
-const SHORT = 560;
+const SHORT = 370;
 const DRAFTS_LISTED = "[data-draft-chooser] option:nth-child(2)";
 
 // A new screen's heading takes focus a tick after the route changes: wait for it before moving focus.
