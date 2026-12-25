@@ -1,8 +1,9 @@
 """The one rule for reading words off text, and its two named settings. `vocabulary_digest` versions
 both BM25 caches, so an edit here needs no hand bump.
 
-The verbatim tier keeps every word and versions its own caches, so it deliberately does not borrow
-`WORD`; `tests/core/draft/test_tokens.py` pins that it splits where these do.
+The verbatim tier keeps every word, reads letters outside a-z and versions its own caches, so it
+deliberately does not borrow `WORD`; `tests/core/draft/test_tokens.py` pins that on ASCII text it
+splits where these do.
 """
 
 import hashlib

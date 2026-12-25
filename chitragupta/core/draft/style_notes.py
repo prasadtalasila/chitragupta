@@ -14,7 +14,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _moved
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.overlap_index_doc import WORD
+from chitragupta.core.overlap_index_doc import words as fold_words
 from chitragupta.core.refusals import Refusal
 
 N = 8
@@ -46,7 +46,7 @@ def copied_runs(citekey: str, text: str, n: int = N) -> list[str]:
         raise StyleNotesError(f"cannot compare against {citekey}: it has no parsed text.")
     pdf_hash, parsed_path = item
     grams = overlap_index.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
-    words = WORD.findall(text.lower())
+    words = fold_words(text)
     runs: list[str] = []
     start = None
     last = None

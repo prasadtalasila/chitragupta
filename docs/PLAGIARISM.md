@@ -91,12 +91,14 @@ mistaken for a checked draft:
   `partial` is false. Some files gone is `partial` true, naming up to
   three of the citekeys and how many more. Restore `content/parsed/`, or
   re-parse with `chitragupta corpus sync --reparse`.
-- **Letters outside a-z.** Both tiers read only `a-z` and `0-9`, so a
-  Cyrillic, Greek or CJK passage gives them no words to compare. When at
-  least a fifth of the draft's letters are outside a-z, the entry gives
-  the share; `partial` is false if the draft gave them no word at all. An
-  accented word splits at the accent (`café` reads as `caf`), the same
-  way on both sides, so it still matches and raises no entry.
+- **Scripts written without spaces.** Both tiers read words: letters and
+  digits in any script, with their accents and vowel signs, after NFKC
+  and case folding, so a ligature (`ﬁ`), a math-italic letter (`𝑇`) and
+  an accent read the same on both sides. Chinese, Japanese, Thai, Lao,
+  Khmer and Myanmar put no spaces between words, so these tiers do not
+  read them. When at least a fifth of the draft's letters are in those
+  scripts, the entry gives the share; `partial` is false if the draft
+  gave the tiers no word at all.
 
 These entries come after tier 3's in `tiers_not_run`, and every scan,
 `--lexical` included, works them out afresh rather than carrying a filed
@@ -505,11 +507,13 @@ from
 ### 🧬 Fingerprinting: word n-grams, hashed deterministically
 
 `chitragupta/core/overlap_index.py` tokenizes every parsed document into
-lowercase `[a-z0-9]+` words and hashes every 8-word window (`n=8`) to a
-64-bit integer: a rolling polynomial hash over each word's `blake2b`
-digest. Unlike Python's salted `hash()`, it is stable across processes,
-so it can be cached. At about 7,000,000 grams the collision probability
-is on the order of 1e-6.
+words (NFKC, case-folded, letters and digits of any script read with
+spaces, `_` a separator; on ASCII text exactly lowercase `[a-z0-9]+`)
+and hashes every 8-word window (`n=8`) to a 64-bit integer: a rolling
+polynomial hash over each word's `blake2b` digest. Unlike Python's
+salted `hash()`, it is stable across processes, so it can be cached.
+At about 7,000,000 grams the collision probability is on the order of
+1e-6.
 
 Two caches sit under `content/overlap/`, gitignored and regenerable: a
 per-document fingerprint, `docs/<citekey>.fpr`, keyed by the ledger's
@@ -517,7 +521,10 @@ per-document fingerprint, `docs/<citekey>.fpr`, keyed by the ledger's
 switch invalidates it); and a merged, binary-searchable index,
 `index.bin`/`index.json`, of sorted gram hashes with citekey, page and
 position postings. `overlap` needs only the first; `scan` builds and
-reuses the second. Tier 2 keeps its own pair.
+reuses the second. Tier 2 keeps its own pair. Both record the tokenizer
+version and the Unicode tables of the Python that built them, so a
+release that reads words differently, or a Python with newer tables,
+rebuilds them once on the next scan, which says so in a note.
 
 ### 📊 Measured: what a blocking overlap gate would block
 

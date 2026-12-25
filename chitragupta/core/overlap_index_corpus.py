@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, TypeVar
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.overlap_index_doc import (
     DEFAULT_N,
     _atomic_write_bytes,
@@ -19,6 +19,11 @@ from chitragupta.core.overlap_index_doc import _TOKENIZER_VERSION as _DOC_TOKENI
 from chitragupta.core.overlap_index_ledger import _ledger_items
 
 _HEADER_VERSION = 1
+
+REBUILDING = (
+    "rebuilding the overlap index once: this version reads words differently, so the first scan "
+    "takes as long as the very first one did; later scans are quick again"
+)
 
 
 @dataclass
@@ -115,6 +120,11 @@ def _load_corpus_index(n: int, corpus_key: str) -> "CorpusIndex | None":
             header = json.load(f)
     except (OSError, json.JSONDecodeError):
         return None
+    if isinstance(header, dict) and header.get("tokenizer_version") not in (
+        None,
+        _DOC_TOKENIZER_VERSION,
+    ):
+        events.note(REBUILDING)
     parsed = _parse_corpus_index_binary(
         header, corpus_key, n, _DOC_TOKENIZER_VERSION, _HEADER_VERSION, _index_bin_path()
     )

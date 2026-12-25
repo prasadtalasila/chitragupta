@@ -1,5 +1,5 @@
-"""The classic Porter stemming algorithm (Porter, 1980), written from the published rules. Input is
-lowercase `[a-z]+`.
+"""The classic Porter stemming algorithm (Porter, 1980), written from the published rules. Its rules
+are for lowercase `[a-z]+`; any other word is returned as it is.
 
 A rule change alters tier 2's cached stems and must bump `overlap_skipgram._TOKENIZER_VERSION`.
 """
@@ -214,8 +214,8 @@ def _step5b(word: str) -> str:
 
 
 def stem(word: str) -> str:
-    """Words of two letters or fewer are returned unchanged."""
-    if len(word) <= 2:
+    """Words of two letters or fewer, and words with any letter outside a-z, come back unchanged."""
+    if len(word) <= 2 or not word.isascii():
         return word
     word = _step1a(word)
     word = _step1b(word)

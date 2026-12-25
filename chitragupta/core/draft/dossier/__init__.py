@@ -11,7 +11,7 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.ledger_citable import PARSED
-from chitragupta.core.refusals import Refusal
+from chitragupta.core.refusals import Conflict, Refusal
 
 # One constant per dossier filename.
 SCOPE_MD = "scope.md"
@@ -184,28 +184,39 @@ _CORPUS_LINE = re.compile(
 )
 
 
-def recorded_genre(dossier: Path) -> str | None:
+def _recorded(dossier: Path, key: str) -> str | None:
     """None for no file, no line or no value."""
     scope = dossier / SCOPE_MD
     if not scope.is_file():
         return None
     for line in scope.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
-        if stripped.startswith("- genre:"):
+        if stripped.startswith(f"- {key}:"):
             return stripped.split(":", 1)[1].strip() or None
     return None
+
+
+def recorded_genre(dossier: Path) -> str | None:
+    return _recorded(dossier, "genre")
 
 
 def recorded_style(dossier: Path) -> str | None:
-    """None for no file, line or value."""
-    scope = dossier / SCOPE_MD
-    if not scope.is_file():
-        return None
-    for line in scope.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("- style:"):
-            return stripped.split(":", 1)[1].strip() or None
-    return None
+    return _recorded(dossier, "style")
+
+
+def require_own_dossier(draft: Path) -> None:
+    """`a.md` and `a.tex` in one folder map to one dossier; its `- draft:` line names the file it is
+    of, compared by name alone as review reports are. A dossier naming none is anyone's.
+    """
+    target = dossier_dir(draft)
+    recorded = _recorded(target, "draft")
+    owner = re.split(r"[\\/]", recorded)[-1] if recorded else None
+    if owner is not None and owner != Path(draft).name:
+        raise Conflict(
+            f"{target} is the dossier of {owner}, and {Path(draft).name} would share it: a "
+            "dossier is named by the draft's stem alone. Nothing was written. Rename one of the "
+            "two drafts to give each its own dossier."
+        )
 
 
 def recorded_corpus(dossier: Path) -> tuple[int, str] | None:

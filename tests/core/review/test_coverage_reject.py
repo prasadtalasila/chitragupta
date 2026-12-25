@@ -4,9 +4,10 @@ import pytest
 
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._citekeys import rejected_row_lines
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from chitragupta.core.review import _coverage_reject, citation_coverage
 from chitragupta.core.review.candidates import build_candidates
+from tests.journal_named import unfinished
 from tests.core.review.test_candidates import (
     ANOMALY,
     INTEROP,
@@ -264,3 +265,93 @@ class TestTheCommandFlags:
         dossier.log_retrieval(draft, "search", "new query", 5, 0, 0)
         payload = citation_coverage.build_coverage(draft, [], section="Keeping the twin true")
         assert any("stale" in note for note in payload["notes"])
+
+
+HAND_ROW = "| `KEY` | hand query | written by hand while the command ran |\n"
+
+
+def _edit_after_read(monkeypatch, path, edit):
+    real_rows = _coverage_reject._rows
+
+    def rows_then_edit(*args):
+        got = real_rows(*args)
+        edit(path)
+        return got
+
+    monkeypatch.setattr(_coverage_reject, "_rows", rows_then_edit)
+
+
+def _append_hand_row(path):
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(HAND_ROW)
+
+
+ACTIONS = {
+    "reject": lambda draft: _coverage_reject.reject(draft, INTEROP, None, today=TODAY),
+    "amend": lambda draft: _coverage_reject.amend(draft, ANOMALY, "new reason"),
+    "unreject": lambda draft: _coverage_reject.unreject(draft, ANOMALY),
+}
+
+
+class TestAHandEditWhileItRuns:
+    @pytest.mark.parametrize("action", sorted(ACTIONS))
+    def test_the_hand_edit_survives_and_the_command_refuses(self, monkeypatch, action):
+        draft = _ready()
+        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        _edit_after_read(monkeypatch, path, _append_hand_row)
+        with pytest.raises(Conflict) as refused:
+            ACTIONS[action](draft)
+        assert path.read_text(encoding="utf-8").endswith(HAND_ROW)
+        assert "rejected.md" in str(refused.value)
+        assert "nothing was written" in str(refused.value).lower()
+        assert "again" in str(refused.value)
+
+    def test_a_file_created_after_the_read_is_kept(self, monkeypatch):
+        draft = _ready()
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        path.unlink(missing_ok=True)
+        _edit_after_read(monkeypatch, path, lambda p: p.write_text(HAND_ROW, encoding="utf-8"))
+        with pytest.raises(Conflict):
+            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        assert path.read_text(encoding="utf-8") == HAND_ROW
+
+    def test_a_file_deleted_after_the_read_is_not_recreated(self, monkeypatch):
+        draft = _ready()
+        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        _edit_after_read(monkeypatch, path, lambda p: p.unlink())
+        with pytest.raises(Conflict):
+            _coverage_reject.unreject(draft, ANOMALY)
+        assert not path.exists()
+
+
+class TestTheOtherDraftOfAStem:
+    def test_rejecting_for_the_other_draft_never_writes_into_this_dossier(self):
+        draft = _ready()
+        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        folder = dossier.dossier_dir(draft)
+        (folder / "scope.md").write_text(
+            "# Scope\n\n- draft: content/drafts/survey/dt.md\n", encoding="utf-8"
+        )
+        before = (folder / "rejected.md").read_bytes()
+        latex = draft.with_suffix(".tex")
+        latex.write_text("\\section{Twins}\n", encoding="utf-8")
+        with pytest.raises(Conflict, match="dt.md"):
+            _coverage_reject.unreject(latex, ANOMALY)
+        assert (folder / "rejected.md").read_bytes() == before
+        assert _coverage_reject.unreject(draft, ANOMALY)
+
+
+class TestAnUnfinishedJournal:
+    @pytest.mark.parametrize("action", sorted(ACTIONS))
+    def test_a_journal_naming_rejected_md_refuses_and_writes_nothing(self, action):
+        draft = _ready()
+        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        path = dossier.dossier_dir(draft) / "rejected.md"
+        before = path.read_bytes()
+        unfinished(path)
+        with pytest.raises(Conflict) as refused:
+            ACTIONS[action](draft)
+        assert path.read_bytes() == before
+        assert "Nothing was written" in str(refused.value)

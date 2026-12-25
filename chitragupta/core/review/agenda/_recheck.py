@@ -68,7 +68,8 @@ def _style(payload: dict) -> tuple[object, object] | None:
 def uncompared(draft: Path, report: dict, baseline: dict) -> dict[str, str]:
     """`{class: why}` for classes no recheck can compare honestly; both sides drop them. Prose, when
     the style check ran a different rule set for the baseline (Vale on one side only); verbatim
-    runs, when this scan's lexical tiers missed text, so a run can vanish unrepaired (#1602).
+    runs, when this scan's lexical tiers missed text, so a run can vanish unrepaired (#1602), or
+    the baseline is another release series's, whose finding ids may differ.
     """
     reasons = {}
     then, now = _style(baseline), _style(report)
@@ -82,6 +83,13 @@ def uncompared(draft: Path, report: dict, baseline: dict) -> dict[str, str]:
     blind = [e for e in entries if isinstance(e, dict) and e.get("tier") in _LEXICAL]
     if blind:
         reasons["verbatim-run"] = f"verbatim-run not compared: {blind[0].get('reason')}"
+    then_series = review.series(baseline.get("version"))
+    if then_series and then_series != review.series(review.version()):
+        reasons["verbatim-run"] = (
+            f"verbatim-run not compared: the baseline was written by chitragupta "
+            f"{baseline['version']}, whose scan reads words otherwise, so a run's id can change "
+            "with no edit"
+        )
     return reasons
 
 

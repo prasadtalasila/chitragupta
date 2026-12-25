@@ -430,6 +430,11 @@ class TestAgenda:
         assert states(entry, "check")["agenda"] == "done"
         assert entry["stages"][4]["findings"] == 2
 
+    def test_an_agenda_filed_for_the_other_draft_of_the_stem_is_not_used(self, draft):
+        dossier.init(draft, "survey")
+        self.agenda(draft, {"aid": "agenda", "items": [ITEM], "draft": "x/survey.tex"})
+        assert entry_of(draft)["agenda"] is None
+
     def test_an_agenda_older_than_the_draft_says_so(self, draft):
         dossier.init(draft, "survey")
         path = self.agenda(draft, {"aid": "agenda", "items": []})

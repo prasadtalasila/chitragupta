@@ -1,12 +1,20 @@
 import json
+import random
+import re
+import unicodedata
 from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config
-from chitragupta.core import overlap_index, overlap_index_doc
+from chitragupta.core import config, events
+from chitragupta.core import (
+    overlap_index,
+    overlap_index_corpus,
+    overlap_index_doc,
+    overlap_skipgram,
+)
 from chitragupta.core.corpus import ledger
-from tests.conftest import add_parsed_item, parsed_text
+from tests.conftest import add_parsed_item, parsed_text, run_python
 
 from tests.conftest import (
     WRITE_LOCK_HOLD,
@@ -396,3 +404,144 @@ class TestPostingsForGram:
         gram_hash = overlap_index.gram_hashes(["alpha", "beta", "gamma", "delta"], 4)[0]
         postings = overlap_index.postings_for_gram(index, gram_hash)
         assert sorted(postings) == [("doe_2023", 1, 0), ("smith_2024", 1, 0)]
+
+
+ASCII_ALPHABET = "abcXYZ019_-' .,;:()[]{}@#$%&*\\/\n\t\"`~^|<>=+?!"
+
+
+def _ascii_texts():
+    rng = random.Random(1624)
+    for _ in range(3000):
+        yield "".join(rng.choice(ASCII_ALPHABET) for _ in range(rng.randint(0, 40)))
+
+
+class TestWords:
+    def test_ascii_text_gives_exactly_the_old_a_z_0_9_words(self):
+        for text in _ascii_texts():
+            assert overlap_index_doc.words(text) == re.findall(r"[a-z0-9]+", text.lower())
+
+    def test_ascii_text_gives_the_old_spans(self):
+        for text in _ascii_texts():
+            old = [(m.start(), m.end(), m.group()) for m in re.finditer(r"[a-z0-9]+", text.lower())]
+            assert overlap_index_doc.word_spans(text) == old
+
+    def test_snake_case_still_splits_at_the_underscore(self):
+        assert overlap_index_doc.words("snake_case x2") == ["snake", "case", "x2"]
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("Привет мир", ["привет", "мир"]),
+            ("ΑΒΓ λόγος", ["αβγ", "λόγοσ"]),
+            ("café naïve", ["café", "naïve"]),
+            ("café", ["café"]),
+            ("हिन्दी भाषा", ["हिन्दी", "भाषा"]),
+            ("தமிழ்", ["தமிழ்"]),
+            ("ﬁnancial", ["financial"]),
+            ("\U0001d447ℎ", ["th"]),
+            ("Straße", ["strasse"]),
+            ("한국어 문장", ["한국어", "문장"]),
+        ],
+    )
+    def test_letters_outside_a_z_are_read(self, text, expected):
+        assert overlap_index_doc.words(text) == expected
+
+    @pytest.mark.parametrize(
+        "text", ["日本語の文章です", "カタカナ", "ภาษาไทย", "ພາສາລາວ", "ភាសាខ្មែរ", "မြန်မာ"]
+    )
+    def test_scripts_written_without_spaces_are_not_read(self, text):
+        assert overlap_index_doc.words(text) == []
+        assert overlap_index_doc.NOT_READ.search(text)
+
+    @pytest.mark.parametrize(
+        "text", ["Ünïcödé café", "café ﬁne", "x\U0001d447ℎ y", "İstanbul ǰ", "a각b"]
+    )
+    def test_a_span_indexes_the_text_as_written(self, text):
+        for start, end, word in overlap_index_doc.word_spans(text):
+            assert overlap_index_doc.words(text[start:end]) == [word]
+
+    def test_folding_the_whole_text_equals_folding_each_cluster(self):
+        rng = random.Random(1624)
+        pool = [chr(c) for c in range(0x20, 0x3000) if not 0xD800 <= c < 0xE000]
+        pool += ["ᄀ", "ᅡ", "ᆨ", "\U0001d447", "ﬁ", "́", "ि"]
+        for _ in range(3000):
+            text = "".join(rng.choice(pool) for _ in range(rng.randint(1, 12)))
+            assert overlap_index_doc.fold(text) == overlap_index_doc.fold_offsets(text)[0]
+
+    def test_combining_marks_live_only_where_the_token_class_looks(self):
+        planes = {c >> 16 for c in range(0x110000) if unicodedata.category(chr(c))[0] == "M"}
+        assert planes <= set(overlap_index_doc.MARK_PLANES)
+
+    def test_the_tokenizer_version_names_the_unicode_tables(self):
+        assert unicodedata.unidata_version in str(overlap_index_doc._TOKENIZER_VERSION)
+        assert unicodedata.unidata_version in str(overlap_skipgram._TOKENIZER_VERSION)
+
+
+class TestARebuildForATokenizerChange:
+    def test_an_index_of_the_old_tokenizer_is_rebuilt_once_with_a_note(
+        self, ledger_con, tmp_path, monkeypatch
+    ):
+        add_parsed_item(ledger_con, tmp_path, "smith_2024", "Привет мир alpha beta gamma delta")
+        current = overlap_index_doc._TOKENIZER_VERSION
+        for version in (2, current):
+            monkeypatch.setattr(overlap_index_doc, "_TOKENIZER_VERSION", version)
+            monkeypatch.setattr(overlap_index_corpus, "_DOC_TOKENIZER_VERSION", version)
+            if version == 2:
+                overlap_index.build_corpus_index(n=4)
+        seen = []
+        with events.sink(seen.append):
+            index = overlap_index.build_corpus_index(n=4)
+            overlap_index.build_corpus_index(n=4)
+        gram = overlap_index.gram_hashes(["привет", "мир", "alpha", "beta"], 4)[0]
+        assert overlap_index.pages_for_gram(index, gram) == [1]
+        notes = [e["text"] for e in seen if e.get("channel") == "note"]
+        assert len(notes) == 1
+        assert "once" in notes[0]
+
+    def test_a_first_build_says_nothing(self, ledger_con, tmp_path):
+        add_parsed_item(ledger_con, tmp_path, "smith_2024", "alpha beta gamma delta")
+        seen = []
+        with events.sink(seen.append):
+            overlap_index.build_corpus_index(n=4)
+        assert seen == []
+
+    def test_an_interrupted_rebuild_resumes_with_the_documents_it_finished(
+        self, ledger_con, tmp_path, monkeypatch
+    ):
+        for citekey in ("aaa_2024", "bbb_2024", "ccc_2024"):
+            add_parsed_item(ledger_con, tmp_path, citekey, f"{citekey} alpha beta gamma delta")
+        real = overlap_index_doc._build_fingerprint
+        built = []
+
+        def interrupted_at_the_third(citekey, *args, **kwargs):
+            if len(built) == 2:
+                raise KeyboardInterrupt
+            built.append(citekey)
+            return real(citekey, *args, **kwargs)
+
+        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", interrupted_at_the_third)
+        with pytest.raises(KeyboardInterrupt):
+            overlap_index.build_corpus_index(n=4)
+        assert built == ["aaa_2024", "bbb_2024"]
+
+        resumed = []
+
+        def spy(citekey, *args, **kwargs):
+            resumed.append(citekey)
+            return real(citekey, *args, **kwargs)
+
+        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", spy)
+        index = overlap_index.build_corpus_index(n=4)
+        assert resumed == ["ccc_2024"]
+        assert index.citekeys == ["aaa_2024", "bbb_2024", "ccc_2024"]
+
+
+def test_importing_the_tokenizer_builds_no_pattern_until_a_word_is_read():
+    code = (
+        "from chitragupta.core import overlap_index_doc as d\n"
+        "print(d._patterns.cache_info().currsize, end=' ')\n"
+        "d.words('café')\n"
+        "print(d._patterns.cache_info().currsize)\n"
+    )
+    ran = run_python("-c", code, check=True)
+    assert ran.stdout.split() == ["0", "1"]

@@ -8,7 +8,7 @@ from chitragupta.core.review._sources_cards import Papers, SourcePassage
 
 
 def _words(text: str) -> list[str]:
-    return overlap_index.WORD.findall(text.lower())
+    return overlap_index.words(text)
 
 
 def _source_words(finding: dict) -> list[str]:

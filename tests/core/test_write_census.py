@@ -272,6 +272,7 @@ GUARDED = frozenset(
         "draft/style_actions.py::build_style_fix",
         "figure/_new.py::new_figure",
         "figure/_sync.py::sync_file",
+        "review/_coverage_reject.py::_replace",
     }
 )
 UNGUARDED = {
@@ -306,9 +307,6 @@ ATOMIC = {
     "init.py::_settle": "project scaffold",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
-    "review/_coverage_reject.py::reject": "rejected.md, left to the review aids' own change",
-    "review/_coverage_reject.py::amend": "rejected.md, left to the review aids' own change",
-    "review/_coverage_reject.py::unreject": "rejected.md, left to the review aids' own change",
 }
 
 
