@@ -1,10 +1,12 @@
 import json
 import os
+from pathlib import Path
 
 import pytest
 
 from chitragupta.core import review
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review import agenda
 from chitragupta.core.review.agenda import _accept
 from tests.conftest import content_draft
@@ -95,3 +97,68 @@ def test_a_refused_unaccept_under_baseline_writes_nothing(draft, tmp_path):
         )
     assert not _accept.accepted_path(draft).exists()
     assert not review.report_path(draft, "agenda", "json").exists()
+
+
+@pytest.fixture
+def renders(monkeypatch):
+    from chitragupta.core.draft import render_output
+
+    made = []
+
+    def render(md_path, fmt, output_dir):
+        made.append(fmt)
+        out = Path(output_dir) / Path(md_path).with_suffix(f".{fmt}").name
+        out.write_text(fmt, encoding="utf-8")
+        return out
+
+    monkeypatch.setattr(render_output, "render", render)
+    return made
+
+
+def _earlier_renders(draft):
+    paths = [review.report_path(draft, "agenda", fmt) for fmt in ("tex", "pdf")]
+    paths[0].parent.mkdir(parents=True, exist_ok=True)
+    for path in paths:
+        path.write_text("earlier", encoding="utf-8")
+    return paths
+
+
+def _removed_note(draft):
+    return (
+        "removed this agenda's earlier tex and pdf: an accept or un-accept files only its .md "
+        "and .json, so they would no longer match it; run "
+        f"`chitragupta review agenda {draft_relpath(draft)}` to render them again"
+    )
+
+
+def test_a_bare_run_still_renders_every_format(draft, renders):
+    payload = agenda.build_agenda(draft)
+    assert renders == ["tex", "pdf"]
+    assert set(payload["written"]) == {"md", "tex", "pdf", "json"}
+
+
+@pytest.mark.parametrize("change", ["accept", "unaccept"])
+def test_an_accept_or_unaccept_files_markdown_and_json_and_drops_the_old_renders(
+    draft, renders, change
+):
+    item_id = _only_id(draft)
+    if change == "unaccept":
+        agenda.build_agenda(draft, accept=[item_id], formats=["md"])
+    neighbour = review.report_path(draft, "uncited", "json")
+    other_pdf = review.report_path(draft, "verbatim", "pdf")
+    other_pdf.write_text("kept", encoding="utf-8")
+    earlier = _earlier_renders(draft)
+    payload = agenda.build_agenda(draft, **{change: [item_id]})
+    assert renders == []
+    assert set(payload["written"]) == {"md", "json"}
+    assert not any(path.exists() for path in earlier)
+    assert neighbour.exists() and other_pdf.read_text(encoding="utf-8") == "kept"
+    assert _removed_note(draft) in payload["notes"]
+    filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
+    assert _removed_note(draft) in filed["notes"]
+
+
+def test_an_accept_with_no_earlier_renders_says_nothing_of_them(draft, renders):
+    payload = agenda.build_agenda(draft, accept=[_only_id(draft)])
+    assert renders == []
+    assert not any("earlier" in note for note in payload["notes"])

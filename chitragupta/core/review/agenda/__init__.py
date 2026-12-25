@@ -7,6 +7,7 @@ agenda, with the absence named. Neither it nor `--accept` touches the draft. `--
 the aids first: a pre-edit `.json` would silently report an unresolved finding resolved.
 """
 
+import shlex
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -142,6 +143,8 @@ def _file(
     notes: list[str],
     refreshed=None,
     errors=None,
+    *,
+    clicked: bool = False,
 ) -> tuple[AgendaReport, dict[str, str]]:
     """Filed in both modes: it is what the next run reads as a baseline, so it records the bare
     command even under `--baseline`.
@@ -151,8 +154,27 @@ def _file(
     report = review.placed(env, _render.agenda_payload(agenda, command))
     if not guard.files():
         return report, {}
+    if clicked:
+        formats = _drop_renders(draft)
     body = _render.render_markdown(agenda, command)
     return report, review.file_report(draft, "agenda", report, body, formats, notes)
+
+
+def _drop_renders(draft: Path) -> list[str]:
+    """An accept or un-accept files only the `.md` and `.json`: a LuaLaTeX render would make each
+    click wait seconds. Earlier renders would read as current, so they go.
+    """
+    gone = [fmt for fmt in review.FORMATS[1:] if review.report_path(draft, "agenda", fmt).exists()]
+    for fmt in gone:
+        review.report_path(draft, "agenda", fmt).unlink()
+    if gone:
+        again = shlex.join(["chitragupta", "review", "agenda", dossier.draft_relpath(draft)])
+        events.note(
+            f"removed this agenda's earlier {' and '.join(gone)}: an accept or un-accept files "
+            f"only its .md and .json, so they would no longer match it; run `{again}` to render "
+            "them again"
+        )
+    return ["md"]
 
 
 # `--accept` is a one-time write, recorded in the acceptance file's own envelope; `--baseline`
@@ -184,7 +206,8 @@ def build_agenda(
     _accept.check_unaccept(draft_path, unaccept, accept)
     accepted_now = _accept_ids(draft_path, accept)
     unaccepted_now = _unaccept_ids(draft_path, unaccept)
-    report, written = _file(draft_path, formats, envelope, notes)
+    clicked = bool(accept or unaccept)
+    report, written = _file(draft_path, formats, envelope, notes, clicked=clicked)
     review.show(report)
     return AgendaPayload(
         **report, written=written, accepted_now=accepted_now, unaccepted_now=unaccepted_now

@@ -223,9 +223,15 @@ def test_accept_after_refile_records_every_id(project, client):
     assert client.post(REFILE, json={"draft": COPIED}, headers=_headers()).status_code == 200
     ready = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()["cards"][0]
     assert ready["needs_refile"] is False
+    earlier = review.report_path(project / COPIED, "agenda", "pdf")
+    earlier.write_bytes(b"%PDF-1.4 earlier")
     body = {"draft": COPIED, "accept": ready["agenda_ids"]}
     accepted = confirmed(client, "/api/review/agenda/accept", body)
     assert accepted.status_code == 200, accepted.text
+    payload = accepted.json()["payload"]
+    assert sorted(payload["written"]) == ["json", "md"]
+    assert not earlier.exists()
+    assert any(note.startswith("removed this agenda's earlier pdf: ") for note in payload["notes"])
     after = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()["cards"][0]
     assert after["state"] == "accepted"
     assert after["accepted_ids"] == ready["agenda_ids"]
