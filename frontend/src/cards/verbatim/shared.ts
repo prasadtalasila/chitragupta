@@ -57,10 +57,10 @@ function createShared(draft: string, enabled: boolean) {
   // The refusal, or null once written.
   async function write(send: () => Promise<object>): Promise<unknown> {
     try {
-      useConsoleStore().payload(await send());
+      useConsoleStore().payload(await send(), false);
       return null;
     } catch (error) {
-      useConsoleStore().refused("review agenda", error);
+      useConsoleStore().refused("review agenda", error, false);
       state.trouble = writeProblem(error);
       return error;
     }

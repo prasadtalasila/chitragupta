@@ -120,7 +120,7 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
     const chosen = { draft: draft.value!, heading: section.value! };
     try {
       const [digest, targets] = await Promise.all([digestOf(text), getPickTargets(chosen.draft)]);
-      const picked = await logged("draft dossier pick", postPick({ ...chosen, citekey, passage: index, digest, expect: targets.expect! }));
+      const picked = await logged("draft dossier pick", postPick({ ...chosen, citekey, passage: index, digest, expect: targets.expect! }), { open: false });
       shell.picked = { ...shell.picked, [`${citekey}#${index}`]: saidOf(picked) };
       const said = picked.added ? `Filed under §${picked.section} ${picked.heading} in ${picked.outline.split("/").pop()}` : saidOf(picked);
       const key = route.name === "drafts" ? null : await useLandingStore().lookup((entries) => keyOf(picked.draft, entries));

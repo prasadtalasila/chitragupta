@@ -90,7 +90,7 @@ function styled() {
     </fieldset>
     <fieldset v-else-if="form.styleMode === 'papers'" class="flex flex-col gap-1 text-sm">
       <legend class="sr-only">Papers</legend>
-      <input v-model="query" type="search" aria-label="Search the ledger" placeholder="Search the ledger: battery degradation" class="border-input bg-background h-9 rounded-md border px-2" @input="search">
+      <input v-model="query" type="search" aria-label="Search all papers" placeholder="Search all papers: battery degradation" class="border-input bg-background h-9 rounded-md border px-2" @input="search">
       <label v-for="row in found" :key="row.citekey" class="flex items-center gap-2" :class="{ 'text-muted-foreground': row.status !== 'parsed' }">
         <input type="checkbox" :checked="form.stylePapers.includes(row.citekey)" :disabled="row.status !== 'parsed'" @change="toggle(row)">
         <span>{{ row.citekey }} · {{ row.title ?? "No title" }}, {{ row.year }}</span>

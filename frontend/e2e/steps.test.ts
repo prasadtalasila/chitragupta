@@ -5,7 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
-import { goToStart } from "./page-checks";
+import { clickTool, goToStart } from "./page-checks";
 import { cliJson, projectState, smallTargets } from "./reads";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -24,7 +24,7 @@ const WORDS: Readonly<Record<string, string>> = {
   current: "current",
   pending: "pending",
   not_used: "not used",
-  unrecorded: "not recorded by any file",
+  unrecorded: "not tracked",
   unknown: "unknown",
 };
 
@@ -142,7 +142,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
 
   it("answers Gate from the toolbar in the console", async () => {
     await goTo(page, "content");
-    await page.click("[data-gate]");
+    await clickTool(page, "gate");
     await logged(page, "chitragupta draft gate");
   });
 

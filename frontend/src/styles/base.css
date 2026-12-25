@@ -217,8 +217,10 @@
   outline: 2px solid var(--ring);
 }
 
-/* Unknown is said in words to a screen reader, and by a wavy underline as well as colour. */
+/* Unknown is said in words to a screen reader, and by a wavy underline as well as colour. The chip's grey is left out:
+   red on it is under 4.5:1. */
 .draft-cite[data-unknown] .draft-cite-key {
+  background: transparent;
   color: var(--destructive);
   text-decoration: underline wavy;
 }
@@ -265,6 +267,12 @@
 .draft-read [data-target] {
   background: var(--mark);
   box-shadow: inset 3px 0 0 var(--mark-current);
+}
+
+/* Red on the mark's wash is too faint to read: the wavy line keeps the colour. */
+.draft-read [data-target] .draft-cite[data-unknown] .draft-cite-key {
+  color: var(--foreground);
+  text-decoration-color: var(--destructive);
 }
 
 /* The agent's words no one has changed since, and the units it created: a light wash, so the prose stays readable. */

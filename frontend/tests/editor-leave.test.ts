@@ -4,13 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "@/api/client";
 import { bufferKey, buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
+import { useOutcomeStore } from "@/stores/outcome";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
-const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }], outside: null }] };
+const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }], outside: null, said: "1 of 1 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
 
 function saved() {
   return { draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false };
@@ -88,7 +89,7 @@ describe("unsaved text when the editor closes or the page unloads", () => {
     view().dispatch({ changes: { from: 0, insert: "x" } });
     expect(leaving()).toBe(true);
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate fails"));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.state).toBe("failed"));
     expect(leaving()).toBe(false);
     view().dispatch({ changes: { from: 0, insert: "y" } });
     unmountAll();

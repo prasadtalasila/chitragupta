@@ -86,13 +86,13 @@ export function styleContext(source: StyleSource) {
     problem.value = null;
     try {
       const { payload, dismissal } = await write();
-      useConsoleStore().payload(payload);
+      useConsoleStore().payload(payload, false);
       changed.value = new Map(changed.value).set(card.id, dismissal);
       source.editor!.quiet(card.id, dismissal !== null);
       dismissing.value = null;
       void preferences.read();
     } catch (error) {
-      useConsoleStore().refused(verb, error);
+      useConsoleStore().refused(verb, error, false);
       problem.value = { id: card.id, text: loadProblem(error, "list") ?? "The server is not answering." };
     } finally {
       busy.value = false;

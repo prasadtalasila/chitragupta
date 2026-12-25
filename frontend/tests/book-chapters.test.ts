@@ -71,7 +71,7 @@ describe("the chapters' reads", () => {
   it("gates every written chapter from the book bar and prints the lines in the paper, relative to the book", async () => {
     const { fetcher } = await chaptersAt();
     press(document, "[data-book-gate]");
-    await vi.waitFor(() => expect(result()).toContain("Gate: all chapters"));
+    await vi.waitFor(() => expect(result()).toContain("Citations: all chapters"));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/gate"))).toHaveLength(5);
     expect(result()).toContain("OK, 4 citations.");
     expect(result()).not.toContain("content/drafts");
@@ -93,12 +93,12 @@ describe("the chapters' reads", () => {
   it("gates a part, and the selected chapters", async () => {
     const { fetcher } = await chaptersAt();
     press(document.querySelector('[data-part="part-what"]')!, "[data-part-gate]");
-    await vi.waitFor(() => expect(result()).toContain("Gate: Part I: What a Twin Is"));
+    await vi.waitFor(() => expect(result()).toContain("Citations: Part I: What a Twin Is"));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/gate"))).toHaveLength(2);
     tick("ch-sync");
     await settle();
     press(document, "[data-bulk-gate]");
-    await vi.waitFor(() => expect(result()).toContain("Gate: selected chapters"));
+    await vi.waitFor(() => expect(result()).toContain("Citations: selected chapters"));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/gate"))).toHaveLength(3);
   });
 
@@ -138,7 +138,7 @@ describe("the row menu", () => {
   it("runs the chapter's gate and agenda", async () => {
     const { fetcher } = await chaptersAt();
     await more("ch-vocabulary", "gate");
-    await vi.waitFor(() => expect(result()).toContain("Gate: 1 Vocabulary"));
+    await vi.waitFor(() => expect(result()).toContain("Citations: 1 Vocabulary"));
     expect(fetcher).toHaveBeenCalledWith(`/api/draft/gate?${new URLSearchParams({ draft: draft("ch-vocabulary") })}`, expect.anything());
     await more("ch-vocabulary", "agenda");
     await vi.waitFor(() => expect(result()).toContain("Agenda: 1 Vocabulary"));
@@ -172,7 +172,7 @@ describe("the row menu", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-chapter-overlay] [data-render-view]")).not.toBeNull(), { timeout: 5000 });
     const overlay = document.querySelector("[data-chapter-overlay]")!;
     expect(overlay.textContent).toContain("1 Vocabulary");
-    expect(overlay.textContent).toContain("Gate OK · Agenda 2 open");
+    expect(overlay.textContent).toContain("Citations OK · Agenda 2 open");
     document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await vi.waitFor(() => expect(document.querySelector("[data-chapter-overlay]")).toBeNull());
   });

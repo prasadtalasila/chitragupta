@@ -4,8 +4,9 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { writeAsAnaAndBen } from "./authors-kit";
-import { go, launchSample, openWide, OVERVIEW, PAPERS, READ, ROOT, SECOND, shot, SHOTS, SLOW, SURVEY, TOOLBAR, WEB } from "./docs-shots";
+import { go, launchSample, openWide, OVERVIEW, PAPERS, READ, ROOT, SECOND, shot, SHOTS, SLOW, SURVEY, WEB } from "./docs-shots";
 import { type App, pythonPath } from "./harness";
+import { clickTool } from "./page-checks";
 
 // A person's mark-revision, a skill that wrote section 2, a milestone, then a person's edit in that section.
 const HISTORY = `
@@ -58,7 +59,7 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
 
   it("Read view with the agent's untouched words tinted", { timeout: SLOW }, async () => {
     await go(page, "#/drafts/dt-overview/survey?step=content", `${READ} h1`);
-    await page.locator(`${TOOLBAR} [data-tint]`).click();
+    await clickTool(page, "tint");
     await page.waitForSelector(`${READ} mark.agent-tint`);
     await page.evaluate((read) => document.querySelector(`${read} mark.agent-tint`)!.scrollIntoView({ block: "start" }), READ);
     await shot(page, WEB, "authorship-tint-desktop");
@@ -79,7 +80,7 @@ describe.skipIf(!SHOTS)("the docs' authors screenshot, on a copy of the sample p
   it("Read view with each author's words tinted apart", { timeout: SLOW }, async () => {
     const { page } = app;
     await go(page, "#/drafts/dt-overview/survey?step=content", `${READ} h1`);
-    await page.locator(`${TOOLBAR} [data-tint]`).click();
+    await clickTool(page, "tint");
     for (const name of ["ana", "ben"]) await page.locator(`[data-author="${name}"]`).click();
     await page.waitForSelector(`${READ} mark[title="Written by ben"]`);
     await page.evaluate((read) => document.querySelector(`${read} mark[title="Written by ben"]`)!.scrollIntoView({ block: "center" }), READ);

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { ChevronDown } from "lucide-vue-next";
-import { computed, defineAsyncComponent, onMounted, onUpdated, ref } from "vue";
+import { computed, defineAsyncComponent, onMounted, onUpdated, ref, watch } from "vue";
 
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
-import { loadProblem } from "@/api/problems";
 import { gate } from "@/api/reads";
 import { confirmThen } from "@/authored/confirm";
 import ToggleButton from "@/components/ToggleButton.vue";
@@ -14,34 +13,39 @@ import DraftName from "@/drafts/DraftName.vue";
 import { step } from "@/lib/roving";
 import { TASK_MARKS } from "@/steps/marks";
 import { useAgentStore } from "@/stores/agent";
-import { logged, OFFLINE } from "@/stores/console";
-import { useLayoutStore } from "@/stores/layout";
+import { useConsoleStore } from "@/stores/console";
+import { useOutcomeStore } from "@/stores/outcome";
 import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
 import HandMoveDialog from "./HandMoveDialog.vue";
 import type { MenuAction } from "./moreActions";
 import MoreMenu from "./MoreMenu.vue";
+import { TOOL_NAMES } from "./toolNames";
 import { useHand } from "./useHand";
+import { useOneRow } from "./useOneRow";
 
 // Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
 const AuthorToggles = defineAsyncComponent(() => import("./AuthorToggles.vue"));
 const ReviseForm = defineAsyncComponent(() => import("./ReviseForm.vue"));
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
 
+const TINT_TITLE = `Tint the agent's words no one has changed since, and the equations, code and figures it made · ${TOOL_NAMES.tint.command}`;
+const SAVE_FIRST = "Save first: the agent reads the saved file";
+
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
 const shell = useShellStore();
-const layout = useLayoutStore();
+const log = useConsoleStore();
+const outcomes = useOutcomeStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const more = ref<InstanceType<typeof MoreMenu> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
-const refused = ref("");
 const menuOpen = ref(false);
 const rollbackLoaded = ref(false);
 let rollbackAsked = false;
@@ -57,21 +61,43 @@ const writtenTask = computed(() => taskOf("draft", "write"));
 const prose = computed(() => props.entry?.stage === "draft" || props.entry?.stage === "revised" || (props.entry?.stage === null && writtenTask.value?.state === "done"));
 const revising = ref(false);
 const stampTask = computed(() => taskOf("output", "stamp"));
-const narrow = computed(() => layout.tier === "narrow");
-const tintName = computed(() => (named.value ? "Authors" : "Agent text"));
-// Below 900px, every tool the one row has no place for.
-const rest = computed<MenuAction[]>(() => [
-  ...(props.mode === "edit" ? [] : [{ id: "tint", label: tintName.value, pressed: tint.value.on, disabled: tex.value, note: tex.value ? "Markdown drafts only" : null, run: () => void toggleTint(props.draft) }]),
-  { id: "stamp", label: "Stamp", mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() },
-  ...(writes.value
-    ? [
-        { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
-        { id: "roll-back", label: "Roll back…", run: openRollback },
-      ]
-    : [{ id: "hand", label: "Hand to agent", disabled: !agent.session || agent.choosing, run: handOrAsk }]),
-  ...(props.carry ? [{ id: "carry", label: "Carry…", disabled: !!props.carryBlocked, note: props.carryBlocked, run: props.carry }] : []),
-  ...(prose.value ? [{ id: "revise", label: "Revise…", disabled: props.dirty, note: props.dirty ? "Save first: the agent reads the saved file" : null }] : []),
+
+interface Tool {
+  id: "revise" | "hand" | "gate" | "stamp" | "tint" | "carry";
+  actions: MenuAction[];
+}
+// In the order of use; what the one row has no place for goes to the menu, from the right.
+const all = computed<Tool[]>(() => [
+  ...(prose.value ? [{ id: "revise" as const, actions: [{ id: "revise", label: "Revise…", disabled: props.dirty, note: props.dirty ? SAVE_FIRST : null }] }] : []),
+  {
+    id: "hand",
+    actions: writes.value
+      ? [
+          { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
+          { id: "roll-back", label: "Roll back…", last: true, run: openRollback },
+        ]
+      : [{ id: "hand", label: "Hand to agent", disabled: !agent.session || agent.choosing, run: handOrAsk }],
+  },
+  { id: "gate", actions: [{ id: "gate", label: TOOL_NAMES.gate.label, title: TOOL_NAMES.gate.command, mark: gateTask.value && TASK_MARKS[gateTask.value.state], disabled: busy.value !== null, run: () => void runGate() }] },
+  { id: "stamp", actions: [{ id: "stamp", label: TOOL_NAMES.stamp.label, title: TOOL_NAMES.stamp.command, mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() }] },
+  ...(props.mode === "edit" ? [] : [{ id: "tint" as const, actions: [{ id: "tint", label: TOOL_NAMES.tint.label, title: TINT_TITLE, pressed: tint.value.on, disabled: tex.value, note: tex.value ? "Markdown drafts only" : null, run: () => void toggleTint(props.draft) }] }]),
+  ...(props.carry ? [{ id: "carry" as const, actions: [{ id: "carry", label: "Carry…", disabled: !!props.carryBlocked, note: props.carryBlocked, run: props.carry }] }] : []),
 ]);
+const items = ref<HTMLElement[]>([]);
+const { row, inMenu, measuring } = useOneRow(all, {
+  bar,
+  items,
+  keyOf: (tool) => [tool.id, bound.value, ...tool.actions.flatMap((action) => [action.label, action.mark?.icon, action.note])].join(" "),
+  forced: () => !props.fits,
+  lost: () => (more.value ? more.value.focus() : tools().at(-1)!.focus()),
+});
+// A form left open as its tool went to the menu must not open by itself when the tool comes back.
+watch(row, (shown) => {
+  if (!shown.some((tool) => tool.id === "revise")) revising.value = false;
+  if (!shown.some((tool) => tool.id === "hand")) menuOpen.value = false;
+});
+const split = computed<MenuAction[]>(() => (props.fits ? [] : [{ id: "split", label: "⫼ Side by side", pressed: props.mode === "split", disabled: true, note: NEEDS_WIDTH }]));
+const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => tool.actions)]);
 
 function taskOf(stage: string, id: string): StepTask | null {
   return props.entry?.stages.find((found) => found.id === stage)?.tasks.find((task) => task.id === id) ?? null;
@@ -83,6 +109,7 @@ function tools(): HTMLElement[] {
 
 // One tool in the tab order; the arrows move along the bar.
 function roving(): void {
+  current = Math.min(current, tools().length - 1);
   tools().forEach((tool, index) => (tool.tabIndex = index === current ? 0 : -1));
 }
 
@@ -104,22 +131,15 @@ function onFocusin(event: FocusEvent): void {
   roving();
 }
 
-function choose(mode: Mode): void {
-  if (mode !== "split" || props.fits) emit("mode", mode);
-}
-
-function sayRefused(tool: string, error: unknown): void {
-  if (!layout.consoleShown) refused.value = `${tool} refused: ${loadProblem(error, "list") ?? OFFLINE}`;
-}
-
 async function runGate(): Promise<void> {
   busy.value = "gate";
-  refused.value = "";
+  const { draft, expect } = props;
   try {
-    await logged("draft gate", gate(props.draft));
+    const answer = await gate(draft);
+    outcomes.check(draft, answer, expect, log.payload(answer, false));
     emit("changed");
   } catch (error) {
-    sayRefused("Gate", error);
+    outcomes.refused(draft, error, expect, log.refused("draft gate", error, false));
   } finally {
     busy.value = null;
   }
@@ -127,11 +147,14 @@ async function runGate(): Promise<void> {
 
 async function stamp(): Promise<void> {
   busy.value = "stamp";
-  refused.value = "";
+  const { draft, expect } = props;
   try {
-    if (await confirmThen("/api/draft/dossier/stamp", { draft: props.draft }, { action: "Stamp" })) emit("changed");
+    const result = await confirmThen("/api/draft/dossier/stamp", { draft }, { action: "Stamp", open: false });
+    if (!result) return;
+    outcomes.say(draft, { state: "ok", text: String(result.payload.said), expect, entry: log.last!.id, unknown: [] });
+    emit("changed");
   } catch (error) {
-    sayRefused("Stamp", error);
+    outcomes.refused(draft, error, expect, log.last!.id);
   } finally {
     busy.value = null;
   }
@@ -155,14 +178,19 @@ function menuClosed(event: Event): void {
   openRollback();
 }
 
+// A ref inside v-for would be a list; there is at most one such menu.
+function keepMenu(found: unknown): void {
+  menuButton.value = found as InstanceType<typeof Button> | null;
+}
+
 function openRollback(): void {
   rollbackLoaded.value = true;
   shell.rollbackOpen = true;
 }
 
 function focusMenu(): void {
-  if (more.value) more.value.focus();
-  else (menuButton.value?.$el as HTMLElement | undefined)?.focus();
+  if (menuButton.value) (menuButton.value.$el as HTMLElement).focus();
+  else more.value?.focus();
 }
 
 onMounted(roving);
@@ -171,74 +199,63 @@ onUpdated(roving);
 
 <template>
   <div class="flex flex-col gap-1">
-    <div ref="bar" role="toolbar" aria-label="Draft" class="flex flex-wrap items-center gap-1" @keydown="onKeydown" @focusin="onFocusin">
-      <span v-if="!fits && !narrow" id="needs-width" class="text-muted-foreground text-xs">{{ NEEDS_WIDTH }}</span>
-      <div role="group" aria-label="View" class="me-2 flex">
-        <ToggleButton
-          v-if="fits || !narrow"
-          data-tool
-          data-mode="split"
-          :pressed="mode === 'split'"
-          :aria-disabled="!fits || undefined"
-          :aria-describedby="fits ? undefined : 'needs-width'"
-          :class="['rounded-e-none focus-visible:z-10', !fits && 'opacity-50']"
-          @click="choose('split')"
-        >⫼ Side by side</ToggleButton>
-        <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits || !narrow ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="choose('read')">Read</ToggleButton>
-        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="choose('edit')">Edit</ToggleButton>
+    <div ref="bar" role="toolbar" aria-label="Draft" class="flex min-w-0 items-center gap-1" @keydown="onKeydown" @focusin="onFocusin">
+      <div role="group" aria-label="View" class="me-2 flex shrink-0">
+        <ToggleButton v-if="fits" data-tool data-mode="split" class="rounded-e-none focus-visible:z-10" :pressed="mode === 'split'" @click="emit('mode', 'split')">⫼ Side by side</ToggleButton>
+        <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="emit('mode', 'read')">Read</ToggleButton>
+        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="emit('mode', 'edit')">Edit</ToggleButton>
       </div>
-      <ToggleButton
-        v-if="mode !== 'edit' && !narrow"
-        data-tool
-        data-tint
-        :pressed="tint.on"
-        :aria-disabled="tex || undefined"
-        :title="tex ? 'Markdown drafts only' : 'Tint the agent\'s words no one has changed since, and the equations, code and figures it made'"
-        :class="tex && 'opacity-50'"
-        @click="tex || toggleTint(draft)"
-      >{{ tintName }}</ToggleButton>
-      <Button data-tool data-gate size="sm" variant="outline" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
-        Gate<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>
-      </Button>
-      <MoreMenu v-if="narrow" ref="more" :actions="rest">
-        <p v-if="bound && !writes" data-agent-note class="text-muted-foreground px-3 pb-1 text-xs">The agent writes <DraftName :draft="bound" /></p>
-        <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
-      </MoreMenu>
-      <template v-else>
-        <Button data-tool data-stamp size="sm" variant="outline" :aria-busy="busy === 'stamp' || undefined" :disabled="busy !== null" @click="stamp">
-          Stamp<template v-if="stampTask"><span aria-hidden="true">{{ TASK_MARKS[stampTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[stampTask.state].words }}</span></template>
-        </Button>
-        <Popover v-if="writes" v-model:open="menuOpen">
+      <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" class="flex shrink-0 items-center gap-1 whitespace-nowrap">
+        <Popover v-if="tool.id === 'revise'" v-model:open="revising">
           <PopoverTrigger as-child>
-            <Button ref="menuButton" data-tool data-agent-menu size="sm" variant="outline">Agent writes<ChevronDown aria-hidden="true" /></Button>
+            <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? SAVE_FIRST : undefined">Revise…</Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
+            <ReviseForm :draft="draft" @done="revising = false" />
+          </PopoverContent>
+        </Popover>
+        <Popover v-else-if="tool.id === 'hand' && writes" v-model:open="menuOpen">
+          <PopoverTrigger as-child>
+            <Button :ref="keepMenu" data-tool data-agent-menu size="sm" variant="outline">Agent writes<ChevronDown aria-hidden="true" /></Button>
           </PopoverTrigger>
           <PopoverContent align="end" class="flex w-48 flex-col gap-1 p-1" @close-auto-focus="menuClosed">
             <Button variant="ghost" size="sm" class="justify-start" data-take-back @click="takeBack">Take back</Button>
             <Button variant="ghost" size="sm" class="justify-start" data-roll-back @click="askRollback">Roll back…</Button>
           </PopoverContent>
         </Popover>
-        <template v-else>
+        <template v-else-if="tool.id === 'hand'">
           <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.session || agent.choosing" @click="handOrAsk">Hand to agent</Button>
           <span v-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
         </template>
-        <template v-if="carry">
-          <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry()">Carry…</Button>
+        <Button v-else-if="tool.id === 'gate'" data-tool data-gate size="sm" variant="outline" :title="TOOL_NAMES.gate.command" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
+          {{ TOOL_NAMES.gate.label }}<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>
+        </Button>
+        <Button v-else-if="tool.id === 'stamp'" data-tool data-stamp size="sm" variant="outline" :title="TOOL_NAMES.stamp.command" :aria-busy="busy === 'stamp' || undefined" :disabled="busy !== null" @click="stamp">
+          {{ TOOL_NAMES.stamp.label }}<template v-if="stampTask"><span aria-hidden="true">{{ TASK_MARKS[stampTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[stampTask.state].words }}</span></template>
+        </Button>
+        <ToggleButton
+          v-else-if="tool.id === 'tint'"
+          data-tool
+          data-tint
+          :pressed="tint.on"
+          :aria-disabled="tex || undefined"
+          :title="tex ? `Markdown drafts only · ${TOOL_NAMES.tint.command}` : TINT_TITLE"
+          :class="tex && 'opacity-50'"
+          @click="tex || toggleTint(draft)"
+        >{{ TOOL_NAMES.tint.label }}</ToggleButton>
+        <template v-else>
+          <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry!()">Carry…</Button>
           <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
         </template>
-        <Popover v-if="prose" v-model:open="revising">
-          <PopoverTrigger as-child>
-            <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? 'Save first: the agent reads the saved file' : undefined">Revise…</Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
-            <ReviseForm :draft="draft" @done="revising = false" />
-          </PopoverContent>
-        </Popover>
-      </template>
+      </div>
+      <MoreMenu v-if="rest.length || measuring" ref="more" :actions="rest">
+        <p v-if="bound && !writes && inMenu.some((tool) => tool.id === 'hand')" data-agent-note class="text-muted-foreground px-3 pb-1 text-xs">The agent writes <DraftName :draft="bound" /></p>
+        <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
+      </MoreMenu>
     </div>
     <AuthorToggles v-if="named && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>
-    <p data-toolbar-refused aria-live="polite" class="text-destructive text-sm empty:hidden">{{ refused }}</p>
     <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
     <RollbackDialog v-if="rollbackLoaded" v-model:open="shell.rollbackOpen" @closed="focusMenu" />
   </div>

@@ -312,7 +312,10 @@ class TestTaskRules:
         entry = entry_of(draft)
         task = next(t for t in entry["stages"][4]["tasks"] if t["id"] == "gate")
         assert entry["gate"]["unknown"] == [{"line": 5, "citekey": MISSING_KEY, "status": None}]
-        assert (task["state"], task["evidence"]) == ("pending", f"The gate fails on {MISSING_KEY}.")
+        assert (task["state"], task["evidence"]) == (
+            "pending",
+            f"The one citation is not a parsed paper in your corpus: {MISSING_KEY}",
+        )
 
     def test_no_ledger_makes_the_gate_unknown(self, draft):
         dossier.init(draft, "survey")

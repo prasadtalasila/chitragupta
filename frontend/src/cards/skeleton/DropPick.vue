@@ -34,10 +34,10 @@ async function go(): Promise<void> {
   problem.value = null;
   try {
     const payload = await dropPick(body.value, said.value!.expect);
-    useConsoleStore().payload(payload);
+    useConsoleStore().payload(payload, false);
     emit("dropped", payload.prunable);
   } catch (error) {
-    useConsoleStore().refused("draft dossier drop-pick", error);
+    useConsoleStore().refused("draft dossier drop-pick", error, false);
     problem.value = writeProblem(error);
   } finally {
     busy.value = false;

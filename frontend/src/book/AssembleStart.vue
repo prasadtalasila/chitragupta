@@ -45,7 +45,7 @@ function confirm(): void {
       <fieldset class="flex flex-col gap-1 text-sm">
         <legend class="font-semibold">Steps</legend>
         <label class="flex items-center gap-2"><input type="checkbox" checked disabled />Registries, back matter and chapter fragments</label>
-        <label class="flex items-center gap-2"><input type="checkbox" checked disabled />Compose book.tex and book.md, and gate it</label>
+        <label class="flex items-center gap-2"><input type="checkbox" checked disabled />Compose book.tex and book.md, and check its citations</label>
         <label class="flex items-center gap-2"><input v-model="pdf" type="checkbox" name="pdf" />Build the PDF (lualatex, bibtexu) and the index, and cut it per chapter</label>
         <label class="flex items-center gap-2"><input type="checkbox" checked disabled />Each chapter's Markdown and Word</label>
         <label class="flex items-center gap-2"><input v-model="style" type="checkbox" name="style" />Style check on every chapter <span class="text-muted-foreground">(advisory)</span></label>

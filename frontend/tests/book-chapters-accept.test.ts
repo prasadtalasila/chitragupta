@@ -19,7 +19,7 @@ describe("the overlay", () => {
     await chaptersAt();
     await opened("ch-sync");
     expect(document.querySelector("[data-overlay-accept]")).toBeNull();
-    expect(document.querySelector("[data-chapter-overlay]")?.textContent).toContain("Gate OK · Agenda –");
+    expect(document.querySelector("[data-chapter-overlay]")?.textContent).toContain("Citations OK · Agenda –");
   });
 
   it("takes the person to the draft", async () => {
@@ -84,8 +84,8 @@ describe("accepting several chapters", () => {
     press(document, "[data-bulk-accept]");
     await confirmed();
     await vi.waitFor(() => expect(result()).toContain("Open 2 Staleness"));
-    button("Show the gate result for 2 Staleness").click();
-    await vi.waitFor(() => expect(result()).toContain("Gate: 2 Staleness"));
+    button("Show the citation check for 2 Staleness").click();
+    await vi.waitFor(() => expect(result()).toContain("Citations: 2 Staleness"));
     expect(fetcher).toHaveBeenCalledWith(`/api/draft/gate?${new URLSearchParams({ draft: draft("ch-staleness") })}`, expect.anything());
     await vi.waitFor(() => expect(button("Open 2 Staleness")).toBeUndefined());
     restart();

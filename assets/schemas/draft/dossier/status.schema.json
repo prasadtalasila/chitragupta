@@ -616,6 +616,9 @@
               "type": "null"
             }
           ]
+        },
+        "said": {
+          "type": "string"
         }
       },
       "required": [
@@ -623,7 +626,8 @@
         "ok",
         "citations",
         "unknown",
-        "outside"
+        "outside",
+        "said"
       ],
       "additionalProperties": false
     },

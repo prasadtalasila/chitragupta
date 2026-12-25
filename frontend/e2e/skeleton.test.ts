@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { go, PAPERS } from "./docs-shots";
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, watchedPage } from "./harness";
+import { clickTool } from "./page-checks";
 import * as kit from "./skeleton-kit";
 
 const WAIT = { timeout: 30_000 };
@@ -150,9 +151,9 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await says("[data-skeleton-record]", LEFT);
     await says("[data-cut-point]", "Dashboards should show the network's delay.");
     expect(await page.$("[data-skeleton-record] [data-editor]")).toBeNull();
-    await go(page, kit.PAGE, "[data-revise]");
+    await go(page, kit.PAGE, "[data-revise], [data-more]");
     await says("[data-stage-chip]", "Draft");
-    await page.click("[data-revise]");
+    await clickTool(page, "revise");
     await page.waitForSelector("[data-revise-words]", WAIT);
     await page.type("[data-revise-words]", "Shorten section 2.");
     expect(await seriousViolations(page)).toEqual([]);

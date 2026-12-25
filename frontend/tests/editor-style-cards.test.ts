@@ -9,7 +9,7 @@ import { styleFindings } from "@/editor/findings";
 import { useConsoleStore } from "@/stores/console";
 
 import { answer } from "./corpus-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { expectFolded, mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
 import { chip, menu } from "./sources-dom";
 import { CONFIRMED, DRAFT, ENVELOPE, GATE, ROW, style, TEXT } from "./style-cards-data";
@@ -77,6 +77,7 @@ describe("style findings beside the draft", () => {
   });
 
   afterEach(() => {
+    expectFolded();
     unmountAll();
     buffers.clear();
     localStorage.clear();

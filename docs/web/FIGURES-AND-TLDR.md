@@ -17,7 +17,7 @@ check` finding means.
 - **Draft › TL;DR**, under Advanced, runs `draft tldr show` for a
   citekey you name. It shows the written summary, or the authors'
   abstract where nobody wrote one, with its source and whether it is
-  stale. A paper's details beside the Ledger show either one too.
+  stale. A paper's details beside All papers show either one too.
 - **Write summary**, in a paper's header in the reader
   (`#/paper/<citekey>`), runs `draft tldr write` with the words you
   type, after a confirmation.

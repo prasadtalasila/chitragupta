@@ -58,7 +58,7 @@ describe("the style picker", () => {
     expect([...document.querySelectorAll<HTMLInputElement>(`${PICKER} input`)].map((box) => box.type)).toEqual(["search"]);
     expect(text()).toContain("There is no box to type one in.");
     expect(reasons()).toEqual(["Learning the style needs papers: pick at least one"]);
-    type(labelled("Search the ledger"), "anomaly");
+    type(labelled("Search all papers"), "anomaly");
     await settle();
     const rows = boxes("checkbox");
     expect(rows.map((row) => row.disabled)).toEqual(ROWS.map((row) => row.status !== "parsed"));
@@ -78,11 +78,11 @@ describe("the style picker", () => {
   it("clears the list on an empty search and keeps the newest answer", async () => {
     await opened();
     await choose("Papers");
-    type(labelled("Search the ledger"), "anomaly");
-    type(labelled("Search the ledger"), "other");
+    type(labelled("Search all papers"), "anomaly");
+    type(labelled("Search all papers"), "other");
     await settle();
     expect(boxes("checkbox")).toHaveLength(1);
-    type(labelled("Search the ledger"), " ");
+    type(labelled("Search all papers"), " ");
     await settle();
     expect(boxes("checkbox")).toHaveLength(0);
   });
@@ -116,7 +116,7 @@ describe("the style picker", () => {
     await opened({ ledgerAt: MISSING });
     expect(text()).toContain("No collections recorded.");
     await choose("Papers");
-    type(labelled("Search the ledger"), "x");
+    type(labelled("Search all papers"), "x");
     await settle();
     expect(boxes("checkbox")).toHaveLength(0);
   });
@@ -125,7 +125,7 @@ describe("the style picker", () => {
     await opened({ ledgerAt: UNREADABLE });
     expect(alerted()).toContain("cannot read");
     await choose("Papers");
-    type(labelled("Search the ledger"), "x");
+    type(labelled("Search all papers"), "x");
     await settle();
     expect(alerted()).toContain("cannot read");
   });

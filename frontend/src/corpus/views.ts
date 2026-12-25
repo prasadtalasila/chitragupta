@@ -39,7 +39,7 @@ export const SYNC_PATH = "/corpus/sync";
 export const CORPUS_VIEWS: readonly CorpusView[] = [
   { id: "search", group: "papers", label: "Find", path: "/corpus/search", kind: "papers", runs: [] },
   { id: "query", group: "papers", label: "Query", path: "/corpus/query", kind: "query", runs: [] },
-  { id: "ledger", group: "papers", label: "Ledger", path: "/corpus/ledger", kind: "papers", runs: ["GET /api/corpus/ledger"] },
+  { id: "ledger", group: "papers", label: "All papers", path: "/corpus/ledger", kind: "papers", runs: ["GET /api/corpus/ledger"] },
   { id: "usage", group: "papers", label: "Usage", path: "/corpus/usage", kind: "usage", runs: ["GET /api/draft/dossier/discover"] },
   topics("table", "Table", ["GET /api/corpus/topics"]),
   topics("graph", "Graph"),

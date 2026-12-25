@@ -7,6 +7,7 @@ import DraftEditor from "@/editor/DraftEditor.vue";
 import { gateFindings, modeOf, styleFindings } from "@/editor/findings";
 import { useAgentStore } from "@/stores/agent";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
+import { useOutcomeStore } from "@/stores/outcome";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -19,8 +20,8 @@ Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 const MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal.";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
-const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 3, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }, { line: 3, citekey: "sample_unparsed_2021", status: "missing_pdf" }], outside: null }] };
-const PASSING = { ...GATE, files: [{ path: DRAFT, ok: true, citations: 3, unknown: [], outside: null }] };
+const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 3, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }, { line: 3, citekey: "sample_unparsed_2021", status: "missing_pdf" }], outside: null, said: "1 of 3 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
+const PASSING = { ...GATE, files: [{ path: DRAFT, ok: true, citations: 3, unknown: [], outside: null, said: "All 3 citations are in your corpus." }] };
 const STYLE = {
   ...ENVELOPE,
   verb: "draft style",
@@ -46,8 +47,8 @@ describe("the editor's findings", () => {
 
   it("maps the gate's unknown keys and draft style's findings to their lines", () => {
     expect(gateFindings(saved() as never)).toEqual([
-      { line: 2, message: "sample_absent_2020 is not a parsed citekey in the ledger.", severity: "error", source: "gate" },
-      { line: 3, message: "sample_unparsed_2021 is not a parsed citekey in the ledger (missing_pdf).", severity: "error", source: "gate" },
+      { line: 2, message: "sample_absent_2020 is not a parsed paper in your corpus.", severity: "error", source: "gate" },
+      { line: 3, message: "sample_unparsed_2021 is not a parsed paper in your corpus (missing_pdf).", severity: "error", source: "gate" },
     ]);
     expect(styleFindings(STYLE as never, "teh\nx\nwas done").map((found) => [found.line, found.severity, found.level, found.message])).toEqual([
       [1, "error", "error", "Did you mean 'the'?"],
@@ -122,12 +123,12 @@ describe("the draft editor", () => {
     await opened();
     await vi.waitFor(() => expect(document.querySelectorAll("[data-style-card]")).toHaveLength(3));
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate fails: 2 citekeys are not in the ledger."));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.text).toBe(GATE.files[0]!.said));
     const [, init] = fetcher.mock.calls.find(([path]) => path === "/api/draft/text")! as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
     await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(2));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/style"))).toHaveLength(2);
-    named("Line 2 · gate: sample_absent_2020 is not a parsed citekey in the ledger.").click();
+    named("Line 2 · gate: sample_absent_2020 is not a parsed paper in your corpus.").click();
     expect(document.body.textContent).toContain("Saved on disk");
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     view.dispatch({ changes: { from: 0, insert: "x" } });
@@ -139,7 +140,7 @@ describe("the draft editor", () => {
     server({ save: () => answer(saved({ gate: PASSING, snapshot: "webapp-edit-x", agent_bound: true })), style: () => Promise.reject(new TypeError("network")) });
     await opened();
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("The gate passes: 3 citations."));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.text).toBe(PASSING.files[0]!.said));
     expect(document.body.textContent).toContain("A snapshot was taken first: webapp-edit-x.");
     await vi.waitFor(() => expect(document.body.textContent).toContain("draft style could not run"));
     named("Tell the agent").click();
@@ -201,7 +202,7 @@ describe("the draft editor", () => {
     });
     await opened();
     click("[data-editor-save]");
-    await vi.waitFor(() => expect(document.body.textContent).toContain("No ledger. The gate fails: 2 citekeys"));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]?.text).toBe(`No ledger. ${GATE.files[0]!.said}`));
     unmountAll();
     reads = 0;
     server({

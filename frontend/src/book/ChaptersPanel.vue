@@ -86,7 +86,7 @@ function menu(line: ChapterLine, item: MenuItem): void {
     edit: () => chapters.open(line, { mode: "edit" }),
     changes: () => chapters.open(line, { step: "redline" }),
     contract: () => chapters.contract(line),
-    gate: () => chapters.gated(`Gate: ${label(line)}`, [line]),
+    gate: () => chapters.gated(`Citations: ${label(line)}`, [line]),
     agenda: () => chapters.agendas(`Agenda: ${label(line)}`, [line]),
     render: () => chapters.open(line, { step: "render" }),
     copy: () => chapters.open(line),
@@ -137,7 +137,7 @@ watch(
         </ToggleButton>
       </div>
       <div role="group" aria-label="The whole book" class="flex flex-wrap gap-1">
-        <Button size="sm" variant="outline" class="min-h-11" data-book-gate :aria-busy="chapters.busy.value || undefined" @click="chapters.gated('Gate: all chapters', lines)">Gate all</Button>
+        <Button size="sm" variant="outline" class="min-h-11" data-book-gate :aria-busy="chapters.busy.value || undefined" @click="chapters.gated('Citations: all chapters', lines)">Check all citations</Button>
         <Button size="sm" variant="outline" class="min-h-11" data-book-agenda @click="chapters.agendas('Agenda: all chapters', lines)">Agenda all</Button>
         <Button as-child size="sm" variant="outline" class="min-h-11"><RouterLink :to="bookStageUrl('outline', book)">Outline ▸</RouterLink></Button>
       </div>
@@ -145,7 +145,7 @@ watch(
     <div v-if="chosen.length" role="group" aria-label="Selected chapters" class="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2" data-bulk>
       <p>{{ chosen.length }} selected</p>
       <div class="flex flex-wrap gap-1">
-        <Button size="sm" variant="outline" class="min-h-11" data-bulk-gate @click="chapters.gated('Gate: selected chapters', chosen)">Gate</Button>
+        <Button size="sm" variant="outline" class="min-h-11" data-bulk-gate @click="chapters.gated('Citations: selected chapters', chosen)">Check citations</Button>
         <Button size="sm" variant="outline" class="min-h-11" data-bulk-agenda @click="chapters.agendas('Agenda: selected chapters', chosen)">Agenda</Button>
         <Button size="sm" class="min-h-11" data-bulk-accept :disabled="!acceptable.length" @click="chapters.acceptMany(acceptable)">Accept selected{{ acceptable.length ? ` (${acceptable.length})` : "" }}</Button>
       </div>
@@ -159,7 +159,7 @@ watch(
             <th scope="col" class="px-1 text-start">#</th>
             <th scope="col" class="px-1 text-start">Chapter</th>
             <th scope="col" class="px-1 text-start">State</th>
-            <th v-if="wide" scope="col" class="px-1 text-start">Gate</th>
+            <th v-if="wide" scope="col" class="px-1 text-start">Citations</th>
             <th v-if="wide" scope="col" class="px-1 text-start">Agenda</th>
             <th scope="col" class="px-1 text-start">Action</th>
             <th scope="col" class="w-11"><span class="sr-only">More</span></th>
@@ -171,7 +171,7 @@ watch(
               {{ group.title }} <span class="text-muted-foreground text-xs font-normal">{{ chapterWord(group.chapters.length) }} · {{ group.accepted }} accepted</span>
             </th>
             <td :colspan="3" class="py-1 text-end">
-              <Button size="sm" variant="outline" class="min-h-11" data-part-gate @click="chapters.gated(`Gate: ${group.title}`, group.chapters)">Gate part</Button>
+              <Button size="sm" variant="outline" class="min-h-11" data-part-gate @click="chapters.gated(`Citations: ${group.title}`, group.chapters)">Check part</Button>
               <Button size="sm" class="ms-1 min-h-11" data-part-accept :disabled="!readyIn(group.chapters).length" @click="chapters.acceptMany(readyIn(group.chapters))">Accept ready ({{ readyIn(group.chapters).length }})</Button>
             </td>
           </tr>
@@ -181,7 +181,7 @@ watch(
             <td class="px-1">
               <RouterLink v-if="linkOf(line)" :to="linkOf(line)!" class="underline underline-offset-2" :data-name="line.id">{{ line.title }}</RouterLink>
               <span v-else :data-name="line.id">{{ line.title }}</span>
-              <p v-if="!wide" class="text-muted-foreground text-xs">Gate {{ gateWord(line, entry(line)) }} · Agenda {{ agendaWord(line, entry(line)) }}</p>
+              <p v-if="!wide" class="text-muted-foreground text-xs">Citations {{ gateWord(line, entry(line)) }} · Agenda {{ agendaWord(line, entry(line)) }}</p>
             </td>
             <td class="px-1"><span class="rounded-full border px-2 py-0.5 text-xs">{{ STATE_WORDS[line.state] }}</span></td>
             <td v-if="wide" class="px-1">{{ gateWord(line, entry(line)) }}</td>

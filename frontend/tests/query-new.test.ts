@@ -61,7 +61,7 @@ describe("the Query page's New tab", () => {
     queryServer();
     await queryAt("/corpus/query");
     const links = [...document.querySelectorAll('[data-corpus-menu] [data-group="papers"] a')].map((link) => link.textContent);
-    expect(links).toEqual(["Find", "Query", "Ledger", "Usage"]);
+    expect(links).toEqual(["Find", "Query", "All papers", "Usage"]);
     expect(document.querySelector("[data-screen-heading]")?.textContent).toBe("Query");
     expect(all("[data-query-paper]")).toHaveLength(0);
     expect(find("[data-query-count]")).toBeNull();

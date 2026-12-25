@@ -47,7 +47,7 @@ class Count extends WidgetType {
     pill.textContent = plural(this.picks, "pick");
     if (this.absent) {
       const warning = pill.appendChild(document.createElement("strong"));
-      warning.textContent = ` · ${this.absent} not in the ledger`;
+      warning.textContent = ` · ${this.absent} not parsed in your corpus`;
     }
     pill.addEventListener("mousedown", (event) => {
       event.preventDefault();

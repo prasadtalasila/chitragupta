@@ -5,7 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type App, atWidth, FIREFOX, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
-import { editorRoom, filterReads, type Hold, holdResponses, logRoutes, routesSeen } from "./page-checks";
+import { clickTool, editorRoom, filterReads, holdResponses, logRoutes, routesSeen, type Hold } from "./page-checks";
 import { cliJson } from "./reads";
 import { clickOnCard, DISMISSED, dismissOnCard, FIXED, STYLED, withStyleFindings } from "./style-cards";
 
@@ -88,16 +88,16 @@ describe("the draft workspace, on a copy of the sample project", () => {
   });
 
   it("gates the draft into the console, and marks the citekey the gate does not know", async () => {
-    await page.locator(`${TOOLBAR} [data-gate]`).click();
+    await clickTool(page, "gate");
     await textOf(page, "[data-console-log]", `$ chitragupta draft gate ${SURVEY}`);
     await page.waitForSelector(`${READ} [data-citekey="${UNKNOWN}"][data-unknown]`);
-    expect(await page.$eval(`${READ} [data-citekey="${UNKNOWN}"] button`, (found) => found.textContent)).toContain("not in the ledger");
+    expect(await page.$eval(`${READ} [data-citekey="${UNKNOWN}"] button`, (found) => found.textContent)).toContain("not a parsed paper in your corpus");
   });
 
   it("edits at a double-clicked block's line, saves, and shows the saved text in Read", async () => {
     await page.click(`${READ} h1`, { count: 2 });
     await modeIs(page, "edit");
-    expect(await editorRoom(page)).toEqual({ height: true, above: true, open: "true" });
+    expect(await editorRoom(page)).toEqual({ height: true, above: true, open: "false" });
     await page.click("[data-edit-side] .cm-content");
     await page.keyboard.down("Control");
     await page.keyboard.press("End");

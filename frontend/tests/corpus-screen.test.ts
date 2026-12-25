@@ -75,7 +75,7 @@ describe("the corpus menu", () => {
       [...section.querySelectorAll("a")].map((link) => link.textContent),
     ]);
     expect(groups).toEqual([
-      ["Papers", ["Find", "Query", "Ledger", "Usage"]],
+      ["Papers", ["Find", "Query", "All papers", "Usage"]],
       ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
       ["Citations", ["Table", "Graph"]],
       ["Maintain", ["Sync and enrich", "Discover"]],
@@ -179,9 +179,9 @@ describe("Papers › Ledger", () => {
     const { router } = await corpusAt("/corpus/ledger?q=twin&sort=match");
     expect(document.querySelector('input[aria-label="Find papers"]')).toBeNull();
     expect(document.querySelector('[aria-label="Search in"]')).toBeNull();
-    expect(document.querySelector('[role="group"][aria-label="Filter the ledger"]')).not.toBeNull();
+    expect(document.querySelector('[role="group"][aria-label="Filter all papers"]')).not.toBeNull();
     expect(asked(fetcher, "/api/corpus/ledger?list")).toEqual(["/api/corpus/ledger?list=true&sort=citekey"]);
-    const status = document.querySelector('[aria-label="Filter the ledger"] select') as HTMLSelectElement;
+    const status = document.querySelector('[aria-label="Filter all papers"] select') as HTMLSelectElement;
     status.value = "parsed";
     status.dispatchEvent(new Event("change"));
     await rested();

@@ -16,13 +16,13 @@ export async function confirmThen(route: string, body: Body, options: ConfirmOpt
   try {
     result = await useConfirmStore().open(route, body, options);
   } catch (error) {
-    useConsoleStore().refused(verbOf(route), error);
+    useConsoleStore().refused(verbOf(route), error, options.open);
     throw error;
   }
   if (result === null) return null;
   // Here, not in the step that asked: the person may have left it while the write ran.
   if (route === DECLARE_AUTHOR) authorsChanged(String(body.draft));
-  useConsoleStore().payload(result.payload);
+  useConsoleStore().payload(result.payload, options.open);
   return result;
 }
 

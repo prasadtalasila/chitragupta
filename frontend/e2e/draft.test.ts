@@ -5,6 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, sendSteps as send, seriousViolations, textOf } from "./harness";
+import { clickTool } from "./page-checks";
 
 const PANE = '[data-pane="agent"]';
 const CARD = '[role="alertdialog"]';
@@ -22,7 +23,7 @@ const NEW_TEXT = "# Synchronisation, and Staleness";
 
 async function open(page: Page, path: string): Promise<void> {
   await page.evaluate((hash) => (location.hash = hash), `#/drafts/${path.replace(/^content\/drafts\//, "").replace(/\.\w+$/, "")}`);
-  await page.waitForSelector('[role="toolbar"][aria-label="Draft"] :is([data-hand], [data-agent-menu])');
+  await page.waitForSelector('[role="toolbar"][aria-label="Draft"] :is([data-hand], [data-agent-menu], [data-more])');
 }
 
 async function gateMark(page: Page, mark: string): Promise<void> {
@@ -60,6 +61,7 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
     page = app.page;
     draft = (path) => readFileSync(join(app.project, path), "utf8");
     await textOf(page, PANE, "asks you before");
+    await page.setViewport({ width: 1920, height: 1080 });
   });
 
   afterAll(() => app?.close());
@@ -67,7 +69,7 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
   it("names no draft in the Agent pane's header, and hands one to the agent from its toolbar, which gates it with one quiet line", async () => {
     expect(await textOf(page, GRANT, "Reads only")).toContain("Reads only");
     await open(page, PASSING);
-    await page.locator("[data-hand]").click();
+    await clickTool(page, "hand");
     await textOf(page, PANE, `You let the agent write ${PASSING_TITLE}`);
     expect(await textOf(page, `${PANE} [data-item="gate"]`, "passed")).toContain(PASSING_TITLE);
     expect(await page.$(`${PANE} [data-item="gate"] [title="${PASSING}"]`)).not.toBeNull();
@@ -80,14 +82,14 @@ describe("the draft scope, on a copy of the sample project with a stand-in Claud
   it("moves the grant from another draft only after a confirmation naming both, with no serious axe-core violation while it is open", async () => {
     await open(page, FAILING);
     expect(await textOf(page, "[data-agent-note]", PASSING_TITLE)).toBe(`The agent writes ${PASSING_TITLE}`);
-    await page.locator("[data-hand]").click();
+    await clickTool(page, "hand");
     await page.waitForSelector(DIALOG);
     expect(await page.$eval(DIALOG, (found) => found.textContent ?? "")).toContain(`It will write ${FAILING_TITLE} instead`);
     expect(await seriousViolations(page)).toEqual([]);
     await page.locator("[data-move-grant]").click();
     await page.waitForFunction((dialog) => !document.querySelector(dialog), {}, DIALOG);
     const failed = `${PANE} [data-item="gate"] details[open]`;
-    expect(await textOf(page, failed, "sample_ml_anomaly_2023")).toContain(`The citation gate failed on ${FAILING_TITLE}`);
+    expect(await textOf(page, failed, "sample_ml_anomaly_2023")).toContain(`The citation check failed on ${FAILING_TITLE}`);
     expect(await page.$(`${failed} summary [title="${FAILING}"]`)).not.toBeNull();
     await gateMark(page, "fail");
     await page.locator(`${failed} button::-p-text(Send to the agent)`).click();

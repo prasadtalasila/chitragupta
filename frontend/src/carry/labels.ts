@@ -103,7 +103,7 @@ export function summary(plan: Pick<CarryPayload, "text" | "files" | "citekeys" |
     ...(figures ? [counted(figures, "figure marker")] : []),
     counted(plan.citekeys.length, "citekey"),
     ...(plan.reopened.length ? [counted(plan.reopened.length, "paper reopened", "papers reopened")] : []),
-    "gate passed",
+    "citations checked",
   ].join(" · ");
 }
 

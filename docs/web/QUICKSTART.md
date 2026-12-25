@@ -44,7 +44,7 @@ library](IMPORT-LIBRARY.md) has the rest.
 
 ## 🔍 3. Look at what it found
 
-**Corpus › Papers › Ledger** lists every paper, one row each. Choose a
+**Corpus › Papers › All papers** lists every paper, one row each. Choose a
 row to see its details beside the table.
 
 ## 🧠 4. Optional: enrich

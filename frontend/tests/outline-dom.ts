@@ -4,7 +4,7 @@ import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { useLayoutStore } from "@/stores/layout";
 
 import { OVERVIEW } from "./corpus-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { expectFolded, mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { FIRST, SURVEY } from "./outline-data";
 import { articles, settle, stubPage } from "./paper-dom";
 
@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  expectFolded();
   unmountAll();
   vi.useRealTimers();
 });

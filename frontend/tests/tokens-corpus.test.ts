@@ -53,7 +53,7 @@ describe("the corpus's Project › Tokens", () => {
     ]);
     expect(groups.map(([label]) => label)).toEqual(["Papers", "Topics", "Citations", "Maintain", "Project"]);
     expect(groups[4]![1]).toEqual(["Tokens, ≥ 9.40M", "Doctor"]);
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Papers▸Ledger");
+    expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Papers▸All papers");
   });
 
   it("groups by draft, with the unattributed row, the All row, bars and the log's line count", async () => {

@@ -118,7 +118,7 @@ watch(
                 class="bg-background hover:border-foreground focus-visible:ring-ring shrink-0 rounded-md border px-2 py-0.5 text-xs outline-none focus-visible:ring-2"
                 @click="fold(found.heading)"
               >
-                {{ plural(found.picks.length, "pick") }}<strong v-if="absent(found.picks)" class="text-destructive font-semibold"> · {{ absent(found.picks) }} not in the ledger</strong>
+                {{ plural(found.picks.length, "pick") }}<strong v-if="absent(found.picks)" class="text-destructive font-semibold"> · {{ absent(found.picks) }} not parsed in your corpus</strong>
                 <span aria-hidden="true" class="ms-1">{{ unfolded.has(found.heading) ? "▾" : "▸" }}</span>
               </button>
               <span v-else class="text-muted-foreground shrink-0 text-xs">0 picks</span>

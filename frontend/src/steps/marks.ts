@@ -12,7 +12,7 @@ export const TASK_MARKS: Readonly<Record<StepTask["state"], Mark>> = {
   done: { icon: "✓", words: "done", quiet: true },
   pending: { icon: "○", words: "pending" },
   not_used: { icon: "–", words: "not used" },
-  unrecorded: { icon: "◌", words: "not recorded by any file" },
+  unrecorded: { icon: "◌", words: "not tracked" },
   unknown: { icon: "?", words: "unknown" },
 };
 
