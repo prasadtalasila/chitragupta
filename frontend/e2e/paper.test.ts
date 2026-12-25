@@ -133,6 +133,7 @@ describe("the Paper pane, on the sample project's papers", () => {
   it("keeps the focused passage across fifty screens of scrolling, and ↓ continues from it", async () => {
     await open(page, ANOMALY);
     await textOf(page, PANE, `pages · ${PAGES} pages`);
+    await page.waitForSelector(`${PANE} [data-figures-note]`);
     const clicked = await clickedOn(page, `${PANE} article[data-passage]`);
     expect(clicked).toEqual({ focused: `Page 1 of ${PAGES}`, before: expect.any(String), after: expect.any(String), active: expect.any(String) });
     for (let screen = 0; screen < 50; screen += 1) await page.mouse.wheel({ deltaY: 900 });
