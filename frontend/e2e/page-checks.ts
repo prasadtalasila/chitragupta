@@ -59,7 +59,20 @@ export async function panesShown(page: Page, count: number): Promise<string[]> {
 
 // Console errors, exceptions, failed requests and error statuses, each a problem unless `expected` names it.
 // An abort a page reports once it has begun to unload is its navigation's, as Firefox does for a reload.
+const leaves = new WeakMap<Page, number>();
+
+// How often the page asked before it unloaded, as a browser does while draft text is unsaved.
+export function leavePrompts(page: Page): number {
+  return leaves.get(page) ?? 0;
+}
+
 export function watchProblems(page: Page, problems: string[], expected: readonly string[]): void {
+  // A test leaves as a person who confirms would, and counts the asking.
+  page.on("dialog", (dialog) => {
+    if (dialog.type() !== "beforeunload") return;
+    leaves.set(page, leavePrompts(page) + 1);
+    void dialog.accept();
+  });
   let documents = 0;
   let leftFrom = -1;
   const startedIn = new WeakMap<HTTPRequest, number>();

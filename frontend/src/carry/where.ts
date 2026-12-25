@@ -1,3 +1,5 @@
+import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
+
 export interface Picked {
   kind: "section" | "blocks";
   // A heading's title as the core names it, or a line range "A-B" the core widens to whole blocks.
@@ -10,7 +12,6 @@ export interface Lines {
 }
 
 const FENCE = /^\s*(?:```|~~~)/;
-const HEADING = /^(#{1,6})\s+(.*)$/;
 // eslint-disable-next-line no-control-regex -- Python's splitlines also breaks on the file, group and record separators.
 const BREAK = /\r\n|[\n\v\f\r\x1c-\x1e\x85\u2028\u2029]/;
 
@@ -21,20 +22,9 @@ export function splitLines(text: string): string[] {
   return found;
 }
 
-// The core's own reading of a heading (`_sections.py`): code fences hold none, and a closing run of `#` is dropped.
-function levelled(text: string): [line: number, level: number, title: string][] {
-  const found: [number, number, string][] = [];
-  let fenced = false;
-  splitLines(text).forEach((line, index) => {
-    if (FENCE.test(line)) fenced = !fenced;
-    const heading = fenced ? null : HEADING.exec(line);
-    if (heading) found.push([index + 1, heading[1]!.length, heading[2]!.trim().replace(/#+$/, "").trimEnd()]);
-  });
-  return found;
-}
-
-export function headings(text: string): Map<number, string> {
-  return new Map(levelled(text).map(([line, , title]) => [line, title]));
+// The core's sections (`draft dossier sections`), by the line of each heading: the page reads no heading itself.
+export function headings(sections: readonly SectionEntry[]): Map<number, string> {
+  return new Map(sections.map(({ start, title }) => [start, title]));
 }
 
 export function blocksOf({ first, last }: Lines): Picked {
@@ -42,14 +32,13 @@ export function blocksOf({ first, last }: Lines): Picked {
 }
 
 // A title the draft repeats names no one section to the core, so that section goes by its lines.
-export function sectionAt(text: string, line: number): Picked | null {
-  const found = levelled(text);
-  const at = found.findLastIndex(([start]) => start <= line);
+export function sectionAt(sections: readonly SectionEntry[], line: number): Picked | null {
+  const at = sections.findLastIndex(({ start }) => start <= line);
   if (at < 0) return null;
-  const [start, level, title] = found[at]!;
-  if (found.filter((heading) => heading[2] === title).length < 2) return { kind: "section", value: title };
-  const next = found.slice(at + 1).find((heading) => heading[1] <= level);
-  return blocksOf({ first: start, last: next ? next[0] - 1 : splitLines(text).length });
+  const { start, level, title } = sections[at]!;
+  if (sections.filter((heading) => heading.title === title).length < 2) return { kind: "section", value: title };
+  const next = sections.slice(at + 1).find((heading) => heading.level <= level);
+  return blocksOf({ first: start, last: next ? next.start - 1 : sections.at(-1)!.end });
 }
 
 function spans(text: string): Lines[] {

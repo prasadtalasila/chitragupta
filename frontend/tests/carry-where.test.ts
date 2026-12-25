@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
+
 import { blocksOf, headings, readLines, sectionAt, splitLines, touched } from "@/carry/where";
 
 const TEXT = ["# Title", "", "## One ##", "", "Para one", "goes on.", "", "```", "# not a heading", "", "```", "", "<!-- figure: figures/a -->", "Caption.", "", "## Two", "", "![x](y.png) and text"].join("\n");
+
+function section(title: string, level: number, start: number, end: number): SectionEntry {
+  return { title, level, start, end, lines: end - start + 1 };
+}
+
+const SECTIONS = [section("Title", 1, 1, 2), section("One", 2, 3, 15), section("Two", 2, 16, 18)];
 
 function rendered(html: string): HTMLElement {
   const root = document.createElement("div");
@@ -21,18 +29,19 @@ function range(start: Node, startOffset: number, end: Node, endOffset: number): 
 afterEach(() => (document.body.innerHTML = ""));
 
 describe("what a carry selects", () => {
-  it("reads headings as the core does: none inside a fence, and a closing run of # dropped", () => {
-    expect([...headings(TEXT)]).toEqual([
+  it("takes the headings from the core's section list, never from the text", () => {
+    expect([...headings(SECTIONS)]).toEqual([
       [1, "Title"],
       [3, "One"],
       [16, "Two"],
     ]);
+    expect([...headings([])]).toEqual([]);
   });
 
-  it("names the section holding a line, and none above the first heading", () => {
-    expect(sectionAt(TEXT, 9)).toEqual({ kind: "section", value: "One" });
-    expect(sectionAt(TEXT, 16)).toEqual({ kind: "section", value: "Two" });
-    expect(sectionAt("Intro\n\n## A\n", 1)).toBeNull();
+  it("names the core's section holding a line, and none above the first heading", () => {
+    expect(sectionAt(SECTIONS, 9)).toEqual({ kind: "section", value: "One" });
+    expect(sectionAt(SECTIONS, 16)).toEqual({ kind: "section", value: "Two" });
+    expect(sectionAt([section("A", 2, 3, 3)], 1)).toBeNull();
     expect(blocksOf({ first: 3, last: 9 })).toEqual({ kind: "blocks", value: "3-9" });
   });
 
@@ -40,16 +49,11 @@ describe("what a carry selects", () => {
     expect(splitLines("a\fb\u2028c\u2029d\x85e\rf\x1cg\x1dh\x1ei\vj\r\nk\n")).toEqual(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]);
     expect(splitLines("a\n\n")).toEqual(["a", ""]);
     expect(splitLines("")).toEqual([]);
-    expect([...headings("# A\f## B\r## C")]).toEqual([
-      [1, "A"],
-      [2, "B"],
-      [3, "C"],
-    ]);
     expect(touched("a\u2028\u2028<!-- figure: figures/a -->", { first: 3, last: 3 })).toEqual({ blocks: 1, figures: 1 });
   });
 
   it("names a section whose heading is not unique by its lines, its subsections included", () => {
-    const twice = ["# T", "", "## Notes", "", "x", "", "## Other", "", "### Notes", "", "y", "", "## Last", "", "z", "", "## Notes", "w"].join("\n");
+    const twice = [section("T", 1, 1, 2), section("Notes", 2, 3, 6), section("Other", 2, 7, 8), section("Notes", 3, 9, 12), section("Last", 2, 13, 16), section("Notes", 2, 17, 18)];
     expect(sectionAt(twice, 5)).toEqual({ kind: "blocks", value: "3-6" });
     expect(sectionAt(twice, 11)).toEqual({ kind: "blocks", value: "9-12" });
     expect(sectionAt(twice, 18)).toEqual({ kind: "blocks", value: "17-18" });

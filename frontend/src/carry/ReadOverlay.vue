@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
+import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -8,7 +9,7 @@ import { headings, type Picked, sectionAt } from "./where";
 
 // Drawn beside the Read pane, never inside it: the pane's blocks are patched in from rendered HTML, which would drop
 // or fight a node added there, and a button in each heading would add a tab stop to its one-block navigation.
-const props = defineProps<{ root: HTMLElement; text: string; blocked: string | null; moveBlocked: string | null; chip: number | null; narrow: boolean }>();
+const props = defineProps<{ root: HTMLElement; sections: readonly SectionEntry[]; blocked: string | null; moveBlocked: string | null; chip: number | null; narrow: boolean }>();
 const emit = defineEmits<{ carry: [picked: Picked, move: boolean] }>();
 const hovered = ref<number | null>(null);
 const focused = ref<number | null>(null);
@@ -16,7 +17,7 @@ const tick = ref(0);
 const menu = ref(false);
 const trigger = ref<InstanceType<typeof Button> | null>(null);
 
-const titles = computed(() => headings(props.text));
+const titles = computed(() => headings(props.sections));
 
 function blocks(): HTMLElement[] {
   return [...props.root.querySelectorAll<HTMLElement>(":scope > [data-line]")];
@@ -78,7 +79,7 @@ function back(event: KeyboardEvent): void {
   event.preventDefault();
   blockAt(focused.value)!.focus();
 }
-watch(() => props.text, onScroll, { flush: "post" });
+watch(() => props.sections, onScroll, { flush: "post" });
 
 const LISTENERS = [
   ["mouseover", onOver],
@@ -109,7 +110,7 @@ onBeforeUnmount(() => {
 
 function choose(move: boolean): void {
   menu.value = false;
-  emit("carry", sectionAt(props.text, line.value!)!, move);
+  emit("carry", sectionAt(props.sections, line.value!)!, move);
 }
 </script>
 

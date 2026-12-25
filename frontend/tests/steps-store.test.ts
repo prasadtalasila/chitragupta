@@ -15,16 +15,23 @@ beforeEach(() => {
 });
 
 describe("the steps store", () => {
-  it("asks the steps view once per draft at a time, and keeps what it said", async () => {
-    const fetcher = vi.fn((path: string) => answer(stepsAnswer(), path ? 200 : 500));
+  it("asks the steps view once per draft at a time, then once more for every ask made while it was asking, and keeps the last answer", async () => {
+    const answers: (() => void)[] = [];
+    const fetcher = vi.fn(() => new Promise((done) => answers.push(() => void answer(stepsAnswer(stepsEntry({ current: answers.length > 1 ? "review" : "content" }))).then(done))));
     vi.stubGlobal("fetch", fetcher);
     const steps = useStepsStore();
-    const both = [steps.refresh(DRAFT), steps.refresh(DRAFT)];
+    const first = steps.refresh(DRAFT);
     expect(steps.drafts[DRAFT]?.state).toBe("loading");
-    await Promise.all(both);
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(fetcher.mock.calls[0]![0]).toBe(`/api/draft/dossier/status?draft=${encodeURIComponent(DRAFT)}&steps=true`);
-    expect(steps.drafts[DRAFT]).toEqual({ state: "ready", entry: stepsEntry(), problem: null });
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    const later = [steps.refresh(DRAFT), steps.refresh(DRAFT)];
+    answers[0]!();
+    await first;
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    answers[1]!();
+    await Promise.all(later);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect((fetcher.mock.calls[0] as unknown[])[0]).toBe(`/api/draft/dossier/status?draft=${encodeURIComponent(DRAFT)}&steps=true`);
+    expect(steps.drafts[DRAFT]).toEqual({ state: "ready", entry: stepsEntry({ current: "review" }), problem: null });
   });
 
   it("keeps the earlier steps while it reloads, and says why a load failed", async () => {

@@ -11,6 +11,7 @@ import { useCorpusStore } from "@/stores/corpus";
 import { useDetailStore } from "@/stores/detail";
 import { useLandingStore } from "@/stores/landing";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
+import { useStepsStore } from "@/stores/steps";
 import { usePaperStore } from "@/stores/paper";
 import { useStatusStore } from "@/stores/status";
 
@@ -46,6 +47,8 @@ function refreshReads(): void {
   usePaperStore().forget();
   useDetailStore().forgetFigures();
   void useLedgerTitlesStore().reload();
+  const steps = useStepsStore();
+  for (const draft of Object.keys(steps.drafts)) void steps.refresh(draft);
 }
 
 export const useJobsStore = defineStore("jobs", {

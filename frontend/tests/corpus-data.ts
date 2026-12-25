@@ -40,6 +40,7 @@ function row(citekey: string, title: string | null, status: string, year: number
     parsed_path: null,
     parse_error: null,
     last_synced: null,
+    citable: status === "parsed",
   };
 }
 

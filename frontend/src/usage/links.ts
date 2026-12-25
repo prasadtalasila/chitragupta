@@ -26,8 +26,9 @@ export function reviewLink(key: string, kind: string, citekey: string, usage: st
   return { path: draftUrl(key, "reviews", kind), query: { key: citekey, usage } };
 }
 
-export function paperLink(citekey: string): string {
-  return `/paper/${citekey}`;
+// By name: a citekey may hold `#`, `?` or `%`, which a path written as text would cut or decode.
+export function paperLink(citekey: string): RouteLocationRaw {
+  return { name: "paper", params: { citekey } };
 }
 
 export function usageOf(citekey: string): RouteLocationRaw {

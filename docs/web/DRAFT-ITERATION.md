@@ -16,12 +16,15 @@ A draft opens in **Read**, on its **Content** step.
 - **Read** draws a Markdown draft with its math and its figures, and
   hides its HTML comments. A citation is a chip showing the citekey;
   hover or focus [previews what the paper
-  says](REVIEW.md#-from-a-citekey-to-its-paper). After a Gate, a citekey the
-  gate did not know is marked. A link such as `[see](#methods)` goes to
+  says](REVIEW.md#-from-a-citekey-to-its-paper). A citekey the citation
+  gate does not know is marked as soon as the draft opens, and the marks
+  follow each Save, Gate, gate the agent runs and corpus sync. A link
+  such as `[see](#methods)` goes to
   the heading with that identifier. A `.tex` draft shows its source,
   highlighted, with its math drawn.
 - **Edit** is the editor, in the same pane. Unsaved text survives a
-  switch to Read and back.
+  switch to Read and back. Reloading or closing the page while any text
+  is unsaved asks first.
 - **⫼ Side by side** shows Edit on the left and Read on the right,
   scrolled together; Read refreshes on Save. It needs a pane of 760px,
   or the button says "Needs more width". In a window under 1200px the

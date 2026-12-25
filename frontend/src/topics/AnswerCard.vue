@@ -4,6 +4,7 @@ import { RouterLink } from "vue-router";
 
 import type { DiscoverClusters, DiscoverPath, DiscoverWhy } from "@/api/generated/corpus/discover";
 import { useTopicsStore } from "@/stores/topics";
+import { paperLink } from "@/usage/links";
 
 import { INFLATIONS } from "./query";
 
@@ -74,7 +75,7 @@ function moved(event: Event): void {
           <p class="font-medium">{{ hop.a }} → {{ hop.b }} <span class="text-muted-foreground">({{ hop.strength.toFixed(2) }})</span></p>
           <p v-if="outside(hop.a) || outside(hop.b)" data-outside class="text-muted-foreground">This hop leaves the Nodes filter.</p>
           <ul class="mt-1 flex flex-wrap gap-1">
-            <li v-for="(citekey, at) in hop.evidence" :key="`${citekey}-${at}`"><RouterLink :to="`/paper/${citekey}`" class="font-mono underline underline-offset-4">{{ citekey }}</RouterLink></li>
+            <li v-for="(citekey, at) in hop.evidence" :key="`${citekey}-${at}`"><RouterLink :to="paperLink(citekey)" class="font-mono underline underline-offset-4">{{ citekey }}</RouterLink></li>
           </ul>
         </li>
       </ol>

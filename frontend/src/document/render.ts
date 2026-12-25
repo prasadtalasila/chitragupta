@@ -28,8 +28,9 @@ interface Env extends MarkdownEnv {
 const IMAGE = /\.(png|jpe?g|svg)$/i;
 const ALIGN = /^text-align:(left|center|right)$/;
 const MARKER = /^<!--\s*figure:\s*(\S+?)\s*-->\s*$/;
-// Pandoc's citekey characters, less a trailing punctuation mark.
-const CITEKEY = /@([\w:.#$%&+?<>~/-]*\w)/g;
+// The core's citekey grammar: its letters and digits are Unicode's, as pandoc's are.
+const CITEKEY = new RegExp(`@(${PANDOC_KEY})`, "gu");
+const OPENS = new RegExp(`@${PANDOC_KEY}`, "u");
 const BARE = new RegExp(`${NOT_EMAIL}@(${PANDOC_KEY})`, "uy");
 const EXPLICIT = /\s*\{#([^\s}]+)[^}]*\}\s*$/;
 
@@ -63,7 +64,7 @@ function citations(state: StateInline, silent: boolean): boolean {
   const end = src.indexOf("]", pos);
   const inside = end === -1 ? "" : src.slice(pos + 1, end);
   // Silent inside a link's text, so the link's own bracket count sees the citation's brackets.
-  if (silent || !inside.includes("@") || inside.includes("[") || !/@\w/.test(inside) || src[end + 1] === "(") return false;
+  if (silent || !inside.includes("@") || inside.includes("[") || !OPENS.test(inside) || src[end + 1] === "(") return false;
   // Read as other text is, so a key in code is code, and the rest are bare keys.
   if (hosted(state) && inside.includes("`")) return false;
   const token = state.push("draft_cites", "", 0);

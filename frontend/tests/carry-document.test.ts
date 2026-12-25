@@ -2,6 +2,7 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
+import type { SectionEntry } from "@/api/generated/draft/dossier/sections";
 import { NOTHING } from "@/carry/useCarry";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
@@ -24,12 +25,33 @@ Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
 let texts: string[];
+let disk = "";
+
+function section(title: string, level: number, start: number, end: number): SectionEntry {
+  return { title, level, start, end, lines: end - start + 1 };
+}
+
+const SECTIONS_OF: Record<string, SectionEntry[]> = {
+  [TEXT]: [section("Twins", 1, 1, 2), section("One", 2, 3, 6), section("Two", 2, 7, 9)],
+  [`${TEXT}\nAfter undo.\n`]: [section("Twins", 1, 1, 2), section("One", 2, 3, 6), section("Two", 2, 7, 11)],
+  ["Plain.\n\n## Late\n"]: [section("Late", 2, 3, 3)],
+};
+
+function sectionsOf(text: string) {
+  return answer({ verb: "draft dossier sections", command: "c", version: "1", draft: SURVEY, citekeys: false, sections: SECTIONS_OF[text]!, table: null, written: null, unattributed: [], notes: [] });
+}
+
+function told(text: string) {
+  disk = text;
+  return answer({ draft: SURVEY, text, expect: "e".repeat(64) });
+}
 
 function serve() {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/")) return answer(ledgerAnswer(path));
-    if (path.startsWith("/api/draft/text?") && texts[0] === "hold") return texts.length > 1 ? answer({ draft: SURVEY, text: texts.splice(1, 1)[0], expect: "e".repeat(64) }) : new Promise(() => undefined);
-    if (path.startsWith("/api/draft/text?")) return answer({ draft: SURVEY, text: texts.length > 1 ? texts.shift() : texts[0], expect: "e".repeat(64) });
+    if (path.startsWith("/api/draft/text?") && texts[0] === "hold") return texts.length > 1 ? told(texts.splice(1, 1)[0]!) : new Promise(() => undefined);
+    if (path.startsWith("/api/draft/text?")) return told((texts.length > 1 ? texts.shift() : texts[0])!);
+    if (path.startsWith("/api/draft/dossier/sections?")) return sectionsOf(disk);
     if (path === "/api/draft/text") return answer({ draft: SURVEY, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false });
     if (path.startsWith("/api/draft/style")) return answer({ command: "c", version: "1", notes: [], verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path === "/api/draft/actions/list") return answer({ command: "c", version: "1", notes: [], verb: "draft actions list", actions: [] });

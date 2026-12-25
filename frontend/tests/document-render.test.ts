@@ -189,6 +189,20 @@ describe("the Read renderer", () => {
   });
 });
 
+describe("a bracketed citation's keys, by pandoc's grammar", () => {
+  it("chips a key with letters past ASCII whole, and keeps its unknown mark", () => {
+    const root = dom("Text [@KEY_Müller; @KEY_b].\n", context({}, {}, ["KEY_Müller"]));
+    expect([...root.querySelectorAll("[data-citekey]")].map((found) => found.getAttribute("data-citekey"))).toEqual(["KEY_Müller", "KEY_b"]);
+    expect(root.querySelector('[data-citekey="KEY_Müller"]')!.hasAttribute("data-unknown")).toBe(true);
+    expect(root.querySelector('[data-citekey="KEY_Müller"] .sr-only')!.textContent).toBe(", not in the ledger");
+  });
+
+  it("reads a bracket whose first key starts with such a letter as a citation", () => {
+    const root = dom("Text [@Über_KEY, p. 3].\n");
+    expect(root.querySelector("[data-citekey]")?.getAttribute("data-citekey")).toBe("Über_KEY");
+  });
+});
+
 describe("the TeX view's math", () => {
   it("draws \\(…\\) inline as the LaTeX reader does, and leaves an escaped or doubled backslash alone", () => {
     const parent = document.body.appendChild(document.createElement("div"));
