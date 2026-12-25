@@ -139,7 +139,10 @@ def _serve_agent(sock, port, token, app_dir, opener, sessions) -> None:
         stopping = [sessions.stop_all, jobs.stop_all, _stop_renders]
         _server.serve(app, sock, on_started=opener, on_stopping=stopping)
     finally:
-        # Any process the stopping callbacks did not end, such as after a forced exit.
+        # Any process the stopping callbacks did not end, such as after a forced exit, which skips
+        # the lifespan's own close of the slow lanes.
+        app.app.state.spares.close()
+        app.app.state.searcher.close()
         sessions.kill_all()
         jobs.kill_all()
 

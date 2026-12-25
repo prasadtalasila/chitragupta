@@ -32,6 +32,7 @@ class Scripted:
         self.session_id = None
         self.resume = None
         self.stops = 0
+        self.idle = False
 
     async def start(self, resume=None):
         self.session_id = resume
@@ -46,10 +47,18 @@ class Scripted:
         pass
 
     async def messages(self):
-        while (item := await self.queue.get()) is not None:
-            if isinstance(item, Exception):
-                raise item
-            yield item
+        try:
+            while True:
+                self.idle = True
+                item = await self.queue.get()
+                self.idle = False
+                if item is None:
+                    return
+                if isinstance(item, Exception):
+                    raise item
+                yield item
+        finally:
+            self.idle = True
 
     async def answer(self, request, allow, message=""):
         self.answers.append((request.request, allow, message))
@@ -95,8 +104,7 @@ def made(tmp_path):
 
 
 async def _drained(adapter):
-    await eventually(adapter.queue.empty)
-    await asyncio.sleep(0.05)
+    await eventually(lambda: adapter.queue.empty() and adapter.idle)
 
 
 def _replayed(name):
@@ -236,6 +244,58 @@ def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(m
     assert adapter.stops == 1
     assert found._once == {}
     assert not found.scope_file.path.exists()
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [
+        {
+            "kind": "result",
+            "agent": None,
+            "call": "c1",
+            "ok": True,
+            "output": "",
+            "truncated": False,
+        },
+        {"kind": "turn_end", "agent": None, "stop": "done", "session_id": None, "resume": None},
+    ],
+)
+def test_two_once_answers_under_one_call_both_go_when_the_call_ends(made, ending):
+    found, adapter = made
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
+
+    async def body():
+        await found.start()
+        for name in ("r1", "r2"):
+            adapter.queue.put_nowait(_request(name, line, call="c1"))
+            await _drained(adapter)
+            await found.answer(name, "once")
+        held = len(found.scope_file.scope.once)
+        adapter.queue.put_nowait(ending)
+        await _drained(adapter)
+        return held
+
+    assert asyncio.run(body()) == 2
+    assert found.scope_file.scope.once == ()
+    assert found.scope_file.path.read_text(encoding="utf-8") == "read\n"
+    assert found._once == {}
+
+
+def test_two_once_answers_under_one_call_both_go_when_the_conversation_ends(made):
+    found, adapter = made
+    line = Command("python -m chitragupta.draft dossier snapshot notes/a.md --label x")
+
+    async def body():
+        await found.start()
+        for name in ("r1", "r2"):
+            adapter.queue.put_nowait(_request(name, line, call="c1"))
+            await _drained(adapter)
+            await found.answer(name, "once")
+        await found.renew()
+
+    asyncio.run(body())
+    assert found.scope_file.scope.once == ()
+    assert found._once == {}
 
 
 def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(made):

@@ -17,12 +17,26 @@ CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200
 TASKKILL_BOUND = 30.0
 
 
+def held(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 class PosixGroup:
     """The child leads its own group, so a terminal's Ctrl-C reaches only
     the server, and a signal to the group reaches every pool worker."""
 
-    def __init__(self, killpg: Callable[[int, int], None] | None = None) -> None:
-        self._killpg = killpg
+    def __init__(
+        self,
+        killpg: Callable[[int, int], None] | None = None,
+        alive: Callable[[int], bool] = held,
+    ) -> None:
+        self._killpg, self._alive = killpg, alive
 
     @staticmethod
     def spawn() -> dict[str, Any]:
@@ -36,6 +50,13 @@ class PosixGroup:
 
     def kill(self, pid: int) -> None:
         self._signal(pid, SIGKILL)
+
+    # Once its leader is reaped, a group's id stays ours while any member lives: the kernel hands a
+    # new process no pid still in use as a group id. So a live process holding the id is someone
+    # else's, and that group is never signalled.
+    def reap(self, pid: int) -> None:
+        if not self._alive(pid):
+            self._signal(pid, SIGKILL)
 
     def _signal(self, pid: int, sig: int) -> None:
         killpg = self._killpg or os.killpg  # pylint: disable=no-member
@@ -67,6 +88,11 @@ class WindowsGroup:
 
     def terminate(self, pid: int) -> None:
         self.kill(pid)
+
+    # `taskkill /T` finds a tree only through a living leader, and a dead leader's pid may already
+    # name another process: a member left behind outlives the job.
+    def reap(self, pid: int) -> None:
+        pass
 
     def kill(self, pid: int) -> None:
         argv = ["taskkill", "/PID", str(pid), "/T", "/F"]

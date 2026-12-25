@@ -17,7 +17,7 @@ from fastapi import Request
 from chitragupta.core.draft.query import QueryRunPayload
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _jobs, _spare
-from chitragupta.webapp._searcher_worker import framed, read_frame
+from chitragupta.webapp._spare_worker import framed, read_frame
 
 THREAD_NAME = "chitragupta-searcher"
 WORKER = "from chitragupta.webapp._searcher_worker import main; main()"

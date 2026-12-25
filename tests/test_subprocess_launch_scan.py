@@ -69,6 +69,16 @@ EXEMPT = {
         "The scripted job child leaves a process behind on purpose, holding its "
         "pipes past its own exit; that process imports nothing from chitragupta."
     ),
+    "fake_pipeline.py::_stray": (
+        "The scripted job child leaves a process in its group that ignores "
+        "SIGINT and SIGTERM, on purpose; that process imports nothing from "
+        "chitragupta."
+    ),
+    "webapp/test_webapp_spare.py::_cut": (
+        "Stands in for a slow-verb child, as a spawn the lane talks to over "
+        "its pipes, and dies part-way through its answer; it imports nothing "
+        "from chitragupta."
+    ),
     "cli/test_enrich_json_lines.py::test_sigint_during_a_stage_ends_the_stream_with_interrupted_and_130": (
         "Reads a running `enrich --json` child's lines until a stage starts, "
         "then signals it; run_python waits for the child to exit. It puts "

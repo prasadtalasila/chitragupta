@@ -269,7 +269,8 @@ flowchart TB
 - **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
   `review agenda`, `review support`, `draft render`, `draft dossier
   declare-author`, and `dossier status` over every draft) each run in a
-  fresh process that serves one call (`_spare.py`). Two run at once and
+  fresh process that serves one call (`_spare.py`), and ends itself if
+  the server dies before taking its answer. Two run at once and
   eight wait; an identical request is dropped with `503`, and one past
   the queue is refused with `409`.
 - **Slow confirmations** (that of `declare-author`) run in the same kind

@@ -82,6 +82,12 @@ def alive(pid):
     return not stat.exists() or stat.read_text(encoding="utf-8").rsplit(")", 1)[1].split()[0] != "Z"
 
 
+async def gone(pid):
+    async with asyncio.timeout(WAIT):
+        while alive(pid):
+            await asyncio.sleep(0.02)
+
+
 def pids(folder):
     return [int(each.name) for each in folder.iterdir()]
 

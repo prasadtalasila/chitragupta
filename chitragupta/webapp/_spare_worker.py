@@ -3,14 +3,39 @@ root is fixed by the first import. Pickle crosses only the pipes between the ser
 started.
 """
 
+import contextlib
 import importlib
 import os
 import pickle
+import struct
 import sys
-from collections.abc import Sequence
+import threading
+from collections.abc import Callable, Sequence
 from typing import IO, Any
 
 UNPICKLABLE = "The call's answer could not be sent back to the webapp: {error}"
+# The exit of a child whose server went away before taking its answer.
+ORPHANED = 75
+
+_LENGTH = struct.Struct(">I")
+
+
+def packed(data: bytes) -> bytes:
+    return _LENGTH.pack(len(data)) + data
+
+
+def framed(value: Any) -> bytes:
+    return packed(pickle.dumps(value))
+
+
+def read_frame(reader: IO[bytes]) -> Any | None:
+    """None when the other end closed, part way through a frame too."""
+    head = reader.read(_LENGTH.size)
+    if len(head) < _LENGTH.size:
+        return None
+    (size,) = _LENGTH.unpack(head)
+    data = reader.read(size)
+    return pickle.loads(data) if len(data) == size else None
 
 
 def raised(exc: BaseException) -> tuple[str, Any]:
@@ -34,14 +59,28 @@ def encoded(answer: tuple[str, Any]) -> bytes:
         return pickle.dumps(raised(RuntimeError(UNPICKLABLE.format(error=exc))))
 
 
-def serve(warm: Sequence[str], reader: IO[bytes], writer: IO[bytes]) -> None:
+def _orphaned(fd: int, leave: Callable[[int], object]) -> None:
+    # The server writes nothing after the request and keeps stdin open until it has read the answer,
+    # so the read returns only when it died. The raw fd, never the buffered reader: a lock this
+    # thread held would abort the interpreter's own shutdown.
+    with contextlib.suppress(OSError):
+        os.read(fd, 1)
+    leave(ORPHANED)
+
+
+def serve(
+    warm: Sequence[str],
+    reader: IO[bytes],
+    writer: IO[bytes],
+    leave: Callable[[int], object] = os._exit,
+) -> None:
     for module in warm:
         importlib.import_module(module)
-    try:
-        module, name, kwargs = pickle.load(reader)
-    except EOFError:
+    asked = read_frame(reader)
+    if asked is None:
         return
-    writer.write(encoded(answer_of(module, name, kwargs)))
+    threading.Thread(target=_orphaned, args=(reader.fileno(), leave), daemon=True).start()
+    writer.write(packed(encoded(answer_of(*asked))))
     writer.flush()
 
 

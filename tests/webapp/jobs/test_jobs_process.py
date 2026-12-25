@@ -28,6 +28,49 @@ def test_posix_a_group_already_gone_is_not_an_error(error):
     PosixGroup(gone).kill(42)
 
 
+def test_posix_reaps_the_group_of_a_leader_no_process_holds_the_id_of():
+    sent = []
+    group = PosixGroup(lambda pid, sig: sent.append((pid, sig)), alive=lambda _pid: False)
+    group.reap(42)
+    assert sent == [(42, _jobs_process.SIGKILL)]
+
+
+def test_posix_never_reaps_a_group_whose_id_a_live_process_holds():
+    sent = []
+    group = PosixGroup(lambda pid, sig: sent.append((pid, sig)), alive=lambda _pid: True)
+    group.reap(42)
+    assert sent == []
+
+
+def test_posix_reaping_an_empty_group_is_not_an_error():
+    def gone(_pid, _sig):
+        raise ProcessLookupError
+
+    PosixGroup(gone, alive=lambda _pid: False).reap(42)
+
+
+@pytest.mark.parametrize(
+    ("error", "held"), [(None, True), (PermissionError, True), (ProcessLookupError, False)]
+)
+def test_posix_asks_the_kernel_whether_a_process_holds_the_id(monkeypatch, error, held):
+    asked = []
+
+    def probe(pid, sig):
+        asked.append((pid, sig))
+        if error is not None:
+            raise error
+
+    monkeypatch.setattr(os, "kill", probe)
+    assert _jobs_process.held(42) is held
+    assert asked == [(42, 0)]
+
+
+def test_windows_reaps_nothing():
+    group, sent, ran = _windows()
+    group.reap(42)
+    assert sent == [] and ran == []
+
+
 def test_posix_reaches_the_real_killpg_by_default(monkeypatch):
     sent = []
     monkeypatch.setattr(os, "killpg", lambda pid, sig: sent.append((pid, sig)), raising=False)

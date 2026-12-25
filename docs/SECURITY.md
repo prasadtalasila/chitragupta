@@ -539,7 +539,14 @@ printed for them:
   interpreter, package, project and current environment, under the
   same scope; it serves that one call and exits, the call and its
   answer cross only the pipes between the server and that child, and
-  the server ends every such child when it stops. At
+  the server ends every such child when it stops, a forced stop
+  included. A child whose server dies before taking its answer ends
+  itself, part-way through its call: a file the verb writes whole (a
+  temporary file, then a rename) is never left half-written, though
+  its temporary file may stay, while one it writes in place (a review
+  report's `.md`, the files pandoc writes for a render, the authorship
+  journal it appends to) may be. A child the server kills when it
+  stops leaves the same. At
   most two such children run and eight wait; a request past that is
   refused with `409`, saying the queue is full, and one identical
   (same verb, arguments and mode) to one running or waiting is
@@ -608,8 +615,12 @@ printed for them:
   child leads its own process group (a new process group on Windows):
   Stop sends it what Ctrl-C sends, then terminates and then kills the
   whole group after a grace, and the server's stop runs the same
-  escalation before uvicorn's own shutdown, so no process of a job
-  outlives the server. Its lines stream to the page as server-sent
+  escalation before uvicorn's own shutdown. When the child exits, on
+  Linux and macOS whatever it left in its group is killed at once, so
+  no process of a job outlives the job or the server. **On Windows it
+  is not:** `taskkill /T` finds a tree only through its living leader,
+  so a pool worker that outlives the child it belonged to runs on
+  until it finishes or is ended by hand. Its lines stream to the page as server-sent
   events (`GET /api/jobs/{id}/events`), relayed as the child wrote
   them and validated by the page before it shows them. The agent can
   never start either: `decide` denies both commands in every spelling

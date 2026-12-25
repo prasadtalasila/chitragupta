@@ -9,7 +9,8 @@ from chitragupta.core import config, overlap_chroma
 from chitragupta.core.corpus.enrich import _index_reader, embed_index
 from chitragupta.core.draft import query
 from chitragupta.webapp import _jobs, _searcher, _searcher_worker
-from chitragupta.webapp._searcher_worker import framed, read_frame, serve
+from chitragupta.webapp._searcher_worker import serve
+from chitragupta.webapp._spare_worker import framed, read_frame
 from tests.conftest import run_python
 from tests.core.corpus.test_enrich_embed_index import fake_enrich_deps  # noqa: F401
 
