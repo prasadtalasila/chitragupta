@@ -210,7 +210,9 @@ def test_two_token_members_refuse_the_whole_restore(isolated_config, tmp_path):
     assert log.read_bytes() == before
 
 
-def test_start_lines_and_subagent_marks_travel_and_are_restored_as_they_were(isolated_config, tmp_path):
+def test_start_lines_and_subagent_marks_travel_and_are_restored_as_they_were(
+    isolated_config, tmp_path
+):
     own = {"fresh": 5, "cache_read": 0, "cache_write": 0, "output": 1}
     start = {**_row("dt/survey.md", "a", kind="start"), "agent": None, "own": None}
     mark = {**_row("dt/survey.md", "a"), "agent": "g1", "own": own}
