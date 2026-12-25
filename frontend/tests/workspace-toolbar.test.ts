@@ -19,7 +19,7 @@ import { LIST } from "./landing-data";
 import { treeItem } from "./landing-dom";
 import { stepsEntry } from "./steps-data";
 
-const UNKNOWN_GATE = { command: "c", version: "1", notes: [], verb: "draft gate", problem: null, files: [{ path: PASSING, ok: false, citations: 2, unknown: [{ line: 4, citekey: "sample_dt_sync_2023", status: null }], outside: null }] };
+const UNKNOWN_GATE = { command: "c", version: "1", notes: [], verb: "draft gate", problem: null, files: [{ path: PASSING, ok: false, citations: 2, unknown: [{ line: 4, citekey: "sample_dt_sync_2023", status: null }], outside: null, said: "1 of 2 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
 
 beforeEach(() => {
   stubResizeObserver();

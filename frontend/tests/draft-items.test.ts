@@ -12,7 +12,7 @@ const DRAFT = "content/drafts/dt-overview/survey.md";
 const NAME = "survey.md";
 
 function file(fields: Partial<GateFile> = {}): GateFile {
-  return { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 12, citekey: "<citekey>", status: null }], outside: null, ...fields };
+  return { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 12, citekey: "<citekey>", status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023", ...fields };
 }
 
 function gate(fields: Partial<GateEvent> = {}): GateEvent {
@@ -78,7 +78,7 @@ describe("a gate item", () => {
       problem: "The ledger could not be read.",
       files: [
         file({ unknown: [{ line: 12, citekey: "<citekey>", status: null }, { line: 30, citekey: "sample_dt_sync_2023", status: "ignored" }] }),
-        file({ path: "content/drafts/dt-overview/notes.md", unknown: [], outside: "It is outside content/drafts/." }),
+        file({ path: "content/drafts/dt-overview/notes.md", unknown: [], outside: "It is outside content/drafts/.", said: "It is outside content/drafts/." }),
         file({ path: "content/drafts/dt-overview/ok.md", ok: true, unknown: [] }),
       ],
       notes: ["The gate ran at a version no hook saw."],
@@ -112,7 +112,7 @@ describe("the gate report", () => {
     const report = gateReport(gate({
       problem: "The ledger could not be read.",
       files: [
-        file({ unknown: [{ line: 30, citekey: "sample_dt_sync_2023", status: "ignored" }], outside: "It is outside content/drafts/." }),
+        file({ unknown: [{ line: 30, citekey: "sample_dt_sync_2023", status: "ignored" }], outside: "It is outside content/drafts/.", said: "It is outside content/drafts/." }),
         file({ path: "content/drafts/dt-overview/ok.md", ok: true, unknown: [] }),
       ],
     }));

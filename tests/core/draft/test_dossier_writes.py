@@ -121,6 +121,7 @@ class TestBuildDossierStamp:
             "digest": recorded,
             "stage": "draft",
             "results_left": [],
+            "said": "Stamped. The agent's next revision starts from this text and corpus.",
             "notes": [],
         }
 

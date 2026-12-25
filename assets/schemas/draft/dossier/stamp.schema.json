@@ -50,6 +50,9 @@
         "type": "integer"
       }
     },
+    "said": {
+      "type": "string"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -65,6 +68,7 @@
     "digest",
     "stage",
     "results_left",
+    "said",
     "notes"
   ],
   "additionalProperties": false

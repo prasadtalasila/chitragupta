@@ -10,7 +10,7 @@ import { mountWithApp, unmountAll } from "./helpers";
 
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
-const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }], outside: null }] };
+const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 1, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }], outside: null, said: "1 of 1 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
 
 function saved() {
   return { draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false };

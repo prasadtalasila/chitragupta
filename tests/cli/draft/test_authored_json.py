@@ -180,7 +180,7 @@ class TestDossier:
             "draft dossier stamp", [str(dossier_draft)], capsys, between=record.between
         )
         changed = record.changed()
-        _keys(document, "draft", "digest", "stage", "results_left")
+        _keys(document, "draft", "digest", "stage", "results_left", "said")
         assert document["digest"] and [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
     def test_skeleton_prints_the_outline_it_wrote_and_writes_only_it(

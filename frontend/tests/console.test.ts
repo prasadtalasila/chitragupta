@@ -52,7 +52,7 @@ describe("consoleText", () => {
     expect(consoleText(GATE).split("\n")).toEqual([
       "Problem: —",
       "Files:",
-      "  Path: content/drafts/dt-overview/survey.md, Ok: true, Citations: 4, Unknown: —, Outside: —",
+      "  Path: content/drafts/dt-overview/survey.md, Ok: true, Citations: 4, Unknown: —, Outside: —, Said: All 4 citations are in your corpus.",
     ]);
     const lines = consoleText(Object.fromEntries(Object.entries(syncResult()).filter(([key]) => key !== "kind"))).split("\n");
     expect(lines).toContain("Failures:");

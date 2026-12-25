@@ -21,6 +21,7 @@ from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _latex_cites, _markdown_inert, _markdown_readings, _pandoc_cites
 from chitragupta.core.draft import gate_liveness
+from chitragupta.core.draft.gate_sentence import said
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.ledger_citable import STALE, citability
@@ -232,6 +233,7 @@ class GateFile(TypedDict):
     citations: int
     unknown: list[GateKey]
     outside: str | None  # why a path outside content/ was not checked
+    said: str  # the result as one sentence
 
 
 class GatePayload(Envelope, results.Noted):
@@ -253,7 +255,12 @@ def file_result(label: str, result: GateResult) -> GateFile:
         for line_no, key in result.unknown
     ]
     return GateFile(
-        path=label, ok=result.ok, citations=result.total_citations, unknown=unknown, outside=None
+        path=label,
+        ok=result.ok,
+        citations=result.total_citations,
+        unknown=unknown,
+        outside=None,
+        said=said(result.total_citations, [key for _, key in result.unknown]),
     )
 
 
@@ -311,7 +318,7 @@ def _check(p: str, known: set[str], unparsed: dict[str, str]) -> GateFile:
         checked = config.require_inside_content(Path(p))
     except config.OutsideContentDir as exc:
         # Per document, exit 1 not 2: one bad path must not hide the verdict on the rest.
-        return GateFile(path=p, ok=False, citations=0, unknown=[], outside=str(exc))
+        return GateFile(path=p, ok=False, citations=0, unknown=[], outside=str(exc), said=str(exc))
     return file_result(p, check_document(checked, known, unparsed))
 
 

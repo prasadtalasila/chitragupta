@@ -179,6 +179,7 @@ class DossierStampPayload(Envelope, results.Noted):
     stage: Stage | None
     # The lines of the thesis author's own `Your result:` markers, which a stamp allows.
     results_left: list[int]
+    said: str
 
 
 STAMP = Invocation("draft dossier stamp", Positional("draft", kind="path"))
@@ -202,4 +203,5 @@ def build_dossier_stamp(draft: str) -> DossierStampPayload:
         digest=recorded_draft_digest(target),
         stage=stage_of(target),
         results_left=results_left(path, path.read_text(encoding="utf-8")),
+        said="Stamped. The agent's next revision starts from this text and corpus.",
     )

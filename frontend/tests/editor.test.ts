@@ -19,8 +19,8 @@ Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 const MOVED = "This draft changed on disk since you opened it, perhaps by the agent or in a terminal.";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
-const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 3, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }, { line: 3, citekey: "sample_unparsed_2021", status: "missing_pdf" }], outside: null }] };
-const PASSING = { ...GATE, files: [{ path: DRAFT, ok: true, citations: 3, unknown: [], outside: null }] };
+const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: false, citations: 3, unknown: [{ line: 2, citekey: "sample_absent_2020", status: null }, { line: 3, citekey: "sample_unparsed_2021", status: "missing_pdf" }], outside: null, said: "1 of 3 citations is not a parsed paper in your corpus: sample_dt_sync_2023" }] };
+const PASSING = { ...GATE, files: [{ path: DRAFT, ok: true, citations: 3, unknown: [], outside: null, said: "All 3 citations are in your corpus." }] };
 const STYLE = {
   ...ENVELOPE,
   verb: "draft style",
