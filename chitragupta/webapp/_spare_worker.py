@@ -10,12 +10,13 @@ import pickle
 import struct
 import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from typing import IO, Any
 
 UNPICKLABLE = "The call's answer could not be sent back to the webapp: {error}"
 # The exit of a child whose server went away before taking its answer.
 ORPHANED = 75
+INTERRUPTED = 130
 WATCHER = "chitragupta-spare-watch"
 
 _LENGTH = struct.Struct(">I")
@@ -100,10 +101,20 @@ def serve(
     writer.flush()
 
 
+@contextlib.contextmanager
+def quiet_interrupt() -> Iterator[None]:
+    # A terminal's Ctrl-C reaches this child too; the server says goodbye, not each child.
+    try:
+        yield
+    except KeyboardInterrupt:
+        sys.exit(INTERRUPTED)
+
+
 def main(argv: Sequence[str]) -> None:
     # The answer owns fd 1; a builder's own print goes to stderr instead.
     channel = os.fdopen(os.dup(1), "wb")
     os.dup2(2, 1)
     sys.stdout = sys.stderr
     with channel:
-        serve(argv, sys.stdin.buffer, channel)
+        with quiet_interrupt():
+            serve(argv, sys.stdin.buffer, channel)
