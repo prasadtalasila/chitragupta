@@ -19,7 +19,7 @@ export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelin
     view: "pipeline",
     book: BOOK,
     title: "Digital Twin Basics",
-    spec: { ...ENVELOPE, view: "status", spec: "content/specs/twin-basics/spec.md", title: "Digital Twin Basics", breakdown: { part: 2, chapter: 2 }, recorded: "abc", digest: "abd", chapters: { moved: ["ch-staleness"], gone: ["ch-old"] }, state: "changed" },
+    spec: { ...ENVELOPE, view: "status", spec: "content/specs/twin-basics/spec.md", title: "Digital Twin Basics", breakdown: { part: 2, chapter: 2 }, recorded: "abc", digest: "abd", chapters: { moved: ["ch-staleness"], gone: ["ch-old"], part_changed: ["ch-vocabulary"] }, state: "changed" },
     units: {
       ...ENVELOPE,
       verb: "draft unit status",

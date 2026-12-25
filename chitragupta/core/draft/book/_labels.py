@@ -43,7 +43,8 @@ def place_labels(
     closed = _closing(within, opened)
     if closed is None:
         return text, r"its \chapter spans lines" if not wrapped else r"its \chapter never closes"
-    missing = [name for name in labels if f"\\label{{{name}}}" not in text]
+    scannable = citation_gate._blank_code(text, latex=True)
+    missing = [name for name in labels if f"\\label{{{name}}}" not in scannable]
     inserted = "".join(f"\\label{{{name}}}" for name in missing) + f"\\zlabel{{{START}{unit}}}"
     return text[: closed + 1] + inserted + text[closed + 1 :], None
 

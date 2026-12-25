@@ -12,10 +12,12 @@ BOOK_SPEC = book_kit.OUTLINE
 
 
 class Renders:
-    def __init__(self, monkeypatch, notes=(), heading="\\chapter{%s}\n"):
+    def __init__(self, monkeypatch, notes=(), heading="\\chapter{%s}\n", trusting=True):
         self.calls = []
         self.notes, self.heading = notes, heading
         monkeypatch.setattr(_fragments, "render_draft", self)
+        if trusting:
+            monkeypatch.setattr(_fragments.units, "state", lambda book, unit: "accepted")
 
     def __call__(self, path, output_format, **options):
         self.calls.append((Path(path).stem, output_format, options))
@@ -188,6 +190,41 @@ def test_an_id_two_units_use_stops_the_run_before_anything_is_converted(accepted
         "table `shared` is used by ch-cost, ch-what; rename it in all but one unit",
     ]
     assert renders.calls == []
+
+
+class EditsWhileRendering(Renders):
+    def __call__(self, path, output_format, **options):
+        if Path(path).stem == "ch-what":
+            with Path(path).open("a", encoding="utf-8") as handle:
+                handle.write("\nAn edit nobody accepted.\n")
+        return super().__call__(path, output_format, **options)
+
+
+def test_a_unit_edited_during_assembly_stops_it_and_leaves_no_fragment(accepted_book, monkeypatch):
+    EditsWhileRendering(monkeypatch, trusting=False)
+    ctx = book_kit.context(accepted_book)
+    with pytest.raises(Stop) as stopped:
+        _fragments.convert_all(ctx)
+    assert stopped.value.stage == "chapters"
+    assert stopped.value.lines == [
+        "Chapter changed during assembly: What a twin is (ch-what): "
+        "stale: draft changed since accepted"
+    ]
+    assert "ch-what" in str(stopped.value)
+    assert not (ctx.folder / "ch-what.tex").exists()
+    assert (ctx.folder / "ch-cost.tex").is_file()
+    assert "ch-what" not in ctx.chapters
+
+
+def test_a_unit_edited_before_conversion_stops_it_too(accepted_book, monkeypatch):
+    renders = Renders(monkeypatch, trusting=False)
+    ctx = book_kit.context(accepted_book)
+    with (accepted_book / "preface.md").open("a", encoding="utf-8") as handle:
+        handle.write("\nLate words.\n")
+    with pytest.raises(Stop):
+        _fragments.convert_all(ctx)
+    assert [call[0] for call in renders.calls] == ["preface"]
+    assert not (ctx.folder / "preface.tex").exists()
 
 
 def _what_as_tex(accepted_book, sections):

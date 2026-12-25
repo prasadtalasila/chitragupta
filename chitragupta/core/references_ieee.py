@@ -10,9 +10,13 @@ from chitragupta.core.corpus import bib_names
 def _initials(first: str) -> str:
     """`Jane Mary` -> `J. M.`, `J.-P.` -> `J.-P.`."""
     out = []
-    for part in first.replace(".", " ").split():
-        out.append("-".join(f"{seg[0]}." for seg in part.split("-") if seg))
-    return " ".join(out)
+    for part in first.split():
+        segments = (
+            " ".join(f"{piece[0]}." for piece in segment.split(".") if piece)
+            for segment in part.split("-")
+        )
+        out.append("-".join(segment for segment in segments if segment))
+    return " ".join(part for part in out if part)
 
 
 def _format_name(name: str) -> str:
@@ -111,8 +115,9 @@ def _locator_parts(fields: dict[str, str]) -> list[str]:
     if fields.get("number"):
         parts.append(f"no. {_md_escape(fields['number'])}")
     if fields.get("pages"):
-        # IEEE prints an en dash for "1--10" and "1-10" alike.
-        pages = re.sub(r"(?<=\d)-+(?=\d)", "–", fields["pages"].strip())
+        # IEEE prints an en dash for "1--10" and "1-10" alike. A single hyphen not after a digit
+        # stays: "A-12" is one page.
+        pages = re.sub(r"(?<=\S)--+(?=\S)|(?<=\d)-(?=[A-Za-z]*\d)", "–", fields["pages"].strip())
         label = "pp." if re.search(r"[–,]", pages) else "p."
         parts.append(f"{label} {_md_escape(pages)}")
     return parts

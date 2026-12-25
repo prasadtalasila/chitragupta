@@ -152,3 +152,84 @@ def test_a_retrofitted_section_is_never_stale_for_its_own_headings(retrofit, exa
     (retrofit / "01-why-anyone-pays.md").write_text("# T\n\n## Any heading\n", encoding="utf-8")
     build_unit_accept(str(retrofit), "01-why-anyone-pays", sources=[])
     assert unit.state(retrofit, "01-why-anyone-pays") == "accepted"
+
+
+TWO_PARTS = FRESH + (
+    "\n## Part II: Practice {#part-2}\n\nWhat it costs to run one.\n\n"
+    "### What a twin costs {#ch-cost}\n\n#### The bill {#sec-bill}\n\nWho pays.\n"
+)
+
+
+@pytest.fixture
+def two_parts(isolated_config):
+    book = make_spec_book(isolated_config, TWO_PARTS)
+    build_spec_sign(str(book))
+    return book
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "part"),
+    [
+        ("What it costs to run one.", "What it costs to run one, and who decides.", "part-2"),
+        ("## Part II: Practice {#part-2}", "## Part II: Running one {#part-2}", "part-2"),
+        ("## Part II: Practice {#part-2}", "## Part II: Practice {#part-ii}", "part-ii"),
+    ],
+    ids=["brief", "heading", "id"],
+)
+def test_a_change_to_a_chapters_part_unsigns_that_chapter_only(two_parts, old, new, part):
+    _edit(two_parts, old, new)
+    assert unit.contract(two_parts, "ch-cost", [])["signed_off"] is False
+    assert unit.contract(two_parts, "ch-what", [])["signed_off"] is True
+    assert unit.changed_part(two_parts, "ch-cost") == part
+    assert unit.changed_part(two_parts, "ch-what") is None
+
+
+def test_a_chapter_moved_to_another_part_is_unsigned(two_parts):
+    text = spec.spec_path(two_parts).read_text(encoding="utf-8")
+    what = text[text.index("### What a twin is") : text.index("## Part II")]
+    moved = text.replace(what, "").replace("### What a twin costs", what + "### What a twin costs")
+    spec.spec_path(two_parts).write_text(moved, encoding="utf-8")
+    assert spec.signed_off_chapters(two_parts, moved) == {"ch-what", "ch-cost"}
+    assert unit.contract(two_parts, "ch-what", [])["signed_off"] is False
+    assert unit.contract(two_parts, "ch-cost", [])["signed_off"] is True
+    assert unit.changed_part(two_parts, "ch-what") == "part-2"
+
+
+def test_a_re_sign_clears_a_changed_part(two_parts):
+    _edit(two_parts, "What it costs to run one.", "What it costs.")
+    build_spec_sign(str(two_parts))
+    assert unit.contract(two_parts, "ch-cost", [])["signed_off"] is True
+
+
+def test_the_book_policy_and_author_lines_unsign_no_chapter(two_parts):
+    _edit(two_parts, "- solutions: none\n", "- solutions: chapter-end\n- author: A. Author\n")
+    assert unit.contract(two_parts, "ch-cost", [])["signed_off"] is True
+    assert unit.contract(two_parts, "ch-what", [])["signed_off"] is True
+
+
+def test_with_no_signed_copy_a_changed_part_reads_as_today(two_parts):
+    signed = spec.spec_dir(two_parts) / "spec.signed.md"
+    signed.unlink()
+    _edit(two_parts, "What it costs to run one.", "What it costs.")
+    assert unit.contract(two_parts, "ch-cost", [])["signed_off"] is True
+    assert unit.changed_part(two_parts, "ch-cost") is None
+
+
+def test_a_signed_copy_that_is_not_what_was_signed_is_not_trusted(two_parts):
+    signed = spec.spec_dir(two_parts) / "spec.signed.md"
+    signed.write_text(TWO_PARTS.replace("What it costs to run one.", "Other."), encoding="utf-8")
+    assert unit.contract(two_parts, "ch-cost", [])["signed_off"] is True
+
+
+def test_an_accepted_chapter_stays_accepted_when_its_part_changes(two_parts, example_ledger):
+    (two_parts / "ch-cost.md").write_text("# What a twin costs\n\n## The bill\n\nP.\n", "utf-8")
+    build_unit_accept(str(two_parts), "ch-cost", sources=[])
+    _edit(two_parts, "What it costs to run one.", "What it costs.")
+    assert unit.state(two_parts, "ch-cost") == "accepted"
+    with pytest.raises(unit.UnitError) as refused:
+        build_unit_accept(str(two_parts), "ch-cost", sources=[])
+    assert str(refused.value) == (
+        f"{two_parts}'s outline is not signed off for ch-cost: its part `part-2` changed "
+        "after the outline was signed. A re-sign clears it: "
+        f"`python -m chitragupta.draft spec sign {two_parts}`."
+    )

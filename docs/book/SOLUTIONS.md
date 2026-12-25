@@ -49,11 +49,14 @@ subsection directly under the chapter's `## Exercises`.
 ```
 
 The subsection runs to the next heading of the same or a higher level,
-except that a further `### Solutions ...` or `### Hints ...` heading joins
-it. It counts only inside the exercises of a textbook chapter: a Markdown
-unit whose dossier says `- genre: textbook-chapter`. A heading such as
-`## Solutions to the scaling problem` elsewhere, or in a survey or thesis
-chapter, is ordinary prose and always prints.
+except that a further `### Solutions ...` or `### Hints ...` heading
+joins it. A chapter with more than one Exercises section gives each its
+own subsection: assembly moves or leaves out all of them together, in
+order, and `registry check` names an Exercises section that has none. It
+counts only inside the exercises of a textbook chapter: a Markdown unit
+whose dossier says `- genre: textbook-chapter`. A heading such as
+`## Solutions to the scaling problem` elsewhere, or in a survey or
+thesis chapter, is ordinary prose and always prints.
 
 The policy changes only what assembly does with the subsection. When the
 book changes its policy, no chapter is rewritten.

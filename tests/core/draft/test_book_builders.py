@@ -160,7 +160,7 @@ class TestSpecStatus:
         spec_commands.build_spec_sign(str(book_dir))
         write_spec(book_dir, edit_one_chapter(SPEC_TWO_CHAPTERS))
         payload = spec_commands.build_spec_status(str(book_dir))
-        assert payload["chapters"] == {"moved": ["ch-cost"], "gone": []}
+        assert payload["chapters"] == {"moved": ["ch-cost"], "gone": [], "part_changed": []}
         assert exit_code("draft spec status", payload) == 1
 
 

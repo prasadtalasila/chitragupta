@@ -94,6 +94,7 @@ REGISTER = {
     "draft/book/_fragments.py::_convert": (132,),
     "draft/book/_fragments.py::_labelled": (132,),
     "draft/book/_fragments.py::_section_labelled": (132,),
+    "draft/book/_fragments.py::_still_accepted": (132,),
     "draft/book/_fragments.py::convert_all": (132,),
     "draft/book/_pdf.py::build": (132,),
     "draft/book/_registries.py::build_pages": (132,),

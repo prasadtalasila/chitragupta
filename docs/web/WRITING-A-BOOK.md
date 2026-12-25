@@ -42,7 +42,8 @@ On Home, choose the **Book** card. It asks for the book's folder under
 opens the Outline stage. A book that exists already is refused.
 
 The Outline stage shows `spec.md` beside a tree of its parts, chapters
-and sections, with the chapters that changed since the sign-off marked.
+and sections, with the chapters that changed since the sign-off marked,
+and the chapters whose part changed listed.
 **Read** shows the text and **Edit** is a plain text box. **Save** runs
 `draft spec write` after a confirmation. It never signs the outline, and
 a signature already given stays as it is. Two things refuse a save, and

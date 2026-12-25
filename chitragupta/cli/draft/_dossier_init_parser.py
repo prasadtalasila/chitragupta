@@ -12,7 +12,7 @@ def add_init_parser(sub) -> None:
         "--outline",
         action="store_true",
         help="Also create outline.md, for a human to declare per-section "
-        "brief/claim/queries/picks before drafting (#455)",
+        "brief/claim/queries/picks before drafting",
     )
     p_init.add_argument(
         "--style-from",
@@ -37,7 +37,7 @@ def add_init_parser(sub) -> None:
     p_init.add_argument(
         "--title",
         help="Create the draft file too, headed by this title, and fail without "
-        "writing anything if any step fails (#1469)",
+        "writing anything if any step fails",
     )
     p_init.add_argument(
         "--topic", default="", help="The topic, recorded in steering.md (needs --title)"

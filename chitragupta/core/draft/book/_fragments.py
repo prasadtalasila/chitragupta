@@ -132,6 +132,23 @@ def _rendered(ctx: Context, unit: str) -> str | None:
     return before.get("rendered") if before else None
 
 
+def _still_accepted(ctx: Context, entry: Entry, target: Path) -> None:
+    """Asked after conversion, so a draft edited since step 1 never reaches `book.tex`. Its
+    fragment is removed: a hand build of the last `book.tex` must not read it either.
+    """
+    state = units.state(ctx.book, entry.unit)
+    if state == "accepted":
+        return
+    for path in (target, target.with_name(f"{target.stem}.solutions{target.suffix}")):
+        path.unlink(missing_ok=True)
+    raise Stop(
+        f"{entry.unit} changed after step 1 found it accepted, so it was not assembled. "
+        "Accept it again, or undo the change, then assemble again.",
+        "chapters",
+        [f"Chapter changed during assembly: {entry.title} ({entry.unit}): {state}"],
+    )
+
+
 def convert_all(ctx: Context) -> Outcome:
     clash = collisions(ctx)
     if clash:
@@ -143,6 +160,7 @@ def convert_all(ctx: Context) -> Outcome:
     for entry in ctx.plan.units:
         source = units.draft_path(ctx.book, entry.unit)
         target = _convert(ctx, entry, source)
+        _still_accepted(ctx, entry, target)
         ctx.fragments[entry.unit] = target
         ctx.chapters[entry.unit] = _chapter(entry, source, _rendered(ctx, entry.unit))
         left = _labelled(entry, target, source)

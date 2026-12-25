@@ -15,7 +15,7 @@ from chitragupta.core.draft import spec, unit
 # Borrowed private conventions rather than a second regex for the same shape.
 from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
-from chitragupta.core.draft.citation_gate import extract_citekeys_from_line, is_latex
+from chitragupta.core.draft.citation_gate import _blank_code, extract_citekeys_from_line, is_latex
 from chitragupta.core.draft.registry import _apparatus, _symbols, _terms
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.sentences import split as split_sentences
@@ -93,9 +93,11 @@ def _read_unit(book, unit_id: str, built: dict, anchors: dict[str, list[str]]) -
     _apparatus.read_unit(unit_id, path, built)
     for claim, citekeys in claims(text, latex=is_latex(path)):
         built["claims"].append({"claim": claim, "unit": unit_id, "citekeys": citekeys})
-    for target in references(text):
+    # A label or link shown in code is an example, not a definition or a reference.
+    scannable = _blank_code(text, latex=is_latex(path))
+    for target in references(scannable):
         built["xrefs"].append({"from": unit_id, "target": target})
-    for label in sorted(labels(text)):
+    for label in sorted(labels(scannable)):
         anchors.setdefault(label, []).append(unit_id)
 
 
@@ -178,6 +180,11 @@ def _unresolved(edge: dict) -> str:
     if edge["target"] in spec.PARTS:
         return where + (
             "a reserved part, which prints no page to link to: link to one of its chapters"
+        )
+    if edge["target"] in spec.GENERATED:
+        return where + (
+            "a page the assembler generates, which carries no label to link to: "
+            "name the page in the text instead"
         )
     return where + "which no unit or outline entry defines"
 

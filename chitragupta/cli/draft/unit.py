@@ -28,6 +28,7 @@ from chitragupta.core.draft.unit._commands import (
 from chitragupta.core.progname import prog_for
 
 _BOOK_HELP = "The book's directory under content/drafts/"
+_UNIT_HELP = "The unit's `{#id}` from the outline, usually a chapter's"
 
 _SOURCE_HELP = (
     "A citekey this unit is grounded in -- repeatable. Part of the "
@@ -142,8 +143,8 @@ MODES = {
 def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} unit",
-        description="One section's generation contract, and the record of its "
-        "acceptance. Writes only under content/specs/.",
+        description="One unit's generation contract, and the record of its acceptance. A unit "
+        "is usually a chapter. Writes only under content/specs/.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -151,7 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
         "contract", help="The inputs one unit is generated from, and their digest"
     )
     p_contract.add_argument("book", help=_BOOK_HELP)
-    p_contract.add_argument("unit", help="The section's `{#id}` from the outline")
+    p_contract.add_argument("unit", help=_UNIT_HELP)
     p_contract.add_argument("--source", action="append", default=[], help=_SOURCE_HELP)
     p_contract.add_argument(
         "--json", action="store_true", help="Machine-readable, for a genre skill to read"
@@ -161,7 +162,7 @@ def build_parser() -> argparse.ArgumentParser:
         "accept", help="Record a generated unit as accepted, once the gate passes"
     )
     p_accept.add_argument("book", help=_BOOK_HELP)
-    p_accept.add_argument("unit", help="The section's `{#id}` from the outline")
+    p_accept.add_argument("unit", help=_UNIT_HELP)
     p_accept.add_argument("--source", action="append", default=[], help=_SOURCE_HELP)
     p_accept.add_argument(
         "--json", action="store_true", help="Machine-readable, for a skill to read"
@@ -172,7 +173,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Accept several units, each on its own record, with the grounding recorded before",
     )
     p_many.add_argument("book", help=_BOOK_HELP)
-    p_many.add_argument("units", nargs="+", help="The sections' `{#id}`s from the outline")
+    p_many.add_argument(
+        "units", nargs="+", help="The units' `{#id}`s from the outline, usually chapters'"
+    )
     p_many.add_argument("--json", action="store_true", help="Machine-readable, for a skill to read")
 
     p_status = sub.add_parser("status", help="Where every unit in the book stands")

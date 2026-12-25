@@ -42,8 +42,11 @@ the per-chapter cuts before it converts a unit, so a run with `--no-pdf`,
 without the TeX tools, or that fails later leaves none. A run that stops
 earlier (an unaccepted unit, a page step 3 cannot print, an id two units
 share) keeps the last build's PDF, and `draft book status` then says the
-run stopped. A second run on the same book, while one is going, is
-refused.
+run stopped. A unit edited while the run is going is caught when step 4
+converts it: the run stops and removes that unit's fragment, so neither
+this run nor a hand build of the old `book.tex` uses text nobody
+accepted. The next run converts every unit again. A second run on the
+same book, while one is going, is refused.
 
 **The gate sees only `book.tex`**, which `\input`s the chapters instead of
 containing them, so it finds no citations to check. The real checks are

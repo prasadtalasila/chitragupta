@@ -181,6 +181,23 @@ def _entry(key: str, base: dict, doc: dict, linked: dict) -> dict:
     }
 
 
+def _shared_abbreviations(doc: dict, glossary: dict, indexed: "set[str]") -> "list[str]":
+    """Reported, never settled here: the term an abbreviation points to is the author's."""
+    owners: dict[str, list[str]] = {}
+    for key in sorted(indexed):
+        abbreviation = glossary[key]["abbreviation"]
+        if abbreviation and term_key(abbreviation) not in indexed:
+            owners.setdefault(abbreviation, []).append(key)
+    settled = {term_key(source) for source in doc.get("see", {})}
+    return [
+        f'"{abbreviation}" abbreviates {", ".join(f'"{key}"' for key in keys[:-1])} and '
+        f'"{keys[-1]}": name the one a reader is sent to under `[see]`, as '
+        f'`"{abbreviation}" = "{keys[-1]}"`.'
+        for abbreviation, keys in sorted(owners.items())
+        if len(keys) > 1 and term_key(abbreviation) not in settled
+    ]
+
+
 def _see(doc: dict, glossary: dict, indexed: "set[str]") -> "dict[str, str]":
     see = {
         base["abbreviation"]: term_id(key)
@@ -204,7 +221,7 @@ def table(
     dropped = {term_key(term) for term in doc.get("drop", {}).get("terms", [])}
     indexed = set(glossary) - dropped
     spellings = {key: _spellings(key, doc) for key in sorted(indexed)}
-    problems += _clash_problems(spellings)
+    problems += _clash_problems(spellings) + _shared_abbreviations(doc, glossary, indexed)
     problems += _target_problems(doc, dropped | {key for key in indexed if not spellings[key]})
     terms = {
         term_id(key): {**_entry(key, glossary[key], doc, linked), "spellings": spellings[key]}

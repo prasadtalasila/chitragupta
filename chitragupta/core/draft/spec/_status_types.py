@@ -10,6 +10,9 @@ from chitragupta.core.envelope import Envelope
 class MovedChapters(TypedDict):
     moved: list[str]
     gone: list[str]
+    # Chapters whose part's id, heading or brief changed since the signed text: `unit accept`
+    # refuses them until the outline is signed again.
+    part_changed: list[str]
 
 
 SpecState = Literal["signed", "unsigned", "changed"]

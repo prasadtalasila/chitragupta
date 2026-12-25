@@ -119,7 +119,9 @@ def _moved_lines(payload: SpecStatusPayload) -> Iterator[Line]:
         yield out(f"  chapters changed: {', '.join(chapters['moved'])}\n")
     if chapters["gone"]:
         yield out(f"  chapters no longer in the outline: {', '.join(chapters['gone'])}\n")
-    if not chapters["moved"] and not chapters["gone"]:
+    if chapters["part_changed"]:
+        yield out(f"  chapters whose part changed: {', '.join(chapters['part_changed'])}\n")
+    if not chapters["moved"] and not chapters["gone"] and not chapters["part_changed"]:
         yield out("  no chapter changed: the edit is outside every chapter's span.\n")
 
 

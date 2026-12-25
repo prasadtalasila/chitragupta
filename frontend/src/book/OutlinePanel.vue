@@ -137,6 +137,7 @@ const diffNote = computed(() => {
         <p v-if="signoff.detail" data-detail class="whitespace-pre-line">{{ signoff.detail }}</p>
         <p v-if="spec?.chapters?.moved.length">Chapters changed: {{ spec.chapters.moved.join(", ") }}</p>
         <p v-if="spec?.chapters?.gone.length">No longer in the outline: {{ spec.chapters.gone.join(", ") }}</p>
+        <p v-if="spec?.chapters?.part_changed.length">Chapters whose part changed: {{ spec.chapters.part_changed.join(", ") }}</p>
         <ul v-if="parseProblems.length" role="alert" class="text-destructive">
           <li v-for="found in parseProblems" :key="found">{{ found }}</li>
         </ul>
