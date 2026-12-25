@@ -318,7 +318,6 @@ def _cancelled(tmp_path, group, steps=()):
     return run(go())
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals")
 def test_a_group_member_left_after_the_leader_exits_dies_with_the_job(project, tmp_path):
     pids = tmp_path / "pids"
     group = _Slow(_jobs_process.platform_group(), set())
