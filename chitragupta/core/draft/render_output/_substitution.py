@@ -15,7 +15,11 @@ from chitragupta.core.draft.render_output import (
     _tables,
     _tex_preview,
 )
-from chitragupta.core.draft.render_output._citeproc import drop_manual_refs, ignored_references
+from chitragupta.core.draft.render_output._citeproc import (
+    drop_manual_refs,
+    ignored_references,
+    without_references,
+)
 from chitragupta.core.draft.render_output._figure_captions import figures as _declared_figures
 from chitragupta.core.draft.render_output._figure_captions import (
     substitute_captions,
@@ -106,5 +110,5 @@ def _substituted(
     )
     # Last in the chain, so it catches a raw span from any pass above too.
     if output_format == "md" and not latex:
-        return _raw_tex.dropped(numbered)
+        return without_references(_raw_tex.dropped(numbered))
     return numbered

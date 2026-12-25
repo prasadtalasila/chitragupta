@@ -213,8 +213,9 @@ fails on one whose program is not resolved this way, and fails on any
 a string literal.
 
 Every TeX engine this codebase starts (LuaLaTeX, for a `pdf` render
-through Pandoc, for the figure-layout aid's probe and for `draft book
-assemble`'s four passes, whose `bibtexu` gets the environment alone) runs with
+through Pandoc, for the figure-layout aid's probe, for `figure look`,
+for the `draft diff` redline and for `draft book assemble`'s four passes;
+the redline's and the book's `bibtexu` get the environment alone) runs with
 `-no-shell-escape` and behind a read fence, both set in one place,
 `chitragupta/core/tex_engine.py`. The first turns off `\write18` entirely,
 including TeX Live's default restricted allow-list. The second is a
@@ -283,12 +284,13 @@ draft cannot replace the record of a key the citation gate verified.
 
 **A TeX run has a time limit.** TeX in a draft or a figure can loop for
 ever. Pandoc, with the LuaLaTeX it starts, is stopped after 1800 seconds,
-and the figure-layout probe's LuaLaTeX after 300
-(`chitragupta/core/tex_engine.py`); the render is refused, or the figure
-reported as failed. `figure look` and the `draft diff` redline have no
-limit yet (#1610). One residual: when the process running a render is
-killed outright (SIGKILL), nothing stops the pandoc and LuaLaTeX it
-started.
+and so is each of the `draft diff` redline's `latexdiff`, LuaLaTeX and
+`bibtexu` runs; the figure-layout probe's LuaLaTeX and each of `figure
+look`'s LuaLaTeX and `pdftoppm` runs after 300
+(`chitragupta/core/tex_engine.py`). The render or the redline is
+refused, or the figure reported as failed. One residual: when the
+process running a render is killed outright (SIGKILL), nothing stops
+the pandoc and LuaLaTeX it started.
 
 **Accepted residual: Lua in the author's own TeX.** A `pdf` render runs
 LuaLaTeX, which embeds a Lua interpreter, and the read fence and

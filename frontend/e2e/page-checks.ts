@@ -66,6 +66,10 @@ export function leavePrompts(page: Page): number {
   return leaves.get(page) ?? 0;
 }
 
+function isNavigation(page: Page, request: HTTPRequest): boolean {
+  return request.isNavigationRequest() && request.frame() === page.mainFrame();
+}
+
 export function watchProblems(page: Page, problems: string[], expected: readonly string[]): void {
   // A test leaves as a person who confirms would, and counts the asking.
   page.on("dialog", (dialog) => {
@@ -74,6 +78,8 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
     void dialog.accept();
   });
   let documents = 0;
+  // Until a navigation's own request is answered, the new document can have asked for nothing.
+  let answered = true;
   let leftFrom = -1;
   const startedIn = new WeakMap<HTTPRequest, number>();
   let leaving: { problem: string; at: number }[] = [];
@@ -92,15 +98,18 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
   // began in the document left behind; one reported just before it is withdrawn, whatever else arrives
   // between them: a loaded runner delivers other answers in the gap.
   page.on("request", (request) => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+    const navigation = isNavigation(page, request);
+    if (navigation) {
       documents += 1;
+      answered = false;
       for (const { problem } of leaving.filter(({ at }) => Date.now() - at < LEAVING_MS)) {
         const at = problems.lastIndexOf(problem);
         if (at >= 0) problems.splice(at, 1);
       }
       leaving = [];
     }
-    startedIn.set(request, documents);
+    // Firefox can announce a request the left document sent after the navigation's own request.
+    startedIn.set(request, navigation || answered ? documents : documents - 1);
   });
   page.on("requestfailed", (request) => {
     // A reload or a closed page ends the agent's stream on purpose; Chrome and Firefox name it differently.
@@ -113,6 +122,7 @@ export function watchProblems(page: Page, problems: string[], expected: readonly
     if (aborted) leaving.push({ problem, at: Date.now() });
   });
   page.on("response", (response) => {
+    if (isNavigation(page, response.request())) answered = true;
     const status = response.status();
     if (status >= 400 && !asked(expected, status, response.url())) problems.push(`${status}: ${response.url()}`);
   });

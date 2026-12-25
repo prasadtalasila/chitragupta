@@ -173,6 +173,20 @@ def test_a_markdown_render_says_the_references_block_was_ignored(isolated_config
     assert _IGNORED in reported(emitted, "note")
 
 
+def test_a_markdown_render_writes_no_references_or_bibliography_metadata(isolated_config):
+    draft = _draft_with_its_own_record(isolated_config)
+    text = draft.read_text(encoding="utf-8")
+    draft.write_text(
+        text.replace(
+            "---\nreferences:", "---\ntitle: Kept\nbibliography: other.bib\nreferences:", 1
+        )
+    )
+    written = render_output.render(str(draft), "md").read_text(encoding="utf-8")
+    assert written.startswith("---\ntitle: Kept\n---\n")
+    assert "references:" not in written and "bibliography:" not in written
+    assert "A Title Only The Draft States" not in written
+
+
 def test_a_references_block_shown_in_a_fenced_example_is_not_reported(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\n```yaml\n---\nreferences:\n- id: x\n---\n```\n", encoding="utf-8")

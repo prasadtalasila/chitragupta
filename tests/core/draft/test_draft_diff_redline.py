@@ -1,15 +1,17 @@
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core import programs
+from chitragupta.core import programs, tex_engine
 from chitragupta.core.draft.draft_diff import _redline, _titles
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, FigureChange, SectionChange
 from chitragupta.core.draft.draft_diff._views import VersionView
 from chitragupta.core.draft.render_output import MissingBinary
-from tests.conftest import REPO_ROOT
+from tests.conftest import LOOPING_TEX, REPO_ROOT, lualatex_available
 
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "draft_diff" / "latexdiff-output.tex"
 
@@ -280,7 +282,12 @@ def test_redline_command_lines(monkeypatch, on_path, tmp_path, diff_tex):
     latexdiff, *compile_steps = launches.argvs
     assert latexdiff == ["/bin/latexdiff", "--math-markup=coarse", str(old), str(new)]
     assert not any(flag.startswith(("--flatten", "--preamble", "--type")) for flag in latexdiff)
-    lualatex = ["/bin/lualatex", "-interaction=nonstopmode", "survey.diff.tex"]
+    lualatex = [
+        "/bin/lualatex",
+        *tex_engine.engine_opts(),
+        "-interaction=nonstopmode",
+        "survey.diff.tex",
+    ]
     assert compile_steps == [lualatex, ["/bin/bibtexu", "survey.diff"], lualatex, lualatex]
 
 
@@ -340,7 +347,12 @@ def test_redline_skips_bibtexu_without_citations(monkeypatch, on_path, tmp_path,
 
     assert _redline.redline(old, new, _report(), tmp_path / "out", "survey").is_file()
 
-    lualatex = ["/bin/lualatex", "-interaction=nonstopmode", "survey.diff.tex"]
+    lualatex = [
+        "/bin/lualatex",
+        *tex_engine.engine_opts(),
+        "-interaction=nonstopmode",
+        "survey.diff.tex",
+    ]
     assert launches.argvs[1:] == [lualatex] * 3
 
 
@@ -403,3 +415,101 @@ def test_redline_fails_on_a_fatal_bibtexu_run(monkeypatch, on_path, tmp_path, di
     monkeypatch.setattr(_redline, "_run", _Launches(diff_tex, blg=blg))
     with pytest.raises(_redline.RedlineFailed, match=r"bibtexu failed \(That was a fatal error\)"):
         _redline.redline(old, new, _report(), tmp_path / "out", "survey")
+
+
+def _timing_out(argv, **_):
+    raise subprocess.TimeoutExpired(argv, tex_engine.TIMEOUT)
+
+
+@pytest.mark.parametrize("step", ["latexdiff", "lualatex", "bibtexu"])
+def test_a_launch_past_its_limit_fails_the_redline(monkeypatch, on_path, tmp_path, diff_tex, step):
+    on_path("latexdiff", "lualatex", "bibtexu")
+    old, new = _sides(tmp_path)
+    launches = _Launches(diff_tex)
+
+    def one_hangs(argv, **kwargs):
+        return _timing_out(argv) if Path(argv[0]).name == step else launches(argv, **kwargs)
+
+    monkeypatch.setattr(_redline, "_run", one_hangs)
+    with pytest.raises(_redline.RedlineFailed, match=f"{step} did not finish in 1800 seconds"):
+        _redline.redline(old, new, _report(), tmp_path / "out", "survey")
+
+
+def test_each_launch_has_the_render_limit_and_the_engine_environment(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(
+        tex_engine, "run", lambda program, args, **kwargs: seen.append((program, args, kwargs))
+    )
+    _redline._run(["bibtexu", "survey"], cwd=tmp_path)
+    [(program, args, kwargs)] = seen
+    assert (program, args, kwargs["cwd"]) == ("bibtexu", ["survey"], tmp_path)
+    assert kwargs["timeout"] == tex_engine.TIMEOUT and kwargs["env"]["openin_any"] == "r"
+    assert (kwargs["encoding"], kwargs["errors"]) == ("utf-8", "replace")
+
+
+def _fenced(launch):
+    program, args, kwargs = launch
+    return (
+        "-no-shell-escape" in args
+        and f"--lua={tex_engine.READ_FENCE}" in args
+        and kwargs["env"]["openin_any"] == "r"
+    )
+
+
+@pytest.fixture
+def short_limit(monkeypatch):
+    monkeypatch.setattr(tex_engine, "TIMEOUT", 3)
+    monkeypatch.setattr(tex_engine, "_KILL_TIMEOUT", 5)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in programs are POSIX scripts")
+def test_a_latexdiff_that_never_ends_is_stopped(tmp_path, stand_in, tex_launches, short_limit):
+    old, new = _sides(tmp_path)
+    latexdiff = stand_in("latexdiff")
+    with pytest.raises(_redline.RedlineFailed, match="latexdiff did not finish in 3 seconds"):
+        _redline._write_diff(latexdiff, "coarse", old, new, tmp_path / "d.tex", _report())
+    [(name, _, kwargs)] = tex_launches
+    assert name == "latexdiff" and kwargs["timeout"] == 3
+    assert kwargs["env"]["openin_any"] == "r"
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in programs are POSIX scripts")
+@pytest.mark.usefixtures("short_limit")
+class TestRedlineLaunchesForReal:
+    @pytest.mark.skipif(not lualatex_available, reason="needs lualatex")
+    def test_a_looping_document_stops_lualatex_behind_the_fence(
+        self, tmp_path, stand_in, tex_launches
+    ):
+        (tmp_path / "x.tex").write_text(LOOPING_TEX, encoding="utf-8")
+        bibtexu = stand_in("bibtexu")
+        with pytest.raises(_redline.RedlineFailed, match="lualatex did not finish in 3 seconds"):
+            _redline._compile(shutil.which("lualatex"), bibtexu, tmp_path, "x")
+        [launch] = tex_launches
+        assert launch[0] == "lualatex" and launch[2]["timeout"] == 3 and _fenced(launch)
+
+    @pytest.mark.skipif(not lualatex_available, reason="needs lualatex")
+    def test_a_read_outside_the_work_directory_is_refused(self, tmp_path, stand_in, tex_launches):
+        secret = tmp_path / "secret.tex"
+        secret.write_text("TOPSECRETWORD\n", encoding="utf-8")
+        work = tmp_path / "work"
+        work.mkdir()
+        body = (
+            f"\\documentclass{{article}}\\begin{{document}}\\input{{{secret}}}\\end{{document}}\n"
+        )
+        (work / "x.tex").write_text(body, encoding="utf-8")
+        assert not _redline._compile(shutil.which("lualatex"), stand_in("bibtexu"), work, "x")
+        log = (work / "x.log").read_text(encoding="utf-8", errors="replace")
+        assert "chitragupta: refused TeX read of" in log and "TOPSECRETWORD" not in log
+        assert _fenced(tex_launches[0])
+
+    @pytest.mark.skipif(not lualatex_available, reason="needs lualatex")
+    def test_a_bibtexu_that_never_ends_is_stopped(self, tmp_path, stand_in, tex_launches):
+        body = "\\documentclass{article}\\begin{document}\\cite{KEY}\\end{document}\n"
+        (tmp_path / "x.tex").write_text(body, encoding="utf-8")
+        with pytest.raises(_redline.RedlineFailed, match="bibtexu did not finish in 3 seconds"):
+            _redline._compile(shutil.which("lualatex"), stand_in("bibtexu"), tmp_path, "x")
+        lualatex, bibtexu = tex_launches
+        assert _fenced(lualatex)
+        assert bibtexu[0] == "bibtexu" and bibtexu[2]["timeout"] == 3
+        assert bibtexu[2]["env"]["openin_any"] == "r"

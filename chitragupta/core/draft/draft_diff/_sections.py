@@ -1,7 +1,7 @@
 """A draft cut into the sections `draft diff` compares.
 
-A Markdown `#` title is not a section; in LaTeX nothing below a subsection cuts, so one edit is not
-scattered across paragraphs.
+A Markdown title (`#`, or underlined with `=`) is not a section; in LaTeX nothing below a
+subsection cuts, so one edit is not scattered across paragraphs.
 """
 
 from dataclasses import dataclass, field
@@ -44,7 +44,7 @@ def cuts(text: str, suffix: str) -> list[Cut]:
     markdown = suffix in _MARKDOWN_SUFFIXES
     found = []
     for heading in sections(text):
-        is_md = lines[heading.start - 1].lstrip().startswith("#")
+        is_md = not lines[heading.start - 1].lstrip().startswith("\\")
         if markdown and is_md and heading.level >= 2:
             found.append(Cut(heading.title, heading.level, heading.start))
         elif not markdown and not is_md and heading.level <= _TEX_DEEPEST:

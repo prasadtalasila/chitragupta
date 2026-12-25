@@ -257,6 +257,7 @@ describe("the Paper pane, on the longest paper measured", () => {
 
   it("loads 20,300 passages in one answer and paints the first within the budget", async () => {
     const page = app.page;
+    await page.waitForNetworkIdle({ idleTime: 250, concurrency: 1 });
     await page.evaluate(() => (window as unknown as { asked: number }).asked = performance.now());
     await open(page, OVERVIEW);
     await page.waitForSelector(`${PANE} article[data-passage]`, { timeout: 60_000 });

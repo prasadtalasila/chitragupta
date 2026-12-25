@@ -116,6 +116,18 @@ def test_profile_rules_fire_only_under_the_profile_filter():
     assert not {r for r in house if r.startswith("profile.")}
 
 
+@pytest.mark.skipif(shutil.which("vale") is None, reason="vale not installed")
+@pytest.mark.parametrize("underline", ["==========", "----------"])
+def test_vale_skips_a_setext_references_section_and_checks_what_follows(underline):
+    text = (
+        f"# D\n\nProse here.\n\nReferences\n{underline}\n\n"
+        '[1] A. Author, "A very unique paper," 2024.\n\nAppendix\n--------\n\n'
+        "A very unique appendix.\n"
+    )
+    lines = {f["Line"] for f in vale_on_stdin(text, rule_filter(None))}
+    assert lines == {13}
+
+
 class TestRepair:
     @staticmethod
     def _repair(rule: str) -> str:

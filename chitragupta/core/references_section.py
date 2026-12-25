@@ -25,16 +25,35 @@ _TITLE_RE = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 _ANY_HEADING_RE = re.compile(r"^#{1,6}\s")
 
 
-def _setext(blanked: list[str], row: int) -> bool:
-    """Pandoc reads `row` as a setext heading's text only after a blank line, so a rule under a
-    wrapped line is not one.
+# Pandoc's metadata block opens the document or follows a blank line, which tells it from a
+# heading's underline, and its next line is not blank, which tells it from a horizontal rule.
+METADATA_BLOCK_RE = re.compile(
+    r"(?:\A|\n[ \t]*\n)---[ \t]*\n(?=\S)(.*?)^(?:---|\.\.\.)[ \t]*$", re.M | re.S
+)
+
+
+def setext_level(blanked: list[str], row: int) -> int | None:
+    """1 under `=`, 2 under `-`. Pandoc reads `row` as a setext heading's text only after a blank
+    line, so a rule under a wrapped line is not one.
     """
-    return (
-        bool(blanked[row].strip())
+    if not (
+        blanked[row].strip()
         and (row == 0 or not blanked[row - 1].strip())
         and row + 1 < len(blanked)
-        and bool(_SETEXT_RE.match(blanked[row + 1]))
-    )
+        and _SETEXT_RE.match(blanked[row + 1])
+    ):
+        return None
+    return 1 if blanked[row + 1].startswith("=") else 2
+
+
+def setext_rows(text: str) -> dict[int, int]:
+    """Each setext heading's 0-based text row and its level. Code and metadata hold none: a key
+    after a blank line in front matter sits over its closing `---`.
+    """
+    blanked = METADATA_BLOCK_RE.sub(
+        lambda m: re.sub(r"[^\n]", " ", m.group(0)), citation_gate._blank_code(text)
+    ).splitlines()
+    return {row: level for row in range(len(blanked)) if (level := setext_level(blanked, row))}
 
 
 def has_section(text: str) -> bool:
@@ -48,7 +67,7 @@ def section_start(lines: list[str]) -> int | None:
     blanked = citation_gate._blank_code("".join(lines)).splitlines()
     for i, line in enumerate(blanked):
         if _HEADING_RE.match(line.strip()) or (
-            _setext(blanked, i) and _TITLE_RE.fullmatch(line.strip())
+            setext_level(blanked, i) and _TITLE_RE.fullmatch(line.strip())
         ):
             return i
     return None
@@ -60,6 +79,6 @@ def section_end(lines: list[str], start: int) -> int:
     """
     blanked = citation_gate._blank_code("".join(lines)).splitlines()
     for i in range(start + 1, len(blanked)):
-        if _ANY_HEADING_RE.match(blanked[i].strip()) or _setext(blanked, i):
+        if _ANY_HEADING_RE.match(blanked[i].strip()) or setext_level(blanked, i):
             return i
     return len(lines)

@@ -89,7 +89,9 @@ Two things keep the rendered bibliography the one the gate checked:
   prefers such a block to the `.bib`, so it could print another title and
   author under a key the gate verified. `bib_raw_tex_as_text.lua` drops
   it before citeproc runs, and every render of a Markdown draft that
-  carries one prints a `[bibliography]` note saying so.
+  carries one prints a `[bibliography]` note saying so. The `md` render,
+  which runs no citeproc, writes its output without the block's
+  `references:` and `bibliography:` keys and keeps the rest of it.
 - **A citation citeproc cannot find refuses the render.** Pandoc exits
   `0` and prints the key in bold with a question mark; `_run_pandoc`
   reads the warning, deletes the output and names the key. The gate
@@ -335,12 +337,12 @@ with. Measured on pandoc 3.1.11.1:
   the literal text `\{\#tbl:x\}`. Nor is pandoc-crossref's `@tbl:x`
   available, since `citation_gate.py` reads a bare `@key` as a citekey.
 
-A figure-caption, table or equation marker shown inside code (a fenced
-example in a tutorial, an inline code span) is left as written and takes
-no number: `_markers.py` keeps only the markers
-`citation_gate._blank_code` leaves unblanked, which is what
-`style_tables.py` and `style_figures.py` number too. The `figure:` and
-`math` markers themselves are still resolved inside code (#1609).
+A marker shown inside code (a fenced example in a tutorial, an inline
+code span) is left as written: a figure-caption, table or equation
+marker takes no number, a `figure:` marker names no file and is not
+looked up, and a `math` marker needs no `math.md` row. `_markers.py`
+keeps only the markers `citation_gate._blank_code` leaves unblanked,
+which is what `style_tables.py` and `style_figures.py` number too.
 
 The order in `_substituted` is figures, tables, mathematics, equations: a
 figure can insert a fenced ASCII block, which the mathematics rules read,
