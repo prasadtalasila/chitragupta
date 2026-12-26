@@ -2,11 +2,11 @@
 
 from pathlib import Path, PurePosixPath
 
-from chitragupta.core import config
-from chitragupta.core.draft.dossier import _archive_authorship
+from chitragupta.core import config, events
+from chitragupta.core.draft.dossier import _archive_authorship, dossier_dir
 from chitragupta.core.draft.dossier._rollback import held_files
 from chitragupta.core.draft.dossier._versions import Snapshot, VersionError, resolve
-from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.refusals import Refusal, UsageRefused
 
 # In the tar's global header, never a member: `restore` refuses a member it does not know.
 VERSION_HEADER = "CHITRAGUPTA.version"
@@ -61,3 +61,22 @@ def version_members(name: str, ref: str) -> tuple[Snapshot, list[tuple[Path, str
     held = held_files(snap, draft, cannot="backed up")
     members = [(copy, _member_name(live)) for live, copy in held.items()]
     return snap, sorted(members, key=lambda member: member[1])
+
+
+def version_authors(name: str, snap: Snapshot) -> dict[str, bytes]:
+    """The journal's lines up to that version, by their file's name inside the archive."""
+    from chitragupta.core.draft import authorship
+
+    draft = _draft_of(name)
+    folder = _member_name(dossier_dir(draft) / authorship.AUTHORSHIP_DIR / "journal")
+    try:
+        held = authorship.journal_upto(draft, snap)
+    except Refusal as refused:
+        events.note(f"{refused} This backup leaves it out.")
+        return {}
+    if held is None:
+        events.note(
+            f"The authorship record does not hold the text of {snap.path.name}, so this backup "
+            "leaves it out."
+        )
+    return {f"{folder}/{file}": lines for file, lines in (held or {}).items()}

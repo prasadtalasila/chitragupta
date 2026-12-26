@@ -83,13 +83,15 @@ def _root_members(
 ) -> list[tuple[Path, str]]:
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or journal_debris(path) or _archive_authorship.of_this_machine(path):
+        if not path.is_file() or journal_debris(path):
             continue
         if label == "dossiers" and path.name == FEEDBACK_JSON:
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue
         relative = PurePosixPath(path.relative_to(root).as_posix())
+        if _archive_authorship.of_this_machine(f"{label}/{relative}"):
+            continue
         if _matches(_match_target(label, relative), names):
             members[path] = f"{label}/{relative.as_posix()}"
             if label == "drafts" and names and _archive_authorship.a_draft(relative):
@@ -123,11 +125,13 @@ def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
 
 def _version_bundle(
     names: list[str], with_rendered: bool, at: str
-) -> tuple[list[tuple[Path, str]], dict[str, str]]:
+) -> tuple[list[tuple[Path, str]], dict[str, bytes], dict[str, str]]:
     if with_rendered:
         raise UsageRefused("--at does not go with --with-rendered: a version holds no renders.")
-    snap, members = _archive_version.version_members(_archive_version.one_name(names), at)
-    return members, {_archive_version.VERSION_HEADER: snap.ref}
+    name = _archive_version.one_name(names)
+    snap, members = _archive_version.version_members(name, at)
+    authors = _archive_version.version_authors(name, snap)
+    return members, authors, {_archive_version.VERSION_HEADER: snap.ref}
 
 
 def export(
@@ -135,11 +139,12 @@ def export(
 ) -> tuple[Path, int]:
     """The renders need `with_rendered`. `at` bundles one version, and nothing written after it."""
     header: dict[str, str] = {}
+    authors: dict[str, bytes] = {}
     if at is None:
         _archive_authorship.record_authors(bundle_members(names, False))
         members = bundle_members(names, with_rendered)
     else:
-        members, header = _version_bundle(names, with_rendered, at)
+        members, authors, header = _version_bundle(names, with_rendered, at)
     if not members:
         raise DossierError(
             "Nothing to export"
@@ -158,8 +163,10 @@ def export(
     with tarfile.open(out, "w:gz", format=tarfile.PAX_FORMAT, pax_headers=header) as archive:
         for path, name in members:
             archive.add(path, arcname=name)
+        for name, lines in authors.items():
+            _archive_tokens.add_bytes(archive, name, lines)
         carried = at is None and _archive_tokens.add_member(archive, [name for _, name in members])
-    return out, len(members) + bool(carried)
+    return out, len(members) + len(authors) + bool(carried)
 
 
 @dataclass
@@ -184,12 +191,12 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
                 "Refusing the whole archive."
             )
         log = logs[0] if logs else None
-        # An open run or a held lock belongs to the machine that wrote it, never to this one.
+        # An older release's archive may hold them.
         members = [
             member
             for member in checked
             if member.name != _archive_tokens.MEMBER
-            and not _archive_authorship.of_this_machine(Path(member.name))
+            and not _archive_authorship.of_this_machine(member.name)
         ]
         plan.tokens = _archive_tokens.plan(tar, log)
         for member in members:

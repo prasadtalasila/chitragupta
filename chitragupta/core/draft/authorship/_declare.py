@@ -2,6 +2,8 @@
 leaves a note, a declaration that cannot be made is refused, and a refusal
 writes nothing."""
 
+import contextlib
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,6 +20,7 @@ from chitragupta.core.draft.authorship._declared import (
     latest,
 )
 from chitragupta.core.draft.authorship._files import (
+    entries_of,
     folder,
     journal_files,
     journal_path,
@@ -108,13 +111,27 @@ def _record_disk(recorder: _Recorder) -> None:
     recorder.state = settled(recorder.state, me())
 
 
-def _upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
-    """Each entry's text counts from the first entry that ended at it: a later return to the same
-    text follows steps the snapshot never saw.
-    """
+def _first_ending(entries: list[Entry]) -> dict[str, str]:
+    """By fingerprint. A later return to the same text follows steps a snapshot of it never saw."""
     first: dict[str, str] = {}
     for entry in entries:
         first.setdefault(entry["to"], entry["id"])
+    return first
+
+
+def _leading_to(entries: list[Entry], waiting: list[str]) -> set[str]:
+    before = {entry["id"]: entry["prev"] for entry in entries}
+    found: set[str] = set()
+    while waiting:
+        name = waiting.pop()
+        if name not in found:
+            found.add(name)
+            waiting += before[name]
+    return found
+
+
+def _upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
+    first = _first_ending(entries)
     waiting: list[str] = []
     for held in list_versions(draft):
         text = copy_in(held) if held.number <= snap.number else None
@@ -126,14 +143,37 @@ def _upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
                 f"The authorship journal of `{draft_relpath(draft)}` does not hold the text "
                 f"of snapshot `{snap.path.name}`; nothing was declared."
             )
-    before = {entry["id"]: entry["prev"] for entry in entries}
-    found: set[str] = set()
-    while waiting:
-        name = waiting.pop()
-        if name not in found:
-            found.add(name)
-            waiting += before[name]
-    return found
+    return _leading_to(entries, waiting)
+
+
+def _lines_of(path: Path, wanted: set[str]) -> bytes:
+    """Takes each id from `wanted` as it finds it: a second line with that id was never read."""
+    found = []
+    for line in path.read_bytes().split(b"\n"):
+        with contextlib.suppress(json.JSONDecodeError):
+            name = json.loads(line.decode("utf-8", "replace"))["id"]
+            if name in wanted:
+                wanted.remove(name)
+                found.append(line + b"\n")
+    return b"".join(found)
+
+
+def journal_upto(draft: Path, snap: Snapshot) -> dict[str, bytes] | None:
+    """By file name, only the lines that led to the snapshot's own text: an entry holds the words
+    it inserted. None when the journal does not hold that text.
+    """
+    files = journal_files(draft)
+    if not files:
+        return {}
+    with reading(draft):
+        entries = entries_of(draft)
+        text = copy_in(snap)
+        last = None if text is None else _first_ending(entries).get(digest(text))
+        if last is None:
+            return None
+        wanted = _leading_to(entries, [last])
+    lines = {path.name: _lines_of(path, wanted) for path in files}
+    return {name: held for name, held in lines.items() if held}
 
 
 def _covering(recorder: _Recorder, claim: Claim, covers: list[str]) -> int:

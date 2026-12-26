@@ -92,7 +92,7 @@ def test_it_restores_with_no_change_to_the_format(draft, tmp_path):
     plan = _archive.restore(out, force=True)
     assert draft.read_bytes() == b"one" + MARKER.encode()
     assert (dossier_dir(draft) / "steering.md").read_bytes() == b"steer one"
-    assert len(plan.new) + len(plan.overwrite) == count
+    assert len(plan.new + plan.overwrite + plan.joined) == count
 
 
 def test_it_restores_where_the_draft_is_gone(draft, tmp_path):

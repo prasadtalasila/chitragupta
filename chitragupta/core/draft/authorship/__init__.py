@@ -9,6 +9,7 @@ from chitragupta.core.draft.authorship._declare import (
     Declared,
     decided_by,
     declare,
+    journal_upto,
     planned,
     run_open,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "AUTHORSHIP_DIR",
     "MACHINE_FILES",
     "journal_files",
+    "journal_upto",
     "join_lines",
     "PERSON",
     "Accepted",

@@ -303,6 +303,7 @@ ATOMIC = {
     "draft/authorship/_store.py::commit": "authorship",
     "draft/authorship/_store.py::write_open": "authorship",
     "draft/book/_status.py::Status.flush": "book build",
+    "draft/dossier/_archive_authorship.py::_keep": "authorship",
     "draft/dossier/_stage_command.py::_to_skeleton": "unguarded",
     "draft/query/_store.py::_write": "query store",
     "draft/spec/_edit.py::keep_signed_text": "sign-off copy",

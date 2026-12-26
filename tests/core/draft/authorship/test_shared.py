@@ -157,7 +157,8 @@ def test_restore_joins_journals(isolated_config, tmp_path):
         assert found.joined == [path, kept]
         assert not {path, kept} & set(found.overwrite)
     assert path.read_bytes() == ours + theirs
-    assert len(journal(draft)) == 1
+    assert [entry["kind"] for entry in journal(draft)] == ["edit", "merge", "restore"]
+    assert draft.read_text(encoding="utf-8") == ANA
 
 
 def test_a_journal_only_the_archive_has_is_new(isolated_config, tmp_path):

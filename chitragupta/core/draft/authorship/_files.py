@@ -87,17 +87,23 @@ def reading(draft: Path) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def locked(draft: Path) -> Iterator[None]:
+def lock_waited(held: Path) -> Iterator[None]:
     until = time.monotonic() + WAIT_SECONDS
     with contextlib.ExitStack() as stack:
         while True:
             try:
-                stack.enter_context(_file_lock.held(folder(draft) / ".lock"))
+                stack.enter_context(_file_lock.held(held / ".lock"))
                 break
             except _file_lock.Busy:
                 if time.monotonic() > until:
                     raise
                 time.sleep(0.05)
+        yield
+
+
+@contextlib.contextmanager
+def locked(draft: Path) -> Iterator[None]:
+    with lock_waited(folder(draft)):
         # Recovery would place that carry's copy over anything written now.
         if paths_in_flight({journal_path(draft), *journal_files(draft)}):
             raise JournalRefused("an unfinished carry, Undo or rollback still has it to place")

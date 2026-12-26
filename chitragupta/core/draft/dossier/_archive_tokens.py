@@ -34,6 +34,12 @@ def _drafts(names: list[str]) -> set[str]:
     return found
 
 
+def add_bytes(archive: tarfile.TarFile, name: str, data: bytes) -> None:
+    info = tarfile.TarInfo(name)
+    info.size = len(data)
+    archive.addfile(info, io.BytesIO(data))
+
+
 def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
     drafts = _drafts(names)
     lines = [
@@ -42,9 +48,7 @@ def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
     if not lines:
         return 0
     data = "".join(json.dumps(row, separators=(",", ":")) + "\n" for row in lines).encode()
-    info = tarfile.TarInfo(MEMBER)
-    info.size = len(data)
-    archive.addfile(info, io.BytesIO(data))
+    add_bytes(archive, MEMBER, data)
     return len(lines)
 
 
