@@ -7,7 +7,7 @@ from chitragupta.cli.corpus import discover
 from chitragupta.core import config, events
 from chitragupta.core.corpus.discover import _overview, _resolve, build_discover
 from chitragupta.core.corpus.discover._views import show
-from chitragupta.core.corpus.ledger_refusals import NoLedger
+from chitragupta.core.refusals import Conflict
 from chitragupta.core.draft import retrieval
 
 from tests.cli._refusal import refusal_in
@@ -538,10 +538,10 @@ class TestTheSink:
 
     def test_a_refusal_discover_does_not_raise_itself_escapes(self, isolated_config, monkeypatch):
         def build(*_args, **_options):
-            raise NoLedger("no ledger here")
+            raise Conflict("not its own")
 
         monkeypatch.setattr(discover, "build_discover", build)
-        with pytest.raises(NoLedger):
+        with pytest.raises(Conflict):
             discover.main([])
 
 
