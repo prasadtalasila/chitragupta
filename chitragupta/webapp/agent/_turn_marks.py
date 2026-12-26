@@ -4,8 +4,10 @@ bound.
 
 import asyncio
 import logging
+from collections.abc import Callable
 
 from chitragupta.core import config, tokens
+from chitragupta.webapp.agent._errors import error
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.draft_binding import Binder, Run
@@ -27,6 +29,7 @@ class TurnMarks:
     _marks: set[asyncio.Task]
     _last_mark: asyncio.Task | None
     _marked_draft: str | None
+    _event: Callable[[dict], None]
 
     def _where(self) -> tuple[str, str | None]:
         return TOKEN_HARNESS[self.adapter.harness], self.adapter.session_id
@@ -47,6 +50,16 @@ class TurnMarks:
             )
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("starting the token log failed (%s)", type(exc).__name__)
+
+    async def _send(self, text: str) -> None:
+        """One that fails ends the turn as the agent would have, for all that waits on its end."""
+        try:
+            await self.adapter.send(text)
+        except Exception as exc:
+            self._event(error(f"The prompt could not be sent to the agent ({type(exc).__name__})."))
+            end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "error"}
+            self._event({**end, "session_id": self.adapter.session_id, "resume": None})
+            raise
 
     def _mark_turn(self) -> None:
         binding, session_id = self.binder.state(), self.adapter.session_id

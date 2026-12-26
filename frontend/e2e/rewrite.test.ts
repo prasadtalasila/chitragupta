@@ -9,12 +9,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { writeAsAnaAndBen } from "./authors-kit";
 import { go, PAPERS, ROOT, SLOW, SURVEY } from "./docs-shots";
 import { type App, atWidth, launch, pythonPath, seriousViolations } from "./harness";
+import { BAR, EDITOR, pressOnceItIsThere, scrollToAndSelect, WAIT } from "./rewrite-kit";
 
-const WAIT = { timeout: 30_000 };
 const TEX = "content/drafts/dt-overview/trust-chapter.tex";
 const CARD = "[data-edit-side] [data-rewrite-card]";
-const BAR = "[data-selection-bar]";
-const EDITOR = "[data-edit-side] .cm-content";
 const SENTENCE = "In short, a twin that drifts is worse than none.";
 const FIRST = "A twin that drifts is worse than none.";
 const SECOND = "A twin that drifts misleads its operators.";
@@ -26,50 +24,7 @@ interface Row {
   words: number;
 }
 
-const pressOnceItIsThere = (page: Page, within: string, name: string) =>
-  page.waitForFunction(
-    (where, label) => {
-      const found = [...(document.querySelector(where)?.querySelectorAll("button") ?? [])].find((each) => each.textContent!.trim() === label && !each.disabled);
-      found?.click();
-      return Boolean(found);
-    },
-    { ...WAIT, polling: 200 },
-    within,
-    name,
-  );
-
 const says = (page: Page, words: string) => page.waitForFunction((where, text) => document.querySelector(where)?.textContent?.includes(text), WAIT, CARD, words);
-
-const scrollToAndSelect = (page: Page, words: string) =>
-  page.waitForFunction(
-    (editor, bar, text) => {
-      const content = document.querySelector<HTMLElement>(editor)!;
-      const line = [...content.querySelectorAll(".cm-line")].find((each) => each.textContent!.includes(text));
-      if (!line) {
-        content.parentElement!.scrollBy(0, 200);
-        return false;
-      }
-      line.scrollIntoView({ block: "center" });
-      content.focus();
-      const range = document.createRange();
-      const start = line.textContent!.indexOf(text);
-      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-      let at = 0;
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const next = at + node.textContent!.length;
-        if (at <= start && start < next) range.setStart(node, start - at);
-        if (at < start + text.length && start + text.length <= next) range.setEnd(node, start + text.length - at);
-        at = next;
-      }
-      document.getSelection()!.removeAllRanges();
-      document.getSelection()!.addRange(range);
-      return document.querySelector(`${bar} [data-rewrite-count]`) !== null;
-    },
-    { ...WAIT, polling: 300 },
-    EDITOR,
-    BAR,
-    words,
-  );
 
 describe("rewriting selected words, with a stand-in agent", () => {
   let app: App;
@@ -122,7 +77,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
   it("saves the accepted reply, crediting its run and leaving the kept words their author", async () => {
     const before = authors();
     await pressOnceItIsThere(page, CARD, "Accept");
-    await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${CARD} [data-settled^=accepted]`, WAIT);
     expect(await seriousViolations(page, CARD)).toEqual([]);
     expect(onDisk(SURVEY)).toContain(SENTENCE);
     await page.locator("[data-editor-save]").click();
@@ -147,14 +102,14 @@ describe("rewriting selected words, with a stand-in agent", () => {
     await pressOnceItIsThere(page, BAR, "Clarify");
     await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("Suggested"), WAIT, other);
     await pressOnceItIsThere(page, first, "Accept");
-    await page.waitForSelector(`${first} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${first} [data-settled^=accepted]`, WAIT);
     await page.focus(EDITOR);
     await page.keyboard.down("Control");
     await page.keyboard.press("z");
     await page.keyboard.up("Control");
-    await page.waitForFunction((where) => !document.querySelector(where), WAIT, `${first} [data-accepted]`);
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, `${first} [data-settled^=accepted]`);
     await pressOnceItIsThere(page, other, "Accept");
-    await page.waitForSelector(`${other} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${other} [data-settled^=accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
     expect(dossier("survey", "revisions.md").match(/^- (Tighten|Clarify): "An operator/gm)).toEqual(['- Clarify: "An operator']);
@@ -179,7 +134,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
     await pressOnceItIsThere(page, BAR, "Tighten");
     await says(page, `Accuracy was held constant; ${TEX_REPLY}`);
     await pressOnceItIsThere(page, CARD, "Accept");
-    await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${CARD} [data-settled^=accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
     expect(onDisk(TEX).replace(/\s+/g, " ")).toContain(`Accuracy was held constant; ${TEX_REPLY}`);

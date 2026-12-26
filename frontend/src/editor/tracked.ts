@@ -5,20 +5,33 @@ import type { EditorView } from "@codemirror/view";
 // The text last known to equal the file on disk, and every change since: the core's spans are in `doc`, so a card
 // is placed there and is edited when a change since touches its sentence. `unknown`: a buffer kept from before,
 // whose disk text is not known, so every card is edited until it is saved.
-interface Base {
+export interface Base {
   doc: Text;
   changes: ChangeSet;
   unknown: boolean;
 }
 
-// A cited sentence in the editor now, and the start of its citation's line. `unsaved`: touched since the base;
-// `saved`: touched before the base was last set by a save, which only a re-check after that save covers.
+// A cited sentence in the editor now, and the start of its citation's line. `lo` and `hi`: the same with what was
+// added at its ends. `was`: its words in the base, null when they are not known and it counts as edited. `saved`:
+// edited before the base was last set by a save, which only a re-check after that save covers. `on`: the words a card
+// put in its place are in force.
 interface Tracked {
   from: number;
   to: number;
+  lo: number;
+  hi: number;
   at: number;
-  unsaved: boolean;
+  was: string | null;
   saved: boolean;
+  on: boolean;
+}
+
+export interface TrackedRow {
+  id: string;
+  line: number;
+  span: ClaimSpan | null;
+  // A card's own words already stand in its place.
+  taken?: boolean;
 }
 
 // The core's span of the citing sentence: lines from 1, columns from 0 in characters, not UTF-16 units.
@@ -39,27 +52,50 @@ export interface ParagraphApi {
   dropClaim(owner: string, id: string): void;
 }
 
-const setBase = StateEffect.define<boolean>();
+// Whether the text on disk is unknown, or the base an earlier editor of the same text had.
+const setBase = StateEffect.define<boolean | Base>();
 const setTracked = StateEffect.define<Map<string, Tracked>>();
+interface Range {
+  key: string;
+  from: number;
+  to: number;
+  on: boolean;
+  lo?: number;
+  hi?: number;
+}
+
 // A replacement moves its claim onto the new words, where mapping alone would leave it an empty range.
-const setRange = StateEffect.define<{ key: string; from: number; to: number }>({
-  map: ({ key, from, to }, changes) => ({ key, from: changes.mapPos(from, 1), to: changes.mapPos(to, -1) }),
+const setRange = StateEffect.define<Range>({
+  map: ({ key, from, to, on, lo, hi }, changes) => ({
+    key,
+    from: changes.mapPos(from, 1),
+    to: changes.mapPos(to, -1),
+    on,
+    ...(lo !== undefined && { lo: changes.mapPos(lo, -1), hi: changes.mapPos(hi!, 1) }),
+  }),
 });
 
 export const baseField = StateField.define<Base>({
   create: (state) => ({ doc: state.doc, changes: ChangeSet.empty(state.doc.length), unknown: false }),
   update(base, transaction) {
     const set = transaction.effects.find((effect) => effect.is(setBase));
+    if (typeof set?.value === "object") return set.value;
     if (set) return { doc: transaction.state.doc, changes: ChangeSet.empty(transaction.state.doc.length), unknown: set.value };
-    return transaction.docChanged ? { ...base, changes: base.changes.compose(transaction.changes) } : base;
+    if (!transaction.docChanged) return base;
+    // Words taken out and put back leave a change that would lose every claim read after them.
+    const changes = transaction.newDoc.eq(base.doc) ? ChangeSet.empty(base.doc.length) : base.changes.compose(transaction.changes);
+    return { ...base, changes };
   },
 });
 
 function moved(one: Tracked, changes: ChangeDesc): Tracked {
   const from = changes.mapPos(one.from, 1);
-  const unsaved = one.unsaved || changes.touchesRange(one.from, one.to) !== false;
-  return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), at: changes.mapPos(one.at, -1), unsaved };
+  return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), lo: changes.mapPos(one.lo, -1), hi: changes.mapPos(one.hi, 1), at: changes.mapPos(one.at, -1) };
 }
+
+// Compared and not remembered, so an edit that is undone is none; nor is space or a line put before or after it.
+// One whose words were cut and put back by hand has lost its place.
+const edited = ({ from, to, lo, hi, was }: Tracked, doc: Text): boolean => was === null || (from === to && was !== "") || doc.sliceString(lo, hi).trim() !== was.trim();
 
 export const trackedField = StateField.define<Map<string, Tracked>>({
   create: () => new Map(),
@@ -69,23 +105,33 @@ export const trackedField = StateField.define<Map<string, Tracked>>({
     let next = tracked;
     if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes)]));
     for (const effect of transaction.effects) {
-      const one = effect.is(setRange) && next.get(effect.value.key);
-      if (one) next = new Map(next).set(effect.value.key, { ...one, from: effect.value.from, to: effect.value.to });
+      if (!effect.is(setRange)) continue;
+      const { key, ...range } = effect.value;
+      const one = next.get(key);
+      if (one) next = new Map(next).set(key, { ...one, ...range });
     }
     if (transaction.effects.some((effect) => effect.is(setBase) && !effect.value)) {
-      next = new Map([...next].map(([id, one]) => [id, { ...one, saved: one.saved || one.unsaved, unsaved: false }]));
+      const { newDoc } = transaction;
+      next = new Map([...next].map(([id, one]) => [id, { ...one, saved: one.saved || edited(one, newDoc), was: newDoc.sliceString(one.lo, one.hi) }]));
     }
     return next;
   },
 });
 
-// Undo puts the claim back on the words it had, and Redo on the new ones.
-export const rangeHistory = invertedEffects.of((transaction) =>
-  transaction.effects.flatMap((effect) => {
-    const one = effect.is(setRange) && transaction.startState.field(trackedField).get(effect.value.key);
-    return one ? [setRange.of({ key: effect.value.key, from: one.from, to: one.to })] : [];
-  }),
-);
+// Whether a change takes out an end of the claim's words: mapping cannot find it again when they come back.
+function cuts(changes: ChangeDesc, { from, to }: Tracked): boolean {
+  let found = false;
+  changes.iterChangedRanges((start, end) => (found ||= start < to && end > from && (start <= from || end >= to)));
+  return found;
+}
+
+// Undo puts each claim back on the words it had, and Redo on the new ones.
+export const rangeHistory = invertedEffects.of((transaction) => {
+  const moved = new Set(transaction.effects.flatMap((effect) => (effect.is(setRange) ? [effect.value.key] : [])));
+  return [...transaction.startState.field(trackedField)]
+    .filter(([key, one]) => moved.has(key) || cuts(transaction.changes, one))
+    .map(([key, { from, to, lo, hi, on }]) => setRange.of({ key, from, to, lo, hi, on }));
+});
 
 export function offset(doc: Text, line: number, column: number): number {
   if (line > doc.lines) return doc.length;
@@ -101,11 +147,12 @@ export function offset(doc: Text, line: number, column: number): number {
 
 // Placed in the base text, where the core read it, then mapped to the editor now. With no span the core has no
 // evidence for the sentence: edited.
-function placed(base: Base, row: { line: number; span: ClaimSpan | null }): Tracked {
+function placed(base: Base, row: TrackedRow): Tracked {
   const at = offset(base.doc, row.line, 0);
   const { span } = row;
   const range = span ? { from: offset(base.doc, span.from_line, span.from_col), to: offset(base.doc, span.to_line, span.to_col) } : { from: at, to: base.doc.lineAt(at).to };
-  return moved({ ...range, at, unsaved: base.unknown || !span, saved: false }, base.changes);
+  const was = base.unknown || !span ? null : base.doc.sliceString(range.from, range.to);
+  return moved({ ...range, lo: range.from, hi: range.to, at, was, saved: false, on: row.taken ?? false }, base.changes);
 }
 
 export function topOf(view: EditorView, at: number): number {
@@ -128,14 +175,23 @@ function around(doc: Text, from: number, to: number): { from: number; to: number
 export function trackedApi(view: EditorView) {
   const of = (owner: string, id: string) => view.state.field(trackedField).get(`${owner}:${id}`);
   return {
-    markBase: (unknown: boolean) => view.dispatch({ effects: setBase.of(unknown) }),
-    track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void {
+    markBase: (base: boolean | Base) => view.dispatch({ effects: setBase.of(base) }),
+    base(): Base | null {
+      const held = view.state.field(baseField);
+      return held.unknown ? null : held;
+    },
+    track(owner: string, rows: readonly TrackedRow[]): void {
       const base = view.state.field(baseField);
       const kept = [...view.state.field(trackedField)].filter(([key]) => !key.startsWith(`${owner}:`));
       view.dispatch({ effects: setTracked.of(new Map([...kept, ...rows.map((row) => [`${owner}:${row.id}`, placed(base, row)] as const)])) });
     },
-    unsaved: (owner: string, id: string) => of(owner, id)?.unsaved ?? false,
+    unsaved(owner: string, id: string): boolean {
+      const one = of(owner, id);
+      return one !== undefined && edited(one, view.state.doc);
+    },
     saved: (owner: string, id: string) => of(owner, id)?.saved ?? false,
+    // Null for one no longer tracked.
+    holds: (owner: string, id: string): boolean | null => of(owner, id)?.on ?? null,
     placeTracked(owner: string, id: string): { from: number; top: number } {
       const at = of(owner, id)?.at ?? 0;
       return { from: at, top: topOf(view, at) };
@@ -150,7 +206,7 @@ export function trackedApi(view: EditorView) {
     replaceClaim(owner: string, id: string, match: string, text: string): boolean {
       const one = of(owner, id);
       if (!one || view.state.sliceDoc(one.from, one.to) !== match) return false;
-      const range = setRange.of({ key: `${owner}:${id}`, from: one.from, to: one.from + text.length });
+      const range = setRange.of({ key: `${owner}:${id}`, from: one.from, to: one.from + text.length, on: true });
       view.dispatch({ changes: { from: one.from, to: one.to, insert: text }, effects: range });
       return true;
     },
@@ -165,7 +221,7 @@ export function trackedApi(view: EditorView) {
     dropClaim(owner: string, id: string): void {
       const one = of(owner, id)!;
       const { from, to } = around(view.state.doc, one.from, one.to);
-      view.dispatch({ changes: { from, to }, effects: setRange.of({ key: `${owner}:${id}`, from, to: from }) });
+      view.dispatch({ changes: { from, to }, effects: setRange.of({ key: `${owner}:${id}`, from, to: from, on: true }) });
     },
     reads(owner: string, id: string, match: string): boolean {
       const one = of(owner, id);

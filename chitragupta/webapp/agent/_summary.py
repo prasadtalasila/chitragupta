@@ -104,12 +104,7 @@ class SummaryRelay:
         if self.binder.state() is not None or self._choosing:
             raise DraftBound
         asked = Asked(query, mode, shown, saved, collection)
-        try:
-            await self.prompt(summary_prompt(query, shown), choice, asked)  # type: ignore[misc]
-        except BaseException:
-            if self._writing is asked:
-                self._summary_failed(CRASHED)
-            raise
+        await self.prompt(summary_prompt(query, shown), choice, asked)  # type: ignore[misc]
         return asked.id
 
     def _reads_quotes(self) -> bool:

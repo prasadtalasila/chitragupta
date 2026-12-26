@@ -139,6 +139,7 @@ describe("style findings beside the draft", () => {
     const at = TEXT.indexOf("utilize") + 2;
     view().dispatch({ changes: { from: at, insert: "x" } });
     await settle();
+    await open("w.0001");
     expect(button(card("w.0001"), "Replace with “use”")!.disabled).toBe(true);
     button(card("w.0001"), "Edit here")!.click();
     const { from, to } = view().state.selection.main;
@@ -249,8 +250,8 @@ describe("style findings beside the draft", () => {
     const at = TEXT.indexOf("the twin");
     view().dispatch({ changes: { from: at, to: at + 1, insert: "a" } });
     await settle();
-    expect(button(card("d.0001"), "Delete “Obviously”")!.disabled).toBe(true);
     await open("d.0001");
+    expect(button(card("d.0001"), "Delete “Obviously”")!.disabled).toBe(true);
     expect(button(card("d.0001"), "Edit here")).toBeDefined();
     button(card("d.0001"), "Delete “Obviously”")!.click();
     expect(view().state.doc.toString()).toContain("Obviously ahe twin");

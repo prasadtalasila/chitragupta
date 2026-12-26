@@ -1665,8 +1665,9 @@ preferences`, so a clean report is never mistaken for a clean draft. The
 Each group line ends with the group's id, and beneath it each place it
 occurs, as a line number and an occurrence id (`line 12  3fa9c21.a7b2`).
 An occurrence id hashes the sentence it sits in, so an edit elsewhere
-keeps it and an edit to that sentence changes it. Three verbs act on an
-id, named as the first word; a refusal exits 2:
+keeps it and an edit to that sentence changes it. `--json` also gives
+where the sentence is, as `sentence`: lines from 1, columns from 0. Three
+verbs act on an id, named as the first word; a refusal exits 2:
 
 | Verb | What it does |
 | --- | --- |
@@ -1975,14 +1976,14 @@ An agent may run the reading forms. `--save`, `summary`, `delete` and
 select](web/DRAFT-ITERATION.md#-rewriting-words-you-select).
 
 The named instructions you run on selected text. Three are built in:
-`tighten`, `clarify` and `ground` (shown as "Ground it"). The rest are
-yours. The command keeps the instructions; the webapp's bar and the
-`section-feedback` skill use them.
+`tighten`, `clarify` and `ground` (shown as "Add citation"; its earlier
+name, "Ground it", still works). The rest are yours. The command keeps the
+instructions; the webapp's bar and the `section-feedback` skill use them.
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `list` | print each action with its instruction: the built-in ones, then yours | 0 |
-| `save <name> --instruction "TEXT"` | save an action, or change the one of that name, built-in ones included. Case and extra spaces in a name do not count | 2 for a name over 24 characters or on two lines, the name `own`, an instruction over 500 characters, or a 21st saved action |
+| `save <name> --instruction "TEXT"` | save an action, or change the one of that name, built-in ones included. Case and extra spaces in a name do not count | 2 for a name over 24 characters or on two lines, the name `own`, an instruction over 500 characters, a control or invisible character, or a 21st saved action |
 | `delete <name>` | delete one of yours, or give a built-in one its first wording back | 1 when no saved or changed action has that name |
 
 ```bash

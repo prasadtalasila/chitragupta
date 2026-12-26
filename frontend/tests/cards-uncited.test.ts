@@ -44,11 +44,11 @@ describe("the Uncited card type", () => {
       ["in-block", "Nearby"],
       ["accepted", "Done"],
     ]);
-    expect(type.rows().map((row) => [row.id, row.worst])).toEqual([
-      [`${BARE}:16`, 2.4],
-      [`${OPENING}:5`, 1.6],
-      [`${SYNCED}:22`, 1.6],
-      [`${TRUST}:31`, 0],
+    expect(type.rows().map((row) => [row.id, row.worst, row.hide])).toEqual([
+      [`${BARE}:16`, 2.4, BARE],
+      [`${OPENING}:5`, 1.6, OPENING],
+      [`${SYNCED}:22`, 1.6, SYNCED],
+      [`${TRUST}:31`, 0, undefined],
     ]);
     expect(type.filters.map((filter) => type.rows().filter(filter.test).length)).toEqual([1, 2, 1]);
     expect(editor.track).toHaveBeenCalledWith("Uncited", CARDS.map((one) => ({ id: `${one.id}:${one.line}`, line: one.line, span: one.span })));

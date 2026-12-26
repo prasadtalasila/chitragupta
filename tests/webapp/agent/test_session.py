@@ -663,3 +663,54 @@ def test_a_crashed_reader_stops_the_agent_before_its_background_subagent_stops_c
     assert asyncio.run(body()) is False
     assert stopping == [True]
     assert adapter.stops == 1
+
+
+def test_a_send_that_fails_ends_the_turn(made):
+    session, adapter = made
+    sent = []
+
+    async def fails(_text):
+        raise OSError("gone")
+
+    async def goes(text):
+        sent.append(text)
+
+    async def run():
+        await session.start()
+        live = session.attach()
+        adapter.send = fails
+        with pytest.raises(OSError):
+            await session.prompt("one")
+        running = session.running
+        found = []
+        while not live._queue.empty():
+            found.append(live._queue.get_nowait())
+        adapter.send = goes
+        await session.prompt("two")
+        await session.close()
+        return running, found
+
+    running, found = asyncio.run(run())
+    assert running is False and sent == ["two"]
+    ends = [event for event in found if event["kind"] in ("error", "turn_end")]
+    assert [event["kind"] for event in ends] == ["error", "turn_end"]
+    assert ends[0]["message"] == "The prompt could not be sent to the agent (OSError)."
+    assert (ends[0]["fatal"], ends[1]["stop"]) == (False, "error")
+
+
+def test_a_cancelled_send_keeps_the_turn(made):
+    session, adapter = made
+
+    async def cancelled(_text):
+        raise asyncio.CancelledError
+
+    async def run():
+        await session.start()
+        adapter.send = cancelled
+        with pytest.raises(asyncio.CancelledError):
+            await session.prompt("one")
+        running = session.running
+        await session.close()
+        return running
+
+    assert asyncio.run(run()) is True

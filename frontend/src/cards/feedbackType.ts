@@ -17,7 +17,6 @@ const being = (kind: Kind) => (row: FeedbackRow) => row.comment.kind === kind;
 export function useFeedbackType(source: FeedbackSource): CardType<FeedbackRow> {
   const context = feedbackContext(source);
   provide(FEEDBACK, context);
-  const faint = (row: FeedbackRow) => row.accepted || row.edited;
   return {
     name: FEEDBACK_NAME,
     tracked: true,
@@ -33,7 +32,7 @@ export function useFeedbackType(source: FeedbackSource): CardType<FeedbackRow> {
     rows: () => context.rows().map((row) => ({ id: row.comment.id, line: row.comment.line, worst: WORST[row.comment.kind], ...row })),
     active: () => context.problem !== null,
     note: "Edit view only · asked for with Feedback… beside Save · not saved",
-    attrs: (row) => ({ "data-feedback-card": row.id, "data-kind": row.comment.kind, "data-edited": row.edited || undefined, class: faint(row) && "opacity-60" }),
+    attrs: (row) => ({ "data-feedback-card": row.id, "data-kind": row.comment.kind, "data-edited": row.edited || undefined }),
     messages: FeedbackMessages,
     summary: FeedbackSummary,
     quick: FeedbackQuick,

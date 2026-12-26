@@ -29,7 +29,7 @@ export interface RewriteRow extends CardRow {
 
 function saidOf({ state, label, reply, why }: RewriteThread): string {
   if (state === "writing") return `${shortOf(label)}: the agent is writing. The card is beside the text.`;
-  return reply ? `Suggested: ${reply.words}` : `No rewrite: ${why!.replace(/^Not shown: /, "")}`;
+  return reply ? `Suggested: ${reply.comment.text}` : `No rewrite: ${why!.replace(/^Not shown: /, "")}`;
 }
 
 export function rewriteContext(source: FollowSource) {
@@ -39,7 +39,7 @@ export function rewriteContext(source: FollowSource) {
   const store = useRewriteStore();
   const { problem, missed, rows, place, accept: put } = useFollowed<HeldThread>(source, { name: REWRITE_NAME, many: "rewrites", of: threadsOf, keep, keyOf: (one) => one.id.slice(0, 8) });
   const finder = useFindSource(() => source.draft.endsWith(".tex"));
-  const { typed, refused, writing, blocked, running, answeredAbout, ask, send, reject } = useRewriteRequests(source);
+  const { typed, refused, writing, blocked, running, begunIds, answeredAbout, ask, send, reject } = useRewriteRequests(source);
 
   // Emptied first, so the same words are said twice.
   async function say(words: string): Promise<void> {
@@ -60,6 +60,7 @@ export function rewriteContext(source: FollowSource) {
     const ids = [...before.map((one) => one.id), ...store.asked.filter((one) => one.draft === source.draft).map((one) => one.id)];
     if (!ids.length) return;
     const sent = ids.slice(-MOST);
+    const begun = begunIds();
     const told = await rewriteState(agent.tab, sent).catch(() => null);
     if (!told) return;
     const unmoved = (id: string) => threadsOf(source.draft).find((one) => one.id === id)?.rounds === before.find((one) => one.id === id)?.rounds;
@@ -67,7 +68,7 @@ export function rewriteContext(source: FollowSource) {
     for (const one of news) hold(one, agent.lastSeq);
     end(source.draft, sent.filter((id) => unmoved(id) && !told.some((one) => one.id === id)));
     settle(sent);
-    answeredAbout(sent);
+    answeredAbout(sent, begun);
     const missed = news.findLast((one) => one.state !== "writing" && before.some((held) => held.id === one.id && held.state === "writing"));
     if (missed) void say(saidOf(missed));
     if (news.length) void place();

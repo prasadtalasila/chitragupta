@@ -13,7 +13,7 @@ it("opens the bar with Copy and Move alone when the rewrite part did not load, a
   await opened();
   await select("ends here");
   expect(names(bar())).toEqual(["Copy to…", "Move to…"]);
-  expect(bar()!.querySelector('[aria-hidden="true"]')).toBeNull();
+  expect(bar()!.querySelector('[aria-hidden="true"]:not([data-bar-spare])')).toBeNull();
   tearDown();
   await opened("edit", { draft: CHAPTER });
   await select("ends here");

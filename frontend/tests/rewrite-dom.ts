@@ -30,7 +30,7 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
 const builtIn = (id: string, label: string, instruction: string): ActionRow => ({ id, label, instruction, built_in: true, changed: false });
 export const TIGHTEN = builtIn("tighten", "Tighten", "Say the same in fewer words.");
-export const BUILT_IN = [TIGHTEN, builtIn("clarify", "Clarify", "Make this clear."), builtIn("ground", "Ground it", "Support this claim.")];
+export const BUILT_IN = [TIGHTEN, builtIn("clarify", "Clarify", "Make this clear."), builtIn("ground", "Add citation", "Support this claim.")];
 export const mine = (name: string, instruction = "Lead with the numbers."): ActionRow => ({ id: name, label: name, instruction, built_in: false, changed: false });
 
 type Reply = () => Promise<unknown>;
@@ -102,7 +102,7 @@ export async function opened(start: Mode = "edit", props: Record<string, unknown
   agent.$patch({ session: { ...SESSION } });
   await vi.waitFor(() => expect(document.querySelector(start === "read" ? "[data-read] h1" : ".cm-content")).not.toBeNull());
   await settle();
-  return { agent, mode };
+  return { agent, mode, observer };
 }
 
 export function view(): EditorView {

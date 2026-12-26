@@ -22,8 +22,7 @@ function restore(): void {
 </script>
 
 <template>
-  <span v-if="style.fixed.has(card.id)" class="text-muted-foreground">fixed, save to re-check</span>
-  <Button v-else-if="style.dismissalOf(card)" size="xs" variant="outline" :disabled="style.busy" @click="restore">Restore</Button>
+  <Button v-if="style.dismissalOf(card)" size="xs" variant="outline" :disabled="style.busy" @click="restore">Restore</Button>
   <Button v-else-if="card.choices?.length === 1" size="xs" :disabled="!style.fitting(card).length" @click="style.fix(card, card.choices[0]!)">
     {{ card.choices[0]!.label }}
   </Button>

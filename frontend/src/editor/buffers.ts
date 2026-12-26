@@ -1,6 +1,10 @@
+import type { Base } from "./tracked";
+
+// `base`: the text on disk and how `text` came from it, while that is known.
 export interface Buffer {
   text: string;
   expect: string;
+  base?: Base | null;
 }
 
 export function holdUnsaved(event: BeforeUnloadEvent): void {

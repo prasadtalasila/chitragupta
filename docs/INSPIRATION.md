@@ -710,7 +710,7 @@ code from either is copied.
   follow-ups on the same words.
 
   *Not taken:* an Elaborate action, which adds text with nothing behind it.
-  Ground it cites evidence the draft already keeps instead. A suggestion
+  Add citation cites evidence the draft already keeps instead. A suggestion
   is checked before it is shown, and one that is not accepted is kept
   nowhere.
 

@@ -3,16 +3,17 @@ import { markdown } from "@codemirror/lang-markdown";
 import { StreamLanguage } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
-import { type ChangeDesc, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
-import { Decoration, EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
+import { EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
+import { EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { LedgerKeys } from "@/outline/folds";
 
 import { type CiteApi, citeEditing } from "./cited";
-import type { Choice, Finding, Level, Mode, StyleFinding } from "./findings";
+import type { Choice, Finding, Mode, StyleFinding } from "./findings";
 import { heldSelection } from "./heldSelection";
 import { foldPicks, markLedger, outlineFolding } from "./outline";
-import { baseField, type ClaimSpan, type ParagraphApi, topOf, trackedApi, rangeHistory, trackedField } from "./tracked";
+import { quietHistory, quietSpan, setSpans, type Span, spansField } from "./styleSpans";
+import { type Base, baseField, type ParagraphApi, topOf, trackedApi, rangeHistory, trackedField, type TrackedRow } from "./tracked";
 
 export interface Editor extends CiteApi, ParagraphApi {
   text(): string;
@@ -42,11 +43,14 @@ export interface Editor extends CiteApi, ParagraphApi {
   cursorLine(): number;
   // A coloured dot beside the line holding each offset, the first given per line, which `open` answers when clicked.
   dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
-  // The text now equals the file on disk, or (`unknown`) may not: what the next `track` places cards against.
-  markBase(unknown: boolean): void;
+  // The text now equals the file on disk (false), or may not (true), or came from it by a base an earlier editor of
+  // the same text had: what the next `track` places cards against.
+  markBase(base: boolean | Base): void;
+  // Null while the text on disk is not known.
+  base(): Base | null;
   // Each cited sentence's paragraph, by card type and id: edited since the base, edited before the last save, where
   // its line is, and its claim selected. Tracking one type's rows leaves every other type's as they were.
-  track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
+  track(owner: string, rows: readonly TrackedRow[]): void;
   unsaved(owner: string, id: string): boolean;
   saved(owner: string, id: string): boolean;
   placeTracked(owner: string, id: string): { from: number; top: number };
@@ -56,51 +60,13 @@ export interface Editor extends CiteApi, ParagraphApi {
   replaceClaim(owner: string, id: string, match: string, text: string): boolean;
   // Whether the span's words are `match` now.
   reads(owner: string, id: string, match: string): boolean;
+  // Whether the last `replaceClaim` of it is in force, through Undo and Redo; null for one not tracked.
+  holds(owner: string, id: string): boolean | null;
   // The citekeys an outline's picks are checked against; null until they are read.
   ledger(keys: LedgerKeys): void;
   readonly scroller: HTMLElement;
   destroy(): void;
 }
-
-interface Span {
-  from: number;
-  to: number;
-  level: Level;
-  // Not underlined: dismissed, or fixed and waiting for the save's style run.
-  quiet: boolean;
-}
-
-const setSpans = StateEffect.define<Map<string, Span>>();
-const quietSpan = StateEffect.define<{ id: string; quiet: boolean }>();
-
-function mapped(spans: Map<string, Span>, changes: ChangeDesc): Map<string, Span> {
-  const next = new Map<string, Span>();
-  for (const [id, span] of spans) {
-    const from = changes.mapPos(span.from, 1);
-    next.set(id, { ...span, from, to: Math.max(from, changes.mapPos(span.to, -1)) });
-  }
-  return next;
-}
-
-// Every style finding's span, mapped through each later change, so a card and its underline follow the words.
-const spansField = StateField.define<Map<string, Span>>({
-  create: () => new Map(),
-  update(spans, transaction) {
-    let next = transaction.docChanged ? mapped(spans, transaction.changes) : spans;
-    for (const effect of transaction.effects) {
-      if (effect.is(setSpans)) next = effect.value;
-      if (effect.is(quietSpan)) next = new Map(next).set(effect.value.id, { ...next.get(effect.value.id)!, quiet: effect.value.quiet });
-    }
-    return next;
-  },
-  provide: (field) =>
-    EditorView.decorations.from(field, (spans) =>
-      Decoration.set(
-        [...spans.values()].filter((span) => !span.quiet && span.to > span.from).map((span) => Decoration.mark({ class: `cm-style-${span.level}` }).range(span.from, span.to)),
-        true,
-      ),
-    ),
-});
 
 class Dot extends GutterMarker {
   constructor(readonly tone: string) {
@@ -154,6 +120,8 @@ export function createEditor(
   onLayout: () => void = () => undefined,
   onSelect: () => void = () => undefined,
   outline = false,
+  // A form over the draft asks about the selected words while it has the focus.
+  marksHeld = false,
 ): Editor {
   let opener: () => void;
   const cites = citeEditing(mode === "latex");
@@ -182,8 +150,9 @@ export function createEditor(
         baseField,
         trackedField,
         rangeHistory,
+        quietHistory,
         cites.extension,
-        heldSelection,
+        ...(marksHeld ? [heldSelection] : []),
         underlines,
         ...(outline ? [outlineFolding] : []),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),

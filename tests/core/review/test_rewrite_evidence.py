@@ -1,6 +1,12 @@
 import pytest
 
-from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE, Kept, kept_for, support_of
+from chitragupta.core.review._rewrite_evidence import (
+    MAX_EVIDENCE,
+    Kept,
+    _cites,
+    kept_for,
+    support_of,
+)
 from tests.conftest import add_citable
 from tests.core.review.rewrite_kit import FACTORY, SURVEY, SYNC, block, evidence, made
 
@@ -72,3 +78,9 @@ def test_each_paper_newly_cited_shows_its_quote_or_its_claim_in_the_order_cited(
         sync,
         survey,
     ]
+
+
+def test_the_cited_papers_are_in_the_order_they_stand():
+    longer = SYNC + "b"
+    assert _cites(f"[@{longer}; @{SYNC}]") == [longer, SYNC]
+    assert _cites(f"[@{SYNC}; @{longer}]") == [SYNC, longer]

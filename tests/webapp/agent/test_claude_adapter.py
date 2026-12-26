@@ -11,6 +11,7 @@ from chitragupta.core.policy.scope import VARIABLE
 from chitragupta.webapp.agent import _resume
 from chitragupta.webapp.agent import claude
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
+from tests.webapp.agent.agent_app import eventually
 
 FAKE = Path(__file__).with_name("fake_claude.py")
 WAIT = 20
@@ -168,6 +169,30 @@ def test_an_interrupt_ends_a_streaming_turn_and_the_next_prompt_works(tmp_path, 
     assert interrupted[-1]["stop"] == "interrupted"
     assert len(_text(interrupted)) < 39
     assert (_text(after), after[-1]["stop"]) == ("after", "done")
+
+
+def test_a_turn_begun_before_the_prompt_was_read_does_not_end_it(tmp_path, state):
+    async def body():
+        adapter = _adapter(tmp_path)
+        stream = adapter.messages()
+        await adapter.start()
+        await adapter.send(_steps({"echo": True}, {"text": "one"}))
+        await _until(stream, _turn_end)
+        await adapter.send(
+            _steps({"text": "stray"}, {"over": True}, {"echo": True}, {"text": "two"})
+        )
+        both = await _until(stream, _turn_end)
+        await adapter.send(_steps({"text": "stray"}, {"over": True}, {"wait": 30}))
+        await _until(stream, lambda item: _kinds([item]) == ["text"])
+        await eventually(lambda: adapter._reader.held)
+        await adapter.interrupt()
+        stopped = await _until(stream, _turn_end)
+        await adapter.stop()
+        return both, stopped
+
+    both, stopped = asyncio.run(body())
+    assert _kinds(both) == ["text", "Echoed", "text", "turn_end"]
+    assert stopped[-1]["stop"] == "interrupted"
 
 
 def test_an_interrupt_withdraws_a_pending_approval(tmp_path, state):

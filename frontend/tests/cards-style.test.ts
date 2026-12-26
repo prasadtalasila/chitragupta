@@ -1,4 +1,4 @@
-import { EditorView } from "@codemirror/view";
+import { redo, undo, undoDepth } from "@codemirror/commands";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
@@ -6,46 +6,16 @@ import { fixesOf, forgetFixes, keepFix } from "@/cards/style/held";
 import { buffers } from "@/editor/buffers";
 import DraftEditor from "@/editor/DraftEditor.vue";
 
-import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
 import { preferencesServer } from "./preferences-data";
 import { chip } from "./sources-dom";
-import { CONFIRMED, DRAFT, ENVELOPE, ROW, style, TEXT } from "./style-cards-data";
-
-const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
-Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
-Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
-
-function server() {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn((path: string) => {
-      if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: TEXT, expect: "e".repeat(64) });
-      if (path.startsWith("/api/draft/style?")) return answer(style());
-      if (path === "/api/confirm") return answer(CONFIRMED);
-      if (path === "/api/draft/style/restore") return answer({ payload: { ...ENVELOPE, verb: "draft style restore", draft: DRAFT, restored: { id: "p.0001", ...ROW } }, snapshot: null, gate: null });
-      return new Promise(() => undefined);
-    }),
-  );
-}
-
-async function opened() {
-  server();
-  await mountWithApp(DraftEditor, { draft: DRAFT });
-  await vi.waitFor(() => expect(document.querySelectorAll("[data-style-card]").length).toBeGreaterThan(0));
-}
-
-const card = (id: string) => document.querySelector(`[data-style-card="${id}"]`) as HTMLElement;
-const button = (within: ParentNode, name: string) => [...within.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name);
+import { button, card, opened, view } from "./style-dom";
+import { DRAFT, TEXT } from "./style-cards-data";
 
 async function chord(): Promise<void> {
   window.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit7", key: "&", ctrlKey: true, shiftKey: true, cancelable: true }));
   await settle();
-}
-
-function view(): EditorView {
-  return EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
 }
 
 function pressGutter(): void {
@@ -85,12 +55,81 @@ describe("Style rows in the card panel", () => {
     await settle();
     button(card("d.0001"), "Delete “Obviously”")!.click();
     await settle();
-    expect(card("d.0001").textContent).toContain("DefectMarkers says.fixed, save to re-check");
+    expect(card("d.0001").textContent).toContain("fixed, save to re-check");
+    (card("d.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
+    await settle();
+    expect(card("d.0001").textContent).toContain("DefectMarkers says.");
+    expect(card("d.0001").querySelectorAll("button")).toHaveLength(1);
     await chip("dismissed", "Style");
     (card("p.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
     await settle();
     button(card("p.0001"), "Restore")!.click();
     await vi.waitFor(() => expect(card("p.0001")).toBeNull());
+  });
+
+  it("folds with its count once its sentence is edited, wherever in it, and Undo brings it back", async () => {
+    await opened();
+    const header = () => document.querySelector("[data-cards-head] > div > span")!.textContent;
+    const before = header();
+    view().dispatch({ changes: { from: TEXT.indexOf("it."), insert: "now " } });
+    await settle();
+    expect(card("w.0001").textContent).toContain("edited · checked when you save");
+    expect(card("w.0001").querySelectorAll("button")).toHaveLength(1);
+    expect(card("s.0001").querySelector("[data-settled]")).toBeNull();
+    expect(header()).not.toBe(before);
+    undo(view());
+    await settle();
+    expect(card("w.0001").querySelector("[data-settled]")).toBeNull();
+    expect(header()).toBe(before);
+  });
+
+  it("stays open beside a fix of the same sentence while its own words stand, and folds once they change", async () => {
+    await opened();
+    button(card("d.0001"), "Delete “Obviously”")!.click();
+    await settle();
+    expect(card("d.0001").querySelector("[data-settled]")!.textContent).toBe("fixed, save to re-check");
+    expect([card("c.0001"), card("s.0001"), card("w.0001")].map((found) => found.querySelector("[data-settled]"))).toEqual([null, null, null]);
+    const at = view().state.doc.toString().indexOf("comprised");
+    view().dispatch({ changes: { from: at, insert: "not " } });
+    await settle();
+    expect(card("c.0001").querySelector("[data-settled]")).not.toBeNull();
+    expect(card("s.0001").querySelector("[data-settled]")).toBeNull();
+  });
+
+  it("folds neither a dismissed finding nor one about the whole draft", async () => {
+    await opened();
+    await chip("dismissed", "Style");
+    view().dispatch({ changes: { from: 2, insert: "New " } });
+    await settle();
+    expect([card("p.0001"), card("z.0001")].map((found) => found.querySelector("[data-settled]"))).toEqual([null, null]);
+  });
+
+  it("offers a fix again, and underlines its words again, once it is undone", async () => {
+    await opened();
+    const marked = () => [...document.querySelectorAll(".cm-style-warning")].map((found) => found.textContent);
+    const before = marked();
+    button(card("d.0001"), "Delete “Obviously”")!.click();
+    await settle();
+    expect(marked()).not.toContain("Obviously");
+    undo(view());
+    await settle();
+    expect(marked()).toEqual(before);
+    expect(card("d.0001").textContent).not.toContain("fixed");
+    expect(button(card("d.0001"), "Delete “Obviously”")!.disabled).toBe(false);
+    redo(view());
+    await settle();
+    expect(marked()).not.toContain("Obviously");
+    expect(card("d.0001").textContent).toContain("fixed");
+  });
+
+  it("adds no step to Undo when a finding is restored", async () => {
+    await opened();
+    await chip("dismissed", "Style");
+    (card("p.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
+    await settle();
+    button(card("p.0001"), "Restore")!.click();
+    await vi.waitFor(() => expect(card("p.0001")).toBeNull());
+    expect(undoDepth(view().state)).toBe(0);
   });
 
   it("keeps an open reason box open when its row moves to a card of its own", async () => {

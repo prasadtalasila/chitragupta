@@ -87,7 +87,7 @@ describe("a card whose request is on its way", () => {
     await answered();
     await press("Accept");
     await tell(again, done(SECOND, { asked: "Again", run: { ...RUN, id: "rfedcba987654" } }));
-    expect(card()!.querySelector("[data-row-toggle]")!.textContent).toContain(FIRST);
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     await save();
     expect(vi.mocked(saveDraftText).mock.lastCall![3]).toEqual([{ id: "aaaa1111", quote: STEP, text: whole(FIRST), run: RUN, action: "tighten", label: "Tighten" }]);
   });
@@ -136,6 +136,21 @@ describe("a card whose request is on its way", () => {
     await press("Reject");
     await answer();
     expect(interrupt).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not take an answer asked for before the request as the word on it", async () => {
+    await ready();
+    await answered();
+    let told!: (threads: ReturnType<typeof done>[]) => void;
+    vi.mocked(rewriteState).mockImplementationOnce(() => new Promise((resolve) => (told = resolve)));
+    await reconnect();
+    await press("Again");
+    expect(accept().disabled).toBe(true);
+    told([done()]);
+    await settle();
+    expect(accept().disabled).toBe(true);
+    await tell(again, done(SECOND, { asked: "Again" }));
+    expect(accept().disabled).toBe(false);
   });
 
   it("stops no turn when its own is over, or never began", async () => {

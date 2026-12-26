@@ -156,6 +156,20 @@ on a Sources, Coverage, Uncited or Verbatim card, **Undo** shows for a
 few seconds. The browser remembers each view's filters, kinds, width and
 whether its margin is hidden.
 
+A card leaves without **Accept**, **Dismiss** or **Reject** in two ways:
+
+- **Edit its sentence.** The card folds to one grey line, "edited ·
+  checked when you save", and is no longer counted. Undo brings it back.
+  After the save it goes, or comes back when the problem is still there.
+  Click the grey line to open the card before that. A card that belongs
+  to a section or the whole draft does not fold.
+- **Press ×**, "Hide for now", on a Style, Sources, Coverage, Uncited or
+  Verbatim card. Nothing is recorded and no report changes. The header
+  says "2 hidden", and **Show** beside it brings all of them back, as a
+  reload does. The words stay underlined. If you edit the sentence of a
+  hidden card, it comes back after the save when the problem is still
+  there.
+
 To change the margin's width, drag the line between the text and the
 cards, or focus it and press `←` to widen the cards and `→` to narrow
 them, all the way with `Shift`. `Home` makes them as wide as the window allows,
@@ -171,7 +185,8 @@ finding's words are underlined in its severity's colour. The filters are
 All, Errors, Warns, Hints and Done. An open finding offers:
 
 - **Delete "…"** or **Replace with "…"**, where `draft style` has a fix.
-  It changes the text in the editor only.
+  It changes the text in the editor only. The other findings in that
+  sentence stay open while their own words are unchanged.
 - **Edit here**, where it has none.
 - **Dismiss here** takes an optional reason and records the dismissal in
   the dossier, as `draft style dismiss` does. The finding comes back if
@@ -232,7 +247,7 @@ passage.
 
 The sources are checked again for you, in the background, after each
 save and when the file changes outside the webapp. Until then the card
-of a sentence you edited is dashed, with no passage.
+of a sentence you edited shows no passage.
 
 `review support` is not re-run for you, because it loads a model and can
 take minutes. **Run support…** asks first, with how many citations it
@@ -349,10 +364,14 @@ sentence.
 | --- | --- |
 | **Tighten** | the same in fewer words |
 | **Clarify** | words this draft's reader knows |
-| **Ground it** | the same claim, citing a paper from the draft's kept evidence, and reworded only as far as that evidence needs |
-| **My actions ▾** | an action you saved; the button shows once there is one |
+| **Add citation** | the same claim, citing a paper from the draft's kept evidence, and reworded only as far as that evidence needs |
 | **Ask for…** | what you type, up to 500 characters. **Save as my action** also keeps it under a name |
+| **My actions ▾** | an action you saved; the button shows once there is one |
 | **✎** | nothing: it opens the list of actions, to change them |
+
+The bar keeps to one row. Where it is narrow, as on a phone or with every
+pane open, the count of words goes first, and then the buttons from the
+right go under **⋯**.
 
 A **Rewrite** card opens beside the text, with your words, the suggestion
 and how many words each has. When you select part of a sentence, the rest
@@ -373,7 +392,7 @@ cites a paper it may not is never shown: the card says why instead.
 - **Reject** takes the card away at once and records nothing. **Stop**,
   while the agent writes, ends its turn.
 
-**Ground it** shows the `quote:` your evidence keeps for each paper it adds,
+**Add citation** shows the `quote:` your evidence keeps for each paper it adds,
 or the `claim:`, marked as a summary, when there is no quote. When it finds
 no support, the card says "No kept evidence supports this." and offers
 **Find a source**, which searches the corpus as an Uncited card does. "12 of
@@ -390,6 +409,9 @@ When the bar shows a reason instead of the buttons, put that right first:
 - "The agent is busy. Wait for it, or stop it." The agent answers one
   request at a time. Cards on other words may stay open.
 
+"The bar just changed. Press again." means that the buttons moved just
+before your click, so it was ignored.
+
 From the keyboard, select the words, press `Tab` to reach the bar and
 `Enter` to press a button. `Esc`, or `Shift+Tab` on the first button, goes
 back to the text.
@@ -398,14 +420,14 @@ Saved actions belong to the project, so every draft has them. Under **✎**,
 **Save** changes an action's instruction, **Save as new** keeps it under
 another name, **Restore built-in** gives a built-in one its first wording
 back, and **Delete** removes one of yours. Each happens at once, without a
-second question. Changing Ground it changes its wording, never what it may
+second question. Changing Add citation changes its wording, never what it may
 cite. In a terminal, use [`draft
 actions`](../CLI.md#-chitragupta-draft-actions).
 
 The cards go when you reload, and a card goes when a Save or another
 writer changes its sentence. chitragupta writes a rejected suggestion to
 no file. The agent's own history does keep the conversation, with every
-suggestion it wrote and the evidence that Ground it sent. The Agent pane
+suggestion it wrote and the evidence that Add citation sent. The Agent pane
 shows a line for each request and never the suggestion.
 
 The webapp refuses every tool the agent asks for while it writes a rewrite,

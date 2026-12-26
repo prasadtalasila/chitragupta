@@ -76,7 +76,8 @@ describe("the Feedback cards", () => {
     await accept();
     expect(doc()).toBe(TEXT.replace(STEP, BETTER));
     expect(disk.text).toBe(TEXT);
-    expect(text(card("aaaa1111")!.querySelector("[data-accepted]"))).toBe("accepted, save to keep");
+    expect(text(card("aaaa1111")!.querySelector("[data-settled^=accepted]"))).toBe("accepted, save to keep");
+    expect(buttons(await openCard("aaaa1111"))).toHaveLength(1);
     expect(buttons(card("aaaa1111")!)).toHaveLength(1);
     await save();
     expect(saveDraftText).toHaveBeenCalledWith(DRAFT, doc(), "e".repeat(64), [{ id: "aaaa1111", quote: STEP, text: BETTER, run: RUN }], []);
@@ -97,7 +98,7 @@ describe("the Feedback cards", () => {
     expect(button(card("aaaa1111")!, "Accept").disabled).toBe(false);
     redo(view());
     await settle();
-    expect(card("aaaa1111")!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card("aaaa1111")!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     undo(view());
     await type(TEXT.length, "More.\n");
     await save();
@@ -120,7 +121,7 @@ describe("the Feedback cards", () => {
     await tell(told([REWRITE]));
     await accept();
     await type(doc().indexOf("lags") + 4, " far behind");
-    expect(card("aaaa1111")!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card("aaaa1111")!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     await save();
     expect(vi.mocked(saveDraftText).mock.lastCall![3]).toHaveLength(1);
   });
@@ -152,7 +153,7 @@ describe("the Feedback cards", () => {
     await tell(told([REWRITE]));
     await accept();
     await tell(told([NOTE]));
-    expect(card("aaaa1111")!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card("aaaa1111")!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     await click(document.querySelector<HTMLElement>("[data-discard-all]")!);
     expect(ids()).toEqual(["aaaa1111"]);
     await save();
@@ -170,7 +171,7 @@ describe("the Feedback cards", () => {
     target.click();
     await settle();
     expect(doc()).toBe(now);
-    expect(text(card("aaaa1111")!.querySelector("[role=alert]"))).toBe("The sentence no longer reads as it did; nothing was changed.");
+    expect(text((await openCard("aaaa1111")).querySelector("[role=alert]"))).toBe("The sentence no longer reads as it did; nothing was changed.");
   });
 
   it("follows edits elsewhere, dims a comment whose sentence is edited, and drops it at the Save", async () => {
@@ -248,7 +249,7 @@ describe("the Feedback cards", () => {
     wrapper.unmount();
     await reopened(pinia, router);
     expect(new Set(ids())).toEqual(new Set(["aaaa1111", "cccc3333"]));
-    expect(card("aaaa1111")!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card("aaaa1111")!.querySelector("[data-settled^=accepted]")).not.toBeNull();
   });
 
   it("is absent from a dossier file's editor", async () => {

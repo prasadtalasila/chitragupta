@@ -87,7 +87,7 @@ describe("feedback on one section, from a stand-in agent that runs the real comm
   it("accepts a rewrite into the unsaved text, and the Save credits the agent's run", async () => {
     const rewrite = `${CARDS}[data-kind="rewrite"]`;
     await press(page, rewrite, "Accept");
-    await page.waitForSelector(`${rewrite} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${rewrite} [data-settled^=accepted]`, WAIT);
     expect(readFileSync(join(app.project, SURVEY), "utf8")).toContain(QUOTE);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, rewrite);

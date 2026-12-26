@@ -21,5 +21,9 @@ export const heldSelection = [
       return view.state.field(heldField) && !main.empty ? RectangleMarker.forRange(view, "cm-held", main) : [];
     },
   }),
-  EditorView.baseTheme({ ".cm-held": { backgroundColor: "color-mix(in srgb, Highlight 40%, transparent)" } }),
+  EditorView.baseTheme({
+    ".cm-held": { backgroundColor: "color-mix(in srgb, Highlight 40%, transparent)" },
+    // Forced colours take every background away.
+    "@media (forced-colors: active)": { ".cm-held": { forcedColorAdjust: "none", backgroundColor: "transparent", outline: "2px solid Highlight" } },
+  }),
 ];
