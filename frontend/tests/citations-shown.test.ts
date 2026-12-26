@@ -113,9 +113,24 @@ describe("a paper shown on the table, marked with its popup closed", () => {
     expect(citations.settings.find).toBe("");
     citations.setFilter("work_type", ["review"]);
     await settled();
+    resize(1000);
+    await settled();
     release();
     await settled();
     expect([popup(), router.currentRoute.value.query.show]).toEqual([null, "row"]);
+  });
+
+  it("goes on with the arrival's own clearing in a view mounted at a new width while the answer is held back", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    serve((ask) => (!ask.find && ask.filter ? held.then(() => hiding(ask)) : hiding(ask)));
+    const { router } = await citationsAt(`/corpus/citations/table?sel=${HOLM}&find=x&filter=work_type:review&show=row`);
+    resize(1000);
+    await settled();
+    release();
+    await settled();
+    expect(popup()!.querySelector("[data-hidden]")).not.toBeNull();
+    expect(router.currentRoute.value.query).toEqual({ filter: ["work_type:review"], sel: HOLM });
   });
 
   it("leaves words typed after a failed first read to the person, however the answer comes", async () => {
@@ -125,6 +140,8 @@ describe("a paper shown on the table, marked with its popup closed", () => {
     const box = named("Filter papers…");
     type(box, "anomaly");
     await press(box, "Enter");
+    resize(1000);
+    await settled();
     fail = false;
     await click(button("Try again"));
     expect([citations.settings.find, popup()]).toEqual(["anomaly", null]);

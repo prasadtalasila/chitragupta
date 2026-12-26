@@ -41,16 +41,22 @@ function arrivalOf(router: Router, { path, query }: Pick<RouteLocationNormalized
 
 // The arrival last handled, kept for the router and not the view, which a new width mounts again. It is forgotten once
 // the address leaves it: the browser may come back to the entry, or another entry may take its position.
-const arrivals = new WeakMap<Router, Map<string, string>>();
+interface Handled {
+  key: string | null;
+  memo: { key: string; value: unknown } | null;
+}
 
-function handledBy(router: Router): Map<string, string> {
+const arrivals = new WeakMap<Router, Handled>();
+
+function handledBy(router: Router): Handled {
   const known = arrivals.get(router);
   if (known) return known;
-  const handled = new Map<string, string>();
+  const handled: Handled = { key: null, memo: null };
   arrivals.set(router, handled);
   router.afterEach((to) => {
     const now = arrivalOf(router, to);
-    for (const [step, key] of handled) if (key !== now) handled.delete(step);
+    if (now !== handled.key) handled.key = null;
+    if (now !== handled.memo?.key) handled.memo = null;
   });
   return handled;
 }
@@ -60,6 +66,7 @@ export function useShown(chosen: () => string | null, select: (one: string | nul
   const route = useRoute();
   const router = useRouter();
   const handled = handledBy(router);
+  const here = computed(() => arrivalOf(router, route));
   const marked = computed(() => {
     const mark = MARKS[layoutOf(corpusView(route.meta.view))];
     const one = chosen();
@@ -72,6 +79,7 @@ export function useShown(chosen: () => string | null, select: (one: string | nul
 
   return {
     marked,
+    here,
     letGo,
     // Pressing what is marked opens its popup; anything else is the next choice.
     press(one: string): void {
@@ -83,13 +91,16 @@ export function useShown(chosen: () => string | null, select: (one: string | nul
       event.stopPropagation();
       letGo();
     },
+    // What a view keeps of the arrival it is handling, which any view mounted later carries on.
+    memo<T>(make: () => T): T {
+      if (handled.memo?.key !== here.value) handled.memo = { key: here.value, value: make() };
+      return handled.memo.value as T;
+    },
     // Runs `act` once for each arrival, when the view is `ready` to place it, and never again for a later setting.
-    // Each `step` of an arrival is run once, so one view may prepare it and another place it.
-    onArrival(ready: () => boolean, act: () => void, step = "place"): void {
-      const here = computed(() => arrivalOf(router, route));
+    onArrival(ready: () => boolean, act: () => void): void {
       const check = () => {
-        if (marked.value === null || !ready() || handled.get(step) === here.value) return;
-        handled.set(step, here.value);
+        if (marked.value === null || !ready() || handled.key === here.value) return;
+        handled.key = here.value;
         act();
       };
       onMounted(check);
