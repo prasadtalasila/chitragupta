@@ -180,6 +180,7 @@ ROUTES = (
         _planned,
         _overwritten_drafts,
         _overwritten_drafts,
+        slow_confirm=True,
     ),
     AuthoredRoute(
         "/api/draft/tldr/write",

@@ -8,7 +8,7 @@ from chitragupta.core.draft.dossier._versions_commands import build_dossier_snap
 from chitragupta.core.draft.spec import signoff_path, spec_path
 from chitragupta.core.draft.tldr import sidecar_path
 from chitragupta.core.figure._layout import layout_names
-from chitragupta.webapp._routes import _authored, draft_authored
+from chitragupta.webapp._routes import _authored, draft_authored, project_authored
 from tests.archive_kit import cut
 from tests.webapp._papers import OVERVIEW
 from tests.webapp.authored import BOOK, HEADERS, SURVEY, confirm, confirmed
@@ -54,6 +54,26 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
     assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
     assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+
+
+def test_a_restores_confirmation_and_write_leave_the_core_thread(project, client, monkeypatch):
+    archive = build_dossier_export(["dt-overview/survey"])["archive"].rsplit("/", 1)[-1]
+    spares, ran = client.app.app.state.spares, []
+    run = spares.run
+    monkeypatch.setattr(spares, "run", lambda fn, kw: ran.append(fn.__name__) or run(fn, kw))
+    body = {"archive": archive}
+    assert confirmed(client, "/api/draft/dossier/restore/force", body).status_code == 200
+    assert ran == ["asked", "performed"]
+
+
+def test_a_restores_confirmation_names_each_file_and_the_journals_it_joins(project):
+    person_step(project / SURVEY)
+    archive = build_dossier_export(["dt-overview/survey"])["archive"]
+    home, path = project_authored.__name__, "/api/draft/dossier/restore/force"
+    said = _authored.asked(home, path, {"archive": archive, "force": True})
+    assert "Authorship journals keep every line they have here." in said["text"]
+    assert f"It overwrites {SURVEY}." in said["details"]
+    assert said["snapshot"] is True
 
 
 def test_restoring_a_cut_off_backup_is_refused_at_its_confirmation(project, client):

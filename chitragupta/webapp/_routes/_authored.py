@@ -167,7 +167,9 @@ def _confirmed(route: AuthoredRoute) -> type[Body]:
 
 
 def _drafts_written(route: AuthoredRoute, arguments: dict[str, Any]) -> set[str]:
-    return {*route.snapshot(arguments), *route.gate(arguments), *route.writes(arguments)}
+    # One function often gives two of them, and a restore's reads the whole backup.
+    named = {route.snapshot, route.gate, route.writes}
+    return {draft for drafts in named for draft in drafts(arguments)}
 
 
 # Before the write is queued: a bound agent still working, or a rollback, may write the same draft.
