@@ -7,6 +7,7 @@ import { useConfirmStore } from "@/stores/confirm";
 
 const store = useConfirmStore();
 const field = computed(() => store.pending?.field);
+const flag = computed(() => store.pending?.flag);
 // Read only inside the choices, which are drawn only for a confirmation that chooses.
 const chosen = computed(() => store.body[store.pending!.choose!] as string[]);
 
@@ -48,6 +49,10 @@ primary button, named for the write, posts anything. -->
           @input="store.type(($event.target as HTMLInputElement).value)"
           @keydown.enter.prevent="store.go()"
         />
+      </label>
+      <label v-if="flag" class="flex items-center gap-2 text-sm">
+        <input type="checkbox" :name="flag.name" :checked="flag.name in store.body" @change="store.mark(($event.target as HTMLInputElement).checked)" />
+        {{ flag.label }}
       </label>
       <ul v-if="store.confirmation?.details.length" class="flex list-disc flex-col gap-1 ps-5 text-sm">
         <li v-for="detail in store.confirmation.details" :key="detail">{{ detail }}</li>

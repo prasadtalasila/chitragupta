@@ -50,7 +50,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <SkeletonStep v-else-if="step.view === 'skeleton'" :key="`skeleton ${draft}`" ref="shown" :draft="draft" :entry="entry" :mode="mode" :bare="bare" class="min-h-0 flex-1" @mode="emit('mode', $event)" @changed="emit('changed')" />
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
-    <VersionsView v-else-if="step.view === 'versions'" :key="draft" :draft="draft" />
+    <VersionsView v-else-if="step.view === 'versions'" :key="draft" :draft="draft" @changed="emit('changed')" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">

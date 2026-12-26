@@ -22,9 +22,16 @@ export interface ConfirmField {
   start?: string;
 }
 
+export interface ConfirmFlag {
+  name: string;
+  label: string;
+}
+
 export interface ConfirmOptions {
   action: string;
   field?: ConfirmField;
+  // A tick box, unticked to begin with: the body holds its key only while ticked.
+  flag?: ConfirmFlag;
   // The body key the confirmation's choices fill, none ticked to begin with.
   choose?: string;
   // False for a run whose result shows elsewhere: the console logs it without opening.
@@ -74,12 +81,13 @@ export const useConfirmStore = defineStore("confirm", {
       this.confirmation = null;
       this.problem = null;
       if (this.missing) return;
-      const sent = JSON.stringify(this.body);
+      const { body } = this;
+      const sent = JSON.stringify(body);
       this.asking = true;
       try {
         // Loaded here, not at import: the shell reads this store on every screen, and the validators are large.
         const { askConfirm } = await import("@/api/authored");
-        const found = await askConfirm(this.pending!.route, this.body);
+        const found = await askConfirm(this.pending!.route, body);
         if (JSON.stringify(this.body) === sent) this.confirmation = found;
       } catch (error) {
         if (JSON.stringify(this.body) === sent) this.problem = loadProblem(error, "list") ?? OFFLINE;
@@ -103,6 +111,14 @@ export const useConfirmStore = defineStore("confirm", {
       this.body = body;
       if (field.remember) writeItem(storageOf(window, "localStorage"), field.remember, value);
       this.later();
+    },
+    mark(on: boolean): void {
+      const { name } = this.pending!.flag!;
+      const body = { ...this.body };
+      if (on) body[name] = true;
+      else delete body[name];
+      this.body = body;
+      void this.ask();
     },
     toggle(choice: string): void {
       const key = this.pending!.choose!;

@@ -106,6 +106,18 @@ describe("the confirmation store", () => {
     expect(sent(fetcher, "/api/confirm")).toHaveLength(4);
   });
 
+  it("ticks and unticks a flag, absent to begin with, asking again each time", async () => {
+    const fetcher = server();
+    const store = useConfirmStore();
+    void confirmThen(ROUTE, { draft: DRAFT, label: "x" }, { action: "Take a snapshot", flag: { name: "new_revision", label: "Also start a new revision pass" } });
+    store.mark(true);
+    expect(store.confirmation).toBeNull();
+    store.mark(false);
+    await vi.waitFor(() => expect(store.confirmation).not.toBeNull());
+    const plain = { route: ROUTE, body: { draft: DRAFT, label: "x" } };
+    expect(sent(fetcher, "/api/confirm")).toEqual([plain, { route: ROUTE, body: { ...plain.body, new_revision: true } }, plain]);
+  });
+
   it("drops an answer for a body it no longer holds, and says a refusal or silence", async () => {
     let release: (value: unknown) => void = () => undefined;
     server({ "/api/confirm": () => new Promise((done) => (release = done)) });
@@ -199,6 +211,21 @@ describe("the confirmation dialog", () => {
     useConfirmStore().problem = "No such book.";
     await settle();
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("No such book.");
+  });
+
+  it("draws the flag as a labelled tick box, unticked, and posts it once ticked", async () => {
+    const flag = { name: "new_revision", label: "Also start a new revision pass" };
+    const { done } = await opened(ROUTE, { draft: DRAFT, label: "x" }, { action: "Take a snapshot", flag }, {});
+    const box = document.querySelector<HTMLInputElement>('input[name="new_revision"]')!;
+    expect([box.type, box.checked, box.closest("label")!.textContent!.trim()]).toEqual(["checkbox", false, flag.label]);
+    box.click();
+    await settle();
+    await vi.waitFor(() => expect(document.querySelector("[data-confirm-go]:not([disabled])")).not.toBeNull());
+    expect(box.checked).toBe(true);
+    const fetcher = server();
+    document.querySelector<HTMLButtonElement>("[data-confirm-go]")!.click();
+    expect(await done).toEqual(SNAPPED);
+    expect(sent(fetcher, ROUTE)).toEqual([{ draft: DRAFT, label: "x", new_revision: true, expect: CONFIRMED.expect }]);
   });
 
   it("posts on Enter in its field, and Escape cancels with nothing sent", async () => {

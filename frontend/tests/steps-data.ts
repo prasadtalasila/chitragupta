@@ -153,6 +153,11 @@ export const FILED = {
 
 export const CONFIRMED = { title: "Take a snapshot?", text: "This keeps it.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
 export const SNAPPED = { payload: { ...ENVELOPE, verb: "draft dossier snapshot", draft: DRAFT, snapshot: "005-before", number: 5, label: "before" }, snapshot: null, gate: null };
+export const ROLLED = {
+  payload: { ...ENVELOPE, verb: "draft dossier rollback", draft: DRAFT, snapshot: "005-sent-to-supervisor", performed: true, restore: [DRAFT], left: [], saved_as: "007-before-rollback" },
+  snapshot: null,
+  gate: { ...GATE, verb: "draft gate" },
+};
 
 export const SKELETONED = {
   payload: { ...ENVELOPE, verb: "draft dossier skeleton", draft: DRAFT, outline: "content/dossiers/dt-overview/survey/outline.md", title: "Twins", sections: [] },
@@ -163,6 +168,7 @@ export const SKELETONED = {
 const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
+  "/api/draft/dossier/rollback/force": ROLLED,
   "/api/draft/dossier/skeleton": SKELETONED,
   "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text and corpus." }, snapshot: null, gate: null },
   "/api/draft/dossier/declare-author": {

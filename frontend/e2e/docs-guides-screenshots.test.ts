@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { clearConsole, clickText, confirmWrite, foldConsole, go, launchSample, logged, openWide, READ, shot, SHOTS, size, SLOW, TOOLBAR, VIEW, WEB } from "./docs-shots";
+import { clearConsole, clickText, confirmWrite, foldConsole, go, launchSample, logged, openWide, READ, shot, SHOTS, size, SLOW, TOOLBAR, WEB } from "./docs-shots";
 import { type App, textOf } from "./harness";
 import { clickTool } from "./page-checks";
 
@@ -122,10 +122,8 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
       const row = rows.find((found) => found.textContent?.includes("before my edit"))!;
       [...row.querySelectorAll("button")].find((button) => button.textContent?.includes("Roll back"))!.click();
     });
-    await page.waitForFunction((view) => document.querySelector<HTMLInputElement>(`${view} [data-run-form] input`)?.value.startsWith("001"), {}, VIEW);
-    await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await confirmWrite(page);
-    await logged(page, "Performed: true");
+    await page.waitForSelector("[data-versions] [data-version][data-new]");
     expect(chapter()).toBe(before);
   });
 
