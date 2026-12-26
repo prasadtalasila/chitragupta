@@ -82,7 +82,7 @@ export const BOOKS = {
   notes: [],
 };
 
-export const INDEX = { drafts: [{ draft: PASSING, reports: 5, stale: 2 }, { draft: FAILING, reports: 0, stale: 0 }] };
+export const INDEX = { drafts: [{ draft: PASSING, reports: 5, stale: 2, filed_kinds: ["agenda", "coverage", "provenance", "support", "uncited"], stale_kinds: ["agenda", "support"] }, { draft: FAILING, reports: 0, stale: 0, filed_kinds: [], stale_kinds: [] }] };
 
 export interface Plan {
   books?: unknown;

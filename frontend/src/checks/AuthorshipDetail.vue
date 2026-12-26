@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { nextTick, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import type { Payload } from "@/api/commands";
@@ -17,29 +17,24 @@ const COUNTS = [["words", "Words"], ["equations", "Equations"], ["code", "Code"]
 // The width from which the seven columns have room at the page's own size.
 const ROOMY = 480;
 
-// `refile` files the report again and answers null when it could not start; `waits`: another run is going.
-const props = defineProps<{ draft: string; authors: readonly CheckAuthor[] | null; modified: string | null; waits: boolean; refile: () => Promise<Payload | null> }>();
+// `behind`: an author was declared after this report was filed; `waits`: another run is going.
+const props = defineProps<{ draft: string; authors: readonly CheckAuthor[] | null; modified: string | null; behind: boolean; waits: boolean; refile: () => Promise<void> }>();
 const route = useRoute();
 const root = ref<HTMLElement | null>(null);
 const width = ref(Infinity);
 const at = typeof route.query.at === "string" ? { at: route.query.at } : null;
 const declaring = ref(at !== null);
 const notes = ref<string[]>([]);
-// The report that was on file when filing it again failed.
-const before = ref<string | null>();
-const behind = computed(() => before.value === props.modified);
 
 useShellWidth(root, (found) => (width.value = found));
 
 // Ends with the report filed again even when the person has left: the confirmation outlives this view.
 async function declare(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
-  before.value = undefined;
   notes.value = [];
   const result = await confirmThen(run.replace("POST ", ""), body, { action: "Declare author", open: false });
   if (!result) return null;
   notes.value = wordsOf(result);
-  const filed = await props.refile().catch(() => null);
-  if (!filed) before.value = props.modified;
+  await props.refile();
   declaring.value = false;
   await nextTick();
   if (document.activeElement === document.body) root.value?.querySelector<HTMLElement>("[data-declare-author]")?.focus();
@@ -51,6 +46,7 @@ async function declare(run: Run, body: Record<string, unknown>): Promise<Payload
   <div ref="root" class="flex w-full flex-col items-start gap-3">
     <div v-if="authors?.length" data-authors class="w-full overflow-x-auto rounded-md border">
       <table class="w-full [&_td]:py-2 [&_td]:align-top [&_th]:py-1.5" :class="width < ROOMY ? 'text-xs [&_td]:px-1 [&_th]:px-1' : '[&_td]:px-3 [&_th]:px-3'">
+        <caption class="sr-only">Who wrote the words</caption>
         <thead class="bg-muted border-b text-xs">
           <tr>
             <th scope="col" class="text-start">Author</th>
@@ -76,6 +72,6 @@ async function declare(run: Run, body: Record<string, unknown>): Promise<Payload
       <RunsView :runs="[DECLARE]" :fixed="{ draft }" :preset="{ author: 'agents', ...at }" title="Declare author" :file="declare" />
     </fieldset>
     <p v-for="note in notes" :key="note" data-declare-note>{{ note }}</p>
-    <p v-if="behind" data-declare-behind role="alert" class="text-destructive">The author is declared, but this report was not filed again, so it is from before.</p>
+    <p v-if="behind" data-declare-behind role="alert" class="text-destructive">{{ modified ? "The author is declared, but this report has not been filed again, so it is from before." : "The author is declared, but this report has not been filed." }}</p>
   </div>
 </template>

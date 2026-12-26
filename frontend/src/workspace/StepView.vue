@@ -32,7 +32,7 @@ defineExpose({ reload: () => shown.value?.reload() });
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :data-step-view="step.view" :data-step="step.id">
-    <AgendaView v-if="step.view === 'agenda'" :step="step" :draft="draft" :entry="entry" @changed="emit('changed')" />
+    <AgendaView v-if="step.view === 'agenda'" :key="draft" :step="step" :draft="draft" :entry="entry" @changed="emit('changed')" />
     <template v-else-if="step.view === 'outline' || step.view === 'retrieval'">
       <details v-if="logs.length" data-retrieval-logs class="shrink-0 text-sm">
         <summary class="cursor-pointer">Record a search in the dossier's log</summary>

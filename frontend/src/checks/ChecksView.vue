@@ -28,7 +28,7 @@ const runs = store.of(props.draft);
 const root = ref<HTMLElement | null>(null);
 const width = ref(Infinity);
 const alone = computed(() => width.value < BESIDE);
-const { checks, others, other, aid, open, findings, authors, reading, unread, read, take } = useChecks(props.draft, () => alone.value);
+const { checks, others, other, only, aid, open, findings, authors, reading, unread, read, take } = useChecks(props.draft, () => alone.value);
 const current = computed(() => aid.value ?? other.value?.kind ?? null);
 // The list is the history entry before this one.
 let pushed = false;
@@ -92,6 +92,11 @@ async function file(filed: string, run: Run, body: Record<string, unknown>): Pro
     props.onChanged?.();
   }
 }
+
+async function refile(filed: string, run: Run, body: Record<string, unknown>): Promise<void> {
+  await store.refile(props.draft, filed, run, body);
+  props.onChanged?.();
+}
 </script>
 
 <template>
@@ -103,8 +108,8 @@ async function file(filed: string, run: Run, body: Record<string, unknown>): Pro
     </div>
     <div v-if="checks" class="grid items-start gap-6" :class="!alone && 'grid-cols-[11rem_minmax(0,1fr)]'">
       <CheckList v-if="!alone || !current" :checks="checks" :others="others" :current="current" :runs="runs" :class="!alone && 'sticky top-0'" @choose="choose" @all="runAll" @stop="store.stop(draft)" />
-      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :authors="authors" :reading="reading" :runs="runs" :alone="alone" :file="file" @run="runOne()" @make="runOne(true)" @back="back" />
-      <OtherReport v-else-if="other" :key="other.kind" :draft="draft" :report="other" :alone="alone" @back="back" />
+      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :authors="authors" :reading="reading" :runs="runs" :paper="only" :alone="alone" :file="file" :refile="refile" @run="runOne()" @make="runOne(true)" @back="back" />
+      <OtherReport v-else-if="other" :key="other.kind" :draft="draft" :report="other" :only="only" :alone="alone" @back="back" />
     </div>
   </div>
 </template>

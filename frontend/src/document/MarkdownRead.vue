@@ -59,7 +59,7 @@ watch(
 );
 
 function blocks(): HTMLElement[] {
-  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]:not([data-folded])")];
+  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]:not([data-folded], [hidden])")];
 }
 
 // A redraw (the ledger's titles, a figure arriving) replaces only the blocks whose HTML it changes; focus inside a

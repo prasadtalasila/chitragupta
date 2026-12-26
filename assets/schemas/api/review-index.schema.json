@@ -28,12 +28,26 @@
         },
         "stale": {
           "type": "integer"
+        },
+        "filed_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stale_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
         "draft",
         "reports",
-        "stale"
+        "stale",
+        "filed_kinds",
+        "stale_kinds"
       ],
       "additionalProperties": false
     }

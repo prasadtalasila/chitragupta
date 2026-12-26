@@ -69,19 +69,21 @@ function entries(root: HTMLElement): HTMLElement[] {
 }
 
 // A display filter over the text the report holds: every entry not naming the key, itself or in the
-// heading just above it, is hidden; a heading stays unless it cites another paper.
+// heading just above it, is hidden, and so is a heading with nothing left under it.
 export function keepOnly(root: HTMLElement, key: string | undefined): number {
   let kept = 0;
   let under = false;
+  // The headings that what comes next is under, outermost first.
+  let open: HTMLElement[] = [];
   for (const entry of entries(root)) {
     const named = key === undefined || names(entry.textContent!, key);
-    if (/^H\d$/.test(entry.tagName)) {
+    const heading = /^H\d$/.test(entry.tagName);
+    if (heading) {
+      open = [...open.filter((above) => above.tagName < entry.tagName), entry];
       under = named;
-      entry.hidden = !named && /\[@/.test(entry.textContent!);
-      continue;
-    }
-    entry.hidden = !named && !under;
-    if (!entry.hidden) kept += 1;
+    } else if (named || under) kept += 1;
+    entry.hidden = !named && (heading || !under);
+    if (!entry.hidden) open.forEach((above) => (above.hidden = false));
   }
   return kept;
 }

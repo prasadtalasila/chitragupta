@@ -37,7 +37,7 @@ watch(
     <p v-else-if="text === null" role="status">Loading the report…</p>
     <template v-else>
       <p v-if="only && matched === 0" data-only-none role="status" class="text-muted-foreground">No entry in this report names {{ only }}</p>
-      <div class="flex max-h-[65vh] flex-col rounded-md border">
+      <div v-show="!only || matched !== 0" class="flex max-h-[65vh] flex-col rounded-md border">
         <MarkdownRead class="min-h-0" :draft="draft" :text="text" :unknown="[]" :only="only" @matched="matched = $event" />
       </div>
     </template>

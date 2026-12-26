@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { h, reactive } from "vue";
 
+import { stepOf } from "@/workspace/catalogue";
+import AgendaView from "@/workspace/AgendaView.vue";
 import AppShell from "@/shell/AppShell.vue";
 
 import { all, check, checksAt, checksOf, checksServer, find, finding, FILED, open, press, row, shown, words } from "./checks-dom";
 import { answer, FACTORY, SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
-import { stubLanding } from "./landing-dom";
+import { settle, stubLanding } from "./landing-dom";
 import { DRAFT } from "./steps-data";
 import { stepsAt } from "./steps-dom";
 
@@ -170,17 +173,25 @@ describe("a check a link narrows to one paper", () => {
     expect([words(find("[data-none-named]")), find("[data-findings]")]).toEqual([`No finding here names ${SYNC}`, null]);
     await press(READ);
     await vi.waitFor(() => expect(words(find("[data-only-none]"))).toBe(`No entry in this report names ${SYNC}`));
+    expect(find("[data-whole-report] [data-read]").parentElement!.style.display).toBe("none");
     await press(row("synthesis"));
     expect([router.currentRoute.value.query, find(CHIP)]).toEqual([{ step: "checks", check: "synthesis" }, null]);
   });
 
   it("keeps the text under a heading that names the paper, where a report names it there alone", async () => {
-    const text = `# Provenance\n\nHow to read this.\n\n#### Line 3 \\[@${SYNC}\\]\n\nBest match on page 1.\n\n#### Line 4 \\[@${FACTORY}\\]\n\nBest match on page 2.\n`;
+    const text = `# Provenance\n\n## Summary\n\nHow to read this.\n\n## Weak\n\n#### 1. ${FACTORY}\n\nAnother.\n\n## Strong\n\n#### Line 3 \\[@${SYNC}\\]\n\nBest match on page 1.\n\n#### Line 4 \\[@${FACTORY}\\]\n\nBest match on page 2.\n`;
     await checksAt(observer, { outputs: { [SUPPORT]: text } }, `&check=support&key=${SYNC}`);
     await press(READ);
     await vi.waitFor(() => expect(seen("p")).toEqual(["Best match on page 1."]));
-    expect(seen("h1, h4")).toEqual(["Provenance", `Line 3 [@${SYNC}]`]);
+    expect(seen("h1, h2, h4")).toEqual(["Provenance", "Strong", `Line 3 [@${SYNC}]`]);
+    await press(CHIP);
+    expect(seen("h1, h2, h4")).toHaveLength(7);
     expect(find("[data-only-none]")).toBeNull();
+  });
+
+  it("does not narrow the check opened in place of one this draft does not have", async () => {
+    await checksAt(observer, { findings: FOUND }, `&check=union&key=${SYNC}`);
+    expect([open(), find(CHIP), all("[data-finding]").length]).toEqual(["support", null, 3]);
   });
 
   it("says nothing of findings while there is no report", async () => {
@@ -214,9 +225,45 @@ describe("the agenda in the Report step", () => {
     expect(report()).toBeNull();
   });
 
-  it.each([["has no text", listed(null)], ["cannot be listed", () => Promise.reject(new TypeError("network"))], ["is not listed", () => answer({ draft: DRAFT, folder: FOLDER, reports: [] })]])("offers nothing to read when it %s", async (_, files) => {
+  it.each([["has no text", listed(null)], ["is not listed", () => answer({ draft: DRAFT, folder: FOLDER, reports: [] })]])("offers nothing to read when it %s", async (_, files) => {
     await reported(files);
     expect([find('[aria-label="Filed agenda"]') !== null, find(READ)]).toEqual([true, null]);
+  });
+
+  it("says why the agenda's text could not be found", async () => {
+    await reported(() => Promise.reject(new TypeError("network")));
+    expect([words(find('[aria-label="Filed agenda"] [role=alert]')), find(READ)]).toEqual(["The server is not answering.", null]);
+  });
+
+  it("drops a late answer about another draft, and shows none of its text", async () => {
+    const answers: Record<string, (value: unknown) => void> = {};
+    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/review/files?") ? new Promise((done) => (answers[new URLSearchParams(path.split("?")[1]).get("draft")!] = done)) : new Promise(() => undefined))));
+    const { stepsEntry } = await import("./steps-data");
+    const props = reactive({ step: stepOf("report")!, draft: "a.md", entry: stepsEntry() });
+    await mountWithApp({ render: () => h(AgendaView, props) });
+    props.draft = "b.md";
+    await settle();
+    const files = async (name: string) => answers[`${name}.md`]!(await answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, stale: false }] }));
+    await files("a");
+    await settle();
+    expect(find(READ)).toBeNull();
+    await files("b");
+    await settle();
+    await press(READ);
+    expect(vi.mocked(fetch).mock.calls.map(([path]) => String(path)).filter((path) => path.startsWith("/api/output?"))).toEqual([expect.stringContaining("b.agenda.md")]);
+    props.draft = "c.md";
+    await settle();
+    expect(find(READ)).toBeNull();
+    await files("c");
+    await settle();
+    expect([words(find(READ)), report()]).toEqual(["Read the report", null]);
+    props.draft = "d.md";
+    await settle();
+    props.draft = "e.md";
+    await settle();
+    answers["d.md"]!(Promise.reject(new TypeError("network")));
+    await settle();
+    expect(find("[role=alert]")).toBeNull();
   });
 
   it("offers nothing to read before one is filed", async () => {

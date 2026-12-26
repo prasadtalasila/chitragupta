@@ -9,11 +9,11 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { draftUrl, reportAt } from "@/lib/draftUrls";
 import IconButton from "@/shell/IconButton.vue";
 
-// `reviews`: the draft's count of review reports, and `stale` of those older than the draft; null while the index is not known.
-const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: number | null; stale: number | null; mode: "menu" | "sheet" }>();
+// `reviews`: the draft's count of review reports, and `stale` of those older than the draft; null while the index is not known. `report`: the one report its links open, where it is one.
+const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: number | null; stale: number | null; report?: string; mode: "menu" | "sheet" }>();
 const open = defineModel<boolean>("open", { default: false });
 const title = computed(() => props.entry.title ?? props.entry.name);
-const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: reportAt(props.entry.name) }));
+const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: reportAt(props.entry.name, props.report) }));
 const none = computed(() => props.reviews === 0);
 const staleNote = computed(() => (props.stale ? `${props.stale} of ${props.reviews} reports are older than the draft` : null));
 

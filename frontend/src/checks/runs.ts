@@ -20,6 +20,10 @@ export interface CheckRuns {
   // Several were asked for at once, and whether they ever were: a check left out then says why.
   several: boolean;
   told: boolean;
+  // A report a write has put out of date, to file again once the check under way ends.
+  pending: { aid: string; run: Run; body: Record<string, unknown> } | null;
+  // Those not filed again since.
+  behind: Record<string, true>;
   stopped: boolean;
   problems: Record<string, string>;
   // Why a report that was filed has no PDF, in the core's words.
@@ -41,7 +45,7 @@ export const useCheckRuns = defineStore("check-runs", {
   state: () => ({ drafts: {} as Record<string, CheckRuns> }),
   actions: {
     of(draft: string): CheckRuns {
-      this.drafts[draft] ??= { running: null, making: false, waiting: [], several: false, told: false, stopped: false, problems: {}, skipped: {}, ended: null };
+      this.drafts[draft] ??= { running: null, making: false, waiting: [], several: false, told: false, pending: null, behind: {}, stopped: false, problems: {}, skipped: {}, ended: null };
       return this.drafts[draft];
     },
     // The check counts as running until its new result is read, so its old one never shows as the new.
@@ -55,6 +59,7 @@ export const useCheckRuns = defineStore("check-runs", {
       let payload: Payload | null = null;
       try {
         payload = await logged(view.leaf, postWrite(view, body), { open: false });
+        delete mine.behind[aid];
         return payload;
       } catch (error) {
         mine.problems[aid] = writeProblem(error);
@@ -66,6 +71,25 @@ export const useCheckRuns = defineStore("check-runs", {
         mine.ended = { aid, several, making, checks };
       }
     },
+    async again(draft: string): Promise<void> {
+      const mine = this.of(draft);
+      while (mine.pending) {
+        const { aid, run, body } = mine.pending;
+        Object.assign(mine, { pending: null, making: false });
+        mine.behind[aid] = true;
+        await this.post(draft, aid, run, body).catch(() => undefined);
+      }
+    },
+    // Never dropped for another run: it waits for that one, whose end files it.
+    async refile(draft: string, aid: string, run: Run, body: Record<string, unknown>): Promise<void> {
+      const mine = this.of(draft);
+      mine.pending = { aid, run, body };
+      mine.behind[aid] = true;
+      if (mine.running !== null) return;
+      mine.several = false;
+      await this.again(draft);
+      mine.running = null;
+    },
     // One run with a form's own options; the caller also gets its answer or its refusal.
     async file(draft: string, aid: string, run: Run, body: Record<string, unknown>): Promise<Payload | null> {
       const mine = this.of(draft);
@@ -74,6 +98,7 @@ export const useCheckRuns = defineStore("check-runs", {
       try {
         return await this.post(draft, aid, run, body);
       } finally {
+        await this.again(draft);
         mine.running = null;
       }
     },
@@ -86,6 +111,7 @@ export const useCheckRuns = defineStore("check-runs", {
         const { label, run } = checkOf(aid)!;
         if (several) useShellStore().said = `Running ${label}`;
         await this.post(draft, aid, run, several ? { draft, formats: ["md"] } : { draft }).catch(() => undefined);
+        await this.again(draft);
       }
       Object.assign(mine, { running: null, several: false, making: false });
     },

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FAILING_TITLE, PASSING_TITLE } from "./draft-dom";
+import { FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { DRIFT, driftAnswer, INDEX, LIST } from "./landing-data";
 import { landingAt, settle, stubLanding, tab, treeItem } from "./landing-dom";
@@ -61,7 +61,7 @@ describe("Continue as one tree at 1440px", () => {
   });
 
   it("says current, with nowhere to go, when no report is older than the draft", async () => {
-    await landingAt(observer, 1440, { index: { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0 })) } });
+    await landingAt(observer, 1440, { index: { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0, stale_kinds: [] })) } });
     expect(marks(PASSING_TITLE)).toEqual([["current", null]]);
     expect(marks(FAILING_TITLE).map(([said]) => said)).toEqual(["drift"]);
   });
@@ -156,6 +156,22 @@ describe("Continue below 900px", () => {
     sheet.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it.each([
+    ["the one stale report, of several", ["agenda", "support"], ["agenda"], "?step=report"],
+    ["the one stale check", ["agenda", "support"], ["support"], "?step=checks&check=support"],
+    ["the one report filed, none stale", ["agenda"], [], "?step=report"],
+    ["Checks when several are stale", ["agenda", "support"], ["agenda", "support"], "?step=checks"],
+    ["Checks when several are filed, none stale", ["agenda", "support"], [], "?step=checks"],
+  ])("opens %s", async (_, filed_kinds, stale_kinds, query) => {
+    await landingAt(observer, 1440, { index: { drafts: [{ draft: PASSING, reports: filed_kinds.length, stale: stale_kinds.length, filed_kinds, stale_kinds }] } });
+    const at = `#/drafts/${PASSING_KEY}${query}`;
+    const mark = actions(PASSING_TITLE).querySelector("[data-stale-mark]");
+    expect(mark?.getAttribute("href") ?? null).toBe(stale_kinds.length ? at : null);
+    actions(PASSING_TITLE).querySelector<HTMLElement>("button")!.click();
+    await settle();
+    expect([...document.querySelectorAll("[data-draft-menu] a")].at(-1)?.getAttribute("href")).toBe(at);
   });
 
   it("says no reviews in the sheet for a draft with none", async () => {

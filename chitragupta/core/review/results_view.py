@@ -17,7 +17,7 @@ from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _book_paths, _result_options, _result_shape, _result_words
 from chitragupta.core.review import _units
-from chitragupta.core.review._paths import report_dir
+from chitragupta.core.review._paths import report_dir, report_name
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
 from chitragupta.core.review._result_authors import CheckAuthor, authors
 from chitragupta.core.review._result_findings import CheckFinding, findings
@@ -120,7 +120,7 @@ def _current(path: Path, report: Path) -> bool:
 
 
 def _files(draft: Path, kind: str) -> dict[str, str]:
-    paths = {fmt: report_dir(draft) / f"{draft.stem}.{kind}.{fmt}" for fmt in _FORMATS}
+    paths = {fmt: report_dir(draft) / report_name(draft, kind, fmt) for fmt in _FORMATS}
     return {fmt: draft_relpath(path) for fmt, path in paths.items() if _current(path, paths["md"])}
 
 

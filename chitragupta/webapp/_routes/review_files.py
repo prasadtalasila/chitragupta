@@ -30,6 +30,9 @@ class ReviewCount(TypedDict):
     draft: str
     reports: int
     stale: int
+    # The same reports by kind, so a link to a lone one can open it.
+    filed_kinds: list[str]
+    stale_kinds: list[str]
 
 
 class ReviewIndex(TypedDict):
@@ -45,19 +48,18 @@ def _files(draft: str) -> ReviewFiles:
     )
 
 
+def _count(draft: str) -> ReviewCount:
+    reports = _files(draft)["reports"]
+    kinds = [report["kind"] for report in reports if filed(report)]
+    stale = [report["kind"] for report in reports if report["stale"]]
+    return ReviewCount(
+        draft=draft, reports=len(kinds), stale=len(stale), filed_kinds=kinds, stale_kinds=stale
+    )
+
+
 def _index() -> ReviewIndex:
     drafts = [entry["draft"] for entry in build_dossier_list()["dossiers"] if entry["draft"]]
-    counted = [(d, _files(d)["reports"]) for d in drafts]
-    return ReviewIndex(
-        drafts=[
-            ReviewCount(
-                draft=d,
-                reports=sum(1 for r in reports if filed(r)),
-                stale=sum(1 for r in reports if r["stale"]),
-            )
-            for d, reports in counted
-        ]
-    )
+    return ReviewIndex(drafts=[_count(draft) for draft in drafts])
 
 
 async def review_files(

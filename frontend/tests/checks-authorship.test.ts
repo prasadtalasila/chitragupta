@@ -54,6 +54,7 @@ describe("Authorship on the Checks page", () => {
       ["agents 2 declared, not recorded", "6", "0", "1", "0", "7", "1%"],
     ]);
     expect(find("[data-findings]")).toBeNull();
+    expect(words(find("[data-authors] caption"))).toBe("Who wrote the words");
     const table = find("[data-authors] table");
     expect(table.classList.contains("text-xs")).toBe(false);
     observer.resize(find("[data-authors]").parentElement!, 350);
@@ -88,6 +89,7 @@ describe("Declare author", () => {
     await press(BUTTON);
     expect([box("author").value, box("at").value, box("unrecorded").checked, box("draft")]).toEqual(["agents", "", false, null]);
     expect(words(find('label[for="command-field-at"]'))).toBe("Up to snapshot");
+    expect(words(find('[data-field="unrecorded"]'))).toBe("Only the change that is not recorded yet");
     await vi.waitFor(() => expect(all("#command-field-at-suggest option").map((option) => option.getAttribute("value"))).toEqual(["003-plain", "002", "001-sent"]));
     box("author").value = "ben";
     box("author").dispatchEvent(new Event("input"));
@@ -125,11 +127,19 @@ describe("Declare author", () => {
     await press(BUTTON);
     await asked();
     await press("[data-confirm-go]");
-    await vi.waitFor(() => expect(all("[data-check-detail] [role=alert]").map(words)).toEqual(["The author is declared, but this report was not filed again, so it is from before.", "The disk is full."]));
+    await vi.waitFor(() => expect(all("[data-check-detail] [role=alert]").map(words)).toEqual(["The author is declared, but this report has not been filed again, so it is from before.", "The disk is full."]));
     plan.refused = {};
     plan.filed = "2026-12-21T10:00:00+00:00";
     await press("[data-check-run]");
     await vi.waitFor(() => expect(all("[data-check-detail] [role=alert]")).toEqual([]));
+  });
+
+  it("does not speak of an older report when none was ever filed", async () => {
+    await at({ checks: checksOf(), authors: [], refused: { authorship: "The disk is full." } });
+    await press(BUTTON);
+    await asked();
+    await press("[data-confirm-go]");
+    await vi.waitFor(() => expect(words(find("[data-declare-behind]"))).toBe("The author is declared, but this report has not been filed."));
   });
 
   it("keeps the form and says why when the core refuses, and files nothing", async () => {

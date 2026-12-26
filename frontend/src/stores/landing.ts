@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import { getSpecStatus } from "@/api/book";
 import { getReviewIndex } from "@/api/reviewFiles";
 import { listDrafts } from "@/api/drafts";
+import type { ReviewCount } from "@/api/generated/api/review-index";
 import type { BookEntry, SpecBooksPayload } from "@/api/generated/draft/spec/status";
 import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import { loadProblem } from "@/api/problems";
@@ -20,8 +21,8 @@ export const useLandingStore = defineStore("landing", {
     state: "idle" as Region,
     problem: null as string | null,
     listed: "idle" as "idle" | "loading" | "ready" | "failed",
-    // Each draft's count of review reports, and of those older than the draft; null until the index answers, and when it does not.
-    reviews: null as Record<string, { reports: number; stale: number }> | null,
+    // Each draft's review reports, counted and by kind, and those older than the draft; null until the index answers, and when it does not.
+    reviews: null as Record<string, ReviewCount> | null,
   }),
   getters: {
     drafts: (state): DossierEntry[] => state.dossiers.filter((entry) => entry.draft !== null),
@@ -65,7 +66,7 @@ export const useLandingStore = defineStore("landing", {
       if (running) return running;
       const read = (async () => {
         try {
-          this.reviews = Object.fromEntries((await getReviewIndex()).drafts.map((found) => [found.draft, { reports: found.reports, stale: found.stale }]));
+          this.reviews = Object.fromEntries((await getReviewIndex()).drafts.map((found) => [found.draft, found]));
         } catch {
           this.reviews = null;
         } finally {

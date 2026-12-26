@@ -83,6 +83,9 @@ def test_the_index_counts_each_listed_drafts_reports(project, client):
     answer = client.get("/api/review/index", headers=HEADERS)
     assert answer.status_code == 200, answer.text
     counts = {entry["draft"]: entry["reports"] for entry in answer.json()["drafts"]}
+    filed = {entry["draft"]: entry["filed_kinds"] for entry in answer.json()["drafts"]}
+    assert filed[SURVEY] == list(KINDS)
+    assert filed[TUTORIAL] == [kind for kind in KINDS if kind != "quotation"]
     assert counts[SURVEY] == 8
     assert counts[TUTORIAL] == 7
     assert UNIT_DRAFT not in counts
@@ -97,6 +100,8 @@ def test_the_index_counts_reports_older_than_the_draft_as_stale(project, client)
     answer = client.get("/api/review/index", headers=HEADERS)
     stale = {entry["draft"]: entry["stale"] for entry in answer.json()["drafts"]}
     assert stale[SURVEY] == 1
+    kinds = {entry["draft"]: entry["stale_kinds"] for entry in answer.json()["drafts"]}
+    assert kinds[SURVEY] == ["support"]
     support = next(r for r in _reports(client)["reports"] if r["kind"] == "support")
     assert support["stale"] is True
 

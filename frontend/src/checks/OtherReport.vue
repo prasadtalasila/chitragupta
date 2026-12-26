@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
 
 import type { OtherReport } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
-import { focusOf } from "@/document/focus";
 import { ageOf } from "@/landing/age";
 import { timeOf } from "@/lib/day";
 
@@ -14,12 +12,10 @@ import OnlyPaper from "./OnlyPaper.vue";
 import { kindLabel } from "./questions";
 import ReadReport from "./ReadReport.vue";
 
-const props = defineProps<{ draft: string; report: OtherReport; alone: boolean }>();
+const props = defineProps<{ draft: string; report: OtherReport; only?: string; alone: boolean }>();
 const emit = defineEmits<{ back: [] }>();
-const route = useRoute();
 const undownloaded = ref("");
 const label = computed(() => kindLabel(props.report.kind));
-const only = computed(() => focusOf(route.query)?.key);
 </script>
 
 <template>

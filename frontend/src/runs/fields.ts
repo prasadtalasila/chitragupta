@@ -39,6 +39,7 @@ const WORDS: Readonly<Record<string, string>> = {
   idx: "Index file",
   csl: "Citation style",
   out: "Write an overview",
+  unrecorded: "Only the change that is not recorded yet",
 };
 
 function wordsOf(name: string): string {
@@ -51,14 +52,16 @@ function helpOf(help: string): string {
 }
 
 function fromSpec(name: string, parameter: Parameter, single: boolean, optional: boolean): Field {
+  const label = wordsOf(parameter.flag ? parameter.flag.replace(/^-+/, "") : name);
+  const help = helpOf(parameter.help ?? "");
   return {
     name,
-    label: wordsOf(parameter.flag ? parameter.flag.replace(/^-+/, "") : name),
+    label,
     kind: parameter.kind,
     many: parameter.many && !single,
     required: parameter.required && !optional,
     choices: parameter.choices && parameter.choices.map(String),
-    help: helpOf(parameter.help ?? ""),
+    help: help === label ? "" : help,
     hint: hintOf(parameter),
   };
 }

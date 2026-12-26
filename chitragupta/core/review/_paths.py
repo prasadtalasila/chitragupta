@@ -24,6 +24,11 @@ def reviewable(draft: Path, what: str = "draft") -> Path:
         raise NotFound(str(exc)) from exc
 
 
+def report_name(draft: Path, kind: str, suffix: str) -> str:
+    """Any kind on disk, a retired aid's too; `review.report_path` is for the aids there are."""
+    return f"{Path(draft).stem}.{kind}.{suffix}"
+
+
 def report_dir(draft: Path) -> Path:
     """The draft's place under `config.DRAFTS_DIR` mirrored (books: see
     `_book_paths.review_dir_for`). Elsewhere under `content/` falls back to flat `REVIEW_DIR`:

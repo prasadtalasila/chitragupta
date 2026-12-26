@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
 
 import type { Payload } from "@/api/commands";
 import type { CheckAuthor, CheckFinding, CheckResult } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
-import { focusOf, names } from "@/document/focus";
+import { names } from "@/document/focus";
 import { ageOf } from "@/landing/age";
 import { timeOf } from "@/lib/day";
 import RunsView from "@/runs/RunsView.vue";
@@ -22,9 +21,8 @@ import type { CheckRuns } from "./runs";
 
 type File = (aid: string, run: Run, body: Record<string, unknown>) => Promise<Payload | null>;
 
-const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; authors: readonly CheckAuthor[] | null; reading: boolean; runs: CheckRuns; alone: boolean; file: File }>();
+const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; authors: readonly CheckAuthor[] | null; reading: boolean; runs: CheckRuns; paper?: string; alone: boolean; file: File; refile: (aid: string, run: Run, body: Record<string, unknown>) => Promise<void> }>();
 const emit = defineEmits<{ run: []; make: []; back: [] }>();
-const route = useRoute();
 const more = ref(false);
 const whole = ref(false);
 const undownloaded = ref("");
@@ -41,7 +39,7 @@ const problem = computed(() => (inForm.value && (more.value || props.result.need
 const waits = computed(() => props.runs.running !== null && !formRuns.value);
 const authorship = computed(() => props.check.aid === "authorship");
 // The paper a link asks about. Authorship names none.
-const only = computed(() => (authorship.value ? undefined : focusOf(route.query)?.key));
+const only = computed(() => (authorship.value ? undefined : props.paper));
 const named = computed(() => {
   const key = only.value;
   return key === undefined ? props.findings : props.findings && props.findings.filter((each) => names([each.citekey, each.text, each.note].join("\n"), key));
@@ -69,28 +67,25 @@ function make(): void {
   emit("make");
 }
 
-async function own(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
+async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
   begin();
   formRuns.value = true;
   try {
     return await props.file(props.check.aid, run, body);
+  } catch (error) {
+    inForm.value = true;
+    throw error;
   } finally {
     formRuns.value = false;
   }
 }
 
-async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
-  try {
-    return await own(run, body);
-  } catch (error) {
-    inForm.value = true;
-    throw error;
-  }
-}
-
 // With no renders, which are most of the wait.
-function refile(): Promise<Payload | null> {
-  return own(props.check.run, { draft: props.draft, formats: ["md"] });
+async function again(): Promise<void> {
+  begin();
+  formRuns.value = true;
+  await props.refile(props.check.aid, props.check.run, { draft: props.draft, formats: ["md"] });
+  formRuns.value = false;
 }
 
 // The page shows this report itself, so the form shows no file.
@@ -113,7 +108,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     </div>
     <OnlyPaper v-if="only" :only="only" />
     <p v-if="only && filed && named && !named.length" data-none-named role="status" class="text-muted-foreground">No finding here names {{ only }}</p>
-    <AuthorshipDetail v-if="authorship" :draft="draft" :authors="authors" :modified="result.modified" :waits="waits" :refile="refile" />
+    <AuthorshipDetail v-if="authorship" :draft="draft" :authors="authors" :modified="result.modified" :behind="runs.behind[check.aid] === true && !mine" :waits="waits" :refile="again" />
     <FindingsTable v-else-if="named?.length" :key="only" :findings="named" :finds="check.finds" class="w-full" />
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">

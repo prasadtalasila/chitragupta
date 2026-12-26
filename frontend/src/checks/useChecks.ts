@@ -4,6 +4,7 @@ import { useRoute } from "vue-router";
 import type { CheckResult, OtherReport } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import { getResults } from "@/api/results";
+import { focusOf } from "@/document/focus";
 
 import { checkOf } from "./questions";
 
@@ -24,6 +25,8 @@ export function useChecks(draft: string, alone: () => boolean) {
   // A report no check makes, which the address may name too.
   const other = computed(() => others.value.find((each) => each.kind === route.query.check) ?? null);
   const aid = computed(() => named.value ?? (alone() || other.value ? null : first.value));
+  // The paper a link asks about, unless the check it names is not one of this draft's.
+  const only = computed(() => (route.query.check !== undefined && named.value === null && other.value === null ? undefined : focusOf(route.query)?.key));
   const open = computed(() => checks.value?.find((each) => each.aid === aid.value) ?? null);
   const mine = computed(() => (held.value?.aid === aid.value ? held.value : null));
   const findings = computed(() => mine.value?.findings ?? null);
@@ -68,5 +71,5 @@ export function useChecks(draft: string, alone: () => boolean) {
   });
   onScopeDispose(() => (asked = Infinity));
 
-  return { checks, others, other, aid, open, findings, authors, reading, unread, read, take };
+  return { checks, others, other, only, aid, open, findings, authors, reading, unread, read, take };
 }
