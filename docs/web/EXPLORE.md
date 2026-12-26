@@ -333,8 +333,8 @@ it, with how many of each are in your corpus; click one to choose it.
 **Open in graph** or **Open in table** goes to the other view with the
 filters kept and the paper marked, its popup closed; press the marked
 row or node to open the popup again. If a filter hides the paper there,
-the popup opens and says so, in the table or on the graph. The network keeps only the outside papers
-with the most links to your corpus.
+the popup opens and says so, in the table or on the graph. The network
+keeps only the outside papers with the most links to your corpus.
 
 ![Citations · Table with the corpus paper sample_dt_overview_2024 chosen:
 Details shows its title, the buttons Open paper, Cites and cited by and

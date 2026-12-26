@@ -1,4 +1,4 @@
-import { watch } from "vue";
+import { nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { useShown } from "@/corpus/shown";
@@ -36,17 +36,24 @@ export function useShownCitation() {
     ...shown,
     onArrival: (act: () => void) => onArrival(() => citations.shown.state === "ready" && !citations.hidden, act),
     // An arrival is judged once, on its first answer: words typed to find a paper give way first, and a filter that still
-    // hides it leaves the popup open. What the person does after that is theirs.
+    // hides it leaves the popup open. What the person sets after the arrival is theirs, so the settings it brought are kept.
     prepare(): void {
+      const settings = () => JSON.stringify([citations.settings.filters, citations.settings.find]);
+      let brought = settings();
+      watch(shown.marked, (now) => now !== null && (brought = settings()), { immediate: true });
+      const ours = () => settings() === brought;
       onArrival(
         () => citations.shown.state === "ready",
         async () => {
-          if (!citations.hidden) return;
+          if (!ours() || !citations.hidden) return;
           if (citations.settings.find !== "") {
+            const asks = citations.settings.find.trim() !== "";
             citations.dropFind();
-            await answered();
+            brought = settings();
+            // The address follows the settings after this tick, and what is written after that is the last word.
+            await (asks ? answered() : nextTick());
           }
-          if (shown.marked.value !== null && citations.settings.find === "" && citations.hidden) {
+          if (shown.marked.value !== null && ours() && citations.hidden) {
             void router.replace({ path: route.path, query: withPaper(toSettingsQuery(citations.settings), route.query) });
           }
         },
