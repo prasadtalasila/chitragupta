@@ -1,13 +1,35 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
+import { computed, ref } from "vue";
 
 import { ResizableHandle } from "@/components/ui/resizable";
 import type { SidePane } from "@/layout/sizes";
 import { useLayoutStore } from "@/stores/layout";
+import { useShellStore } from "@/stores/shell";
+
+import HandleMenu from "./HandleMenu.vue";
 
 const props = defineProps<{ pane: SidePane }>();
 const emit = defineEmits<{ reset: [] }>();
 const layout = useLayoutStore();
+const shell = useShellStore();
+const menu = ref<InstanceType<typeof HandleMenu> | null>(null);
+// In its icon form for want of room, whatever the person chose.
+const yielded = computed(() => props.pane !== "agent" && layout.yielded);
+const items = computed(() => [
+  { label: "Reset width", run: () => emit("reset") },
+  yielded.value || layout.collapsed[props.pane] ? { label: "Show pane", run: show } : { label: "Hide pane", run: () => layout.setCollapsed(props.pane, true) },
+]);
+
+function show(): void {
+  if (yielded.value) shell.corpusDrawerOpen = true;
+  else layout.setCollapsed(props.pane, false);
+}
+
+function onPointerdown(event: PointerEvent): void {
+  layout.handle(props.pane);
+  menu.value!.press(event);
+}
 
 const NAMES: Readonly<Record<SidePane, string>> = {
   list: "Resize results list",
@@ -31,14 +53,18 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
+  <!-- Over both panes, as wide to press as Reka's own reach for the mouse, and as the cards' handle by touch.
+       `mousedown.prevent`: the focus a touch's late mousedown moves here would close the menu it has opened. -->
   <ResizableHandle
     with-handle
+    class="z-10 after:w-[11px] pointer-coarse:after:w-6"
     :aria-label="pane === 'files' && layout.screen === 'review' ? 'Resize the review list' : NAMES[pane]"
     @keydown="onKeydown"
-    @dblclick="emit('reset')"
     @keyup="layout.handle(null)"
     @blur="layout.handle(null)"
-    @pointerdown="layout.handle(pane)"
+    @mousedown.prevent
+    @pointerdown="onPointerdown"
     @dragging="(dragging: boolean) => layout.holdYield(dragging)"
   />
+  <HandleMenu ref="menu" :items="items" />
 </template>

@@ -8,6 +8,7 @@ import type { View } from "@/cards/types";
 import { fittedWidth } from "@/cards/width";
 
 import { click, kind, notes, one, panel, unmountEach } from "./cards-data";
+import { offered, pick, pressHandle } from "./handle-press";
 import { stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 
@@ -154,13 +155,32 @@ describe("the cards panel's width", () => {
     expect(shownWidth()).toBe("600px");
   });
 
-  it("goes back to 320 on a double-click, even where the window already shows no more", async () => {
+  it("the cards' handle offers Make narrow and Hide cards, and Make narrow goes back to 320 even where the window already shows no more", async () => {
     await opened();
     await drag(1000, 720);
     await wide(640);
     expect(shownWidth()).toBe("320px");
+    await pressHandle(one(HANDLE));
+    expect(offered()).toEqual(["Make narrow", "Hide cards"]);
+    await pick("Make narrow");
+    expect([kept("edit"), document.activeElement]).toEqual([320, one(HANDLE)]);
+  });
+
+  it("Hide cards leaves the focus on the strip that brings them back", async () => {
+    await opened();
+    await pressHandle(one(HANDLE), [500], { pointerType: "touch" });
+    await pick("Hide cards");
+    await new Promise((done) => setTimeout(done, 10));
+    expect([document.querySelector("[data-cards]"), offered(), document.activeElement]).toEqual([null, [], one("[data-cards-strip]")]);
+  });
+
+  it("a double-click changes no width, however the hand shakes", async () => {
+    await opened();
+    await drag(1000, 720);
+    await pressHandle(one(HANDLE), [500, 502]);
+    await pressHandle(one(HANDLE), [501, 499]);
     await fire(new MouseEvent("dblclick", { bubbles: true }));
-    expect(kept("edit")).toBe(320);
+    expect([shownWidth(), offered()]).toEqual(["600px", ["Make narrow", "Hide cards"]]);
   });
 
   it("moves by the keys the other handles move by, and Enter hides the cards", async () => {

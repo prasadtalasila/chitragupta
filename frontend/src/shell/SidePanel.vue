@@ -27,6 +27,8 @@ watch(
 );
 
 function reset(): void {
+  // Drawn at its icons' width only: its saved width may be what leaves it no room.
+  if (props.yielded) return layout.resize(props.pane, DEFAULTS[props.pane]);
   layout.handle(props.pane);
   panel.value!.resize(DEFAULTS[props.pane]);
   layout.handle(null);
