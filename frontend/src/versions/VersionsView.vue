@@ -23,7 +23,8 @@ import ChangeReport from "./ChangeReport.vue";
 import { type Diffed, diffed } from "./diff";
 import { aboutOf, folderOf, refOf, whenOf } from "./format";
 import { wordsOf } from "./outcome";
-import { useRuns } from "./runs";
+import RunOutcome from "./RunOutcome.vue";
+import { ofFiles, useRuns } from "./runs";
 
 const EVERYTHING = "back up everything";
 const EXPORT = "/api/draft/dossier/export";
@@ -41,7 +42,7 @@ const props = defineProps<{ draft: string; onChanged?: () => void }>();
 const router = useRouter();
 const shell = useShellStore();
 const runs = useRuns();
-const { busy, problem, run } = runs;
+const { busy, problem, last, run } = runs;
 const backups = useBackups(props.draft);
 const root = ref<HTMLElement | null>(null);
 const entries = ref<VersionEntry[] | null>(null);
@@ -50,6 +51,8 @@ const unread = ref("");
 const made = ref<string | null>(null);
 const done = ref("");
 const notes = ref<string[]>([]);
+// The run they are about.
+const doneOf = ref("");
 const report = ref<{ entry: VersionEntry; found: Diffed; nth: number } | null>(null);
 // Counts what may have changed the draft or its versions: an open report is then out of date.
 let changes = 0;
@@ -78,7 +81,8 @@ async function focusBack(button: string, instead = "[data-new] [data-version-rol
   const at = document.activeElement!;
   if (at !== document.body && !at.closest("[data-confirm-write]")) return;
   const found = root.value?.querySelector<HTMLElement>(button) ?? root.value?.querySelector<HTMLElement>(instead);
-  found?.focus();
+  // The outcome has just been scrolled into view.
+  found?.focus({ preventScroll: true });
 }
 
 async function closeReport(): Promise<void> {
@@ -121,10 +125,18 @@ async function reread(route: string): Promise<void> {
   await load();
 }
 
-function tell(action: string, words: string[]): void {
-  notes.value = words;
+// The new row says it for the eye; these words are for a list that could not be read again, or what the core adds.
+const words = computed(() => (done.value && (unread.value || backups.unread.value || notes.value.length) ? [done.value, ...notes.value] : []));
+
+function outcome(files: boolean) {
+  return { problem: ofFiles(last.value) === files ? problem.value : "", words: ofFiles(doneOf.value) === files ? words.value : [] };
+}
+
+function tell(action: string, added: string[]): void {
+  notes.value = added;
+  doneOf.value = last.value;
   done.value = `Done: ${action}`;
-  shell.said = words.length ? `${done.value}. ${words.join(" ")}` : done.value;
+  shell.said = added.length ? `${done.value}. ${added.join(" ")}` : done.value;
 }
 
 async function write(what: string, button: string, route: string, body: Body, options: ConfirmOptions, kept: (result: AuthoredResult) => unknown, instead?: string): Promise<void> {
@@ -202,12 +214,7 @@ function declare(entry?: VersionEntry): void {
 
 <template>
   <div ref="root" data-versions class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm" :aria-busy="busy !== null || undefined">
-    <!-- The new row says it for the eye; these words are for a list that could not be read again, or what the core adds. -->
-    <div v-if="done && (unread || backups.unread.value || notes.length)" data-versions-done>
-      <p>{{ done }}</p>
-      <p v-for="note in notes" :key="note">{{ note }}</p>
-    </div>
-    <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
+    <RunOutcome v-bind="outcome(false)" />
     <p v-if="unread" role="alert" class="text-destructive">{{ unread }}</p>
     <template v-if="entries">
       <div class="flex flex-wrap justify-end gap-2">
@@ -245,6 +252,8 @@ function declare(entry?: VersionEntry): void {
         </table>
       </div>
     </template>
-    <BackupFiles v-if="entries || unread" :draft="draft" :backups="backups" :runs="runs" :everything="EVERYTHING" @all="backUpEverything" @restore="restore" @uploaded="uploaded" />
+    <BackupFiles v-if="entries || unread" :draft="draft" :backups="backups" :runs="runs" :everything="EVERYTHING" @all="backUpEverything" @restore="restore" @uploaded="uploaded">
+      <RunOutcome v-bind="outcome(true)" />
+    </BackupFiles>
   </div>
 </template>

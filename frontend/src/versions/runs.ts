@@ -5,17 +5,26 @@ import { writeProblem } from "@/api/problems";
 export interface Runs {
   busy: Ref<string | null>;
   problem: Ref<string>;
+  // The run `problem` is about.
+  last: Ref<string>;
   run<T>(what: string, work: () => Promise<T | null>, noun?: "file"): Promise<T | null>;
+}
+
+// Whether a run is a backup file's, whose outcome shows beside the files.
+export function ofFiles(what: string): boolean {
+  return /^(back up|restore|download) /.test(what);
 }
 
 // One run at a time on the page. Null: another is running, the person cancelled, or `problem` says why it failed.
 export function useRuns(): Runs {
   const busy = ref<string | null>(null);
   const problem = ref("");
+  const last = ref("");
 
   async function run<T>(what: string, work: () => Promise<T | null>, noun?: "file"): Promise<T | null> {
     if (busy.value !== null) return null;
     busy.value = what;
+    last.value = what;
     problem.value = "";
     try {
       return await work();
@@ -27,5 +36,5 @@ export function useRuns(): Runs {
     }
   }
 
-  return { busy, problem, run };
+  return { busy, problem, last, run };
 }

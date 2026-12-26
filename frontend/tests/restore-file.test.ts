@@ -81,6 +81,25 @@ describe("the file a restore starts from", () => {
     expect([chosen(), sending().disabled]).toEqual([SENT.name, false]);
   });
 
+  it("keeps a file dropped beside the dialog from opening in the browser, only while the dialog is open", async () => {
+    const beside = () =>
+      ["dragover", "drop"].map((name) => {
+        const event = new Event(name, { bubbles: true, cancelable: true });
+        document.body.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    expect(beside()).toEqual([true, true]);
+    expect([chosen(), alerts()]).toEqual(["", []]);
+    cancel().click();
+    await settle();
+    expect(beside()).toEqual([false, false]);
+    find("[data-from]").click();
+    await settle();
+    expect(beside()).toEqual([true, true]);
+    wrapper.unmount();
+    expect(beside()).toEqual([false, false]);
+  });
+
   it.each([
     ["several files", [SENT, OTHER], false, "Drop one file, the backup itself."],
     ["no file", [], false, "Drop one file, the backup itself."],

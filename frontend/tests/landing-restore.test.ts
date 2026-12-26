@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 
 import { alerts, asked, choose, confirmed, dialog, find, refusal, RESTORE, SENT, sending, UPLOAD } from "./backups-dom";
+import { PASSING, PASSING_TITLE } from "./draft-dom";
 import { expectFolded, stubResizeObserver, unmountAll } from "./helpers";
-import { LIST, type Plan } from "./landing-data";
-import { button, landingAt, settle, stubLanding, treeLabels } from "./landing-dom";
+import { BOOKS, LIST, type Plan } from "./landing-data";
+import { button, landingAt, settle, stubLanding, treeItem, treeLabels } from "./landing-dom";
 import { RESTORED } from "./steps-data";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -63,6 +65,33 @@ describe("restoring from Home", () => {
     expect(useShellStore().said).toBe("Done: Restore");
     expect(document.activeElement).toBe(restore());
     expectFolded();
+  });
+
+  const WRITTEN = { ...RESTORED, payload: { ...RESTORED.payload, new: [PASSING], overwrite: ["content/review/x.md"] } };
+
+  it.each([[1440], [390]])("opens the groups that hold the restored drafts at %ipx, and no other the person closed", async (width) => {
+    const [passing, ...others] = LIST.dossiers;
+    const { plan } = await home(width, { list: { ...LIST, dossiers: others }, restore: { status: 200, body: WRITTEN } });
+    if (treeItem("No genre recorded").getAttribute("aria-expanded") === "true") treeItem("No genre recorded").click();
+    await settle();
+    await upload();
+    plan.list = { ...LIST, dossiers: [passing, ...others] };
+    await confirmed();
+    await vi.waitFor(() => expect(treeLabels()).toContain(PASSING_TITLE));
+    expect(["Tutorial", "No genre recorded"].map((label) => treeItem(label).getAttribute("aria-expanded"))).toEqual(["true", "false"]);
+    treeItem("Tutorial").click();
+    await settle();
+    await useLandingStore().load();
+    await settle();
+    expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens them in a project that had no draft", async () => {
+    const { plan } = await home(390, { list: EMPTY, books: { ...BOOKS, books: [] }, restore: { status: 200, body: WRITTEN } });
+    await upload();
+    plan.list = LIST;
+    await confirmed();
+    await vi.waitFor(() => expect(treeLabels()).toContain(PASSING_TITLE));
   });
 
   it("says where the file is kept when the person cancels, and drops it at the next restore", async () => {

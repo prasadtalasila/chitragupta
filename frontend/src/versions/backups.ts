@@ -30,10 +30,13 @@ export function useBackups(draft: string) {
   // The draft's name in a backup, which only the server gives.
   const name = computed(() => found.value?.name ?? null);
   let asked = 0;
+  let gone = false;
 
   async function load(): Promise<void> {
+    // A write may end after the person has left.
+    if (gone) return;
     const mine = ++asked;
-    const wanted = () => mine === asked;
+    const wanted = () => mine === asked && !gone;
     reading.value = true;
     try {
       const answer = await patiently(draft, wanted);
@@ -47,7 +50,7 @@ export function useBackups(draft: string) {
     reading.value = false;
   }
 
-  onScopeDispose(() => (asked += 1));
+  onScopeDispose(() => (gone = true));
   return { found, reading, unread, made, name, load };
 }
 

@@ -13,9 +13,9 @@ import { useStatusStore } from "@/stores/status";
 
 import { ageOf } from "./age";
 import DraftActions from "./DraftActions.vue";
-import { buildTree, initialExpanded, type TreeNode } from "./tree";
+import { buildTree, holding, initialExpanded, type TreeNode } from "./tree";
 
-const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string; open?: string }>();
+const props = defineProps<{ entries: readonly DossierEntry[]; books?: readonly BookEntry[]; label: string; open?: string; reveal?: readonly string[] }>();
 const emit = defineEmits<{ open: [draft: string, title: string] }>();
 
 const layout = useLayoutStore();
@@ -55,6 +55,15 @@ watch(
   (genre) => {
     if (genre) expanded.value = initialExpanded(tree.value, narrow.value, genre);
   },
+);
+
+// Once for each list of drafts given, so that a later reload leaves a group the person folds.
+watch(
+  () => props.reveal,
+  (paths) => {
+    if (paths) expanded.value = [...new Set([...expanded.value, ...holding(tree.value, paths)])];
+  },
+  { immediate: true },
 );
 
 function keyOf(node: { key: string }): string {

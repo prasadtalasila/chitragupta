@@ -78,6 +78,11 @@ function drafts(node: TreeNode): TreeNode[] {
   return node.children ? node.children.flatMap(drafts) : node.kind === "draft" ? [node] : [];
 }
 
+// The genres and folders that hold any of these drafts.
+export function holding(tree: readonly TreeNode[], paths: readonly string[]): string[] {
+  return groups(tree).filter((node) => drafts(node).some((found) => paths.includes(found.draft!))).map((node) => node.key);
+}
+
 // Below 900px only the genre holding the most recently modified draft starts open; folders always do.
 // A genre the address names opens alone, at every width.
 export function initialExpanded(tree: readonly TreeNode[], narrow: boolean, genre?: string): string[] {

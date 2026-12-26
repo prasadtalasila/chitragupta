@@ -37,7 +37,7 @@ function choose(chosen: Genre): void {
   dialogOpen.value = true;
 }
 
-const { picking, picked, restoring, told, refused, pick, restore } = useHomeRestore();
+const { picking, picked, restoring, told, refused, written, pick, restore } = useHomeRestore();
 
 // The cards return to the screen, so their sheet goes: one page never holds them twice.
 watch(cardsShown, (shown) => {
@@ -61,7 +61,7 @@ onBeforeUnmount(() => (shell.landingNotice = null));
           <PaperSearch />
           <div class="grid gap-6" :class="layout.homeColumns && 'grid-cols-[2fr_3fr]'">
             <GenreCards v-if="cardsShown" @choose="choose" />
-            <ContinueList>
+            <ContinueList :reveal="written">
               <template #start>
                 <Button v-if="!cardsShown" variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
                 <Button variant="outline" size="sm" data-home-restore :disabled="restoring" @click="pick">Restore from a file…</Button>

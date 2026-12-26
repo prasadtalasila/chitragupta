@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { useResizeObserver } from "@vueuse/core";
+import { computed, ref } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,6 +11,11 @@ const field = computed(() => store.pending?.field);
 const flag = computed(() => store.pending?.flag);
 // Read only inside the choices, which are drawn only for a confirmation that chooses.
 const chosen = computed(() => store.body[store.pending!.choose!] as string[]);
+
+// A list that scrolls is a tab stop, so the keyboard can scroll it; a short one is not.
+const list = ref<HTMLElement | null>(null);
+const scrolls = ref(false);
+useResizeObserver(list, ([entry]) => (scrolls.value = entry!.target.scrollHeight > entry!.target.clientHeight));
 
 function focusCancel(event: Event): void {
   event.preventDefault();
@@ -56,7 +62,7 @@ primary button, named for the write, posts anything. -->
         {{ flag.label }}
       </label>
       <!-- A restore may name hundreds of files: they scroll, so the buttons stay on the screen. -->
-      <ul v-if="store.confirmation?.details.length" :tabindex="store.confirmation.details.length > 6 ? 0 : undefined" class="flex max-h-[45dvh] list-disc flex-col gap-1 overflow-y-auto ps-5 text-sm wrap-anywhere">
+      <ul v-if="store.confirmation?.details.length" ref="list" aria-label="What this writes" :tabindex="scrolls ? 0 : undefined" class="flex max-h-[45dvh] list-disc flex-col gap-1 overflow-y-auto ps-5 text-sm wrap-anywhere">
         <li v-for="detail in store.confirmation.details" :key="detail">{{ detail }}</li>
       </ul>
       <fieldset v-if="store.pending?.choose && store.confirmation?.choices" class="flex flex-col gap-1 text-sm">

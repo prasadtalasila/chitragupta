@@ -3,15 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 
-import { alerts, at, backups, cells, DAMAGED, EXPORT, files, find, fresh, idle, inRow, LISTED, MADE, NAME, ONE, press, refusal, WHOLE } from "./backups-dom";
+import { alerts, at, backups, cells, confirmed, DAMAGED, EXPORT, files, find, fresh, idle, inRow, LISTED, MADE, NAME, ONE, press, refusal, WHOLE } from "./backups-dom";
 import { expectFolded, stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
-import { EXPORTED } from "./steps-data";
+import { EXPORTED, ROLLED } from "./steps-data";
 import { calls } from "./steps-dom";
 import { held } from "./versions-diff-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 const scrolled = vi.fn();
+const ROLLBACK = "/api/draft/dossier/rollback/force";
 
 beforeEach(() => {
   observer = stubLanding();
@@ -76,6 +77,21 @@ describe("the backup files on the Versions step", () => {
     press(inRow(WHOLE.archive, "download"));
     await idle();
     expect(alerts()).toEqual(["The server is not answering."]);
+    expect(section().querySelector('[role="alert"]')).not.toBeNull();
+    expect(scrolled.mock.contexts.map((found) => (found as HTMLElement).textContent)).toEqual(["The server is not answering."]);
+    expect(useShellStore().said).toBe("");
+  });
+
+  it("leaves a rollback's words above the versions when a download fails after it", async () => {
+    await at(observer, { outputs: {}, writes: { [ROLLBACK]: { status: 200, body: { ...ROLLED, payload: { ...ROLLED.payload, notes: ["One file is missing."] } } } } });
+    press(find('[data-version="001"] [data-version-rollback]'));
+    await confirmed();
+    await idle();
+    expect(section().contains(find("[data-versions-done]"))).toBe(false);
+    press(inRow(WHOLE.archive, "download"));
+    await settle();
+    expect(document.querySelectorAll("[data-versions-done]")).toHaveLength(1);
+    expect(section().contains(find("[data-versions-done]"))).toBe(false);
   });
 });
 
@@ -143,11 +159,14 @@ describe("backing up", () => {
     press(row());
     await idle();
     expect([...document.querySelectorAll("[data-versions-done] p")].map((found) => found.textContent)).toEqual(["Done: Back up", note]);
+    expect(section().contains(find("[data-versions-done]"))).toBe(true);
+    expect(find("[data-versions-done]").closest("[role=status], [role=alert], [aria-live]")).toBeNull();
     expect(useShellStore().said).toBe(`Done: Back up. ${note}`);
     plan.writes = { [EXPORT]: refusal("No space left on device.") };
     press(row());
     await idle();
     expect(alerts()).toEqual(["No space left on device."]);
+    expect(section().querySelector('[role="alert"]')).not.toBeNull();
     expect(find("[data-versions-done]")).toBeNull();
   });
 
@@ -204,6 +223,20 @@ describe("a list the slow lane refuses", () => {
     await router.push({ query: { step: "tokens" } });
     await vi.advanceTimersByTimeAsync(20_000);
     expect(sent(LISTED)).toHaveLength(2);
+  });
+
+  it("is not read at all when a backup ends after the person has left the step", async () => {
+    const { fetcher, router, sent } = await at(observer);
+    answering(fetcher, BUSY, BUSY);
+    const release = held(fetcher, EXPORT);
+    press(row());
+    await settle();
+    await router.push({ query: { step: "tokens" } });
+    await settle();
+    release();
+    await vi.waitFor(() => expect(useShellStore().said).toBe("Done: Back up"));
+    await settle();
+    expect(sent(LISTED)).toHaveLength(1);
   });
 
   it("shows the answer to the last read, whichever comes last", async () => {

@@ -62,6 +62,7 @@ describe("restoring from the Versions step", () => {
     press(inRow(WHOLE.archive, "restore"));
     await confirmed();
     await idle();
+    expect(find("[data-backups]").contains(find("[data-versions-done]"))).toBe(true);
     expect([...document.querySelectorAll("[data-versions-done] p")].map((found) => found.textContent)).toEqual(["Done: Restore", "content/drafts/b.md: 1 citation is not in your corpus."]);
   });
 
@@ -85,6 +86,11 @@ describe("restoring from the Versions step", () => {
     press(inRow(WHOLE.archive, "restore"));
     await asked();
     const list = find<HTMLElement>("[data-confirm-write] ul");
+    Object.defineProperties(list, { scrollHeight: { value: count * 20 }, clientHeight: { value: 200 } });
+    observer.resize(list, 400, 200);
+    await settle();
+    expect(list.getAttribute("aria-label")).toBe("What this writes");
+    expect(document.activeElement).toBe(find("[data-confirm-cancel]"));
     expect(list.children).toHaveLength(count);
     expect(list.classList.contains("overflow-y-auto")).toBe(true);
     expect(list.getAttribute("tabindex")).toBe(tabindex);
@@ -115,6 +121,22 @@ describe("restoring from the Versions step", () => {
     await vi.waitFor(() => expect(fresh()).toEqual([KEPT.archive]));
     expect(sent(RESTORE)).toHaveLength(0);
     expect(document.activeElement).toBe(fromFile());
+  });
+
+  it("reads the list again when an upload is stopped, since the file may have been kept", async () => {
+    const { plan, sent } = await at(observer, { upload: "never" });
+    await dialog(fromFile());
+    await choose(SENT);
+    press(sending());
+    await settle();
+    plan.backups = backups([KEPT, WHOLE, ONE]);
+    find("[data-restore-cancel]").click();
+    await vi.waitFor(() => expect(document.querySelectorAll("[data-backup]")).toHaveLength(3));
+    expect(sent(LISTED)).toHaveLength(2);
+    await dialog(fromFile());
+    find("[data-restore-cancel]").click();
+    await settle();
+    expect(sent(LISTED)).toHaveLength(2);
   });
 
   it("has every other write wait while the confirmation is open", async () => {

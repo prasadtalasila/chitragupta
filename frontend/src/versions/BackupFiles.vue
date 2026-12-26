@@ -54,6 +54,7 @@ watch(found, async () => {
       <Button data-backup-everything size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === everything || undefined" :disabled="waits(everything) || name === null" @click="asking = busy === null">{{ busy === everything ? "Backing up…" : "Back up everything…" }}</Button>
       <Button data-backup-restore-file size="sm" variant="outline" :disabled="busy !== null" @click="choose">Restore from a file…</Button>
     </header>
+    <slot />
     <div v-if="unread" class="flex flex-wrap items-center gap-2">
       <p role="alert" class="text-destructive">{{ unread }}</p>
       <Button data-backups-again size="sm" variant="outline" @click="load">Try again</Button>
@@ -89,6 +90,6 @@ watch(found, async () => {
       </div>
     </template>
     <BackUpEverything v-model:open="asking" @go="emit('all', $event)" />
-    <RestoreFile v-if="chosen" v-model:open="choosing" :draft="draft" @uploaded="emit('uploaded', $event)" />
+    <RestoreFile v-if="chosen" v-model:open="choosing" :draft="draft" @uploaded="emit('uploaded', $event)" @stopped="load" />
   </section>
 </template>

@@ -16,7 +16,8 @@ const FOLDER = "That is a folder. Drop the backup file itself.";
 const props = defineProps<{ draft?: string }>();
 const open = defineModel<boolean>("open", { required: true });
 // The name the server kept the file under. Nothing is restored: whoever hears this asks the person first.
-const emit = defineEmits<{ uploaded: [archive: string] }>();
+// Stopped: an upload the person cancelled, whose file the server may have kept by then.
+const emit = defineEmits<{ uploaded: [archive: string]; stopped: [] }>();
 const { opened, closed } = useOpener();
 const picker = ref<HTMLInputElement | null>(null);
 const file = shallowRef<File | null>(null);
@@ -55,6 +56,7 @@ async function send(): Promise<void> {
   try {
     const { archive } = await uploadBackup(file.value!, mine.signal, props.draft);
     if (mine.signal.aborted) return;
+    sending.value = null;
     open.value = false;
     // The confirmation opens next, and two dialogs at once would both hold focus.
     await nextTick();
@@ -71,13 +73,29 @@ function stop(): void {
   sending.value = null;
 }
 
+const prevent = (event: Event) => event.preventDefault();
+
+// The browser opens a file dropped beside the dialog in place of the webapp.
+function guard(on: boolean): void {
+  for (const name of ["dragover", "drop"]) {
+    if (on) window.addEventListener(name, prevent);
+    else window.removeEventListener(name, prevent);
+  }
+}
+
 watch(open, (shown) => {
+  guard(shown);
   if (shown) return;
+  if (sending.value) emit("stopped");
   stop();
   file.value = null;
   problem.value = "";
 });
-onBeforeUnmount(stop);
+guard(open.value);
+onBeforeUnmount(() => {
+  guard(false);
+  stop();
+});
 </script>
 
 <template>

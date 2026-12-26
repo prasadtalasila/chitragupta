@@ -13,6 +13,8 @@ import DraftTree from "./DraftTree.vue";
 
 const OFFLINE = "This cannot load while the server is not answering.";
 
+// Drafts just written, whose groups open.
+defineProps<{ reveal?: readonly string[] }>();
 const landing = useLandingStore();
 const layout = useLayoutStore();
 const route = useRoute();
@@ -55,7 +57,7 @@ onMounted(() => {
       <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. {{ layout.tier === "narrow" ? "Press New draft to start one." : "Start one from a card." }}</p>
     </div>
     <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="self-start" @click="landing.load()">Try again</Button>
-    <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" @open="confirm" />
+    <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" :reveal="reveal" @open="confirm" />
     <p v-if="driftNote" data-drift-note class="text-muted-foreground text-xs">{{ driftNote }}</p>
     <details v-if="orphans.length" data-folders-without-draft class="text-sm">
       <summary class="cursor-pointer underline-offset-4 hover:underline">Show folders without a draft ({{ orphans.length }})</summary>

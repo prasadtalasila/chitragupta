@@ -19,6 +19,8 @@ export function useHomeRestore() {
   const restoring = ref(false);
   const told = ref<string[]>([]);
   const refused = ref("");
+  // The paths the last restore wrote, set once the drafts have been read again.
+  const written = ref<string[]>();
 
   function pick(): void {
     told.value = [];
@@ -27,10 +29,11 @@ export function useHomeRestore() {
     picking.value = true;
   }
 
-  function reread(): void {
-    void landing.load();
+  async function reread(paths?: string[]): Promise<void> {
     void landing.loadReviews();
     void status.revisit();
+    await landing.load();
+    written.value = paths;
   }
 
   async function restore(archive: string): Promise<void> {
@@ -38,14 +41,14 @@ export function useHomeRestore() {
     shell.said = "";
     try {
       const result = await confirmThen("/api/draft/dossier/restore/force", { archive }, { action: "Restore", open: false });
-      if (result) reread();
+      if (result) void reread([...(result.payload.new as string[]), ...(result.payload.overwrite as string[])]);
       // Home lists no backups, so only these words say where the file went.
       told.value = result ? ["Done: Restore", ...wordsOf(result)] : [KEPT, archive];
       const [first, ...rest] = told.value;
       shell.said = [rest.length && result ? `${first}.` : first, ...rest].join(" ");
     } catch (error) {
       // A refused restore may still have written some drafts.
-      reread();
+      void reread();
       refused.value = writeProblem(error);
     }
     restoring.value = false;
@@ -53,5 +56,5 @@ export function useHomeRestore() {
     if (document.activeElement === document.body) document.querySelector<HTMLElement>("[data-home-restore]")?.focus();
   }
 
-  return { picking, picked, restoring, told, refused, pick, restore };
+  return { picking, picked, restoring, told, refused, written, pick, restore };
 }
