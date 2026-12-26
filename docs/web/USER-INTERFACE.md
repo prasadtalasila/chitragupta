@@ -38,9 +38,11 @@ From left to right:
   every match in Corpus › Find. **Query** opens the [Query
   page](QUERY.md) for the words in the box, or a saved query like them.
 - **Connected** says whether the server answers.
-- **The theme button** steps through light, dark and your system's
-  setting.
-- **Help** (`F1`) opens this documentation beside your work.
+- **The theme button** switches between light and dark. Until you first
+  press it, the webapp follows your system's setting.
+- **Help** (`F1`) opens this documentation beside your work, at the
+  section about the screen you are on. **All help** lists every page, and
+  **This page** goes back to that section.
 
 ## 🏠 Home
 
@@ -276,17 +278,20 @@ own](DRAFT-ITERATION.md#-the-cards-beside-the-text).
 
 The button in a side pane's header hides it, as `Ctrl+Shift+8` does;
 `Ctrl+Shift+9` hides the Agent pane. A hidden pane leaves a strip that
-brings it back: its name, or for the steps, the Corpus menu and a book's
-pipeline, one icon per group. The conversation keeps running while its
-pane is hidden, and a card that waits for your answer opens the pane.
+brings it back. For the steps, the Corpus menu and a book's pipeline, the
+strip is an arrow above a row of icons. The arrow opens the pane. An icon
+opens it at that group; in a book's pipeline it shows that stage. The
+conversation keeps running while its pane is hidden, and a card that
+waits for your answer opens the pane.
 
 ## 📱 Narrow windows
 
 On narrower windows the layout folds:
 
 - **900 to 1199px:** the steps, the Corpus menu and a book's pipeline
-  become the icon strip, and an icon opens its group in a drawer. The
-  place switcher becomes one button that names the place.
+  become the icon strip. The arrow opens all of it in a drawer, and an
+  icon of the steps or the menu only its group. The place switcher
+  becomes one button that names the place.
 - **Below 900px:** each screen becomes a row of tabs, the Agent always
   last, and the console a bar above them. A draft opens on its **Draft**
   tab, with its steps on the **Steps** tab beside it. A draft's

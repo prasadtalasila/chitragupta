@@ -101,6 +101,34 @@ describe("the corpus screen, on a copy of the sample project", () => {
     await atWidth(page, 1440, "wide");
   });
 
+  it("opens the folded menu whole at 1440px, from its arrow, an icon or its handle, and has no axe-core violation folded", async () => {
+    await atWidth(page, 1440, "wide");
+    await visit(page, "#/corpus/search");
+    const groups = () => page.$$eval(`${MENU} [data-group] h3`, (found) => found.filter((heading) => heading.checkVisibility()).map((heading) => heading.textContent));
+    const all = ["Papers", "Topics", "Citations", "Maintain", "Project"];
+    const fold = async () => {
+      await page.locator('button[aria-label="Hide the corpus menu"]').click();
+      await page.waitForSelector(ICONS);
+      expect(await groups()).toEqual([]);
+    };
+    const opened = async () => {
+      await page.waitForFunction((icons, menu) => !document.querySelector(icons) && document.querySelector(menu)?.checkVisibility(), {}, ICONS, MENU);
+      expect(await groups()).toEqual(all);
+    };
+    await fold();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator(`${ICONS} button[aria-label="Show the corpus menu"]`).click();
+    await opened();
+    await fold();
+    await page.locator(`${ICONS} button[aria-label="Citations"]`).click();
+    await opened();
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("data-view-id"))).toBe("citations-table");
+    await fold();
+    await page.focus('[data-pane-handle="menu"], [role="separator"]');
+    await page.keyboard.press("Enter");
+    await opened();
+  });
+
   it("opens a view in its own tab below 900px, and the menu in the Corpus tab, on 44px targets", async () => {
     await atWidth(page, 375, "narrow");
     await visit(page, "#/corpus/search");

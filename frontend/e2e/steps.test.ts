@@ -172,7 +172,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
       expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1024, "medium");
-    await page.locator(`${ICONS} button[aria-label="Steps"]`).click();
+    await page.locator(`${ICONS} button[aria-label="Show the draft steps"]`).click();
     await page.waitForSelector(`[role="dialog"] ${MENU}`);
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");

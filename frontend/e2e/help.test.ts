@@ -12,6 +12,23 @@ async function openPage(page: Page, title: string): Promise<void> {
   await page.waitForFunction((where) => document.querySelector(where)?.querySelector("h1"), {}, ARTICLE);
 }
 
+// The heading stays at the top of the sheet once the pictures above it have loaded.
+async function atSection(page: Page, id: string): Promise<void> {
+  await page.waitForFunction(
+    (where, wanted) => {
+      const article = document.querySelector(where);
+      const heading = document.getElementById(wanted);
+      if (!article || !heading || document.activeElement !== heading) return false;
+      if (![...article.querySelectorAll("img")].every((image) => image.complete)) return false;
+      const down = heading.getBoundingClientRect().top - article.closest(".overflow-y-auto")!.getBoundingClientRect().top;
+      return down >= -1 && down < 60;
+    },
+    {},
+    ARTICLE,
+    id,
+  );
+}
+
 describe("the webapp's Help sheet and shortcut list", () => {
   let app: App;
   let page: Page;
@@ -27,7 +44,10 @@ describe("the webapp's Help sheet and shortcut list", () => {
   it("opens Help from the docs button, with the docs site's pages", async () => {
     await page.locator('header button[aria-label="Help"]').click();
     await page.waitForSelector(SHEET);
-    expect(await page.evaluate(() => location.hash)).toContain("help=");
+    expect(await page.evaluate(() => location.hash)).toContain("help=here");
+    await atSection(page, "help--step-1-declare-your-own-structure");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator(`${SHEET} button::-p-text(All help)`).click();
     await page.waitForSelector(`${SHEET} nav a`);
     const titles = await page.$$eval(`${SHEET} nav a`, (links) => links.map((link) => link.textContent));
     expect(await page.$eval(`${SHEET} nav > ul > li:first-child > span`, (span) => span.textContent)).toBe("In the webapp");
@@ -104,7 +124,7 @@ describe("the webapp's Help sheet and shortcut list", () => {
     await page.focus(BOX);
     await page.keyboard.press("F1");
     await page.waitForSelector(SHEET);
-    await page.locator(`${SHEET} nav`).wait();
+    await atSection(page, "help--home");
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !location.hash.includes("help="));
