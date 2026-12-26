@@ -135,10 +135,24 @@ export async function wellPlaced(page: Page, side: "right" | "bottom"): Promise<
 
 export async function keysScroll(page: Page): Promise<void> {
   await settledPopup(page);
-  const top = () => page.$eval(BODY, (body) => body.scrollTop);
-  expect(await top()).toBe(0);
+  const cut = (height: string) => page.$eval(BODY, (body, to) => ((body as HTMLElement).style.maxHeight = to), height);
+  await cut("4rem");
+  expect(await page.$eval(BODY, (body) => [body.scrollTop, body.scrollHeight > body.clientHeight])).toEqual([0, true]);
   await page.keyboard.press("PageDown");
   await page.waitForFunction((body) => document.querySelector(body)!.scrollTop > 0, {}, BODY);
+  await cut("");
+}
+
+export function besidePopup(page: Page): Promise<string> {
+  return page.$eval(CANVAS, (host) => {
+    const { cy } = (host as unknown as { _cyreg: { cy: Core } })._cyreg;
+    const { left, top } = host.getBoundingClientRect();
+    const clear = cy.nodes().filter((each) => {
+      const { x, y } = (each as NodeSingular).renderedPosition();
+      return !each.isParent() && !each.hasClass("selected") && document.elementFromPoint(left + x, top + y)?.matches("[data-popup-scrim]") === true;
+    });
+    return clear[0]!.id();
+  });
 }
 
 export const WAYS = ["✕", "Esc", "a press on the view behind"] as const;

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, launch } from "./harness";
 import {
-  byMouse, clearOf, closeBy, focusIsOn, furthest, hashOf, keysScroll, LAPTOP, node, nodeShown, open, openedAs, PHONE, POPUP, type Press, pressButton, pressNode, settledPopup, sized,
+  besidePopup, byMouse, clearOf, closeBy, focusIsOn, furthest, hashOf, keysScroll, LAPTOP, node, nodeShown, open, openedAs, PHONE, POPUP, type Press, pressButton, pressNode, settledPopup, sized,
   TABLET, WAYS, wellPlaced,
 } from "./popup-kit";
 
@@ -136,7 +136,8 @@ describe("details in a popup, on a copy of the sample project", () => {
     await open(page, `#/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
     await openedAs(page, TWIN);
     await settledPopup(page);
-    const { point } = (await node(page, "t:topic-0"))!;
+    const other = await besidePopup(page);
+    const { point } = (await node(page, other))!;
     if (at.hand === "mouse") await page.mouse.click(...point, { count: 2 });
     else {
       await at.press(page, point);
@@ -146,7 +147,7 @@ describe("details in a popup, on a copy of the sample project", () => {
     await new Promise((done) => setTimeout(done, 700));
     expect(await hashOf(page)).toBe("#/corpus/topics/graph?groups=5");
     await at.press(page, point);
-    await openedAs(page, "topic-0");
+    await openedAs(page, other.replace(/^t:/, ""));
   });
 
   it.each([TABLET, LAPTOP])("stays open at $width px when the second press of a double press by $hand on a row lands on Close", async (at) => {

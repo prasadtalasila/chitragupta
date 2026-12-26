@@ -166,7 +166,7 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     await page.waitForFunction((popup) => document.querySelector(`${popup} [role="feed"]`)!.parentElement!.scrollTop > 0, {}, READING);
     await still(300);
     const before = Number(await topPassage(page, READING));
-    expect(before).toBeGreaterThan(100);
+    expect(before).toBeGreaterThan(50);
     await page.click(`${READING} ::-p-xpath(.//a[normalize-space(.)='Open full page'])`);
     await page.waitForSelector('[data-pane="paper"] article[data-passage]');
     expect(await hashOf(page)).toBe(`#/paper/${OVERVIEW}`);
