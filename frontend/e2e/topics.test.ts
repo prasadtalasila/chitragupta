@@ -150,6 +150,38 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await atWidth(page, 1440, "wide");
   });
 
+  it("keeps the Groups popover whole inside a 390 by 844 window, with 44px targets and a list that scrolls to its last row", async () => {
+    await page.setViewport({ width: 390, height: 844 });
+    await page.waitForSelector('body [data-tier="narrow"]');
+    await visit(page, "#/corpus/topics/table");
+    await page.waitForSelector("[data-topic-row]");
+    await page.click('[data-picker="Groups"]');
+    await page.waitForSelector("#topic-groups");
+    const found = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const popover = document.querySelector('[data-slot="popover-content"]') as HTMLElement;
+      const list = document.querySelector("[data-hierarchy]") as HTMLElement;
+      const rows = list.querySelectorAll("li");
+      rows[rows.length - 1]!.scrollIntoView();
+      const last = rows[rows.length - 1]!.getBoundingClientRect();
+      const inside = list.getBoundingClientRect();
+      const { left, right, top, bottom } = popover.getBoundingClientRect();
+      return {
+        within: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
+        popoverScrolls: popover.scrollWidth > popover.clientWidth,
+        slider: box("#topic-groups").height,
+        button: box('[data-picker="Groups"]').height,
+        lastReached: last.top >= inside.top && last.bottom <= inside.bottom,
+      };
+    });
+    expect(found).toMatchObject({ within: true, popoverScrolls: false, lastReached: true });
+    expect(found.slider).toBeGreaterThanOrEqual(44);
+    expect(found.button).toBeGreaterThanOrEqual(44);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    await page.keyboard.press("Escape");
+    await atWidth(page, 1440, "wide");
+  });
+
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
     expect(app.problems).toEqual([]);
   });

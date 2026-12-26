@@ -19,20 +19,22 @@ watch(
 const reached = computed(() => topics.cut.value?.reached ?? null);
 const said = computed(() => (reached.value !== null && reached.value !== held.value ? `${held.value} (the tree gives ${reached.value})` : String(held.value)));
 
-// The stored merge tree as written, closest first; a row naming a topic the Nodes choice hid is left out.
+// The stored merge tree, closest first. Each merge is named by its first shown topic; a row with nothing shown on a side is left out.
 const merges = computed(() => {
   const graph = topics.graph.value!;
   const shown = new Set(graph.topics.map((topic) => topic.label));
-  const stored = new Map(graph.hierarchy.map((merge) => [merge.id, merge]));
-  const drawn = (end: string) => shown.has(end) || stored.has(end);
-  // A known topic label is always a leaf, whatever it looks like.
-  function side(end: string): string {
-    let at = end;
-    while (!shown.has(at) && stored.has(at)) at = stored.get(at)!.a;
-    return at === end ? end : `the group of ${at}`;
+  const under = new Map<string, { first: string; count: number }>();
+  // A known topic label is always a leaf, whatever it looks like; merges are stored children first.
+  const of = (end: string) => (shown.has(end) ? { first: end, count: 1 } : under.get(end));
+  for (const merge of graph.hierarchy) {
+    const left = of(merge.a);
+    const right = of(merge.b);
+    const first = left?.first ?? right?.first;
+    if (first !== undefined) under.set(merge.id, { first, count: (left?.count ?? 0) + (right?.count ?? 0) });
   }
+  const side = (end: string) => (shown.has(end) || under.get(end)!.count === 1 ? of(end)!.first : `the group of ${of(end)!.first}`);
   return graph.hierarchy
-    .filter((merge) => drawn(merge.a) && drawn(merge.b))
+    .filter((merge) => of(merge.a) && of(merge.b))
     .sort((one, other) => one.distance - other.distance)
     .map((merge) => ({ id: merge.id, a: side(merge.a), b: side(merge.b), distance: merge.distance }));
 });

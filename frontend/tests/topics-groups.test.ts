@@ -18,7 +18,7 @@ function listed(): string[] {
   return [...document.querySelectorAll("[data-hierarchy] li")].map((row) => row.textContent!.replace(/\s+/g, " ").trim());
 }
 
-const closestLast = () => topicsServer(() => Promise.resolve({ ...GRAPH, hierarchy: [...GRAPH.hierarchy].reverse() }));
+const closestLast = () => topicsServer(() => Promise.resolve({ ...GRAPH, hierarchy: [GRAPH.hierarchy[1]!, GRAPH.hierarchy[0]!, ...GRAPH.hierarchy.slice(2)] }));
 
 describe("the Groups control", () => {
   it("says the cut on the button, and when the tree gives fewer", async () => {
@@ -81,7 +81,7 @@ describe("the Groups control", () => {
   it("leaves out a merge that names a topic the Nodes choice hid", async () => {
     await topicsAt("/corpus/topics/table?origins=seed");
     await openGroups();
-    expect(listed().filter((row) => !row.startsWith("Cut"))).toEqual(["digital twin + the group of topic-1 at 0.95", "the group of topic-0 + the group of digital twin at 1.55"]);
+    expect(listed().filter((row) => !row.startsWith("Cut"))).toEqual(["digital twin + interoperability standards at 0.95", "anomaly detection + the group of digital twin at 1.55"]);
   });
 
   it("says so when no merge is stored", async () => {
@@ -98,5 +98,21 @@ describe("the Groups control", () => {
     const list = document.querySelector("[data-hierarchy]")!;
     expect(list.classList.contains("overflow-y-auto")).toBe(true);
     expect(list.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("names the first shown topic under a side, drops a row with nothing shown on a side, and writes a lone shown leaf as that topic", async () => {
+    const merge = (id: string, a: string, b: string, distance: number) => ({ id, a, b, distance });
+    const kept = GRAPH.topics.filter((topic) => ["topic-0", "digital twin", "anomaly detection"].includes(topic.label));
+    const hierarchy = [
+      merge("node-1", "topic-1", "digital twin", 0.3),
+      merge("node-2", "node-1", "topic-0", 0.5),
+      merge("node-3", "interoperability standards", "topic-1", 0.6),
+      merge("node-4", "node-3", "anomaly detection", 0.7),
+      merge("node-5", "node-2", "anomaly detection", 0.9),
+      merge("node-6", "anomaly detection", "topic-1", 0.8),
+    ];
+    await topicsAt("/corpus/topics/table", 1440, () => topicsServer(() => Promise.resolve({ ...GRAPH, topics: kept, hierarchy })));
+    await openGroups();
+    expect(listed().filter((row) => !row.startsWith("Cut"))).toEqual(["digital twin + topic-0 at 0.50", "the group of digital twin + anomaly detection at 0.90"]);
   });
 });
