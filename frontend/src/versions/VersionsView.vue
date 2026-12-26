@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import type { Body } from "@/api/authored";
 import { listVersions } from "@/api/drafts";
@@ -39,6 +39,7 @@ const SNAPSHOT: ConfirmOptions = {
 
 // `changed` is a prop, not an emit: Vue drops an emit once the person has left the step, and a write may end after that.
 const props = defineProps<{ draft: string; onChanged?: () => void }>();
+const route = useRoute();
 const router = useRouter();
 const shell = useShellStore();
 const runs = useRuns();
@@ -109,6 +110,16 @@ async function compare(entry: VersionEntry): Promise<void> {
     }
   }, "file");
 }
+
+// A link that promises the changes since the last version: used once, so a reload does not run it again.
+watch(
+  () => route.query.diff === "latest" && entries.value !== null && busy.value === null,
+  async (asked) => {
+    if (!asked) return;
+    await router.replace({ query: { ...route.query, diff: undefined } });
+    if (rows.value.length) void compare(rows.value[0]!);
+  },
+);
 
 // The agent wrote or rolled back the draft while the step is shown.
 async function reload(): Promise<void> {

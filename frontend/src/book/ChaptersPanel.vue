@@ -84,7 +84,7 @@ function menu(line: ChapterLine, item: MenuItem): void {
   const run: Record<MenuItem, () => unknown> = {
     rendered: () => (overlay.value = line),
     edit: () => chapters.open(line, { mode: "edit" }),
-    changes: () => chapters.open(line, { step: "versions" }),
+    changes: () => chapters.open(line, { step: "versions", diff: "latest" }),
     contract: () => chapters.contract(line),
     gate: () => chapters.gated(`Citations: ${label(line)}`, [line]),
     agenda: () => chapters.agendas(`Agenda: ${label(line)}`, [line]),

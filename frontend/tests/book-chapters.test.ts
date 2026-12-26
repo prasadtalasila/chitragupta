@@ -146,7 +146,7 @@ describe("the row menu", () => {
 
   it.each([
     ["edit", "/drafts/twin-basics/ch-vocabulary", { mode: "edit" }],
-    ["changes", "/drafts/twin-basics/ch-vocabulary", { step: "versions" }],
+    ["changes", "/drafts/twin-basics/ch-vocabulary", { step: "versions", diff: "latest" }],
     ["render", "/drafts/twin-basics/ch-vocabulary", { step: "render" }],
     ["copy", "/drafts/twin-basics/ch-vocabulary", {}],
     ["dossier", "/drafts/twin-basics/ch-vocabulary/-/dossier", {}],
