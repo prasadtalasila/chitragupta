@@ -235,33 +235,41 @@ describe("the agenda in the Report step", () => {
     expect([words(find('[aria-label="Filed agenda"] [role=alert]')), find(READ)]).toEqual(["The server is not answering.", null]);
   });
 
-  it("drops a late answer about another draft, and shows none of its text", async () => {
+  async function drafts() {
     const answers: Record<string, (value: unknown) => void> = {};
-    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/review/files?") ? new Promise((done) => (answers[new URLSearchParams(path.split("?")[1]).get("draft")!] = done)) : new Promise(() => undefined))));
     const { stepsEntry } = await import("./steps-data");
+    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/review/files?") ? new Promise((done) => (answers[new URLSearchParams(path.split("?")[1]).get("draft")!] = done)) : new Promise(() => undefined))));
     const props = reactive({ step: stepOf("report")!, draft: "a.md", entry: stepsEntry() });
     await mountWithApp({ render: () => h(AgendaView, props) });
-    props.draft = "b.md";
-    await settle();
-    const files = async (name: string) => answers[`${name}.md`]!(await answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, stale: false }] }));
+    const move = async (draft: string) => {
+      props.draft = draft;
+      await settle();
+    };
+    const files = async (name: string) => {
+      answers[`${name}.md`]!(await answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, stale: false }] }));
+      await settle();
+    };
+    return { answers, move, files };
+  }
+
+  it("drops a late answer about another draft, and shows none of its text", async () => {
+    const { move, files } = await drafts();
+    await move("b.md");
     await files("a");
-    await settle();
     expect(find(READ)).toBeNull();
     await files("b");
-    await settle();
     await press(READ);
     expect(vi.mocked(fetch).mock.calls.map(([path]) => String(path)).filter((path) => path.startsWith("/api/output?"))).toEqual([expect.stringContaining("b.agenda.md")]);
-    props.draft = "c.md";
-    await settle();
+    await move("c.md");
     expect(find(READ)).toBeNull();
     await files("c");
-    await settle();
     expect([words(find(READ)), report()]).toEqual(["Read the report", null]);
-    props.draft = "d.md";
-    await settle();
-    props.draft = "e.md";
-    await settle();
-    answers["d.md"]!(Promise.reject(new TypeError("network")));
+  });
+
+  it("says nothing of a late failure about another draft", async () => {
+    const { answers, move } = await drafts();
+    await move("b.md");
+    answers["a.md"]!(Promise.reject(new TypeError("network")));
     await settle();
     expect(find("[role=alert]")).toBeNull();
   });
