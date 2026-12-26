@@ -6,18 +6,29 @@ import type { Body } from "@/api/authored";
 import { listVersions } from "@/api/drafts";
 import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { VersionEntry } from "@/api/generated/draft/dossier/versions";
-import type { GatePayload } from "@/api/generated/draft/gate";
+import type { DossierExportPayload } from "@/api/generated/draft/dossier/export";
+import { postWrite } from "@/api/outputs";
 import { writeProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
+import { nameOf } from "@/outputs/files";
+import { writeView } from "@/runs/specs";
 import type { ConfirmOptions } from "@/stores/confirm";
+import { logged } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 
+import { useBackups } from "./backups";
+import BackupFiles from "./BackupFiles.vue";
 import ChangeReport from "./ChangeReport.vue";
 import { type Diffed, diffed } from "./diff";
 import { aboutOf, folderOf, refOf, whenOf } from "./format";
+import { wordsOf } from "./outcome";
 import { useRuns } from "./runs";
 
+const EVERYTHING = "back up everything";
+const EXPORT = "/api/draft/dossier/export";
+const FROM_FILE = "[data-backup-restore-file]";
+const RESTORE = "/api/draft/dossier/restore/force";
 const SNAPSHOT: ConfirmOptions = {
   action: "Take a snapshot",
   field: { name: "label", label: "Label", required: true },
@@ -31,10 +42,11 @@ const router = useRouter();
 const shell = useShellStore();
 const runs = useRuns();
 const { busy, problem, run } = runs;
+const backups = useBackups(props.draft);
 const root = ref<HTMLElement | null>(null);
 const entries = ref<VersionEntry[] | null>(null);
 const unread = ref("");
-// The version the last write made, by its folder.
+// The version the last write made, by its folder or, after a restore, its label.
 const made = ref<string | null>(null);
 const done = ref("");
 const notes = ref<string[]>([]);
@@ -55,15 +67,17 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load);
+onMounted(backups.load);
 
+const isNew = (entry: VersionEntry) => made.value !== null && [folderOf(entry), entry.label].includes(made.value);
 const waits = (what: string) => busy.value !== null && busy.value !== what;
 
 // Never taken from where the person moved it. The new row stands in for one the new list no longer holds.
-async function focusBack(button: string): Promise<void> {
+async function focusBack(button: string, instead = "[data-new] [data-version-rollback]"): Promise<void> {
   await nextTick();
   const at = document.activeElement!;
   if (at !== document.body && !at.closest("[data-confirm-write]")) return;
-  const found = root.value?.querySelector<HTMLElement>(button) ?? root.value?.querySelector<HTMLElement>("[data-new] [data-version-rollback]");
+  const found = root.value?.querySelector<HTMLElement>(button) ?? root.value?.querySelector<HTMLElement>(instead);
   found?.focus();
 }
 
@@ -99,48 +113,86 @@ async function reload(): Promise<void> {
 }
 defineExpose({ reload });
 
-async function reread(): Promise<void> {
+async function reread(route: string): Promise<void> {
   outdate();
+  // Not waited for: the list may take a while, and the page's other writes need not.
+  if (route === RESTORE) void backups.load();
   props.onChanged?.();
   await load();
 }
 
-// The core's words for a draft that does not pass; a passing one needs none.
-function failing({ files, problem: why }: GatePayload): string[] {
-  const file = files[0]!;
-  return file.ok && !why ? [] : [why, file.said].filter((words) => words !== null);
+function tell(action: string, words: string[]): void {
+  notes.value = words;
+  done.value = `Done: ${action}`;
+  shell.said = words.length ? `${done.value}. ${words.join(" ")}` : done.value;
 }
 
-async function write(what: string, button: string, route: string, body: Body, options: ConfirmOptions, names: "snapshot" | "saved_as"): Promise<void> {
+async function write(what: string, button: string, route: string, body: Body, options: ConfirmOptions, kept: (result: AuthoredResult) => unknown, instead?: string): Promise<void> {
   await run(what, async () => {
     // Emptied first, so the same words are said again.
     shell.said = "";
     let result: AuthoredResult | null;
     try {
-      result = await confirmThen(route, { draft: props.draft, ...body }, options);
+      result = await confirmThen(route, body, options);
     } catch (error) {
       // A refused write may still have kept a version.
       done.value = "";
       notes.value = [];
-      await reread();
+      await reread(route);
       throw error;
     }
     if (!result) return null;
-    const { payload, gate } = result;
-    made.value = String(payload[names]);
-    notes.value = [...(payload.notes as string[]), ...(gate ? failing(gate as GatePayload) : [])];
-    done.value = `Done: ${options.action}`;
-    shell.said = notes.value.length ? `${done.value}. ${notes.value.join(" ")}` : done.value;
-    await reread();
+    made.value = kept(result) as string | null;
+    tell(options.action, wordsOf(result));
+    await reread(route);
     return result;
+  });
+  await focusBack(button, instead);
+}
+
+const snapshot = () => write("snapshot", "[data-versions-snapshot]", "/api/draft/dossier/snapshot", { draft: props.draft }, SNAPSHOT, ({ payload }) => payload.snapshot);
+
+function rollBack(version: string): Promise<void> {
+  return write(`rollback ${version}`, `[data-version="${version}"] [data-version-rollback]`, "/api/draft/dossier/rollback/force", { draft: props.draft, version }, { action: "Roll back", open: false }, ({ payload }) => payload.saved_as);
+}
+
+// As a CSS string: a file name may hold a quote.
+function restore(archive: string, button = `[data-backup=${JSON.stringify(archive)}] [data-backup-restore]`): Promise<void> {
+  return write(`restore ${archive}`, button, RESTORE, { archive }, { action: "Restore", open: false }, ({ snapshot: label }) => label, FROM_FILE);
+}
+
+function uploaded(archive: string): void {
+  backups.made.value = archive;
+  void backups.load();
+  void restore(archive, FROM_FILE);
+}
+
+async function backUp(what: string, button: string, body: Body): Promise<void> {
+  await run(what, async () => {
+    done.value = "";
+    notes.value = [];
+    shell.said = "Backing up…";
+    try {
+      const view = writeView(EXPORT);
+      const payload = (await logged(view.leaf, postWrite(view, { names: [backups.name.value], ...body }), { open: false })) as unknown as DossierExportPayload;
+      backups.made.value = nameOf(payload.archive);
+      tell("Back up", payload.notes);
+      void backups.load();
+    } catch (error) {
+      shell.said = "";
+      throw error;
+    }
+    return null;
   });
   await focusBack(button);
 }
 
-const snapshot = () => write("snapshot", "[data-versions-snapshot]", "/api/draft/dossier/snapshot", {}, SNAPSHOT, "snapshot");
+function backUpVersion(version: string): Promise<void> {
+  return backUp(`back up ${version}`, `[data-version="${version}"] [data-version-backup]`, { at: version });
+}
 
-function rollBack(version: string): Promise<void> {
-  return write(`rollback ${version}`, `[data-version="${version}"] [data-version-rollback]`, "/api/draft/dossier/rollback/force", { version }, { action: "Roll back", open: false }, "saved_as");
+function backUpEverything(rendered: boolean): Promise<void> {
+  return backUp(EVERYTHING, "[data-backup-everything]", rendered ? { with_rendered: true } : {});
 }
 
 function declare(entry?: VersionEntry): void {
@@ -151,7 +203,7 @@ function declare(entry?: VersionEntry): void {
 <template>
   <div ref="root" data-versions class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm" :aria-busy="busy !== null || undefined">
     <!-- The new row says it for the eye; these words are for a list that could not be read again, or what the core adds. -->
-    <div v-if="done && (unread || notes.length)" data-versions-done>
+    <div v-if="done && (unread || backups.unread.value || notes.length)" data-versions-done>
       <p>{{ done }}</p>
       <p v-for="note in notes" :key="note">{{ note }}</p>
     </div>
@@ -166,7 +218,7 @@ function declare(entry?: VersionEntry): void {
       <h3 class="font-semibold">Versions in this project</h3>
       <p v-if="!entries.length" data-versions-none class="text-muted-foreground">No snapshots yet. Mark a revision, take a snapshot, or hand the draft to the agent.</p>
       <div v-else class="relative shrink-0 overflow-x-auto rounded-md border">
-        <table class="w-full [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-1.5">
+        <table class="w-full [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5 [&_td_button]:px-2">
           <thead class="bg-muted border-b text-start text-xs">
             <tr>
               <th scope="col" class="text-start">#</th>
@@ -177,14 +229,15 @@ function declare(entry?: VersionEntry): void {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="entry in rows" :key="entry.path" :data-version="folderOf(entry)" :data-new="folderOf(entry) === made || undefined" class="data-new:bg-kept/40 border-b last:border-b-0">
-              <td class="font-mono tabular-nums">{{ refOf(entry) }}<span v-if="folderOf(entry) === made" class="sr-only">, new</span></td>
+            <tr v-for="entry in rows" :key="entry.path" :data-version="folderOf(entry)" :data-new="isNew(entry) || undefined" class="data-new:bg-kept/40 border-b last:border-b-0">
+              <td class="font-mono tabular-nums">{{ refOf(entry) }}<span v-if="isNew(entry)" class="sr-only">, new</span></td>
               <td class="whitespace-nowrap tabular-nums">{{ whenOf(entry.taken_at) }}</td>
-              <td class="whitespace-nowrap">{{ entry.taken_by }}</td>
-              <td class="min-w-40">{{ aboutOf(entry) }}<span v-if="!entry.has_dossier" class="text-muted-foreground"> (no dossier)</span></td>
+              <td>{{ entry.taken_by }}</td>
+              <td class="min-w-28">{{ aboutOf(entry) }}<span v-if="!entry.has_dossier" class="text-muted-foreground"> (no dossier)</span></td>
               <td class="whitespace-nowrap">
                 <Button data-version-diff size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `diff ${folderOf(entry)}` || undefined" :disabled="waits(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
                 <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" :disabled="waits(`rollback ${folderOf(entry)}`)" @click="rollBack(folderOf(entry))">Roll back…</Button>
+                <Button v-if="entry.has_dossier" data-version-backup size="sm" variant="outline" class="ms-1 aria-disabled:opacity-50" :aria-disabled="busy === `back up ${folderOf(entry)}` || undefined" :disabled="waits(`back up ${folderOf(entry)}`) || backups.name.value === null" @click="backUpVersion(folderOf(entry))">{{ busy === `back up ${folderOf(entry)}` ? "Backing up…" : "Back up…" }}</Button>
                 <Button data-version-declare size="sm" variant="outline" class="ms-1" @click="declare(entry)">Declare author…</Button>
               </td>
             </tr>
@@ -192,5 +245,6 @@ function declare(entry?: VersionEntry): void {
         </table>
       </div>
     </template>
+    <BackupFiles v-if="entries || unread" :draft="draft" :backups="backups" :runs="runs" :everything="EVERYTHING" @all="backUpEverything" @restore="restore" @uploaded="uploaded" />
   </div>
 </template>

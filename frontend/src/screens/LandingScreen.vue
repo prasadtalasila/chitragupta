@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import ContinueList from "@/landing/ContinueList.vue";
 import GenreCards from "@/landing/GenreCards.vue";
 import type { Genre } from "@/landing/genres";
+import { useHomeRestore } from "@/landing/homeRestore";
 import PaperSearch from "@/landing/PaperSearch.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
@@ -15,8 +16,9 @@ import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useStatusStore } from "@/stores/status";
 
-// Loaded on first open, to keep it out of the landing's JS.
+// Loaded on first open, to keep them out of the landing's JS.
 const NewDraftDialog = defineAsyncComponent(() => import("@/landing/NewDraftDialog.vue"));
+const RestoreFile = defineAsyncComponent(() => import("@/versions/RestoreFile.vue"));
 
 const layout = useLayoutStore();
 const landing = useLandingStore();
@@ -34,6 +36,8 @@ function choose(chosen: Genre): void {
   genre.value = chosen;
   dialogOpen.value = true;
 }
+
+const { picking, picked, restoring, told, refused, pick, restore } = useHomeRestore();
 
 // The cards return to the screen, so their sheet goes: one page never holds them twice.
 watch(cardsShown, (shown) => {
@@ -58,8 +62,15 @@ onBeforeUnmount(() => (shell.landingNotice = null));
           <div class="grid gap-6" :class="layout.homeColumns && 'grid-cols-[2fr_3fr]'">
             <GenreCards v-if="cardsShown" @choose="choose" />
             <ContinueList>
-              <template v-if="!cardsShown" #start>
-                <Button variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
+              <template #start>
+                <Button v-if="!cardsShown" variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
+                <Button variant="outline" size="sm" data-home-restore :disabled="restoring" @click="pick">Restore from a file…</Button>
+              </template>
+              <template #told>
+                <div v-if="told.length" data-home-restored class="rounded-md border p-2 text-sm break-words">
+                  <p v-for="words in told" :key="words">{{ words }}</p>
+                </div>
+                <p v-if="refused" role="alert" class="text-destructive text-sm">{{ refused }}</p>
               </template>
             </ContinueList>
           </div>
@@ -75,4 +86,5 @@ onBeforeUnmount(() => (shell.landingNotice = null));
     </SheetContent>
   </Sheet>
   <NewDraftDialog v-if="genre" v-model:open="dialogOpen" :genre="genre" />
+  <RestoreFile v-if="picked" v-model:open="picking" @uploaded="restore" />
 </template>

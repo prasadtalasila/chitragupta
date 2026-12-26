@@ -115,7 +115,9 @@ export interface StepsPlan {
   tokens?: unknown;
   text?: unknown;
   versions?: unknown;
+  backups?: unknown;
   authorship?: unknown;
+  upload?: unknown;
   carries?: unknown;
   outputs?: Record<string, string>;
 }
@@ -162,6 +164,13 @@ export const ROLLED = {
   gate: { ...GATE, verb: "draft gate" },
 };
 
+export const EXPORTED = { ...ENVELOPE, verb: "draft dossier export", archive: "../p/drafts-made.tar.gz", count: 6, size: 2048, tokens_lines: 0 };
+export const RESTORED = {
+  payload: { ...ENVELOPE, verb: "draft dossier restore", archive: "drafts-made.tar.gz", content_dir: "content", performed: true, new: [], overwrite: [DRAFT], joined: [], tokens_add: 0, tokens_present: 0 },
+  snapshot: "webapp-32-20261226-113000-a1b2",
+  gate: { ...GATE, verb: "draft gate" },
+};
+
 export const SKELETONED = {
   payload: { ...ENVELOPE, verb: "draft dossier skeleton", draft: DRAFT, outline: "content/dossiers/dt-overview/survey/outline.md", title: "Twins", sections: [] },
   snapshot: null,
@@ -172,6 +181,8 @@ const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
   "/api/draft/dossier/rollback/force": ROLLED,
+  "/api/draft/dossier/export": EXPORTED,
+  "/api/draft/dossier/restore/force": RESTORED,
   "/api/draft/dossier/skeleton": SKELETONED,
   "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text and corpus." }, snapshot: null, gate: null },
   "/api/draft/dossier/declare-author": {
@@ -197,6 +208,14 @@ function pick(value: unknown, fallback: unknown) {
   return answer(value ?? fallback);
 }
 
+const PLANNED: readonly [string, keyof StepsPlan][] = [
+  ["/api/draft/tokens/show", "tokens"],
+  ["/api/draft/dossier/versions", "versions"],
+  ["/api/draft/dossier/backups?", "backups"],
+  ["/api/draft/dossier/backups/upload?", "upload"],
+  ["/api/review/authorship", "authorship"],
+];
+
 export function stepsServer(plan: StepsPlan = {}) {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/")) return answer(ledgerAnswer(path));
@@ -215,9 +234,8 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path.startsWith("/api/output?")) return Promise.resolve(new Response("# Agenda\n", { status: 200 }));
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
     if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());
-    if (path.startsWith("/api/draft/tokens/show") && plan.tokens !== undefined) return pick(plan.tokens, null);
-    if (path.startsWith("/api/draft/dossier/versions") && plan.versions !== undefined) return pick(plan.versions, null);
-    if (path.startsWith("/api/review/authorship") && plan.authorship !== undefined) return pick(plan.authorship, null);
+    const planned = PLANNED.find(([start, key]) => path.startsWith(start) && plan[key] !== undefined);
+    if (planned) return pick(plan[planned[1]], null);
     if (path.startsWith("/api/draft/carry/list")) return pick(plan.carries, { draft: DRAFT, carries: [] });
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path in WRITTEN) {

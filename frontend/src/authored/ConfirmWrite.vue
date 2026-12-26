@@ -55,7 +55,8 @@ primary button, named for the write, posts anything. -->
         <input type="checkbox" class="size-4 min-h-4! min-w-4! shrink-0" :name="flag.name" :checked="flag.name in store.body" @change="store.mark(($event.target as HTMLInputElement).checked)" />
         {{ flag.label }}
       </label>
-      <ul v-if="store.confirmation?.details.length" class="flex list-disc flex-col gap-1 ps-5 text-sm">
+      <!-- A restore may name hundreds of files: they scroll, so the buttons stay on the screen. -->
+      <ul v-if="store.confirmation?.details.length" :tabindex="store.confirmation.details.length > 6 ? 0 : undefined" class="flex max-h-[45dvh] list-disc flex-col gap-1 overflow-y-auto ps-5 text-sm wrap-anywhere">
         <li v-for="detail in store.confirmation.details" :key="detail">{{ detail }}</li>
       </ul>
       <fieldset v-if="store.pending?.choose && store.confirmation?.choices" class="flex flex-col gap-1 text-sm">

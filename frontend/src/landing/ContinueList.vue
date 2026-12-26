@@ -43,10 +43,11 @@ onMounted(() => {
 
 <template>
   <section aria-labelledby="continue-title" class="flex min-w-0 flex-col gap-2">
-    <div class="flex items-center justify-between gap-2">
-      <h3 id="continue-title" class="text-sm font-semibold">Continue</h3>
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="continue-title" class="me-auto text-sm font-semibold">Continue</h3>
       <slot name="start" />
     </div>
+    <slot name="told" />
     <div role="status" :aria-busy="landing.state === 'loading' || undefined">
       <p v-if="landing.state === 'loading'">Loading the drafts…</p>
       <p v-else-if="landing.state === 'error'">{{ landing.problem }}</p>
