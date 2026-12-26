@@ -23,12 +23,15 @@ const more = ref(false);
 const undownloaded = ref("");
 // The form under which the last run was refused says why itself.
 const inForm = ref(false);
+// The form's own run leaves it enabled, or its button would lose the keyboard focus; it takes no second press by itself.
+const formRuns = ref(false);
 
 const mine = computed(() => props.runs.running === props.check.aid);
 const making = computed(() => mine.value && props.runs.making);
 const running = computed(() => mine.value && !props.runs.making);
 const filed = computed(() => Object.keys(props.result.files).length > 0);
-const problem = computed(() => (inForm.value && (more.value || props.result.needs) ? "" : props.runs.problems[props.check.aid]) || undownloaded.value);
+const problem = computed(() => (inForm.value && (more.value || props.result.needs) ? "" : props.runs.problems[props.check.aid]) || props.runs.skipped[props.check.aid] || undownloaded.value);
+const waits = computed(() => props.runs.running !== null && !formRuns.value);
 const fixed = computed(() => ({ draft: props.draft }));
 const baseline = computed((): Record<string, string> => (props.result.files.json ? { baseline: props.result.files.json } : {}));
 const print = computed(() => props.check.run.replace("POST", "GET").replace(/\/write$/, "") as Run);
@@ -54,11 +57,14 @@ function make(): void {
 
 async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
   begin();
+  formRuns.value = true;
   try {
     return await props.file(run, body);
   } catch (error) {
     inForm.value = true;
     throw error;
+  } finally {
+    formRuns.value = false;
   }
 }
 
@@ -90,13 +96,13 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     </div>
     <template v-if="result.needs">
       <p data-check-needs>{{ result.needs }}</p>
-      <fieldset data-check-query :disabled="runs.running !== null" class="w-full">
+      <fieldset data-check-query :disabled="waits" class="w-full">
         <RunsView :runs="[check.run]" :fixed="fixed" :title="check.label" :file="query" />
       </fieldset>
     </template>
     <details v-if="!result.needs || filed" data-check-more class="w-full" @toggle="more = ($event.target as HTMLDetailsElement).open">
       <summary class="text-muted-foreground w-fit cursor-pointer">More</summary>
-      <fieldset v-if="more" :disabled="runs.running !== null" class="mt-2">
+      <fieldset v-if="more" :disabled="waits" class="mt-2">
         <RunsView ask-first :runs="others" :fixed="fixed" :preset="baseline" :labels="labels" :title="check.label" :file="fromForm" />
       </fieldset>
     </details>

@@ -39,7 +39,7 @@ watch(
     const { aid: ran, several, making, checks: found } = ended!;
     if (!found) return void read();
     take(ran, found);
-    if (several || runs.problems[ran]) return;
+    if (several || runs.problems[ran] || runs.skipped[ran]) return;
     shell.said = making ? "Done: Make the PDF" : `${checkOf(ran)!.label}: ${found.find((each) => each.aid === ran)!.said}`;
   },
 );

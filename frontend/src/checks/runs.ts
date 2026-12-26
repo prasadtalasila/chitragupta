@@ -22,6 +22,8 @@ export interface CheckRuns {
   told: boolean;
   stopped: boolean;
   problems: Record<string, string>;
+  // Why a report that was filed has no PDF, in the core's words.
+  skipped: Record<string, string>;
   // A new one as each run ends, with the results read after it; null when they could not be read.
   ended: { aid: string; several: boolean; making: boolean; checks: CheckResult[] | null } | null;
 }
@@ -39,7 +41,7 @@ export const useCheckRuns = defineStore("check-runs", {
   state: () => ({ drafts: {} as Record<string, CheckRuns> }),
   actions: {
     of(draft: string): CheckRuns {
-      this.drafts[draft] ??= { running: null, making: false, waiting: [], several: false, told: false, stopped: false, problems: {}, ended: null };
+      this.drafts[draft] ??= { running: null, making: false, waiting: [], several: false, told: false, stopped: false, problems: {}, skipped: {}, ended: null };
       return this.drafts[draft];
     },
     // The check counts as running until its new result is read, so its old one never shows as the new.
@@ -48,6 +50,7 @@ export const useCheckRuns = defineStore("check-runs", {
       const { several, making } = mine;
       mine.running = aid;
       delete mine.problems[aid];
+      delete mine.skipped[aid];
       const view = writeView(run.replace("POST ", ""));
       let payload: Payload | null = null;
       try {
@@ -59,7 +62,7 @@ export const useCheckRuns = defineStore("check-runs", {
       } finally {
         const checks = await getResults(draft, aid).then((found) => found.checks, () => null);
         const why = payload && making && !checks?.find((each) => each.aid === aid)?.files.pdf ? skipped(payload) : "";
-        if (why) mine.problems[aid] = why;
+        if (why) mine.skipped[aid] = why;
         mine.ended = { aid, several, making, checks };
       }
     },

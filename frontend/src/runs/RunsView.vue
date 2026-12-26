@@ -46,6 +46,7 @@ async function load(found: Resolved): Promise<Field[]> {
 }
 
 async function choose(found: Resolved): Promise<void> {
+  if (busy.value) return;
   const shown = await load(found);
   if (!needsForm(shown) && !(props.askFirst && shown.length)) return run();
   await nextTick();
@@ -110,7 +111,8 @@ defineExpose({ choose });
         :key="found.run"
         :pressed="chosen?.run === found.run"
         :data-run="found.run"
-        :disabled="busy"
+        class="aria-disabled:opacity-50"
+        :aria-disabled="busy || undefined"
         @click="choose(found)"
       >{{ wordsFor(found) }}</ToggleButton>
     </div>

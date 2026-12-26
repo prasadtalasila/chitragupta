@@ -81,6 +81,23 @@ describe("a step's runs", () => {
     expect(wrapper.find('[data-field="min_run"] label').text()).toBe("Min run");
   });
 
+  it("keeps the pressed command's focus while it runs, and starts no other", async () => {
+    const wrapper = await shown(VERBATIM);
+    let answer!: (payload: typeof SCANNED) => void;
+    vi.mocked(outputs.postWrite).mockReturnValueOnce(new Promise((done) => (answer = done)));
+    const scan = wrapper.find<HTMLButtonElement>('[data-run="POST /api/review/verbatim/scan/write"]');
+    scan.element.focus();
+    await scan.trigger("click");
+    await settled();
+    expect([scan.attributes("disabled"), scan.attributes("aria-disabled"), document.activeElement]).toEqual([undefined, "true", scan.element]);
+    await wrapper.find('[data-run="GET /api/review/verbatim/overlap"]').trigger("click");
+    await settled();
+    expect(wrapper.find("[data-run-form]").attributes("data-for")).toBe("POST /api/review/verbatim/scan/write");
+    answer(SCANNED);
+    await settled();
+    expect(scan.attributes("aria-disabled")).toBeUndefined();
+  });
+
   it("waits for a command's required values, focusing its form, and prints a read to the console", async () => {
     const wrapper = await shown(VERBATIM);
     await wrapper.find('[data-run="GET /api/review/verbatim/overlap"]').trigger("click");

@@ -60,7 +60,9 @@ describe("Coverage with no search recorded", () => {
     const release = held(fetcher, "/api/review/coverage/write");
     plan.refused = { coverage: "Another command is writing." };
     await ask("twins");
-    expect([words(row("coverage")), find<HTMLFieldSetElement>("[data-check-query]").disabled]).toEqual(["Coverage running", true]);
+    const submit = find("[data-run-form] button[type=submit]");
+    expect([words(row("coverage")), find<HTMLFieldSetElement>("[data-check-query]").disabled]).toEqual(["Coverage running", false]);
+    expect([submit.hasAttribute("disabled"), submit.getAttribute("aria-disabled"), document.activeElement]).toEqual([false, "true", submit]);
     await router.push({ query: { step: "scope" } });
     await shown();
     await router.push({ query: { step: "checks", check: "coverage" } });
@@ -93,6 +95,7 @@ describe("a run from More", () => {
     await unfold();
     await press(scan);
     await press("[data-run-form] button[type=submit]");
+    expect(find<HTMLFieldSetElement>("[data-check-more] fieldset").disabled).toBe(false);
     expect([words(row("verbatim")), words(find("[data-check-run]")), find(all_but_slow).hasAttribute("disabled")]).toEqual(["Verbatim slow running", "Running…", true]);
     await router.push({ query: { step: "scope" } });
     await shown();
@@ -166,7 +169,10 @@ describe("Make the PDF", () => {
     await press('[data-download="make"]');
     await vi.waitFor(() => expect(alert()).toBe("WARNING: skipped pdf -- LuaLaTeX is not installed."));
     expect(words(find("[data-check-said]"))).toBe("The new uncited result.");
+    expect(words(row("uncited"))).toBe("Uncited");
     expect(useShellStore().said).not.toContain("Done");
+    await press("[data-check-run]");
+    await vi.waitFor(() => expect(alert()).toBeNull());
   });
 
   it("waits for another run, and is not offered where a run needs a query", async () => {

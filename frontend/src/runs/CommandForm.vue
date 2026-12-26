@@ -135,7 +135,8 @@ onMounted(() => {
       <p v-if="problems[field.name]" :id="idOf(field, '-problem')" role="alert" class="text-destructive text-xs">{{ problems[field.name] }}</p>
     </div>
     <div>
-      <Button type="submit" :disabled="busy" :aria-busy="busy || undefined">{{ busy ? "Running" : action }}</Button>
+      <!-- Not `disabled`, which would drop the keyboard focus from the button just pressed. -->
+      <Button type="submit" class="aria-disabled:opacity-50" :aria-disabled="busy || undefined" :aria-busy="busy || undefined">{{ busy ? "Running" : action }}</Button>
     </div>
   </form>
 </template>

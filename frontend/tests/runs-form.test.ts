@@ -158,7 +158,8 @@ describe("CommandForm", () => {
     const running = await form(FIELDS, {}, true);
     const button = running.wrapper.get('button[type="submit"]');
     expect(button.text()).toBe("Running");
-    expect(button.attributes()).toMatchObject({ disabled: "", "aria-busy": "true" });
+    expect(button.attributes()).toMatchObject({ "aria-disabled": "true", "aria-busy": "true" });
+    expect(button.attributes("disabled")).toBeUndefined();
     expect(wrapper.get('button[type="submit"]').text()).toBe("Run");
   });
 });
