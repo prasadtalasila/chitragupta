@@ -231,16 +231,15 @@ describe("authored content, on a copy of the sample project", () => {
   });
 
   it("asks before a snapshot, with focus on Cancel, and takes it only on its button", async () => {
-    await page.evaluate((draft) => (location.hash = `#/drafts/${draft}?step=snapshot`), "dt-overview/survey");
-    await page.waitForSelector("[data-run-form] #command-field-label");
+    await go(page, "#/drafts/dt-overview/survey?step=versions", "[data-versions-snapshot]");
     const versions = join(app.project, "content", "dossiers", "dt-overview", "survey", "versions");
     const before = existsSync(versions) ? readdirSync(versions).length : 0;
-    await page.type("[data-run-form] #command-field-label", "before the edit");
-    await page.click("[data-run-form] button[type=submit]");
+    await page.click("[data-versions-snapshot]");
     await page.waitForSelector(DIALOG);
     expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-confirm-cancel"))).toBe(true);
-    expect(await seriousViolations(page)).toEqual([]);
+    await page.type(`${DIALOG} input[name="label"]`, "before the edit");
     await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
+    expect(await seriousViolations(page)).toEqual([]);
     expect(await page.$eval(DIALOG, (found) => found.textContent ?? "")).toContain("labelled `before the edit`");
     await page.click(`${DIALOG} [data-confirm-go]`);
     await page.waitForFunction(() => document.querySelector('[role="log"]')?.textContent?.includes("chitragupta draft dossier snapshot"));

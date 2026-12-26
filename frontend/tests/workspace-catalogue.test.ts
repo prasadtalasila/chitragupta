@@ -4,7 +4,7 @@ import { CHAPTER_VIEWS } from "@/book/chapters";
 import { ASSEMBLE_VIEWS, BOOK_ROWS, OUTLINE_VIEWS } from "@/book/rows";
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
-import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, OVERLAP, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { FILLED_MARK } from "@/steps/marks";
@@ -74,17 +74,28 @@ describe("the step catalogue", () => {
       "Text overlap",
       "Report",
       "Tokens",
-      "Snapshot",
       "Versions",
-      "Roll back",
-      "Restore",
-      "Reviewer copy",
     ]);
     expect(CATALOGUE.filter((step) => step.group === "dossier" && step.guided)).toEqual([]);
     expect(stepOf("carries")).toMatchObject({ group: "draft", label: "Carries", view: "carries", runs: [], guided: false, marks: [] });
     expect(GUIDED_IDS).not.toContain("carries");
     expect(new Set(CATALOGUE.map((step) => step.id)).size).toBe(CATALOGUE.length);
     expect(stepOf("nothing")).toBeNull();
+  });
+
+  it("holds one Backup step besides Declare author", () => {
+    expect(CATALOGUE.filter((step) => step.group === "backup").map((step) => [step.id, step.guided])).toEqual([
+      ["versions", true],
+      ["declare-author", false],
+    ]);
+  });
+
+  it("names only steps that are gone among the merged ones, each opening a step that is there", () => {
+    const ids = CATALOGUE.map((step) => step.id);
+    expect(Object.keys(MERGED).filter((id) => ids.includes(id))).toEqual([]);
+    expect(Object.values(MERGED).filter((found) => !ids.includes(found.opens.step))).toEqual([]);
+    expect(["evidence", "draft", "check", "output", "rollback"].map((id) => stepOf(id)!.id)).toEqual(["retrieval", "content", "report", "render", "versions"]);
+    expect(stepOf("constructor")).toBeNull();
   });
 
   it("marks a step from the stage or task it maps to, and nothing for the rest", () => {
@@ -134,5 +145,16 @@ describe("the ticks", () => {
     expect(readTicks(storage({ [key]: "{}" }), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(storage({ [key]: "not json" }), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(null, "d.md")).toEqual(GUIDED_IDS);
+  });
+
+  it.each([
+    ["an old step", ["content", "snapshot"], ["content", "versions"]],
+    ["an old step and its new page", ["versions", "rollback", "scope"], ["scope", "versions"]],
+    ["only old steps", ["restore", "snapshot", "mark-revision"], ["versions"]],
+    ["an unknown step", ["gone", "redline", "constructor"], ["versions"]],
+    ["none of them", ["brief", "content"], ["content", "brief"]],
+    ["nothing", [], []],
+  ])("moves a saved tick to the page that took it over: %s", (_, kept, ticked) => {
+    expect(readTicks(storage({ [ticksKey("d.md")]: JSON.stringify(kept) }), "d.md")).toEqual(ticked);
   });
 });

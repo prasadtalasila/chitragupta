@@ -62,7 +62,6 @@ const AIDS = review("-the-aids-as-steps");
 const REUSE = review("-provenance-and-verbatim-reuse");
 const DOSSIER = iterating("-step-2-leave-the-dossier-alone");
 const VERSIONS = backup("-compare-two-versions");
-const ARCHIVE = backup("-backing-up-drafts-export-and-restore");
 const RENAMES = iterating("-re-grounding-renamed-citekeys-and-the-copy-edit-pass");
 
 export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
@@ -78,7 +77,6 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   carries: iterating("-carrying-a-section-to-another-draft"),
   "evidence-sidecar": OUTPUT,
   figures: figures("-figures-the-figures-step"),
-  redline: VERSIONS,
   tldr: figures("-tldr-reading-and-writing-a-papers-summary"),
   style: iterating("style"),
   overlap: REUSE,
@@ -96,14 +94,8 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   authorship: review("-who-wrote-what"),
   digest: AIDS,
   tokens: STEPS,
-  snapshot: backup("-take-a-snapshot"),
   versions: VERSIONS,
-  rollback: backup("-roll-back-to-a-version"),
   "declare-author": VERSIONS,
-  restore: ARCHIVE,
-  "reviewer-copy": backup("-read-the-redline"),
-  "mark-revision": backup("-take-a-snapshot"),
-  export: ARCHIVE,
   status: STEPS,
   brief: STEPS,
   "check-evidence": STEPS,

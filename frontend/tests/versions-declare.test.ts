@@ -116,7 +116,7 @@ describe("the Declare author step", () => {
     expect(JSON.parse(String(asked.body))).toMatchObject({ route: DECLARE, body: { author: "ben" } });
   });
 
-  it("lists the snapshots in its At field as Against does", async () => {
+  it("lists the snapshots in its At field, newest first", async () => {
     setActivePinia(createPinia());
     await stepsAt(observer, 1440, { versions: versions() }, "?step=declare-author");
     await formShown();

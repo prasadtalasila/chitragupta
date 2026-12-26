@@ -95,9 +95,10 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
 
   it("snapshots, then edits line 8 and saves through the gate", { timeout: SLOW }, async () => {
     before = chapter();
-    await go(page, `${DRAFT}?step=snapshot`, "[data-run-form] #command-field-label");
-    await page.type("[data-run-form] #command-field-label", "before my edit");
-    await page.click("[data-run-form] button[type=submit]");
+    await go(page, `${DRAFT}?step=versions`, "[data-versions-snapshot]");
+    await page.click("[data-versions-snapshot]");
+    await page.waitForSelector('[data-confirm-write] input[name="label"]');
+    await page.type('[data-confirm-write] input[name="label"]', "before my edit");
     await confirmWrite(page);
     await logged(page, "Label: before my edit");
     await clearConsole(page);

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { resolve } from "@/runs/runs";
 
-import { CATALOGUE, GROUPS, type Step } from "./catalogue";
+import { CATALOGUE, GROUPS, MERGED, type Step } from "./catalogue";
 
 const open = defineModel<boolean>("open", { required: true });
 defineProps<{ ticked: readonly string[] }>();
@@ -17,7 +17,8 @@ watch(open, (now) => {
 });
 
 function matches(found: Step, words: string): boolean {
-  const said = [found.label, ...[...found.runs, ...(found.also ?? [])].map((run) => resolve(run).view.leaf)].join(" ").toLowerCase();
+  const was = Object.values(MERGED).filter((merged) => merged.opens.step === found.id).map((merged) => merged.label);
+  const said = [found.label, ...was, ...[...found.runs, ...(found.also ?? [])].map((run) => resolve(run).view.leaf)].join(" ").toLowerCase();
   return said.includes(words);
 }
 

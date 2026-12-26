@@ -29,20 +29,6 @@ describe("tier-4 writes on the draft's steps", () => {
     (dialog().querySelector("[data-confirm-go]") as HTMLButtonElement).click();
   }
 
-  it("takes a snapshot with its label only on the dialog's button, and logs it", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=snapshot");
-    await vi.waitFor(() => expect(document.querySelector("#command-field-label")).not.toBeNull());
-    const input = document.querySelector<HTMLInputElement>("#command-field-label")!;
-    input.value = "before";
-    input.dispatchEvent(new Event("input"));
-    await submit();
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain("This keeps it."), { timeout: 2000 });
-    expect(calls(fetcher, "/api/draft/dossier/snapshot")).toBe(0);
-    await go();
-    await vi.waitFor(() => expect(calls(fetcher, "/api/draft/dossier/snapshot")).toBe(1));
-    await vi.waitFor(() => expect(useConsoleStore().last?.text).toContain("Snapshot: 005-before"));
-  });
-
   it("writes the outline skeleton and the references through their confirmations", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=outline");
     await vi.waitFor(() => expect(document.querySelector("[data-from-headings]:not([disabled])")).not.toBeNull());

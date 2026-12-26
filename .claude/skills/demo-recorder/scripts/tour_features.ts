@@ -30,7 +30,7 @@ export function corpusViews(): (Feature & { path: string })[] {
 }
 
 export function draftSteps(): string[] {
-  return ids("workspace/catalogue.ts", /^ {2}(?:step|report)\("([a-z-]+)"/gm);
+  return ids("workspace/catalogue.ts", /^ {2}(?:step|report)\(\s*"([a-z-]+)"/gm);
 }
 
 export interface Context {

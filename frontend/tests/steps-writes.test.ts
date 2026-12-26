@@ -41,12 +41,7 @@ describe("the output steps' writes", () => {
     expectNoNumberedReference();
   });
 
-  it("writes the reviewer copy and the evidence sidecar, listing what each wrote", async () => {
-    await stepsAt(observer, 1440, {}, "?step=reviewer-copy");
-    await submit();
-    await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.diff.pdf"]')).not.toBeNull());
-    unmountAll();
-    observer = stubLanding();
+  it("writes the evidence sidecar, listing what it wrote", async () => {
     await stepsAt(observer, 1440, {}, "?step=evidence-sidecar");
     await submit();
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.evidence.md"]')).not.toBeNull());

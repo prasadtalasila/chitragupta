@@ -2,17 +2,20 @@ import { type Ref, ref, watch } from "vue";
 
 import { readItem, removeItem, storageOf, writeItem } from "@/lib/storage";
 
-import { CATALOGUE, GUIDED_IDS } from "./catalogue";
+import { CATALOGUE, GUIDED_IDS, stepOf } from "./catalogue";
 
 export function ticksKey(draft: string): string {
   return `chitragupta.steps.${draft}`;
 }
 
-// Absent, unreadable or not a list of ids: the guided steps.
+// Absent, unreadable or not a list of ids: the guided steps. An id that was merged counts as the step it went to.
 export function readTicks(storage: Storage | null, draft: string): string[] {
   try {
     const found: unknown = JSON.parse(readItem(storage, ticksKey(draft)) ?? "null");
-    if (Array.isArray(found)) return CATALOGUE.map((step) => step.id).filter((id) => found.includes(id));
+    if (Array.isArray(found)) {
+      const kept = found.map((id) => stepOf(String(id)));
+      return CATALOGUE.filter((step) => kept.includes(step)).map((step) => step.id);
+    }
   } catch {
     return [...GUIDED_IDS];
   }

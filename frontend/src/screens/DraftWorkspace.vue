@@ -21,9 +21,9 @@ import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
-import { prepMarks, type Group, stepOf, unwritten } from "@/workspace/catalogue";
+import { type Group, mergedOf, prepMarks, stepOf, unwritten } from "@/workspace/catalogue";
 import StageChip from "@/workspace/StageChip.vue";
-import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
+import { LAST_DRAFT_KEY, type Mode, modeOf } from "@/workspace/modes";
 import { ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { titleOnly } from "@/workspace/prep";
@@ -100,11 +100,12 @@ function setQuery(changes: Record<string, string | undefined>): void {
   void router.replace({ path: route.path, query: { ...route.query, ...changes } });
 }
 
-// A link from before the workspace names the old screen's stage; it is the step that stage became.
+// A link to a step that is gone. The version it named was for that step's form, which went with it.
 watch(
   () => route.query.step,
   (asked) => {
-    if (typeof asked === "string" && asked in OLD_STEPS && OLD_STEPS[asked] !== asked) setQuery({ step: OLD_STEPS[asked] });
+    const merged = typeof asked === "string" ? mergedOf(asked) : null;
+    if (merged) setQuery({ against: undefined, version: undefined, ...merged.opens });
   },
   { immediate: true },
 );

@@ -223,7 +223,7 @@ function declare(entry?: VersionEntry): void {
       </div>
       <ChangeReport v-if="report" :key="report.nth" :draft="draft" :entry="report.entry" :found="report.found" :runs="runs" @close="closeReport" />
       <h3 class="font-semibold">Versions in this project</h3>
-      <p v-if="!entries.length" data-versions-none class="text-muted-foreground">No snapshots yet. Mark a revision, take a snapshot, or hand the draft to the agent.</p>
+      <p v-if="!entries.length" data-versions-none class="text-muted-foreground">No snapshots yet. Take a snapshot, or hand the draft to the agent.</p>
       <div v-else class="relative shrink-0 overflow-x-auto rounded-md border">
         <table class="w-full [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5 [&_td_button]:px-2">
           <thead class="bg-muted border-b text-start text-xs">

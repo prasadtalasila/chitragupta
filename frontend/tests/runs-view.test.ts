@@ -117,14 +117,14 @@ describe("a step's runs", () => {
   });
 
   it("posts a tier-4 write only through its confirmation, and does nothing when it is cancelled", async () => {
-    const wrapper = await shown(["POST /api/draft/dossier/snapshot"]);
-    await wrapper.find("#command-field-label").setValue("before");
+    const wrapper = await shown(stepOf("declare-author")!.runs);
+    await wrapper.find("#command-field-author").setValue("ben");
     vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
     await wrapper.find("form").trigger("submit");
     await settled();
-    expect(authored.confirmThen).toHaveBeenCalledWith("/api/draft/dossier/snapshot", { draft: DRAFT, label: "before" }, { action: "Snapshot" });
+    expect(authored.confirmThen).toHaveBeenCalledWith("/api/draft/dossier/declare-author", { draft: DRAFT, author: "ben" }, { action: "Declare author" });
     expect(wrapper.emitted("wrote")).toBeUndefined();
-    vi.mocked(authored.confirmThen).mockResolvedValueOnce({ payload: { verb: "draft dossier snapshot", snapshot: "005-before" }, snapshot: null, gate: null });
+    vi.mocked(authored.confirmThen).mockResolvedValueOnce({ payload: { verb: "draft dossier declare-author" }, snapshot: null, gate: null });
     await wrapper.find("form").trigger("submit");
     await settled();
     expect(wrapper.emitted("wrote")).toHaveLength(1);

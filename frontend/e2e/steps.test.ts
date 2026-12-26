@@ -102,6 +102,22 @@ describe("the draft's steps, on a copy of the sample project", () => {
     }
   });
 
+  it("shows one Backup step, opens it from an old step's link, and finds it by that step's name", async () => {
+    const backup = () => page.$$eval(`${MENU} [data-group="backup"] [data-step-id]`, (found) => found.map((button) => button.textContent?.trim()));
+    expect(await backup()).toEqual(["Versions"]);
+    await page.evaluate(() => (location.hash = "#/drafts/dt-overview/survey?step=rollback&version=001&pane=draft"));
+    await page.waitForSelector(`${VIEW}[data-step="versions"]`);
+    await page.waitForFunction(() => location.hash === "#/drafts/dt-overview/survey?step=versions&pane=draft");
+    await openPalette(page);
+    expect(await backup()).toEqual(["Versions"]);
+    await page.type(`${PALETTE} [data-palette-search]`, "Roll back");
+    expect(await page.$$eval(`${PALETTE} label:has([data-tick])`, (found) => found.map((label) => label.querySelector("input")?.dataset.tick))).toEqual(["versions"]);
+    await page.click(`${PALETTE} [data-palette-done]`);
+    await page.waitForFunction((palette) => !document.querySelector(palette), {}, PALETTE);
+    await page.click(`${MENU} [data-menu-mode="guided"]`);
+    await goTo(page, "content");
+  });
+
   it("adds a step with + Add a step, brings the Dossier group with a Dossier step, hides an unticked guided step, and resets", async () => {
     await openPalette(page);
     await tick(page, "status");

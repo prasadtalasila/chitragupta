@@ -132,7 +132,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "report-desktop");
   });
 
-  it("Draft › Render's files with the PDF in the viewer, and Backup › Snapshot with its console output", { timeout: 4 * SLOW }, async () => {
+  it("Draft › Render's files with the PDF in the viewer", { timeout: 4 * SLOW }, async () => {
     await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] [data-rerender]`);
     await page.locator(`${VIEW} [data-rerender]`).click();
     await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
@@ -151,12 +151,17 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     utimesSync(chapter, earlier, earlier);
     await page.reload();
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
-    await page.type("[data-run-form] #command-field-label", "before the review");
-    await page.click("[data-run-form] button[type=submit]");
+  });
+
+  it("Backup › Versions asking for a snapshot's label", { timeout: SLOW }, async () => {
+    await go(page, `#/drafts/dt-overview/staleness-chapter?step=versions`, "[data-versions-snapshot]");
+    await page.click("[data-versions-snapshot]");
+    await page.waitForSelector('[data-confirm-write] input[name="label"]');
+    await page.type('[data-confirm-write] input[name="label"]', "before the review");
+    await page.waitForSelector("[data-confirm-write] [data-confirm-go]:not([disabled])");
+    await shot(page, WEB, "snapshot-desktop");
     await confirmWrite(page);
     await logged(page, "chitragupta draft dossier snapshot");
-    await shot(page, WEB, "snapshot-desktop");
   });
 
   it("the toolbar after Hand to agent, its Agent writes menu open", { timeout: SLOW }, async () => {

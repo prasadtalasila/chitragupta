@@ -64,14 +64,11 @@ onMounted(() => {
   void suggest("book", async () => ((await getSpecStatus({ all: "true" })) as SpecBooksPayload).books.map((entry) => entry.book));
   const draft = props.draft;
   if (!draft) return;
-  const versions = (rollable: boolean) => async () => {
-    const shown = (await listVersions(draft)).dossier_versions.filter((entry) => !rollable || entry.has_dossier);
+  void suggest("at", async () => {
+    const shown = (await listVersions(draft)).dossier_versions;
     labels.value = { ...labels.value, ...Object.fromEntries(shown.map((entry) => [folderOf(entry), versionLine(entry)])) };
-    return shown.reverse().map(folderOf);
-  };
-  void suggest("against", versions(false));
-  void suggest("at", versions(false));
-  void suggest("version", versions(true));
+    return shown.toReversed().map(folderOf);
+  });
 });
 </script>
 

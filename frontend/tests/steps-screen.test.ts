@@ -25,7 +25,7 @@ const GUIDED = [
   "Draft: –Skeleton, not used: ○Content, pending: References: Render",
   "Review: Style: Text overlap: ✓Report, done",
   "Cost: Tokens",
-  "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",
+  "Backup: Versions",
 ];
 
 describe("the step menu at 1440px", () => {
@@ -54,9 +54,9 @@ describe("the step menu at 1440px", () => {
     stepButton("scope").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(document.activeElement).toBe(stepButton("outline"));
     stepButton("outline").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
-    expect(document.activeElement).toBe(stepButton("reviewer-copy"));
-    stepButton("reviewer-copy").dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true }));
-    expect(document.activeElement).toBe(stepButton("reviewer-copy"));
+    expect(document.activeElement).toBe(stepButton("versions"));
+    stepButton("versions").dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true }));
+    expect(document.activeElement).toBe(stepButton("versions"));
   });
 
   it("starts at the step an old link names, as the step it became, and binds nothing on arriving", async () => {

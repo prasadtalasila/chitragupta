@@ -43,6 +43,10 @@ describe("the current page's help", () => {
     expect(helpFor({ meta: { screen: "draft" }, query: { step: "gone" } })).toEqual(content);
   });
 
+  it("is the new page's where the address still names a merged step", () => {
+    expect(helpFor({ meta: { screen: "draft" }, query: { step: "rollback" } })).toEqual(helpFor({ meta: { screen: "draft" }, query: { step: "versions" } }));
+  });
+
   it("opens the Citations graph at what your corpus cites", () => {
     expect(helpFor({ meta: { screen: "corpus", view: "citations-graph" }, query: {} })).toEqual({ slug: "web-explore", at: "-citations-what-your-corpus-cites-and-what-cites-it" });
   });

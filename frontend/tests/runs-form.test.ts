@@ -109,50 +109,31 @@ describe("CommandForm", () => {
     vi.mocked(drafts.listVersions).mockResolvedValue({
       dossier_versions: [versionEntry(1, { label: "20261128 book print" }), versionEntry(2, { trigger: "mark-revision", taken_by: "mark-revision", revision_label: "tighten" })],
     } as never);
-    const against: Field = { name: "against", label: "Against", kind: "str", many: false, required: false, choices: null, help: "", hint: "" };
-    const { wrapper } = await form([against], {}, false, "content/drafts/survey.md");
+    const at: Field = { name: "at", label: "Up to snapshot", kind: "str", many: false, required: false, choices: null, help: "", hint: "" };
+    const { wrapper } = await form([at], {}, false, "content/drafts/survey.md");
     expect(drafts.listVersions).toHaveBeenCalledWith("content/drafts/survey.md");
-    const input = wrapper.get("#command-field-against");
-    expect(input.attributes()).toMatchObject({ list: "command-field-against-suggest", autocomplete: "off" });
-    const options = wrapper.findAll("#command-field-against-suggest option");
+    const input = wrapper.get("#command-field-at");
+    expect(input.attributes()).toMatchObject({ list: "command-field-at-suggest", autocomplete: "off" });
+    const options = wrapper.findAll("#command-field-at-suggest option");
     expect(options.map((option) => option.attributes("value"))).toEqual(["002", "001-20261128-book-print"]);
     expect(options.map((option) => option.attributes("label"))).toEqual([
       "002 · 14 Dec 2026 10:05 · mark-revision · “tighten”",
       "001 · 14 Dec 2026 10:05 · manual · 20261128 book print",
     ]);
     vi.mocked(drafts.listVersions).mockClear();
-    const unfixed = await form([against]);
+    const unfixed = await form([at]);
     expect(drafts.listVersions).not.toHaveBeenCalled();
-    expect(unfixed.wrapper.get("#command-field-against").attributes("autocomplete")).toBeUndefined();
-  });
-
-  it("suggests only the snapshots that hold a dossier for a rollback's version, and every one for against", async () => {
-    vi.mocked(drafts.listVersions).mockResolvedValue({
-      dossier_versions: [versionEntry(2, { label: "old", has_dossier: false }), versionEntry(3, { label: "sent" })],
-    } as never);
-    const version: Field = { name: "version", label: "Version", kind: "str", many: false, required: true, choices: null, help: "", hint: "" };
-    const against: Field = { ...version, name: "against", label: "Against", required: false };
-    const { wrapper } = await form([version, against], {}, false, "content/drafts/survey.md");
-    expect(wrapper.get("#command-field-version").attributes()).toMatchObject({ list: "command-field-version-suggest", autocomplete: "off" });
-    expect(wrapper.findAll("#command-field-version-suggest option").map((option) => option.attributes("value"))).toEqual(["003-sent"]);
-    expect(wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("value"))).toEqual(["003-sent", "002-old"]);
+    expect(unfixed.wrapper.get("#command-field-at").attributes("autocomplete")).toBeUndefined();
   });
 
   it("offers every snapshot in the pickers, newest first", async () => {
     vi.mocked(drafts.listVersions).mockResolvedValue({ dossier_versions: [versionEntry(1), agentRun(2, "end", "survey-writer")] } as never);
-    const against: Field = { name: "against", label: "Against", kind: "str", many: false, required: false, choices: null, help: "", hint: "" };
-    const { wrapper } = await form([against], {}, false, "content/drafts/survey.md");
-    expect(wrapper.findAll("#command-field-against-suggest option").map((option) => option.attributes("label"))).toEqual([
+    const at: Field = { name: "at", label: "Up to snapshot", kind: "str", many: false, required: false, choices: null, help: "", hint: "" };
+    const { wrapper } = await form([at], {}, false, "content/drafts/survey.md");
+    expect(wrapper.findAll("#command-field-at-suggest option").map((option) => option.attributes("label"))).toEqual([
       "002 · 14 Dec 2026 10:05 · agent-run · end · survey-writer",
       "001 · 14 Dec 2026 10:05 · manual",
     ]);
-  });
-
-  it("suggests no version when no snapshot holds a dossier", async () => {
-    vi.mocked(drafts.listVersions).mockResolvedValue({ dossier_versions: [{ path: "dossiers/survey/versions/002-old", has_dossier: false }] } as never);
-    const version: Field = { name: "version", label: "Version", kind: "str", many: false, required: true, choices: null, help: "", hint: "" };
-    const { wrapper } = await form([version], {}, false, "content/drafts/survey.md");
-    expect(wrapper.findAll("#command-field-version-suggest option")).toEqual([]);
   });
 
   it("skips a draft with no file, and works with no suggestions when a list fails or is not needed", async () => {

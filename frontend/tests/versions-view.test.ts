@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { stubResizeObserver, unmountAll } from "./helpers";
-import { settle, stubLanding } from "./landing-dom";
+import { stubLanding } from "./landing-dom";
 import { stepsAt } from "./steps-dom";
 import { rows, versions } from "./versions-data";
 
@@ -32,7 +32,7 @@ describe("the Versions step", () => {
 
   it("says how to take a first snapshot when there is none", async () => {
     await stepsAt(observer, 1440, { versions: versions([]) }, "?step=versions");
-    expect(document.querySelector("[data-versions-none]")?.textContent).toContain("No snapshots yet");
+    expect(document.querySelector("[data-versions-none]")?.textContent).toBe("No snapshots yet. Take a snapshot, or hand the draft to the agent.");
   });
 
   it("names the problem when the list cannot be read", async () => {
@@ -43,14 +43,5 @@ describe("the Versions step", () => {
   it("says the server is not answering when it is offline", async () => {
     await stepsAt(observer, 1440, { versions: "offline" }, "?step=versions");
     expect(document.querySelector('[data-versions] [role="alert"]')?.textContent).toBe("The server is not answering.");
-  });
-});
-
-describe("a version chosen in the table", () => {
-  it("is filled in on the step it opened", async () => {
-    await stepsAt(observer, 1440, { versions: versions() }, "?step=reviewer-copy&against=006-plain");
-    document.querySelector<HTMLButtonElement>('[data-step-view] button')?.click();
-    await settle();
-    expect(document.querySelector<HTMLInputElement>("#command-field-against")?.value).toBe("006-plain");
   });
 });

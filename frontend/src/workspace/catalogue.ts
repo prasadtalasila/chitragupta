@@ -3,7 +3,7 @@ import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/ste
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions" | "carries";
+export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -82,7 +82,6 @@ export const CATALOGUE: readonly Step[] = [
     "POST /api/figure/look/draft",
     "POST /api/figure/new",
   ]),
-  step("redline", "draft", "Redline", "runs", ["POST /api/draft/diff"]),
   step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
   step("style", "review", "Style", "runs", ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore"], {
     ...GUIDED,
@@ -117,14 +116,20 @@ export const CATALOGUE: readonly Step[] = [
   report("authorship", "Authorship", "authorship"),
   step("digest", "review", "Digest", "runs", ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"]),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
-  step("snapshot", "backup", "Snapshot", "runs", ["POST /api/draft/dossier/snapshot"], GUIDED),
-  step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], { ...GUIDED, also: ["GET /api/draft/dossier/backups"] }),
-  step("rollback", "backup", "Roll back", "runs", ["POST /api/draft/dossier/rollback/force"], GUIDED),
+  step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], {
+    ...GUIDED,
+    also: [
+      "POST /api/draft/dossier/snapshot",
+      "POST /api/draft/dossier/mark-revision",
+      "POST /api/draft/dossier/rollback/force",
+      "POST /api/draft/diff",
+      "POST /api/draft/diff/redline",
+      "GET /api/draft/dossier/backups",
+      "POST /api/draft/dossier/export",
+      "POST /api/draft/dossier/restore/force",
+    ],
+  }),
   step("declare-author", "backup", "Declare author", "runs", ["POST /api/draft/dossier/declare-author"]),
-  step("restore", "backup", "Restore", "runs", ["POST /api/draft/dossier/restore/force"], GUIDED),
-  step("reviewer-copy", "backup", "Reviewer copy", "outputs", ["POST /api/draft/diff/redline"], GUIDED),
-  step("mark-revision", "backup", "Mark revision", "runs", ["POST /api/draft/dossier/mark-revision"]),
-  step("export", "backup", "Export", "runs", ["POST /api/draft/dossier/export"]),
   step("status", "dossier", "Status", "runs", ["GET /api/draft/dossier/status"]),
   step("brief", "dossier", "Brief", "runs", ["GET /api/draft/dossier/brief"]),
   step("check-evidence", "dossier", "Check evidence", "runs", ["GET /api/draft/dossier/check-evidence"]),
@@ -139,6 +144,31 @@ export const CATALOGUE: readonly Step[] = [
   step("steering", "dossier", "Steering", "document", [], { file: "steering.md" }),
   step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
 ];
+
+// A step that is gone, or a stage of the screen before the workspace: its link, its saved tick and its old label lead to
+// the step that took it over. `opens` is what the address then asks for: the step, and anything it opens with.
+export interface Merged {
+  label?: string;
+  opens: Readonly<{ step: string; [name: string]: string }>;
+}
+
+export const MERGED: Readonly<Record<string, Merged>> = {
+  snapshot: { label: "Snapshot", opens: { step: "versions" } },
+  rollback: { label: "Roll back", opens: { step: "versions" } },
+  "reviewer-copy": { label: "Reviewer copy", opens: { step: "versions" } },
+  restore: { label: "Restore", opens: { step: "versions" } },
+  export: { label: "Export", opens: { step: "versions" } },
+  redline: { label: "Redline", opens: { step: "versions" } },
+  "mark-revision": { label: "Mark revision", opens: { step: "versions" } },
+  evidence: { opens: { step: "retrieval" } },
+  draft: { opens: { step: "content" } },
+  check: { opens: { step: "report" } },
+  output: { opens: { step: "render" } },
+};
+
+export function mergedOf(id: string): Merged | null {
+  return Object.hasOwn(MERGED, id) ? MERGED[id]! : null;
+}
 
 export type PrepMark = "done" | "filled" | "empty";
 
@@ -166,8 +196,10 @@ export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
 
 export const GUIDED_IDS: readonly string[] = CATALOGUE.filter((found) => found.guided).map((found) => found.id);
 
+// The step an id names, or the one that took it over.
 export function stepOf(id: string): Step | null {
-  return CATALOGUE.find((found) => found.id === id) ?? null;
+  const now = mergedOf(id)?.opens.step ?? id;
+  return CATALOGUE.find((found) => found.id === now) ?? null;
 }
 
 type Stage = StepsEntry["stage"];

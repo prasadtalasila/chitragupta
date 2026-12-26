@@ -394,10 +394,11 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await tap(page, `${VIEW} [aria-label="View staleness-chapter.pdf"]`);
   await page.waitForSelector(`${VIEW} [data-output-viewer] [data-page]`, { timeout: LONG_WAIT });
   await caption(page, r, "The rendered files, with the PDF open in the viewer", 3.5);
-  await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
-  await caption(page, r, "Backup › Snapshot: a labelled copy of the draft and its dossier", 2);
-  await typeSlowly(page, "[data-run-form] #command-field-label", "before the review");
-  await tap(page, "[data-run-form] button[type=submit]");
+  await go(page, `#/drafts/dt-overview/staleness-chapter?step=versions`, "[data-versions-snapshot]");
+  await caption(page, r, "Backup › Versions: a snapshot is a labelled copy of the draft and its dossier", 2);
+  await tap(page, "[data-versions-snapshot]");
+  await page.waitForSelector('[data-confirm-write] input[name="label"]');
+  await typeSlowly(page, '[data-confirm-write] input[name="label"]', "before the review");
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier snapshot");
   await caption(page, r, "Every button shows the command it ran in the console", 3.5);
