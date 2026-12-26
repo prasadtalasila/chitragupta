@@ -214,7 +214,8 @@ def main() -> int:
     if result.returncode == GATE_COULD_NOT_RUN:
         _block(
             "The citation gate could not read the ledger, the draft or its "
-            "settings, so nothing in the draft was checked -- this is not a bad citekey. It is blocked "
+            "settings, so nothing in the draft was checked -- this is not a "
+            "bad citekey. It is blocked "
             "until the gate can run; fix what the gate reports below, and "
             "this file will be re-checked automatically on your next write "
             f"to it.\n\n{result.stdout}{result.stderr}"
