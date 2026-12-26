@@ -91,7 +91,7 @@ describe("the dossier page at 1440px", () => {
     expect(fileButton("scope.md").textContent).toContain("Scope, reader, glossary");
     expect(fileButton("evidence.md").textContent).toContain("Kept evidence");
     expect(fileButton("scope.md").getAttribute("aria-current")).toBe("true");
-    expect(document.querySelector('[data-pane="file"] h2')?.textContent).toBe("scope.md");
+    expect(document.querySelector('[data-pane="file"] [data-screen-heading]')?.textContent).toBe("scope.md");
     await vi.waitFor(() => expect(document.querySelector("[data-read-side]")?.textContent).toContain("scope.md"));
   });
 

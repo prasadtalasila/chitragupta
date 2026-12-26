@@ -31,6 +31,7 @@ const HelpSheet = defineAsyncComponent(() => import("./HelpSheet.vue"));
 const ShortcutDialog = defineAsyncComponent(() => import("./ShortcutDialog.vue"));
 const ConfirmWrite = defineAsyncComponent(() => import("@/authored/ConfirmWrite.vue"));
 
+const SKIP = "sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-2";
 const NO_MIDDLE = "This screen has two panes, so there is no middle pane to focus.";
 
 const root = ref<HTMLElement | null>(null);
@@ -79,6 +80,11 @@ function paneFor(action: Action): string | null | undefined {
   if (action === "focus-corpus") return spec.first;
   if (action === "focus-paper") return spec.middle;
   return action === "focus-agent" ? "agent" : undefined;
+}
+
+async function skipToMain(): Promise<void> {
+  await showPane(SCREENS[screen.value].flex);
+  document.querySelector<HTMLElement>("[data-screen-heading]")?.focus();
 }
 
 function toggled(action: Action): boolean {
@@ -152,16 +158,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="bg-background flex h-dvh flex-col overflow-hidden" :data-tier="layout.tier" :data-screen="screen">
-    <a
-      href="#agent-pane"
-      class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-2"
-      @click.prevent="showPane('agent')"
-    >Skip to the Agent pane</a>
+    <a href="#main" :class="SKIP" @click.prevent="skipToMain">Skip to the main content</a>
+    <a href="#agent-pane" :class="SKIP" @click.prevent="showPane('agent')">Skip to the Agent pane</a>
     <TopBar />
     <!-- Outside the panes, so it is heard while the Agent pane is a background tab. -->
     <p aria-live="polite" class="sr-only">{{ agent.waiting ? "The agent is waiting for you." : "" }}</p>
     <p aria-live="polite" data-ask-said class="sr-only">{{ shell.said }}</p>
-    <main class="min-h-0 flex-1">
+    <main id="main" class="min-h-0 flex-1">
       <RouterView />
     </main>
     <!-- Below 900px the tabs draw it, above themselves. -->

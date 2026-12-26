@@ -20,9 +20,10 @@ import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
-import { prepMarks, type Group, stepOf } from "@/workspace/catalogue";
+import { prepMarks, type Group, stepOf, unwritten } from "@/workspace/catalogue";
 import StageChip from "@/workspace/StageChip.vue";
 import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
+import { ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { titleOnly } from "@/workspace/prep";
 import StepIcons from "@/workspace/StepIcons.vue";
@@ -63,6 +64,9 @@ const text = ref<string | null>(null);
 const textStage = ref<StepsEntry["stage"]>(null);
 const stage = computed(() => (entry.value ? entry.value.stage : textStage.value));
 const bare = computed(() => text.value !== null && titleOnly(text.value));
+// The draft's own text shows its title; while the steps load, no heading comes and goes above it.
+const awaited = computed(() => (load.value?.state ?? "loading") === "loading");
+const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (entry.value ? ownTitle(draft.value, entry.value.title) : awaited.value));
 const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
 const handed = computed(() => agent.session?.binding?.draft === draft.value);
@@ -180,7 +184,7 @@ useShortcuts((action) => {
       <StepIcons :ticked="ticks.ticked.value" :current="step.id" @open="openGroup" />
     </template>
     <template #flex>
-      <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead>
+      <PaneSection pane="step" :title="step.id === 'content' ? title : `${step.label} · ${title}`" lead :quiet="titled">
         <template #start><UsageBack /></template>
         <template v-if="stage && step.id !== 'skeleton'" #end><StageChip :stage="stage" /></template>
         <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" :planned="stage === 'skeleton-planned'" @select="select" />

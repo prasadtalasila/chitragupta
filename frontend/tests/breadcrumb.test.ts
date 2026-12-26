@@ -5,10 +5,14 @@ import { h, nextTick } from "vue";
 import * as client from "@/api/client";
 import AppShell from "@/shell/AppShell.vue";
 import BreadcrumbNav from "@/shell/BreadcrumbNav.vue";
+import { useStepsStore } from "@/stores/steps";
 
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { DRAFT, stepsEntry } from "./steps-data";
 
 const OVERVIEW = "sample_dt_overview_2024";
+const KEY = "dt-overview/survey";
+const TITLE = "A survey of twins";
 
 function shellRoot(): HTMLElement {
   return document.querySelector("body [data-tier]") as HTMLElement;
@@ -85,6 +89,21 @@ describe("the breadcrumb", () => {
     expect(items[0]?.querySelector("a")?.getAttribute("href")).toBe(`#/corpus/search?q=twin&sel=${OVERVIEW}`);
     await visit(router, `/paper/${OVERVIEW}`);
     expect(document.querySelectorAll('nav[aria-label="Breadcrumb"] li')).toHaveLength(2);
+  });
+
+  it.each([
+    [`/drafts/${KEY}`, [["Survey", false], [TITLE, true]]],
+    [`/drafts/${KEY}/-/reviews`, [["Survey", false], [TITLE, true], ["Reviews", false]]],
+    [`/paper/${OVERVIEW}?q=twin`, [["Find", false], ["“twin”", true], [OVERVIEW, true]]],
+  ] as const)("lets only a title or a query shrink on %s, each crumb's words in its tooltip", async (path, expected) => {
+    await mountWithApp(BreadcrumbNav, {}, path);
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: stepsEntry({ genre: "survey", title: TITLE }), problem: null };
+    await settle();
+    const items = [...document.querySelectorAll('nav[aria-label="Breadcrumb"] li')];
+    const words = items.map((item) => item.querySelector("a, span:not([aria-hidden])") as HTMLElement);
+    expect(items.map((item, index) => [words[index]!.title, item.classList.contains("shrink")])).toEqual(expected);
+    expect(items.map((item) => item.classList.contains("shrink-0"))).toEqual(expected.map(([, long]) => !long));
+    expect(words.map((word) => word.textContent)).toEqual(expected.map(([label]) => label));
   });
 
   it("does not link a crumb with nowhere to go", async () => {

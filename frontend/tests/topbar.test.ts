@@ -64,13 +64,32 @@ describe("TopBar", () => {
     expect((document.querySelector("header")?.textContent ?? "").trim()).toMatch(/^chitragupta\s*unknown/);
   });
 
-  it.each([1440, 1024])("keeps the folder name in the home link's title at %ipx", async (width) => {
+  it.each([1440, 1024])("keeps the folder name and the version in the home link's title at %ipx", async (width) => {
     await mountWithApp(TopBar);
     useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
     useLayoutStore().setWidth(width);
     await settle();
     const home = document.querySelector('header a[href="#/"]') as HTMLAnchorElement;
-    expect(home.getAttribute("title")).toBe("Home · demo");
+    expect(home.getAttribute("title")).toBe("Home · demo · v7.7.9");
+  });
+
+  it.each([
+    [1399, false],
+    [1400, true],
+  ])("at %ipx shows the version beside the name: %s", async (width, shown) => {
+    await mountWithApp(TopBar);
+    useConnectionStore().$patch({ project: "demo", version: "7.7.9" });
+    useLayoutStore().setWidth(width);
+    await settle();
+    expect((document.querySelector("header") as HTMLElement).textContent?.includes("v7.7.9")).toBe(shown);
+  });
+
+  it("names the home link without a version until one is known", async () => {
+    await mountWithApp(TopBar);
+    useConnectionStore().$patch({ project: "demo", version: "" });
+    useLayoutStore().setWidth(1440);
+    await settle();
+    expect(document.querySelector('header a[href="#/"]')?.getAttribute("title")).toBe("Home · demo");
   });
 
   it("moves the theme into a menu sheet below 900px, loaded on first open", async () => {

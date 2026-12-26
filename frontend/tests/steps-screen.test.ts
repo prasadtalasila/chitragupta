@@ -40,7 +40,7 @@ describe("the step menu at 1440px", () => {
     expect(button("+ Add a step")).toBeUndefined();
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Survey▸Twins at a glance");
     expect(document.querySelector('nav[aria-label="Breadcrumb"] li:nth-child(1) a')?.getAttribute("href")).toBe("#/?genre=survey");
-    expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Twins at a glance");
+    expect(document.querySelector('[data-pane="step"] [data-screen-heading]')?.textContent).toBe("Twins at a glance");
     expectNoNumberedReference();
   });
 
@@ -49,7 +49,7 @@ describe("the step menu at 1440px", () => {
     stepButton("report").click();
     await settle();
     expect(router.currentRoute.value.query.step).toBe("report");
-    expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Report · Twins at a glance");
+    expect(document.querySelector('[data-pane="step"] [data-screen-heading]')?.textContent).toBe("Report · Twins at a glance");
     stepButton("scope").focus();
     stepButton("scope").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
     expect(document.activeElement).toBe(stepButton("outline"));

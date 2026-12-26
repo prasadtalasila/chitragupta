@@ -45,10 +45,11 @@ terminal prints. Leave the terminal running until you finish.
 ## 👀 2. Look around
 
 ![Home: the paper search on top, the Start a draft cards on the left,
-and the Continue tree on the right, each draft with its Draft, Dossier
-and Reviews chips](../images/web/home-desktop.png)
+and the Continue tree on the right, each draft with its drift
+and stale marks and a ⋯ menu](../images/web/home-desktop.png)
 
-- **Start a draft** has a card for each kind of document.
+- **Start a draft** has a card for each kind of document. In a window
+  under about 1340px the cards are behind **+ New draft**.
 - **Continue** lists the drafts that exist. The sample project has four,
   and a small book.
 - The **Agent** pane is on the right, and the **Console** along the
@@ -97,9 +98,9 @@ button does this, so you can always see what happened.
 
 ## 📖 5. Open a draft and check its citations
 
-1. Press **Home**. Under **Continue › Textbook chapter**, press the
-   **Draft** chip beside *Chapter 3: Staleness, and Why a Twin Must Know
-   Its Own Age*.
+1. Press **Home**. Under **Continue › Textbook chapter**, press
+   **⋯** beside *Chapter 3: Staleness, and Why a Twin Must Know Its Own
+   Age*, then **Open the draft**.
 2. Read the first lines. The grey labels, such as
    `sample_dt_factory_2022`, are **citekeys**: each names a paper in the
    library.

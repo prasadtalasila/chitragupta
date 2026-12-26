@@ -10,18 +10,12 @@ import { draftUrl } from "@/lib/draftUrls";
 import IconButton from "@/shell/IconButton.vue";
 
 // `reviews`: the draft's count of review reports, and `stale` of those older than the draft; null while the index is not known.
-const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: number | null; stale: number | null; mode: "chips" | "menu" | "sheet" }>();
+const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: number | null; stale: number | null; mode: "menu" | "sheet" }>();
 const open = defineModel<boolean>("open", { default: false });
 const title = computed(() => props.entry.title ?? props.entry.name);
 const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: draftUrl(props.entry.name, "reviews") }));
 const none = computed(() => props.reviews === 0);
 const staleNote = computed(() => (props.stale ? `${props.stale} of ${props.reviews} reports are older than the draft` : null));
-// Each chip's name starts with its words and names the draft, so the rows' chips are told apart.
-const names = computed(() => ({
-  draft: `Draft: ${title.value}`,
-  dossier: `Dossier${props.drifted ? " · drift" : ""}: ${title.value}`,
-  reviews: none.value ? `No reviews: ${title.value}` : `Reviews${props.reviews === null ? "" : ` · ${props.reviews}`}: ${title.value}`,
-}));
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs underline-offset-2 hover:underline";
 const DRIFT = "border-amber-600 text-amber-800 dark:border-amber-400 dark:text-amber-300";
@@ -30,15 +24,10 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
 </script>
 
 <template>
-  <div v-if="mode === 'chips'" data-draft-actions class="ms-auto flex shrink-0 items-center gap-1" @click.stop @keydown.stop>
-    <RouterLink :to="links.draft" :aria-label="names.draft" :class="CHIP">Draft</RouterLink>
-    <RouterLink :to="links.dossier" :aria-label="names.dossier" :class="[CHIP, drifted && DRIFT]">Dossier<template v-if="drifted"> · drift</template></RouterLink>
-    <span v-if="none" aria-disabled="true" :aria-label="names.reviews" :class="[CHIP, 'text-muted-foreground no-underline hover:no-underline']">No reviews</span>
-    <RouterLink v-else :to="links.reviews" :aria-label="names.reviews" :class="CHIP">Reviews<template v-if="reviews !== null"> · {{ reviews }}</template></RouterLink>
-    <span v-if="staleNote" data-stale-mark :title="staleNote" :class="[CHIP, DRIFT, 'no-underline hover:no-underline']">{{ stale }} stale</span>
+  <div v-if="mode === 'menu'" data-draft-actions class="ms-auto flex shrink-0 items-center gap-1" @click.stop @keydown.stop>
+    <RouterLink v-if="drifted" data-drift-mark :to="links.dossier" title="The dossier no longer matches the corpus" :aria-label="`drift: the dossier of ${title}`" :class="[CHIP, DRIFT]">drift</RouterLink>
+    <RouterLink v-if="staleNote" data-stale-mark :to="links.reviews" :title="staleNote" :aria-label="`${stale} stale: the reviews of ${title}`" :class="[CHIP, DRIFT]">{{ stale }} stale</RouterLink>
     <span v-else-if="reviews" data-stale-mark title="Every report is newer than the draft" :class="CURRENT">current</span>
-  </div>
-  <div v-else-if="mode === 'menu'" data-draft-actions class="ms-auto shrink-0" @click.stop @keydown.stop>
     <Popover>
       <PopoverTrigger as-child>
         <IconButton :label="`More for ${title}`" class="size-7"><Ellipsis aria-hidden="true" /></IconButton>

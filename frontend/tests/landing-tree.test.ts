@@ -23,46 +23,32 @@ function actions(title: string): HTMLElement {
   return treeItem(title).querySelector<HTMLElement>("[data-draft-actions]")!;
 }
 
-function chip(title: string, name: string): HTMLElement {
-  return [...actions(title).querySelectorAll<HTMLElement>("a, [aria-disabled]")].find((found) => found.textContent?.replace(/\s+/g, " ").trim().startsWith(name))!;
+function marks(title: string): [string, string | null][] {
+  return [...actions(title).querySelectorAll<HTMLElement>("[data-drift-mark], [data-stale-mark]")].map((mark) => [mark.textContent!.trim(), mark.getAttribute("href")]);
 }
 
 describe("Continue as one tree at 1440px", () => {
-  it("has no tabs, lists each draft once, and gives each row Draft, Dossier and Reviews", async () => {
+  it("has no tabs, and lists each draft once with its problems and a ⋯ menu", async () => {
     await landingAt(observer);
     expect(tab("Drafts")).toBeUndefined();
     expect(tab("Dossiers")).toBeUndefined();
     expect(tab("Reviews")).toBeUndefined();
     expect([...document.querySelectorAll('[role="treeitem"][data-kind="draft"]')]).toHaveLength(2);
-    expect(chip(PASSING_TITLE, "Draft").getAttribute("href")).toBe(`#/drafts/${PASSING_KEY}`);
-    expect(chip(PASSING_TITLE, "Dossier").getAttribute("href")).toBe(`#/drafts/${PASSING_KEY}/-/dossier`);
-    expect(chip(PASSING_TITLE, "Reviews").getAttribute("href")).toBe(`#/drafts/${PASSING_KEY}/-/reviews`);
-    expect(chip(PASSING_TITLE, "Reviews").textContent?.replace(/\s+/g, " ").trim()).toBe("Reviews · 5");
-    expect(["Draft", "Dossier", "Reviews"].map((name) => chip(PASSING_TITLE, name).getAttribute("aria-label"))).toEqual([
-      `Draft: ${PASSING_TITLE}`,
-      `Dossier: ${PASSING_TITLE}`,
-      `Reviews · 5: ${PASSING_TITLE}`,
-    ]);
+    expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}/-/reviews`]]);
+    expect(marks(FAILING_TITLE)).toEqual([["drift", `#/drafts/${FAILING_KEY}/-/dossier`]]);
+    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the reviews of ${PASSING_TITLE}`);
+    expect(actions(FAILING_TITLE).querySelector("[data-drift-mark]")?.getAttribute("aria-label")).toBe(`drift: the dossier of ${FAILING_TITLE}`);
+    for (const title of [PASSING_TITLE, FAILING_TITLE]) expect(actions(title).querySelector(`button[aria-label="More for ${title}"]`)).not.toBeNull();
   });
 
-  it("marks a drifted dossier's chip and disables Reviews for a draft with none", async () => {
-    await landingAt(observer);
-    expect(chip(FAILING_TITLE, "Dossier").textContent?.replace(/\s+/g, " ").trim()).toBe("Dossier · drift");
-    expect(chip(PASSING_TITLE, "Dossier").textContent?.trim()).toBe("Dossier");
-    const none = chip(FAILING_TITLE, "No reviews");
-    expect(none.tagName).not.toBe("A");
-    expect(none.getAttribute("aria-disabled")).toBe("true");
-    expect(none.getAttribute("aria-label")).toBe(`No reviews: ${FAILING_TITLE}`);
-    expect(chip(FAILING_TITLE, "Dossier").getAttribute("aria-label")).toBe(`Dossier · drift: ${FAILING_TITLE}`);
-  });
-
-  it("follows a chip without opening the draft's dialog", async () => {
+  it("follows a mark without opening the draft's dialog", async () => {
     const { router } = await landingAt(observer);
-    chip(PASSING_TITLE, "Dossier").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    const mark = actions(FAILING_TITLE).querySelector<HTMLElement>("[data-drift-mark]")!;
+    mark.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    chip(PASSING_TITLE, "Dossier").click();
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}/-/dossier`), WAIT);
+    mark.click();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${FAILING_KEY}/-/dossier`), WAIT);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -74,29 +60,21 @@ describe("Continue as one tree at 1440px", () => {
     expect([...folders.querySelectorAll("li")].map((row) => [...row.children].map((part) => part.textContent?.trim()).join(" "))).toEqual(["gone (draft missing) 1 missing citekey"]);
   });
 
-  it("marks a draft's reviews stale, or current when none is older than the draft", async () => {
-    await landingAt(observer, 1440);
-    expect(texts(PASSING_TITLE)).toContain("2 stale");
-    const calm = { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0 })) };
-    unmountAll();
-    await landingAt(observer, 1440, { index: calm });
-    expect(texts(PASSING_TITLE)).toContain("current");
-    expect(texts(FAILING_TITLE)).not.toContain("current");
+  it("says current, with nowhere to go, when no report is older than the draft", async () => {
+    await landingAt(observer, 1440, { index: { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0 })) } });
+    expect(marks(PASSING_TITLE)).toEqual([["current", null]]);
+    expect(marks(FAILING_TITLE).map(([said]) => said)).toEqual(["drift"]);
   });
 
-  it("keeps the tree with chips but no counts when the review index fails, and no drift mark while drift is unknown", async () => {
+  it("keeps the ⋯ menu but no mark when the review index fails and drift is unknown", async () => {
     await landingAt(observer, 1440, { index: 500, drift: "never" });
-    expect(chip(PASSING_TITLE, "Reviews").textContent?.trim()).toBe("Reviews");
-    expect(chip(PASSING_TITLE, "Reviews").getAttribute("aria-label")).toBe(`Reviews: ${PASSING_TITLE}`);
-    expect(chip(FAILING_TITLE, "Reviews").getAttribute("href")).toBe(`#/drafts/${FAILING_KEY}/-/reviews`);
-    expect(chip(FAILING_TITLE, "Dossier").textContent?.trim()).toBe("Dossier");
+    for (const title of [PASSING_TITLE, FAILING_TITLE]) {
+      expect(marks(title)).toEqual([]);
+      expect(actions(title).querySelector("button")).not.toBeNull();
+    }
     expect(document.querySelector("details[data-folders-without-draft]")).toBeNull();
   });
 });
-
-function texts(title: string): string[] {
-  return [...treeItem(title).querySelectorAll("[data-stale-mark]")].map((mark) => mark.textContent?.trim() ?? "");
-}
 
 describe("the drift note under the tree", () => {
   it.each([
@@ -114,10 +92,9 @@ describe("the drift note under the tree", () => {
   });
 });
 
-describe("Continue at 900 to 1199px", () => {
-  it("folds the three into a ⋯ menu per row", async () => {
-    await landingAt(observer, 1024);
-    expect(actions(PASSING_TITLE).querySelector("a")).toBeNull();
+describe("a row's ⋯ menu", () => {
+  it.each([1440, 1024])("opens the draft, its dossier and its reviews at %ipx", async (width) => {
+    await landingAt(observer, width);
     const more = actions(PASSING_TITLE).querySelector<HTMLButtonElement>(`button[aria-label="More for ${PASSING_TITLE}"]`)!;
     more.click();
     await settle();
@@ -156,6 +133,17 @@ describe("the ⋯ menu's states", () => {
 });
 
 describe("Continue below 900px", () => {
+  it.each([
+    [375, "line-clamp-2", "truncate"],
+    [1024, "truncate", "line-clamp-2"],
+  ])("at %ipx sets a name with %s", async (width, has, lacks) => {
+    await landingAt(observer, width);
+    if (width === 375) treeItem("No genre recorded").click();
+    await settle();
+    const name = treeItem(FAILING_TITLE).querySelector("[data-part=label]")!;
+    expect([name.classList.contains(has), name.classList.contains(lacks)]).toEqual([true, false]);
+  });
+
   it("shows drift and no reviews in the sheet, and closes it with Esc", async () => {
     await landingAt(observer, 375, { index: 500 });
     treeItem("No genre recorded").click();
