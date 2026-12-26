@@ -68,21 +68,25 @@ def test_the_backups_in_the_project_folder_are_the_same_on_both_sides(client, re
     whole = build_dossier_export([survey], out=str(project / "drafts-whole.tar.gz"))
     build_dossier_export([], out=str(project / "drafts-all.tar.gz"))
     damaged.write_bytes(b"x")
-    os.utime(whole["archive"], (1, 1))
-    os.utime(damaged, (0, 0))
+    unnamed = project / "drafts-\udcff.tar.gz"
+    unnamed.write_bytes(b"x")
+    os.utime(unnamed, (0, 0))
+    os.utime(whole["archive"], (2, 2))
+    os.utime(damaged, (1, 1))
     of_survey, every = (
         run(client, recorder, case)
         for case in CASES
         if case.row == 161 and MISSING not in case.argv
     )
     assert (of_survey["name"], every["name"]) == (survey, None)
-    assert [entry["archive"] for entry in of_survey["backups"]] == [
+    assert [entry["archive"] for entry in of_survey["backups"][:3]] == [
         "drafts-all.tar.gz",
         "drafts-whole.tar.gz",
         damaged.name,
     ]
-    assert [entry["holds"] for entry in of_survey["backups"][1:]] == ["the draft", ""]
-    assert len(every["backups"]) == 3
+    assert [entry["holds"] for entry in of_survey["backups"][1:]] == ["the draft", "", ""]
+    assert of_survey["backups"][3]["problem"].startswith("Its file name")
+    assert len(every["backups"]) == 4
 
 
 def test_every_read_row_and_every_view_has_a_case():

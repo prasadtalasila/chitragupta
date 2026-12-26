@@ -47,6 +47,7 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/review/support",
         "/api/review/agenda",
         "/api/review/verbatim-cards",
+        "/api/draft/dossier/backups",
     }
     assert set().union(*map(_slow, _routes.WRITES)) == {
         SCAN_WRITE,

@@ -40,10 +40,19 @@ def render_export(payload: DossierExportPayload) -> str:
     return stdout_of(export_lines(payload))
 
 
+# A member's name comes from whoever made the archive: raw, it could drive the terminal.
+def _printable(text: str) -> str:
+    return "".join(
+        char if char.isprintable() else char.encode("unicode_escape").decode("ascii")
+        for char in text
+    )
+
+
 def _backup_line(entry: BackupEntry) -> str:
     when = entry["made_at"][:16].replace("T", " ")
     says = entry["problem"] or entry["holds"]
-    return f"  {entry['archive']}  {when}  {entry['size'] / 1024:.1f} KiB  {says}\n"
+    size = f"{entry['size'] / 1024:.1f} KiB"
+    return f"  {_printable(entry['archive'])}  {when}  {size}  {_printable(says)}\n"
 
 
 def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
@@ -54,7 +63,7 @@ def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
     for entry in payload["backups"]:
         yield out(_backup_line(entry))
         if payload["name"] is None:
-            yield from _listed(entry["drafts"])
+            yield from _listed([_printable(draft) for draft in entry["drafts"]])
 
 
 def render_backups(payload: DossierBackupsPayload) -> str:

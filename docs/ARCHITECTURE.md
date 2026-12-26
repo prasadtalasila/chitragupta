@@ -268,8 +268,9 @@ flowchart TB
 
 - **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
   `review agenda`, `review support`, `draft render`, `draft dossier
-  declare-author`, and `dossier status` over every draft) each run in a
-  fresh process that serves one call (`_spare.py`), and ends itself,
+  declare-author`, `draft dossier backups`, and `dossier status` over
+  every draft) each run in a fresh process that serves one call
+  (`_spare.py`), and ends itself,
   with the pandoc and TeX engine of a render it started, if the server
   dies or stops before taking its answer. Two run at once and
   eight wait; an identical request is dropped with `503`, and one past

@@ -8,7 +8,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _archive, _versions
+from chitragupta.core.draft.dossier import DossierError, _archive, _backups, _versions
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from chitragupta.core.refusals import NotFound
@@ -227,15 +227,80 @@ def test_an_unsafe_archive_is_listed_with_its_reason(draft, asked):
     assert (entry["drafts"], entry["holds"]) == ([], "")
 
 
-def test_a_link_or_a_folder_in_the_project_folder_is_not_a_backup(draft, tmp_path_factory):
+def test_a_folder_in_the_project_folder_is_not_a_backup(draft):
+    (config.PROJECT_ROOT / "drafts-a.tar.gz").mkdir()
+    assert build_dossier_backups()["backups"] == []
+
+
+def test_a_link_in_the_project_folder_is_not_followed(draft, tmp_path_factory):
     elsewhere = tmp_path_factory.mktemp("elsewhere") / "drafts-b.tar.gz"
     _export("topic/survey").rename(elsewhere)
-    (config.PROJECT_ROOT / "drafts-a.tar.gz").mkdir()
     try:
         (config.PROJECT_ROOT / "drafts-b.tar.gz").symlink_to(elsewhere)
     except OSError:
         pytest.skip("symlinks not supported here")
     assert build_dossier_backups()["backups"] == []
+
+
+def _held(draft):
+    return [entry["archive"] for entry in build_dossier_backups(str(draft))["backups"]]
+
+
+def test_a_backup_gone_before_its_facts_are_read_is_left_out(draft, monkeypatch):
+    good, gone = _export("topic/survey"), _export("topic/survey")
+    named = _backups.names_a_backup
+
+    def removing(name):
+        gone.unlink(missing_ok=True)
+        return named(name)
+
+    monkeypatch.setattr(_backups, "names_a_backup", removing)
+    assert _held(draft) == [good.name]
+
+
+def test_a_backup_gone_while_another_is_read_is_left_out(draft, monkeypatch):
+    gone, good = _export("topic/survey"), _export("topic/survey")
+    os.utime(gone, (1, 1))
+    checked = _backups.checked_members
+
+    def removing(tar):
+        gone.unlink()
+        return checked(tar)
+
+    monkeypatch.setattr(_backups, "checked_members", removing)
+    assert _held(draft) == [good.name]
+
+
+def _nested(path):
+    with tarfile.open(path, "w:gz") as tar:
+        for _ in range(3000):
+            info = tarfile.TarInfo("././@LongLink")
+            info.type, info.size = tarfile.GNUTYPE_LONGNAME, 2
+            tar.addfile(info, io.BytesIO(b"x\0"))
+
+
+def test_an_archive_of_endless_headers_is_listed_with_its_reason(draft):
+    good, bad = _export("topic/survey"), config.PROJECT_ROOT / "drafts-nested.tar.gz"
+    _nested(bad)
+    os.utime(bad, (1, 1))
+    first, second = build_dossier_backups(str(draft))["backups"]
+    assert (first["archive"], first["problem"]) == (good.name, None)
+    assert (second["archive"], second["drafts"]) == (bad.name, [])
+    assert second["problem"] == (
+        "It cannot be read: its headers are nested too deeply or need too much memory."
+    )
+
+
+def test_a_file_name_that_is_no_text_is_listed_escaped_with_its_reason(draft):
+    good, bad = _export("topic/survey"), config.PROJECT_ROOT / "drafts-\udcff.tar.gz"
+    bad.write_bytes(good.read_bytes())
+    os.utime(bad, (1, 1))
+    first, second = build_dossier_backups(str(draft))["backups"]
+    assert (first["archive"], first["problem"]) == (good.name, None)
+    shown = r"\xed\xb3\xbf" if sys.platform == "win32" else r"\xff"
+    assert second["archive"] == f"drafts-{shown}.tar.gz"
+    assert (second["drafts"], second["holds"]) == ([], "")
+    assert second["problem"] == "Its file name is not valid UTF-8 text. Rename the file to use it."
 
 
 def test_only_a_backups_name_in_the_root_itself_is_listed(draft):

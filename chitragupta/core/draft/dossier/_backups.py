@@ -1,6 +1,8 @@
 """`dossier backups`: the backup files in the project folder, and what each one holds."""
 
+import os
 import re
+import stat
 import tarfile
 import zlib
 from datetime import datetime
@@ -86,10 +88,12 @@ def _holds(drafts: list[str], version: str | None, versioned: set[str], name: st
     return "the draft and all its versions" if name in versioned else "the draft"
 
 
-def _entry(path: Path, name: str | None) -> BackupEntry:
-    facts = path.stat()
+def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry | None:
+    """None when the file has gone since it was found."""
+    # A file's name need not be text, and one that is not can be neither sent nor given back.
+    shown = os.fsencode(path.name).decode("utf-8", "backslashreplace")
     entry = BackupEntry(
-        archive=path.name,
+        archive=shown,
         size=facts.st_size,
         made_at=datetime.fromtimestamp(facts.st_mtime).isoformat(timespec="seconds"),
         drafts=[],
@@ -97,8 +101,16 @@ def _entry(path: Path, name: str | None) -> BackupEntry:
         holds="",
         problem=None,
     )
+    if shown != path.name:
+        problem = "Its file name is not valid UTF-8 text. Rename the file to use it."
+        return {**entry, "problem": problem}
     try:
         names, header = _names(path)
+    except FileNotFoundError:
+        return None
+    except (RecursionError, MemoryError):
+        problem = "It cannot be read: its headers are nested too deeply or need too much memory."
+        return {**entry, "problem": problem}
     except DossierError as unsafe:
         return {**entry, "problem": str(unsafe)}
     except _UNREADABLE as error:
@@ -116,17 +128,22 @@ def _entry(path: Path, name: str | None) -> BackupEntry:
     return {**entry, "drafts": drafts, "version": version, "holds": holds}
 
 
-def _found() -> list[Path]:
+def _found() -> list[tuple[Path, os.stat_result]]:
     """Newest first. In the root only, where `restore` takes them from; never through a link."""
-    paths = [
-        path
-        for path in config.PROJECT_ROOT.iterdir()
-        if names_a_backup(path.name) and path.is_file() and not path.is_symlink()
-    ]
-    return sorted(paths, key=lambda path: (path.stat().st_mtime_ns, path.name), reverse=True)
+    found = []
+    for path in config.PROJECT_ROOT.iterdir():
+        if not names_a_backup(path.name):
+            continue
+        try:
+            facts = path.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISREG(facts.st_mode):
+            found.append((path, facts))
+    return sorted(found, key=lambda each: (each[1].st_mtime_ns, each[0].name), reverse=True)
 
 
-BACKUPS = Invocation("draft dossier backups", Positional("draft", kind="path"))
+BACKUPS = Invocation("draft dossier backups", Positional("draft", kind="path"), slow=True)
 
 
 @results.command(BACKUPS)
@@ -138,12 +155,12 @@ def build_dossier_backups(draft: str | None = None) -> DossierBackupsPayload:
             raise NotFound(f"No such draft: {draft}")
         dossier_dir(Path(draft))  # Refuses a file outside the drafts folder.
         name = draft_name(Path(draft))
-    entries = [_entry(path, name) for path in _found()]
+    entries = [_entry(path, facts, name) for path, facts in _found()]
     return DossierBackupsPayload(
         name=name,
         backups=[
             entry
             for entry in entries
-            if name is None or entry["problem"] or name in entry["drafts"]
+            if entry and (name is None or entry["problem"] or name in entry["drafts"])
         ],
     )

@@ -1,4 +1,8 @@
+import io
+import json
 import os
+import shutil
+import tarfile
 
 import pytest
 
@@ -48,6 +52,21 @@ def test_a_damaged_backup_shows_its_reason(draft, capsys):
     (config.PROJECT_ROOT / "drafts-a.tar.gz").write_bytes(b"x")
     assert dossier_cli.main(["backups", str(draft)]) == 0
     assert "KiB  It cannot be read: not a gzip file" in capsys.readouterr().out
+
+
+def test_no_name_reaches_the_terminal_raw(draft, capsys):
+    name = "a\x1b[2J\n  drafts-forged.tar.gz\u202e"
+    with tarfile.open("drafts-a.tar.gz", "w:gz") as tar:
+        tar.addfile(tarfile.TarInfo(f"drafts/{name}.md"), io.BytesIO())
+    shutil.copyfile("drafts-a.tar.gz", "drafts-\udcff.tar.gz")
+    assert dossier_cli.main(["backups"]) == 0
+    text = capsys.readouterr().out
+    text.encode()
+    assert r"    a\x1b[2J\n  drafts-forged.tar.gz\u202e" in text.splitlines()
+    assert all(line.isprintable() for line in text.splitlines())
+    assert dossier_cli.main(["backups", "--json"]) == 0
+    listed = json.loads(capsys.readouterr().out)["backups"]
+    assert [name] in [entry["drafts"] for entry in listed]
 
 
 def test_no_backup_says_how_to_make_one(draft, capsys):
