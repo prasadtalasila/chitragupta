@@ -255,10 +255,7 @@ class DossierRestorePayload(Envelope, results.Noted):
 
 
 RESTORE = Invocation(
-    "draft dossier restore",
-    Positional("archive", kind="path"),
-    Flag("force", "--force"),
-    slow=True,
+    "draft dossier restore", Positional("archive", kind="path"), Flag("force", "--force")
 )
 
 

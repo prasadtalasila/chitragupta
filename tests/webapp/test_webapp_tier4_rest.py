@@ -56,14 +56,16 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
 
 
-def test_a_restores_confirmation_and_write_leave_the_core_thread(project, client, monkeypatch):
+def test_a_restore_is_confirmed_in_a_child_but_never_written_in_one_that_a_stop_would_end_half_way(
+    project, client, monkeypatch
+):
     archive = build_dossier_export(["dt-overview/survey"])["archive"].rsplit("/", 1)[-1]
     spares, ran = client.app.app.state.spares, []
     run = spares.run
     monkeypatch.setattr(spares, "run", lambda fn, kw: ran.append(fn.__name__) or run(fn, kw))
     body = {"archive": archive}
     assert confirmed(client, "/api/draft/dossier/restore/force", body).status_code == 200
-    assert ran == ["asked", "performed"]
+    assert ran == ["asked"]
 
 
 def test_a_restores_confirmation_names_each_file_and_the_journals_it_joins(project):
