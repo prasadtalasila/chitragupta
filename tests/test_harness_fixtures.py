@@ -226,7 +226,6 @@ CX_START = {
 CX_RESUME = (CX_START - {"sent request:thread/start", "recv thread/started"}) | {
     "sent request:thread/resume"
 }
-# Recorded without `thread/started`, `serverRequest/resolved` and a command's end.
 CX_TERMINAL = (CX_START - {"recv thread/started"}) | {"sent request:config/read", "note"}
 CX_COMMAND = {
     "recv item/started:commandExecution",

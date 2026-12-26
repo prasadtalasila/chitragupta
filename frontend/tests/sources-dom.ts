@@ -58,7 +58,6 @@ export function deferred() {
   return { promise, done, fail };
 }
 
-// By its id where it is folded, which names no paper.
 const isOf = (found: HTMLElement, citekey: string) => found.textContent!.includes(citekey) || CARDS.some((one) => one.citekey === citekey && found.dataset.sourceCard!.startsWith(`${one.id}:`));
 export const row = (citekey: string, within: ParentNode = document) => [...within.querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => isOf(found, citekey))!;
 export const shown = () => [...document.querySelectorAll<HTMLElement>("[data-source-card]")].map((found) => found.querySelector("[data-row-toggle] .truncate, [data-settled]")!.textContent!.trim());

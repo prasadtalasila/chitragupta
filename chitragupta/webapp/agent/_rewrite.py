@@ -63,6 +63,7 @@ class RewriteRelay:
     _marks: set[asyncio.Task]
     _choosing: int
     _asking: Asked | None
+    _writing: Asked | None
     _publish: Callable[..., dict]
     _where: Callable[[], tuple[str, str | None]]
     _summary_begins: Callable[[Asked | None], None]
@@ -110,12 +111,7 @@ class RewriteRelay:
         if thread.told.get("state") == "writing":
             mine = self._rewriting is not None and self._rewriting.thread is thread
             raise Busy if mine else Checking
-        try:
-            await self.prompt(asked.prompt, choice, asked)  # type: ignore[misc]
-        except BaseException:
-            if self._rewriting is asked:
-                self._rewrite_failed(CRASHED)
-            raise
+        await self.prompt(asked.prompt, choice, asked)  # type: ignore[misc]
         return thread.id
 
     def threads(self, ids: Sequence[str]) -> list[dict]:
@@ -190,8 +186,9 @@ class RewriteRelay:
 
     def _heard(self) -> None:
         # What came before was a turn the harness had begun by itself.
-        if self._rewriting is not None:
-            self._rewriting.text = ""
+        for asked in (self._rewriting, self._writing):
+            if asked is not None:
+                asked.text = ""
 
     def _name_run(self, event: dict) -> None:
         if self._rewriting is not None and event.get("stop") == "done":

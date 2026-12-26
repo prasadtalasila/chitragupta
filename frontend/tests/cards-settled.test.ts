@@ -1,4 +1,5 @@
 import { redo, undo } from "@codemirror/commands";
+import { getActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 
@@ -11,7 +12,7 @@ import { FACTORY } from "./corpus-data";
 import { comment, setUpFeedback, tell as tellFeedback, told } from "./feedback-data";
 import { settle } from "./landing-dom";
 import { answered, card as rewrite, ready, setUpRewrites } from "./rewrite-cards-data";
-import { click, deferred, MENU, opened, section, setUp, tearDown, text, view } from "./sources-dom";
+import { click, deferred, MENU, opened, reopened, section, setUp, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
@@ -118,6 +119,17 @@ describe("editing a card's sentence folds the card", () => {
     await back();
     expect(source()).toBeNull();
     expect(header()).toBe(before);
+  });
+
+  it("alone, also after the draft is left unsaved and opened again", async () => {
+    const { wrapper, router } = await opened();
+    await insert("schedule", "often ");
+    const before = header();
+    const pinia = getActivePinia()!;
+    wrapper.unmount();
+    await reopened(pinia, router);
+    expect(header()).toBe(before);
+    expect(document.querySelectorAll("[data-source-card] [data-settled]")).toHaveLength(1);
   });
 
   it("a Source card says re-checking after the save, until the check answers", async () => {

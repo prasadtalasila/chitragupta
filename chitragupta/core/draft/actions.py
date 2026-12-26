@@ -80,7 +80,7 @@ def _sound(held: Any) -> bool:
             and isinstance(each.get("instruction"), str)
             for each in held["actions"]
         )
-        and len({_key(each["name"]) for each in held["actions"]}) == len(held["actions"])
+        and len({_key(_own(each)["name"]) for each in held["actions"]}) == len(held["actions"])
     )
 
 

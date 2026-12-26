@@ -106,7 +106,7 @@ async function load(): Promise<void> {
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
     if (pending !== null) editor.goto(pending);
-    editor.markBase(Boolean(kept));
+    editor.markBase(kept ? (kept.base ?? true) : false);
     reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
     if (!kept) await restyle(found.text);
@@ -159,7 +159,7 @@ async function save(over?: string): Promise<void> {
     }
     // Left while the save was answering: the text kept is on disk now, or newer than it, and no editor shows it.
     const kept = buffers.get(key);
-    if (kept) return void (kept.text === text ? buffers.delete(key) : (kept.expect = expect.value));
+    if (kept) return void (kept.text === text ? buffers.delete(key) : Object.assign(kept, { expect: expect.value, base: null }));
     // Typed into while the save was answering: those words are not on disk yet.
     setDirty(editor!.text() !== text);
     theirs.value = null;
@@ -218,7 +218,7 @@ function tell(): void {
 onMounted(load);
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", unload);
-  if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value });
+  if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value, base: editor!.base() });
   editor?.destroy();
 });
 defineExpose({

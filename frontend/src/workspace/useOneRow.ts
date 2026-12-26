@@ -62,7 +62,7 @@ export function useOneRow<T extends { id: string }>(
       await nextTick();
       measure();
     }
-    const held = document.activeElement?.closest("[data-tool-id], [data-more]");
+    const held = document.activeElement?.closest("[data-tool-id], [data-more], [data-more-menu]");
     const [taking, free] = [tools.value.map((tool) => widths.get(keyOf(tool))!), room(shown)];
     count.value = fitting(taking, free, MORE, gap, forced());
     roomy.value = taken(taking, taking.length, gap) + spare() <= free;

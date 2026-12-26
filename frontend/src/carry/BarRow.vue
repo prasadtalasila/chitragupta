@@ -26,7 +26,7 @@ const { row, inMenu, measuring, roomy } = useOneRow(
     items,
     keyOf: (tool) => tool.id,
     forced: () => false,
-    lost: () => more.value!.focus(),
+    lost: () => (more.value ? more.value.focus() : items.value.at(-1)!.querySelector("button")!.focus()),
     gap: GAP,
     room: (shown) => (props.pinned ? shown.clientWidth : Infinity),
     spare: () => spare.value!.offsetWidth + GAP,

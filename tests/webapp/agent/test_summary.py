@@ -11,7 +11,7 @@ from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent import _summary
 from chitragupta.webapp.agent._session_kit import Busy, DraftBound, NotListed, Starting, SummaryRuns
 from chitragupta.webapp.agent._summary import GONE
-from chitragupta.webapp.agent.adapter import Background
+from chitragupta.webapp.agent.adapter import Background, Echoed
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.core.draft.query_kit import FACTORY, OVERVIEW, para, paper, refs_of
 from tests.document_schemas import mismatch
@@ -294,6 +294,17 @@ def test_busy_starting_and_bound_send_nothing(kit, monkeypatch):
     found = play(kit, body)
     assert len(kit.sent) == 1
     assert {event["id"] for event in found} == {found[0]["id"]}
+
+
+def test_a_stray_turns_words_are_no_part_of_the_summary(kit):
+    async def body(kit):
+        await kit.begin()
+        await kit.say(
+            text("Stray words. "), Echoed(), text(f"Twins drift [@{OVERVIEW}, p. 4]."), end()
+        )
+        return kit.summaries()
+
+    assert play(kit, body)[-1]["text"] == f"Twins drift [@{OVERVIEW}, p. 4]."
 
 
 def test_a_prompt_the_agent_never_got_fails_the_summary(kit):

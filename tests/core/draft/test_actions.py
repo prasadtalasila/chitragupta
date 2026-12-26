@@ -163,6 +163,15 @@ def test_an_action_of_ones_own_with_the_new_name_stays_ones_own():
     assert names == ["Add citation (mine)", "ground"]
 
 
+def test_ones_own_with_the_new_name_beside_a_changed_built_in_one_is_not_damage():
+    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    held = [("ground", "Cite it."), ("Add citation", "Mine.")]
+    actions = [{"name": name, "instruction": said} for name, said in held]
+    config.ACTIONS_PATH.write_text(json.dumps({"v": 1, "actions": actions}), encoding="utf-8")
+    rows = {row["label"]: row["instruction"] for row in build_actions_list()["actions"]}
+    assert (rows["Add citation"], rows["Add citation (mine)"]) == ("Cite it.", "Mine.")
+
+
 @pytest.mark.parametrize("instruction", ["z" * 501, "", "  \n "])
 def test_an_instruction_that_is_too_long_or_empty_is_refused(instruction):
     with pytest.raises(UsageRefused):

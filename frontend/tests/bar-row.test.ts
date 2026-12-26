@@ -114,6 +114,18 @@ describe("the selection bar's one row", () => {
     expect(document.activeElement).toBe(more());
   });
 
+  it("gives the focus to the last button when ⋯ goes, whether ⋯ or its open menu had it", async () => {
+    await shown(widthFor(3));
+    more().focus();
+    await resize(widthFor(8));
+    expect(document.activeElement).toBe(button(row(), "Edit actions"));
+    await resize(widthFor(3));
+    await openMenu();
+    document.querySelector<HTMLElement>("[data-more-item]")!.focus();
+    await resize(widthFor(8));
+    expect(document.activeElement).toBe(button(row(), "Edit actions"));
+  });
+
   it("gives a reason a line of its own, with Copy and Move below it", async () => {
     const { agent } = await shown(widthFor(3));
     agent.running = true;

@@ -13,7 +13,7 @@ import type { Choice, Finding, Mode, StyleFinding } from "./findings";
 import { heldSelection } from "./heldSelection";
 import { foldPicks, markLedger, outlineFolding } from "./outline";
 import { quietHistory, quietSpan, setSpans, type Span, spansField } from "./styleSpans";
-import { baseField, type ParagraphApi, topOf, trackedApi, rangeHistory, trackedField, type TrackedRow } from "./tracked";
+import { type Base, baseField, type ParagraphApi, topOf, trackedApi, rangeHistory, trackedField, type TrackedRow } from "./tracked";
 
 export interface Editor extends CiteApi, ParagraphApi {
   text(): string;
@@ -43,8 +43,11 @@ export interface Editor extends CiteApi, ParagraphApi {
   cursorLine(): number;
   // A coloured dot beside the line holding each offset, the first given per line, which `open` answers when clicked.
   dots(dots: readonly { at: number; tone: string }[], open: () => void): void;
-  // The text now equals the file on disk, or (`unknown`) may not: what the next `track` places cards against.
-  markBase(unknown: boolean): void;
+  // The text now equals the file on disk (false), or may not (true), or came from it by a base an earlier editor of
+  // the same text had: what the next `track` places cards against.
+  markBase(base: boolean | Base): void;
+  // Null while the text on disk is not known.
+  base(): Base | null;
   // Each cited sentence's paragraph, by card type and id: edited since the base, edited before the last save, where
   // its line is, and its claim selected. Tracking one type's rows leaves every other type's as they were.
   track(owner: string, rows: readonly TrackedRow[]): void;
