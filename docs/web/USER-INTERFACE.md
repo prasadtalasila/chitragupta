@@ -192,8 +192,7 @@ by** takes Draft, Skill, Harness or Session, and the **Draft** list
 narrows the table to one draft. A draft's name opens its Tokens step.
 Session work that no skill or bound draft marked is **unattributed**,
 shown as "not tied to a draft": a session that never marked, what came
-before a skill's start line, and what came after the turn of the last
-mark.
+before a start line, and what came after the turn of the last mark.
 
 ## 🗓 Activity
 

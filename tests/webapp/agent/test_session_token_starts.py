@@ -4,7 +4,7 @@ import logging
 import pytest
 
 from chitragupta.core import config, tokens
-from chitragupta.webapp.agent._session_kit import Busy
+from chitragupta.webapp.agent._session_kit import Busy, Working
 from tests.webapp.agent.test_session import _drained
 from tests.webapp.agent.test_session_tokens import (
     DRAFT,
@@ -201,3 +201,54 @@ def test_a_renewed_conversation_forgets_the_last_marked_draft(tmp_path):
 
     asyncio.run(body())
     assert [args[2] for args in run.starts] == [DRAFT, DRAFT]
+
+
+def _held_at_the_start(tmp_path, item, then):
+    run = Recorder(waits=tokens.start_run)
+    found, adapter, _run = _made(tmp_path, draft=None, run=run)
+    sent = _sends(adapter)
+
+    async def body():
+        run.gate = asyncio.Event()
+        await found.start()
+        prompting = asyncio.create_task(found.prompt("go"))
+        await asyncio.sleep(0.05)
+        assert run.starts and not prompting.done()
+        adapter.queue.put_nowait(item)
+        await asyncio.sleep(0.05)
+        await then(found, adapter, run, prompting)
+        await found.close()
+
+    asyncio.run(body())
+    return sent
+
+
+def test_a_prompt_is_refused_when_the_reader_fails_during_the_start(tmp_path):
+    async def refused(found, _adapter, run, prompting):
+        run.gate.set()
+        with pytest.raises(Busy):
+            await prompting
+        assert found.running is False
+
+    assert _held_at_the_start(tmp_path, RuntimeError("protocol"), refused) == []
+
+
+async def _refuses_another(found):
+    assert found.running is True
+    with pytest.raises(Busy):
+        await found.prompt("again")
+    with pytest.raises(Working):
+        await found.rollback()
+
+
+def test_an_unprompted_turn_ending_during_the_start_leaves_the_session_running(tmp_path):
+    async def still_running(found, adapter, run, prompting):
+        await _refuses_another(found)
+        run.gate.set()
+        await prompting
+        await _refuses_another(found)
+        adapter.queue.put_nowait(END)
+        await _drained(adapter)
+        assert found.running is False
+
+    assert _held_at_the_start(tmp_path, END, still_running) == ["go"]

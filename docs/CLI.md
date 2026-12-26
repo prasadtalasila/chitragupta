@@ -1207,7 +1207,7 @@ read-only.
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md`. Not a [skeleton of points](#-a-skeleton-of-points-first) |
 | `points <draft>` | A [skeleton](#-a-skeleton-of-points-first)'s points, and what the author kept, moved, cut and added since it was written. Read-only without `--settle` |
 | `stage <draft> skeleton` | Check a skeleton's points, run the citation gate, keep a `skeleton` snapshot and record the stage. **Exits 1**, writing nothing, for a draft with no point, a point without support, a paragraph that is no entry, a citekey the gate refuses, or a draft already at `skeleton` or later |
-| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded, changes neither the draft nor the recorded cuts, and starts a [token run](#-chitragupta-draft-tokens) when this session has none open |
+| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded, changes neither the draft nor the recorded cuts, and starts a [token run](#-chitragupta-draft-tokens) unless this session already has one open for this draft |
 | `rename-heading <draft> --from OLD --to NEW [--apply]` | Give one `outline.md` section the heading the draft has now, and its `figures (OLD):` lines in `evidence.md` with it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the draft has no heading `NEW`, or the outline lacks `OLD`, holds it twice, or already has `NEW` |
 | `drop-pick <draft> --heading H --citekey K --digest D [--apply]` | Remove one pick's line from section `H` of `outline.md`, and its `picks:` label when nothing is left under it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the section has no such pick or holds it twice, **2** for a digest of the wrong shape |
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
@@ -2217,8 +2217,8 @@ the run started: a mark with no start line or earlier mark before it in
 its session. A log written before start lines existed has a `*` on the
 first mark of every session; the text and the webapp say so under the
 table. The first turn of a new webapp conversation can have a `*` too: it
-gets no `start` line when the session has no name yet as it begins. Its
-figure is right all the same, since nothing came before it.
+gets no `start` line when the session has no name or no log yet as it
+begins. Its figure is right all the same, since nothing came before it.
 
 **A subagent still running at its launcher's mark.** What it spent up
 to the mark is in the figure. After a main agent's mark, the draft keeps
