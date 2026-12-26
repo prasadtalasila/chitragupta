@@ -14,7 +14,7 @@ from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.webapp.agent import _rewrite, _rewrite_rounds
 from chitragupta.webapp.agent._rewrite import BESIDE, GONE
 from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver, RewriteRuns, Starting
-from chitragupta.webapp.agent.adapter import Background, Unprompted
+from chitragupta.webapp.agent.adapter import Background, Echoed, Unprompted
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.conftest import write_preferences
 from tests.document_schemas import mismatch
@@ -383,6 +383,28 @@ def test_a_turn_the_harness_begins_after_a_rewrite_has_no_tools_and_shows_no_tex
     assert _answers(kit)["stray"] == (False, TOOLS_OFF)
     assert _answers(kit)["after"][0]
     assert said(live) == [BESIDE, _rewrite.UNSHOWN, "Hello."]
+
+
+def test_a_stray_turns_words_are_not_the_answer(kit):
+    async def body(kit):
+        held = await kit.begin()
+        await kit.say(text(SECRET), Echoed(), text(REPLY), end())
+        await eventually(lambda: kit.session.threads([held])[0]["state"] != "writing")
+        return kit.session.threads([held])[0], kit.seen()
+
+    told, live = play(kit, body)
+    assert told["reply"]["words"] == REPLY
+    assert SECRET not in json.dumps(live)
+
+
+def test_an_echo_of_an_ordinary_prompt_changes_nothing(kit):
+    async def body(kit):
+        await kit.open()
+        await kit.session.prompt("go on")
+        await kit.say(text("Hel"), Echoed(), text("lo."), end())
+        return kit.seen()
+
+    assert "".join(said(play(kit, body))) == "Hello."
 
 
 def test_a_turn_the_harness_began_holds_a_rewrite_back_but_no_prompt(kit):

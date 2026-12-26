@@ -314,6 +314,13 @@ class Session:
             sys.stderr.write(step.get("stderr", ""))
             sys.stderr.flush()
             os._exit(step["exit"])
+        if "over" in step:
+            return self.finish()
+        if "wait" in step:
+            return self.wait_quietly(step["wait"])
+        if "echo" in step:
+            message = {"role": "user", "content": "the prompt"}
+            return emit({**self.base("user", message=message), "isReplay": True})
         if "linger" in step:
             self.linger = step["linger"]
             return self.text({"text": "lingering"})

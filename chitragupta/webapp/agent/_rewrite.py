@@ -188,6 +188,11 @@ class RewriteRelay:
             self._unshown = True
         return self._tools_off
 
+    def _heard(self) -> None:
+        # What came before was a turn the harness had begun by itself.
+        if self._rewriting is not None:
+            self._rewriting.text = ""
+
     def _name_run(self, event: dict) -> None:
         if self._rewriting is not None and event.get("stop") == "done":
             self._rewriting.run = self._runs.now(self._rewriting.thread.draft, *self._where())
