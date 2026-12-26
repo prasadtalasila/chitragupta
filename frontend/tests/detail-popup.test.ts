@@ -142,12 +142,14 @@ describe("DetailPopup", () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["the view behind", "✕"])("keeps the rest of a double press on %s, which closed it, from the view", async (where) => {
+  it.each(["the view behind", "✕", "✕ over a paper read"])("keeps the rest of a double press on %s, which closed it, from the view", async (where) => {
     const later = clock();
     const { wrapper } = popupWith({ open: true });
     const heard = vi.fn();
     for (const type of ["pointerdown", "touchstart", "mousedown", "pointerup", "click"]) at("#row").addEventListener(type, heard);
-    press(where === "✕" ? at('[aria-label="Close"]') : scrim());
+    if (where === "✕ over a paper read") await wrapper.setProps({ reading: "sample_dt_factory_2022" });
+    press(where === "the view behind" ? scrim() : at('[aria-label="Close"]'));
+    await wrapper.setProps({ reading: null });
     await show(wrapper, false);
     for (const ms of [250, 500, 750]) {
       later(ms);

@@ -77,7 +77,7 @@ watch(
     if (!before) readFrom = last.value;
     if (!props.open || !holdsFocus()) return;
     // The rest of the press that changed what is shown is not for what it brought under the pointer.
-    presses.opened();
+    presses.turned();
     if (!now && readFrom?.isConnected) readFrom.focus({ preventScroll: true });
     else rest();
   },

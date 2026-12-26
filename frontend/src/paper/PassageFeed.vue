@@ -34,7 +34,7 @@ const activeRow = computed(() => rowOf(props.rows, active.value));
 // Before any passage is measured, so by the same first guesses the list places them by.
 function startsAt(): number {
   const place = paper.place[props.citekey];
-  if (!place) return paper.scrollTop[props.citekey] ?? 0;
+  if (!place || !props.rows.length) return paper.scrollTop[props.citekey] ?? 0;
   const guess = (index: number) => estimate(props.payload.passages[index]!, props.placed.get(index));
   const row = rowOf(props.rows, place.index);
   return props.rows.slice(0, row).reduce((sum, index) => sum + guess(index), place.part * guess(props.rows[row]!));

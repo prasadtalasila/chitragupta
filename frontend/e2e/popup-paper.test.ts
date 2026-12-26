@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, launch, reseed, seriousViolations } from "./harness";
 import {
-  clearOf, closeBy, fillsView, hashOf, LAPTOP, node, open, openedAs, PHONE, type Press, pressButton, pressNode, READING, reads, settledPopup, sized, TABLET, topPassage,
+  clearOf, closeBy, fillsView, hashOf, LAPTOP, node, open, openedAs, PHONE, POPUP, type Press, pressButton, pressNode, READING, reads, settledPopup, sized, TABLET, topPassage,
 } from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
@@ -100,6 +100,30 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     await still(700);
     expect(await hashOf(page)).toBe(details);
     await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Open paper");
+  });
+
+  it.each(["closed", "changed"])("goes back to the details of the paper read after they were %s and the browser's Forward", async (how) => {
+    await sized(page, LAPTOP);
+    await open(page, `${CITATIONS}?sel=${OVERVIEW}`, `p:${OVERVIEW}`);
+    await openedAs(page, OVERVIEW);
+    await settledPopup(page);
+    await pressButton(page, "Open paper", LAPTOP.press);
+    await reads(page, OVERVIEW);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction((popup) => !document.querySelector(popup), {}, READING);
+    await settledPopup(page);
+    await closeBy(page, "✕", LAPTOP.press);
+    if (how === "changed") {
+      await still(600);
+      await pressNode(page, "p:W1000000001", LAPTOP.press);
+      await openedAs(page, "Holm 2017");
+    }
+    await page.goForward();
+    await reads(page, OVERVIEW);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction((popup) => !document.querySelector(popup), {}, READING);
+    await page.waitForSelector(`${POPUP}[aria-label="${OVERVIEW}"]`);
+    expect(await hashOf(page)).toBe(`${CITATIONS}?sel=${OVERVIEW}`);
   });
 
   it("follows the pane when its handle is dragged and the window changes, and hides nothing", async () => {

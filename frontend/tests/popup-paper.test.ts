@@ -73,6 +73,33 @@ describe("a paper read in the details popup", () => {
     expect(popup()).toBeNull();
   });
 
+  it.each(["closed", "changed"])("goes back to the details of the paper read when the entry before was %s meanwhile, never showing it", async (how) => {
+    const { router, query, topics } = await opened();
+    const { position } = router.options.history.state as { position: number };
+    back().click();
+    await vi.waitFor(() => expect(reader()).toBeNull());
+    await settled();
+    if (how === "closed") await click(popup()!.querySelector('[aria-label="Close"]') as HTMLElement);
+    else topics.selectPaper(ANOMALY_PAPER);
+    await settled();
+    router.forward();
+    await vi.waitFor(() => expect(reader()).not.toBeNull());
+    await settled();
+    const shown: unknown[] = [];
+    const stop = router.afterEach((to) => void shown.push(to.query));
+    if (how === "closed") esc();
+    else back().click();
+    await vi.waitFor(() => expect(reader()).toBeNull());
+    await settled();
+    stop();
+    expect([chosen(), topics.settings.paper, query()]).toEqual([FACTORY, FACTORY, { paper: FACTORY }]);
+    expect(shown).toEqual([{ paper: FACTORY }]);
+    expect(router.options.history.state.position).toBe(position - 1);
+    router.forward();
+    await vi.waitFor(() => expect(reader()).not.toBeNull());
+    expect(query()).toEqual({ paper: FACTORY, read: FACTORY });
+  });
+
   it("goes back once however often it is asked", async () => {
     const { router, query } = await opened();
     const before = vi.spyOn(router, "back");
