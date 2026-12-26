@@ -16,6 +16,8 @@ export interface ReadContext {
   // each key that has a place.
   bare?: boolean;
   untitled?: boolean;
+  // How many more levels down headings are announced, where the text sits under a heading of the page.
+  lower?: number;
 }
 
 interface Env extends MarkdownEnv {
@@ -163,8 +165,9 @@ function autoAnchors(state: StateCore): void {
 
 // The screen's own heading is the page's h1, so a document's are announced one level below what they look like.
 function announceLower(state: StateCore): void {
+  const by = 1 + ((state.env as Env).context.lower ?? 0);
   for (const token of state.tokens) {
-    if (token.type === "heading_open") token.attrSet("aria-level", String(Math.min(Number(token.tag.slice(1)) + 1, 6)));
+    if (token.type === "heading_open") token.attrSet("aria-level", String(Math.min(Number(token.tag.slice(1)) + by, 6)));
   }
 }
 

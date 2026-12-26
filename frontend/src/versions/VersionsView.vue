@@ -86,9 +86,10 @@ async function compare(entry: VersionEntry): Promise<void> {
     for (;;) {
       const before = changes;
       const found = await diffed(props.draft, folderOf(entry));
-      if (before === changes) return { entry, found, nth: ++compared };
+      // No root: the person left the step, so nothing will show it.
+      if (before === changes || !root.value) return { entry, found, nth: ++compared };
     }
-  });
+  }, "file");
 }
 
 // The agent wrote or rolled back the draft while the step is shown.
@@ -182,7 +183,7 @@ function declare(entry?: VersionEntry): void {
               <td class="whitespace-nowrap">{{ entry.taken_by }}</td>
               <td class="min-w-40">{{ aboutOf(entry) }}<span v-if="!entry.has_dossier" class="text-muted-foreground"> (no dossier)</span></td>
               <td class="whitespace-nowrap">
-                <Button data-version-diff size="sm" variant="outline" :disabled="waits(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
+                <Button data-version-diff size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `diff ${folderOf(entry)}` || undefined" :disabled="waits(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
                 <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" :disabled="waits(`rollback ${folderOf(entry)}`)" @click="rollBack(folderOf(entry))">Roll back…</Button>
                 <Button data-version-declare size="sm" variant="outline" class="ms-1" @click="declare(entry)">Declare author…</Button>
               </td>

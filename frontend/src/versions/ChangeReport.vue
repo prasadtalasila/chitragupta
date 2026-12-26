@@ -22,6 +22,8 @@ const making = ref(false);
 const problem = ref("");
 const heading = ref<HTMLElement | null>(null);
 const name = computed(() => [`Changes since ${refOf(props.entry)}`, aboutOf(props.entry)].filter(Boolean).join(" · "));
+// The box's heading is the title, so the report's own is not drawn.
+const text = computed(() => shown.value.text.replace(/^#[ \t][^\n]*\n?/, ""));
 const behind = unsaved(props.draft);
 
 async function make(): Promise<void> {
@@ -39,7 +41,7 @@ async function make(): Promise<void> {
       await nextTick();
       if (document.activeElement === document.body) heading.value.focus();
     } catch (error) {
-      problem.value = writeProblem(error);
+      problem.value = writeProblem(error, "file");
     } finally {
       making.value = false;
     }
@@ -58,7 +60,11 @@ function download(): void {
   save(blob, file, document, URL);
 }
 
-onMounted(() => heading.value!.focus());
+// Never taken from where the person moved it while the diff ran; focus in a report just replaced is on the body by now.
+onMounted(() => {
+  const at = document.activeElement!;
+  if (at === document.body || at.matches(`[data-version="${folderOf(props.entry)}"] [data-version-diff]`)) heading.value!.focus();
+});
 </script>
 
 <template>
@@ -72,6 +78,6 @@ onMounted(() => heading.value!.focus());
     </header>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <p v-if="behind" data-change-unsaved class="text-muted-foreground">{{ SAVE_FIRST }}</p>
-    <MarkdownRead :draft="draft" :text="shown.text" :unknown="[]" class="bg-background max-h-[45vh] rounded-md border" />
+    <MarkdownRead :draft="draft" :text="text" :unknown="[]" :lower="1" class="bg-background max-h-[45vh] rounded-md border" />
   </section>
 </template>

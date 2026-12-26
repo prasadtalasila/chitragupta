@@ -23,6 +23,7 @@ const props = defineProps<{
   shown?: readonly string[];
   // The text is an outline: its sections and picks fold, its picks at first.
   outline?: boolean;
+  lower?: number;
 }>();
 const emit = defineEmits<{ edit: [line: number]; scrolled: []; matched: [count: number] }>();
 const ledger = useLedgerTitlesStore();
@@ -34,7 +35,7 @@ const root = ref<HTMLElement | null>(null);
 const cites = citeListeners(citeHost, root);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
-const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active }));
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active, lower: props.lower }));
 const aimed = ref<Focus | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {

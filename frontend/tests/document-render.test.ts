@@ -32,6 +32,11 @@ describe("headings", () => {
     const heading = dom(source).firstElementChild!;
     expect([heading.tagName, heading.getAttribute("aria-level")]).toEqual([tag, level]);
   });
+
+  it("announces them lower still under a heading of the page", () => {
+    const levels = [...dom("## B\n\n###### F\n", { ...context(), lower: 1 }).children].map((found) => found.getAttribute("aria-level"));
+    expect(levels).toEqual(["4", "6"]);
+  });
 });
 
 describe("math", () => {
