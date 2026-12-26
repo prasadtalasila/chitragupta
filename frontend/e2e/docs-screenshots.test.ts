@@ -173,8 +173,8 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("Corpus › Ledger, Corpus › Find with details, and the reader with its draft selector", { timeout: SLOW }, async () => {
     await go(page, "#/corpus/ledger", '[data-results-grid] [role="row"][data-citekey]');
-    await page.click('[data-results-grid] [role="row"][data-citekey="sample_dt_sync_2023"]');
-    await page.waitForSelector("[data-split-second] button");
+    await page.click('[data-results-grid] [role="row"][data-citekey="sample_dt_sync_2023"] [role="gridcell"]');
+    await page.waitForSelector("[data-detail-popup] button");
     await clearConsole(page);
     await shot(page, WEB, "corpus-ledger-desktop");
     await go(page, "#/corpus/search", 'input[aria-label="Find papers"]');
@@ -182,8 +182,8 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.keyboard.press("Enter");
     await logged(page, "Find: digital twin");
     await page.waitForSelector(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);
-    await page.click(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);
-    await page.waitForSelector("[data-split-second]");
+    await page.click(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"] [role="gridcell"]`);
+    await page.waitForSelector("[data-detail-popup]");
     await clearConsole(page);
     await shot(page, WEB, "corpus-search-desktop");
     await go(page, `#/paper/${OVERVIEW}`, "[data-draft-chooser] option:nth-child(2)");

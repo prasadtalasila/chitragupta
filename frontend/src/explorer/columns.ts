@@ -7,14 +7,16 @@ export interface Column {
   sort: Exclude<Sort, "match">;
   label: string;
   cell: (row: LedgerRow) => string;
+  // Drawn only from this width of the table on: at it, every column has its least width with nothing to scroll.
+  from?: string;
 }
 
 export const COLUMNS: readonly Column[] = [
   { sort: "citekey", label: "Citekey", cell: (row) => row.citekey },
-  { sort: "title", label: "Title", cell: (row) => row.title ?? "" },
-  { sort: "authors", label: "Authors", cell: (row) => row.authors.join(", ") },
-  { sort: "year", label: "Year", cell: (row) => (row.year === null ? "" : String(row.year)) },
-  { sort: "status", label: "Status", cell: (row) => statusWord(row.status) },
+  { sort: "title", label: "Title", cell: (row) => row.title ?? row.citekey },
+  { sort: "authors", label: "Authors", cell: (row) => row.authors.join(", "), from: "hidden @[32rem]:block" },
+  { sort: "year", label: "Year", cell: (row) => (row.year === null ? "" : String(row.year)), from: "hidden @[37rem]:block" },
+  { sort: "status", label: "Status", cell: (row) => statusWord(row.status), from: "hidden @[44rem]:block" },
 ];
 
 export const SORT_NAMES: Readonly<Record<Sort, string>> = {

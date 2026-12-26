@@ -102,7 +102,7 @@ describe("a paper read in the details popup", () => {
 
   it("goes back once however often it is asked", async () => {
     const { router, query } = await opened();
-    const before = vi.spyOn(router, "back");
+    const before = vi.spyOn(router, "go");
     back().click();
     back().click();
     await vi.waitFor(() => expect(reader()).toBeNull());

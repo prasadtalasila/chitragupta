@@ -138,28 +138,33 @@ useShortcuts((action, event) => {
   return passageKey(action, document.activeElement) || agentKey(action, agent, document.activeElement);
 });
 
+// The two lists of papers, whose rows the reader's page keeps as its results.
+function isList(name: unknown): name is string {
+  return name === "search" || name === "ledger";
+}
+
 // A new screen's heading takes focus, so a screen reader starts there; a way back from R1 lands on the grid.
 const stopFocus = router.afterEach((to, from) => {
   if (to.meta.screen === "corpus") shell.explorerPath = to.fullPath;
   if (to.name === "paper" && from.name !== "paper") {
-    shell.readerFrom = from.name === "search" ? (from.query as Record<string, string>) : null;
+    shell.readerFrom = isList(from.name) ? { name: from.name, query: from.query as Record<string, string> } : null;
     shell.readerFromQuery = from.name === "query";
   }
   if (from.name === undefined || to.name === from.name) return;
   // A move along the view bar keeps focus on the link that was pressed.
   if (to.meta.screen === "corpus" && from.meta.screen === "corpus" && entryOf(corpusView(to.meta.view)) === entryOf(corpusView(from.meta.view))) return;
-  const back = from.name === "paper" && to.name === "search";
+  const back = from.name === "paper" && isList(to.name);
   // Without a scroll of its own: the grid's restored offset is the way back's.
   void nextTick(() => ((back && document.querySelector<HTMLElement>("[data-results-grid]")) || document.querySelector<HTMLElement>("[data-screen-heading]"))?.focus({ preventScroll: true }));
 });
 // Back from R1 lands on the entry before it, whose selection is the paper first opened: it lands on the last one
 // instead, before the explorer draws, so the restored scroll is measured against it.
 const stopSelect = router.beforeEach((to, from) => {
-  if (from.name !== "paper" || to.name !== "search") return true;
+  if (from.name !== "paper" || !isList(to.name)) return true;
   const state = parseQuery(to.query);
   const citekey = String(from.params.citekey);
   if (state.sel === citekey || rowsKey(state) !== rowsKey(parseQuery(from.query))) return true;
-  return { name: "search", query: toQuery({ ...state, sel: citekey }), replace: true };
+  return { name: to.name, query: toQuery({ ...state, sel: citekey }), replace: true };
 });
 
 onMounted(() => {

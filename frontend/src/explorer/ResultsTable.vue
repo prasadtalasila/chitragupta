@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { defaultRangeExtractor, type Range, useVirtualizer } from "@tanstack/vue-virtual";
-import { computed, inject, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 
 import { useExplorer } from "@/composables/useExplorer";
 import { keep, step } from "@/lib/roving";
-import { SPLIT } from "@/outline/split";
 
 import { ariaSort, type Column, COLUMNS, nextSort } from "./columns";
 
 const ROW = 36;
-const GRID = "grid grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem_7rem] gap-2 px-2";
+// One set of tracks for each width `COLUMNS` adds a column at.
+const GRID = [
+  "grid gap-2 px-2 grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]",
+  "@[32rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)]",
+  "@[37rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem]",
+  "@[44rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem_7rem]",
+].join(" ");
 
-const { explorer, change, open } = useExplorer();
-const split = inject(SPLIT, null);
+const { explorer, change, open, pageOf } = useExplorer();
+const router = useRouter();
 const scroller = ref<HTMLElement | null>(null);
 const grid = ref<HTMLElement | null>(null);
 const rows = computed(() => explorer.rows);
@@ -43,14 +49,21 @@ function select(index: number): void {
   virtualizer.value.scrollToIndex(index);
 }
 
-// Where the table and the details are tabs, Enter shows the details, whose Open opens the paper.
-function choose(index: number): void {
-  if (split?.tabbed.value) {
-    select(index);
-    split.show("second");
-    return;
-  }
-  void open(rows.value[index]!.citekey);
+// The grid, never a row or its link, has the focus, so the popup gives it back to the grid and the arrows go on.
+function takeFocus(): void {
+  grid.value!.focus({ preventScroll: true });
+}
+
+function show(index: number, over: "details" | "paper"): void {
+  takeFocus();
+  void open(rows.value[index]!.citekey, over);
+}
+
+// With a key held the browser follows the link to the paper's own page.
+function followed(event: MouseEvent, index: number): void {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  show(index, "paper");
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -59,7 +72,7 @@ function onKey(event: KeyboardEvent): void {
   if (event.key === "Enter") {
     if (at < 0) return;
     event.preventDefault();
-    choose(at);
+    show(at, "details");
     return;
   }
   // With no selection the index is -1, so the first arrow selects the first row.
@@ -71,11 +84,6 @@ function onKey(event: KeyboardEvent): void {
 
 function sortBy(column: Column): void {
   void change(nextSort(column, explorer.query.sort, explorer.query.desc));
-}
-
-function clicked(index: number): void {
-  select(index);
-  if (split?.tabbed.value) split.show("second");
 }
 
 // A way back restores the saved offset, then brings the selection into view if that offset does not show it;
@@ -106,7 +114,7 @@ onMounted(() => requestAnimationFrame(restore));
   <div
     ref="scroller"
     data-results-scroller
-    class="min-h-0 flex-1 overflow-auto"
+    class="@container isolate min-h-0 flex-1 overflow-auto"
     @scroll.passive="scrolled"
   >
     <div
@@ -115,17 +123,18 @@ onMounted(() => requestAnimationFrame(restore));
       aria-label="Papers"
       tabindex="0"
       data-results-grid
+      data-view-focus
       :aria-rowcount="rows.length + 1"
       :aria-colcount="COLUMNS.length"
       :aria-activedescendant="selIndex >= 0 ? rowId(selIndex) : undefined"
       :aria-busy="explorer.state === 'loading' || undefined"
-      class="group min-w-[44rem] text-sm focus:outline-none"
+      class="group text-sm focus:outline-none"
       :class="explorer.state === 'loading' && 'opacity-60'"
       @keydown="onKey"
     >
       <div role="rowgroup" class="bg-background sticky top-0 z-10 border-b">
         <div role="row" aria-rowindex="1" :class="GRID">
-          <div v-for="column in COLUMNS" :key="column.sort" role="columnheader" :aria-sort="ariaSort(column, explorer.query.sort, explorer.query.desc)">
+          <div v-for="(column, at) in COLUMNS" :key="column.sort" role="columnheader" :aria-colindex="at + 1" :class="column.from" :aria-sort="ariaSort(column, explorer.query.sort, explorer.query.desc)">
             <button type="button" class="py-1.5 text-start font-semibold underline-offset-2 hover:underline" @click="sortBy(column)">{{ column.label }}</button>
           </div>
         </div>
@@ -142,10 +151,19 @@ onMounted(() => requestAnimationFrame(restore));
           :class="[GRID, item.index === selIndex ? 'bg-accent outline-ring outline-2 -outline-offset-2 group-focus:outline' : 'hover:bg-muted']"
           class="absolute top-0 left-0 w-full cursor-default items-center"
           :style="{ height: `${ROW}px`, transform: `translateY(${item.start}px)` }"
-          @click="clicked(item.index)"
-          @dblclick="open(rows[item.index]!.citekey)"
+          @click="show(item.index, 'details')"
         >
-          <div v-for="column in COLUMNS" :key="column.sort" role="gridcell" class="truncate">{{ column.cell(rows[item.index]!) }}</div>
+          <div v-for="(column, at) in COLUMNS" :key="column.sort" role="gridcell" :aria-colindex="at + 1" class="truncate" :class="column.from">
+            <a
+              v-if="column.sort === 'title'"
+              :href="router.resolve(pageOf(rows[item.index]!.citekey)).href"
+              tabindex="-1"
+              class="inline-block max-w-full truncate align-top leading-9 underline-offset-4 hover:underline"
+              @focus="takeFocus"
+              @click.stop="followed($event, item.index)"
+            >{{ column.cell(rows[item.index]!) }}</a>
+            <template v-else>{{ column.cell(rows[item.index]!) }}</template>
+          </div>
         </div>
       </div>
     </div>

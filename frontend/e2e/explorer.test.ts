@@ -2,11 +2,11 @@ import type { HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, reseed, seriousViolations, textOf } from "./harness";
-import { saying } from "./page-checks";
 
 const KEYS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SYNC = "sample_dt_sync_2023";
 const GRID = "[data-results-grid]";
+const DETAILS = "[data-detail-popup]";
 const BOX = "[data-search-box]";
 
 async function visit(page: Page, hash: string, screen: string): Promise<void> {
@@ -75,25 +75,25 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     expect(await page.$$eval(`${GRID} [role="columnheader"]`, (heads) => heads.map((head) => head.getAttribute("aria-sort")))).toEqual(["none", "none", "none", "descending", "none"]);
   });
 
-  it("selects with the arrows by replace, loads the details once per rest, and opens R1 with Enter", async () => {
+  it("selects with the arrows by replace, loads nothing for them, and opens the details once with Enter", async () => {
     const before = await page.evaluate(() => history.length);
     requests.length = 0;
     await page.focus(GRID);
     for (let press = 0; press < 30; press += 1) await page.keyboard.press("ArrowDown");
     await page.waitForFunction(() => location.hash.includes("sel=sample_std_interop_2021"));
-    await textOf(page, "[data-detail-figures]", "no figure index");
     expect(await page.evaluate(() => history.length)).toBe(before);
-    expect(requests.filter((path) => path.startsWith("/api/draft/figures")).length).toBe(1);
-    expect(requests.filter((path) => path.startsWith("/api/paper")).length).toBeLessThanOrEqual(1);
     expect(await page.$eval(GRID, (grid) => grid.getAttribute("aria-activedescendant"))).toBe("result-row-4");
     await page.keyboard.press("Home");
     await page.waitForFunction(() => location.hash.includes("sel=sample_dt_overview_2024"));
-    await textOf(page, "[data-detail-parse]", "docling");
+    expect(requests.filter((path) => /^\/api\/(draft\/(figures|tldr)|paper)/.test(path))).toEqual([]);
     await page.keyboard.press("Enter");
-    await page.waitForSelector('[data-screen="reader"]');
-    expect(await page.evaluate(() => location.hash)).toContain("#/paper/sample_dt_overview_2024?");
+    await textOf(page, "[data-detail-parse]", "docling");
+    await textOf(page, "[data-detail-figures]", "figure");
+    expect(requests.filter((path) => path.startsWith("/api/draft/figures")).length).toBe(1);
+    expect(requests.filter((path) => path.startsWith("/api/paper")).length).toBe(1);
+    expect(await page.evaluate(() => location.hash)).toContain("sel=sample_dt_overview_2024&view=detail");
     await page.goBack();
-    await page.waitForSelector('[data-screen="corpus"]');
+    await page.waitForFunction((popup) => !document.querySelector(popup), {}, DETAILS);
   });
 
   it("finds a paper from the top bar with Ctrl+K, and opens it from a title", async () => {
@@ -137,28 +137,16 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
   it.each([
     [1024, "medium"],
     [375, "narrow"],
-  ] as const)("shows the details at %ipx in the Details tab or full screen, and goes back to the table", async (width, tier) => {
+  ] as const)("shows the details at %ipx in the popup, and goes back to the list", async (width, tier) => {
     await atWidth(page, width, tier);
     await visit(page, "#/corpus/search", "corpus");
-    if (tier === "medium") {
-      const split = () => ({
-        title: document.querySelector("[data-detail-title]")?.textContent,
-        tabs: [...document.querySelectorAll('[role="tab"]')].map((tab) => `${tab.textContent}:${tab.getAttribute("aria-selected")}`),
-        selected: [...document.querySelectorAll('[aria-selected="true"][data-citekey]')].map((row) => row.getAttribute("data-citekey")),
-        width: window.innerWidth,
-      });
-      await page.locator(`${GRID} [data-citekey="${SYNC}"]`).click();
-      await saying(page, textOf(page, "[data-split-second] [data-detail-title]", "Synchronisation"), split);
-      expect(await seriousViolations(page)).toEqual([]);
-      await page.locator('[role="tablist"][aria-label="Table | Details"] [role="tab"]::-p-text(Table)').click();
-      await saying(page, page.waitForSelector(`${GRID} [data-citekey="${SYNC}"]`, { visible: true }), split);
-    } else {
-      await page.locator(`[aria-label="Papers"] button[data-citekey="${SYNC}"]`).click();
-      await textOf(page, "[data-detail-title]", "Synchronisation");
-      expect(await seriousViolations(page)).toEqual([]);
-      await page.goBack();
-      await page.waitForSelector(`[aria-label="Papers"] button[data-citekey="${SYNC}"]`);
-    }
+    const row = tier === "medium" ? `${GRID} [data-citekey="${SYNC}"] [role="gridcell"]` : `[aria-label="Papers"] button[data-citekey="${SYNC}"]`;
+    await page.locator(row).click();
+    await page.waitForSelector(`${DETAILS}[aria-label*="Synchronisation"]`);
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.goBack();
+    await page.waitForFunction((popup) => !document.querySelector(popup), {}, DETAILS);
+    await page.waitForSelector(row, { visible: true });
     await atWidth(page, 1440, "wide");
   });
 
@@ -184,10 +172,10 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     await visit(page, "#/corpus/search", "corpus");
     await page.reload();
     await page.waitForFunction((grid) => {
-      const option = document.querySelector('[data-split-first] option[value="twins"]');
+      const option = document.querySelector('[data-popup-view] option[value="twins"]');
       return document.querySelector(`${grid} [role="row"]`) && (option?.textContent?.length ?? 0) > 200;
     }, {}, GRID);
-    const [right, edge] = await page.$eval("[data-split-first]", (pane): [number, number] => [
+    const [right, edge] = await page.$eval("[data-popup-view]", (pane): [number, number] => [
       pane.querySelector('option[value="twins"]')!.closest("select")!.getBoundingClientRect().right,
       pane.getBoundingClientRect().right,
     ]);

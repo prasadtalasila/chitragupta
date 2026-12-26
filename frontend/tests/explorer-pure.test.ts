@@ -12,9 +12,9 @@ function line<T>(state: string, payload: T | null = null, problem: string | null
 }
 
 describe("the columns", () => {
-  it("shows each cell from the row, blank for a missing title or year", () => {
+  it("shows each cell from the row, the citekey for a missing title, blank for a missing year", () => {
     const factory = ROWS[2]!;
-    expect(COLUMNS.map((column) => column.cell(factory))).toEqual(["sample_dt_factory_2022", "", "E. Eriksen", "2022", "Parsed"]);
+    expect(COLUMNS.map((column) => column.cell(factory))).toEqual(["sample_dt_factory_2022", "sample_dt_factory_2022", "E. Eriksen", "2022", "Parsed"]);
     expect(YEAR.cell({ ...factory, year: null })).toBe("");
   });
 

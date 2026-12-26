@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue";
-import { RouterLink } from "vue-router";
+import { type RouteLocationRaw, RouterLink } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import { paperLink } from "@/usage/links";
@@ -8,8 +8,8 @@ import { paperLink } from "@/usage/links";
 // The reader's own chunk, loaded with the first paper opened.
 const PaperReader = defineAsyncComponent(() => import("@/paper/PaperReader.vue"));
 
-// `details`: whether there are details to go back to.
-defineProps<{ citekey: string; details: boolean }>();
+// `details`: whether there are details to go back to. `page`: the full page, where it takes more than the citekey.
+defineProps<{ citekey: string; details: boolean; page?: RouteLocationRaw }>();
 defineEmits<{ back: [] }>();
 
 const LINE = 40;
@@ -39,7 +39,7 @@ function scroll(event: KeyboardEvent): void {
       <Button v-if="details" variant="outline" size="sm" @click="$emit('back')">‹ Details</Button>
     </template>
     <template #end>
-      <Button as-child variant="outline" size="sm"><RouterLink :to="paperLink(citekey)">Open full page</RouterLink></Button>
+      <Button as-child variant="outline" size="sm"><RouterLink :to="page ?? paperLink(citekey)">Open full page</RouterLink></Button>
     </template>
   </PaperReader>
 </template>
