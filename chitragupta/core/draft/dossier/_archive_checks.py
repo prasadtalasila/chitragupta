@@ -6,12 +6,12 @@ import os
 import sys
 import tarfile
 import zlib
-from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
-from gzip import GzipFile
+from collections.abc import Callable, Iterator, Mapping
+from io import BufferedReader
 from pathlib import Path, PurePosixPath
 
-from chitragupta.core.draft.dossier import DossierError, _archive_tokens
+from chitragupta.core.draft.dossier import DossierError, _archive_gzip, _archive_tokens
+from chitragupta.core.draft.dossier._archive_bounds import OWN, SENT, Bounds
 from chitragupta.core.refusals import NotFound
 
 # A whitelist, so a hostile tarball cannot write elsewhere. Every root `bundle_members` emits must
@@ -41,61 +41,6 @@ _A_FILES_OWN = ("path", "linkpath", "size", "GNU.sparse.")
 _TOO_DEEP = "its headers are nested too deeply or need too much memory."
 _WHOLE = "Refusing the whole archive."
 _CHUNK = 1 << 20
-
-
-@dataclass(frozen=True)
-class Bounds:
-    """A small file can hold more than the disk or the memory does, so a read stops at each of these
-    before it goes on: bytes unpacked, files, bytes of memory for all names, characters of one name
-    and folders it is under, then bytes of headers and lines in them, which cost time. `instead` is
-    what the person is told.
-    """
-
-    unpacked: int
-    files: int
-    names: int
-    name: int
-    depth: int
-    headers: int
-    records: int
-    instead: str
-
-    def too_large(self) -> DossierError:
-        return DossierError(
-            f"It unpacks to more than 2 GB, so the rest was not read. {self.instead}"
-        )
-
-    def too_many(self) -> DossierError:
-        return DossierError(
-            f"It holds too many files, or too long names, to read safely. {self.instead}"
-        )
-
-    def too_long(self) -> DossierError:
-        return DossierError(f"Its headers are too long to read safely. {self.instead}")
-
-
-# A file someone sent, and the list, which reads every file it finds.
-SENT = Bounds(
-    unpacked=2_147_483_648,
-    files=200_000,
-    names=67_108_864,
-    name=4_096,
-    depth=100,
-    headers=402_653_184,
-    records=1_000_000,
-    instead="In a terminal, `draft dossier restore` takes larger backups.",
-)
-# A person's own backup must always come back, so these are past what `export` writes in practice.
-OWN = Bounds(
-    unpacked=sys.maxsize,
-    files=1_000_000,
-    names=268_435_456,
-    name=4_096,
-    depth=256,
-    headers=3_221_225_472,
-    records=5_000_000,
-    instead="Nothing was restored.",
-)
 
 
 def why_unreadable(error: BaseException) -> str:
@@ -151,12 +96,25 @@ def _both(name: str) -> DossierError:
     return DossierError(f"{name!r} is a file and a folder in the archive. {_WHOLE}")
 
 
-def _check_folders(files: Mapping[str, str]) -> None:
+def _new_folders(name: str, before: str) -> int:
+    """How many of the folders above `name` are not above `before`, nor `before` itself."""
+    above, others = name.split("/")[:-1], before.split("/")
+    shared = itertools.takewhile(lambda pair: pair[0] == pair[1], zip(above, others))
+    return len(above) - sum(1 for _ in shared)
+
+
+def _check_folders(files: Mapping[str, str], bounds: Bounds) -> None:
     """`files` maps each name, case aside, to a file's own, or to nothing for a folder."""
+    folders = 0
     # Sorted so that what a folder holds comes right after its own name.
-    for name, after in itertools.pairwise(sorted(files, key=lambda each: each.replace("/", "\0"))):
-        if files[name] and after.startswith(f"{name}/"):
-            raise _both(files[name])
+    ordered = sorted(files, key=lambda each: each.replace("/", "\0"))
+    for before, name in itertools.pairwise(["", *ordered]):
+        if before and files[before] and name.startswith(f"{before}/"):
+            raise _both(files[before])
+        folders += _new_folders(name, before)
+        # Once restored, each is looked at again before the next restore.
+        if folders > bounds.folders:
+            raise bounds.too_deep()
 
 
 def _emptied(member: tarfile.TarInfo) -> None:
@@ -172,12 +130,16 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
     wrong and limits writes to our directories. Whole only once it is used up.
     """
     files: dict[str, str] = {}
-    length = 0
+    length = parts = 0
     for count, member in enumerate(archive, start=1):
         _check_global(archive.pax_headers)
         length += sys.getsizeof(member.name)
         if count > bounds.files or length > bounds.names or len(member.name) > bounds.name:
             raise bounds.too_many()
+        # As written, not as `PurePosixPath` keeps them: `./` and `//` cost as much to take apart.
+        parts += member.name.count("/") + 1
+        if parts > bounds.parts:
+            raise bounds.too_deep()
         name = _checked_name(member, bounds)
         if name == _archive_tokens.MEMBER and name in files:
             raise DossierError(f"The archive holds {name} 2 times. {_WHOLE}")
@@ -188,13 +150,13 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
             raise _both(name)
         _emptied(member)
         yield name, member
-    _check_folders(files)
+    _check_folders(files, bounds)
 
 
 class _Bounded:
     """`tarfile` seeks past what a file holds, so all it reads through here is headers."""
 
-    def __init__(self, unpacked: GzipFile, bounds: Bounds) -> None:
+    def __init__(self, unpacked: BufferedReader, bounds: Bounds) -> None:
         self._unpacked = unpacked
         self._bounds = bounds
         self._last = b""
@@ -222,7 +184,7 @@ class _Bounded:
         self._check(self.tell())
         return self._last
 
-    def to_end(self) -> GzipFile:
+    def to_end(self) -> BufferedReader:
         """As far as gzip's own sum, which alone shows damage after the last file. Returns the plain
         file, for reading what the members hold.
         """
@@ -234,16 +196,35 @@ class _Bounded:
         return self._unpacked
 
 
+def _untimed() -> None:
+    pass
+
+
 class _BoundedTar(tarfile.TarFile):
     @classmethod
-    def taropen(cls, name, mode="r", fileobj=None, *, bounds=OWN, **kwargs) -> "_BoundedTar":
-        return super().taropen(name, mode, _Bounded(fileobj, bounds), **kwargs)
+    def gzopen(
+        cls, name, mode="r", fileobj=None, compresslevel=9, *, bounds=OWN, tick=_untimed, **kwargs
+    ) -> "_BoundedTar":
+        with contextlib.ExitStack() as stack:
+            unpacked = _archive_gzip.unpacked(name, bounds.members, bounds.too_cut, tick)
+            stack.callback(unpacked.close)
+            archive = cls(name, mode, _Bounded(unpacked, bounds), **kwargs)
+            stack.pop_all()
+        return archive
+
+    def __exit__(self, *raised) -> None:
+        super().__exit__(*raised)
+        self.fileobj.close()  # Which `tarfile` leaves to whoever opened it.
 
 
-def file_names(path: Path, *, check_log: bool = False) -> tuple[list[str], dict[str, str]]:
-    """The names of the files a backup holds, and its global header. Unpacks nothing to disk."""
+def file_names(
+    path: Path, *, check_log: bool = False, tick: Callable[[], None] = _untimed
+) -> tuple[list[str], dict[str, str]]:
+    """The names of the files a backup holds, and its global header. Unpacks nothing to disk. `tick`
+    is called at least once in every short step, and may raise.
+    """
     names, log = [], None
-    with _BoundedTar.open(path, mode="r:gz", bounds=SENT) as archive:
+    with _BoundedTar.open(path, mode="r:gz", bounds=SENT, tick=tick) as archive:
         for name, member in safe_members(archive, SENT):
             archive.members.clear()
             if member.isfile():
@@ -253,7 +234,7 @@ def file_names(path: Path, *, check_log: bool = False) -> tuple[list[str], dict[
                 log = member
         archive.fileobj = archive.fileobj.to_end()
         if check_log and log is not None:
-            _archive_tokens.check(archive, log)
+            _archive_tokens.check(archive, log, tick)
         return names, archive.pax_headers
 
 

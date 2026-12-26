@@ -9,7 +9,7 @@ from chitragupta.core import config
 from chitragupta.core.draft.dossier import DossierError, _archive_checks
 from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
-from tests.archive_kit import headers_only, huge, tar_of
+from tests.archive_kit import headers_only, huge, tar_of, tar_with
 
 ELSEWHERE = " In a terminal, `draft dossier restore` takes larger backups."
 TOO_LARGE = f"It unpacks to more than 2 GB, so the rest was not read.{ELSEWHERE}"
@@ -133,6 +133,34 @@ def test_headers_have_a_total_of_their_own(archive, monkeypatch, bound):
     assert str(refused.value) == f"{TOO_LONG} Nothing was restored."
 
 
+MANY_FOLDERS = "Its files are in too many folders to read safely."
+
+
+@pytest.mark.parametrize("folder", ["x/", "./", "/"])
+def test_the_parts_of_all_names_have_a_total(archive, monkeypatch, folder):
+    tar_of(archive, *(f"drafts/{folder * 48}{number}.md" for number in range(10)))
+    _limit(monkeypatch, "SENT", parts=500)
+    assert _problem() is None
+    _limit(monkeypatch, "SENT", parts=499)
+    assert _problem() == f"{MANY_FOLDERS}{ELSEWHERE}"
+    assert len(restore(archive).new) == 10
+    _limit(monkeypatch, "OWN", parts=499)
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == f"{MANY_FOLDERS} Nothing was restored."
+
+
+def test_folders_that_only_one_file_is_in_each_have_a_total(archive, monkeypatch):
+    alone = [f"drafts/{number}/{'x/' * 9}a.md" for number in range(10)]
+    shared = [f"drafts/y/{number}.md" for number in range(3)]
+    tar_of(archive, *alone, "drafts/0.md", *shared, _folder("drafts/y"))
+    _limit(monkeypatch, "SENT", folders=101)
+    assert _problem() is None
+    _limit(monkeypatch, "SENT", folders=100)
+    assert _problem() == f"{MANY_FOLDERS}{ELSEWHERE}"
+    assert len(restore(archive).new) == 14
+
+
 def _ordinary(number):
     name = (
         f"dossiers/dt-overview/survey/versions/{number:05d}-labelled-version/dossier/style-fixed.md"
@@ -156,6 +184,8 @@ def test_as_many_ordinary_files_as_a_bound_names_fit_in_the_others(archive, boun
         assert read.headers / count * files < found.headers
         assert read.records / count * files < found.records
         assert sum(kept) / count * files < found.names
+        assert (_ordinary(0).name.count("/") + 1) * files < found.parts
+        assert files * 2 < found.folders
 
 
 def test_a_backup_of_96_000_files_is_listed_and_restored(archive):
@@ -308,3 +338,55 @@ def test_names_that_only_begin_alike_are_taken(archive):
 def test_files_and_folders_that_differ_only_in_case_are_taken(archive):
     tar_of(archive, "drafts/A.md", "drafts/a.md", _folder("drafts/B"), "drafts/b/c.md")
     assert _problem() is None
+
+
+EMPTY = gzip.compress(b"")
+PARTS = "It is made of too many gzip parts to read safely."
+
+
+def _followed_by(archive, after):
+    archive.write_bytes(tar_of(archive, "drafts/a.md").read_bytes() + after)
+
+
+def test_gzip_parts_that_hold_nothing_are_counted_before_the_rest_is_read(archive):
+    _followed_by(archive, EMPTY * 10 + b"never read")
+    assert _problem() == (PARTS + ELSEWHERE)
+
+
+def test_restore_takes_more_gzip_parts_than_the_list_does_up_to_its_own_bound(archive, monkeypatch):
+    _followed_by(archive, EMPTY * 1_000)
+    assert len(restore(archive).new) == 1
+    _limit(monkeypatch, "OWN", members=1_000)
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == f"{PARTS} Nothing was restored."
+
+
+def test_a_backup_cut_into_a_few_gzip_parts_is_restored_whole(archive):
+    held = {f"drafts/{name}.md": name.encode() * 200_000 for name in "abc"}
+    whole = gzip.decompress(tar_with(archive, held).read_bytes())
+    middle = len(whole) // 2
+    archive.write_bytes(gzip.compress(whole[:middle]) + b"\0" * 9 + gzip.compress(whole[middle:]))
+    assert _problem() is None
+    assert restore(archive, force=True).performed
+    assert {name: (config.CONTENT_DIR / name).read_bytes() for name in held} == held
+
+
+@pytest.mark.parametrize("count", [1, 512, 1_000_000])
+def test_zeros_after_the_end_are_padding(archive, count):
+    _followed_by(archive, b"\0" * count)
+    assert _problem() is None
+    assert len(restore(archive).new) == 1
+
+
+@pytest.mark.parametrize("after", [b"x", b"\0\0more", b"\x1f"])
+def test_anything_else_after_the_end_is_refused(archive, after):
+    _followed_by(archive, after)
+    assert _problem() == "It cannot be read: something that is not gzip follows its end."
+
+
+def test_a_gzip_part_of_the_wrong_length_is_refused(archive):
+    raw = bytearray(tar_of(archive, "drafts/a.md").read_bytes())
+    raw[-1] ^= 1
+    archive.write_bytes(raw)
+    assert _problem().endswith("incorrect length check")

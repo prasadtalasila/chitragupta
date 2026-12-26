@@ -9,7 +9,7 @@ import hashlib
 import io
 import json
 import tarfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
@@ -112,7 +112,7 @@ def _too_long(raw: bytes) -> bool:
     )
 
 
-def check(archive: tarfile.TarFile, member: tarfile.TarInfo) -> None:
+def check(archive: tarfile.TarFile, member: tarfile.TarInfo, tick: Callable[[], None]) -> None:
     """Refuses what `plan` would, before the backup is kept."""
     raw = b"" if member.size > LOG_LIMIT else _read(archive, member)
     if member.size > LOG_LIMIT or _too_long(raw):
@@ -121,7 +121,7 @@ def check(archive: tarfile.TarFile, member: tarfile.TarInfo) -> None:
             "64 KB in one line. In a terminal, `draft dossier restore` takes a larger one."
         )
     for _ in _parsed(raw):
-        pass
+        tick()
 
 
 def plan(archive: tarfile.TarFile, member: tarfile.TarInfo | None) -> TokenPlan:

@@ -1,11 +1,20 @@
+import dataclasses
 import errno
+import gzip
+import itertools
 import os
 import time
 
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, _archive_name, _archive_tokens
+from chitragupta.core.draft.dossier import (
+    DossierError,
+    _archive_checks,
+    _archive_name,
+    _archive_tokens,
+    _backups,
+)
 from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._archive_name import keep_upload, sweep_uploads, upload_holder
 from chitragupta.core.draft.dossier._backups import check_upload
@@ -153,6 +162,64 @@ def test_a_token_log_past_a_limit_is_not_parsed(sent, monkeypatch, name, most):
         "tokens.jsonl in the archive is larger than a token log gets: 16 MB, 250,000 lines, or "
         "64 KB in one line. In a terminal, `draft dossier restore` takes a larger one."
     )
+
+
+SLOW = (
+    "This file took more than 60 seconds to check, so it was not kept. In a terminal, "
+    "`draft dossier restore` has no time limit."
+)
+
+
+def _late(sent, step):
+    with pytest.raises(DossierError) as refused:
+        check_upload(str(sent), None, clock=itertools.count(0, step).__next__)
+    return str(refused.value)
+
+
+def _many_empty_members(sent):
+    sent.write_bytes(tar_of(sent, "drafts/a.md").read_bytes() + gzip.compress(b"") * 100 + b"end")
+
+
+def _much_padding(sent):
+    sent.write_bytes(tar_of(sent, "drafts/a.md").read_bytes() + bytes(20_000_000) + b"end")
+
+
+def _one_long_file(sent):
+    cut(tar_with(sent, {"drafts/a.md": bytes(50_000_000)}))
+
+
+def _many_files(sent):
+    tar_of(sent, *(f"drafts/{number}.md" for number in range(20_000)), "elsewhere/a.md")
+
+
+def _many_token_lines(sent):
+    _with_log(sent, b'{"draft":"a.md"}\n' * 100 + b"not json\n")
+
+
+@pytest.mark.parametrize(
+    "shape", [_many_empty_members, _much_padding, _one_long_file, _many_files, _many_token_lines]
+)
+def test_a_check_that_takes_too_long_stops_where_it_is(sent, monkeypatch, shape):
+    shape(sent)
+    unbound = dataclasses.replace(_archive_checks.SENT, members=1_000)
+    monkeypatch.setattr(_archive_checks, "SENT", unbound)
+    assert _late(sent, 0) != SLOW
+    assert _late(sent, 2) == SLOW
+
+
+def test_a_backup_is_taken_only_if_its_whole_check_was_in_time(sent, monkeypatch):
+    tar_of(sent, "drafts/a.md")
+    now, drafts = [0], _backups._drafts
+
+    def slow(names):
+        now[0] += 61
+        return drafts(names)
+
+    check_upload(str(sent), None, clock=lambda: now[0])
+    monkeypatch.setattr(_backups, "_drafts", slow)
+    with pytest.raises(DossierError) as refused:
+        check_upload(str(sent), None, clock=lambda: now[0])
+    assert str(refused.value) == SLOW
 
 
 DAY = 86_400

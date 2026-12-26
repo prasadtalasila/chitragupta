@@ -3,6 +3,8 @@
 import os
 import re
 import stat
+import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
@@ -33,6 +35,12 @@ _VERSION_FOLDER = re.compile(
 )
 # A refusal names at most this many drafts.
 _NAMED = 20
+# Whatever shape a file someone sent has, one that is kept was checked within this many seconds.
+_IN_TIME = 60
+_SLOW = (
+    f"This file took more than {_IN_TIME} seconds to check, so it was not kept. In a terminal, "
+    "`draft dossier restore` has no time limit."
+)
 
 
 class BackupEntry(TypedDict):
@@ -130,14 +138,23 @@ def _listed(drafts: list[str]) -> str:
     return named if more <= 0 else f"{named} and {more} more"
 
 
-def check_upload(archive: str, draft: str | None) -> None:
+def check_upload(
+    archive: str, draft: str | None, *, clock: Callable[[], float] = time.monotonic
+) -> None:
     """Refuses a file sent from the author's computer that is no backup, or that lacks `draft`."""
+    end = clock() + _IN_TIME
+
+    def tick() -> None:
+        if clock() > end:
+            raise DossierError(_SLOW)
+
     try:
-        drafts = _drafts(file_names(Path(archive), check_log=True)[0])
+        drafts = _drafts(file_names(Path(archive), check_log=True, tick=tick)[0])
     except UNREADABLE as error:
         raise DossierError(
             f"This file cannot be read as a backup: {why_unreadable(error)}"
         ) from error
+    tick()
     if not drafts:
         raise DossierError("This backup holds no drafts.")
     name = None if draft is None else draft_name(Path(draft))
