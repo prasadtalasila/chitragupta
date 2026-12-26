@@ -258,6 +258,8 @@ def scaffold(
             f"it would write is incomplete. Expected under {SOURCE_ROOT}. "
             "Reinstall chitragupta-cli, or run from a git checkout."
         )
+    if dest.exists() and not dest.is_dir():
+        raise ScaffoldTargetUnsafe(f"{dest} is a file, not a directory. Choose another directory.")
     shadowing = [name for name in SHADOWING_NAMES if (dest / name).exists()]
     if shadowing:
         # Ahead of `force` and `dry_run`: a dry run must not print a tree the real run refuses.
@@ -297,4 +299,10 @@ def build_init(
     confirm: Callable[[Path], bool] = _no,
 ) -> InitPayload:
     guard.refuse_always("init")
-    return InitPayload(report=scaffold(dest, force=force, dry_run=dry_run, confirm=confirm))
+    try:
+        return InitPayload(report=scaffold(dest, force=force, dry_run=dry_run, confirm=confirm))
+    except FileNotFoundError as exc:
+        raise ScaffoldTargetUnsafe(
+            f"{dest} cannot be created there ({exc.strerror}: {exc.filename}). "
+            "Choose another directory."
+        ) from exc

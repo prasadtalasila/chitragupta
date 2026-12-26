@@ -10,7 +10,7 @@ import pytest
 
 from chitragupta.cli import main as front
 from chitragupta.core import runlock
-from chitragupta.core.corpus import logging_setup, pdf_text
+from chitragupta.core.corpus import bib_reader, logging_setup, pdf_text
 from chitragupta.core.corpus import sync as core_sync
 from tests.cli._same_dict import assert_same_lines, assert_stream
 from tests.conftest import REPO_ROOT, fake_extract_text_factory
@@ -201,13 +201,24 @@ class TestTheTerminalLine:
         code, lines, _err = json_run([], capsys)
         assert lines[-1]["kind"] == "result" and code == 1
 
-    def test_an_uncaught_exception_is_an_error_line_then_the_traceback(self, corpus, capsys):
-        corpus.BIB_FILE_PATH.unlink()
-        with pytest.raises(FileNotFoundError) as raised:
+    def test_an_uncaught_exception_is_an_error_line_then_the_traceback(
+        self, corpus, monkeypatch, capsys
+    ):
+        def broken():
+            raise RuntimeError("a bug")
+
+        monkeypatch.setattr(bib_reader, "read_library", broken)
+        with pytest.raises(RuntimeError):
             front.main(["corpus", "sync", "--json"])
         lines = parsed_lines(capsys.readouterr().out)
         assert_stream(lines, "error", core_sync.SyncEvent)
-        assert lines[-1] == {"kind": "error", "message": f"FileNotFoundError: {raised.value}"}
+        assert lines[-1] == {"kind": "error", "message": "RuntimeError: a bug"}
+
+    def test_a_missing_bib_file_is_a_refusal(self, corpus, capsys):
+        corpus.BIB_FILE_PATH.unlink()
+        code, lines, err = json_run([], capsys)
+        assert (code, lines[-1]["kind"]) == (1, "refusal")
+        assert err.startswith("No bib file at")
 
 
 SLOW_PDFTOTEXT = "#!/bin/sh\nexec sleep 20\n"

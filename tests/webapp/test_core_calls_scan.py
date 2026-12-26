@@ -47,6 +47,7 @@ REGISTER = {
     ("_routes/_writes.py", "chitragupta.core.results.slow"): VERBS,
     ("_app.py", "chitragupta.core.version.installed_version"): PURE,
     ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
+    ("_app.py", "chitragupta.core.failures.explained"): PURE,
     ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
     ("_launch.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
     ("_launch.py", "chitragupta.core.webapp_runtime.read_server"): RUNTIME,

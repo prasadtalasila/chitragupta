@@ -145,7 +145,8 @@ Every review is advice. Only `draft gate` can stop a draft.
 | `0` | it worked; for a review, findings or not |
 | `1` | it refused, or the gate found a citekey it does not know |
 | `2` | a wrong flag or value, no project here, or another sync is running |
-| `3` | the ledger could not be read |
+| `3` | the ledger could not be read, or `draft gate` could not read a draft or the settings |
+| `130`, `141` | you pressed Ctrl+C, or the program reading the output closed the pipe |
 
 [CLI.md](CLI.md#-every-command-and-flag) lists the commands that differ.
 

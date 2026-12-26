@@ -28,7 +28,8 @@ def usage() -> str:
   Fail if a draft cites a citekey the ledger doesn't hold as a parsed
   source: in the .bib, and its PDF parsed. Exit 0 = every citation
   verified, 1 = at least one unresolved citekey, 2 = bad usage,
-  3 = the ledger could not be read, so nothing was checked.
+  3 = the ledger could not be read, or a draft or the settings could
+  not, so nothing was checked.
 
   Every argument but --json is a file to check. Reads only
   content/ledger.sqlite via stdlib sqlite3, so it runs under a bare

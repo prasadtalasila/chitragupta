@@ -134,7 +134,15 @@ def build_dossier_discover(
     echo = {"view": view, "group_by": group_of(ask, view), "filters": filters_of(ask, title, view)}
     if not collected.drafts and view not in ("topic", "topics"):
         events.note("No dossiers found, so there is nothing to search.")
-        return DossierDiscoverPayload(**echo, summary=ZERO.copy(), rows=[], gaps=[], drafts_read=0)
+        return DossierDiscoverPayload(
+            **echo,
+            summary=ZERO.copy(),
+            rows=[],
+            gaps=[],
+            drafts_read=0,
+            truncated=False,
+            total=0,
+        )
     with closing(open_index(collected)) as con:
         choose(con, ask)
         rows, total = _answer(con, view, ask, limit)

@@ -437,7 +437,8 @@ shows every passage. Nothing but the webapp reads it.
 
 A value a setting does not accept is refused when the command starts:
 one line on stderr, with no traceback, naming the key, the environment
-variable and what was expected, and the command exits 1. A table or
+variable and what was expected, and the command exits 1 (`draft gate`
+exits 3: it checked nothing). A table or
 array where a single value belongs is named as such, never printed. A
 `config.toml` that is not valid TOML is refused the same way, naming
 the file and the line and column.

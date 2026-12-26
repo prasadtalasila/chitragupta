@@ -20,13 +20,14 @@ from chitragupta.core.corpus.discover import (
     build_discover,
 )
 from chitragupta.core.corpus.discover._views import NOTED, SHOWN
+from chitragupta.core.corpus.ledger_refusals import NoLedger
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, UsageRefused, WriteScopeRefused
 
 BUILD = build_discover  # pylint: disable=invalid-name
 
-# The refusals discover raises itself; any other propagates.
-REFUSALS = (NotFound, UsageRefused)
+# The refusals discover raises, itself or through paper search; any other propagates.
+REFUSALS = (NoLedger, NotFound, UsageRefused)
 
 _PROSE = {
     "list": _render.render_list,

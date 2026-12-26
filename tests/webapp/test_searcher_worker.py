@@ -225,3 +225,18 @@ def test_main_keeps_fd_1_for_the_answers_and_sends_prints_to_stderr(monkeypatch)
     _searcher_worker.main()
     assert sys.stdout is sys.stderr
     assert seen == [("dup", 1), ("fdopen", 9, "wb"), ("dup2", 2, 1), channel, "closed"]
+
+
+def test_an_interrupted_searcher_worker_exits_without_a_traceback(monkeypatch):
+    def interrupted(*_args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "dup", lambda _fd: 9)
+    monkeypatch.setattr(os, "fdopen", lambda _fd, _mode: io.BytesIO())
+    monkeypatch.setattr(os, "dup2", lambda _fd, _to: None)
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(b"")))
+    monkeypatch.setattr(sys, "stdout", sys.stdout)
+    monkeypatch.setattr(_searcher_worker, "serve", interrupted)
+    with pytest.raises(SystemExit) as ended:
+        _searcher_worker.main()
+    assert ended.value.code == 130

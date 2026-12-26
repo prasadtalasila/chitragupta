@@ -10,12 +10,13 @@ import pickle
 import struct
 import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from typing import IO, Any
 
 UNPICKLABLE = "The call's answer could not be sent back to the webapp: {error}"
 # The exit of a child whose server went away before taking its answer.
 ORPHANED = 75
+INTERRUPTED = 130
 WATCHER = "chitragupta-spare-watch"
 
 _LENGTH = struct.Struct(">I")
@@ -50,7 +51,9 @@ def answer_of(module: str, name: str, kwargs: dict[str, Any]) -> tuple[str, Any]
     try:
         return "ok", getattr(importlib.import_module(module), name)(**kwargs)
     except Exception as exc:  # noqa: BLE001 - the parent raises it as the route's own
-        return raised(exc)
+        # Here, not in the parent: the traceback that names the file does not cross the pipe.
+        failures = importlib.import_module("chitragupta.core.failures")
+        return raised(failures.explained(exc) or exc)
 
 
 def encoded(answer: tuple[str, Any]) -> bytes:
@@ -100,6 +103,15 @@ def serve(
     writer.flush()
 
 
+@contextlib.contextmanager
+def quiet_interrupt() -> Iterator[None]:
+    # A terminal's Ctrl-C reaches this child too; the server says goodbye, not each child.
+    try:
+        yield
+    except KeyboardInterrupt:
+        sys.exit(INTERRUPTED)
+
+
 def main(argv: Sequence[str]) -> None:
     # The answer owns fd 1; a builder's own print goes to stderr instead.
     channel = os.fdopen(os.dup(1), "wb")
@@ -114,4 +126,5 @@ def main(argv: Sequence[str]) -> None:
     os.dup2(null, 0)
     os.close(null)
     with channel:
-        serve(argv, control, channel)
+        with quiet_interrupt():
+            serve(argv, control, channel)
