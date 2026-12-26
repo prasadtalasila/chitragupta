@@ -48,6 +48,8 @@ LINE_COMMENT_SHAPES = [
     f"`c``\n-\n@{OVERVIEW}. `\n",
     f"<!-->\n\n><!--\n-->x\n- -\n> [](@{OVERVIEW})\n",
     f"<!----\n\n><!--\n-->x\n- -\n> [](@{OVERVIEW})\n",
+    f"> <!---->[](@{OVERVIEW})\n>  -\n> x\n",
+    f"> <!----><!---->[](@{OVERVIEW})\n>  -\n> x\n",
 ]
 
 

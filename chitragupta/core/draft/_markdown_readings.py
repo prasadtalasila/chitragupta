@@ -22,11 +22,12 @@ _UNESCAPED_RE = re.compile(r"\\[\s\S]|`++")
 _ITEM_OVER_RULE_RE = re.compile(
     rf"^[ \t>]*+{_MARKER}(?:[ \t][^\n]*+)?\n[ \t>]*+[-=][-= \t|:+]*+\r?$", re.M
 )
-# A comment closed on its own line, then a border, a border no underline could be, or a line a
-# follower makes a block.
+# A comment closed on its own line, then a border; a border no underline could be, or any in a
+# quote; or a line a follower makes a block.
 _LINE_COMMENT_RE = re.compile(
     r"^[^\n<]*+<!--(?:(?!-->)[^\n])*+-->(?:[ \t]*+[-=+|][-=+| \t]*+\r?$"
-    r"|[^\n]*+\n(?:[ \t]++-++(?:[ \t]++-++)*+|-++(?:[ \t]++-++)++)[ \t]*+\r?\n[ \t]*+\S"
+    r"|[^\n]*+\n(?:[ \t]*+>[ \t>]*+-++(?:[ \t]++-++)*+|[ \t]++-++(?:[ \t]++-++)*+"
+    r"|-++(?:[ \t]++-++)++)[ \t]*+\r?\n[ \t]*+\S"
     r"|[ \t]*+\r?\n[^\n]*+\n[ \t>]*+(?:[-=|:+][-=|:+ \t]*+\r?$|[:~][ \t]))",
     re.M,
 )

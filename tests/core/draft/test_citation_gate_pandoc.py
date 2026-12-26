@@ -715,6 +715,8 @@ FORMERLY_MISSED = [
     f"m\n: \n@)\n\na)\n   : `\n  @{OVERVIEW})\n",
     f"<!-->\n\n><!--\n-->x\n- -\n> [](@{OVERVIEW})",
     f"<!----\n\n><!--\n-->x\n- -\n> [](@{OVERVIEW})",
+    f"> <!---->[](@{OVERVIEW})\n>  -\n> x\n",
+    f"> <!----><!---->[](@{OVERVIEW})\n>  -\n> x\n",
     f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
     f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
     f"  `` ``` c d [t](http://x/@{SYNC})\n\nName  Value\n"
@@ -944,6 +946,7 @@ class TestPathologicalInputsStayLinear:
             lambda n: "(@a) x\n" + "- " * (5_000 * n) + "\n" + " " * (5_000 * n) + "x\n",
             lambda n: "x\n" + "- " * (5_000 * n) + "\n" + "a " * (5_000 * n) + "\n",
             lambda n: "<!-- " + "-- " * (10_000 * n) + "\n- -\nx\n",
+            lambda n: "> <!---->x\n" + ">" * (20_000 * n) + " -\n> x\n",
         ],
         ids=[
             "list-markers-on-one-line",
@@ -967,6 +970,7 @@ class TestPathologicalInputsStayLinear:
             "markers-after-an-example-list",
             "many-columns-under-a-header",
             "an-unclosed-comment-of-dashes",
+            "quote-markers-before-a-border",
         ],
     )
     def test_grows_linearly(self, make):
