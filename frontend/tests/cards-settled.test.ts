@@ -142,6 +142,15 @@ describe("editing a card's sentence folds the card", () => {
     expect(card()).toBeNull();
   });
 
+  it("no Rewrite whose row was only closed, which keeps its Reject", async () => {
+    setUpRewrites();
+    await ready();
+    await answered();
+    await click(rewrite()!.querySelector<HTMLElement>("[data-row-toggle]")!);
+    await click([...rewrite()!.querySelectorAll("button")].find((found) => text(found) === "Reject")!);
+    expect(rewrite()).toBeNull();
+  });
+
   it("a Rewrite, which can still be rejected, and an accepted one says so", async () => {
     setUpRewrites();
     await ready();
