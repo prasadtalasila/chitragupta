@@ -1,3 +1,4 @@
+import { redo, undo, undoDepth } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,6 +92,34 @@ describe("Style rows in the card panel", () => {
     await settle();
     button(card("p.0001"), "Restore")!.click();
     await vi.waitFor(() => expect(card("p.0001")).toBeNull());
+  });
+
+  it("offers a fix again, and underlines its words again, once it is undone", async () => {
+    await opened();
+    const marked = () => [...document.querySelectorAll(".cm-style-warning")].map((found) => found.textContent);
+    const before = marked();
+    button(card("d.0001"), "Delete “Obviously”")!.click();
+    await settle();
+    expect(marked()).not.toContain("Obviously");
+    undo(view());
+    await settle();
+    expect(marked()).toEqual(before);
+    expect(card("d.0001").textContent).not.toContain("fixed");
+    expect(button(card("d.0001"), "Delete “Obviously”")!.disabled).toBe(false);
+    redo(view());
+    await settle();
+    expect(marked()).not.toContain("Obviously");
+    expect(card("d.0001").textContent).toContain("fixed");
+  });
+
+  it("adds no step to Undo when a finding is restored", async () => {
+    await opened();
+    await chip("dismissed", "Style");
+    (card("p.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
+    await settle();
+    button(card("p.0001"), "Restore")!.click();
+    await vi.waitFor(() => expect(card("p.0001")).toBeNull());
+    expect(undoDepth(view().state)).toBe(0);
   });
 
   it("keeps an open reason box open when its row moves to a card of its own", async () => {

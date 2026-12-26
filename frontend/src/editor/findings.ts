@@ -2,6 +2,7 @@ import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { Dismissal, Occurrence, StylePayload } from "@/api/generated/draft/style";
 
 import { columnSpan, lineStarts } from "./columns";
+import type { ClaimSpan } from "./tracked";
 
 export type Severity = "error" | "warning" | "info";
 
@@ -55,6 +56,8 @@ export interface StyleFinding extends Finding {
   from?: number;
   to?: number;
   choices?: Choice[];
+  // The sentence it is in; none for a finding about the whole draft.
+  sentence?: ClaimSpan;
   dismissed?: Dismissal;
 }
 
@@ -87,6 +90,7 @@ export function styleFindings(style: StylePayload, text: string): StyleFinding[]
           level,
           ...span,
           ...(occurrence.fix && span && { choices: choicesOf(occurrence, text, starts, span.from, span.to) }),
+          ...(occurrence.sentence && { sentence: occurrence.sentence }),
           ...(occurrence.dismissed && { dismissed: occurrence.dismissed }),
         };
       }),

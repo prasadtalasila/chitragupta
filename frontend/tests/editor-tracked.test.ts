@@ -4,6 +4,7 @@ import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createEditor } from "@/editor/codemirror";
+import type { StyleFinding } from "@/editor/findings";
 
 import { FACTORY, INTEROP, SYNC } from "./corpus-data";
 import { spanOf, TEXT } from "./sources-data";
@@ -161,5 +162,85 @@ describe("a cited sentence's place in the editor, from the span the core sent", 
     made.track("Feedback", []);
     undo(view);
     expect(made.reads("Feedback", "p", STEP)).toBe(false);
+  });
+
+  it("is unedited again once its edit is undone or typed back, and edited by an Undo past a save", () => {
+    const { made, view } = editor();
+    made.track("Sources", rows());
+    const at = TEXT.indexOf("schedule");
+    view.dispatch({ changes: { from: at, insert: "often " } });
+    expect(made.unsaved("Sources", "f")).toBe(true);
+    undo(view);
+    expect(made.unsaved("Sources", "f")).toBe(false);
+    view.dispatch({ changes: { from: at, insert: "often " } });
+    view.dispatch({ changes: { from: at, to: at + 6 } });
+    expect(made.unsaved("Sources", "f")).toBe(false);
+    view.dispatch({ changes: { from: at, insert: "often " } });
+    made.markBase(false);
+    undo(view);
+    expect([made.unsaved("Sources", "f"), made.saved("Sources", "f")]).toEqual([true, true]);
+  });
+
+  it("tells the sentence edited and undone from the one edited after it", () => {
+    const { made, view } = editor();
+    made.track("Sources", rows());
+    view.dispatch({ changes: { from: TEXT.indexOf("keeps"), insert: "always " } });
+    undo(view);
+    view.dispatch({ changes: { from: TEXT.indexOf("schedule"), insert: "often " } });
+    expect([made.unsaved("Sources", "s"), made.unsaved("Sources", "f")]).toEqual([false, true]);
+  });
+
+  it("is edited by words added just after it, and when it is replaced or deleted whole", () => {
+    for (const insert of [`${STEP} It lags.`, "Another.", ""]) {
+      const { made, view } = editor();
+      made.track("Sources", rows());
+      const from = TEXT.indexOf(STEP);
+      if (insert.startsWith(STEP)) view.dispatch({ changes: { from: from + STEP.length, insert: " It lags." } });
+      else view.dispatch({ changes: { from, to: from + STEP.length, insert } });
+      expect(made.unsaved("Sources", "s")).toBe(true);
+      undo(view);
+      expect(made.unsaved("Sources", "s")).toBe(false);
+    }
+  });
+
+  it("knows whether a replacement is in the text, through Undo, Redo, an edit by hand and a new reading", () => {
+    const { made, view } = editor();
+    const row = { id: "p", line: 4, span: spanOf(STEP) };
+    made.track("Feedback", [row]);
+    const seen = [made.holds("Feedback", "p")];
+    made.replaceClaim("Feedback", "p", STEP, "A shorter one.");
+    seen.push(made.holds("Feedback", "p"));
+    undo(view);
+    seen.push(made.holds("Feedback", "p"));
+    redo(view);
+    seen.push(made.holds("Feedback", "p"));
+    view.dispatch({ changes: { from: made.text().indexOf("shorter"), insert: "much " } });
+    seen.push(made.holds("Feedback", "p"));
+    made.track("Feedback", [{ ...row, taken: true }]);
+    seen.push(made.holds("Feedback", "p"));
+    expect(seen).toEqual([false, true, false, true, true, true]);
+    expect(made.holds("Feedback", "gone")).toBeNull();
+  });
+
+  it("survives the Undo of a fix from before the last style run", () => {
+    const { made, view } = editor();
+    const from = TEXT.indexOf("schedule");
+    const found = { id: "x", from, to: from + 8, line: 7, level: "warning" } as unknown as StyleFinding;
+    made.mark([found]);
+    made.applyFix("x", "schedule", { label: "Delete", text: "", lead: "", trail: "", replacement: "" });
+    made.mark([]);
+    undo(view);
+    expect(made.text()).toBe(TEXT);
+    expect(document.querySelector(".cm-style-warning")).toBeNull();
+  });
+
+  it("underlines an undone fix's words where they are, past a change that is not in the history", () => {
+    const { made, view } = editor();
+    const from = TEXT.indexOf("schedule");
+    made.mark([{ id: "x", from, to: from + 8, line: 7, level: "warning" } as unknown as StyleFinding]);
+    made.applyFix("x", "schedule", { label: "Delete", text: "", lead: "", trail: "", replacement: "" });
+    view.dispatch({ changes: { from: 0, insert: "New. " }, annotations: Transaction.addToHistory.of(false) });
+    undo(view);
+    expect(document.querySelector(".cm-style-warning")!.textContent).toBe("schedule");
   });
 });

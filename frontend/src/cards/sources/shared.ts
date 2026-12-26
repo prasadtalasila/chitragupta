@@ -15,7 +15,7 @@ import { useSourceRuns } from "./runs";
 // Where the cards' sentences are in the text a view shows: the editor's, or Read view's, which hands Rephrase to Edit.
 // Each card type's rows are its own, under its name.
 export interface Spans {
-  track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void;
+  track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null; taken?: boolean }[]): void;
   unsaved(owner: string, id: string): boolean;
   saved(owner: string, id: string): boolean;
   // False when the view no longer holds the sentence; Read view, which hands it on, cannot tell.

@@ -1,4 +1,4 @@
-import { type InjectionKey, reactive, ref, watch } from "vue";
+import { computed, type InjectionKey, reactive, ref, watch } from "vue";
 
 import { dismissStyle, restoreStyle } from "@/api/draftText";
 import type { Dismissal } from "@/api/generated/draft/style";
@@ -11,6 +11,8 @@ import type { CardRow } from "@/cards/types";
 
 import { forgetFixes, keepFix } from "./held";
 import { usePreferences } from "./preferences";
+
+export const STYLE_NAME = "Style";
 
 export interface StyleRow extends CardRow {
   finding: StyleFinding;
@@ -38,7 +40,7 @@ export interface StyleSource {
 
 export function styleContext(source: StyleSource) {
   // Each lasts until the next style run, which replaces the findings.
-  const fixed = ref(new Set<string>());
+  const done = ref(new Set<string>());
   const changed = ref(new Map<string, Dismissal | null>());
   const dismissing = ref<string | null>(null);
   const reason = ref("");
@@ -47,13 +49,22 @@ export function styleContext(source: StyleSource) {
 
   watch(
     () => source.findings,
-    () => {
-      fixed.value = new Set();
+    (findings) => {
+      source.editor?.track(STYLE_NAME, findings.flatMap(({ id, line, sentence }) => (sentence ? [{ id, line, span: sentence }] : [])));
+      done.value = new Set();
       changed.value = new Map();
       dismissing.value = null;
       problem.value = null;
     },
   );
+
+  // Not saved, or saved and not checked again.
+  const edited = (id: string): boolean => {
+    void source.revision;
+    return source.editor !== null && (source.editor.unsaved(STYLE_NAME, id) || source.editor.saved(STYLE_NAME, id));
+  };
+  // An undone fix is none.
+  const fixed = computed(() => new Set([...done.value].filter(edited)));
 
   const dismissalOf = (card: StyleFinding) => (changed.value.has(card.id) ? changed.value.get(card.id) : card.dismissed);
   const preferences = usePreferences(source, (card) => !dismissalOf(card) && !fixed.value.has(card.id));
@@ -72,7 +83,7 @@ export function styleContext(source: StyleSource) {
 
   function fix(card: StyleFinding, choice: Choice): void {
     source.editor!.applyFix(card.id, card.match, choice);
-    fixed.value = new Set(fixed.value).add(card.id);
+    done.value = new Set(done.value).add(card.id);
     keepFix(source.draft, { id: card.id, rule: card.rule, match: card.match, replacement: choice.replacement });
   }
 
@@ -110,7 +121,7 @@ export function styleContext(source: StyleSource) {
     return send(card, "draft style restore", async () => ({ payload: await restoreStyle(source.draft, card.id), dismissal: null }));
   }
 
-  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
+  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, edited, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
 }
 
 export type StyleContext = ReturnType<typeof styleContext>;

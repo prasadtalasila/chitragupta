@@ -9,7 +9,7 @@ import type { ClaimSpan } from "@/editor/tracked";
 export const MOVED = "The sentence no longer reads as it did; nothing was changed.";
 
 export interface FollowSource extends Pick<SourcesSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
-  editor: (Spans & { reads(owner: string, id: string, match: string): boolean }) | null;
+  editor: (Spans & { reads(owner: string, id: string, match: string): boolean; holds(owner: string, id: string): boolean | null }) | null;
   // The editor holds text that is not on disk.
   dirty: boolean;
 }
@@ -81,7 +81,7 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
         .map((one) => ({ ...one, ...(same ? places.get(kind.keyOf(one)) : {}), accepted: one.accepted && source.dirty }));
       stale.value = !same;
       kind.keep(source.draft, held);
-      source.editor!.track(kind.name, held.map(({ id, line, span }) => ({ id, line, span: same ? span : null })));
+      source.editor!.track(kind.name, held.map(({ id, line, span, accepted }) => ({ id, line, span: same ? span : null, taken: accepted })));
       placed.value = new Set(held.map((one) => one.id));
     } catch (error) {
       if (mine === asked) problem.value = `The ${kind.many} could not be placed: ${writeProblem(error)}`;
@@ -94,12 +94,13 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
     if (landed) Object.assign(one, { accepted: true, taken: { id, quote: one.quote, text, run } });
   }
 
-  // On every change and before the next one: at the Save, a rewrite undone and then written over by hand or by another
-  // card reads the same as one still in the text.
+  // The editor follows its own replacement through Undo and Redo: the words alone cannot tell one card's from
+  // another's that says the same.
   function undone(): void {
     if (!source.editor || !source.enabled) return;
     for (const one of kind.of(source.draft)) {
-      if (one.taken && reads(one.id, one.accepted ? one.taken.quote : one.taken.text)) one.accepted = !one.accepted;
+      const held = one.taken && source.editor.holds(kind.name, one.id);
+      if (typeof held === "boolean") one.accepted = held;
     }
   }
   watch(() => source.revision, undone, { flush: "sync" });
