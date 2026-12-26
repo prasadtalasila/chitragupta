@@ -126,7 +126,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
     await pressOnceItIsThere(page, BAR, "Tighten");
     await says(page, LONG_REPLY);
     await pressOnceItIsThere(page, CARD, "Accept");
-    await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${CARD} [data-settled^=accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
     const saved = paragraph(LONG_REPLY);
