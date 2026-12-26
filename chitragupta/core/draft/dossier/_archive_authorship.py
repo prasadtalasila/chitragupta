@@ -9,9 +9,11 @@ from pathlib import Path, PurePosixPath
 
 from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
+
+_BUSY = "another command is recording it"
 
 
 def a_draft(relative: PurePosixPath) -> bool:
@@ -54,8 +56,35 @@ def _live(member: tarfile.TarInfo) -> Path:
     return config.CONTENT_DIR / member.name
 
 
-def _join(tar: tarfile.TarFile, journals: list[tarfile.TarInfo], joined: list[Path]) -> None:
-    """A journal that is new here is unpacked; one already here only gains lines."""
+def _record_of(draft: Path) -> Path:
+    from chitragupta.core.draft import authorship
+
+    return dossier_dir(draft) / authorship.AUTHORSHIP_DIR
+
+
+def _busy(folders: set[Path]) -> set[Path]:
+    """Waited for once here, so no later step waits for the same dossier again."""
+    from chitragupta.core.draft import authorship
+
+    found = set()
+    for folder in sorted(folders):
+        try:
+            with authorship.lock_waited(folder):
+                pass
+        except _file_lock.Busy:
+            found.add(folder)
+        except OSError:
+            continue  # The step that needs it says why.
+    return found
+
+
+def _join(
+    tar: tarfile.TarFile,
+    journals: list[tarfile.TarInfo],
+    joined: list[Path],
+    busy: set[Path],
+) -> None:
+    """A journal that is new here is unpacked; one already here only gains lines. Adds to `busy`."""
     from chitragupta.core.draft import authorship
 
     new = [member for member in journals if _live(member) not in joined]
@@ -64,11 +93,17 @@ def _join(tar: tarfile.TarFile, journals: list[tarfile.TarInfo], joined: list[Pa
         path = _live(member)
         if path not in joined:
             continue
+        folder, why = path.parent.parent, None
         try:
-            authorship.join_lines(path, tar.extractfile(member).read())
-        except (_file_lock.Busy, OSError) as error:
-            busy = isinstance(error, _file_lock.Busy)
-            why = "another command is recording it" if busy else error
+            if folder not in busy:
+                authorship.join_lines(path, tar.extractfile(member).read())
+        except _file_lock.Busy:
+            busy.add(folder)
+        except OSError as error:
+            why = error
+        if folder in busy:
+            why = _BUSY
+        if why:
             events.note(f"[warning] {draft_relpath(path)} was not joined with the backup's: {why}")
 
 
@@ -84,6 +119,25 @@ def _texts(tar: tarfile.TarFile, drafts: list[tarfile.TarInfo]) -> dict[Path, st
                 "UTF-8"
             )
     return found
+
+
+def _in_turn(texts: dict[Path, str], busy: set[Path]) -> tuple[dict[Path, str], list[Path]]:
+    """Those to record around their own return, and those to record after it: an absent draft would
+    be recorded as deleted, and a second draft of one dossier would wait for the first one's lock.
+    """
+    here: dict[Path, str] = {}
+    after = []
+    held = set()
+    for path, text in texts.items():
+        folder = _record_of(path)
+        if folder in busy:
+            events.note(f"[warning] authorship of {path.name} was not recorded: {_BUSY}")
+        elif path.is_file() and folder not in held:
+            held.add(folder)
+            here[path] = text
+        else:
+            after.append(path)
+    return here, after
 
 
 def _keep(labels: dict[Path, bytes]) -> None:
@@ -111,12 +165,11 @@ def unpack(tar: tarfile.TarFile, members: list[tarfile.TarInfo], joined: list[Pa
     journals = [member for member in members if member.isfile() and is_journal(member.name)]
     # First: `join_lines` takes the lock that `undoing` holds, and a return needs the entry it
     # returns to.
-    _join(tar, journals, joined)
-    # An absent draft would be recorded as deleted, so its return is recorded once it is there.
-    absent = [path for path in texts if not path.is_file()]
-    here = {path: text for path, text in texts.items() if path not in absent}
+    busy = _busy({_record_of(path) for path in texts} | {path.parent.parent for path in joined})
+    _join(tar, journals, joined, busy)
+    here, after = _in_turn(texts, busy)
     with authorship.undoing(here) as labels:
         others = [member for member in members if member not in journals]
         tar.extractall(config.CONTENT_DIR, members=others, filter="data")
         _keep(labels)
-    authorship.person_step(*absent)
+    authorship.person_step(*after)

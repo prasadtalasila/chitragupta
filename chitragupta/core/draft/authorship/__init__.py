@@ -9,7 +9,6 @@ from chitragupta.core.draft.authorship._declare import (
     Declared,
     decided_by,
     declare,
-    journal_upto,
     planned,
     run_open,
 )
@@ -27,7 +26,13 @@ from chitragupta.core.draft.authorship._record import (
 )
 from chitragupta.core.draft.authorship._store import recorded
 from chitragupta.core.draft.authorship._shared import MACHINE_FILES, join_lines
-from chitragupta.core.draft.authorship._files import AUTHORSHIP_DIR, PERSON, journal_files
+from chitragupta.core.draft.authorship._files import (
+    AUTHORSHIP_DIR,
+    PERSON,
+    journal_files,
+    lock_waited,
+)
+from chitragupta.core.draft.authorship._upto import journal_upto
 
 __all__ = [
     "AUTHORSHIP_DIR",
@@ -35,6 +40,7 @@ __all__ = [
     "journal_files",
     "journal_upto",
     "join_lines",
+    "lock_waited",
     "PERSON",
     "Accepted",
     "Carried",

@@ -2,6 +2,8 @@ import io
 import json
 import shutil
 import tarfile
+import time
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -179,13 +181,103 @@ def test_a_line_that_repeats_an_id_is_never_a_way_in(draft):
     assert journal_upto(draft, snap) == held
 
 
-def test_a_declaration_made_after_the_version_is_left_out(isolated_config, bundle):
-    draft = make_draft(f"{TEN}\n")
-    snap = _snap(draft)
-    declare(draft, Claim("ana"))
+def _moved(draft, **ahead):
+    """The last entry, as if written that much later."""
+    path = _files.journal_path(draft)
+    *held, last = journal(draft)
+    last["at"] = (datetime.now(UTC) + timedelta(**ahead)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    path.unlink()
+    add_lines(draft, "person", [*held, last])
 
-    assert b'"declare"' in _files.journal_path(draft).read_bytes()
-    assert b'"declare"' not in journal_upto(draft, snap)["person.jsonl"]
+
+def _back_on_an_empty_project(bundle, ref="1"):
+    out, _ = _archive.export([NAME], bundle, at=ref)
+    shutil.rmtree(config.CONTENT_DIR)
+    _archive.restore(out, force=True)
+
+
+@pytest.fixture(params=["XXX9", "XXX0", "XXX-9"])
+def zone(request, monkeypatch):
+    if not hasattr(time, "tzset"):
+        pytest.skip("this system sets no time zone for one process")
+    monkeypatch.setenv("TZ", request.param)
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_a_declaration_made_before_the_version_comes_back(isolated_config, zone, bundle, notes):
+    draft = make_draft(f"{TEN}\n")
+    declare(draft, Claim("ana"))
+    declare(draft, Claim("ben"))
+    _snap(draft)
+    _back_on_an_empty_project(bundle)
+
+    assert by_author(labelled(draft, [])) == {"declared:ben": 10}
+    assert _kinds(draft) == ["edit", "declare", "declare"]
+    assert notes == []
+
+
+def test_a_declaration_made_after_the_version_is_left_out(isolated_config, zone, bundle, notes):
+    draft = make_draft(f"{TEN}\n")
+    _snap(draft)
+    declare(draft, Claim("ana"))
+    _moved(draft, minutes=1)
+    _back_on_an_empty_project(bundle)
+
+    assert by_author(labelled(draft, [])) == {"person": 10}
+    assert _kinds(draft) == ["edit"]
+    assert notes == []
+
+
+def test_two_machines_declarations_come_back_with_what_joins_them(isolated_config, bundle, notes):
+    draft = make_draft(f"{TEN}\n")
+    person_step(draft)
+    base = _store.load(draft).entries
+    declare(draft, Claim("ana"))
+    theirs = journal(draft)[len(base) :]
+    shutil.rmtree(_files.folder(draft))
+    add_lines(draft, "person", base)
+    declare(draft, Claim("ben"))
+    add_lines(draft, "zed", theirs)
+    declare(draft, Claim("cal"))
+    _snap(draft)
+    _back_on_an_empty_project(bundle)
+
+    assert by_author(labelled(draft, [])) == {"declared:cal": 10}
+    assert _kinds(draft) == ["edit", "declare", "declare", "merge", "declare"]
+    assert notes == []
+
+
+def test_a_declaration_past_words_that_were_cut_is_left_out_and_said(
+    isolated_config, bundle, notes
+):
+    draft = make_draft(f"{TEN}\n")
+    person_step(draft)
+    _by_person(draft, f"{TEN} zebra\n")
+    _by_person(draft, f"{TEN}\n")
+    declare(draft, Claim("ana"))
+    _snap(draft)
+    out, _ = _archive.export([NAME], bundle, at="1")
+
+    assert not [name for name, data in _members(out).items() if b"zebra" in data]
+    assert notes == [
+        "This backup leaves out a declaration of who wrote words of 001-first: it follows "
+        "changes that version's text does not show. Restored elsewhere, those words show the "
+        "author recorded before it."
+    ]
+
+
+def test_a_manifest_with_no_readable_time_keeps_the_declaration(isolated_config, bundle):
+    draft = make_draft(f"{TEN}\n")
+    declare(draft, Claim("ana"))
+    snap = _snap(draft)
+    held = json.loads(snap.manifest.read_text(encoding="utf-8"))
+    snap.manifest.write_text(json.dumps(held | {"taken_at": "then"}), encoding="utf-8")
+    _back_on_an_empty_project(bundle)
+
+    assert by_author(labelled(draft, [])) == {"declared:ana": 10}
 
 
 def test_a_draft_with_no_journal_says_nothing(draft, bundle, notes):
@@ -427,6 +519,74 @@ def test_a_journal_another_command_is_writing_is_not_joined_and_said(
         "backup's: another command is recording it",
         "[warning] authorship of ch.md was not recorded: another command is recording it",
     ]
+
+
+@pytest.fixture
+def waits(monkeypatch):
+    found = []
+    monkeypatch.setattr(_files, "WAIT_SECONDS", -1)
+    monkeypatch.setattr(_file_lock, "_pause", lambda: found.append(1))
+    return found
+
+
+@pytest.mark.parametrize("gone", [(), (".md",), (".tex",), (".md", ".tex")])
+def test_two_drafts_of_one_dossier_never_wait_on_each_other(draft, bundle, notes, waits, gone):
+    paper = draft.with_suffix(".tex")
+    _by_agent(paper, "alpha beta\n")
+    out, _ = _archive.export([], bundle)
+    _by_person(draft, HALF)
+    _by_person(paper, "alpha gamma\n")
+    for suffix in gone:
+        draft.with_suffix(suffix).unlink()
+    _archive.restore(out, force=True)
+
+    assert (draft.read_text("utf-8"), paper.read_text("utf-8")) == (f"{TEN}\n", "alpha beta\n")
+    assert _kinds(draft)[-2:] == ["restore", "restore"]
+    assert (shares_of(draft), shares_of(paper)) == ((0, 10), (0, 2))
+    assert (notes, waits) == ([], [])
+
+
+def test_a_lock_that_cannot_be_opened_never_stops_the_text(draft, bundle, notes):
+    out, _ = _archive.export([NAME], bundle, at="1")
+    _by_person(draft, HALF)
+    lock = _files.folder(draft) / ".lock"
+    lock.unlink()
+    lock.mkdir()
+    _archive.restore(out, force=True)
+
+    assert draft.read_text(encoding="utf-8") == f"{TEN}\n"
+    assert len(notes) == 2
+    assert "was not joined with the backup's: " in notes[0]
+    assert "authorship of ch.md was not recorded: " in notes[1]
+
+
+def test_a_busy_dossier_is_waited_for_once(draft, bundle, notes, waits):
+    with writing_as("ana"):
+        _by_person(draft, f"{TEN} eleven\n")
+    _by_person(draft.with_suffix(".tex"), "alpha beta\n")
+    out, _ = _archive.export([], bundle)
+    with _file_lock.held(_files.folder(draft) / ".lock"):
+        _archive.restore(out, force=True)
+
+    assert len(waits) == 1
+    assert [note.split(": ")[-1] for note in notes] == ["another command is recording it"] * 4
+
+
+def test_a_dossier_that_turns_busy_is_waited_for_once(draft, bundle, notes, monkeypatch):
+    with writing_as("ana"):
+        _by_person(draft, f"{TEN} eleven\n")
+    out, _ = _archive.export([], bundle)
+    asked = []
+
+    def busy(path, incoming):
+        asked.append(path)
+        raise _file_lock.Busy
+
+    monkeypatch.setattr(authorship, "join_lines", busy)
+    _archive.restore(out, force=True)
+
+    assert len(asked) == 1
+    assert len(notes) == 3
 
 
 def test_a_journal_that_cannot_be_joined_never_stops_the_text(draft, bundle, notes, monkeypatch):
