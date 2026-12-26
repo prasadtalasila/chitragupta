@@ -9,7 +9,7 @@ import { useShellStore } from "@/stores/shell";
 
 import { answer, hitOf, INTEROP, OVERVIEW, searchAnswer } from "./corpus-data";
 import { mountWithApp } from "./helpers";
-import { hits, observer, searched, sections, split, typeQuery } from "./outline-dom";
+import { hits, observer, searched, sections, split, submit, typeQuery } from "./outline-dom";
 import { asked, FIRST, NOTES, outlinePayload, outlineServer, sent, SURVEY } from "./outline-data";
 import { settle } from "./paper-dom";
 
@@ -19,10 +19,6 @@ function retrieved(): string {
 
 function alert(): string | undefined {
   return document.querySelector('[data-retrieval] [role="alert"]')?.textContent ?? undefined;
-}
-
-function submit(): void {
-  (document.querySelector("[data-retrieval-form]") as HTMLFormElement).dispatchEvent(new Event("submit"));
 }
 
 describe("the paper chooser", () => {
@@ -68,7 +64,7 @@ describe("the paper chooser", () => {
   });
 });
 
-describe("Pick from Prepare › Retrieval", () => {
+describe("Search all papers", () => {
   it("runs the cursor section's query as a paragraph search with no dialog, and lists its paragraphs best first", async () => {
     const fetcher = outlineServer();
     await searched();
@@ -120,7 +116,7 @@ describe("Pick from Prepare › Retrieval", () => {
   it("asks for a section, runs a query typed once however often it is sent, and says a refusal and an empty answer", async () => {
     let search: () => Promise<unknown> = () => answer({ detail: "boom" }, 500);
     const fetcher = outlineServer({ search: () => search() });
-    await split("retrieval");
+    await split("search");
     await vi.waitFor(() => expect(retrieved()).toContain("Choose a section in the outline to search its queries."));
     expect(document.querySelector("#retrieval-title")!.textContent).toBe("Retrieval");
     submit();
@@ -135,7 +131,7 @@ describe("Pick from Prepare › Retrieval", () => {
     search = () => Promise.reject(new TypeError("network"));
     submit();
     await vi.waitFor(() => expect(alert()).toBe("The server is not answering."));
-    search = () => answer(searchAnswer("x", []));
+    search = () => answer(searchAnswer("x", [], { unit: "passage" }));
     submit();
     await vi.waitFor(() => expect(retrieved()).toContain("No paragraph matches."));
   });
@@ -149,7 +145,7 @@ describe("Pick from Prepare › Retrieval", () => {
       { ...hitOf(INTEROP, "Untitled."), title: null, score: 0.1, passage_index: 1 },
     ];
     const fetcher = outlineServer({ search: () => answer(searchAnswer("x", rows)), evidence: () => evidence() });
-    const { router } = await split("retrieval");
+    const { router } = await split("search");
     typeQuery("asset models");
     submit();
     await vi.waitFor(() => expect(hits()).toHaveLength(4));
@@ -182,9 +178,10 @@ describe("another draft", () => {
       outline: () => (late ? new Promise((done) => waiting.push(done)) : answer(outlinePayload({ sections: [outlinePayload().sections[0]] }))),
     });
     const draft = ref(SURVEY);
-    await mountWithApp({ setup: () => () => h(OutlineSplit, { draft: draft.value, left: "paper" }) }, {}, `/drafts/survey?step=outline`);
+    await mountWithApp({ setup: () => () => h(OutlineSplit, { draft: draft.value, entry: null }) }, {}, `/drafts/survey?step=outline&retrieval=open`);
     useLayoutStore().setWidth(1440);
     observer.resize(document.querySelector("[data-split]")!, 1000);
+    await vi.dynamicImportSettled();
     await settle();
     draft.value = NOTES;
     await settle();
@@ -199,34 +196,5 @@ describe("another draft", () => {
     draft.value = NOTES;
     await vi.waitFor(() => expect(sections()).toHaveLength(1));
     expect(document.querySelector("[data-paper-chooser]")).not.toBeNull();
-  });
-});
-
-describe("the split", () => {
-  it("becomes Paper | Outline tabs where two halves do not fit, and gives the outline its own Side by side", async () => {
-    outlineServer();
-    await split("paper", 700);
-    await vi.waitFor(() => expect(sections()).toHaveLength(2));
-    expect(document.querySelector("[data-split]")!.getAttribute("data-tabbed")).toBe("true");
-    const tabs = [...document.querySelectorAll<HTMLElement>('[role="tablist"] [role="tab"]')];
-    expect(tabs.map((found) => found.textContent)).toEqual(["Paper", "Outline"]);
-    expect(document.querySelector('[role="tablist"]')!.getAttribute("aria-label")).toBe("Paper | Outline");
-    expect((document.querySelector("[data-split-second]") as HTMLElement).style.display).toBe("none");
-    tabs[1]!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    await settle();
-    expect((document.querySelector("[data-split-first]") as HTMLElement).style.display).toBe("none");
-    expect(document.querySelector('[data-outline-view="split"]')!.getAttribute("aria-disabled")).toBeNull();
-    document.querySelector<HTMLButtonElement>('[data-outline-view="split"]')!.click();
-    await vi.dynamicImportSettled();
-    await settle();
-    expect(document.querySelector('[data-outline] [data-document]')!.getAttribute("data-mode")).toBe("split");
-  });
-
-  it("names Passages | Outline for Retrieval, and is tabs on the medium tier", async () => {
-    outlineServer();
-    await split("retrieval", 1000);
-    useLayoutStore().setWidth(1000);
-    await settle();
-    expect(document.querySelector('[role="tablist"]')!.getAttribute("aria-label")).toBe("Passages | Outline");
   });
 });

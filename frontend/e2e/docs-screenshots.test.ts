@@ -81,9 +81,10 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "outline-desktop");
   });
 
-  it("Prepare › Retrieval, paragraph hits with Pick and Add to queries", { timeout: SLOW }, async () => {
+  it("Prepare › Outline with Retrieval open, paragraph hits with Pick and Add to queries", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&retrieval=open&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+    await page.locator('[data-retrieval-tab="search"]').click();
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
     await page.click("[data-retrieval-form] button[type=submit]");

@@ -43,15 +43,16 @@ describe("tier-4 writes on the draft's steps", () => {
     await vi.waitFor(() => expect(calls(next.fetcher, "/api/draft/references")).toBe(1));
   });
 
-  it("logs a retrieval search through its confirmation and reads the steps again", async () => {
+  it("logs a retrieval search through its confirmation, reads the steps again and says what the log holds", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=retrieval");
-    (document.querySelector('[data-retrieval-logs] [data-run="POST /api/draft/retrieve/search/log"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("#command-field-query")).not.toBeNull());
-    const input = document.querySelector<HTMLInputElement>("#command-field-query")!;
+    await vi.waitFor(() => expect(document.querySelector("#retrieval-query")).not.toBeNull());
+    expect(document.querySelector("[data-retrieval-told]")!.textContent).toBe("Evidence for retrieve.");
+    const input = document.querySelector<HTMLInputElement>("#retrieval-query")!;
     input.value = "twin";
     input.dispatchEvent(new Event("input"));
+    (document.querySelector("[data-record-search]") as HTMLInputElement).click();
     const before = calls(fetcher, "steps=true");
-    await submit();
+    document.querySelector("[data-retrieval-form]")!.dispatchEvent(new Event("submit"));
     await go();
     await vi.waitFor(() => expect(calls(fetcher, "/api/draft/retrieve/search/log")).toBe(1));
     await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));

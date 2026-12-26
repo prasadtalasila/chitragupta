@@ -51,6 +51,13 @@ export interface OutlinePlan {
   file?: () => Promise<unknown>;
   save?: () => Promise<unknown>;
   send?: () => Promise<unknown>;
+  logged?: Record<string, unknown>;
+}
+
+function loggedPayload(path: string, { query, citekey }: Record<string, string>, fields: Record<string, unknown> = {}) {
+  const written = { logged: "content/dossiers/survey/retrieval.md", log_error: null, ...fields };
+  if (path.includes("/search/")) return { ...searchAnswer(query!, [HIT_ROWS[1]!]), unit: "passage", ...written };
+  return { verb: "draft retrieve evidence", command: "c", version: "1", query, citekey, passages: ["Logged window."], passage_figures: [], chars: 14, notes: [], ...written };
 }
 
 export function outlineServer(plan: OutlinePlan = {}) {
@@ -66,7 +73,9 @@ export function outlineServer(plan: OutlinePlan = {}) {
       return plan.pick ? plan.pick() : answer(picked({ draft, heading }));
     }
     if (path === "/api/draft/dossier/list") return plan.list ? plan.list() : answer(dossierList(["survey", "notes"]));
-    if (path.startsWith("/api/draft/retrieve/search")) return plan.search ? plan.search() : answer(searchAnswer(query.get("q")!, HIT_ROWS));
+    if (path === "/api/confirm") return answer({ title: "Log this retrieval?", text: "This runs the retrieval.", details: [], choices: null, expect: "c".repeat(64), snapshot: false });
+    if (path.endsWith("/log")) return answer({ payload: loggedPayload(path, JSON.parse(String(init?.body)) as Record<string, string>, plan.logged), snapshot: null, gate: null });
+    if (path.startsWith("/api/draft/retrieve/search")) return plan.search ? plan.search() : answer({ ...searchAnswer(query.get("q")!, HIT_ROWS), unit: query.get("unit") });
     if (path.startsWith("/api/draft/retrieve/evidence")) {
       return plan.evidence ? plan.evidence() : answer({ verb: "draft retrieve evidence", command: "python -m chitragupta.draft retrieve evidence --json", version: "1", query: query.get("query"), citekey: query.get("citekey"), passages: ["One window.", "Two windows."], passage_figures: [{ status: "not_indexed", cites: [], unresolved: [] }, { status: "not_indexed", cites: [], unresolved: [] }], chars: 20, logged: null, log_error: null, notes: [] });
     }

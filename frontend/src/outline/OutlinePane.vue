@@ -1,29 +1,27 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 
-import ToggleButton from "@/components/ToggleButton.vue";
 import { plural } from "@/paper/labels";
-import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { usePointsStore } from "@/stores/points";
 import DraftDocument from "@/workspace/DraftDocument.vue";
-import { type Mode, NEEDS_WIDTH } from "@/workspace/modes";
+import type { Mode } from "@/workspace/modes";
 
 import DiscardOutline from "./DiscardOutline.vue";
 import { missing, NOT_IN_LEDGER, OUTLINE_MD } from "./folds";
+import OutlineViews from "./OutlineViews.vue";
 import type { Outline } from "./useOutline";
+import { drawn, type View } from "./views";
 
 // Loaded when they are needed, to keep them out of the initial JS.
 const HeadingDiffers = defineAsyncComponent(() => import("./HeadingDiffers.vue"));
 const OutlineAbsent = defineAsyncComponent(() => import("./OutlineAbsent.vue"));
 
-type View = "sections" | Mode;
-
-// `half`: the outline has half the pane, too little for its own Side by side.
-const props = defineProps<{ outline: Outline; half?: boolean }>();
+// `half`: the outline has half the pane, too little for its own Side by side. `bare`: the page draws the views' buttons.
+const props = defineProps<{ outline: Outline; half?: boolean; bare?: boolean }>();
+const view = defineModel<View>("view", { default: "sections" });
 const ledger = useLedgerTitlesStore();
 const store = usePointsStore();
-const view = ref<View>("sections");
 const mode = ref<Mode>("read");
 const opened = ref(false);
 // The sections whose picks are shown, by heading.
@@ -33,14 +31,13 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 const draft = computed(() => props.outline.draft.value);
 const payload = computed(() => props.outline.payload.value);
 const differs = computed(() => new Map(store.of(draft.value!).points?.heading_mismatches.map((found) => [found.outline, found])));
-const VIEWS: readonly [View, string][] = [["sections", "Sections"], ["split", "⫼ Side by side"], ["read", "Read"], ["edit", "Edit"]];
+const now = computed(() => drawn(view.value, props.half));
 
-function show(next: View): void {
-  view.value = next;
+watch(now, (next) => {
   if (next === "sections") return;
   mode.value = next;
   opened.value = true;
-}
+}, { immediate: true });
 
 function absent(picks: readonly { citekey: string }[]): number {
   return missing(picks.map(({ citekey }) => citekey), ledger.keys);
@@ -68,21 +65,16 @@ watch(
 </script>
 
 <template>
-  <section aria-labelledby="outline-title" data-outline class="flex h-full min-h-0 flex-col gap-2">
-    <div class="flex shrink-0 flex-wrap items-center gap-2">
+  <section :aria-labelledby="bare ? undefined : 'outline-title'" :aria-label="bare ? 'Outline' : undefined" data-outline class="flex h-full min-h-0 flex-col gap-2">
+    <div v-if="!bare" class="flex shrink-0 flex-wrap items-center gap-2">
       <h3 id="outline-title" class="text-sm font-semibold">Outline</h3>
-      <div v-if="draft && !outline.absent.value" role="group" aria-label="Show the outline as" class="ms-auto flex flex-wrap gap-1">
-        <template v-for="[value, label] in VIEWS" :key="value">
-          <UnavailableButton v-if="value === 'split' && half" :why="NEEDS_WIDTH" :data-outline-view="value">{{ label }}</UnavailableButton>
-          <ToggleButton v-else :pressed="view === value" :data-outline-view="value" @click="show(value)">{{ label }}</ToggleButton>
-        </template>
-      </div>
+      <OutlineViews v-if="draft && !outline.absent.value" v-model="view" :half="half" class="ms-auto" />
     </div>
     <p v-if="!draft" class="text-muted-foreground text-sm">Choose a draft to see its outline.</p>
     <p v-else-if="outline.problem.value" role="alert" class="text-sm">{{ outline.problem.value }}</p>
     <OutlineAbsent v-else-if="outline.absent.value" :outline="outline" />
     <p v-else-if="!payload" role="status" class="text-sm">Loading the outline…</p>
-    <div v-show="payload && view === 'sections'" class="min-h-0 flex-1 overflow-y-auto" data-outline-body>
+    <div v-show="payload && now === 'sections'" class="min-h-0 flex-1 overflow-y-auto" data-outline-body>
       <template v-if="payload">
         <DiscardOutline :outline="outline" class="mb-2" />
         <section v-if="payload.problems.length" aria-labelledby="outline-problems" data-outline-problems class="mb-3 rounded-md border p-2 text-sm">
@@ -141,13 +133,13 @@ watch(
     </div>
     <DraftDocument
       v-if="opened && draft"
-      v-show="view !== 'sections'"
+      v-show="now !== 'sections'"
       ref="shown"
       :draft="draft"
       :name="OUTLINE_MD"
       :mode="mode"
       class="min-h-0 flex-1"
-      @mode="show"
+      @mode="view = $event"
       @saved="outline.reload()"
       @dirty="outline.setDirty"
     />

@@ -4,7 +4,7 @@ import { CHAPTER_VIEWS } from "@/book/chapters";
 import { ASSEMBLE_VIEWS, BOOK_ROWS, OUTLINE_VIEWS } from "@/book/rows";
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
-import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, mergedOf, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { FILLED_MARK } from "@/steps/marks";
@@ -93,17 +93,17 @@ describe("the step catalogue", () => {
     const ids = CATALOGUE.map((step) => step.id);
     expect(Object.keys(MERGED).filter((id) => ids.includes(id))).toEqual([]);
     expect(Object.values(MERGED).filter((found) => !ids.includes(found.opens.step))).toEqual([]);
-    expect(["evidence", "draft", "check", "output", "rollback"].map((id) => stepOf(id)!.id)).toEqual(["retrieval", "content", "report", "render", "versions"]);
+    expect(["evidence", "draft", "check", "output", "rollback"].map((id) => stepOf(id)!.id)).toEqual(["outline", "content", "report", "render", "versions"]);
+    expect([mergedOf("retrieval")!.opens, mergedOf("evidence")!.opens]).toEqual([{ step: "outline", retrieval: "open" }, { step: "outline", retrieval: "open" }]);
     expect(stepOf("constructor")).toBeNull();
   });
 
   it("marks a step from the stage or task it maps to, and nothing for the rest", () => {
     const entry = stepsEntry();
     const words = (id: string) => markOf(stepOf(id)!, entry)?.words ?? null;
-    expect([words("scope"), words("outline"), words("retrieval"), words("content"), words("report"), words("style"), words("brief")]).toEqual([
+    expect([words("scope"), words("outline"), words("content"), words("report"), words("style"), words("brief")]).toEqual([
       "done",
       "not used",
-      "done",
       "pending",
       "done",
       null,
@@ -151,6 +151,7 @@ describe("the ticks", () => {
     ["an old step and its new page", ["versions", "rollback", "scope"], ["scope", "versions"]],
     ["only old steps", ["restore", "snapshot", "mark-revision"], ["versions"]],
     ["an unknown step", ["gone", "redline", "constructor"], ["versions"]],
+    ["Retrieval", ["content", "retrieval"], ["outline", "content"]],
     ["none of them", ["brief", "content"], ["content", "brief"]],
     ["nothing", [], []],
   ])("moves a saved tick to the page that took it over: %s", (_, kept, ticked) => {

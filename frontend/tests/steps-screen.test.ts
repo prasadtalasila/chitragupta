@@ -146,21 +146,6 @@ describe("a step's view", () => {
     (document.querySelector("[data-confirm-go]") as HTMLButtonElement).click();
     await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));
   });
-
-  it("splits Outline into a paper and the outline, and keeps Retrieval's log writes in a row of their own", async () => {
-    await stepsAt(observer, 1440, {}, "?step=outline");
-    expect(document.querySelector("[data-step-view]")?.getAttribute("data-step-view")).toBe("outline");
-    expect(document.querySelector("[data-paper-chooser]")).not.toBeNull();
-    expect(document.querySelector("[data-outline]")).not.toBeNull();
-    expect(document.querySelector("[data-retrieval-logs]")).toBeNull();
-    unmountAll();
-    await stepsAt(observer, 1440, {}, "?step=retrieval");
-    expect(document.querySelector("[data-retrieval]")).not.toBeNull();
-    expect([...document.querySelectorAll("[data-retrieval-logs] [data-run]")].map((found) => found.getAttribute("data-run"))).toEqual([
-      "POST /api/draft/retrieve/search/log",
-      "POST /api/draft/retrieve/evidence/log",
-    ]);
-  });
 });
 
 describe("the workspace", () => {

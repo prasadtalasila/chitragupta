@@ -182,7 +182,7 @@ describe("the new draft dialog, Advanced", () => {
     });
   });
 
-  it("creates with the outline and the figure option, and opens Retrieval", async () => {
+  it("creates with the outline and the figure option, and opens the outline with Retrieval", async () => {
     const { fetcher, router } = await dialog();
     await say("Title", "Twin");
     await advanced("4 Outline");
@@ -208,7 +208,7 @@ describe("the new draft dialog, Advanced", () => {
       expect: "e".repeat(64),
     });
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/drafts/twin"), { timeout: 3000 });
-    expect(router.currentRoute.value.query).toEqual({ step: "retrieval" });
+    expect(router.currentRoute.value.query).toEqual({ step: "outline", retrieval: "open" });
   });
 
   it("removes the row asked for and no other", async () => {

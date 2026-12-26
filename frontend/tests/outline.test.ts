@@ -11,19 +11,13 @@ import StepView from "@/workspace/StepView.vue";
 
 import { answer, INTEROP, OVERVIEW } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
-import { choosePaper, pickNamed, sections, split } from "./outline-dom";
+import { choosePaper, pickNamed, sections, showAs, split } from "./outline-dom";
 import { settle } from "./paper-dom";
 import { FIRST, outlinePayload, outlineServer, picked, SECOND, sent, SURVEY } from "./outline-data";
 
 
 function body(): HTMLElement {
   return document.querySelector<HTMLElement>("[data-outline-body]")!;
-}
-
-async function showAs(view: string): Promise<void> {
-  document.querySelector<HTMLButtonElement>(`[data-outline-view="${view}"]`)!.click();
-  await vi.dynamicImportSettled();
-  await settle();
 }
 
 function count(fetcher: ReturnType<typeof outlineServer>, prefix: string): number {

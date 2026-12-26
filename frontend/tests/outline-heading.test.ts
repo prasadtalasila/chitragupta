@@ -41,7 +41,7 @@ function serve(draftText: () => Promise<unknown> = () => answer({ draft: SURVEY,
 async function outline(fields: Parameters<typeof points>[0] = {}) {
   vi.mocked(getPoints).mockResolvedValue(points({ draft: SURVEY, stage: null, heading_mismatches: [MISMATCH], ...fields }));
   const changed = vi.fn();
-  const mounted = await mountWithApp(OutlineSplit, { draft: SURVEY, left: "paper", onChanged: changed });
+  const mounted = await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null, onChanged: changed });
   await vi.waitFor(() => expect(differs()).not.toBeNull());
   return { ...mounted, changed };
 }
@@ -164,7 +164,7 @@ describe("a draft with no outline", () => {
   async function absent(sections: object[]) {
     const fetcher = serve(undefined, sections);
     const changed = vi.fn();
-    await mountWithApp(OutlineSplit, { draft: SURVEY, left: "paper", onChanged: changed });
+    await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null, onChanged: changed });
     await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")).not.toBeNull());
     return { fetcher, changed };
   }
@@ -200,7 +200,7 @@ describe("a draft with no outline", () => {
 
   it("offers no headings where the draft has none", async () => {
     outlineServer({ exists: false });
-    await mountWithApp(OutlineSplit, { draft: SURVEY, left: "paper" });
+    await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null });
     await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")?.textContent).toContain("The draft has no headings to start from yet."));
     expect(document.querySelector<HTMLButtonElement>("[data-from-headings]")!.disabled).toBe(true);
   });

@@ -3,7 +3,7 @@ import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/ste
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries" | "checks";
+export type StepView = "document" | "skeleton" | "outline" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries" | "checks";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -67,20 +67,19 @@ export const CATALOGUE: readonly Step[] = [
   step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], {
     ...GUIDED,
     marks: ["outline"],
-    also: ["POST /api/draft/dossier/skeleton", "POST /api/draft/dossier/rename-heading/apply"],
+    also: [
+      "POST /api/draft/dossier/skeleton",
+      "POST /api/draft/dossier/rename-heading/apply",
+      "GET /api/draft/retrieve/search",
+      "GET /api/draft/retrieve/evidence",
+      "POST /api/draft/retrieve/search/log",
+      "POST /api/draft/retrieve/evidence/log",
+    ],
   }),
   step("sections", "prepare", "Sections", "document", ["GET /api/draft/dossier/sections", "POST /api/draft/dossier/sections/write"], {
     file: "sections.md",
     marks: ["draft.map"],
   }),
-  step(
-    "retrieval",
-    "prepare",
-    "Retrieval",
-    "retrieval",
-    ["GET /api/draft/retrieve/search", "GET /api/draft/retrieve/evidence", "POST /api/draft/retrieve/search/log", "POST /api/draft/retrieve/evidence/log"],
-    { marks: ["evidence"] },
-  ),
   step("language", "prepare", "Language", "runs", ["POST /api/draft/dossier/set-language"], { marks: ["scope.language"] }),
   step("skeleton", "draft", "Skeleton", "skeleton", [], {
     ...GUIDED,
@@ -173,7 +172,8 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   digest: { label: "Digest", opens: { step: "checks", check: "digest" } },
   authorship: { label: "Authorship", opens: { step: "checks", check: "authorship" } },
   "declare-author": { label: "Declare author", opens: { step: "checks", check: "authorship" } },
-  evidence: { opens: { step: "retrieval" } },
+  retrieval: { label: "Retrieval", opens: { step: "outline", retrieval: "open" } },
+  evidence: { opens: { step: "outline", retrieval: "open" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },
   output: { opens: { step: "render" } },

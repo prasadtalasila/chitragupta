@@ -24,7 +24,6 @@ const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null;
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; select: [step: string] }>();
 const shown = ref<{ reload(): Promise<void> | undefined } | null>(null);
 const held = computed(() => (props.step.id === "content" && unwritten(props.stage) ? props.stage! : null));
-const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
 const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
 
 defineExpose({ reload: () => shown.value?.reload() });
@@ -33,13 +32,7 @@ defineExpose({ reload: () => shown.value?.reload() });
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :data-step-view="step.view" :data-step="step.id">
     <AgendaView v-if="step.view === 'agenda'" :key="draft" :step="step" :draft="draft" :entry="entry" @changed="emit('changed')" />
-    <template v-else-if="step.view === 'outline' || step.view === 'retrieval'">
-      <details v-if="logs.length" data-retrieval-logs class="shrink-0 text-sm">
-        <summary class="cursor-pointer">Record a search in the dossier's log</summary>
-        <RunsView :runs="logs" :fixed="fixed" :title="`${step.label} logs`" class="mt-2" @wrote="emit('changed')" />
-      </details>
-      <OutlineSplit :key="step.id" :draft="draft" :left="step.view === 'outline' ? 'paper' : 'retrieval'" class="min-h-0 flex-1" @changed="emit('changed')" />
-    </template>
+    <OutlineSplit v-else-if="step.view === 'outline'" :draft="draft" :entry="entry" class="min-h-0 flex-1" @changed="emit('changed')" />
     <NotWritten v-else-if="held" :draft="draft" :stage="held" @go="emit('select', 'skeleton')" @kept="emit('changed')" />
     <SkeletonStep v-else-if="step.view === 'skeleton'" :key="`skeleton ${draft}`" ref="shown" :draft="draft" :entry="entry" :mode="mode" :bare="bare" class="min-h-0 flex-1" @mode="emit('mode', $event)" @changed="emit('changed')" />
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />

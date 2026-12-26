@@ -244,6 +244,8 @@ async function confirmIfAsked(page: Page): Promise<void> {
 }
 
 async function chooseOverview(page: Page): Promise<void> {
+  if (!(await page.$("[data-retrieval-toggle][aria-pressed=true]"))) await tap(page, "[data-retrieval-toggle]");
+  await page.locator('[data-retrieval-tab="paper"]').click();
   await typeSlowly(page, '[aria-label="Find a paper"]', OVERVIEW);
   await tap(page, `[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await page.waitForFunction((long) => [...document.querySelectorAll("article[data-passage]")].some((one) => one.textContent?.includes(long)), {}, LONG);
@@ -313,7 +315,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await logged(page, "chitragupta draft dossier skeleton");
   await quietConsole(page);
   await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
-  await caption(page, r, "The outline beside a paper's paragraphs", 2.5);
+  await caption(page, r, "Retrieval opens beside the outline, on one paper's paragraphs", 2.5);
   await chooseOverview(page);
   await caption(page, r, "Pick a paragraph into the section the cursor is in", 2);
   await tap(page, "article[data-passage][aria-current] [data-pick]");
@@ -321,8 +323,9 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "The pick is recorded in the outline, with its citekey", 3);
   await quietConsole(page);
 
-  await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
-  await caption(page, r, "Prepare › Retrieval: search the corpus by paragraph", 2.5);
+  await go(page, `#/drafts/dt-overview/survey?step=outline&retrieval=open&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+  await page.locator('[data-retrieval-tab="search"]').click();
+  await caption(page, r, "Search all papers, by paragraph", 2.5);
   await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
   await typeSlowly(page, "#retrieval-query", "digital twin simulation");
   await tap(page, "[data-retrieval-form] button[type=submit]");
@@ -532,10 +535,9 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier skeleton");
   await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section]");
-  await onDraftTab(page, '[role="tab"]::-p-text(Paper)');
-  await tapText(page, '[role="tab"]', "Paper");
+  await onDraftTab(page, "[data-retrieval-toggle]");
   await chooseOverview(page);
-  await caption(page, r, "The outline and a paper's paragraphs: one tab each", 2.5);
+  await caption(page, r, "The outline and its retrieval: one tab each", 2.5);
   await tap(page, "article[data-passage][aria-current] [data-pick]");
   await hold(1);
   await dismissToast(page);

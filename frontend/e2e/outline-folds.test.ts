@@ -78,7 +78,6 @@ describe("an outline's folds, on a copy of the sample project", () => {
       await page.waitForSelector("[data-picks-fold] strong");
       if (tier === "narrow") {
         await page.locator('[aria-label="Screens"] [role="tab"]::-p-text(Draft)').click();
-        await page.locator('[data-split] [role="tab"]::-p-text(Outline)').click();
       }
       await page.waitForFunction(() => document.querySelector("[data-outline]")!.checkVisibility());
       await sound(`Sections at ${width}`);

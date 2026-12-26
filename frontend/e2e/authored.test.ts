@@ -37,6 +37,8 @@ async function selectLong(page: Page): Promise<void> {
 }
 
 async function chooseOverview(page: Page): Promise<void> {
+  if (!(await page.$("[data-retrieval-toggle][aria-pressed=true]"))) await page.click("[data-retrieval-toggle]");
+  await page.locator('[data-retrieval-tab="paper"]').click();
   await page.type('[aria-label="Find a paper"]', OVERVIEW);
   await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
@@ -117,7 +119,7 @@ describe("authored content, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("picks from Prepare › Outline into the cursor section at once: the file lands, the count rises, the console says it", async () => {
+  it("picks from one paper beside Prepare › Outline into the cursor section at once: the file lands, the count rises, the console says it", async () => {
     await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
     await chooseOverview(page);
     expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: null });
@@ -132,9 +134,10 @@ describe("authored content, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("searches Prepare › Retrieval's paragraphs with no dialog, files one at once, and adds the query to the outline after asking", async () => {
+  it("searches all papers beside the outline, from an old link, with no dialog, files one at once, and adds the query to the outline after asking", async () => {
     const third = (await outline(page)).sections[2]!.heading;
     const hit = `[data-hit][data-citekey="${OVERVIEW}"]`;
+    await go(page, `#/drafts/dt-overview/survey?step=scope`, '[data-step="scope"]');
     await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encoded(third)}`, "#retrieval-query");
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
@@ -214,8 +217,15 @@ describe("authored content, on a copy of the sample project", () => {
       expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1440, "wide");
-    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
-    expect(await seriousViolations(page)).toEqual([]);
+    for (const [width, tier] of [[1440, "wide"], [1024, "medium"], [375, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      for (const open of ["", "&retrieval=open"]) {
+        await go(page, `#/drafts/dt-overview/survey?step=scope`, '[data-step="scope"]');
+        await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}${open}`, open ? "#retrieval-query" : "[data-section][aria-current]");
+        expect(await seriousViolations(page), `${width} ${open}`).toEqual([]);
+      }
+    }
+    await atWidth(page, 1440, "wide");
   });
 
   it("draws the reader's split as Paper | Outline tabs at 1024 and 375px, its header clear of the title", async () => {

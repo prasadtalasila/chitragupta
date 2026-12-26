@@ -66,7 +66,6 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   scope: SCOPE,
   outline: outline("-step-1-declare-your-own-structure"),
   sections: RENAMES,
-  retrieval: outline("-step-3-search-the-corpus-for-a-section"),
   language: STEPS,
   skeleton: writing("-if-you-asked-for-a-skeleton-first"),
   content: iterating("-read-edit-and-side-by-side"),
@@ -94,10 +93,15 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   "figure-conventions": SCOPE,
 };
 
+const RETRIEVAL = outline("-step-3-search-the-corpus-for-a-section");
+
 // The guide section for what the address shows, which the Help sheet opens first.
 export function helpFor({ meta, query: asked }: Pick<RouteLocationNormalizedLoaded, "meta" | "query">): HelpPlace {
   const screen = screenOf(meta);
   if (screen === "corpus") return CORPUS_HELP[corpusView(meta.view).id]!;
-  if (screen === "draft") return STEP_HELP[stepOf(String(asked.step))?.id ?? "content"]!;
+  if (screen === "draft") {
+    const step = stepOf(String(asked.step))?.id ?? "content";
+    return step === "outline" && asked.retrieval === "open" ? RETRIEVAL : STEP_HELP[step]!;
+  }
   return SCREEN_HELP[screen];
 }
