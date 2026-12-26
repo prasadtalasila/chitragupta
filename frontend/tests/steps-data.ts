@@ -103,6 +103,8 @@ export const REDLINED = {
   redline: "/p/content/review/dt-overview/survey.diff.pdf",
 };
 
+export const DIFFED = { ...REDLINED, report_file: "content/review/dt-overview/survey.diff.md", redline: null };
+
 export interface StepsPlan {
   steps?: unknown;
   outline?: unknown;
@@ -115,6 +117,7 @@ export interface StepsPlan {
   versions?: unknown;
   authorship?: unknown;
   carries?: unknown;
+  outputs?: Record<string, string>;
 }
 
 export function renderedAnswer(stale = false) {
@@ -182,6 +185,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/review/agenda/baseline": FILED,
   "/api/draft/render": RENDERED,
   "/api/draft/evidence": EVIDENCE,
+  "/api/draft/diff": DIFFED,
   "/api/draft/diff/redline": REDLINED,
   "/api/draft/retrieve/search/log": { payload: { ...searchAnswer("twin"), logged: "content/dossiers/dt-overview/survey/searches.md" }, snapshot: null, gate: null },
 };
@@ -206,6 +210,8 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
     if (path.startsWith("/api/draft/text?")) return pick(plan.text, { draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
     if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64), editable: true });
+    const output = path.startsWith("/api/output?") ? plan.outputs?.[new URLSearchParams(path.split("?")[1]).get("path")!] : undefined;
+    if (output !== undefined) return Promise.resolve(new Response(output, { status: 200 }));
     if (path.startsWith("/api/output?")) return Promise.resolve(new Response("# Agenda\n", { status: 200 }));
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
     if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());

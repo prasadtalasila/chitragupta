@@ -30,13 +30,6 @@ describe("the Versions step", () => {
     ]);
   });
 
-  it("opens the reviewer copy with the version as against", async () => {
-    const { router } = await stepsAt(observer, 1440, { versions: versions() }, "?step=versions");
-    document.querySelector<HTMLButtonElement>("[data-version-diff]")!.click();
-    await settle();
-    expect(router.currentRoute.value.query).toMatchObject({ step: "reviewer-copy", against: "006-plain" });
-  });
-
   it("says how to take a first snapshot when there is none", async () => {
     await stepsAt(observer, 1440, { versions: versions([]) }, "?step=versions");
     expect(document.querySelector("[data-versions-none]")?.textContent).toContain("No snapshots yet");

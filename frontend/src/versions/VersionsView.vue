@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import type { ConfirmOptions } from "@/stores/confirm";
 import { useShellStore } from "@/stores/shell";
 
+import ChangeReport from "./ChangeReport.vue";
+import { type Diffed, diffed } from "./diff";
 import { aboutOf, folderOf, refOf, whenOf } from "./format";
 import { useRuns } from "./runs";
 
@@ -27,7 +29,8 @@ const SNAPSHOT: ConfirmOptions = {
 const props = defineProps<{ draft: string; onChanged?: () => void }>();
 const router = useRouter();
 const shell = useShellStore();
-const { busy, problem, run } = useRuns();
+const runs = useRuns();
+const { busy, problem, run } = runs;
 const root = ref<HTMLElement | null>(null);
 const entries = ref<VersionEntry[] | null>(null);
 const unread = ref("");
@@ -35,6 +38,10 @@ const unread = ref("");
 const made = ref<string | null>(null);
 const done = ref("");
 const notes = ref<string[]>([]);
+const report = ref<{ entry: VersionEntry; found: Diffed; nth: number } | null>(null);
+// Counts what may have changed the draft or its versions: an open report is then out of date.
+let changes = 0;
+let compared = 0;
 
 // Read only under `v-if="entries"`, once the list has come.
 const rows = computed(() => [...entries.value!].reverse());
@@ -60,7 +67,39 @@ async function focusBack(button: string): Promise<void> {
   found?.focus();
 }
 
+async function closeReport(): Promise<void> {
+  const version = folderOf(report.value!.entry);
+  report.value = null;
+  await nextTick();
+  root.value?.querySelector<HTMLElement>(`[data-version="${version}"] [data-version-diff]`)?.focus();
+}
+
+function outdate(): void {
+  changes += 1;
+  if (root.value?.querySelector("[data-change-report]")?.contains(document.activeElement)) void closeReport();
+  else report.value = null;
+}
+
+async function compare(entry: VersionEntry): Promise<void> {
+  if (busy.value !== null) return;
+  report.value = await run(`diff ${folderOf(entry)}`, async () => {
+    for (;;) {
+      const before = changes;
+      const found = await diffed(props.draft, folderOf(entry));
+      if (before === changes) return { entry, found, nth: ++compared };
+    }
+  });
+}
+
+// The agent wrote or rolled back the draft while the step is shown.
+async function reload(): Promise<void> {
+  outdate();
+  await load();
+}
+defineExpose({ reload });
+
 async function reread(): Promise<void> {
+  outdate();
   props.onChanged?.();
   await load();
 }
@@ -103,8 +142,8 @@ function rollBack(version: string): Promise<void> {
   return write(`rollback ${version}`, `[data-version="${version}"] [data-version-rollback]`, "/api/draft/dossier/rollback/force", { version }, { action: "Roll back", open: false }, "saved_as");
 }
 
-function open(step: string, field: string, entry?: VersionEntry): void {
-  void router.push({ query: { ...router.currentRoute.value.query, step, [field]: entry && folderOf(entry) } });
+function declare(entry?: VersionEntry): void {
+  void router.push({ query: { ...router.currentRoute.value.query, step: "declare-author", at: entry && folderOf(entry) } });
 }
 </script>
 
@@ -120,8 +159,9 @@ function open(step: string, field: string, entry?: VersionEntry): void {
     <template v-if="entries">
       <div class="flex flex-wrap justify-end gap-2">
         <Button data-versions-snapshot size="sm" :disabled="waits('snapshot')" @click="snapshot">Take a snapshot…</Button>
-        <Button data-versions-declare size="sm" variant="outline" @click="open('declare-author', 'at')">Declare author…</Button>
+        <Button data-versions-declare size="sm" variant="outline" @click="declare()">Declare author…</Button>
       </div>
+      <ChangeReport v-if="report" :key="report.nth" :draft="draft" :entry="report.entry" :found="report.found" :runs="runs" @close="closeReport" />
       <h3 class="font-semibold">Versions in this project</h3>
       <p v-if="!entries.length" data-versions-none class="text-muted-foreground">No snapshots yet. Mark a revision, take a snapshot, or hand the draft to the agent.</p>
       <div v-else class="relative shrink-0 overflow-x-auto rounded-md border">
@@ -142,9 +182,9 @@ function open(step: string, field: string, entry?: VersionEntry): void {
               <td class="whitespace-nowrap">{{ entry.taken_by }}</td>
               <td class="min-w-40">{{ aboutOf(entry) }}<span v-if="!entry.has_dossier" class="text-muted-foreground"> (no dossier)</span></td>
               <td class="whitespace-nowrap">
-                <Button data-version-diff size="sm" variant="outline" @click="open('reviewer-copy', 'against', entry)">Diff</Button>
+                <Button data-version-diff size="sm" variant="outline" :disabled="waits(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
                 <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" :disabled="waits(`rollback ${folderOf(entry)}`)" @click="rollBack(folderOf(entry))">Roll back…</Button>
-                <Button data-version-declare size="sm" variant="outline" class="ms-1" @click="open('declare-author', 'at', entry)">Declare author…</Button>
+                <Button data-version-declare size="sm" variant="outline" class="ms-1" @click="declare(entry)">Declare author…</Button>
               </td>
             </tr>
           </tbody>
