@@ -319,7 +319,8 @@ the Safari version (Safari, About Safari) in the PR.
    - `Cmd+K` focuses the search box, opening it under the heading
      below 900px; Safari's own action for it does not run. With text
      typed, `Esc` clears the search and keeps focus in the box, and a
-     second `Esc` returns focus to the prompt box.
+     second `Esc` returns focus to the prompt box, or below 900px, where
+     the prompt box is hidden, to the open screen's heading.
 4. Paste `[{"text": "A reply slow enough to press keys during it.",
    "chunks": 40, "delay": 0.2}]` into the prompt box and send it with
    `Cmd+Enter`. While it streams, press `Esc`, then `Cmd+.`:
