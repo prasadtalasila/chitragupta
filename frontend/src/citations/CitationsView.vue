@@ -68,7 +68,7 @@ const name = computed(() => {
     </div>
     <Button v-if="citations.whole.state === 'error' || citations.whole.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="citations.checkAgain()">Try again</Button>
     <NoNetwork v-if="citations.whole.value?.view === 'no_network'" :payload="citations.whole.value" />
-    <DetailPopup v-else-if="citations.whole.value" :open="citations.settings.sel !== null" :label="name" @close="citations.select(null)">
+    <DetailPopup v-else-if="citations.whole.value" :open="citations.settings.sel !== null" :label="name" :choice="citations.settings.sel ?? ''" @close="citations.select(null)">
       <div class="flex min-h-0 flex-1 flex-col">
         <p v-if="citations.newest?.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
           Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:

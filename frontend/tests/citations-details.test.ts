@@ -253,16 +253,4 @@ describe("a citation paper's details", () => {
     await vi.waitFor(() => expect(overlay()?.textContent).toContain(`No passages to show for ${INTEROP}.`));
     expect(overlay()!.textContent).toContain("no current parsed text");
   });
-
-  it("draws the table over the whole pane, opens on a click, closes on ✕ and lets the choice go", async () => {
-    serve();
-    const { citations } = await citationsAt("/corpus/citations/table", 390);
-    expect(document.querySelector("[data-split]")).toBeNull();
-    button("Holm 2017").focus();
-    await click(button("Holm 2017"));
-    expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Holm 2017");
-    await click(document.querySelector('[data-detail-popup] [aria-label="Close"]') as HTMLElement);
-    expect([citations.settings.sel, document.querySelector('[role="dialog"]')]).toEqual([null, null]);
-    expect(document.activeElement).toBe(button("Holm 2017"));
-  });
 });

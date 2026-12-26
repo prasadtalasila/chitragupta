@@ -90,8 +90,7 @@ function tapped(event: EventObject): void {
   // cytoscape cancels the mouse press that would bring the focus here, and Esc needs it.
   host.value!.focus({ preventScroll: true });
   left();
-  if (event.target === cy) citations.select(null);
-  else if (event.target.isNode()) citations.select(event.target.data("paper"));
+  citations.select(event.target.data("paper"));
 }
 
 function pointed(event: EventObject): void {
@@ -104,7 +103,7 @@ function listen(): void {
   cy!.on("zoom", legible);
   cy!.on("resize", refit);
   cy!.on("dragpan scrollzoom pinchzoom", () => (citations.fittedTo = null));
-  cy!.on("tap", tapped);
+  cy!.on("tap", "node", tapped);
   cy!.on("mouseover", "node", pointed);
   cy!.on("mouseout", "node", left);
   cy!.on("dragfree", "node", (event) => (citations.placed!.at[event.target.id()] = { ...event.target.position() }));
@@ -154,6 +153,6 @@ onBeforeUnmount(() => {
   <div class="relative h-full min-h-64 w-full">
     <!-- cytoscape adds no <style> while this id exists; base.css holds the one rule it would add. -->
     <span id="__________cytoscape_stylesheet" hidden />
-    <div ref="host" data-citation-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="h-full w-full" @keydown.esc="citations.select(null)" />
+    <div ref="host" data-citation-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="h-full w-full" />
   </div>
 </template>

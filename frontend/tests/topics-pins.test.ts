@@ -75,15 +75,14 @@ describe("searching and pinning on the graph", () => {
     expect([topics.settings.pins, offered()]).toEqual([[], []]);
   });
 
-  it("closes the list on Esc, clears the box on the next, then lets go of the latch, never a pin", async () => {
-    const { topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&sel=${encodeURIComponent(ANOMALY)}`);
+  it("closes the list on Esc, clears the box on the next, never a pin", async () => {
+    const { topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}`);
     await type("topic");
     await key("Escape");
-    expect([offered(), topics.settings.q, topics.settings.sel]).toEqual([[], "topic", ANOMALY]);
+    expect([offered(), topics.settings.q]).toEqual([[], "topic"]);
     await key("Escape");
-    expect([topics.settings.q, topics.settings.sel]).toEqual(["", ANOMALY]);
-    await key("Escape");
-    expect([topics.settings.sel, topics.settings.pins]).toEqual([null, [TWIN]]);
+    expect(topics.settings.q).toBe("");
+    expect(topics.settings.pins).toEqual([TWIN]);
   });
 
   it("unpins from a chip, and asks each pin's rings again when the hops change", async () => {

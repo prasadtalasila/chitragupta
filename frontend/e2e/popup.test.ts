@@ -139,6 +139,35 @@ describe("details in a popup, on a copy of the sample project", () => {
     await openedAs(page, GROUP);
   });
 
+  it("keeps the focus in the popup after a click on its title, where Page Down scrolls and Esc closes", async () => {
+    await sized(page, LAPTOP);
+    await open(page, `#/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
+    await openedAs(page, TWIN);
+    await page.click(`${POPUP} h2`);
+    await keysScroll(page);
+    await page.click(`${POPUP} h2`);
+    await closeBy(page, "Esc", byMouse);
+    expect(await hashOf(page)).toBe("#/corpus/topics/graph?groups=5");
+  });
+
+  it.each([TABLET, LAPTOP])("chooses nothing behind at $width px on the second press of a double press by $hand that closes it", async (at) => {
+    await sized(page, at);
+    await open(page, `#/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
+    await openedAs(page, TWIN);
+    await settledPopup(page);
+    const { point } = (await node(page, "t:topic-0"))!;
+    if (at.hand === "mouse") await page.mouse.click(...point, { count: 2 });
+    else {
+      await at.press(page, point);
+      await at.press(page, point);
+    }
+    await page.waitForFunction((popup) => !document.querySelector(popup), {}, POPUP);
+    await new Promise((done) => setTimeout(done, 700));
+    expect(await hashOf(page)).toBe("#/corpus/topics/graph?groups=5");
+    await at.press(page, point);
+    await openedAs(page, "topic-0");
+  });
+
   it("scrolls the toolbar away on a short phone, so the chosen topic shows above the popup", async () => {
     await sized(page, { ...PHONE, height: 640 });
     await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);

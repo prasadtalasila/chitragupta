@@ -95,7 +95,7 @@ describe("the Topics views", () => {
     expect(chosen()).toBe(TWIN);
   });
 
-  it("selects a topic or paper on a tap, lets go on the background, and names a node on hover", async () => {
+  it("selects a topic or paper on a tap, and names a node on hover", async () => {
     const { topics } = await topicsAt("/corpus/topics/graph?groups=5&open=digital+twin");
     const cy = last();
     cy.emit("tap", cy.node(`t:${TWIN}`));
@@ -103,10 +103,7 @@ describe("the Topics views", () => {
     cy.emit("tap", cy.node("p:sample_dt_factory_2022"));
     expect(topics.settings.paper).toBe("sample_dt_factory_2022");
     cy.emit("tap", { data: () => "edge" });
-    cy.emit("tap", cy.node("p:sample_dt_factory_2022"), null);
     expect(topics.settings.sel).toBe(TWIN);
-    cy.emit("tap", cy, null);
-    expect(topics.settings.sel).toBeNull();
     const host = document.querySelector("[data-topic-canvas]") as HTMLElement;
     cy.emit("mouseover", cy.node("p:sample_dt_factory_2022"));
     expect(host.title).toBe(GRAPH.topics.find((topic) => topic.label === TWIN)!.members.find((member) => member.citekey === "sample_dt_factory_2022")!.title);

@@ -9,6 +9,7 @@ import { type CitationsSettings, defaults, nameOf } from "@/citations/query";
 import { NAME } from "@/citations/values";
 
 import { logged } from "./console";
+import { letGo } from "./letGo";
 import { type Loaded, loaded } from "./loaded";
 import type { Viewport } from "./topics";
 
@@ -27,6 +28,13 @@ function loads(settings: CitationsSettings) {
   // The importer may have rewritten the file, so what was read from the old one is asked again.
   watch(() => whole.value, () => (answers.value += 1), { flush: "sync" });
   const network = computed(() => (whole.value?.view === "network" ? whole.value : null));
+
+  // The whole network, never a filtered answer: the details of a paper a filter hides are still true.
+  letGo(
+    () => network.value && new Set(network.value.papers.map((each) => each.id)),
+    () => settings.sel,
+    () => (settings.sel = null),
+  );
 
   // The file went after `whole` was read: reading it again shows the missing-file message.
   function present<T extends { view: string }>(found: T | CitationsAbsent): T {

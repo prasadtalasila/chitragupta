@@ -4,7 +4,7 @@ import { Refusal } from "@/api/client";
 
 import { unmountAll } from "./helpers";
 import { button, chosen, click, popup, prepare, resize, settled, topicsAt } from "./topics-dom";
-import { answerFor, FACTORY, last, topicsServer, TWIN } from "./topics-fixture";
+import { ANOMALY, answerFor, FACTORY, last, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
   const { FakeCy: Fake } = await import("./topics-fixture");
@@ -54,6 +54,52 @@ describe("the details popup of the Topics views", () => {
     topics.ask("why");
     await settled();
     expect(popup()!.querySelector("h3")?.textContent).toBe("Why no edge?");
+  });
+
+  it("keeps a closed Disagreements answer closed when a topic is pinned, and opens it again from a later link", async () => {
+    const { topics, router } = await topicsAt("/corpus/topics/table?ask=grid");
+    expect(chosen()).toBe("Disagreements");
+    await close();
+    topics.togglePin(TWIN);
+    await settled();
+    expect(popup()).toBeNull();
+    resize(1024);
+    await settled();
+    expect(popup()).toBeNull();
+    await router.push("/corpus/usage");
+    await settled();
+    await router.push("/corpus/topics/table?ask=grid");
+    await settled();
+    expect(chosen()).toBe("Disagreements");
+  });
+
+  it("does not bring back a group left open on another page", async () => {
+    const { router } = await topicsAt("/corpus/topics/graph?groups=2");
+    last().emit("tap", last().node("g:topic-0 +1"));
+    await settled();
+    await router.push("/corpus/usage");
+    await settled();
+    await router.push("/corpus/topics/graph?groups=2");
+    await settled();
+    expect(popup()).toBeNull();
+  });
+
+  it.each(["removed", "closed"])("closes when the chosen paper's node goes, its topic %s, and keeps one that another topic holds", async (how) => {
+    const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&open=${encodeURIComponent(ANOMALY)}`);
+    last().emit("tap", last().node(`p:${FACTORY}`));
+    await settled();
+    topics.toggleOpen(ANOMALY);
+    await settled();
+    expect(chosen()).toBe(FACTORY);
+    if (how === "closed") topics.toggleOpen(TWIN);
+    else topics.setOrigin("seed", false);
+    await settled();
+    expect([topics.settings.paper, popup()]).toEqual([null, null]);
+  });
+
+  it("keeps a linked paper that no graph drew", async () => {
+    await topicsAt(`/corpus/topics/graph?groups=5&paper=${FACTORY}`);
+    expect(chosen()).toBe(FACTORY);
   });
 
   it("closes when a filter removes the choice", async () => {

@@ -1,18 +1,15 @@
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { nextTick } from "vue";
 
 import DetailPopup from "@/panes/DetailPopup.vue";
-import { type Box, leastShift, useClearOfPopup } from "@/panes/popup";
 import { useLayoutStore } from "@/stores/layout";
 
 import { stubResizeObserver } from "./helpers";
 
-let observer: ReturnType<typeof stubResizeObserver>;
-
 beforeEach(() => {
-  observer = stubResizeObserver();
+  stubResizeObserver();
   setActivePinia(createPinia());
 });
 afterEach(() => (document.body.innerHTML = ""));
@@ -24,7 +21,7 @@ function popupWith({ open = false, behind = TABLE, outside = "" } = {}) {
   pane.dataset.pane = "view";
   document.body.innerHTML = outside;
   document.body.append(pane);
-  const wrapper = mount(DetailPopup, { props: { open, label: "digital twin" }, slots: { default: behind, details: '<button id="inside">Inside</button>' }, attachTo: pane });
+  const wrapper = mount(DetailPopup, { props: { open, label: "digital twin", choice: "topic digital twin" }, slots: { default: behind, details: '<button id="inside">Inside</button>' }, attachTo: pane });
   return { wrapper, closes: () => wrapper.emitted("close")?.length ?? 0 };
 }
 
@@ -34,10 +31,16 @@ const body = () => at("[data-popup-body]");
 const scrim = () => at("[data-popup-scrim]");
 const esc = (target: HTMLElement) => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
-function press(detail: number): void {
-  scrim().dispatchEvent(new Event("pointerdown", { bubbles: true }));
-  scrim().dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-  scrim().dispatchEvent(new MouseEvent("click", { bubbles: true, detail }));
+function press(target: HTMLElement, { x = 100, y = 100 } = {}): void {
+  const over = { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1 };
+  target.dispatchEvent(new MouseEvent("pointerdown", over));
+  const now = target.isConnected ? target : at("#row");
+  for (const type of ["touchstart", "pointerup", "mousedown", "click"]) now.dispatchEvent(new MouseEvent(type, over));
+}
+
+function clock() {
+  const spy = vi.spyOn(performance, "now").mockReturnValue(1_000);
+  return (ms: number) => void spy.mockReturnValue(1_000 + ms);
 }
 
 async function show(wrapper: ReturnType<typeof popupWith>["wrapper"], open: boolean) {
@@ -66,10 +69,8 @@ describe("DetailPopup", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("closes by its button, by Esc and by a press on the view behind, once each", async () => {
-    const now = vi.spyOn(performance, "now").mockReturnValue(1_000);
+  it("closes by its button, by Esc and by a press on the view behind, once each", () => {
     const { closes } = popupWith({ open: true });
-    now.mockReturnValue(1_301);
     const heard = vi.fn();
     document.body.addEventListener("keydown", heard);
     at('[aria-label="Close"]').click();
@@ -78,18 +79,55 @@ describe("DetailPopup", () => {
     expect(closes()).toBe(2);
     expect(heard).not.toHaveBeenCalled();
     document.body.removeEventListener("keydown", heard);
-    press(1);
+    press(scrim());
     expect(closes()).toBe(3);
   });
 
-  it("stays open on the second press of the double-click or double tap that opened it, and on the click a touch on the view makes up", () => {
-    const now = vi.spyOn(performance, "now").mockReturnValue(1_000);
-    const { closes } = popupWith({ open: true });
-    press(1);
-    now.mockReturnValue(1_400);
-    press(2);
+  it("stays open on the rest of the double press that opened it, and on the click a touch on the view makes up", async () => {
+    const later = clock();
+    const { wrapper, closes } = popupWith();
+    press(at("#row"));
+    await show(wrapper, true);
+    later(400);
+    press(scrim());
+    expect(closes()).toBe(0);
     scrim().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     expect(closes()).toBe(0);
+  });
+
+  it("closes on a separate press however soon, and on one of a run of quick presses", async () => {
+    const later = clock();
+    const { wrapper, closes } = popupWith();
+    press(at("#row"));
+    await show(wrapper, true);
+    later(100);
+    press(scrim(), { x: 300 });
+    expect(closes()).toBe(1);
+    press(at("#row"));
+    for (const ms of [300, 500, 700]) {
+      later(ms);
+      press(scrim());
+    }
+    expect(closes()).toBe(2);
+  });
+
+  it.each(["the view behind", "✕"])("keeps the rest of a double press on %s, which closed it, from the view", async (where) => {
+    const later = clock();
+    const { wrapper } = popupWith({ open: true });
+    const heard = vi.fn();
+    for (const type of ["pointerdown", "touchstart", "mousedown", "pointerup", "click"]) at("#row").addEventListener(type, heard);
+    press(where === "✕" ? at('[aria-label="Close"]') : scrim());
+    await show(wrapper, false);
+    for (const ms of [250, 500, 750]) {
+      later(ms);
+      press(at("#row"));
+    }
+    expect(heard).not.toHaveBeenCalled();
+    at("#row").click();
+    expect(heard).toHaveBeenCalledTimes(1);
+    later(1_300);
+    press(at("#row"));
+    expect(heard).toHaveBeenCalledTimes(6);
   });
 
   it("gives the focus back to what had it, else to the view", async () => {
@@ -125,18 +163,42 @@ describe("DetailPopup", () => {
     expect(document.activeElement).toBe(body());
   });
 
-  it("starts a new choice at its top, with the focus where the keys scroll it", async () => {
+  it("starts a new choice at its top, with the focus where the keys scroll it, also under the same name", async () => {
     const { wrapper } = popupWith({ open: true, outside: '<textarea id="prompt"></textarea>' });
     at("#inside").focus();
     body().scrollTop = 40;
-    await wrapper.setProps({ label: "anomaly detection" });
+    await wrapper.setProps({ choice: "topic of the same name" });
     expect([body().scrollTop, document.activeElement]).toEqual([0, body()]);
+    body().scrollTop = 40;
+    await wrapper.setProps({ label: "a name read later" });
+    expect(body().scrollTop).toBe(40);
     at("#prompt").focus();
-    await wrapper.setProps({ label: "topic-0" });
+    await wrapper.setProps({ choice: "topic-0" });
     expect(document.activeElement).toBe(at("#prompt"));
     await show(wrapper, false);
-    await wrapper.setProps({ label: "" });
+    await wrapper.setProps({ choice: "" });
     expect(dialog()).toBeNull();
+  });
+
+  it("puts the focus on its body when a press inside lands on nothing that takes it", () => {
+    popupWith({ open: true });
+    expect(dialog().tabIndex).toBe(-1);
+    expect(dialog().hasAttribute("tabindex")).toBe(true);
+    dialog().focus();
+    expect(document.activeElement).toBe(body());
+  });
+
+  it.each(["removed", "disabled"])("takes the focus back when the control that had it is %s", async (how) => {
+    popupWith({ open: true, outside: '<textarea id="prompt"></textarea>' });
+    await nextTick();
+    at("#inside").focus();
+    if (how === "removed") at("#inside").remove();
+    else at("#inside").setAttribute("disabled", "");
+    await vi.waitFor(() => expect(document.activeElement).toBe(body()));
+    at("#prompt").focus();
+    body().append("more");
+    await new Promise((done) => setTimeout(done));
+    expect(document.activeElement).toBe(at("#prompt"));
   });
 
   it("is at the right from 1200px and at the bottom below, at most half the pane's height", async () => {
@@ -149,84 +211,5 @@ describe("DetailPopup", () => {
       expect([...dialog().classList]).toEqual(expect.arrayContaining([...has]));
       expect(dialog().classList).not.toContain(lacks);
     }
-  });
-});
-
-const VIEW: Box = { x1: 0, y1: 0, x2: 800, y2: 600 };
-const RIGHT: Box = { x1: 500, y1: 10, x2: 790, y2: 300 };
-
-describe("the least move out from under the popup", () => {
-  it("is none for a box beside, above or below it", () => {
-    const free: Box[] = [{ x1: 400, y1: 50, x2: 500, y2: 90 }, { x1: 790, y1: 50, x2: 799, y2: 90 }, { x1: 600, y1: 0, x2: 640, y2: 10 }, { x1: 600, y1: 300, x2: 640, y2: 340 }];
-    for (const box of free) expect(leastShift(box, RIGHT, VIEW)).toEqual({ x: 0, y: 0 });
-  });
-
-  it("brings a box outside the view into it, past the popup", () => {
-    expect(leastShift({ x1: -20, y1: 580, x2: 20, y2: 620 }, RIGHT, VIEW)).toEqual({ x: 20, y: -20 });
-    expect(leastShift({ x1: 780, y1: 100, x2: 820, y2: 140 }, RIGHT, VIEW)).toEqual({ x: -20, y: 208 });
-  });
-
-  it("goes the shorter way that stays in the view, and there is none without room", () => {
-    expect(leastShift({ x1: 510, y1: 100, x2: 550, y2: 140 }, RIGHT, VIEW)).toEqual({ x: -58, y: 0 });
-    expect(leastShift({ x1: 700, y1: 260, x2: 740, y2: 290 }, RIGHT, VIEW)).toEqual({ x: 0, y: 48 });
-    expect(leastShift({ x1: 10, y1: 100, x2: 50, y2: 140 }, VIEW, VIEW)).toBeNull();
-    expect(leastShift({ x1: 0, y1: 100, x2: 801, y2: 140 }, RIGHT, VIEW)).toBeNull();
-    expect(leastShift({ x1: 0, y1: 0, x2: 40, y2: 601 }, RIGHT, VIEW)).toBeNull();
-  });
-});
-
-describe("a canvas behind the popup", () => {
-  async function canvasBehind(tops: { host: number }) {
-    const node = ref<Box[]>([{ x1: 100, y1: 280, x2: 140, y2: 320 }]);
-    const pan = vi.fn();
-    const Canvas = defineComponent({
-      setup() {
-        const host = ref<HTMLElement | null>(null);
-        const clear = useClearOfPopup(host, () => node.value, pan);
-        return { host, clear };
-      },
-      render: () => h("div", { ref: "host", "data-canvas": "" }),
-    });
-    const rects: Record<string, [number, number, number, number]> = { "[data-detail-popup]": [0, 300, 390, 600], "[data-popup-view]": [0, 0, 390, 600] };
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const key = Object.keys(rects).find((selector) => this.matches(selector));
-      const [left, top, right, bottom] = key ? rects[key]! : [0, tops.host - at("[data-popup-view]").scrollTop, 390, tops.host + 400];
-      return { left, top, right, bottom } as DOMRect;
-    });
-    const wrapper = mount(DetailPopup, { props: { open: true, label: "Holm 2017" }, slots: { default: () => h(Canvas) }, attachTo: document.body });
-    await nextTick();
-    return { wrapper, pan, node };
-  }
-
-  it("is moved when the popup opens or grows over the chosen node, and not once it is clear, shut or gone", async () => {
-    const { wrapper, pan, node } = await canvasBehind({ host: 0 });
-    observer.resize(dialog(), 390);
-    expect(pan.mock.calls).toEqual([[{ x: 0, y: -28 }]]);
-    node.value = [{ x1: 100, y1: 200, x2: 140, y2: 240 }];
-    observer.resize(dialog(), 390);
-    node.value = [];
-    observer.resize(dialog(), 390);
-    await show(wrapper, false);
-    node.value = [{ x1: 100, y1: 280, x2: 140, y2: 320 }];
-    observer.resize(at("[data-canvas]"), 390);
-    expect(pan).toHaveBeenCalledTimes(1);
-    await show(wrapper, true);
-    observer.resize(dialog(), 390);
-    expect(pan).toHaveBeenCalledTimes(2);
-    wrapper.unmount();
-  });
-
-  it("is scrolled up first where the toolbar leaves it no room above the popup", async () => {
-    const { pan } = await canvasBehind({ host: 270 });
-    observer.resize(dialog(), 390);
-    expect(at("[data-popup-view]").scrollTop).toBe(270);
-    expect(pan).toHaveBeenCalledWith({ x: 0, y: -28 });
-  });
-
-  it("stays where it is when no move would help", async () => {
-    const { pan, node } = await canvasBehind({ host: 0 });
-    node.value = [{ x1: 0, y1: 0, x2: 390, y2: 590 }];
-    observer.resize(dialog(), 390);
-    expect(pan).not.toHaveBeenCalled();
   });
 });

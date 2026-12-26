@@ -65,9 +65,9 @@ describe("the citation graph", () => {
     expect(drawn()).toEqual(idsOf(DATA.reviews));
   });
 
-  it("selects on a click, so the popup shows it and the rest dims, and lets go on empty space and on Esc", async () => {
+  it("selects on a click, so the popup shows it and the rest dims until it closes, and does nothing on a link or empty space", async () => {
     const { citations } = await graphAt();
-    for (const release of [() => last().emit("tap"), () => press(host(), "Escape")]) {
+    for (const release of [() => press(document.activeElement as HTMLElement, "Escape"), () => (document.querySelector('[aria-label="Close"]') as HTMLElement).click()]) {
       paper(HOLM).emit("tap");
       await settled();
       expect(citations.settings.sel).toBe(HOLM);
@@ -81,6 +81,7 @@ describe("the citation graph", () => {
       expect(last().elements(".dim")).toHaveLength(0);
     }
     last().edges()[0]!.emit("tap");
+    last().emit("tap");
     expect(citations.settings.sel).toBeNull();
   });
 

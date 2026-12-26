@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
@@ -71,11 +71,12 @@ const label = computed(() => {
   if (topics.detail === "answer") return topics.settings.answer === "grid" ? "Disagreements" : topics.settings.pins.join(" and ");
   return topics.group ?? topics.settings.paper ?? topics.settings.sel ?? "";
 });
+const choice = computed(() => [topics.detail, topics.settings.answer, label.value].join(" "));
 
-// Esc lets go of the latched topic; the type-ahead takes it first, and no pinned chip is touched.
-function release(): void {
-  topics.select(null);
-}
+// A view a new width mounts again has not left the page.
+onBeforeUnmount(() => {
+  if (!corpusView(route.meta.view).topics) topics.leave();
+});
 </script>
 
 <template>
@@ -87,8 +88,8 @@ function release(): void {
       <p v-else-if="topics.graph.state === 'offline'">{{ OFFLINE }}</p>
     </div>
     <Button v-if="topics.graph.state === 'error' || topics.graph.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="topics.graph.retry()">Try again</Button>
-    <DetailPopup v-if="topics.graph.value" :open="topics.detail !== null" :label="label" @close="topics.closeDetail()">
-      <div class="flex min-h-0 flex-1 flex-col" @keydown.esc="release">
+    <DetailPopup v-if="topics.graph.value" :open="topics.detail !== null" :label="label" :choice="choice" @close="topics.closeDetail()">
+      <div class="flex min-h-0 flex-1 flex-col">
         <template v-if="view === 'table' || view === 'graph'">
           <TopicsToolbar :graph="view === 'graph'" />
           <PairRow />

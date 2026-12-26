@@ -117,9 +117,6 @@ onMounted(() => {
   draw(topics.viewport === null);
   if (topics.viewport) cy.viewport(topics.viewport);
   cy.on("tap", "node", tapped);
-  cy.on("tap", (event) => {
-    if (event.target === cy) topics.select(null);
-  });
   cy.on("mouseover", "node", pointed);
   cy.on("mouseout", "node", left);
   cy.on("viewport", saveViewport);
