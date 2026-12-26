@@ -29,10 +29,7 @@ async function pin(page: Page, label: string, chips: number): Promise<void> {
 }
 
 async function choose(page: Page, view: (typeof VIEWS)[number]): Promise<void> {
-  await page.evaluate((to) => {
-    const query = location.hash.split("?")[1];
-    location.hash = query ? `${to}?${query}` : to;
-  }, `#/corpus/topics/${view}`);
+  await page.$eval(`[data-view-bar] [data-view-id="topics-${view}"]`, (link) => (link as HTMLElement).click());
   await page.waitForSelector(`[data-topics-view="${view}"] ${READY[view]}`);
 }
 

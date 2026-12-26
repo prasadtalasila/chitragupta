@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import ViewBar from "@/corpus/ViewBar.vue";
 import { type CitationsView, corpusView } from "@/corpus/views";
 import SplitPane from "@/outline/SplitPane.vue";
 import { useCitationsStore } from "@/stores/citations";
@@ -62,6 +63,7 @@ watch(
 
 <template>
   <div class="flex h-full min-h-0 flex-col" :data-citations-view="view">
+    <ViewBar :current="corpusView(`citations-${view}`)" />
     <div role="status" class="shrink-0 empty:hidden">
       <p v-if="citations.whole.state === 'loading' && !citations.whole.value">Loading the citation network…</p>
       <p v-else-if="citations.whole.state === 'error'">{{ citations.whole.problem }}</p>

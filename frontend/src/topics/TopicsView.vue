@@ -3,7 +3,8 @@ import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
-import type { TopicsView } from "@/corpus/views";
+import ViewBar from "@/corpus/ViewBar.vue";
+import { type TopicsView, corpusView } from "@/corpus/views";
 import SplitPane from "@/outline/SplitPane.vue";
 import RunsView from "@/runs/RunsView.vue";
 import { useLayoutStore } from "@/stores/layout";
@@ -78,6 +79,7 @@ function release(): void {
 
 <template>
   <div class="flex h-full min-h-0 flex-col" :data-topics-view="view">
+    <ViewBar :current="corpusView(`topics-${view}`)" />
     <div role="status" class="shrink-0 empty:hidden">
       <p v-if="topics.graph.state === 'loading' && !topics.graph.value">Loading the topic graph…</p>
       <p v-else-if="topics.graph.state === 'error'" class="whitespace-pre-line">{{ topics.graph.problem }}</p>
