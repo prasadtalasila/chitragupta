@@ -29,16 +29,16 @@ function links(root: ParentNode = details()): [string, string][] {
 }
 
 const ids = () => [...details().querySelectorAll("[data-ids] > *")].map((found) => found.textContent!.replace(/\s+/g, " ").trim());
-const overlay = () => document.querySelector<HTMLElement>("[data-source-overlay]");
+const popup = () => document.querySelector<HTMLElement>("[data-detail-popup]")!;
+const reader = () => popup().querySelector("[data-reader-heading]");
 
 async function opened() {
   const mounted = await detailsOf(OVERVIEW);
   stubPage();
-  const open = button("Open", details());
+  const open = button("Open paper", details());
   open.focus();
   await click(open);
-  await vi.waitFor(() => expect(overlay()?.querySelector("h3")).toBeTruthy());
-  await settled();
+  await vi.waitFor(() => expect(popup().querySelectorAll("article[data-passage]")).toHaveLength(3));
   return { ...mounted, open };
 }
 
@@ -208,49 +208,66 @@ describe("a citation paper's details", () => {
     expect(details().textContent).toBe("Reading W1000000098…");
   });
 
-  it("offer Open for a corpus paper in the ledger alone", async () => {
+  it("offer Open paper for a corpus paper in the ledger alone", async () => {
     await detailsOf(OVERVIEW);
-    expect(button("Open", details())).toBeDefined();
+    expect(button("Open paper", details())).toBeDefined();
     unmountAll();
     await detailsOf(HOLM);
-    expect(button("Open", details())).toBeUndefined();
+    expect(button("Open paper", details())).toBeUndefined();
     unmountAll();
     const answer = DATA.paper[OVERVIEW]!;
     await detailsOf(OVERVIEW, { ...answer, paper: { ...answer.paper, in_ledger: false } });
-    expect(button("Open", details())).toBeUndefined();
+    expect(button("Open paper", details())).toBeUndefined();
   });
 
-  it("open the whole paper over the view, and give the focus back on Esc with the paper still chosen", async () => {
+  it("open the whole paper in the popup, and give the focus back on Esc with the paper still chosen", async () => {
     const { citations, open, router } = await opened();
-    const at = router.currentRoute.value.fullPath;
-    expect(overlay()!.querySelector("h2")!.textContent).toBe(`${OVERVIEW} · Digital Twins: Definitions, Distinctions, and a Short Taxonomy`);
-    expect(overlay()!.querySelector('[data-slot="dialog-description"]')!.textContent).toBe("From your corpus.");
-    expect(overlay()!.querySelectorAll("article[data-passage]")).toHaveLength(3);
-    expect(overlay()!.querySelector("[data-matched]")).toBeNull();
+    expect(router.currentRoute.value.query).toEqual({ sel: OVERVIEW, read: OVERVIEW });
+    expect(popup().getAttribute("aria-label")).toBe(OVERVIEW);
+    expect(popup().classList).toContain("inset-0");
+    expect(document.activeElement).toBe(reader());
+    expect(reader()!.textContent).toBe("Digital Twins: Definitions, Distinctions, and a Short Taxonomy");
+    expect(popup().querySelector("[data-matched]")).toBeNull();
+    expect(document.querySelector("[data-source-overlay]")).toBeNull();
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await vi.waitFor(() => expect(overlay()).toBeNull());
-    await vi.waitFor(() => expect(document.activeElement).toBe(open));
+    await vi.waitFor(() => expect(reader()).toBeNull());
+    await settled();
+    expect(document.activeElement).toBe(open);
     expect(citations.settings.sel).toBe(OVERVIEW);
-    expect(router.currentRoute.value.fullPath).toBe(at);
+    expect(router.currentRoute.value.query).toEqual({ sel: OVERVIEW });
   });
 
-  it("close the overlay when another paper is chosen, and do not open it for that one", async () => {
+  it("keep the paper over a filter and close with it on ✕", async () => {
+    const { citations, router } = await opened();
+    citations.setFilter("work_type", ["review"]);
+    await settled();
+    expect(router.currentRoute.value.query).toEqual({ filter: ["work_type:review"], sel: OVERVIEW, read: OVERVIEW });
+    await click(popup().querySelector('[aria-label="Close"]') as HTMLElement);
+    expect(popup()).toBeNull();
+    expect(router.currentRoute.value.query).toEqual({ filter: ["work_type:review"] });
+  });
+
+  it("drop the paper read when another is chosen, and do not open that one", async () => {
     const { server, citations } = await opened();
     const answer = DATA.paper[OVERVIEW]!;
     server.paper.mockResolvedValue({ ...answer, paper: { ...answer.paper, id: "sample_dt_sync_2023", title: "Another" } });
     citations.select("sample_dt_sync_2023");
     await settled();
     expect(text("h3")).toBe("Another");
-    expect(button("Open", details())).toBeDefined();
-    expect(overlay()).toBeNull();
+    expect(button("Open paper", details())).toBeDefined();
+    expect(reader()).toBeNull();
   });
 
-  it("open a paper with no parsed text on the reader's own message", async () => {
-    const answer = DATA.paper[OVERVIEW]!;
-    await detailsOf(INTEROP, { ...answer, paper: { ...answer.paper, id: INTEROP } });
+  it("are not drawn for a link that names a paper to read and no choice, which Esc closes", async () => {
     stubPage();
-    await click(button("Open", details()));
-    await vi.waitFor(() => expect(overlay()?.textContent).toContain(`No passages to show for ${INTEROP}.`));
-    expect(overlay()!.textContent).toContain("no current parsed text");
+    prepare();
+    serve();
+    const { router } = await citationsAt(`/corpus/citations/graph?read=${INTEROP}`);
+    await vi.waitFor(() => expect(popup()?.textContent).toContain(`No passages to show for ${INTEROP}.`));
+    expect(popup().textContent).toContain("no current parsed text");
+    expect([details(), button("‹ Details")]).toEqual([null, undefined]);
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settled();
+    expect([popup(), router.currentRoute.value.query]).toEqual([null, {}]);
   });
 });

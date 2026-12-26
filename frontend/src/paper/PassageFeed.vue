@@ -31,6 +31,16 @@ const selected = computed<number | null>(() => paper.selected[props.citekey] ?? 
 const active = ref(selected.value ?? 0);
 const activeRow = computed(() => rowOf(props.rows, active.value));
 
+// Before any passage is measured, so by the same first guesses the list places them by.
+function startsAt(): number {
+  const place = paper.place[props.citekey];
+  if (!place) return paper.scrollTop[props.citekey] ?? 0;
+  const guess = (index: number) => estimate(props.payload.passages[index]!, props.placed.get(index));
+  const row = rowOf(props.rows, place.index);
+  return props.rows.slice(0, row).reduce((sum, index) => sum + guess(index), place.part * guess(props.rows[row]!));
+}
+const start = startsAt();
+
 const virtualizer = useVirtualizer(
   computed(() => {
     // Read here, so a change makes a new extractor and the list re-ranges.
@@ -42,7 +52,7 @@ const virtualizer = useVirtualizer(
       getScrollElement: () => scroller.value,
       estimateSize: (row: number) => estimate(props.payload.passages[shown[row]!]!, figures.get(shown[row]!)),
       overscan: 6,
-      initialOffset: () => paper.scrollTop[props.citekey] ?? 0,
+      initialOffset: start,
       rangeExtractor: (range: Range) => keep(defaultRangeExtractor(range), kept, shown.length),
       indexAttribute: "data-row",
     };
@@ -53,6 +63,12 @@ const items = computed(() => virtualizer.value.getVirtualItems().map((item) => (
 function measure(found: Element | ComponentPublicInstance | null): void {
   const element = found && "$el" in found ? (found.$el as Element) : found;
   if (element) virtualizer.value.measureElement(element);
+}
+
+function scrolled(event: Event): void {
+  const top = (event.target as HTMLElement).scrollTop;
+  const item = virtualizer.value.getVirtualItemForOffset(top);
+  paper.remember(props.citekey, top, item?.size ? { index: props.rows[item.index]!, part: (top - item.start) / item.size } : undefined);
 }
 
 async function focusPassage(index: number): Promise<void> {
@@ -116,7 +132,7 @@ function onClick(index: number): void {
   choose(index);
 }
 
-onMounted(() => (scroller.value!.scrollTop = paper.scrollTop[props.citekey] ?? 0));
+onMounted(() => (scroller.value!.scrollTop = start));
 
 defineExpose({ focusPassage, scrollToPassage });
 </script>
@@ -125,7 +141,7 @@ defineExpose({ focusPassage, scrollToPassage });
   <div
     ref="scroller"
     class="min-h-0 flex-1 overflow-y-auto"
-    @scroll.passive="paper.remember(citekey, ($event.target as HTMLElement).scrollTop)"
+    @scroll.passive="scrolled"
   >
     <div
       role="feed"

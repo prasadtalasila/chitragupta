@@ -112,7 +112,7 @@ describe("papers as nodes", () => {
     await settled();
     const card = document.querySelector("[data-paper-card]") as HTMLElement;
     expect(chosen()).toBe(FACTORY);
-    expect(card.querySelector("a")?.getAttribute("href")).toBe(`#/paper/${FACTORY}`);
+    expect(button("Open paper", card)).toBeDefined();
     expect(card.querySelector("[data-bridge]")?.textContent).toBe(`This paper bridges ${TWIN} and ${ANOMALY}: it is a member of each.`);
     await click(button(TWIN, card));
     expect([topics.settings.sel, topics.settings.paper]).toEqual([TWIN, null]);

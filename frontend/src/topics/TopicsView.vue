@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type TopicsView, corpusView } from "@/corpus/views";
 import DetailPopup from "@/panes/DetailPopup.vue";
+import PopupPaper from "@/panes/PopupPaper.vue";
+import { usePopupPaper, withPaper } from "@/panes/usePopupPaper";
 import RunsView from "@/runs/RunsView.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useTopicsStore } from "@/stores/topics";
@@ -30,6 +32,7 @@ const route = useRoute();
 const router = useRouter();
 const layout = useLayoutStore();
 const topics = useTopicsStore();
+const { reading, back, drop } = usePopupPaper();
 const pathAnswer = computed(() => {
   const answer = topics.settings.answer;
   return (answer === "why" || answer?.startsWith("path-")) && topics.answered.state !== "idle";
@@ -47,7 +50,7 @@ watch(
 watch(
   () => toSettingsQuery(topics.settings),
   (query) => {
-    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query });
+    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withPaper(query, route.query) });
   },
   { deep: true },
 );
@@ -73,6 +76,12 @@ const label = computed(() => {
 });
 const choice = computed(() => [topics.detail, topics.settings.answer, label.value].join(" "));
 
+// The paper first: the address keeps it over a closing that leaves the choice as it was.
+async function close(): Promise<void> {
+  if (reading.value !== null) await drop();
+  topics.closeDetail();
+}
+
 // A view a new width mounts again has not left the page.
 onBeforeUnmount(() => {
   if (!corpusView(route.meta.view).topics) topics.leave();
@@ -88,7 +97,7 @@ onBeforeUnmount(() => {
       <p v-else-if="topics.graph.state === 'offline'">{{ OFFLINE }}</p>
     </div>
     <Button v-if="topics.graph.state === 'error' || topics.graph.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="topics.graph.retry()">Try again</Button>
-    <DetailPopup v-if="topics.graph.value" :open="topics.detail !== null" :label="label" :choice="choice" @close="topics.closeDetail()">
+    <DetailPopup v-if="topics.graph.value" :open="topics.detail !== null || reading !== null" :label="reading ?? label" :choice="choice" :reading="reading" @close="close" @back="back">
       <div class="flex min-h-0 flex-1 flex-col">
         <template v-if="view === 'table' || view === 'graph'">
           <TopicsToolbar :graph="view === 'graph'" />
@@ -115,7 +124,8 @@ onBeforeUnmount(() => {
         </template>
         <AnswerCard v-else-if="topics.answered.state !== 'idle'" />
       </div>
-      <template #details><TopicDetails :graph="view === 'graph'" /></template>
+      <template #details><TopicDetails v-if="topics.detail !== null" :graph="view === 'graph'" /></template>
+      <template #paper><PopupPaper :citekey="reading!" :details="topics.detail !== null" @back="back" /></template>
     </DetailPopup>
   </div>
 </template>

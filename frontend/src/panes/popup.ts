@@ -1,6 +1,6 @@
 import { inject, type InjectionKey, onBeforeUnmount, onMounted, type Ref, watch } from "vue";
 
-// The open popup's element, for the view behind it; null while it is closed.
+// The open popup's element, for the view behind it; null while it is closed, or covers the whole view.
 export const POPUP: InjectionKey<Readonly<Ref<HTMLElement | null>>> = Symbol("popup");
 
 export interface Box {

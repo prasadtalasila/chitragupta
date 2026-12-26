@@ -13,6 +13,12 @@ export interface Entry {
   problem: string | null;
 }
 
+// The passage at the top of the reader, and how much of it is above.
+export interface Place {
+  index: number;
+  part: number;
+}
+
 // Enough for a host to return to recent papers without a request, and a bound on memory: a paper can be 3 MB.
 export const KEPT = 4;
 
@@ -33,6 +39,8 @@ export const usePaperStore = defineStore("paper", {
     order: [] as string[],
     selected: {} as Record<string, number>,
     scrollTop: {} as Record<string, number>,
+    // `scrollTop` holds only at the width it was read at: the reader's page, the popup and the panes differ in width.
+    place: {} as Record<string, Place>,
     showShort: {} as Record<string, boolean>,
     // Short passages a search match showed, while the rest stay hidden.
     revealed: {} as Record<string, number[]>,
@@ -46,6 +54,7 @@ export const usePaperStore = defineStore("paper", {
         delete this.entries[gone];
         delete this.selected[gone];
         delete this.scrollTop[gone];
+        delete this.place[gone];
         delete this.showShort[gone];
         delete this.revealed[gone];
       }
@@ -96,8 +105,10 @@ export const usePaperStore = defineStore("paper", {
       const shown = this.revealed[citekey] ?? [];
       if (!shown.includes(index)) this.revealed[citekey] = [...shown, index];
     },
-    remember(citekey: string, top: number): void {
+    remember(citekey: string, top: number, place?: Place): void {
       this.scrollTop[citekey] = top;
+      if (place) this.place[citekey] = place;
+      else delete this.place[citekey];
     },
   },
 });

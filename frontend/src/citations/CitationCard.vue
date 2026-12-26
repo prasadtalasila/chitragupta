@@ -1,22 +1,20 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from "vue";
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import type { CitationsPaper } from "@/api/generated/corpus/citations";
 import { Button } from "@/components/ui/button";
+import { usePopupPaper } from "@/panes/usePopupPaper";
 import { useCitationsStore } from "@/stores/citations";
 import { paperLink } from "@/usage/links";
 
 import { doiLink, linkOf, MARKS, openAlexLink, textsOf, valueOf } from "./values";
 
-// Loaded on the first Open: the reader is no part of the Table's chunk.
-const PaperOverlay = defineAsyncComponent(() => import("@/paper/PaperOverlay.vue"));
 const props = defineProps<{ view: CitationsPaper }>();
 const citations = useCitationsStore();
+const { read } = usePopupPaper();
 const paper = computed(() => props.view.paper);
 const byline = computed(() => [paper.value.authors.join(", "), paper.value.venue].filter(Boolean).join(" · "));
-
-const opened = ref(false);
 
 const IN_HEADING = ["title", "authors", "venue"];
 const values = computed(() =>
@@ -59,7 +57,7 @@ const neighbours = computed(() =>
     <div class="flex flex-col gap-1">
       <div class="flex items-start gap-3">
         <h3 id="citation-paper" class="min-w-0 flex-1 font-semibold break-words">{{ paper.title ?? paper.name }}</h3>
-        <Button v-if="paper.in_ledger" variant="outline" size="sm" @click="opened = true">Open</Button>
+        <Button v-if="paper.in_ledger" variant="outline" size="sm" @click="read(paper.id)">Open paper</Button>
       </div>
       <p v-if="byline" data-byline class="text-muted-foreground text-xs">{{ byline }}</p>
       <p data-kind class="text-xs">
@@ -95,6 +93,5 @@ const neighbours = computed(() =>
         </li>
       </ul>
     </section>
-    <PaperOverlay v-if="opened" :citekey="paper.id" :passage="null" description="From your corpus." marker="" @close="opened = false" />
   </section>
 </template>

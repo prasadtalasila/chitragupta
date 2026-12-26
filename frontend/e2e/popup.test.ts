@@ -6,7 +6,10 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, launch } from "./harness";
-import { byMouse, byTouch, clearOf, closeBy, focusIsOn, furthest, keysScroll, node, nodeShown, openedAs, POPUP, type Press, pressNode, settledPopup, WAYS, wellPlaced } from "./popup-kit";
+import {
+  byMouse, clearOf, closeBy, focusIsOn, furthest, hashOf, keysScroll, LAPTOP, node, nodeShown, open, openedAs, PHONE, POPUP, type Press, pressButton, pressNode, settledPopup, sized,
+  TABLET, WAYS, wellPlaced,
+} from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const NETWORK = resolve(fileURLToPath(new URL("../..", import.meta.url)), "tests", "fixtures", "citations", "network.gexf");
@@ -15,28 +18,6 @@ const CITATIONS = "#/corpus/citations/graph";
 const HOLM = "W1000000001";
 const TWIN = "digital twin";
 const GROUP = "interoperability standards +3";
-
-const PHONE = { width: 390, height: 844, tier: "narrow", hand: "touch", press: byTouch, side: "bottom", axis: "y" } as const;
-const TABLET = { ...PHONE, width: 1024, height: 768, tier: "medium" } as const;
-const LAPTOP = { width: 1440, height: 640, tier: "wide", hand: "mouse", press: byMouse, side: "right", axis: "x" } as const;
-
-async function sized(page: Page, { width, height, tier }: { width: number; height: number; tier: string }): Promise<void> {
-  await page.setViewport({ width, height });
-  await page.waitForSelector(`body [data-tier="${tier}"]`);
-}
-
-async function open(page: Page, hash: string, first: string): Promise<void> {
-  await page.evaluate((to) => (location.hash = to), hash);
-  await page.reload();
-  await nodeShown(page, first);
-}
-
-const hashOf = (page: Page) => page.evaluate(() => location.hash);
-
-async function pressButton(page: Page, name: string, press: Press): Promise<void> {
-  const { left, top, width, height } = await page.$eval(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='${name}'])`, (found) => found.getBoundingClientRect().toJSON() as DOMRect);
-  await press(page, [left + width / 2, top + height / 2]);
-}
 
 async function chooseAndClose(page: Page, id: string, way: (typeof WAYS)[number], { press, side }: { press: Press; side: "right" | "bottom" }): Promise<void> {
   const before = await hashOf(page);

@@ -10,6 +10,10 @@ export type Press = (page: Page, at: [number, number]) => Promise<void>;
 export const byMouse: Press = (page, at) => page.mouse.click(...at);
 export const byTouch: Press = (page, at) => page.touchscreen.tap(...at);
 
+export const PHONE = { width: 390, height: 844, tier: "narrow", hand: "touch", press: byTouch, side: "bottom", axis: "y" } as const;
+export const TABLET = { ...PHONE, width: 1024, height: 768, tier: "medium" } as const;
+export const LAPTOP = { width: 1440, height: 640, tier: "wide", hand: "mouse", press: byMouse, side: "right", axis: "x" } as const;
+
 export interface Seen {
   point: [number, number];
   box: { x1: number; y1: number; x2: number; y2: number };
@@ -144,4 +148,48 @@ export async function closeBy(page: Page, way: (typeof WAYS)[number], press: Pre
 
 export async function focusIsOn(page: Page, selector: string): Promise<void> {
   await page.waitForFunction((wanted) => document.activeElement?.matches(wanted), {}, selector);
+}
+
+export const READING = `${POPUP}[data-reading]`;
+
+export async function reads(page: Page, citekey: string): Promise<void> {
+  await page.waitForSelector(`${READING}[aria-label="${citekey}"] article[data-passage]`);
+  await page.waitForFunction((popup) => document.activeElement === document.querySelector(`${popup} [data-reader-heading]`), {}, READING);
+}
+
+export async function fillsView(page: Page): Promise<number> {
+  const boxes = () =>
+    page.evaluate((popup) => [popup, "[data-popup-view]", '[data-pane="view"]', "[data-view-bar]"].map((found) => document.querySelector(found)!.getBoundingClientRect().toJSON() as DOMRect), READING);
+  const [over, view, pane, bar] = (await boxes()) as [DOMRect, DOMRect, DOMRect, DOMRect];
+  expect(over).toEqual(view);
+  expect(over.width).toBeCloseTo(pane.width, 0);
+  expect(bar.bottom).toBeLessThanOrEqual(over.top);
+  return over.width;
+}
+
+// The passage at the top of what the reader shows, by its index.
+export function topPassage(page: Page, within: string): Promise<string | null> {
+  return page.$eval(`${within} [role="feed"]`, (feed) => {
+    const top = feed.parentElement!.getBoundingClientRect().top;
+    const shown = [...feed.querySelectorAll("article[data-passage]")].filter((each) => each.getBoundingClientRect().bottom > top + 1);
+    return shown.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]?.getAttribute("data-index") ?? null;
+  });
+}
+
+export async function sized(page: Page, { width, height, tier }: { width: number; height: number; tier: string }): Promise<void> {
+  await page.setViewport({ width, height });
+  await page.waitForSelector(`body [data-tier="${tier}"]`);
+}
+
+export async function open(page: Page, hash: string, first: string): Promise<void> {
+  await page.evaluate((to) => (location.hash = to), hash);
+  await page.reload();
+  await nodeShown(page, first);
+}
+
+export const hashOf = (page: Page) => page.evaluate(() => location.hash);
+
+export async function pressButton(page: Page, name: string, press: Press): Promise<void> {
+  const { left, top, width, height } = await page.$eval(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='${name}'])`, (found) => found.getBoundingClientRect().toJSON() as DOMRect);
+  await press(page, [left + width / 2, top + height / 2]);
 }

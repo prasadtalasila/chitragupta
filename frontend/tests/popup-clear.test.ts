@@ -97,4 +97,14 @@ describe("a canvas behind the popup", () => {
     observer.resize(dialog(), 390);
     expect(pan).not.toHaveBeenCalled();
   });
+
+  it("stays where it is while a paper read covers it, and is brought clear again after", async () => {
+    const { wrapper, pan } = await canvasBehind({ host: 270 });
+    await wrapper.setProps({ reading: "sample_dt_factory_2022" });
+    observer.resize(dialog(), 390);
+    expect([at("[data-popup-view]").scrollTop, pan.mock.calls.length]).toEqual([0, 0]);
+    await wrapper.setProps({ reading: null });
+    observer.resize(dialog(), 390);
+    expect(pan).toHaveBeenCalledWith({ x: 0, y: -28 });
+  });
 });

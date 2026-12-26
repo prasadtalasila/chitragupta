@@ -4,7 +4,8 @@ import { inSearchBar, STEP_EVENT } from "@/search/focus";
 import { useMarksStore } from "@/stores/marks";
 import { useShellStore } from "@/stores/shell";
 
-const PANE = '[data-pane="paper"]';
+// The reader's own pane, or the details popup while a paper is read in it.
+const PANE = ':is([data-pane="paper"], [data-reading])';
 
 // F3 and Shift+F3: the next or previous marked word of the open paper.
 export function useStepping(): (direction: 1 | -1) => boolean {

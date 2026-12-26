@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type CitationsView, corpusView } from "@/corpus/views";
 import DetailPopup from "@/panes/DetailPopup.vue";
+import PopupPaper from "@/panes/PopupPaper.vue";
+import { usePopupPaper, withPaper } from "@/panes/usePopupPaper";
 import { useCitationsStore } from "@/stores/citations";
 import { OFFLINE } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
@@ -26,6 +28,7 @@ const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
 const layout = useLayoutStore();
+const { reading, back, drop } = usePopupPaper();
 const toolbar = ref<InstanceType<typeof CitationsToolbar> | null>(null);
 const refused = computed(() => citations.shown.state === "error");
 const empty = computed(() => Boolean(citations.shown.value?.total) && !citations.shown.value!.papers.length);
@@ -42,7 +45,7 @@ watch(
 watch(
   () => toSettingsQuery(citations.settings),
   (query) => {
-    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query });
+    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withPaper(query, route.query) });
   },
   { deep: true },
 );
@@ -50,6 +53,11 @@ citations.enter();
 onBeforeUnmount(() => {
   if (!corpusView(route.meta.view).citations) citations.leave();
 });
+
+async function close(): Promise<void> {
+  if (reading.value !== null) await drop();
+  citations.select(null);
+}
 
 const name = computed(() => {
   const { sel } = citations.settings;
@@ -68,7 +76,7 @@ const name = computed(() => {
     </div>
     <Button v-if="citations.whole.state === 'error' || citations.whole.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="citations.checkAgain()">Try again</Button>
     <NoNetwork v-if="citations.whole.value?.view === 'no_network'" :payload="citations.whole.value" />
-    <DetailPopup v-else-if="citations.whole.value" :open="citations.settings.sel !== null" :label="name" :choice="citations.settings.sel ?? ''" @close="citations.select(null)">
+    <DetailPopup v-else-if="citations.whole.value" :open="citations.settings.sel !== null || reading !== null" :label="reading ?? name" :choice="citations.settings.sel ?? ''" :reading="reading" @close="close" @back="back">
       <div class="flex min-h-0 flex-1 flex-col">
         <p v-if="citations.newest?.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
           Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
@@ -98,7 +106,8 @@ const name = computed(() => {
           </div>
         </template>
       </div>
-      <template #details><CitationDetails :name="name" /></template>
+      <template #details><CitationDetails v-if="citations.settings.sel !== null" :name="name" /></template>
+      <template #paper><PopupPaper :citekey="reading!" :details="citations.settings.sel !== null" @back="back" /></template>
     </DetailPopup>
   </div>
 </template>
