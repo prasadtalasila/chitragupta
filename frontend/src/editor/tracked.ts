@@ -2,7 +2,7 @@ import { invertedEffects } from "@codemirror/commands";
 import { ChangeSet, StateEffect, StateField, type Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
-import { rewrap } from "./rewrap";
+import { depthOf, quoteOf, rewrap } from "./rewrap";
 
 // The text last known to equal the file on disk, and every change since: the core's spans are in `doc`, so a card
 // is placed there and is edited when a change since touches its sentence. `unknown`: a buffer kept from before,
@@ -57,22 +57,34 @@ export const baseField = StateField.define<Base>({
   },
 });
 
-// As the core reads a sentence: a line break in it, with the next line's indent and quote marks, is a space.
-const folded = (text: string) => text.replace(/\s*\n[ \t>]*|\s+/g, " ");
-
-function edited({ from, to }: Tracked, changes: ChangeSet, before: Text): boolean {
-  let found = false;
-  const spaces = (text: string) => folded(text) === " ";
-  changes.iterChanges((start, end, _from, _to, insert) => {
-    if (start <= to && end >= from && !(spaces(before.sliceString(start, end)) && spaces(insert.toString()))) found = true;
-  }, true);
-  return found;
+// A line break is a space only where it keeps the sentence in its paragraph: one alone, with the quote marks its own
+// first line has. A blank line, or a mark more or less, is an edit.
+function folded(text: string, depth: number): string {
+  return text.replace(/[^\S\n]*\n([ \t>]*)|[^\S\n]+/g, (_, start?: string) => (start === undefined || depthOf(start) === depth ? " " : `\n${start}`));
 }
 
-function moved(one: Tracked, changes: ChangeSet, before: Text): Tracked {
+const depthAt = (doc: Text, at: number) => depthOf(quoteOf(doc.lineAt(at).text));
+
+// `next`: where the sentence is in `after`.
+function edited(one: Tracked, next: { from: number; to: number }, changes: ChangeSet, before: Text, after: Text): boolean {
+  const depth = depthAt(before, one.from);
+  const spaces = (text: string) => folded(text, depth) === " ";
+  let touched = false;
+  let found = false;
+  changes.iterChanges((start, end, _from, _to, insert) => {
+    if (start > one.to || end < one.from) return;
+    touched = true;
+    found ||= !(spaces(before.sliceString(start, end)) && spaces(insert.toString()));
+  }, true);
+  // Two spaces, one of them made a line break beside another, part the paragraph too.
+  return found || (touched && folded(before.sliceString(one.from, one.to), depth) !== folded(after.sliceString(next.from, next.to), depthAt(after, next.from)));
+}
+
+function moved(one: Tracked, changes: ChangeSet, before: Text, after: Text): Tracked {
   const from = changes.mapPos(one.from, 1);
-  const unsaved = one.unsaved || edited(one, changes, before);
-  return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), at: changes.mapPos(one.at, -1), unsaved };
+  const to = Math.max(from, changes.mapPos(one.to, -1));
+  const unsaved = one.unsaved || edited(one, { from, to }, changes, before, after);
+  return { ...one, from, to, at: changes.mapPos(one.at, -1), unsaved };
 }
 
 export const trackedField = StateField.define<Map<string, Tracked>>({
@@ -81,7 +93,7 @@ export const trackedField = StateField.define<Map<string, Tracked>>({
     const set = transaction.effects.find((effect) => effect.is(setTracked));
     if (set) return set.value;
     let next = tracked;
-    if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes, transaction.startState.doc)]));
+    if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes, transaction.startState.doc, transaction.newDoc)]));
     for (const effect of transaction.effects) {
       const one = effect.is(setRange) && next.get(effect.value.key);
       if (one) next = new Map(next).set(effect.value.key, { ...one, from: effect.value.from, to: effect.value.to });
@@ -115,11 +127,11 @@ export function offset(doc: Text, line: number, column: number): number {
 
 // Placed in the base text, where the core read it, then mapped to the editor now. With no span the core has no
 // evidence for the sentence: edited.
-function placed(base: Base, row: { line: number; span: ClaimSpan | null }): Tracked {
+function placed(base: Base, now: Text, row: { line: number; span: ClaimSpan | null }): Tracked {
   const at = offset(base.doc, row.line, 0);
   const { span } = row;
   const range = span ? { from: offset(base.doc, span.from_line, span.from_col), to: offset(base.doc, span.to_line, span.to_col) } : { from: at, to: base.doc.lineAt(at).to };
-  return moved({ ...range, at, unsaved: base.unknown || !span, saved: false }, base.changes, base.doc);
+  return moved({ ...range, at, unsaved: base.unknown || !span, saved: false }, base.changes, base.doc, now);
 }
 
 export function topOf(view: EditorView, at: number): number {
@@ -141,13 +153,17 @@ function around(doc: Text, from: number, to: number): { from: number; to: number
 // only that owner's.
 export function trackedApi(view: EditorView, tex: boolean) {
   const of = (owner: string, id: string) => view.state.field(trackedField).get(`${owner}:${id}`);
-  const reads = (one: Tracked | undefined, match: string): one is Tracked => one !== undefined && folded(view.state.sliceDoc(one.from, one.to)) === folded(match);
+  const reads = (one: Tracked | undefined, match: string): one is Tracked => {
+    if (!one) return false;
+    const depth = depthAt(view.state.doc, one.from);
+    return folded(view.state.sliceDoc(one.from, one.to), depth) === folded(match, depth);
+  };
   return {
     markBase: (unknown: boolean) => view.dispatch({ effects: setBase.of(unknown) }),
     track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void {
       const base = view.state.field(baseField);
       const kept = [...view.state.field(trackedField)].filter(([key]) => !key.startsWith(`${owner}:`));
-      view.dispatch({ effects: setTracked.of(new Map([...kept, ...rows.map((row) => [`${owner}:${row.id}`, placed(base, row)] as const)])) });
+      view.dispatch({ effects: setTracked.of(new Map([...kept, ...rows.map((row) => [`${owner}:${row.id}`, placed(base, view.state.doc, row)] as const)])) });
     },
     unsaved: (owner: string, id: string) => of(owner, id)?.unsaved ?? false,
     saved: (owner: string, id: string) => of(owner, id)?.saved ?? false,

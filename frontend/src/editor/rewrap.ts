@@ -38,7 +38,7 @@ interface Gap {
 }
 
 const QUOTED = /^(?: {0,3}>[ \t]?)+/;
-const STARTS = /^[ \t]*(?:[-*+:~]|\d+[.)]|[A-Za-z#][.)]|\(@?\w*\)|\[\^[^\]]+\]:)[ \t]+/;
+const STARTS = /^[ \t]*(?:[-*+:~]|\d+[.)]|(?:[A-Za-z#]|[ivxlcdm]+|[IVXLCDM]+)[.)]|\(@?\w*\)|\[\^[^\]]+\]:)[ \t]+(?:\[[ xX]\][ \t]+)?/;
 const TEX_STARTS = /^[ \t]*\\item(?![A-Za-z])(?:\[[^\]]*\])?[ \t]*/;
 const ALONE = /^[ \t]*(?:$|#{1,6}(?:[ \t]|$)|`{3}|~{3}|:{3}|\$\$|<[A-Za-z/!]|\[[^\]]+\]:|\\(?:begin|end)\{)|(?:^|[ \t])\|(?:[ \t]|$)/;
 const TEX_ALONE =
@@ -51,17 +51,20 @@ const WHOLE =
   /\\\([\s\S]*?\\\)|\\[\s\S]|(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|\$(?!\s)(?:\\[\s\S]|[^\\$])*?(?<!\s)\$(?!\d)|<!--[\s\S]*?-->|<[A-Za-z/][^<>]*>|@[^\s[\]]+\s+\[[^\]]*\]|!?\[(?:[^[\]]|\[[^\]]*\])*\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\]]*\]|\{[^}]*\})?/g;
 // A comment takes its line break along: without it, the next line's words would be commented out.
 const TEX_WHOLE =
-  /\\\([\s\S]*?\\\)|\\verb\*?([^A-Za-z\s*])[^\n]*?\1|\\(?:[A-Za-z]*(?:cite|ref)[A-Za-z]*|href|url|label|texttt|lstinline)\*?(?:\[[^\]]*\]|\{[^{}]*\})+|\\[^A-Za-z]|\$(?:\\[\s\S]|[^\\$])+\$|%[^\n]*(?:\n|$)/g;
+  /\\\([\s\S]*?\\\)|\\verb\*?([^A-Za-z\s*])[^\n]*?\1|\\(?:[A-Za-z]*(?:cite|ref)[A-Za-z]*|href|url|label|texttt|lstinline)\*?(?:\[(?:[^[\]]|\[[^\]]*\])*\]|\{(?:[^{}]|\{[^{}]*\})*\})+|\\[^A-Za-z]|\$(?:\\[\s\S]|[^\\$])+\$|%[^\n]*(?:\n|$)/g;
 // One space alone, or a line break that is no hard one.
 const GAP = /(?<=\S) (?=\S)|(?<! {2})\n[ \t]*/g;
-const MARKER = /^(?:(?:[-*+:~|]|#{1,6}|\d+[.)]|[A-Za-z#][.)]|\(@?\w*\)|[-=]+)(?:\s|$)|>|`{3}|~{3}|:{3}|\$\$|\[[^\]]+\]:)/;
+const MARKER = /^(?:(?:[-*+:~|]|#{1,6}|\d+[.)]|(?:[A-Za-z#]|[ivxlcdm]+|[IVXLCDM]+)[.)]|\(@?\w*\)|[-=]+)(?:\s|$)|>|`{3}|~{3}|:{3}|\$\$|\[[^\]]+\]:)/;
 
 const size = (text: string) => [...text].length;
 
+export const quoteOf = (line: string) => QUOTED.exec(line)?.[0] ?? "";
+export const depthOf = (quote: string) => quote.split(">").length - 1;
+
 function rowOf(text: string, tex: boolean): Row {
-  const quote = tex ? "" : (QUOTED.exec(text)?.[0] ?? "");
+  const quote = tex ? "" : quoteOf(text);
   const words = text.slice(quote.length);
-  const depth = quote.split(">").length - 1;
+  const depth = depthOf(quote);
   const starts = (tex ? TEX_STARTS : STARTS).exec(words);
   if (starts) return { kind: "starts", lead: quote.length + starts[0].length, depth };
   const alone = (tex ? TEX_ALONE : ALONE).test(words);
@@ -84,7 +87,7 @@ function blockOf(doc: Text, from: number, to: number, tex: boolean): Block | nul
   while (first > 1 && row(first).kind === "plain" && joins(row(first - 1))) first -= 1;
   while (last < doc.lines && row(last + 1).kind === "plain" && joins(row(last + 1))) last += 1;
   if (first === last || last < doc.lineAt(to).number) return null;
-  if (!tex && [...doc.iterLines(Math.max(first - 1, 1), Math.min(last + 1, doc.lines) + 1)].some((line) => RULE.test(line))) return null;
+  if (!tex && [...doc.iterLines(Math.max(first - 1, 1), Math.min(last + 1, doc.lines) + 1)].some((line) => RULE.test(line.replace(QUOTED, "")))) return null;
   const texts = Array.from({ length: last - first + 1 }, (_, index) => doc.line(first + index).text);
   return {
     from: doc.line(first).from,

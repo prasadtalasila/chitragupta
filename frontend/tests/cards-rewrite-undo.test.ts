@@ -165,4 +165,16 @@ describe("what a Save says was accepted, after an Undo", () => {
     expect(named.text.split(/\s+/).join(" ")).toBe(whole(long));
     expect(vi.mocked(saveDraftText).mock.lastCall![1]).toContain(named.text);
   });
+
+  it("shows a card as edited, and accepts nothing, once its sentence was split into two paragraphs", async () => {
+    await ready();
+    await answered();
+    const at = doc().indexOf(STEP) + STEP.indexOf(" keeps") + 1;
+    await change(at, at, "\n\n");
+    const split = doc();
+    expect(card()!.dataset.edited).toBe("true");
+    await press("Accept");
+    expect(doc()).toBe(split);
+    expect(await sent()).toEqual([]);
+  });
 });
