@@ -124,7 +124,7 @@ REGISTER = {
     "draft/dossier/_renames.py::_write_all": (15,),
     "draft/dossier/_renames.py::_log": (15,),
     "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
-    "draft/dossier/_retrieval.py::mark_revision": (14,),
+    "draft/dossier/_retrieval.py::append_revision": (14, 16),
     "draft/dossier/_scope_fill.py::fill_scope": (113, 114),
     "draft/dossier/_runs.py::_delete_old": "authorship",
     "draft/dossier/_versions.py::_claimed": (16,),
@@ -267,6 +267,7 @@ GUARDED = frozenset(
         "draft/dossier/_stage_command.py::build_dossier_stage",
         "draft/dossier/_stage_cuts.py::record_cuts",
         "draft/dossier/_style.py::remeasure",
+        "draft/dossier/_versions_commands.py::build_dossier_snapshot",
         "draft/query/_send.py::send",
         "draft/references.py::_apply",
         "draft/spec/_edit.py::build_spec_write",
@@ -282,6 +283,9 @@ GUARDED = frozenset(
 UNGUARDED = {
     "draft/dossier/_init_create.py::_note_topic": "a new draft: create refuses an existing one",
     "draft/dossier/_renames.py::_log": "its one caller, apply_renames, refuses first",
+    "draft/dossier/_retrieval.py::append_revision": (
+        "its two callers refuse first, before they take a version"
+    ),
     "draft/dossier/_scope_fill.py::fill_scope": "a new draft: create refuses an existing one",
     "draft/dossier/_stage_command.py::_to_skeleton": (
         "puts back the scope.md bytes the same command wrote a moment earlier; a refusal there "

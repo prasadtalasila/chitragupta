@@ -2,7 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.webapp._app import build_app
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from tests.webapp._tree import tree_state
+from tests.webapp.authored import HEADERS, SURVEY
 from tests.webapp.conftest import AUTH, PORT, TOKEN
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -147,3 +149,26 @@ def test_no_route_writes_into_the_static_mount(served, app_dir):
     for path in ("content/rendered/dt/survey.pdf", ARCHIVE, "config.toml"):
         _get(served, path)
     assert tree_state(app_dir) == before
+
+
+@pytest.mark.parametrize("route", ["/api/draft/diff", "/api/draft/diff/redline"])
+def test_a_diff_with_no_change_names_a_report_that_is_served(project, client, route):
+    build_dossier_snapshot(SURVEY, "sent")
+    answer = client.post(route, json={"draft": SURVEY}, headers=HEADERS)
+    assert answer.status_code == 200, answer.text
+    found = answer.json()
+    assert (found["has_changes"], found["redline"]) == (False, None)
+    assert found["report_file"] == "content/review/dt-overview/survey.diff.md"
+    shown = _get(client, found["report_file"])
+    assert shown.status_code == 200 and "No changes." in shown.text
+
+
+def test_a_redline_that_fails_leaves_the_diffs_report_served(project, client, monkeypatch):
+    build_dossier_snapshot(SURVEY, "sent")
+    draft = project / SURVEY
+    draft.write_text(draft.read_text(encoding="utf-8") + "\nOne more line.\n", encoding="utf-8")
+    report = client.post("/api/draft/diff", json={"draft": SURVEY}, headers=HEADERS).json()
+    monkeypatch.setenv("PATH", "")
+    refused = client.post("/api/draft/diff/redline", json={"draft": SURVEY}, headers=HEADERS)
+    assert refused.status_code == 503, refused.text
+    assert "Changes since" in _get(client, report["report_file"]).text

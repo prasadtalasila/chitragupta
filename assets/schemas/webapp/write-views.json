@@ -55,8 +55,11 @@
     "only": {},
     "single": [],
     "optional": [],
-    "files": [],
+    "files": [
+      "report_file"
+    ],
     "unprinted": [
+      "report_file",
       "redline"
     ],
     "beside": false,
@@ -74,9 +77,11 @@
     "single": [],
     "optional": [],
     "files": [
-      "redline"
+      "redline",
+      "report_file"
     ],
     "unprinted": [
+      "report_file",
       "redline"
     ],
     "beside": false,
@@ -707,7 +712,8 @@
     "label": "Snapshot",
     "fields": {
       "draft": "draft",
-      "label": "label"
+      "label": "label",
+      "new_revision": "new_revision"
     },
     "only": {},
     "single": [],

@@ -265,6 +265,12 @@ class TestBuildDossierSnapshot:
             "notes": [],
         }
 
+    def test_the_command_names_the_new_revision(self, isolated_config):
+        payload = _versions_commands.build_dossier_snapshot(
+            str(versioned_draft()), "a", new_revision=True
+        )
+        assert payload["command"].endswith("--label a --new-revision --json")
+
 
 class TestBuildDossierSections:
     def test_a_missing_draft_is_not_found(self, isolated_config):

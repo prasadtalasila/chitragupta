@@ -38,7 +38,8 @@ class TestBuildDiff:
     def test_the_payload_is_the_filed_report_and_no_redline(self, isolated_config, ledger_con):
         path = snapshotted_draft(ledger_con)
         payload = build_diff(str(path))
-        assert list(payload) == [*list(filed())[:-1], "redline", "notes"]
+        assert list(payload) == [*list(filed())[:-1], "report_file", "redline", "notes"]
+        assert "report_file" not in filed()
         assert {key: payload[key] for key in filed()} == filed()
         assert payload["redline"] is None
 
@@ -51,6 +52,20 @@ class TestBuildDiff:
         assert [event["kind"] for event in emitted] == [REPORT, "notice", REDLINE]
         assert emitted[0]["report"] == filed()
         assert emitted[2]["redline"] == str(redlined)
+
+    @pytest.mark.parametrize("output_format", ["md", "pdf"])
+    @pytest.mark.parametrize("changed", [True, False], ids=["changed", "unchanged"])
+    def test_a_diff_names_its_report(
+        self, isolated_config, ledger_con, redlined, tmp_path, monkeypatch, output_format, changed
+    ):
+        monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+        path = snapshotted_draft(ledger_con)
+        if not changed:
+            path.write_text(DIFF_OLD, encoding="utf-8")
+        payload = build_diff(str(path), output_format=output_format)
+        assert payload["has_changes"] is changed
+        assert payload["report_file"] == "content/review/dt/survey.diff.md"
+        assert (tmp_path / payload["report_file"]).is_file()
 
     def test_an_unchanged_draft_makes_no_redline(self, isolated_config, ledger_con, emitted):
         seed_diff_keys(ledger_con)

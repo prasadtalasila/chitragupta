@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta.core import config, events, results
+from chitragupta.core._journal_steps import _relative
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, render_output
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
@@ -37,8 +38,8 @@ from chitragupta.core.refusals import Refusal
 
 REPORT = "diff_report"
 REDLINE = "diff_redline"
-# `--json` prints the report as filed, before the redline exists.
-NOT_YET_PRINTED = ("redline",)
+# `--json` prints the report as filed: neither is in the file.
+NOT_YET_PRINTED = ("report_file", "redline")
 
 _STILL_CITABLE = "still citable"
 
@@ -48,6 +49,7 @@ class DiffRefused(Refusal):
 
 
 class DiffPayload(Envelope, DiffReport, results.Noted):
+    report_file: str  # the written `.diff.md`, from the project root
     redline: str | None  # the redline PDF, under --format pdf with changes
 
 
@@ -187,4 +189,5 @@ def build_diff(
     redline = None
     if report.has_changes and output_format == "pdf":
         redline = _redlined(report, status, review_dir, path)
-    return DiffPayload(**document, redline=redline)
+    report_file = _relative(review_dir / f"{path.stem}.diff.md")
+    return DiffPayload(**document, report_file=report_file, redline=redline)

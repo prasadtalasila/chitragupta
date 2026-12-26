@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config, results
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier._retrieval import append_revision
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
     MANUAL,
@@ -15,7 +17,7 @@ from chitragupta.core.draft.dossier._versions import (
     take,
 )
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 
 
@@ -27,16 +29,26 @@ class DossierSnapshotPayload(Envelope, results.Noted):
 
 
 SNAPSHOT = Invocation(
-    "draft dossier snapshot", Positional("draft", kind="path"), Option("label", "--label")
+    "draft dossier snapshot",
+    Positional("draft", kind="path"),
+    Option("label", "--label"),
+    Flag("new_revision", "--new-revision"),
 )
 
 
 @results.command(SNAPSHOT)
-def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
+def build_dossier_snapshot(
+    draft: str, label: str, *, new_revision: bool = False
+) -> DossierSnapshotPayload:
+    """`new_revision` also marks a revision, but starts no agent run, which `mark-revision` can."""
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
+    if new_revision:
+        refuse_in_flight("The snapshot", [dossier_dir(path) / RETRIEVAL_MD])
     snap = take(path, trigger=MANUAL, label=label, with_dossier=True)
+    if new_revision:
+        append_revision(path, snap.label)
     return DossierSnapshotPayload(
         draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
     )

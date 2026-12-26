@@ -83,6 +83,12 @@ CASES = (
         "--label",
         "before",
     ),
+    _dossier(
+        16,
+        "snapshot",
+        {"draft": SURVEY, "label": "before", "new_revision": True},
+        *("snapshot", SURVEY, "--label", "before", "--new-revision"),
+    ),
     _dossier(18, "stamp", {"draft": SURVEY}, "stamp", SURVEY),
     _dossier(98, "skeleton", {"draft": PAPER}, "skeleton", PAPER),
     _dossier(15, "apply-renames", {"draft": SURVEY}, "apply-renames", SURVEY),

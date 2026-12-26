@@ -72,6 +72,11 @@ def _add_snapshot_parser(sub) -> None:
         required=True,
         help="The milestone's name, as the author gave it (not all digits)",
     )
+    p_snapshot.add_argument(
+        "--new-revision",
+        action="store_true",
+        help="Also start a new revision pass in the retrieval log, as mark-revision does",
+    )
     p_snapshot.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 

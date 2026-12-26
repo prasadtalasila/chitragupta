@@ -73,7 +73,8 @@ def test_write_views_json_lists_each_view_with_its_routes_unprinted_keys():
     written = json.loads((SPECS / "webapp" / "write-views.json").read_text("utf-8"))
     assert written == [view.document(ROUTES[view.path].unprinted) for view in VIEWS]
     redline = next(entry for entry in written if entry["path"] == "/api/draft/diff/redline")
-    assert redline["unprinted"] == ["redline"]
+    assert redline["unprinted"] == ["report_file", "redline"]
+    assert redline["files"] == ["redline", "report_file"]
 
 
 def test_a_view_asks_first_exactly_when_its_route_is_tier_4():

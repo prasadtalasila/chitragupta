@@ -51,6 +51,10 @@ class Labelled(OnDraft):
     label: Label
 
 
+class Snapshotted(Labelled):
+    new_revision: bool = False
+
+
 class Versioned(OnDraft):
     version: Label
 
@@ -96,6 +100,16 @@ def watched(arguments: dict[str, Any]) -> list[Path]:
 
 def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
     return lambda arguments: Confirmation(title, text.format(**arguments))
+
+
+def _snapshot_said(arguments: dict[str, Any]) -> Confirmation:
+    text = (
+        f"This keeps `{arguments['draft']}` as it is now, labelled `{arguments['label']}`, as its "
+        "next numbered version."
+    )
+    if arguments["new_revision"]:
+        text += " It also starts a new revision pass in the retrieval log."
+    return Confirmation("Take a snapshot?", text)
 
 
 def drafted_version(body: Versioned) -> dict[str, Any]:
@@ -171,13 +185,10 @@ ROUTES = (
     AuthoredRoute(
         "/api/draft/dossier/snapshot",
         16,
-        Labelled,
+        Snapshotted,
         build_dossier_snapshot,
-        lambda b: {"draft": draft_of(b), "label": b.label},
-        said(
-            "Take a snapshot?",
-            "This keeps `{draft}` as it is now, labelled `{label}`, as its next numbered version.",
-        ),
+        lambda b: {"draft": draft_of(b), "label": b.label, "new_revision": b.new_revision},
+        _snapshot_said,
         watched,
         writes=the_draft,
     ),

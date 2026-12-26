@@ -12,6 +12,7 @@ from chitragupta.core.draft.dossier._rollback import (
     take_webapp_snapshot,
 )
 from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from tests.core.draft.authorship.helpers import (
     by_author,
     make_draft,
@@ -83,6 +84,27 @@ def test_the_agents_own_snapshot_keeps_the_run(isolated_config, shell):
     mark_run(draft, "start", None, HERE)
     write(draft, "one two\n")
     _snapshot(draft)
+    write(draft, "one two three\n")
+    mark_run(draft, "end", "survey-writer", HERE)
+
+    assert shares_of(draft) == (1, 2)
+
+
+def test_a_snapshot_with_a_new_revision_starts_no_run(isolated_config, shell):
+    draft = make_draft("one\n")
+    build_dossier_snapshot(str(draft), "kept", new_revision=True)
+    assert _store.read_open(draft) is None
+    write(draft, "one two\n")
+    mark_run(draft, "end", "draft-reviser", HERE)
+
+    assert shares_of(draft) == (2, 0)
+
+
+def test_a_snapshot_with_a_new_revision_keeps_the_sessions_open_run(isolated_config, shell):
+    draft = make_draft("one\n")
+    mark_run(draft, "start", None, HERE)
+    write(draft, "one two\n")
+    build_dossier_snapshot(str(draft), "kept", new_revision=True)
     write(draft, "one two three\n")
     mark_run(draft, "end", "survey-writer", HERE)
 

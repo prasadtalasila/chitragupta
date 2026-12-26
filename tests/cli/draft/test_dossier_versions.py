@@ -23,6 +23,17 @@ def test_snapshot_command_prints_ref_and_exits_0(isolated_config, capsys):
     assert _versions.latest(draft).trigger == "manual"
 
 
+def test_snapshot_command_starts_a_revision_pass_when_asked(isolated_config):
+    draft = _draft()
+    dossier.init(draft, "survey")
+    log = dossier.dossier_dir(draft) / "retrieval.md"
+
+    assert dossier_cli.main(["snapshot", str(draft), "--label", "a"]) == 0
+    assert "| revision |" not in log.read_text(encoding="utf-8")
+    assert dossier_cli.main(["snapshot", str(draft), "--label", "b", "--new-revision"]) == 0
+    assert "| revision | b |" in log.read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("bad", ["2024", "!!!"])
 def test_snapshot_command_bad_label_exits_1(isolated_config, capsys, bad):
     draft = _draft()
