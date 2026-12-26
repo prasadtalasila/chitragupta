@@ -68,8 +68,8 @@ cases still get it wrong by more than the owner's 10% limit.
   when the turn starts. The figure is right; the note is over-cautious.
 - When the bound draft changes between turns, what a background subagent
   of the earlier turn spends after that turn's mark goes to no draft.
-- When a later mark in the session names another draft, the closing reply
-  after the earlier draft's mark goes to no draft: start A, mark A at 100,
+- When a start line and another mark follow in the session, the closing
+  reply after the earlier mark goes to no draft: start A, mark A at 100,
   checkpoint 130, start B, mark B shows A at 100 and 30 `unattributed`.
 - A Codex subagent whose rollout cannot be read for one reading, and can
   for the next, is counted twice across the two lines.

@@ -2212,9 +2212,10 @@ skill launched.
   cannot be read, or its transcript changed while it was read.
 - **After the session's last mark**, its draft keeps what the session
   spent up to the next end-of-turn checkpoint; anything later is
-  `unattributed`. An earlier mark has no such tail: when the session later
-  marks another draft, the closing reply after the earlier draft's mark
-  goes to no draft, or to the later draft if no `start` line came between.
+  `unattributed`. An earlier mark has no such tail: when the session marks a
+  draft again, the same one or another, the closing reply after the
+  earlier mark goes to no draft, or to the later mark's draft if no
+  `start` line came between.
   A session that never marked is `unattributed`.
 
 A `*` after a total means it includes what the same session did before
