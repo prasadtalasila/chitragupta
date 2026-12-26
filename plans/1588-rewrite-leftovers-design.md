@@ -15,7 +15,7 @@ owner.
 
 ## Why
 
-#1484 left 28 small points. Checking them raised two more things. The selection
+The work on #1484 left 28 small points. Checking them raised two more things. The selection
 bar takes two rows on a full screen and more on a phone. And a card can be closed
 only by a recorded decision, so an author who fixed the sentence, or wants to look
 later, has no button that says so.
@@ -118,7 +118,7 @@ judges the new wording. That is so today, and the report line already counts it.
 
 ## The 28 points
 
-**Punctuation** (`_rewrite_reply.py`)
+### Punctuation, in `_rewrite_reply.py`
 
 1. A `.` or `,` inside closing quotes or emphasis is dropped when the sentence
    goes on with a stop: `"stale".`, `*stale*.` A `!` or `?` stays.
@@ -128,7 +128,7 @@ judges the new wording. That is so today, and the report line already counts it.
 3. When the selected words ended with a stop of their own, the reply keeps
    whichever of `.`, `!` and `?` it ends with.
 
-**Credit and the log**
+### Credit and the log
 
 1. A card undone comes back as accepted only when its own change is redone, not
    when another card writes the same words.
@@ -139,7 +139,7 @@ judges the new wording. That is so today, and the report line already counts it.
 4. `draft diff` looks for the report's own titles in a `Sections:` line, longest
    first, and splits what is left on commas. The webapp writes the whole title.
 
-**The agent's turn**
+### The agent's turn
 
 1. When the adapter's `send` raises, the turn ends with an error: prompts,
    summaries and rewrites alike.
@@ -154,7 +154,7 @@ judges the new wording. That is so today, and the report line already counts it.
    try both with a local model. Codex has no login on this host. `docs/SECURITY.md`
    then says what was found, or still says "not measured".
 
-**The bar and the card**
+### The bar and the card
 
 1. The bar that stays shut: see the 5 s above.
 2. The ignored click: see above.
@@ -162,16 +162,16 @@ judges the new wording. That is so today, and the report line already counts it.
 4. A state answer clears only the requests taken before it was asked for.
 5. The selection mark is drawn in the draft's editor alone.
 
-**Accessibility**
+### Accessibility
 
-1. Source cards were already fixed. Feedback, Style and Skeleton rows are muted by
-   colour, not opacity.
+1. Source cards were already fixed. Feedback, Style and Skeleton rows are muted
+   by colour, not opacity.
 2. The visible reason is hidden from a screen reader, which hears the live one.
 3. The announcement of a reply reads the whole sentence with the reply in it.
 4. In forced colours the selection mark is an outline in `Highlight`, tried in a
    browser that emulates them.
 
-**Small code points**
+### Small code points
 
 1. A name or instruction with a control or invisible character is refused. An
    instruction may hold a line break, a tab and the two joiners some scripts need.
