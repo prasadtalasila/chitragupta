@@ -117,11 +117,11 @@ describe("the draft document", () => {
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/dossier/status?"))).toHaveLength(0);
   });
 
-  it("goes to Edit at a block's line on a double-click, and back to Read on Esc with nothing unsaved", async () => {
+  it("goes to Edit at a block's line on Enter, and back to Read on Esc with nothing unsaved", async () => {
     serve();
     const { mode } = await documentAt("read");
     await vi.waitFor(() => expect(side("read")?.querySelector("h1")).not.toBeNull());
-    side("read")!.querySelectorAll("p")[1]!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    side("read")!.querySelectorAll("p")[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
     expect(mode.value).toBe("edit");
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
@@ -163,7 +163,7 @@ describe("the draft document", () => {
     await new Promise((done) => setTimeout(done, 200));
     read.dispatchEvent(new Event("scroll"));
     expect(lines).not.toHaveBeenCalled();
-    blocks[1]!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    blocks[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     await vi.waitFor(() => expect(view.state.doc.lineAt(view.state.selection.main.head).number).toBe(3));
   });
@@ -196,8 +196,7 @@ describe("the draft document", () => {
     const { mode } = await documentAt("read", { draft: "content/drafts/dt-overview/trust-chapter.tex" });
     await vi.waitFor(() => expect(document.querySelector("[data-tex-read] .cm-content")).not.toBeNull());
     document.querySelector("[data-tex-read] .cm-scroller")!.dispatchEvent(new Event("scroll"));
-    vi.spyOn(EditorView.prototype, "posAtCoords").mockReturnValueOnce(0);
-    document.querySelector("[data-tex-read]")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    document.querySelector("[data-tex-read] .cm-content")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(mode.value).toBe("edit");
     unmountAll();
     const fetcher = serve();

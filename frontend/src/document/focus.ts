@@ -54,6 +54,11 @@ export function targetIn(root: HTMLElement, line: number | null, key: string): H
   return found;
 }
 
+export function chooseIn(root: HTMLElement, line: number | null): void {
+  root.querySelectorAll("[data-chosen]").forEach((element) => element.removeAttribute("data-chosen"));
+  if (line !== null) [...root.querySelectorAll(`[data-line="${line}"]`)].at(-1)?.setAttribute("data-chosen", "");
+}
+
 function entries(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("li, tbody tr, p")].filter((element) => !(element.tagName === "P" && element.parentElement!.tagName === "LI"));
 }

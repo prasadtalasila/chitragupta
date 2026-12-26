@@ -16,3 +16,14 @@ for (const type of ["pointerover", "pointermove", "pointerdown"] as const) docum
 // Whether the pointer event being handled came of a moved pointer: a scroll or a reflow also sends one for whatever it
 // brings under a pointer at rest.
 export const pointerMoved = (): boolean => moved;
+
+const ends = (found: Selection) => [found.anchorNode, found.anchorOffset, found.focusNode, found.focusOffset];
+let before: unknown[] = [];
+document.addEventListener("pointerdown", () => (before = ends(document.getSelection()!)), { capture: true, passive: true });
+
+// Whether the press that a click ends has selected text in `root`. One on a selection made before still finds it in its
+// click, as Chrome lets it go only after.
+export function pressSelected(root: HTMLElement): boolean {
+  const now = document.getSelection()!;
+  return !now.isCollapsed && root.contains(now.anchorNode) && ends(now).some((end, index) => end !== before[index]);
+}

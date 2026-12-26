@@ -275,6 +275,22 @@
   text-decoration-color: var(--destructive);
 }
 
+/* The block a click chose. A wash over whatever background it has, so a target or a tint still shows. */
+[data-read] [data-chosen] {
+  background-image: linear-gradient(0deg, color-mix(in oklch, var(--primary) 7%, transparent) 0 100%);
+  box-shadow: -3px 0 0 var(--primary);
+}
+
+/* Room for its ⋯ and Edit here, which cover none of its words. */
+.draft-read [data-chosen]:is(h1, h2, h3, h4, h5, h6) {
+  padding-inline-end: 9.5rem;
+}
+
+.draft-read [data-chosen] .draft-cite[data-unknown] .draft-cite-key {
+  color: var(--foreground);
+  text-decoration-color: var(--destructive);
+}
+
 /* The agent's words no one has changed since, and the units it created: a light wash, so the prose stays readable. */
 .draft-read mark.agent-tint {
   background: color-mix(in oklch, var(--author, var(--mark)) 60%, transparent);

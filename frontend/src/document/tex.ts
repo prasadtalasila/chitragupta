@@ -17,6 +17,8 @@ const MATH =
   /(?<!(?<!\\)(?:\\\\)*\\)(?:\\begin\{(equation\*?)\}([\s\S]*?)\\end\{\1\}|\\\[([\s\S]*?)\\\]|\$\$([\s\S]+?)\$\$|(?<!\$)\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\))/g;
 const CITE = /\\cite[pt]?\*?(?:\[[^\]]*\]){0,2}\{([^}]*)\}/g;
 
+const CHOSEN = Decoration.line({ attributes: { "data-chosen": "" } });
+
 export function citedLines(text: string, key: string): number[] {
   const lines = new Set<number>();
   for (const cite of text.matchAll(CITE)) if (keysIn(cite[1]!).some((found) => found.key === key)) lines.add(text.slice(0, cite.index).split("\n").length);
@@ -82,7 +84,10 @@ function drawn(doc: Text, context: ReadContext, cites: readonly TexCite[]) {
 
 export interface TexView {
   setContext(context: ReadContext): void;
-  lineAt(x: number, y: number): number | null;
+  // The line a drawn `.cm-line` starts at; a formula over several lines is drawn as one.
+  lineOf(drawn: HTMLElement): number;
+  // Marks the line with `data-chosen`.
+  choose(line: number | null): void;
   // The cited key whose own characters are there, as text: a command drawn as chips has none.
   keyAt(x: number, y: number): Pointed | null;
   topLine(): number;
@@ -112,6 +117,7 @@ function keyUnder(view: EditorView, cites: readonly TexCite[], x: number, y: num
 // page load's nonce, as the editor's do.
 export function createTexView(parent: HTMLElement, doc: string, context: ReadContext, nonce: string | undefined): TexView {
   const decorations = new Compartment();
+  const chosen = new Compartment();
   const text = Text.of(doc.split(/\r?\n/));
   const cites = texCites(text);
   const view = new EditorView({
@@ -127,15 +133,17 @@ export function createTexView(parent: HTMLElement, doc: string, context: ReadCon
         EditorView.contentAttributes.of({ tabindex: "0", "aria-label": "Draft text, read only", "aria-readonly": "true" }),
         EditorView.theme({ "&": { height: "100%" } }),
         decorations.of(drawn(text, context, cites)),
+        chosen.of([]),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
       ],
     }),
   });
   return {
     setContext: (next) => view.dispatch({ effects: decorations.reconfigure(drawn(view.state.doc, next, cites)) }),
-    lineAt(x, y) {
-      const at = view.posAtCoords({ x, y });
-      return at === null ? null : view.state.doc.lineAt(at).number;
+    lineOf: (found) => view.state.doc.lineAt(view.posAtDOM(found)).number,
+    choose(line) {
+      const mark = line === null ? [] : EditorView.decorations.of(Decoration.set(CHOSEN.range(view.state.doc.line(line).from)));
+      view.dispatch({ effects: chosen.reconfigure(mark) });
     },
     keyAt: (x, y) => keyUnder(view, cites, x, y),
     topLine: () => topLineOf(view),

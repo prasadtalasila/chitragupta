@@ -36,7 +36,7 @@ const SAVE_FIRST = "Save first: the agent reads the saved file";
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; editInView?: (event: MouseEvent) => void }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
@@ -204,7 +204,7 @@ onUpdated(roving);
       <div role="group" aria-label="View" class="me-2 flex shrink-0">
         <ToggleButton v-if="fits" data-tool data-mode="split" class="rounded-e-none focus-visible:z-10" :pressed="mode === 'split'" @click="emit('mode', 'split')">⫼ Side by side</ToggleButton>
         <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="emit('mode', 'read')">Read</ToggleButton>
-        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="emit('mode', 'edit')">Edit</ToggleButton>
+        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="(editInView?.($event), emit('mode', 'edit'))">Edit</ToggleButton>
       </div>
       <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" class="flex shrink-0 items-center gap-1 whitespace-nowrap">
         <template v-if="tool.id === 'revise'">

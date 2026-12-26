@@ -173,7 +173,7 @@ describe("a citekey under a host", () => {
     expect(calls).toEqual([{ point: FIRST }, "leave"]);
   });
 
-  it("opens on Enter without editing the block, whose own Enter and double-click still edit", async () => {
+  it("opens on Enter without editing the block, whose own Enter still edits, and chooses nothing on a click", async () => {
     const { calls, edit, key, root } = await read("md");
     expect(press(key(0), { key: "Enter" }).defaultPrevented).toBe(true);
     expect(press(key(0), { key: "Enter", repeat: true }).defaultPrevented).toBe(true);
@@ -183,7 +183,7 @@ describe("a citekey under a host", () => {
     press(root.querySelector("p")!, { key: "Enter" });
     expect(edit).toHaveBeenLastCalledWith(3);
     fire(key(0), "dblclick");
-    expect(edit).toHaveBeenCalledTimes(2);
+    expect(edit).toHaveBeenCalledTimes(1);
     expect(calls).toHaveLength(1);
   });
 

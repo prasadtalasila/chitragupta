@@ -77,7 +77,7 @@ async function rollBack(): Promise<void> {
           <p v-for="point in cut" :key="point.line" data-cut-point class="text-muted-foreground">Cut: “{{ wordsOf(point) }}”</p>
         </section>
       </div>
-      <DraftDocument v-if="beside" :draft="draft" mode="read" class="min-h-64" />
+      <DraftDocument v-if="beside" :draft="draft" mode="read" read-only class="min-h-64" />
     </div>
   </div>
 </template>

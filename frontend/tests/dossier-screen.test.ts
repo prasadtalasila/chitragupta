@@ -109,8 +109,9 @@ describe("the dossier page at 1440px", () => {
     expect(text()).toContain("Read only: the pipeline writes this file");
     expect(button("Edit")).toBeUndefined();
     await vi.waitFor(() => expect(document.querySelector("[data-read-side] [data-line]")).not.toBeNull());
-    document.querySelector("[data-read-side] [data-line]")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    document.querySelector("[data-read-side] [data-line]")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await settle();
+    expect(document.querySelector("[data-edit-here], [data-chosen]")).toBeNull();
     expect(document.querySelector("[data-edit-side]")).toBeNull();
   });
 

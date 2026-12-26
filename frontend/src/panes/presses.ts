@@ -7,10 +7,13 @@ const NEAR = 24;
 export function usePresses() {
   let start = { x: 0, y: 0, at: -Infinity };
   let did: "opened" | "closed" | null = null;
+  let again = false;
 
   function swallow(event: MouseEvent | TouchEvent): void {
     // A click with no count came from the keyboard.
-    if (did === null || (event.type === "click" && event.detail === 0)) return;
+    const keyed = event.type === "click" && event.detail === 0;
+    if (keyed) again = false;
+    if (did === null || keyed) return;
     event.stopPropagation();
     event.preventDefault();
   }
@@ -18,8 +21,8 @@ export function usePresses() {
   return {
     began(event: PointerEvent): void {
       const at = performance.now();
-      const repeats = at - start.at < SOON && Math.hypot(event.clientX - start.x, event.clientY - start.y) < NEAR;
-      if (!repeats) {
+      again = at - start.at < SOON && Math.hypot(event.clientX - start.x, event.clientY - start.y) < NEAR;
+      if (!again) {
         did = null;
         start = { x: event.clientX, y: event.clientY, at };
         // Counted from its first press while the popup is open, so a run of quick presses still closes it.
@@ -27,6 +30,8 @@ export function usePresses() {
       swallow(event);
     },
     swallow,
+    // The press being handled is the rest of the one before it.
+    repeated: () => again,
     opened: () => void (did = "opened"),
     closed: () => void (did = "closed"),
     // What is shown changed, which a press that is closing the popup may have done on its way.
