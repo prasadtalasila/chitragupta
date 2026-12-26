@@ -10,8 +10,8 @@ from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.draft import quotes
 from chitragupta.core.draft.authorship._accepted import Accepted, replays
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
-from chitragupta.core.draft.draft_diff._revlog import _heading_number
 from chitragupta.core.draft.draft_diff._sections import cuts
+from chitragupta.core.refusals import Conflict
 
 _WORDS = 8
 
@@ -42,20 +42,26 @@ def _rewrites(
         text = now
 
 
-def _named(title: str) -> str:
-    return _heading_number(title) if "," in title else _plain(title)
-
-
 def _entry(found: list[tuple[Accepted, tuple[int, str] | None]]) -> str:
     count = len(found)
     head = f"## {date.today().isoformat()} -- {count} rewrite{'s' * (count != 1)} accepted"
     lines = [f"{head} in the webapp", ""]
     titles = dict(sorted({where for _, where in found if where}))
-    names = list(dict.fromkeys(filter(None, map(_named, titles.values()))))
+    names = list(dict.fromkeys(filter(None, map(_plain, titles.values()))))
     if names:
         lines.append(f"Sections: {', '.join(names)}")
     lines += [f'- {_plain(one.label) or one.action}: "{_opening(one.quote)}"' for one, _ in found]
     return "\n".join(lines) + "\n"
+
+
+def _append(path: Path, entry: str) -> None:
+    kept = path.read_bytes()
+    held = kept.decode("utf-8")
+    eol = "\r\n" if "\r\n" in held else "\n"
+    ended = held[len(held.rstrip("\r\n")) :].count("\n")
+    gap = eol * max(0, 2 - ended) if held else ""
+    text = held + gap + entry.replace("\n", eol)
+    write_unchanged("The revision log", path, kept, text.encode("utf-8"))
 
 
 def log_accepted(draft: Path, before: str, after: str, accepted: Sequence[Accepted]) -> None:
@@ -64,10 +70,8 @@ def log_accepted(draft: Path, before: str, after: str, accepted: Sequence[Accept
     found = list(_rewrites(draft, before, after, accepted))
     if not found or not path.is_file():
         return
-    kept = path.read_bytes()
-    held = kept.decode("utf-8")
-    eol = "\r\n" if "\r\n" in held else "\n"
-    ended = held[len(held.rstrip("\r\n")) :].count("\n")
-    gap = eol * max(0, 2 - ended) if held else ""
-    entry = _entry(found).replace("\n", eol)
-    write_unchanged("The revision log", path, kept, (held + gap + entry).encode("utf-8"))
+    try:
+        _append(path, _entry(found))
+    except Conflict:
+        # An agent wrote its own entry meanwhile: ours goes after it.
+        _append(path, _entry(found))

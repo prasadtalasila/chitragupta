@@ -3,9 +3,10 @@ from datetime import date
 import pytest
 
 from chitragupta.core.draft.authorship import Accepted
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import _revision_log, dossier_dir
 from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.draft_diff import _revlog
+from chitragupta.core.refusals import Conflict
 from tests.core.draft.authorship.helpers import make_draft
 
 pytestmark = pytest.mark.usefixtures("isolated_config")
@@ -65,7 +66,7 @@ def test_one_rewrite_is_singular_and_a_section_comes_from_its_heading():
     text = logged(draft, BEFORE.replace("It ends.", "It stops."), one("It ends.", "It stops."))
     assert f"## {TODAY} -- 1 rewrite accepted in the webapp\n" in text
     entry = _revlog.entries(text)[0]
-    assert (entry.date, entry.sections) == (TODAY, ["2. Keeping the twin true"])
+    assert (entry.date, entry.sections) == (TODAY, "2. Keeping the twin true")
 
 
 def test_text_above_the_first_heading_names_no_section():
@@ -133,7 +134,7 @@ def test_a_label_is_one_line_that_starts_nothing(label):
     )
     (line,) = [row for row in text.splitlines() if row.startswith("- ")]
     assert line.count("<!--") == 0 and "\n" not in line
-    assert _revlog.entries(text)[0].sections == ["2. Keeping the twin true"]
+    assert _revlog.entries(text)[0].sections == "2. Keeping the twin true"
 
 
 def test_the_words_quoted_cannot_hide_or_split_the_entry():
@@ -157,7 +158,7 @@ def test_an_empty_label_falls_back_to_the_action():
 COMMA = "## 3. Keeping it, truly\n\nIt ends.\n\n## Plain, titled\n\nIt holds.\n"
 
 
-def test_a_title_with_a_comma_is_named_by_its_number_or_left_out():
+def test_a_title_with_a_comma_is_named_whole():
     before = f"# T\n\n{COMMA}"
     draft = drafted(before)
     after = before.replace("It ends.", "It stops.").replace("It holds.", "It stays.")
@@ -168,21 +169,36 @@ def test_a_title_with_a_comma_is_named_by_its_number_or_left_out():
         one("It holds.", "It stays.", ident="b"),
         before=before,
     )
-    assert "Sections: 3\n" in text
-    entry = _revlog.entries(text)[0]
-    assert entry.sections == ["3"]
+    assert "Sections: 3. Keeping it, truly, Plain, titled\n" in text
+    titles = ["T", "3. Keeping it, truly", "Plain, titled"]
+    assert _revlog.section_names(_revlog.entries(text)[0].sections, titles) == titles[1:]
 
 
-def test_a_title_with_a_comma_and_no_number_names_no_section():
-    before = "# T\n\n## Plain, titled\n\nIt holds.\n"
-    draft = drafted(before)
-    text = logged(
-        draft,
-        before.replace("It holds.", "It stays."),
-        one("It holds.", "It stays."),
-        before=before,
-    )
-    assert "Sections:" not in text
+def _meddling(monkeypatch, times):
+    write, left = _revision_log.write_unchanged, [times]
+
+    def meddled(what, path, held, data):
+        if left[0]:
+            left[0] -= 1
+            path.write_bytes(path.read_bytes() + b"## 2026-01-01 -- theirs\n")
+        write(what, path, held, data)
+
+    monkeypatch.setattr(_revision_log, "write_unchanged", meddled)
+
+
+def test_an_entry_written_meanwhile_is_kept_and_ours_follows(monkeypatch):
+    _meddling(monkeypatch, 1)
+    text = logged(drafted(), BEFORE.replace("It ends.", "It stops."), one("It ends.", "It stops."))
+    assert text.index("-- theirs") < text.index("-- 1 rewrite accepted")
+
+
+def test_a_log_that_keeps_moving_is_refused_after_the_second_try(monkeypatch):
+    _meddling(monkeypatch, 3)
+    draft = drafted()
+    with pytest.raises(Conflict):
+        logged(draft, BEFORE.replace("It ends.", "It stops."), one("It ends.", "It stops."))
+    text = (dossier_dir(draft) / "revisions.md").read_text(encoding="utf-8")
+    assert text.count("-- theirs") == 2 and "accepted" not in text
 
 
 def test_a_latex_section_is_named_as_the_report_names_it():

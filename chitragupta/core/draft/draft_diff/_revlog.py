@@ -5,7 +5,8 @@ one leaves a change unexplained.
 """
 
 import re
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from chitragupta.core.draft.dossier import dossier_dir
@@ -30,7 +31,8 @@ _UNATTACHED_KINDS = ("unchanged", "removed")
 class LogEntry:
     date: str  # "YYYY-MM-DD"
     title: str
-    sections: list[str]  # from its "Sections:" line; [] when absent
+    # Its "Sections:" lines as written: a title may hold a comma, and only the report knows titles.
+    sections: str = ""
 
 
 def entries(revisions_md: str) -> list[LogEntry]:
@@ -47,11 +49,19 @@ def entries(revisions_md: str) -> list[LogEntry]:
         if start and headed and (start.group(1) or "").startswith("-"):
             start = None
         if start:
-            found.append(LogEntry(start.group(2), start.group(3).strip(), []))
+            found.append(LogEntry(start.group(2), start.group(3).strip()))
         elif found and (named := _SECTIONS_LINE.match(line)):
-            names = [name.strip() for name in named.group(1).split(",")]
-            found[-1].sections.extend(name for name in names if name)
+            held = found[-1]
+            found[-1] = replace(held, sections=", ".join(filter(None, (held.sections, named[1]))))
     return found
+
+
+def section_names(raw: str, titles: Sequence[str]) -> list[str]:
+    """`titles` found whole, longest first; what is left is split on commas."""
+    known = sorted((title.strip() for title in titles), key=len, reverse=True)
+    whole = "".join(f"{re.escape(title)}|" for title in known if title)
+    name = re.compile(rf"\s*({whole}[^,]*?)\s*(?:,|$)", re.IGNORECASE)
+    return [found for found in name.findall(raw) if found]
 
 
 def _heading_number(text: str) -> str:
@@ -75,7 +85,7 @@ def attach(report: ChangeReport, log: list[LogEntry], since: str) -> None:
             continue
         label = f"{entry.date} {entry.title}"
         report.log_entries.append(label)
-        for name in entry.sections:
+        for name in section_names(entry.sections, [c.title for c in report.sections]):
             named = [c for c in report.sections if _names(name, c.title)]
             if not named and name not in report.unmatched_log_sections:
                 report.unmatched_log_sections.append(name)
