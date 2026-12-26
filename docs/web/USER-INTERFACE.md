@@ -51,7 +51,8 @@ and stale marks and a ⋯ menu](../images/web/home-desktop.png)
 
 **Start a draft** has a card for each kind of document ([Write a
 draft](WRITING-A-DRAFT.md)). **Continue** lists what you have. Where
-the two do not fit side by side, Continue takes the whole width and
+the two do not fit side by side, in a window under about 1340px with
+the Agent pane at its usual width, Continue takes the whole width and
 **+ New draft** above it opens the cards.
 
 The **Continue** tree lists each draft once, by genre and folder, and

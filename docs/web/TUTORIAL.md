@@ -48,8 +48,8 @@ terminal prints. Leave the terminal running until you finish.
 and the Continue tree on the right, each draft with its drift
 and stale marks and a ⋯ menu](../images/web/home-desktop.png)
 
-- **Start a draft** has a card for each kind of document. In a smaller
-  window the cards are behind **+ New draft**.
+- **Start a draft** has a card for each kind of document. In a window
+  under about 1340px the cards are behind **+ New draft**.
 - **Continue** lists the drafts that exist. The sample project has four,
   and a small book.
 - The **Agent** pane is on the right, and the **Console** along the

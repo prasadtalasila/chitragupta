@@ -64,8 +64,9 @@ const text = ref<string | null>(null);
 const textStage = ref<StepsEntry["stage"]>(null);
 const stage = computed(() => (entry.value ? entry.value.stage : textStage.value));
 const bare = computed(() => text.value !== null && titleOnly(text.value));
-// The draft's own text shows its title; until the steps say it has none, no heading comes and goes above it.
-const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (!entry.value || ownTitle(draft.value, entry.value.title)));
+// The draft's own text shows its title; while the steps load, no heading comes and goes above it.
+const awaited = computed(() => (load.value?.state ?? "loading") === "loading");
+const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (entry.value ? ownTitle(draft.value, entry.value.title) : awaited.value));
 const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
 const handed = computed(() => agent.session?.binding?.draft === draft.value);

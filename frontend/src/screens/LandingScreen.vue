@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus } from "lucide-vue-next";
-import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -10,6 +10,7 @@ import type { Genre } from "@/landing/genres";
 import PaperSearch from "@/landing/PaperSearch.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
+import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useStatusStore } from "@/stores/status";
@@ -18,11 +19,15 @@ import { useStatusStore } from "@/stores/status";
 const NewDraftDialog = defineAsyncComponent(() => import("@/landing/NewDraftDialog.vue"));
 
 const layout = useLayoutStore();
+const landing = useLandingStore();
 const status = useStatusStore();
 const shell = useShellStore();
 const genre = ref<Genre | null>(null);
 const dialogOpen = ref(false);
 const cardsOpen = ref(false);
+// With no draft yet there is no name to make room for, so a first draft starts from the cards themselves.
+const first = computed(() => landing.state === "ready" && !landing.drafts.length && !landing.books.length);
+const cardsShown = computed(() => layout.homeColumns || (first.value && layout.tier !== "narrow"));
 
 function choose(chosen: Genre): void {
   cardsOpen.value = false;
@@ -31,12 +36,9 @@ function choose(chosen: Genre): void {
 }
 
 // The cards return to the screen, so their sheet goes: one page never holds them twice.
-watch(
-  () => layout.homeColumns,
-  (shown) => {
-    if (shown) cardsOpen.value = false;
-  },
-);
+watch(cardsShown, (shown) => {
+  if (shown) cardsOpen.value = false;
+});
 
 // A screen asks again on each visit; the first visit's read is the page load's.
 onMounted(() => void status.revisit());
@@ -53,10 +55,10 @@ onBeforeUnmount(() => (shell.landingNotice = null));
             <Button variant="outline" size="xs" @click="shell.landingNotice = null">Dismiss</Button>
           </div>
           <PaperSearch />
-          <div class="grid gap-6" :class="layout.homeColumns && 'grid-cols-2'">
-            <GenreCards v-if="layout.homeColumns" @choose="choose" />
+          <div class="grid gap-6" :class="layout.homeColumns && 'grid-cols-[2fr_3fr]'">
+            <GenreCards v-if="cardsShown" @choose="choose" />
             <ContinueList>
-              <template v-if="!layout.homeColumns" #start>
+              <template v-if="!cardsShown" #start>
                 <Button variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
               </template>
             </ContinueList>

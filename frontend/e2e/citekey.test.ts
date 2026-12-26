@@ -67,6 +67,8 @@ describe("a citekey opens its paper, on a copy of the sample project", () => {
     await openedIn(page, SURVEY, "read");
     await point(page, read(IN_LINE_10));
     await previewSays(page, LINE_10);
+    await page.mouse.move(2, 2);
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, PREVIEW);
     await point(page, read(IN_LINE_14));
     await previewSays(page, LINE_14);
     expect(await page.$eval(`${PREVIEW} [data-preview-facts]`, (found) => found.textContent)).toContain("p. 1 · wording:");

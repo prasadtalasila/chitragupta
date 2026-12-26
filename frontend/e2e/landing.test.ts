@@ -63,8 +63,8 @@ describe("the landing, on a copy of the sample project", () => {
     [1024, "medium"],
     [1200, "wide"],
     [1366, "wide"],
-    [1420, "wide"],
-    [1421, "wide"],
+    [1340, "wide"],
+    [1341, "wide"],
     [1920, "wide"],
   ] as const)("shows at least 45 characters of each draft's name at %ipx, or all of it", async (width, tier) => {
     await atWidth(page, width, tier);

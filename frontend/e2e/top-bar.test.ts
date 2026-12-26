@@ -79,6 +79,14 @@ describe("the top bar under a long title", () => {
     await clear(page, 900);
   });
 
+  it("keeps them clear at 900px on the reviews of a draft whose genre is long", async () => {
+    await page.evaluate(() => (location.hash = "#/drafts/dt-overview/staleness-chapter/-/reviews"));
+    await textOf(page, CRUMB, "Reviews");
+    await clear(page, 900);
+    const cut = await page.$$eval('nav[aria-label="Breadcrumb"] li > :last-child', (all) => all.map((found) => found.scrollWidth - found.clientWidth));
+    expect([cut[0], cut[2]]).toEqual([0, 0]);
+  });
+
   it("reports nothing wrong: no console error or failed request", () => {
     expect(app.problems).toEqual([]);
   });

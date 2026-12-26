@@ -57,7 +57,8 @@ named by what it does. Skip it on a first run.
 1. Go Home: the name in the top bar, or `Ctrl+Shift+0`.
 2. Under **Start a draft**, choose a card: Survey, Thesis chapter,
    Textbook chapter, Tutorial, Deep research, Digest or Book. In
-   a smaller window the cards are behind **+ New draft**.
+   a window under about 1340px the cards are behind **+ New draft** once
+   you have a draft.
 3. Give the title, what the draft is about and its file, and press
    **Create draft**. After a confirmation the draft and its dossier
    exist, and the draft's page opens. (Book asks for a folder and starts

@@ -42,7 +42,7 @@ only inside a project.
 ## 📐 Step 1: start the draft
 
 On Home, under **Start a draft**, choose the genre's card (in a
-smaller window, press **+ New draft** first). Its dialog has two tabs.
+window under about 1340px, press **+ New draft** first). Its dialog has two tabs.
 
 **Simple** asks these:
 

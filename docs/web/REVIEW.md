@@ -68,7 +68,7 @@ text](../images/web/authorship-authors-desktop.png)
 
 ## 📋 The review page
 
-A draft's **Reviews** chip in Home's Continue tree, or the address
+**Open reviews** in a draft's ⋯ menu on Home, or the address
 `#/drafts/<key>/-/reviews`, opens its review page: one row per review
 kind, each with the age of its filed report or "not run". The agenda
 opens first once it has run. **.md** and **.json** switch between a

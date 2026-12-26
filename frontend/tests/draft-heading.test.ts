@@ -40,6 +40,14 @@ describe("the heading above a draft", () => {
     expect(heading().classList.contains("sr-only")).toBe(true);
   });
 
+  it.each(["error", "offline"] as const)("names the draft when the steps could not load: %s", async (state) => {
+    await stepsAt(observer);
+    useStepsStore().drafts[DRAFT] = { state, entry: null, problem: null };
+    await settle();
+    expect(heading().classList.contains("sr-only")).toBe(false);
+    expect(heading().textContent).toBe(DRAFT);
+  });
+
   it("still takes focus when the draft is opened from Home", async () => {
     const { router } = await stepsAt(observer);
     const at = router.currentRoute.value.fullPath;
