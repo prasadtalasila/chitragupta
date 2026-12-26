@@ -369,6 +369,34 @@ paren. `.git-blame-ignore-revs` lists the whole-tree reformat commit so
 release archive, because it means something only against this
 repository's history.
 
+### 🎲 Tests that failed once and were not reproduced
+
+Each failed on CI and passed on a re-run, and neither slowed routes,
+20× CPU throttling nor repeated runs made it fail again. Each wait
+named here now says what the page showed when it ran out
+(`saying` in `frontend/e2e/page-checks.ts`), which adds no listener to
+the page: 8 dispatched end-to-end runs with it passed in both browsers.
+
+| Test | Seen | What its next failure will say |
+| --- | --- | --- |
+| `skeleton.test.ts`, the wait for the Revise form | 3 times | The Revise button's state, the toolbar's row and menu, open dialogs, the stage |
+| `verbatim.test.ts`, the cited card after the "cited" chip | once | Every Verbatim card's state, the status dot, the messages |
+| `explorer.test.ts`, the details at 1024 px | once | The detail title, the tabs, the selected row, the width |
+| `authored.test.ts`, the "Filed under" toast | once | The toast's text and the console's last lines |
+
+Two failures came from the runners, not the tests:
+
+- **The Ubuntu test job** was cut off once while a slow apt mirror
+  delivered TeX Live; its limit is now 40 minutes, from 71 runs whose
+  longest took 28.9.
+- **The end-to-end job** was cut off once at 15 minutes with Firefox
+  still running; its limit is now 25, from 94 runs whose longest took
+  15.0.
+
+`tests/test_content_guard.py`'s end-to-end tests run a nested pytest,
+3.9 s alone. They passed their 60 s limit everywhere except one local
+run at a load average of 75.
+
 ## 🔍 Where the citation gate and pandoc differ
 
 The gate reads a Markdown draft as pandoc 3.7, the bundled and CI
