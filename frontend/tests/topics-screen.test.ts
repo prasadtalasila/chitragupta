@@ -20,14 +20,14 @@ afterEach(() => unmountAll());
 describe("the Topics views", () => {
   it("opens on the table, grouped under the core's cut, with the menu before it and Details beside it", async () => {
     const { fetched } = await topicsAt();
-    expect(heading()).toBe("Topics · Table");
+    expect(heading()).toBe("Topics");
     expect(fetched.asks).toEqual([{ groups: "8", origins: undefined }]);
     expect(groups()).toEqual(["topic-0", "topic-1", "digital twin", "anomaly detection", "interoperability standards"]);
     expect(rows()).toEqual(["topic-0", "topic-1", TWIN, "anomaly detection", "interoperability standards"]);
     const twin = document.querySelector(`[data-topic-row][data-label="${TWIN}"]`) as HTMLElement;
     expect([...twin.querySelectorAll("td")].map((cell) => cell.textContent?.trim())).toEqual(["", TWIN, "5", "seed", "— · theme", "4"]);
     expect(document.querySelector('[data-split-second]')?.textContent).toContain("Choose a topic");
-    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Table");
+    expect(document.querySelector('[data-corpus-menu] [aria-current="page"] [data-view-label]')?.textContent).toBe("Topics");
     expect(document.querySelector("[data-split]")?.hasAttribute("data-tabbed")).toBe(false);
     expect(document.querySelector("[data-topic-canvas]")).toBeNull();
   });
@@ -65,7 +65,7 @@ describe("the Topics views", () => {
     const { router } = await topicsAt("/corpus/topics/table?groups=2");
     await switchTo("graph");
     expect(router.currentRoute.value.fullPath).toBe("/corpus/topics/graph?groups=2");
-    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Graph");
+    expect(document.querySelector('[data-corpus-menu] [aria-current="page"] [data-view-label]')?.textContent).toBe("Topics");
     expect(last().ids()).toEqual(["g:topic-0 +1", "g:digital twin +2", "b:semantic:g:digital twin +2|g:topic-0 +1"]);
     expect(last().layouts).toEqual(["circle", "cose"]);
     expect(last().fitted).toBe(1);
@@ -236,15 +236,13 @@ describe("the Topics views on a phone", () => {
 });
 
 describe("the ways to the Topics views", () => {
-  it("are the corpus menu's Topics group", async () => {
+  it("are the corpus menu's two Topics entries", async () => {
     topicsServer();
     await mountWithApp(AppShell, {}, "/corpus");
     resize(1440);
     await settled();
     expect([...document.querySelectorAll('[data-corpus-menu] [data-group="topics"] a')].map((found) => found.getAttribute("href"))).toEqual([
       "#/corpus/topics/table",
-      "#/corpus/topics/graph",
-      "#/corpus/topics/path",
       "#/corpus/topics/disagreements",
     ]);
   });

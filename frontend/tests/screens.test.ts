@@ -253,7 +253,7 @@ describe("the tabs below 900px", () => {
     tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("corpus");
-    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Find");
+    expect(document.querySelector('[data-corpus-menu] [aria-current="page"] [data-view-label]')?.textContent).toBe("Find");
   });
 
   it("shows the Agent tab for Ctrl+Shift+3, the menu's for Ctrl+Shift+1 and the view's for Ctrl+Shift+2", async () => {

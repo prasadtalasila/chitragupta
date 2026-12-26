@@ -9,19 +9,19 @@ const MENU = "[data-corpus-menu]";
 const VIEW = '[data-pane="view"]';
 const ICONS = 'nav[aria-label="Corpus, icons"]';
 
-const READY: readonly (readonly [string, string, string])[] = [
-  ["ledger", "All papers", '[data-results-grid] [role="row"][data-citekey]'],
-  ["search", "Find", 'input[aria-label="Find papers"]'],
-  ["topics-table", "Topics · Table", "[data-topic-row]"],
-  ["topics-graph", "Topics · Graph", "[data-topic-canvas] canvas"],
-  ["topics-path", "Topics · Path", "[data-topic-search]"],
-  ["topics-disagreements", "Topics · Disagreements", "[data-answer-card]"],
-  ["citations-table", "Citations · Table", "[data-citations-view]"],
-  ["citations-graph", "Citations · Graph", "[data-citations-view]"],
-  ["tokens", "Tokens", "[data-tokens-empty]"],
-  ["sync", "Sync and enrich", "[data-sync-form]"],
-  ["discover", "Discover", '[data-run="POST /api/corpus/discover/out"]'],
-  ["doctor", "Doctor", '[data-run-form][data-for="GET /api/doctor"]'],
+const READY: readonly (readonly [string, string, string, string])[] = [
+  ["ledger", "ledger", "All papers", '[data-results-grid] [role="row"][data-citekey]'],
+  ["search", "search", "Find", 'input[aria-label="Find papers"]'],
+  ["topics-table", "topics", "Topics", "[data-topic-row]"],
+  ["topics-graph", "topics", "Topics", "[data-topic-canvas] canvas"],
+  ["topics-path", "topics", "Topics", "[data-topic-search]"],
+  ["topics-disagreements", "disagreements", "Disagreements", "[data-answer-card]"],
+  ["citations-table", "citations", "Citations", "[data-citations-view]"],
+  ["citations-graph", "citations", "Citations", "[data-citations-view]"],
+  ["tokens", "tokens", "Tokens", "[data-tokens-empty]"],
+  ["sync", "sync", "Sync and enrich", "[data-sync-form]"],
+  ["discover", "discover", "Discover", '[data-run="POST /api/corpus/discover/out"]'],
+  ["doctor", "doctor", "Doctor", '[data-run-form][data-for="GET /api/doctor"]'],
 ];
 
 async function visit(page: Page, hash: string): Promise<void> {
@@ -56,11 +56,12 @@ describe("the corpus screen, on a copy of the sample project", () => {
     await atWidth(page, 1440, "wide");
     await visit(page, "#/corpus/search");
     expect(await page.$eval(MENU, (menu) => menu.tagName)).toBe("NAV");
-    for (const [id, heading, ready] of READY) {
-      await page.click(`${MENU} [data-view-id="${id}"]`);
+    for (const [id, entry, heading, ready] of READY) {
+      if (id.endsWith("-graph") || id.endsWith("-path")) await visit(page, `#/corpus/${id.replace("-", "/")}`);
+      else await page.click(`${MENU} [data-view-id="${entry}"]`);
       await page.waitForSelector(`${VIEW} ${ready}`);
       await page.waitForFunction((title) => document.querySelector(`[data-pane="view"] [data-screen-heading]`)?.textContent === title, {}, heading);
-      expect(await page.$$eval(`${MENU} [aria-current="page"]`, (found) => found.map((link) => link.getAttribute("data-view-id")))).toEqual([id]);
+      expect(await page.$$eval(`${MENU} [aria-current="page"]`, (found) => found.map((link) => link.getAttribute("data-view-id")))).toEqual([entry]);
     }
     expect(await page.$eval(MENU, (menu) => menu.textContent ?? "")).not.toContain("Registry");
   });
@@ -96,8 +97,8 @@ describe("the corpus screen, on a copy of the sample project", () => {
     await page.waitForSelector(`[role="dialog"] ${MENU}`);
     expect(await page.$$eval(`[role="dialog"] ${MENU} [data-group] h3`, (found) => found.map((heading) => heading.textContent))).toEqual(["Topics"]);
     expect(await seriousViolations(page)).toEqual([]);
-    await page.click(`[role="dialog"] ${MENU} [data-view-id="topics-table"]`);
-    await page.waitForFunction(() => location.hash === "#/corpus/topics/table" && !document.querySelector('[role="dialog"]'));
+    await page.click(`[role="dialog"] ${MENU} [data-view-id="topics"]`);
+    await page.waitForFunction(() => location.hash === "#/corpus/topics/path" && !document.querySelector('[role="dialog"]'));
     await atWidth(page, 1440, "wide");
   });
 
@@ -122,7 +123,7 @@ describe("the corpus screen, on a copy of the sample project", () => {
     await fold();
     await page.locator(`${ICONS} button[aria-label="Citations"]`).click();
     await opened();
-    expect(await page.evaluate(() => document.activeElement?.getAttribute("data-view-id"))).toBe("citations-table");
+    expect(await page.evaluate(() => document.activeElement?.getAttribute("data-view-id"))).toBe("citations");
     await fold();
     await page.focus('[data-pane-handle="menu"], [role="separator"]');
     await page.keyboard.press("Enter");

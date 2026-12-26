@@ -60,7 +60,7 @@ describe("the Query page's New tab", () => {
   it("is the Papers group's second view, with its own heading", async () => {
     queryServer();
     await queryAt("/corpus/query");
-    const links = [...document.querySelectorAll('[data-corpus-menu] [data-group="papers"] a')].map((link) => link.textContent);
+    const links = [...document.querySelectorAll('[data-corpus-menu] [data-group="papers"] a [data-view-label]')].map((link) => link.textContent);
     expect(links).toEqual(["Find", "Query", "All papers", "Usage"]);
     expect(document.querySelector("[data-screen-heading]")?.textContent).toBe("Query");
     expect(all("[data-query-paper]")).toHaveLength(0);

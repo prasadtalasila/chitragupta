@@ -5,7 +5,9 @@ import { nextTick } from "vue";
 import * as citationsApi from "@/api/citations";
 import * as client from "@/api/client";
 import type { CitationsAbsent, CitationsNetwork, CitationsPaper, Paper } from "@/api/generated/corpus/citations";
+import { corpusView, entryOf } from "@/corpus/views";
 import AppShell from "@/shell/AppShell.vue";
+import { useShellStore } from "@/stores/shell";
 import { useCitationsStore } from "@/stores/citations";
 
 import data from "./citations-data.json"; // written by tests/fixtures/citations/make_web_data.py
@@ -113,5 +115,8 @@ export async function click(target: HTMLElement): Promise<void> {
 }
 
 export async function goTo(id: string): Promise<void> {
-  await click(document.querySelector(`[data-corpus-menu] [data-view-id="${id}"]`) as HTMLElement);
+  const entry = entryOf(corpusView(id)).id;
+  useShellStore().lastView[entry] = id;
+  await nextTick();
+  await click(document.querySelector(`[data-corpus-menu] [data-view-id="${entry}"]`) as HTMLElement);
 }

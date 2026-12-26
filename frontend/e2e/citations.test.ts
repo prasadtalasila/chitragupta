@@ -43,7 +43,10 @@ async function visit(page: Page, view: View, query = "", papers = 11): Promise<v
 }
 
 async function choose(page: Page, view: View): Promise<void> {
-  await page.click(`[data-corpus-menu] [data-view-id="citations-${view}"]`);
+  await page.evaluate((to) => {
+    const query = location.hash.split("?")[1];
+    location.hash = query ? `${to}?${query}` : to;
+  }, `#/corpus/citations/${view}`);
   await page.waitForSelector(`[data-citations-view="${view}"] ${READY[view]}`);
 }
 

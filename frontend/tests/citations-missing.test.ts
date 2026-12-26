@@ -18,7 +18,7 @@ describe("a project without the network file", () => {
   it.each(["table", "graph"])("draws the core's message on %s, with the path and the command, after one request", async (name) => {
     const server = serve(() => Promise.resolve(DATA.absent));
     await citationsAt(`/corpus/citations/${name}?filter=${REVIEWS}&sel=${HOLM}`);
-    expect(heading()).toBe(`Citations · ${name === "table" ? "Table" : "Graph"}`);
+    expect(heading()).toBe("Citations");
     expect(view().querySelector("h3")?.textContent).toBe("No citation network yet.");
     expect(view().querySelector("code")?.textContent).toBe(DATA.absent.path);
     expect(view().querySelector("pre")?.textContent).toBe(DATA.absent.build);

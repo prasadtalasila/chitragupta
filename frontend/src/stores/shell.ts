@@ -14,6 +14,8 @@ export const useShellStore = defineStore("shell", {
     said: "",
     // The corpus screen's last URL, where the Corpus tab returns.
     explorerPath: "/corpus/search",
+    // The view last open in this tab under each Corpus menu entry, by entry id.
+    lastView: {} as Record<string, string>,
     // The explorer query R1 was entered from, the history entry before it; null when it was not the explorer.
     readerFrom: null as Record<string, string> | null,
     // R1 was entered from the Query page.

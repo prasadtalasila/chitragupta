@@ -4,6 +4,7 @@ import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import AppShell from "@/shell/AppShell.vue";
+import { useShellStore } from "@/stores/shell";
 import { useTopicsStore } from "@/stores/topics";
 
 import { mountWithApp, stubResizeObserver } from "./helpers";
@@ -64,7 +65,10 @@ export async function click(target: HTMLElement) {
 }
 
 export async function switchTo(view: "table" | "graph" | "path" | "disagreements") {
-  await click(document.querySelector(`[data-corpus-menu] [data-view-id="topics-${view}"]`) as HTMLElement);
+  const entry = view === "disagreements" ? view : "topics";
+  useShellStore().lastView[entry] = `topics-${view}`;
+  await nextTick();
+  await click(document.querySelector(`[data-corpus-menu] [data-view-id="${entry}"]`) as HTMLElement);
 }
 
 export async function slide(to: number, release = true) {

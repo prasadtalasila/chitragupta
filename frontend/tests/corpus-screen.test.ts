@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import * as commands from "@/api/commands";
-import { CORPUS_GROUPS, CORPUS_VIEWS, corpusView, keptQuery } from "@/corpus/views";
+import { CORPUS_VIEWS, MENU, corpusView, entryOf, keptQuery, viewsOf } from "@/corpus/views";
 import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
 import { useConsoleStore } from "@/stores/console";
@@ -54,6 +54,11 @@ function menuLink(id: string): HTMLAnchorElement {
   return document.querySelector(`[data-corpus-menu] [data-view-id="${id}"]`) as HTMLAnchorElement;
 }
 
+async function choose(id: string): Promise<void> {
+  menuLink(id).click();
+  await rested();
+}
+
 function current(): string[] {
   return [...document.querySelectorAll('[data-corpus-menu] [aria-current="page"]')].map((found) => found.getAttribute("data-view-id") as string);
 }
@@ -72,16 +77,15 @@ describe("the corpus menu", () => {
     await corpusAt("/corpus/search");
     const groups = [...document.querySelectorAll("[data-corpus-menu] section")].map((section) => [
       section.querySelector("h3")?.textContent,
-      [...section.querySelectorAll("a")].map((link) => link.textContent),
+      [...section.querySelectorAll("a [data-view-label]")].map((label) => label.textContent),
     ]);
     expect(groups).toEqual([
       ["Papers", ["Find", "Query", "All papers", "Usage"]],
-      ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
-      ["Citations", ["Table", "Graph"]],
+      ["Topics", ["Topics", "Disagreements"]],
+      ["Citations", ["Citations"]],
       ["Maintain", ["Sync and enrich", "Discover"]],
       ["Project", ["Tokens", "Doctor"]],
     ]);
-    expect(CORPUS_GROUPS.filter((group) => CORPUS_VIEWS.filter((view) => view.group === group.id).length < 2)).toEqual([]);
     expect(document.querySelector("[data-corpus-menu]")?.tagName).toBe("NAV");
     expect(current()).toEqual(["search"]);
     expect(document.querySelector("[data-corpus-menu]")?.textContent).not.toContain("Registry");
@@ -91,12 +95,39 @@ describe("the corpus menu", () => {
     explorerServer();
     const { router } = await corpusAt("/corpus/search");
     for (const view of CORPUS_VIEWS) {
-      menuLink(view.id).click();
+      useShellStore().lastView[entryOf(view).id] = view.id;
       await rested();
+      await choose(entryOf(view).id);
       expect(router.currentRoute.value.path).toBe(view.path);
-      expect(current()).toEqual([view.id]);
-      expect(heading()).toBe(({ topics: `Topics · ${view.label}`, citations: `Citations · ${view.label}` } as Record<string, string>)[view.group] ?? view.label);
+      expect(current()).toEqual([entryOf(view).id]);
+      expect(heading()).toBe(entryOf(view).label);
     }
+  });
+
+  it("gives every entry a different label, each hint as its description, and every view one entry", async () => {
+    explorerServer();
+    await corpusAt("/corpus/search");
+    const labels = [...document.querySelectorAll("[data-corpus-menu] [data-view-label]")].map((found) => found.textContent);
+    expect(new Set(labels).size).toBe(MENU.length);
+    for (const view of CORPUS_VIEWS) expect(MENU.filter((entry) => entry.views.includes(view.id)).map((entry) => entry.group)).toEqual([view.group]);
+    expect(viewsOf(entryOf(corpusView("topics-path")))).toHaveLength(3);
+    for (const entry of MENU) {
+      const link = menuLink(entry.id);
+      const id = link.getAttribute("aria-describedby");
+      expect(id ? document.getElementById(id)?.textContent : null).toBe(entry.hint ?? null);
+    }
+  });
+
+  it("opens the view last used under an entry, and the table before any", async () => {
+    explorerServer();
+    const { router } = await corpusAt("/corpus/topics/graph");
+    expect(heading()).toBe("Topics");
+    for (const id of ["search", "topics"]) await choose(id);
+    expect(router.currentRoute.value.path).toBe("/corpus/topics/graph");
+    expect(useShellStore().lastView).toMatchObject({ topics: "topics-graph", search: "search" });
+    useShellStore().lastView = {};
+    for (const id of ["search", "citations"]) await choose(id);
+    expect(router.currentRoute.value.path).toBe("/corpus/citations/table");
   });
 
   it("keeps the papers' filters between Ledger and Find, the query only in Find, and nothing across groups", () => {
@@ -132,7 +163,7 @@ describe("the corpus menu", () => {
     expect(useShellStore().corpusDrawerOpen).toBe(false);
     useShellStore().corpusDrawerOpen = true;
     await settle();
-    expect(document.querySelectorAll('[role="dialog"] [data-corpus-menu] a')).toHaveLength(CORPUS_VIEWS.length);
+    expect(document.querySelectorAll('[role="dialog"] [data-corpus-menu] a')).toHaveLength(MENU.length);
   });
 });
 

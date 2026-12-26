@@ -53,6 +53,36 @@ export const CORPUS_VIEWS: readonly CorpusView[] = [
   { id: "doctor", group: "project", label: "Doctor", path: "/corpus/doctor", kind: "runs", runs: ["GET /api/doctor"] },
 ];
 
+export interface MenuEntry {
+  id: string;
+  group: CorpusGroup;
+  label: string;
+  hint?: string;
+  views: readonly string[];
+}
+
+export const MENU: readonly MenuEntry[] = [
+  { id: "search", group: "papers", label: "Find", hint: "By citekey, author or title", views: ["search"] },
+  { id: "query", group: "papers", label: "Query", hint: "Passages about a subject", views: ["query"] },
+  { id: "ledger", group: "papers", label: "All papers", hint: "Every paper and its state", views: ["ledger"] },
+  { id: "usage", group: "papers", label: "Usage", hint: "Which drafts cite a paper", views: ["usage"] },
+  { id: "topics", group: "topics", label: "Topics", hint: "Table, graph and paths", views: ["topics-table", "topics-graph", "topics-path"] },
+  { id: "disagreements", group: "topics", label: "Disagreements", hint: "Close in words, not in papers", views: ["topics-disagreements"] },
+  { id: "citations", group: "citations", label: "Citations", hint: "Table and graph", views: ["citations-table", "citations-graph"] },
+  { id: "sync", group: "maintain", label: "Sync and enrich", views: ["sync"] },
+  { id: "discover", group: "maintain", label: "Discover", views: ["discover"] },
+  { id: "tokens", group: "project", label: "Tokens", views: ["tokens"] },
+  { id: "doctor", group: "project", label: "Doctor", views: ["doctor"] },
+];
+
+export function entryOf(view: CorpusView): MenuEntry {
+  return MENU.find((entry) => entry.views.includes(view.id))!;
+}
+
+export function viewsOf(entry: MenuEntry): readonly CorpusView[] {
+  return entry.views.map(corpusView);
+}
+
 export function corpusView(id: unknown): CorpusView {
   return CORPUS_VIEWS.find((view) => view.id === id) ?? CORPUS_VIEWS[0]!;
 }
