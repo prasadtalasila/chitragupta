@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Refusal } from "@/api/client";
+
 import { drawn, last, paper, prepareGraph } from "./citations-canvas-fixture";
-import { citationsAt, click, DATA, HOLM, OVERVIEW, resize, row, serve, settled } from "./citations-fixture";
+import { button, citationsAt, click, DATA, HOLM, OVERVIEW, resize, row, serve, settled } from "./citations-fixture";
+import { named, press, type } from "./citations-toolbar-fixture";
 import { unmountAll } from "./helpers";
 import { key } from "./paper-dom";
 
@@ -74,6 +77,34 @@ describe("a paper shown on the table, marked with its popup closed", () => {
     expect(popup()!.querySelector("[data-hidden]")).not.toBeNull();
   });
 
+  it("keeps the words typed after arriving, also at a new width, and opens no popup for a filter that later hides the row", async () => {
+    const { citations, router } = await at("table", "&show=row", HOLM);
+    expect(marked()).toEqual([HOLM]);
+    const box = named("Filter papers…");
+    type(box, "anomaly");
+    await press(box, "Enter");
+    await settled();
+    resize(1000);
+    await settled();
+    expect([citations.settings.find, popup(), router.currentRoute.value.query]).toEqual(["anomaly", null, { find: "anomaly", sel: HOLM, show: "row" }]);
+    citations.dropFind();
+    citations.setFilter("work_type", ["review"]);
+    await settled();
+    expect([popup(), row(HOLM), router.currentRoute.value.query.show]).toEqual([null, null, "row"]);
+  });
+
+  it("judges hiding on an answer that came, however many tries it takes", async () => {
+    let fail = true;
+    const server = serve((ask) => (!ask.find && ask.filter && fail ? Promise.reject(new Refusal("no answer")) : hiding(ask)));
+    const { router } = await citationsAt(`/corpus/citations/table?sel=${HOLM}&find=x&filter=work_type:review&show=row`);
+    expect(server.asks().length).toBeGreaterThan(1);
+    expect(popup()).toBeNull();
+    fail = false;
+    await click(button("Try again"));
+    expect(popup()!.querySelector("[data-hidden]")).not.toBeNull();
+    expect(router.currentRoute.value.query).toEqual({ filter: ["work_type:review"], sel: HOLM });
+  });
+
   it("is placed once, at a new width", async () => {
     await at("table", "&show=row");
     resize(1000);
@@ -113,7 +144,7 @@ describe("a paper shown on the graph, marked with its popup closed", () => {
     const { router } = await at("graph", "&filter=work_type:review&show=node", HOLM);
     expect(drawn()).not.toContain(HOLM);
     expect(router.currentRoute.value.query).toEqual({ filter: ["work_type:review"], sel: HOLM });
-    expect(popup()!.querySelector("[data-hidden]")!.textContent).toBe("A filter hides this paper in the graph.");
+    expect(popup()!.querySelector("[data-hidden]")!.textContent).toBe("A filter hides this paper on the graph.");
   });
 
   it("moves no view for a filter, so that arriving is the one move", async () => {
@@ -122,5 +153,12 @@ describe("a paper shown on the graph, marked with its popup closed", () => {
     citations.setFilter("work_type", ["review"]);
     await settled();
     expect({ zoom: last().zoom(), pan: { ...last().pan() } }).toEqual(before);
+  });
+
+  it("opens no popup for a filter that later hides the marked node", async () => {
+    const { citations, router } = await at("graph", "&show=node", HOLM);
+    citations.setFilter("work_type", ["review"]);
+    await settled();
+    expect([popup(), router.currentRoute.value.query.show]).toEqual([null, "node"]);
   });
 });

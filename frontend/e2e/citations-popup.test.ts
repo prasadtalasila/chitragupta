@@ -133,6 +133,17 @@ describe("what a cited paper's popup offers, on a copy of the sample project", (
     expect(await hashOf(page)).toBe(`${TABLE}?filter=work_type:review&sel=${HOLM}`);
   });
 
+  it("keeps the words typed after a paper was shown, and opens no popup when they hide it", async () => {
+    await sized(page, LAPTOP);
+    await page.evaluate((to) => (location.hash = to), `${TABLE}?sel=${HOLM}&show=row`);
+    await page.reload();
+    await focusIsOn(page, `[data-citation-row][data-id="${HOLM}"][aria-selected="true"] button`);
+    await page.type('[data-citations-toolbar] input[placeholder="Filter papers…"]', "anomaly");
+    await page.waitForFunction((to) => location.hash === to, {}, `${TABLE}?find=anomaly&sel=${HOLM}&show=row`);
+    await still(800);
+    expect([await page.$eval('[data-citations-toolbar] input[placeholder="Filter papers…"]', (box) => (box as HTMLInputElement).value), await page.$(POPUP)]).toEqual(["anomaly", null]);
+  });
+
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
     expect(app.problems).toEqual([]);
   });

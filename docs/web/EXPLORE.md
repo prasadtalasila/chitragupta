@@ -333,17 +333,16 @@ it, with how many of each are in your corpus; click one to choose it.
 **Open in graph** or **Open in table** goes to the other view with the
 filters kept and the paper marked, its popup closed; press the marked
 row or node to open the popup again. If a filter hides the paper there,
-the popup opens and says so. The network keeps only the outside papers
+the popup opens and says so, in the table or on the graph. The network keeps only the outside papers
 with the most links to your corpus.
 
 ![Citations · Table with the corpus paper sample_dt_overview_2024 chosen:
-Details shows its title with an Open button beside it, its citekey, its
-OpenAlex link and its values](../images/discovery/citations-corpus-paper.png)
+Details shows its title, the buttons Open paper, Cites and cited by and
+Open in graph, its citekey, its OpenAlex link and its values](../images/discovery/citations-corpus-paper.png)
 
 Under the title are links to the paper's OpenAlex page and its DOI, each
 when it is known; a corpus paper's DOI comes from your bibliography.
-**Open** shows a corpus paper over the view, and its citekey links to
-its page in the reader.
+Its citekey links to its page in the reader.
 
 An **outside paper** is one OpenAlex knows and your bibliography does
 not hold. It has an OpenAlex ID and no citekey, so **a draft cannot cite

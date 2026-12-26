@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prepareGraph } from "./citations-canvas-fixture";
 import { button, citationsAt, click, DATA, HOLM, OVERVIEW, resize, serve, settled } from "./citations-fixture";
 import { unmountAll } from "./helpers";
-import { INTEROP, stubPage } from "./paper-dom";
+import { stubPage } from "./paper-dom";
 
 vi.mock("cytoscape", async (original) => (await import("./citations-canvas-fixture")).headless(original));
 
@@ -85,7 +85,6 @@ describe("a cited paper's buttons", () => {
     await router.push(`/corpus/citations/table?sel=${OVERVIEW}`);
     await settled();
     expect(links().getAttribute("aria-expanded")).toBe("false");
-    expect(INTEROP).toBeTruthy();
   });
 
   it("stay in view while the list scrolls, but not in a short window", async () => {

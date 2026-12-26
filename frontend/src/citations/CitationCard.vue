@@ -57,7 +57,7 @@ const rows = computed(() =>
       <h3 id="citation-paper" class="font-semibold break-words">{{ paper.title ?? paper.name }}</h3>
       <p v-if="byline" data-byline class="text-muted-foreground text-xs">{{ byline }}</p>
     </div>
-    <p v-if="citations.hidden" data-hidden role="status" class="bg-muted rounded-md p-3 text-xs">A filter hides this paper in the {{ graph ? "graph" : "table" }}.</p>
+    <p v-if="citations.hidden" data-hidden role="status" class="bg-muted rounded-md p-3 text-xs">A filter hides this paper {{ graph ? "on the graph" : "in the table" }}.</p>
     <PopupActions :label="paper.id" :sections="SECTIONS" :open="citations.section" prefix="citation" @change="citations.section = $event as Section | null">
       <template #before><Button v-if="paper.in_ledger" variant="outline" size="sm" @click="read(paper.id)">Open paper</Button></template>
     </PopupActions>
