@@ -1,6 +1,6 @@
 # Rewrite leftovers, a one-row selection bar, and cards that close
 
-Status: **design, waiting for the owner's approval.** Written 2026-12-26 for issue
+Status: **design, approved by the owner 2026-12-26.** Written 2026-12-26 for issue
 [#1588](https://github.com/prasadtalasila/chitragupta/issues/1588), on branch
 `1588-rewrite-leftovers` from `main` at 9.52.0. One PR, version 9.52.1, a PATCH
 with no release.
