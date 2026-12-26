@@ -66,6 +66,8 @@ describe("the Skeleton cards", () => {
     await click(card("claim").querySelector<HTMLElement>("[data-uncited]")!);
     expect(doc()).toBe(TEXT.replace(`**Not grounded:** ${CLAIM.text}`, `**Point:** ${CLAIM.text}\n(uncited)`));
     expect(card("claim").hasAttribute("data-edited")).toBe(true);
+    expect(text(card("claim"))).toContain("edited · checked when you save");
+    await click(card("claim").querySelector<HTMLElement>("[data-row-toggle]")!);
     expect(text(card("claim"))).toContain("looked at again after you save");
     expect(text(document.querySelector("section"))).toContain("Unsaved changes");
     await click(card("support").querySelector<HTMLElement>("[data-uncited]")!);

@@ -235,11 +235,12 @@ class TestStageExpanding:
 def test_the_revision_log(isolated_config, monkeypatch):
     path = drafted()
     log = dossier_dir(path) / "revisions.md"
+    before = log.read_text("utf-8")
     _edit_after(monkeypatch, _revision_log, "_entry", log)
     after = BEFORE.replace(LONG, "Shorter.")
-    _refused_and_kept(
-        log, lambda: _revision_log.log_accepted(path, BEFORE, after, [one(LONG, "Shorter.")])
-    )
+    _revision_log.log_accepted(path, BEFORE, after, [one(LONG, "Shorter.")])
+    text = log.read_text("utf-8")
+    assert text.startswith(before + HAND) and "1 rewrite accepted" in text[len(before + HAND) :]
 
 
 class TestApplyRenames:

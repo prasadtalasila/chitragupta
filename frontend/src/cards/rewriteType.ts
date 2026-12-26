@@ -24,8 +24,7 @@ export function useRewriteType(source: FollowSource): CardType<RewriteRow> {
     rows: () => context.rows().map((row) => ({ id: row.thread.id, line: row.thread.line, worst: WORST, group: row.thread.id, ...row })),
     active: () => context.problem !== null,
     note: "Edit view only · select text to ask · not saved",
-    // By colour and not opacity, which would take the small text below a readable contrast.
-    attrs: (row) => ({ "data-rewrite-card": row.id, "data-edited": row.edited || undefined, class: (row.accepted || row.edited) && "text-muted-foreground" }),
+    attrs: (row) => ({ "data-rewrite-card": row.id, "data-edited": row.edited || undefined }),
     messages: RewriteMessages,
     summary: RewriteSummary,
     quick: RewriteQuick,

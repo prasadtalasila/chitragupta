@@ -9,6 +9,7 @@ from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import (
     ApprovalRequest,
     Background,
+    Echoed,
     Item,
     Reported,
     Unprompted,
@@ -104,6 +105,26 @@ class Reader:
     pending: dict[str, ApprovalRequest] = field(default_factory=dict)
     background: bool = False
     model: str | None = None
+    # Claude Code can begin a turn of its own just before it reads a prompt. It echoes a prompt when
+    # it reads it, so a turn that is over while the echo is due was not the prompt's.
+    echo_due: bool = False
+    # This process has echoed one: waiting on a Claude Code that never does would not end.
+    echoes: bool = False
+    # Such a turn's end was not told.
+    held: bool = False
+
+    def asked(self, text: str) -> None:
+        # A slash command it runs by itself, as `/cost`, is not echoed.
+        self.running, self.held = True, False
+        self.echo_due = not text.lstrip().startswith("/")
+
+    def stopped(self) -> list[Item]:
+        """A turn whose end was held back ends at Stop: its prompt may never be read."""
+        return self._ended("interrupted") if self.held else []
+
+    def _ended(self, stop: str) -> list[Item]:
+        self.running = self.echo_due = self.held = False
+        return [_event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)]
 
     def read(self, message: Mapping) -> list[Item | Reply]:
         handler = getattr(self, "_" + _text(message.get("type")), None)
@@ -116,12 +137,8 @@ class Reader:
         if self.background:
             self.background = False
             found.append(Background(()))
-        if self.running:
-            self.running = False
-            found.append(
-                _event("turn_end", None, stop=stop, session_id=self.session_id, resume=None)
-            )
-        return found
+        self.echoes = False
+        return [*found, *self._ended(stop)] if self.running else found
 
     def _system(self, message: Mapping) -> list[Item | Reply]:
         if message.get("subtype") == "init":
@@ -171,6 +188,10 @@ class Reader:
         return found
 
     def _user(self, message: Mapping) -> list[Item | Reply]:
+        if message.get("isReplay"):
+            due, self.echo_due, self.held = self.echo_due, False, False
+            self.echoes = self.echoes or due
+            return [Echoed()] if due else []
         found: list[Item | Reply] = []
         for block in _blocks(message):
             if block.get("type") == "tool_result":
@@ -189,11 +210,12 @@ class Reader:
         return found
 
     def _result(self, message: Mapping) -> list[Item | Reply]:
-        self.running = False
         self.session_id = _text(message.get("session_id")) or self.session_id
-        return [
-            _event("turn_end", None, stop=_stop(message), session_id=self.session_id, resume=None)
-        ]
+        stop = _stop(message)
+        if self.echo_due and self.echoes and stop == "done":
+            self.held = True
+            return []
+        return self._ended(stop)
 
     def _control_request(self, message: Mapping) -> list[Item | Reply]:
         request, body = _text(message.get("request_id")), message.get("request") or {}

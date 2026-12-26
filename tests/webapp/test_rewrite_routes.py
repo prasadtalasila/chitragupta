@@ -80,7 +80,7 @@ def test_a_built_in_action_is_asked_for_by_its_id(client, agent):
 
 @pytest.mark.parametrize(
     "action, group, label, ground",
-    [("ground", "ground", "Ground it", True), ("Lead with it", "own", "Lead with it", False)],
+    [("ground", "ground", "Add citation", True), ("Lead with it", "own", "Lead with it", False)],
 )
 def test_an_edited_or_saved_action_is_grouped_for_the_journal(
     client, agent, action, group, label, ground

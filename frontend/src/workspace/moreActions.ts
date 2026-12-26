@@ -10,6 +10,8 @@ export interface MenuAction {
   disabled?: boolean;
   title?: string;
   note?: string | null;
+  // The id of a line on the page that already says why it is off.
+  said?: string;
   // An action without one opens the menu's form.
   run?: () => void;
 }

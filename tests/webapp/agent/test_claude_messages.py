@@ -9,6 +9,7 @@ from chitragupta.webapp.agent import _claude_messages as cm
 from chitragupta.webapp.agent.adapter import (
     ApprovalRequest,
     Background,
+    Echoed,
     Reported,
     Unprompted,
     Withdrawn,
@@ -622,3 +623,66 @@ def test_an_initialize_reply_with_no_models_lists_none():
 def test_an_interrupts_reply_lists_nothing():
     answer = {"request_id": "interrupt_2", "response": {"still_queued": []}}
     assert cm.Reader().read({"type": "control_response", "response": answer}) == []
+
+
+INIT = {"type": "system", "subtype": "init", "session_id": "s"}
+OVER = {"type": "result", "session_id": "s"}
+STOPPED = {**OVER, "is_error": True, "terminal_reason": "aborted_streaming"}
+
+
+def _echo(text):
+    return {"type": "user", "isReplay": True, "message": {"role": "user", "content": text}}
+
+
+def _reader(asked="second"):
+    reader = cm.Reader()
+    reader.asked("first")
+    assert _read(reader, INIT, _echo("first"), OVER) == [Echoed(), "done"]
+    reader.asked(asked)
+    return reader
+
+
+def _read(reader, *messages):
+    found = [item for message in messages for item in reader.read(message)]
+    return [item if isinstance(item, Echoed) else item["stop"] for item in found]
+
+
+def test_the_end_of_a_turn_that_began_before_the_prompt_was_read_is_not_the_prompts():
+    reader = _reader()
+    assert _read(reader, INIT, OVER) == []
+    assert reader.running
+    assert _read(reader, INIT, _echo("second"), OVER) == [Echoed(), "done"]
+    assert not reader.running
+
+
+def test_a_turn_stopped_before_the_prompt_was_read_ends_it():
+    assert _read(_reader(), INIT, STOPPED) == ["interrupted"]
+
+
+def test_no_echo_is_waited_for_after_a_slash_command_or_from_a_claude_that_sends_none():
+    assert _read(_reader(" /cost"), INIT, OVER) == ["done"]
+    silent = cm.Reader()
+    for text in ("first", "second"):
+        silent.asked(text)
+        assert _read(silent, INIT, OVER) == ["done"]
+
+
+def test_a_replayed_line_no_prompt_waits_for_says_nothing():
+    reader = cm.Reader()
+    assert _read(reader, _echo("old")) == []
+
+
+def test_stop_ends_a_turn_whose_end_was_held_back_and_only_that_one():
+    reader = _reader()
+    assert reader.stopped() == []
+    _read(reader, INIT, OVER)
+    (end,) = reader.stopped()
+    assert (end["kind"], end["stop"], reader.running) == ("turn_end", "interrupted", False)
+    assert reader.stopped() == []
+
+
+def test_a_new_process_waits_for_no_echo_of_the_old_one():
+    reader = _reader()
+    reader.lost("error")
+    reader.asked("again")
+    assert _read(reader, INIT, OVER) == ["done"]

@@ -11,6 +11,9 @@ export interface AskedRewrite {
   draft: string;
 }
 
+// The core still takes an action's earlier name for it (`core/draft/actions.py`).
+const ONCE: Readonly<Record<string, string>> = { ground: "Ground it" };
+
 const folded = (name: string) => name.trim().split(/\s+/).join(" ").toLowerCase();
 
 // The project's actions, and what the bar asked for, in this page's memory alone.
@@ -43,7 +46,7 @@ export const useRewriteStore = defineStore("rewrite", () => {
 
   // The core folds a name's case and spaces, and knows a built-in action by its id too.
   function named(name: string): ActionRow | undefined {
-    return rows.value.find((row) => [row.id, row.label].some((one) => folded(one) === folded(name)));
+    return rows.value.find((row) => [row.id, row.label, ONCE[row.id] ?? row.id].some((one) => folded(one) === folded(name)));
   }
 
   return {

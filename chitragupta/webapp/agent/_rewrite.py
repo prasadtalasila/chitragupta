@@ -21,7 +21,7 @@ from chitragupta.webapp.agent._rewrite_rounds import (
     named,
     prepared,
 )
-from chitragupta.webapp.agent._session_kit import Busy, HandingOver
+from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver
 from chitragupta.webapp.agent._summary import Asked
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest
@@ -63,6 +63,7 @@ class RewriteRelay:
     _marks: set[asyncio.Task]
     _choosing: int
     _asking: Asked | None
+    _writing: Asked | None
     _publish: Callable[..., dict]
     _where: Callable[[], tuple[str, str | None]]
     _summary_begins: Callable[[Asked | None], None]
@@ -108,13 +109,9 @@ class RewriteRelay:
         if self._choosing:
             raise HandingOver
         if thread.told.get("state") == "writing":
-            raise Busy
-        try:
-            await self.prompt(asked.prompt, choice, asked)  # type: ignore[misc]
-        except BaseException:
-            if self._rewriting is asked:
-                self._rewrite_failed(CRASHED)
-            raise
+            mine = self._rewriting is not None and self._rewriting.thread is thread
+            raise Busy if mine else Checking
+        await self.prompt(asked.prompt, choice, asked)  # type: ignore[misc]
         return thread.id
 
     def threads(self, ids: Sequence[str]) -> list[dict]:
@@ -186,6 +183,12 @@ class RewriteRelay:
         elif self._tools_off:
             self._unshown = True
         return self._tools_off
+
+    def _heard(self) -> None:
+        # What came before was a turn the harness had begun by itself.
+        for asked in (self._rewriting, self._writing):
+            if asked is not None:
+                asked.text = ""
 
     def _name_run(self, event: dict) -> None:
         if self._rewriting is not None and event.get("stop") == "done":

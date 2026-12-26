@@ -45,12 +45,17 @@ class Unprompted:
 
 
 @dataclass(frozen=True)
+class Echoed:
+    """The harness has read the prompt: what the agent said before was no answer to it."""
+
+
+@dataclass(frozen=True)
 class Reported:
     # The model the main agent says it runs.
     model: str
 
 
-Item = AgentEvent | ApprovalRequest | Withdrawn | Background | Unprompted | Reported
+Item = AgentEvent | ApprovalRequest | Withdrawn | Background | Unprompted | Echoed | Reported
 
 
 def mapping(value: object) -> Mapping:

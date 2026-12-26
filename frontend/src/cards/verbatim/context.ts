@@ -1,6 +1,7 @@
 import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
 
 import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
+import { settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
 import { keyOf, sameAs, useSharedVerbatim, VERBATIM_NAME, type VerbatimSource } from "./shared";
@@ -24,11 +25,12 @@ export function verbatimContext(source: VerbatimSource) {
   const own = reactive({ asking: false, seeing: null as VerbatimCard | null, unquoted: null as string | null });
 
   // Edited since the cards were placed: not yet saved, or saved and not yet read again.
-  const edited = (card: VerbatimCard) => source.editor!.unsaved(VERBATIM_NAME, keyOf(card)) || source.editor!.saved(VERBATIM_NAME, keyOf(card));
+  const settled = (card: VerbatimCard) => settledBy(source.editor!.unsaved(VERBATIM_NAME, keyOf(card)), source.editor!.saved(VERBATIM_NAME, keyOf(card)));
+  const edited = (card: VerbatimCard) => settled(card) !== null;
   const rows = () => {
     void source.revision;
     if (!source.editor) return [];
-    return (shared.state.payload?.cards ?? []).map((card) => ({ card, edited: edited(card) }));
+    return (shared.state.payload?.cards ?? []).map((card) => ({ card, edited: edited(card), settled: settled(card) }));
   };
 
   // Read view shows the saved text, which holds no unsaved edit.

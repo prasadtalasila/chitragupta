@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import type { MenuAction } from "./moreActions";
 
-defineProps<{ actions: readonly MenuAction[] }>();
+const { variant = "outline" } = defineProps<{ actions: readonly MenuAction[]; variant?: "outline" | "secondary" }>();
 const open = ref(false);
 const forming = ref(false);
 const trigger = ref<InstanceType<typeof Button> | null>(null);
@@ -37,9 +37,9 @@ defineExpose({ focus: () => (trigger.value!.$el as HTMLElement).focus() });
 <template>
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
-      <Button ref="trigger" data-tool data-more size="sm" variant="outline" aria-label="More actions"><Ellipsis aria-hidden="true" /></Button>
+      <Button ref="trigger" data-tool data-more size="sm" :variant="variant" aria-label="More actions"><Ellipsis aria-hidden="true" /></Button>
     </PopoverTrigger>
-    <PopoverContent align="end" :collision-padding="16" aria-label="More actions" :class="forming ? 'w-[min(26rem,calc(100vw-2rem))] p-4 text-sm' : 'flex w-64 flex-col gap-1 p-1'" @close-auto-focus="closed">
+    <PopoverContent data-more-menu align="end" :collision-padding="16" aria-label="More actions" :class="forming ? 'w-[min(26rem,calc(100vw-2rem))] p-4 text-sm' : 'flex w-64 flex-col gap-1 p-1'" @close-auto-focus="closed">
       <slot v-if="forming" name="form" :done="() => (open = false)" />
       <template v-for="action in actions" v-else :key="action.id">
         <p v-if="action.heading" class="text-muted-foreground border-t px-3 pt-2 text-xs">{{ action.heading }}</p>
@@ -51,7 +51,7 @@ defineExpose({ focus: () => (trigger.value!.$el as HTMLElement).focus() });
           :data-more-item="action.id"
           :disabled="action.disabled"
           :title="action.title"
-          :aria-describedby="action.note ? `more-${action.id}` : undefined"
+          :aria-describedby="action.note ? `more-${action.id}` : action.said"
           @click="choose(action)"
         >{{ action.label }}<template v-if="action.mark"><span aria-hidden="true">{{ action.mark.icon }}</span><span class="sr-only">, {{ action.mark.words }}</span></template></component>
         <p v-if="action.note" :id="`more-${action.id}`" class="text-muted-foreground px-3 pb-1 text-xs">{{ action.note }}</p>

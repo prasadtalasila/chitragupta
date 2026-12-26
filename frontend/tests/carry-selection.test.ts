@@ -122,6 +122,28 @@ describe("the selection bar", () => {
     expect(lines()).toEqual(Array(2).fill("Save first: the editor has unsaved changes."));
   });
 
+  it("says why Move is off once, and Move points at it in the row and under ⋯", async () => {
+    let room = 1000;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => room);
+    const observer = stubResizeObserver();
+    const why = "The agent is writing this draft. Stop its turn or wait.";
+    await bar({ editLines: { first: 3, last: 3 }, moveBlocked: why });
+    const line = document.getElementById("carry-unavailable")!;
+    const move = document.querySelector("[data-selection-bar] [data-carry-move]")!;
+    expect([line.textContent, move.getAttribute("aria-describedby")]).toEqual([`Move: ${why}`, line.id]);
+    room = 200;
+    observer.resize(document.querySelector("[data-bar-row]")!, room);
+    await settle();
+    expect(document.querySelector("[data-selection-bar] [data-carry-move]")).toBeNull();
+    document.querySelector<HTMLElement>("[data-more]")!.click();
+    await settle();
+    const under = document.querySelector<HTMLButtonElement>('[data-more-item="move"]')!;
+    expect([under.disabled, document.getElementById(under.getAttribute("aria-describedby")!)]).toEqual([true, line]);
+    expect(document.body.textContent!.split(why)).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+
   it("stops listening when it goes", async () => {
     const removed = vi.spyOn(document, "removeEventListener");
     const { wrapper } = await bar();

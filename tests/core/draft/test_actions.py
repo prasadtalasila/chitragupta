@@ -32,12 +32,12 @@ def test_the_three_built_in_ones_come_first_with_no_file():
     assert [(r["label"], r["built_in"], r["changed"]) for r in payload["actions"]] == [
         ("Tighten", True, False),
         ("Clarify", True, False),
-        ("Ground it", True, False),
+        ("Add citation", True, False),
     ]
     assert payload["actions"][0]["instruction"] == "Say the same in fewer words."
     said = "Make this clear to this draft's reader, in words they know."
     assert payload["actions"][1]["instruction"] == said
-    assert BUILT_IN["ground"][0] == "Ground it"
+    assert BUILT_IN["ground"][0] == "Add citation"
     assert not config.ACTIONS_PATH.exists()
 
 
@@ -73,7 +73,7 @@ def test_saving_under_a_built_in_id_or_label_changes_that_one_and_keeps_its_id_a
     assert [(r["label"], r["instruction"], r["changed"]) for r in payload["actions"]] == [
         ("Tighten", "Cut it by half.", True),
         ("Clarify", BUILT_IN["clarify"][1], False),
-        ("Ground it", "Cite it.", True),
+        ("Add citation", "Cite it.", True),
     ]
 
 
@@ -121,6 +121,57 @@ def test_a_name_of_24_characters_and_an_instruction_of_500_are_kept():
     assert len(payload["actions"][-1]["instruction"]) == 500
 
 
+@pytest.mark.parametrize("name", ["a\u200bb", "a\x07", "a\u202eb", "a\u200cb"])
+def test_a_name_with_a_character_nobody_sees_is_refused(name):
+    with pytest.raises(UsageRefused, match="invisible"):
+        build_actions_save(name, instruction="Say it.")
+    assert not config.ACTIONS_PATH.exists()
+
+
+@pytest.mark.parametrize("said", ["a\nb\tc", "a\r\nb", "a\u200cb", "a\u200db"])
+def test_an_instruction_may_hold_lines_tabs_and_joiners(said):
+    assert build_actions_save("Mine", instruction=said)["actions"][-1]["instruction"] == said
+
+
+@pytest.mark.parametrize("said", ["a\x00b", "a\u200bb", "a\u202eb"])
+def test_an_instruction_with_any_other_character_nobody_sees_is_refused(said):
+    with pytest.raises(UsageRefused, match="invisible"):
+        build_actions_save("Mine", instruction=said)
+
+
+def test_a_length_refusal_says_how_long_it_was():
+    with pytest.raises(UsageRefused, match="It has 25"):
+        build_actions_save("x" * 25, instruction="Fine.")
+    with pytest.raises(UsageRefused, match="It has 501"):
+        build_actions_save("Mine", instruction="x" * 501)
+
+
+def test_the_old_name_still_means_the_same_action():
+    assert action_of("Ground it")["id"] == action_of("Add citation")["id"] == "ground"
+
+
+def test_an_action_of_ones_own_with_the_new_name_stays_ones_own():
+    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    held = {"v": 1, "actions": [{"name": "add  Citation", "instruction": "Mine."}]}
+    config.ACTIONS_PATH.write_text(json.dumps(held), encoding="utf-8")
+    rows = {row["label"]: row for row in build_actions_list()["actions"]}
+    assert (rows["Add citation"]["changed"], rows["Add citation"]["built_in"]) == (False, True)
+    assert rows["Add citation (mine)"]["instruction"] == "Mine."
+    assert action_of("Add citation (mine)")["built_in"] is False
+    build_actions_save("Add citation", instruction="Cite it.")
+    names = [each["name"] for each in json.loads(config.ACTIONS_PATH.read_text("utf-8"))["actions"]]
+    assert names == ["Add citation (mine)", "ground"]
+
+
+def test_ones_own_with_the_new_name_beside_a_changed_built_in_one_is_not_damage():
+    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    held = [("ground", "Cite it."), ("Add citation", "Mine.")]
+    actions = [{"name": name, "instruction": said} for name, said in held]
+    config.ACTIONS_PATH.write_text(json.dumps({"v": 1, "actions": actions}), encoding="utf-8")
+    rows = {row["label"]: row["instruction"] for row in build_actions_list()["actions"]}
+    assert (rows["Add citation"], rows["Add citation (mine)"]) == ("Cite it.", "Mine.")
+
+
 @pytest.mark.parametrize("instruction", ["z" * 501, "", "  \n "])
 def test_an_instruction_that_is_too_long_or_empty_is_refused(instruction):
     with pytest.raises(UsageRefused):
@@ -147,6 +198,8 @@ def test_a_21st_saved_action_is_refused_but_changing_one_or_a_built_in_is_not():
         '{"v": 1, "actions": [{"name": 1, "instruction": "x"}]}',
         '{"v": "1", "actions": []}',
         '{"v": 0, "actions": []}',
+        '{"v": true, "actions": []}',
+        '{"v": 1, "actions": [{"name": "A", "instruction": "x"}, {"name": " a", "instruction": "y"}]}',
     ],
 )
 def test_a_damaged_file_is_refused_naming_it_and_is_never_overwritten(text):

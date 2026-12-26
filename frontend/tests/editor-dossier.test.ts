@@ -46,6 +46,17 @@ describe("the editor on a dossier file", () => {
 
   afterEach(unmountAll);
 
+  it("keeps no mark on selected words while the focus is elsewhere, as the draft's own editor does", async () => {
+    dossierServer(() => new Promise(() => undefined));
+    await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    expect(document.querySelector(".cm-held-layer")).toBeNull();
+    unmountAll();
+    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/draft/text?") ? answer({ draft: DRAFT, text: SCOPE, expect: "e".repeat(64) }) : new Promise(() => undefined))));
+    await mountWithApp(DraftEditor, { draft: DRAFT });
+    await vi.waitFor(() => expect(document.querySelector(".cm-held-layer")).not.toBeNull());
+  });
+
   it("reads and saves the file through its own route, with no gate and no style check", async () => {
     const fetcher = dossierServer(() => answer({ draft: DRAFT, name: "scope.md", expect: "f".repeat(64), snapshot: null, agent_bound: false }));
     const saved = vi.fn();

@@ -63,6 +63,8 @@ FIXED: dict[str, object] = {
         "daemon_auto_start": False,
         "daemon_updates": False,
         "sleep_tool": False,
+        # Codex 0.173.0 types into a terminal it was once allowed to open without asking again.
+        "unified_exec_tty": False,
     },
 }
 

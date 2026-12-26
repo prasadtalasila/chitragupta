@@ -220,7 +220,7 @@ Recorded so each is not re-proposed as an oversight.
 | Copying from zotero-arxiv-daily | AGPLv3, and excluded by the project owner |
 | Agent help that generates ideas, plot or an argument's structure | The co-writing study behind #1482 found planning output the least kept: 7 of the 10 least-retained instruction types were planning (§5.3) |
 | Rewriting a passage in a named author's style | The same study's writers found the result shallow, "a shallow campy weird facsimile" (§7.2); learnt style from example papers already serves the need |
-| An "Elaborate selection" action | It adds text with nothing behind it, which in a cited draft is the uncited claim the gate exists to stop; the bar over selected words offers Ground it instead |
+| An "Elaborate selection" action | It adds text with nothing behind it, which in a cited draft is the uncited claim the gate exists to stop; the bar over selected words offers Add citation instead |
 | A tone control or a random-outcome mode | Asked for by fiction writers in the same study (§6.2); the house style fixes a draft's register |
 | Positional `[n]` citation numbering | Upstream's scheme; reordering the passage list silently changes every citation's meaning. This project has real citekeys |
 | OpenScholar's dead code paths | Its LLM reranker (`process_ranking_results`), `final_processing`, and `--use_abstract` are defined and never called; its `--norm_cite` adds a bounded `[0,1]` bonus to an unbounded cross-encoder logit |

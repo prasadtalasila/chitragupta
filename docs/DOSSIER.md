@@ -256,8 +256,8 @@ Sections: 2. Keeping the twin true
 - Own instruction, "lead with the staleness result": "Trust is behavioural as much as it is…"
 ```
 
-The `Sections:` line names a section by its number alone when its title
-holds a comma, and leaves it out when it has no number. An accepted
+The `Sections:` line gives each title whole. `draft diff` looks for the
+draft's own titles in it first, so a title may hold a comma. An accepted
 Feedback comment adds no line. If the log cannot be written, the draft is
 saved all the same.
 

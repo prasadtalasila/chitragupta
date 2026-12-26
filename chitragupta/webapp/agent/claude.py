@@ -33,6 +33,7 @@ FLAGS = (
     "stdio",
     "--permission-mode",
     "default",
+    "--replay-user-messages",
 )
 SETTINGS_NAME = "claude-settings.json"
 HOOK = Path(__file__).with_name("_ask_hook.py")
@@ -152,12 +153,12 @@ class ClaudeAdapter:
 
     async def send(self, text: str) -> None:
         message = cm.prompt(text)
-        self._reader.running = True
+        self._reader.asked(text)
         if not self._alive() or not await self._write(message):
             self._reader.running = False
             await self._finished()
             await self.start(self._reader.session_id)
-            self._reader.running = True
+            self._reader.asked(text)
             await self._write(message)
 
     async def messages(self) -> AsyncIterator[Item]:
@@ -169,6 +170,8 @@ class ClaudeAdapter:
             await self._write(cm.answer(request, allow, message))
 
     async def interrupt(self) -> None:
+        for item in self._reader.stopped():
+            self._queue.put_nowait(item)
         await self._write(cm.control(f"interrupt_{next(self._ids)}", "interrupt"))
 
     async def stop(self) -> None:

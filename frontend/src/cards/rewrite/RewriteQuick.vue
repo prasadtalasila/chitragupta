@@ -9,4 +9,4 @@ defineProps<{ row: RewriteRow }>();
 const rewrite = inject(REWRITE)!;
 </script>
 
-<template><Button v-if="!row.accepted" size="xs" variant="outline" @click="rewrite.reject(row.thread)">Reject</Button></template>
+<template><Button size="xs" variant="outline" @click="rewrite.reject(row.thread)">Reject</Button></template>

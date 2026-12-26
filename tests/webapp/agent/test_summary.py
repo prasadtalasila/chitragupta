@@ -11,7 +11,7 @@ from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent import _summary
 from chitragupta.webapp.agent._session_kit import Busy, DraftBound, NotListed, Starting, SummaryRuns
 from chitragupta.webapp.agent._summary import GONE
-from chitragupta.webapp.agent.adapter import Background
+from chitragupta.webapp.agent.adapter import Background, Echoed
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.core.draft.query_kit import FACTORY, OVERVIEW, para, paper, refs_of
 from tests.document_schemas import mismatch
@@ -296,6 +296,17 @@ def test_busy_starting_and_bound_send_nothing(kit, monkeypatch):
     assert {event["id"] for event in found} == {found[0]["id"]}
 
 
+def test_a_stray_turns_words_are_no_part_of_the_summary(kit):
+    async def body(kit):
+        await kit.begin()
+        await kit.say(
+            text("Stray words. "), Echoed(), text(f"Twins drift [@{OVERVIEW}, p. 4]."), end()
+        )
+        return kit.summaries()
+
+    assert play(kit, body)[-1]["text"] == f"Twins drift [@{OVERVIEW}, p. 4]."
+
+
 def test_a_prompt_the_agent_never_got_fails_the_summary(kit):
     async def body(kit):
         async def send(_said):
@@ -308,7 +319,7 @@ def test_a_prompt_the_agent_never_got_fails_the_summary(kit):
 
     found = play(kit, body)
     assert [event["state"] for event in found] == ["writing", "failed"]
-    assert found[-1]["why"] == _summary.CRASHED
+    assert found[-1]["why"] == _summary.ERRORED
 
 
 def test_no_draft_can_be_handed_over_while_a_summary_is_written(kit, monkeypatch):
