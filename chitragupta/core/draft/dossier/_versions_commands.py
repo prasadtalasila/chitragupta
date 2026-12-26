@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
     MANUAL,
     Snapshot,
+    _checked_slug,
     list_versions,
     take,
 )
@@ -35,6 +36,10 @@ SNAPSHOT = Invocation(
     Option("label", "--label"),
     Flag("new_revision", "--new-revision"),
 )
+
+
+def check_label(draft: str, label: str) -> None:
+    _checked_slug(label, list_versions(Path(draft)))
 
 
 @results.command(SNAPSHOT)

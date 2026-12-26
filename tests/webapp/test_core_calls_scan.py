@@ -107,6 +107,10 @@ REGISTER = {
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.recorded_genre"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
+    (
+        "_routes/draft_authored.py",
+        "chitragupta.core.draft.dossier._versions_commands.check_label",
+    ): AUTHORED,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,

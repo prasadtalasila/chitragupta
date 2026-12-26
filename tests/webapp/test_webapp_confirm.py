@@ -49,6 +49,23 @@ def test_a_confirmed_snapshot_is_taken_and_answered_in_a_wrapper(project, client
     assert [snap.label for snap in _versions.list_versions(project / SURVEY)][-1] == "before edits"
 
 
+@pytest.mark.parametrize(
+    ("label", "said"),
+    [("2026", "is all digits"), ("!!", "letters or digits"), ("Before Edits", "already has")],
+)
+def test_a_label_the_snapshot_would_refuse_is_refused_before_it_is_confirmed(
+    project, client, label, said
+):
+    assert (
+        confirmed(client, SNAPSHOT, {"draft": SURVEY, "label": "before edits"}).status_code == 200
+    )
+    before = tree_state(project)
+    answer = confirm(client, SNAPSHOT, {"draft": SURVEY, "label": label})
+    assert answer.status_code >= 400
+    assert said in answer.json()["refusal"]["message"]
+    assert tree_state(project) == before
+
+
 PASS = "It also starts a new revision pass in the retrieval log."
 
 

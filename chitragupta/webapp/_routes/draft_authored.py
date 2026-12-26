@@ -17,7 +17,7 @@ from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback, plan_rollback
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
-from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot, check_label
 from chitragupta.core.draft.references import build_references
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
@@ -102,7 +102,9 @@ def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
     return lambda arguments: Confirmation(title, text.format(**arguments))
 
 
+# Refused here as `skeleton_said` does, while the label can still be changed in the dialog.
 def _snapshot_said(arguments: dict[str, Any]) -> Confirmation:
+    check_label(arguments["draft"], arguments["label"])
     text = (
         f"This keeps `{arguments['draft']}` as it is now, labelled `{arguments['label']}`, as its "
         "next numbered version."
