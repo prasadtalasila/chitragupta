@@ -5,7 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { chooseOverview, go, OVERVIEW, PAPERS } from "./docs-shots";
-import { type App, launch } from "./harness";
+import { type App, atWidth, launch } from "./harness";
 
 const DIALOG = "[data-confirm-write]";
 
@@ -70,6 +70,28 @@ describe("Retrieval beside the outline, on a copy of the sample project", () => 
     await page.click("[data-retrieval-toggle]");
     await page.waitForSelector("#retrieval-query", { visible: true });
     expect(await page.$eval("[data-retrieval]", (list) => list.scrollTop)).toBe(200);
+    expect(app.problems).toEqual([]);
+  });
+
+  it.each([[1024, "medium"], [390, "narrow"]] as const)("shows Retrieval or the outline, one at a time, at %ipx, and the outline when Outline is chosen", async (width, tier) => {
+    await atWidth(page, width, tier);
+    await go(page, "#/drafts/dt-overview/survey?step=outline", "[data-retrieval-toggle][aria-pressed=false]");
+    const lists = () => page.$$eval('[data-outline-page] [role="tablist"]', (found) => found.filter((each) => each.checkVisibility()).map((each) => each.getAttribute("aria-label")));
+    expect(await lists()).toEqual([]);
+    await page.click("[data-retrieval-toggle]");
+    await page.waitForSelector("[data-retrieval-tab]", { visible: true });
+    expect(await lists()).toEqual(["Retrieval"]);
+    expect(await page.$eval("[data-outline-half]", (half) => half.checkVisibility())).toBe(false);
+    if (tier === "narrow") {
+      await page.locator('[aria-label="Screens"] [role="tab"]::-p-text(Steps)').click();
+      await page.locator('[data-step-id="outline"]').click();
+    } else {
+      await page.locator('[data-group-icon="prepare"]').click();
+      await page.locator('[data-step-id="outline"]').click();
+    }
+    await page.waitForSelector("[data-outline-half]", { visible: true });
+    expect(await page.$eval("[data-retrieval-half]", (half) => half.checkVisibility())).toBe(false);
+    expect(await page.evaluate(() => location.hash)).not.toContain("retrieval=");
     expect(app.problems).toEqual([]);
   });
 });

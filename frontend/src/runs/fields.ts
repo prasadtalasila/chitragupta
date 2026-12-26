@@ -39,7 +39,14 @@ const WORDS: Readonly<Record<string, string>> = {
   idx: "Index file",
   csl: "Citation style",
   out: "Write an overview",
+  chars: "Characters in each extract",
+  "y-prev": "The section's own text",
   unrecorded: "Only the change that is not recorded yet",
+};
+
+// For a flag whose own help is written for this repository, not for a reader.
+const HELPS: Readonly<Record<string, string>> = {
+  "y-prev": "What you wrote in this section. A second round searches with it added to the query.",
 };
 
 function wordsOf(name: string): string {
@@ -52,8 +59,9 @@ function helpOf(help: string): string {
 }
 
 function fromSpec(name: string, parameter: Parameter, single: boolean, optional: boolean): Field {
-  const label = wordsOf(parameter.flag ? parameter.flag.replace(/^-+/, "") : name);
-  const help = helpOf(parameter.help ?? "");
+  const flag = parameter.flag ? parameter.flag.replace(/^-+/, "") : name;
+  const label = wordsOf(flag);
+  const help = HELPS[flag] ?? helpOf(parameter.help ?? "");
   return {
     name,
     label,

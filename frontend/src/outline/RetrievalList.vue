@@ -68,7 +68,8 @@ watch(section, (_, before) => {
 watch(asking, () => (refused.value = null));
 
 // The one run behind Search and Evidence: ticked, it goes through the route that logs it, which asks first.
-async function run<T extends { log_error: string | null }>(options: Options, asked: Record<string, string>, read: (given: Record<string, string>) => Promise<T>): Promise<T | null> {
+// `late`: a newer search has replaced what this was asked for, so it says nothing here.
+async function run<T extends { log_error: string | null }>(options: Options, asked: Record<string, string>, late: () => boolean, read: (given: Record<string, string>) => Promise<T>): Promise<T | null> {
   problem.value = null;
   try {
     const given = await options.given();
@@ -78,13 +79,25 @@ async function run<T extends { log_error: string | null }>(options: Options, ask
     const result = await confirmThen(options.view.path, { ...asked, log: props.outline.draft.value, ...given }, { action: options.view.label, open: false });
     if (!result) return null;
     const found = result.payload as unknown as T;
-    problem.value = found.log_error;
     emit("logged");
+    problem.value = found.log_error ?? problem.value;
     return found;
   } catch (error) {
+    if (late()) return null;
     if (options.refused(error)) more.value = true;
     else problem.value = loadProblem(error, "list") ?? OFFLINE;
     return null;
+  }
+}
+
+async function turn(open: boolean): Promise<void> {
+  more.value = open;
+  if (!open || (searching.fields.value.length && windowing.fields.value.length)) return;
+  problem.value = null;
+  try {
+    await Promise.all([searching.ready(), windowing.ready()]);
+  } catch (error) {
+    problem.value = loadProblem(error, "list");
   }
 }
 
@@ -92,7 +105,7 @@ async function search(): Promise<void> {
   const q = query.value.trim();
   if (!q || busy.value) return;
   busy.value = true;
-  const found = await run<RetrieveSearchPayload>(searching, { query: q }, (given) => searchPassages(q, given));
+  const found = await run<RetrieveSearchPayload>(searching, { query: q }, () => false, (given) => searchPassages(q, given));
   busy.value = false;
   if (!found) return;
   answer.value = found;
@@ -101,9 +114,11 @@ async function search(): Promise<void> {
 }
 
 async function showEvidence(hit: SearchHit): Promise<void> {
-  const asked = { query: answer.value!.query, citekey: hit.citekey };
-  const found = await run<RetrieveEvidencePayload>(windowing, asked, (given) => retrieveEvidence(asked.query, asked.citekey, given));
-  if (found) evidence.value = { ...evidence.value, [keyOf(hit)]: found.passages };
+  const of = answer.value!;
+  const late = () => answer.value !== of;
+  const asked = { query: of.query, citekey: hit.citekey };
+  const found = await run<RetrieveEvidencePayload>(windowing, asked, late, (given) => retrieveEvidence(asked.query, asked.citekey, given));
+  if (found && !late()) evidence.value = { ...evidence.value, [keyOf(hit)]: found.passages };
 }
 
 // The pick route checks the digest against the reader's passage at that index, which is the search's own unless an
@@ -166,7 +181,7 @@ async function addQuery(): Promise<void> {
         <p v-if="record" id="retrieval-asks" class="text-muted-foreground text-xs">Evidence you open is recorded too. Each asks you first.</p>
         <p v-if="told" data-retrieval-told class="text-muted-foreground text-xs">{{ told }}</p>
       </div>
-      <details data-retrieval-options :open="more" class="text-sm" @toggle="more = ($event.target as HTMLDetailsElement).open">
+      <details data-retrieval-options :open="more" class="text-sm" @toggle="turn(($event.target as HTMLDetailsElement).open)">
         <summary class="cursor-pointer in-data-[tier=narrow]:py-3">More</summary>
         <div class="mt-2 flex flex-col gap-4 rounded-md border p-3">
           <OptionFields :options="searching" title="Search" />

@@ -527,8 +527,7 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await tap(page, `${MENU} [data-menu-mode="guided"]`);
 
   await go(page, `#/drafts/dt-overview/survey?step=outline`, '[role="tab"]');
-  await onDraftTab(page, '[role="tab"]::-p-text(Outline)');
-  await tapText(page, '[role="tab"]', "Outline");
+  await onDraftTab(page, "[data-retrieval-toggle]");
   await page.waitForSelector("[data-from-headings]:not([disabled])", { visible: true });
   await caption(page, r, "Prepare › Outline: no outline yet, so start one from the draft's headings", 2.5);
   await tap(page, "[data-from-headings]");
@@ -537,11 +536,11 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section]");
   await onDraftTab(page, "[data-retrieval-toggle]");
   await chooseOverview(page);
-  await caption(page, r, "The outline and its retrieval: one tab each", 2.5);
+  await caption(page, r, "Retrieval over the outline, and the same button goes back", 2.5);
   await tap(page, "article[data-passage][aria-current] [data-pick]");
   await hold(1);
   await dismissToast(page);
-  await tapText(page, '[role="tab"]', "Outline");
+  await tap(page, "[data-retrieval-toggle]");
   await page.waitForFunction(() => /1 pick/.test(document.querySelector("[data-section][aria-current]")?.textContent ?? ""), { timeout: 10_000 }).catch(() => undefined);
   await caption(page, r, "Pick puts the paragraph in the section", 3);
 

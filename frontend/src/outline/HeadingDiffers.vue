@@ -34,7 +34,7 @@ async function useDrafts(): Promise<void> {
   problem.value = null;
   try {
     const body = { draft: draft.value, old: props.mismatch.outline, new: props.mismatch.draft! };
-    if (await confirmThen("/api/draft/dossier/rename-heading/apply", body, { action: "Use the draft's heading" })) await props.outline.wrote();
+    if (await confirmThen("/api/draft/dossier/rename-heading/apply", body, { action: "Use the draft's heading", open: false })) await props.outline.wrote();
   } catch (error) {
     problem.value = writeProblem(error);
   }

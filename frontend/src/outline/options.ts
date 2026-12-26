@@ -21,17 +21,27 @@ export function useOptions(kind: keyof typeof RUNS, logging: Readonly<Ref<boolea
   const all = ref<Field[]>([]);
   const values = ref<Values>({});
   const problems = ref<Record<string, string>>({});
-  const fields = computed(() => all.value.filter((field) => logging.value || field.name in read.fields));
+  // The core refuses the section's own text beside paragraphs, so it is offered only with whole papers.
+  const fields = computed(() => all.value.filter(({ name }) => (logging.value || name in read.fields) && (name !== "y_prev" || values.value.unit === "document")));
+  let loading: Promise<void> | null = null;
 
   async function load(): Promise<void> {
     all.value = shownFields(fieldsOf(await specFor(log.leaf), log), OWN, RUNS[kind].log);
     values.value = startOf(all.value, blank(all.value));
   }
-  const loading = load();
+
+  // A load that failed is forgotten, so the next use asks again.
+  function ready(): Promise<void> {
+    return (loading ??= load().catch((error: unknown) => {
+      loading = null;
+      throw error;
+    }));
+  }
+  void ready().catch(() => undefined);
 
   // Null: a value cannot be sent, and its field says why.
   async function given(): Promise<Record<string, string> | null> {
-    await loading;
+    await ready();
     problems.value = problemsOf(fields.value, values.value);
     return Object.keys(problems.value).length ? null : (toQuery(fields.value, values.value) as Record<string, string>);
   }
@@ -42,7 +52,7 @@ export function useOptions(kind: keyof typeof RUNS, logging: Readonly<Ref<boolea
     return found !== null;
   }
 
-  return { kind, view: log, values, problems, fields, given, refused };
+  return { kind, view: log, values, problems, fields, ready, given, refused };
 }
 
 export type Options = ReturnType<typeof useOptions>;

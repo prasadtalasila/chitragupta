@@ -47,7 +47,7 @@ export async function split(shown: "closed" | "search" | "paper" = "paper", widt
   const layout = useLayoutStore();
   layout.setScreen("draft");
   layout.setWidth(1440);
-  observer.resize(document.querySelector("[data-split]")!, width);
+  observer.resize(document.querySelector("[data-outline-page]")!, width);
   await vi.dynamicImportSettled();
   await settle();
   if (shown === "paper") {

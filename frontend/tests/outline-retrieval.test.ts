@@ -180,7 +180,7 @@ describe("another draft", () => {
     const draft = ref(SURVEY);
     await mountWithApp({ setup: () => () => h(OutlineSplit, { draft: draft.value, entry: null }) }, {}, `/drafts/survey?step=outline&retrieval=open`);
     useLayoutStore().setWidth(1440);
-    observer.resize(document.querySelector("[data-split]")!, 1000);
+    observer.resize(document.querySelector("[data-outline-page]")!, 1000);
     await vi.dynamicImportSettled();
     await settle();
     draft.value = NOTES;
@@ -196,5 +196,15 @@ describe("another draft", () => {
     draft.value = NOTES;
     await vi.waitFor(() => expect(sections()).toHaveLength(1));
     expect(document.querySelector("[data-paper-chooser]")).not.toBeNull();
+  });
+  it("takes the new draft's query into the box, where both have the same section", async () => {
+    const first = { ...outlinePayload().sections[0]!, queries: ["another query"] };
+    outlineServer({ outline: () => answer(outlinePayload({ sections: [draft.value === SURVEY ? outlinePayload().sections[0] : first] })) });
+    const draft = ref(SURVEY);
+    await mountWithApp({ setup: () => () => h(OutlineSplit, { draft: draft.value, entry: null }) }, {}, `/drafts/survey?step=outline&retrieval=open&section=${encodeURIComponent(FIRST)}`);
+    const box = () => document.querySelector<HTMLInputElement>("#retrieval-query")?.value;
+    await vi.waitFor(() => expect(box()).toBe("digital twin definition"));
+    draft.value = NOTES;
+    await vi.waitFor(() => expect(box()).toBe("another query"));
   });
 });

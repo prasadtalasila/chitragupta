@@ -18,7 +18,7 @@ const headings = computed(() => props.outline.headings.value);
 async function start(route: string, body: Record<string, unknown>, action: string): Promise<void> {
   problem.value = null;
   try {
-    if (await confirmThen(route, body, { action })) await props.outline.wrote();
+    if (await confirmThen(route, body, { action, open: false })) await props.outline.wrote();
   } catch (error) {
     problem.value = writeProblem(error);
   }

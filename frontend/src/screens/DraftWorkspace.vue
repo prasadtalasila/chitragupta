@@ -148,7 +148,9 @@ function select(id: string): void {
   shell.corpusDrawerOpen = false;
   // A line with no citekey was a finding's, shown once.
   const line = focus.value?.key ? {} : { line: undefined };
-  setQuery({ step: id, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
+  // Retrieval lies over the outline where both do not fit, so choosing Outline shows the outline.
+  const beside = id === "retrieval" ? {} : { retrieval: undefined };
+  setQuery({ step: id, ...beside, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
 }
 
 function openGroup(group: Group): void {

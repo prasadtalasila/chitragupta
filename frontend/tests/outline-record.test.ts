@@ -95,6 +95,38 @@ describe("a search in the dossier's log", () => {
     expect(hits()).toHaveLength(1);
   });
 
+  it.each([["", 200], [" and it fails", 500]])("drops evidence that arrives after a newer search%s", async (_, status) => {
+    let done: (value: unknown) => void = () => undefined;
+    outlineServer({ evidence: () => new Promise((found) => (done = found)) });
+    await searched();
+    hits()[0]!.querySelector<HTMLButtonElement>("[data-evidence]")!.click();
+    await settle();
+    typeQuery("asset models");
+    submit();
+    await vi.waitFor(() => expect(document.querySelector("[data-retrieval]")!.hasAttribute("aria-busy")).toBe(false));
+    await settle();
+    done(await (status === 200 ? answer({ verb: "draft retrieve evidence", command: "c", version: "1", query: "x", citekey: OVERVIEW, passages: ["Late."], passage_figures: [], chars: 5, logged: null, log_error: null, notes: [] }) : answer({ detail: "late" }, status)));
+    await settle();
+    expect(document.querySelector("[data-evidence-list]")).toBeNull();
+    expect(document.querySelector("[data-retrieval-problem]")).toBeNull();
+  });
+
+  it("opens the console for no search and no evidence", async () => {
+    outlineServer();
+    await searched();
+    hits()[0]!.querySelector<HTMLButtonElement>("[data-evidence]")!.click();
+    await vi.waitFor(() => expect(document.querySelector("[data-evidence-list]")).not.toBeNull());
+    record();
+    submit();
+    await confirm();
+    await vi.waitFor(() => expect(hits()).toHaveLength(1));
+    hits()[0]!.querySelector<HTMLButtonElement>("[data-evidence]")!.click();
+    await confirm();
+    await vi.waitFor(() => expect(document.querySelector("[data-evidence-list]")?.textContent).toContain("Logged window."));
+    expect(useConsoleStore().entries).toHaveLength(4);
+    expect(useLayoutStore().consoleShown).toBe(false);
+  });
+
   it("says what the log holds, in the core's words", async () => {
     outlineServer();
     const entry = stepsEntry();
@@ -116,7 +148,7 @@ describe("the options under More", () => {
     record();
     await settle();
     expect(names()).toEqual([
-      "search-k", "search-chars", "search-unit", "search-collection", "search-y_prev", "search-origin", "search-section",
+      "search-k", "search-chars", "search-unit", "search-collection", "search-origin", "search-section",
       "evidence-chars", "evidence-windows", "evidence-origin",
     ]);
     option("search-section", FIRST);
@@ -132,6 +164,32 @@ describe("the options under More", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-retrieval-form]")!.closest("[aria-busy]")).toBeNull());
     hits()[0]!.querySelector<HTMLButtonElement>("[data-evidence]")!.click();
     await vi.waitFor(() => expect(asked(fetcher, "/api/draft/retrieve/evidence?")[0]).toContain("chars=80"));
+  });
+
+  it("take the section's own text only for whole papers, and send none that is hidden", async () => {
+    const fetcher = outlineServer();
+    await searched();
+    record();
+    option("search-unit", "document");
+    await settle();
+    expect(names()).toContain("search-y_prev");
+    option("search-y_prev", "My own words.");
+    option("search-unit", "passage");
+    await settle();
+    submit();
+    await confirm();
+    await vi.waitFor(() => expect(sent(fetcher, LOG)).toEqual([{ query: "digital twin definition", log: SURVEY, unit: "passage", expect: "c".repeat(64) }]));
+  });
+
+  it("are named in words", async () => {
+    outlineServer();
+    await searched();
+    record();
+    option("search-unit", "document");
+    await settle();
+    const label = (id: string) => document.querySelector(`label[for="retrieval-${id}"]`)!.textContent;
+    expect([label("search-chars"), label("evidence-chars"), label("search-y_prev")]).toEqual(["Characters in each extract", "Characters in each extract", "The section's own text"]);
+    expect(document.querySelector("#retrieval-search-y_prev-help")!.textContent).toBe("What you wrote in this section. A second round searches with it added to the query.");
   });
 
   it("name whole papers as papers, not paragraphs", async () => {

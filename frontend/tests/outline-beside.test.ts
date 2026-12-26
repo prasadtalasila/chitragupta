@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useLayoutStore } from "@/stores/layout";
 
 import { answer, searchAnswer } from "./corpus-data";
-import { choosePaper, hits, observer, open, press, retrieval, searched, sections, showAs, split, submit, tab, toggle, typeQuery } from "./outline-dom";
+import { choosePaper, hits, open, press, retrieval, searched, sections, showAs, split, submit, tab, toggle, typeQuery } from "./outline-dom";
 import { asked, FIRST, HIT_ROWS, outlineServer, SECOND } from "./outline-data";
 import { articles, settle } from "./paper-dom";
 
@@ -24,8 +24,8 @@ describe("the outline page", () => {
     expect(toggle().getAttribute("aria-pressed")).toBe("false");
     expect(toggle().textContent!.trim()).toBe("Retrieval");
     expect(retrieval()).toBeNull();
-    expect(document.querySelector("[data-split] > .grid")!.className).toContain("grid-cols-1");
-    expect(document.querySelector('[data-split] [role="tablist"]')).toBeNull();
+    expect(document.querySelector("[data-outline-half]")!.parentElement!.className).toContain("grid-cols-1");
+    expect(document.querySelector('[role="tablist"]')).toBeNull();
     expect([...document.querySelectorAll("[data-outline-view]")].map((found) => found.textContent!.trim())).toEqual(["⫼ Side by side", "Read", "Edit", "Sections"]);
     expect(router.currentRoute.value.query.retrieval).toBeUndefined();
     expect(asked(fetcher, "/api/draft/retrieve/")).toEqual([]);
@@ -39,8 +39,8 @@ describe("the outline page", () => {
     await press();
     expect(router.currentRoute.value.query).toEqual({ step: "outline", section: FIRST, retrieval: "open" });
     expect(toggle().getAttribute("aria-pressed")).toBe("true");
-    expect(shown("[data-split-first] [data-outline]")).toBe(true);
-    expect(shown("[data-split-second] [data-retrieval-pane]")).toBe(true);
+    expect(shown("[data-outline-half] [data-outline]")).toBe(true);
+    expect(shown("[data-retrieval-half] [data-retrieval-pane]")).toBe(true);
     expect(document.activeElement).toBe(tab("Search all papers"));
     await press();
     expect(router.currentRoute.value.query).toEqual({ step: "outline", section: FIRST });
@@ -52,7 +52,7 @@ describe("the outline page", () => {
     expect([replaced.mock.calls.length, pushed.mock.calls.length]).toEqual([3, 0]);
   });
 
-  it("takes no focus when the address opens it, now or later, nor for a press taken back", async () => {
+  it("takes no focus when the address opens it, now or later", async () => {
     outlineServer();
     const { router } = await split("search");
     expect(shown("[data-retrieval-pane]")).toBe(true);
@@ -149,36 +149,38 @@ describe("the outline page", () => {
     expect([mode(), side().getAttribute("aria-pressed")]).toEqual(["split", "true"]);
   });
 
-  it("shows two tabs where two halves do not fit", async () => {
+  it("takes no focus for a press taken back before the pane is there", async () => {
     outlineServer();
-    const { router } = await split("closed", 700);
-    await vi.waitFor(() => expect(sections()).toHaveLength(2));
-    const list = document.querySelector('[data-split] [role="tablist"]')!;
-    expect(list.getAttribute("aria-label")).toBe("Outline | Retrieval");
-    expect(tab("Outline").getAttribute("aria-selected")).toBe("true");
-    await press();
-    expect(tab("Retrieval").getAttribute("aria-selected")).toBe("true");
-    expect(toggle().getAttribute("aria-pressed")).toBe("true");
-    expect([shown("[data-outline]"), shown("[data-retrieval-pane]")]).toEqual([false, true]);
-    expect(document.querySelector('[aria-label="Show the outline as"]')).toBeNull();
-    await press();
-    expect([shown("[data-outline]"), shown("[data-retrieval-pane]"), toggle().getAttribute("aria-pressed")]).toEqual([true, false, "false"]);
-    await open("Retrieval");
-    expect([router.currentRoute.value.query.retrieval, toggle().getAttribute("aria-pressed"), shown("[data-retrieval-pane]")]).toEqual(["open", "true", true]);
-    await open("Outline");
-    expect([router.currentRoute.value.query.retrieval, toggle().getAttribute("aria-pressed"), shown("[data-outline]")]).toEqual([undefined, "false", true]);
+    await split("closed");
+    toggle().click();
+    await vi.waitFor(() => expect(toggle().getAttribute("aria-pressed")).toBe("true"), { interval: 1 });
+    toggle().click();
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(toggle().getAttribute("aria-pressed")).toBe("false");
+    expect(document.activeElement).toBe(toggle());
   });
 
-  it("is two tabs on the medium tier, and the outline's Side by side stays its own there", async () => {
+  it.each([["the pane is narrow", 1440, 700], ["the window is medium", 1000, 1000]])("shows one at a time, with no tabs of its own, where %s", async (_, window, width) => {
     outlineServer();
-    await split("closed", 1000);
-    useLayoutStore().setWidth(1000);
+    await split("closed", width);
+    useLayoutStore().setWidth(window);
     await settle();
-    expect(tab("Outline").getAttribute("aria-selected")).toBe("true");
+    await vi.waitFor(() => expect(sections()).toHaveLength(2));
+    const lists = () => [...document.querySelectorAll('[role="tablist"]')].map((found) => found.getAttribute("aria-label"));
+    expect(lists()).toEqual([]);
+    await press();
+    expect(toggle().getAttribute("aria-pressed")).toBe("true");
+    expect([shown("[data-outline]"), shown("[data-retrieval-pane]")]).toEqual([false, true]);
+    expect(lists()).toEqual(["Retrieval"]);
+    expect(document.querySelector('[aria-label="Show the outline as"]')).toBeNull();
+    expect(document.querySelector("[data-retrieval-half]")!.parentElement!.className).toContain("grid-cols-1");
+    expect(document.activeElement).toBe(tab("Search all papers"));
+    await press();
+    expect([shown("[data-outline]"), shown("[data-retrieval-pane]"), toggle().getAttribute("aria-pressed")]).toEqual([true, false, "false"]);
+    expect(document.activeElement).toBe(toggle());
     await showAs("split");
     expect(document.querySelector("[data-outline] [data-document]")!.getAttribute("data-mode")).toBe("split");
-    observer.resize(document.querySelector("[data-split]")!, 700);
-    expect(document.querySelector("[data-tabbed]")).not.toBeNull();
   });
 
   it("offers no view of an outline that is not there, and still searches", async () => {

@@ -40,7 +40,7 @@ describe("the outline pane", () => {
     expect(document.querySelector("[data-not-in-ledger]")!.closest("[data-pick-entry]")!.textContent).toContain(INTEROP);
     expect(document.querySelector("[data-pick-entry]")!.textContent).toContain("p. 1");
     expect([...document.querySelectorAll("[data-pick-entry]")][1]!.textContent).toContain("p. ?");
-    expect(document.querySelector("[data-split]")!.hasAttribute("data-tabbed")).toBe(false);
+    expect(document.querySelector("[data-outline-page]")!.hasAttribute("data-one")).toBe(false);
   });
 
   it("sets the cursor from a click into the route, and names it on Pick", async () => {

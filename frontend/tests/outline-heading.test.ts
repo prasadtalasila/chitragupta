@@ -92,7 +92,7 @@ describe("a heading that differs from the draft", () => {
     const { changed } = await outline();
     const asked = vi.spyOn(useConfirmStore(), "open").mockResolvedValue(null);
     await press("[data-use-drafts]");
-    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/rename-heading/apply", { draft: SURVEY, old: SECOND, new: MISMATCH.draft }, { action: "Use the draft's heading" });
+    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/rename-heading/apply", { draft: SURVEY, old: SECOND, new: MISMATCH.draft }, { action: "Use the draft's heading", open: false });
     expect(changed).not.toHaveBeenCalled();
     asked.mockResolvedValue(DONE);
     const reads = () => fetcher.mock.calls.filter(([path]) => path.startsWith("/api/draft/dossier/outline")).length;
@@ -175,7 +175,7 @@ describe("a draft with no outline", () => {
     expect(document.querySelector("[data-outline-absent]")!.textContent).toContain("Copies 2 headings from the draft into outline.md. The draft does not change.");
     const asked = vi.spyOn(useConfirmStore(), "open").mockResolvedValue(null);
     await press("[data-from-headings]");
-    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/skeleton", { draft: SURVEY }, { action: "Start from the draft's headings" });
+    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/skeleton", { draft: SURVEY }, { action: "Start from the draft's headings", open: false });
     expect(changed).not.toHaveBeenCalled();
     asked.mockResolvedValue(DONE);
     await press("[data-from-headings]");
@@ -186,7 +186,7 @@ describe("a draft with no outline", () => {
     await absent(HEADINGS);
     const asked = vi.spyOn(useConfirmStore(), "open").mockRejectedValue(new TypeError("network"));
     await press("[data-start-empty]");
-    await vi.waitFor(() => expect(asked).toHaveBeenCalledWith("/api/draft/dossier/init/outline", { draft: SURVEY, genre: "survey" }, { action: "Start empty" }));
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledWith("/api/draft/dossier/init/outline", { draft: SURVEY, genre: "survey" }, { action: "Start empty", open: false }));
     await vi.waitFor(() => expect(document.querySelector('[data-outline-absent] [role="alert"]')?.textContent).toContain("network"));
   });
 

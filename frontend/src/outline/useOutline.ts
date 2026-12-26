@@ -100,6 +100,8 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
 
   // Unsaved text an editor kept when it was taken down is still unsaved, though no editor shows it yet.
   watch(draft, (found) => {
+    // The draft before's outline is never this one's, not even until this one's arrives.
+    [payload.value, absent.value, problem.value] = [null, false, null];
     dirty.value = found !== null && buffers.has(bufferKey(found, OUTLINE_MD));
     void reload();
   }, { immediate: true });
