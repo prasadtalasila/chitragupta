@@ -44,10 +44,6 @@ async function typed(text: string, width = 1440, shown?: LedgerFound) {
   const mounted = await mountWithApp(AppShell, {}, "/");
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
   await settle();
-  if (width < 900) {
-    (document.querySelector('header [aria-label="Search"]') as HTMLButtonElement).click();
-    await settle();
-  }
   box().focus();
   box().value = text;
   box().dispatchEvent(new Event("input", { bubbles: true }));
@@ -177,12 +173,13 @@ describe("quick-find on the top-bar box", () => {
     expect(document.querySelector("#quick-find")).not.toBeNull();
   });
 
-  it("clears the groups with the box below 900px", async () => {
+  it("offers the groups in the page below 900px, and drops them with the focus", async () => {
     await typed("factory", 375);
+    expect(document.querySelector("[data-pane] #quick-find")).not.toBeNull();
     expect(groups()).toHaveLength(3);
-    (document.querySelector('[aria-label="Close search"]') as HTMLButtonElement).click();
+    box().blur();
     await settle();
-    expect(useQuickStore().text).toBe("");
+    expect(groups()).toEqual([]);
   });
 
   it("puts the popup's step after a dialog's and before the search's", () => {

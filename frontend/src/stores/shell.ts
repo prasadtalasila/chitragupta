@@ -8,7 +8,7 @@ export const useShellStore = defineStore("shell", {
     newConversationOpen: false,
     rollbackOpen: false,
     shortcutsOpen: false,
-    // The narrow tier's search box, expanded over the top bar.
+    // The narrow tier's search bar, under the heading of the screen's main pane. Home opens with it.
     searchOpen: false,
     // Said politely outside the panes, so it is heard while the pane that said it is a background tab.
     said: "",

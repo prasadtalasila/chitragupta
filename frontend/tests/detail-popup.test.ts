@@ -187,6 +187,13 @@ describe("DetailPopup", () => {
     expect(document.activeElement).toBe(at("#prompt"));
   });
 
+  it("leaves the caret in the search bar, which a phone draws in the same pane", async () => {
+    const { wrapper } = popupWith({ behind: '<input data-search-box>' });
+    at("[data-search-box]").focus();
+    await show(wrapper, true);
+    expect(document.activeElement).toBe(at("[data-search-box]"));
+  });
+
   it("takes the focus from a box in its own pane", async () => {
     const { wrapper } = popupWith({ behind: '<input id="find">' });
     at("#find").focus();

@@ -36,7 +36,7 @@ async function papersMatching(text: string): Promise<Answer> {
   return answer;
 }
 
-// The top bar's box: papers to go to in Find, and the query itself with the saved ones like it in Query.
+// The search box: papers to go to in Find, and the query itself with the saved ones like it in Query.
 export const useQuickStore = defineStore("quick", () => {
   const mode = ref<BoxMode>("find");
   const text = ref("");

@@ -3,6 +3,7 @@ import { X } from "lucide-vue-next";
 import { nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
+import { isSearchBox } from "@/search/focus";
 import { isTextEntry } from "@/shell/panes";
 import { useLayoutStore } from "@/stores/layout";
 
@@ -33,7 +34,7 @@ function opened(): void {
   const active = document.activeElement as HTMLElement | null;
   opener = active === document.body ? null : active;
   // Opened by a link's answer, not by the person, it never takes the focus out of a box being typed in elsewhere.
-  if (isTextEntry(active) && !view.value!.closest("[data-pane]")?.contains(active)) return;
+  if (isSearchBox(active) || (isTextEntry(active) && !view.value!.closest("[data-pane]")?.contains(active))) return;
   void nextTick(() => body.value?.focus({ preventScroll: true }));
 }
 

@@ -1,6 +1,6 @@
 import { nextTick } from "vue";
 
-import { STEP_EVENT } from "@/search/focus";
+import { inSearchBar, STEP_EVENT } from "@/search/focus";
 import { useMarksStore } from "@/stores/marks";
 import { useShellStore } from "@/stores/shell";
 
@@ -12,7 +12,7 @@ export function useStepping(): (direction: 1 | -1) => boolean {
   const shell = useShellStore();
 
   async function go(direction: 1 | -1): Promise<void> {
-    const inPane = Boolean(document.activeElement?.closest(PANE));
+    const inPane = Boolean(document.activeElement?.closest(PANE)) && !inSearchBar(document.activeElement);
     // Emptied first, so the same line twice is said twice.
     shell.said = "";
     const found = marks.step(direction)!;

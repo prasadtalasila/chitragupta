@@ -4,6 +4,7 @@ import { RouterView, useRoute, useRouter } from "vue-router";
 
 import { agentKey } from "@/agent/keys";
 import { useHelp } from "@/composables/useHelp";
+import { useSearchBar } from "@/composables/useSearchBar";
 import { useSearchKeys } from "@/composables/useSearchKeys";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
@@ -14,6 +15,7 @@ import { parseQuery, rowsKey, toQuery } from "@/explorer/query";
 import type { Action } from "@/keys/shortcuts";
 import AgentPane from "@/panes/AgentPane.vue";
 import { passageKey } from "@/paper/keys";
+import { isSearchBox } from "@/search/focus";
 import { useAgentStore } from "@/stores/agent";
 import { useConfirmStore } from "@/stores/confirm";
 import { useConnectionStore } from "@/stores/connection";
@@ -45,6 +47,7 @@ const connection = useConnectionStore();
 const agent = useAgentStore();
 const showPane = useShowPane();
 const help = useHelp();
+const searchBar = useSearchBar();
 const searchKeys = useSearchKeys();
 const stepping = useStepping();
 const helpLoaded = ref(false);
@@ -56,15 +59,26 @@ watchEffect(() => {
 
 const screen = computed(() => screenOf(route.meta));
 // Synchronously, so the screen's panes and the Agent's host are laid out for it in the same render.
-watch(screen, (next) => layout.setScreen(next), { immediate: true, flush: "sync" });
+watch(
+  screen,
+  (next) => {
+    layout.setScreen(next);
+    shell.searchOpen = next === "landing";
+  },
+  { immediate: true, flush: "sync" },
+);
 
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
 watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
-// The drawer leaves with its tier, and the menu belongs to the narrow one.
+// The drawer leaves with its tier, and the menu belongs to the narrow one. The search box is drawn elsewhere on the
+// other side of 900px, so a caret in it is taken there; read before the render that removes it.
 watch(
   () => layout.tier,
-  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
+  (now, before) => {
+    shell.$patch({ corpusDrawerOpen: false, menuOpen: false });
+    if ([now, before].includes("narrow") && isSearchBox(document.activeElement)) void searchBar.show();
+  },
 );
 
 // A card never waits unseen: while one waits, the Agent pane stays open on every screen.

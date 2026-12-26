@@ -17,6 +17,7 @@ never comes.
 | `theme.test.ts` | the theme button changing what is drawn on every press on a dark system, and the light theme staying light in a Chrome that darkens pages (both Chrome only) |
 | `help.test.ts` | the Help sheet opened at the current screen's section, still at its top once the pictures have loaded, and the full contents under All help, its pages and links, `F1` and `Ctrl+/` from the prompt box, `axe-core` |
 | `search.test.ts` | the top bar's box on the sample project's papers: `Ctrl+K` from the prompt box, `Esc` closing the popup, emptying the box and leaving it, `Enter` showing every match in Find with no ranking request while typing, a query sent to the Query page and the box back on Find, `axe-core` with each popup open at 1440 and 375px |
+| `search-bar.test.ts` | on a copy of the sample project, one box on Home at 390, 1024 and 1440px; on a phone the bar under Home's heading without the focus, its suggestions whole and in reach at three sizes and over a topic's details, a paper and a query chosen by touch, the icon hiding and showing it with its text, and each of the eight screens opening it from the Agent tab by the icon and by `Ctrl+K`; the caret kept across tiers |
 | `marks.test.ts` | the marks in a paper opened from a query: counted in the Paper pane and absent from the Agent's, `F3` and `Shift+F3` stepping with the live region naming each, `Esc` clearing them and staying in the paper, `axe-core` in both themes and at 375px |
 | `query.test.ts` | the Query page on a copy of the sample project: the whole Corpus menu shown at 1440×900 with the console open, the Semantic switch off with its reason, a query run and restored by a reload, a ticked passage summarised in one click, the query saved with its summary and shown after a reload, sent to a section whose `outline.md` is read back, run again and deleted, `axe-core` in both themes at 1440 and 375px |
 | `paper.test.ts` | the reader's Paper pane on the sample project's papers: a Docling paper, a paper read page by page, the empty, error, loading and offline states, lines of 65 to 85 characters, the windowed list's heights and focus, Ask agent by mouse and by `Ctrl+Enter` and the prompt sent as typed, `axe-core` in both themes, and the cost of a 20,300-passage paper (P2) on a second server |
@@ -302,7 +303,7 @@ the Safari version (Safari, About Safari) in the PR.
    - `F1` (with `fn` on a laptop keyboard) opens Help, and `Esc` closes
      it with focus back in the prompt box.
    - `Cmd+/` opens the shortcut list, which names `Cmd`, not `Ctrl`.
-   - `Cmd+K` focuses the search box, expanding it over the top bar
+   - `Cmd+K` focuses the search box, opening it under the heading
      below 900px; Safari's own action for it does not run. With text
      typed, `Esc` clears the search and keeps focus in the box, and a
      second `Esc` returns focus to the prompt box.

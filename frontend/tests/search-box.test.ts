@@ -6,7 +6,6 @@ import TopBar from "@/shell/TopBar.vue";
 import { useConnectionStore } from "@/stores/connection";
 import { useLayoutStore } from "@/stores/layout";
 import { useQuickStore } from "@/stores/quick";
-import { useShellStore } from "@/stores/shell";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
@@ -19,12 +18,8 @@ function box(): HTMLInputElement | null {
   return document.querySelector("[data-search-box]");
 }
 
-function button(name: string): HTMLButtonElement | undefined {
-  return [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === name);
-}
-
 function radio(name: string): HTMLButtonElement {
-  return [...document.querySelectorAll<HTMLButtonElement>('header [role="radio"]')].find((found) => found.textContent?.trim() === name)!;
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="search"] [role="radio"]')].find((found) => found.textContent?.trim() === name)!;
 }
 
 function options(): string[] {
@@ -206,45 +201,5 @@ describe("the Find | Query switch", () => {
     radio("Find").click();
     await settle();
     expect(options()).toEqual([]);
-  });
-});
-
-describe("the search box on a narrow screen", () => {
-  it("is a button that expands the box over the top bar and focuses it, the switch in words", async () => {
-    await bar(375);
-    expect(box()).toBeNull();
-    button("Search")?.click();
-    await settle();
-    expect(useShellStore().searchOpen).toBe(true);
-    expect(document.activeElement).toBe(box());
-    expect(document.querySelector('[role="search"] kbd')).toBeNull();
-    expect([radio("Find").textContent?.trim(), radio("Query").textContent?.trim()]).toEqual(["Find", "Query"]);
-  });
-
-  it("folds away when focus leaves it empty, and stays while it holds text", async () => {
-    await bar(375);
-    button("Search")?.click();
-    await settle();
-    await typeInto("synchronisation");
-    box()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    await settle();
-    expect(box()).not.toBeNull();
-    await typeInto("");
-    box()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: button("Close search") }));
-    await settle();
-    expect(box()).not.toBeNull();
-    box()!.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-    await settle();
-    expect(box()).toBeNull();
-  });
-
-  it("closes with its button, emptying the box", async () => {
-    await bar(375);
-    button("Search")?.click();
-    await settle();
-    await typeInto("synchronisation");
-    button("Close search")?.click();
-    await settle();
-    expect([useQuickStore().text, useShellStore().searchOpen, box()]).toEqual(["", false, null]);
   });
 });

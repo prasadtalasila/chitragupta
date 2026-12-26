@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { useLayoutStore } from "@/stores/layout";
 import { type Choice, GROUP_TITLES, optionId, useQuickStore } from "@/stores/quick";
 
 import SavedMatches from "./SavedMatches.vue";
 
 const emit = defineEmits<{ choose: [choice: Choice] }>();
+const layout = useLayoutStore();
 const quick = useQuickStore();
 
 // Each group's first option's place among all of them, for one active option across every group.
@@ -27,7 +29,8 @@ const shown = computed(() => {
     id="quick-find"
     role="listbox"
     aria-label="Matches"
-    class="bg-background absolute top-full left-0 z-50 mt-1 max-h-[70dvh] w-full min-w-72 overflow-y-auto rounded-md border p-1 text-sm shadow-md"
+    :class="layout.tier === 'narrow' ? 'max-h-[50dvh] [&_[role=option]]:py-3' : 'max-h-[70dvh]'"
+    class="bg-background absolute top-full left-0 z-50 mt-1 w-full min-w-72 overflow-y-auto rounded-md border p-1 text-sm shadow-md"
   >
     <SavedMatches v-if="quick.mode === 'query'" @choose="emit('choose', $event)" />
     <template v-else>
