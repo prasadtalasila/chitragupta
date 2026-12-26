@@ -2,7 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, launch, seriousViolations } from "./harness";
-import { closeBy, focusIsOn, hashOf, keysScroll, LAPTOP, PHONE, POPUP, pressButton, READING, reads, settledPopup, sized, TABLET, WAYS } from "./popup-kit";
+import { closeBy, focusIsOn, hashOf, keysScroll, LAPTOP, openedAs, PHONE, POPUP, pressButton, READING, reads, settledPopup, sized, TABLET, WAYS } from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const OVERVIEW = "sample_dt_overview_2024";
@@ -126,6 +126,30 @@ describe("Find and All papers, their details in the popup, on the sample project
     await closed(page);
     expect([await hashOf(page), await position(page)]).toEqual([CHOSEN, start]);
     await focusIsOn(page, GRID);
+  });
+
+  it.each([LAPTOP, TABLET, PHONE])("says at $width px why a linked paper is not in the list, reads the one the link names, and closes each by $hand", async (at) => {
+    await sized(page, at);
+    const back = at.tier === "narrow" ? "[data-popup-view]" : GRID;
+    for (const way of WAYS) {
+      await list(page, `${FIND}&sel=gone&view=detail`);
+      await openedAs(page, "gone");
+      expect(await page.$eval(`${POPUP} [data-popup-body]`, (body) => body.textContent!.trim())).toBe("This paper is not in this list.");
+      await settledPopup(page);
+      const start = await position(page);
+      await closeBy(page, way, at.press);
+      expect([await hashOf(page), await position(page)]).toEqual([`${FIND}&sel=gone`, start]);
+      await focusIsOn(page, back);
+    }
+    for (const way of ["✕", "Esc"] as const) {
+      await list(page, `${FIND}&sel=gone&view=detail&read=${OVERVIEW}`);
+      await reads(page, OVERVIEW);
+      expect(await page.$(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='‹ Details'])`)).toBeNull();
+      if (way === "✕") expect(await seriousViolations(page)).toEqual([]);
+      await closeBy(page, way, at.press);
+      expect(await hashOf(page)).toBe(`${FIND}&sel=gone`);
+      await focusIsOn(page, back);
+    }
   });
 
   it.each([LAPTOP, TABLET, PHONE])("goes to the full page and back at $width px by $hand, with the same results", async (at) => {
