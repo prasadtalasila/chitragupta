@@ -12,8 +12,7 @@ let a card go when its sentence is edited or the author hides it for now.
 editor's tracking learns to compare words, so Undo works and credit no longer
 rests on matching text; the card panel gets two generic notions, a *settled* row
 and a *hidden* row, that each card type fills in. The bar draws one list of
-  tools
-through the draft toolbar's own `useOneRow` and `MoreMenu`.
+tools through the draft toolbar's own `useOneRow` and `MoreMenu`.
 
 **Tech stack:** Python stdlib, FastAPI, Vue 3, TypeScript, CodeMirror, vitest,
 puppeteer.
@@ -23,8 +22,7 @@ puppeteer.
 ## Global constraints
 
 - Branch `1588-rewrite-leftovers`, one PR, version 9.52.1 or the next free
-  PATCH.
-  No tag, no release.
+  PATCH. No tag, no release.
 - Line and branch coverage 100 %, Python and TypeScript. 25 statements a
   function, 250 code lines a file. `webapp/agent/session.py` is at 243 and
   `webapp/agent/_rewrite.py` at 237: new code goes in the files named here.
@@ -35,10 +33,10 @@ puppeteer.
   `docs/`, a skill or a README. The six WRITE-A guides and TUTORIAL are not
   touched.
 - Citekeys in tests are the sample corpus's own.
-- Labels, exactly: "Add citation", "Edit actions…", "Hide for now",
-  "edited · checked when you save", "re-checking…", "accepted, save to keep",
-  "fixed, save to re-check", "The bar just changed. Press again.",
-  "The last answer is still being checked."
+- Labels, exactly: "Add citation", "Edit actions…", "Hide for now", "edited ·
+  checked when you save", "re-checking…", "accepted, save to keep", "fixed, save
+  to re-check", "The bar just changed. Press again.", "The last answer is still
+  being checked."
 - No AI co-author in a commit or in the PR.
 - Python tests: `/workspace/.venv-full/bin/python -m pytest <path> -q`. Page
   tests, from `frontend/`: `npm ci` once, then `npx vitest run tests/<file>`.
@@ -52,8 +50,7 @@ puppeteer.
 3. The author hides a card and the check after a Save fails or is slow: the row
    stays hidden, and the count stays right (Task 9).
 4. The Agent pane opens while ⋯ is open or a button in the row has the focus:
-  the
-   focus goes to ⋯, never to the page (Task 10).
+   the focus goes to ⋯, never to the page (Task 10).
 5. The same sentence is in the draft twice and one copy's card is hidden: the
    other still shows (Task 9).
 
@@ -82,8 +79,8 @@ puppeteer.
 **Interfaces:** Produces nothing new. `unclosed(held, reply)` keeps its
 signature.
 
-- [ ] **Step 1: Write the failing tests**, `(selected words, text after, reply,
-  shown)`:
+- [ ] **Step 1: Write the failing tests**,
+  `(selected words, text after, reply, shown)`:
 
 ```python
 @pytest.mark.parametrize(
@@ -114,9 +111,8 @@ def test_the_cited_papers_are_in_the_order_they_stand():
     ]
 ```
 
-  The suffixed key is only a string the function parses. Build it as `SYNC +
-  "b"`
-  if the citekey scan refuses it.
+  The suffixed key is only a string the function parses. Build it as
+  `SYNC + "b"` if the citekey scan refuses it.
 
 - [ ] **Step 2:** Make
   `test_a_selection_of_only_a_citation_or_a_marker_does_not_crash` say what
@@ -126,12 +122,10 @@ def test_the_cited_papers_are_in_the_order_they_stand():
   `"stale?"`, `"stale."` before a word, `no.` and the last.
 - [ ] **Step 4: Implement.** A mark inside closing quotes or emphasis
   (``["”’'*_)\]]+`` at the end) is dropped only when it is `.` or `,` and
-  `trail`
-  starts with one of `.,;:!?`. The abbreviations are matched whole and gain the
-  design's list. When `held.words` ends with `.`, `!` or `?` by `_closes`, any
-  of
-  those three at the reply's end is kept. `_cites` sorts by the position of each
-  key matched whole.
+  `trail` starts with one of `.,;:!?`. The abbreviations are matched whole and
+  gain the design's list. When `held.words` ends with `.`, `!` or `?` by
+  `_closes`, any of those three at the reply's end is kept. `_cites` sorts by
+  the position of each key matched whole.
 - [ ] **Step 5:** Run `tests/core/review -q`. Expected: all pass.
 - [ ] **Step 6:** Commit "Fit a rewrite's closing mark to what follows it".
 
@@ -172,19 +166,15 @@ def test_a_title_is_not_found_inside_a_longer_name():
 
 - [ ] **Step 2:** Run both files. Expected: FAIL.
 - [ ] **Step 3: Implement.** `section_names` takes whole titles first, longest
-  first, each bounded by the ends or a comma, case ignored, and splits the
-  rest on
-  commas, keeping the order in `raw`. `attach` calls it with the report's
-  titles.
-  `_named` goes; `_entry` writes `_plain(title)`. `log_accepted` reads and
-  writes
-  in one inner function, called again once on the refusal `write_unchanged`
-  raises for a changed file.
+  first, each bounded by the ends or a comma, case ignored, and splits the rest
+  on commas, keeping the order in `raw`. `attach` calls it with the report's
+  titles. `_named` goes; `_entry` writes `_plain(title)`. `log_accepted` reads
+  and writes in one inner function, called again once on the refusal
+  `write_unchanged` raises for a changed file.
 - [ ] **Step 4:** Run `tests/core/draft -q -n auto`. Expected: pass.
 - [ ] **Step 5:** Rewrite the DOSSIER.md paragraph: a title is written whole,
-  and
-  `draft diff` finds it with its commas. Run `markdownlint-cli2
-  docs/DOSSIER.md`.
+  and `draft diff` finds it with its commas. Run
+  `markdownlint-cli2 docs/DOSSIER.md`.
 - [ ] **Step 6:** Commit "Name a section whole in revisions.md and keep both
   writers' entries".
 
@@ -196,13 +186,13 @@ def test_a_title_is_not_found_inside_a_longer_name():
 `docs/SECURITY.md`, `docs/INSPIRATION.md`, `docs/FEATURE-ROADMAP.md`,
 `docs/web/DRAFT-ITERATION.md`, and `section-feedback`'s `SKILL.md` in
 `.claude/skills/`, `.agents/skills/` and `.opencode/skills/` (the last named
-`section-feedback-opencode`). Test
-`tests/core/draft/test_actions.py`, `tests/webapp/test_actions_routes.py`,
-`frontend/tests/rewrite-*.ts`, `cards-rewrite.test.ts`.
+`section-feedback-opencode`). Test `tests/core/draft/test_actions.py`,
+`tests/webapp/test_actions_routes.py`, `frontend/tests/rewrite-*.ts`,
+`cards-rewrite.test.ts`.
 
-**Interfaces:** `BUILT_IN["ground"]` is `("Add citation", <today's
-instruction>)`. The id `ground` does not change. Route types: `ActionName`,
-`ActionInstruction`.
+**Interfaces:** `BUILT_IN["ground"]` is
+`("Add citation", <today's instruction>)`. The id `ground` does not change.
+Route types: `ActionName`, `ActionInstruction`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -239,8 +229,7 @@ def test_a_length_refusal_says_how_long_it_was():
 ```
 
   `written` is a small helper that writes `config.ACTIONS_PATH`;
-  `TWO_OF_ONE_NAME`
-  holds `A` and `a`.
+  `TWO_OF_ONE_NAME` holds `A` and `a`.
 
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** Invisible is Unicode category `Cc` or `Cf`; an
@@ -253,15 +242,13 @@ def test_a_length_refusal_says_how_long_it_was():
 - [ ] **Step 5:** Run the Python files, the page files, and
   `tests/feature-parity -q`. Expected: pass.
 - [ ] **Step 6:** Commit "Call Ground it Add citation, and tighten what an
-  action
-  may hold".
+  action may hold".
 
 ### Task 4: A turn that never began, and a reply being checked
 
 **Files:** Modify `chitragupta/webapp/agent/_turn_marks.py`, `session.py`,
 `_session_kit.py`, `_rewrite.py`, `routes.py`. Test
-`tests/webapp/agent/test_session.py`, `test_rewrite.py`,
-`test_agent_routes.py`.
+`tests/webapp/agent/test_session.py`, `test_rewrite.py`, `test_agent_routes.py`.
 
 **Interfaces:** `class Checking(Busy)` in `_session_kit.py`, mapped in
 `routes.py` to 409 "The last answer is still being checked." above `Busy`.
@@ -269,18 +256,16 @@ def test_a_length_refusal_says_how_long_it_was():
 
 - [ ] **Step 1: Write the failing tests**
   - `test_a_send_that_fails_ends_the_turn`: `adapter.send` raises
-  `OSError("gone")`;
-    `prompt` raises it, `session.running` is False, the stream holds an `error`
-    event and a `turn_end` with `stop == "error"`, and the next prompt is sent.
+    `OSError("gone")`; `prompt` raises it, `session.running` is False, the
+    stream holds an `error` event and a `turn_end` with `stop == "error"`, and
+    the next prompt is sent.
   - The same for a summary (its event ends `failed`) and a rewrite (its thread
-  is
-    `failed`, with `ERRORED`), parametrized.
+    is `failed`, with `ERRORED`), parametrized.
   - `test_a_cancelled_send_keeps_the_turn`: `asyncio.CancelledError` leaves
     `running` True, since the agent may have the prompt.
   - `test_a_refinement_during_the_check_says_so`: `checked_reply` waits on an
     event; `refine` raises `Checking`; a refinement during the turn itself
-    raises
-    `Busy` and not `Checking`.
+    raises `Busy` and not `Checking`.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** `prompt` wraps its last `send` in
   `except Exception as exc: self._unsent(exc); raise`. `_unsent` passes a
@@ -303,8 +288,7 @@ fields, and `Adapter.echoes: bool` (True for Claude alone).
 
 - [ ] **Step 1:** Run `claude -p` with today's `FLAGS` plus
   `--replay-user-messages` and Haiku. Send a prompt that takes a few seconds,
-  and
-  a second one while it runs. Record where each echo comes among the `init`,
+  and a second one while it runs. Record where each echo comes among the `init`,
   `result` and text lines.
 - [ ] **Step 2: Decide.** The echo is usable only if the second one comes after
   the first turn's `result` and before the second turn's text. Write the answer
@@ -337,11 +321,9 @@ review layer's `ClaimSpan`. `Occurrence` gains
 `sentence: NotRequired[SentenceSpan]`, absent for a line outside the text.
 
 - [ ] **Step 1: Write the failing tests:** a sentence wrapped over two lines
-  with
-  an emoji before the match; a finding with no column, whose span is its line; a
-  finding at line 0, with none. Each slices the text by the span and compares
-  its
-  collapsed words with `sentence_at(...)`.
+  with an emoji before the match; a finding with no column, whose span is its
+  line; a finding at line 0, with none. Each slices the text by the span and
+  compares its collapsed words with `sentence_at(...)`.
 - [ ] **Step 2:** Run. Expected: FAIL with `KeyError: 'sentence'`.
 - [ ] **Step 3: Implement** by splitting `sentence_in` into one function that
   finds the bounds and one that reads them. Occurrence ids must not change: the
@@ -361,9 +343,8 @@ review layer's `ClaimSpan`. `Occurrence` gains
 **Interfaces:**
 
 - `unsaved(owner, id)` is true while the claim's words, with anything inserted
-  at
-  its ends, differ from the base's; still always true with an unknown base or no
-  span. `saved(owner, id)`: as today, set from `unsaved` at a Save.
+  at its ends, differ from the base's; still always true with an unknown base or
+  no span. `saved(owner, id)`: as today, set from `unsaved` at a Save.
 - `track(owner, rows)`: a row may carry `taken?: boolean`.
 - `holds(owner: string, id: string): boolean`: the last `replaceClaim` of this
   claim is in force, through Undo and Redo; `taken` is its value when tracked.
@@ -372,14 +353,12 @@ review layer's `ClaimSpan`. `Occurrence` gains
 
 - [ ] **Step 1: Write the failing tests**
   - An edit and its Undo: `unsaved` true, then false. An edit, a Save, then
-  Undo:
-    true.
+    Undo: true.
   - Words added just after the sentence, and the sentence replaced whole: true.
   - Two sentences, the first edited and undone, the second edited:
     `[false, true]`.
   - `holds`: false, true after `replaceClaim`, false after Undo, true after
-  Redo,
-    and still true once the words are edited by hand.
+    Redo, and still true once the words are edited by hand.
   - Rewrite cards: two threads with the very same reply; accept the first, undo,
     accept the second; the Save names the second alone.
   - An accepted reply that begins with the whole old sentence; the editor is
@@ -389,8 +368,7 @@ review layer's `ClaimSpan`. `Occurrence` gains
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** `Tracked` gains the base's words and a second range
   mapped outwards (`mapPos(from, -1)`, `mapPos(to, 1)`); `setBase` takes the
-  words
-  anew. `setRange` carries `on: boolean`, which `rangeHistory` inverts. In
+  words anew. `setRange` carries `on: boolean`, which `rangeHistory` inverts. In
   `follow.ts`, `undone()` sets `one.accepted = holds(...)` for each one with
   `taken`, and `place()` tracks with `taken: accepted`. `quietSpan` joins the
   inverted effects. In Style, "fixed" means fixed and still edited.
@@ -405,24 +383,22 @@ review layer's `ClaimSpan`. `Occurrence` gains
 **Files:** Create `frontend/src/cards/settled.ts`. Modify `cards/types.ts`,
 `rows.ts`, `open.ts`, `CardPanel.vue`, and the seven `*Type.ts` files but
 Coverage's. Test: create `frontend/tests/cards-settled.test.ts`; modify the
-  types'
-own tests.
+types' own tests.
 
 **Interfaces:**
 
 - Consumes `unsaved`, `saved` and Style's tracking from Task 7.
 - `settledBy(unsaved: boolean, saved: boolean): string | null` in `settled.ts`:
   `EDITED`, else `RECHECKING`, else null; both constants exported with the
-  global
-  constraints' words.
-- `CardRow.settled?: string | null`, the muted line. `CardFilter.settled?:
-  true`:
-  this filter counts settled rows; only Source's "Edited" sets it.
+  global constraints' words.
+- `CardRow.settled?: string | null`, the muted line.
+  `CardFilter.settled?: true`: this filter counts settled rows; only Source's
+  "Edited" sets it.
 
 - [ ] **Step 1: Write the failing tests**, for each of the seven types:
-  - editing the sentence leaves one line with the type's name and
-    "edited · checked when you save", no buttons, and one card fewer in
-    `Cards · N`, the capsule and the strip;
+  - editing the sentence leaves one line with the type's name and "edited ·
+    checked when you save", no buttons, and one card fewer in `Cards · N`, the
+    capsule and the strip;
   - Undo brings the card back as it was, and the count;
   - pressing the line opens today's detail, with Discard for Feedback and Reject
     for Rewrite;
@@ -431,8 +407,7 @@ own tests.
 
   And: an accepted rewrite reads "accepted, save to keep"; a style fix "fixed,
   save to re-check"; a finding about the whole draft never folds; Source's
-  Edited
-  filter still counts.
+  Edited filter still counts.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** The panel draws a settled row itself: the type's
   name, the line, and `line N`, in `text-muted-foreground`, inside the same
@@ -454,25 +429,22 @@ own tests.
 
 - `CardRow.hide?: string`: the id that offers ×, set on open rows alone. Style
   `finding.id`, Verbatim, Source and Uncited `card.id` (Source's `key` holds
-  more
-  than the words), Coverage the row's own id.
-- `useHiddenRows(draft: () => string)` in `hidden.ts` returns
-  `{ keyOf(type: string, id: string, nth: number): string, has(key), hide(key),
-  showAll() }` over one module-level reactive map, kept by draft.
+  more than the words), Coverage the row's own id.
+- `useHiddenRows(draft: () => string)` in `hidden.ts`, over one module-level
+  reactive map kept by draft. It returns `has(key)`, `hide(key)`, `showAll()` and
+  `keyOf(type: string, id: string, nth: number): string`.
 - `CardPanel` gains the prop `draft: string`.
 
 - [ ] **Step 1: Write the failing tests**
   - × on each of the five types takes the row out of the list, the counts and
-  the
-    dots, and the head says "1 hidden · Show"; no request is sent and nothing is
-    stored in `localStorage` or `sessionStorage`.
+    the dots, and the head says "1 hidden · Show"; no request is sent and
+    nothing is stored in `localStorage` or `sessionStorage`.
   - No × on an accepted, dismissed, rejected or settled row, nor on Skeleton,
     Feedback and Rewrite.
   - Show brings every one back and puts the focus on the first.
   - Hidden in Edit is hidden in Read, and after the editor is closed and opened.
   - The last row hidden: the panel stays, and the focus is on Show. Else it is
-  on
-    the next row's toggle.
+    on the next row's toggle.
   - Lines added above: still hidden. The sentence edited and saved, and the core
     answers with a new id: shown.
   - Two rows with one id: hiding the second leaves the first.
@@ -481,8 +453,7 @@ own tests.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** `nth` counts among `type.rows()` with the same
   `hide`. The × is an `icon-xs` ghost button after the summary,
-  `aria-label="Hide
-  for now"`, 24 px at least. Hidden outranks settled.
+  `aria-label="Hide for now"`, 24 px at least. Hidden outranks settled.
 - [ ] **Step 4:** Run `npx vitest run`. Expected: pass.
 - [ ] **Step 5:** Commit "Let a card be hidden for now".
 
@@ -496,26 +467,24 @@ modify `rewrite-bar.test.ts`, `toolbar-fit.test.ts`.
 
 **Interfaces:**
 
-- `interface BarTool extends MenuAction { group: "rewrite" | "carry"; short?:
-  string; popup?: boolean; expanded?: boolean }`: `short` is what the row
-  shows in
-  place of the label (✎, `My actions ▾`).
-- `BarRow` props: `tools: BarTool[]`, `reason: string | null`, `counts:
-  string[]`.
+- `BarTool` extends `MenuAction` with `group: "rewrite" | "carry"`,
+  `short?: string`, `popup?: boolean` and `expanded?: boolean`. `short` is what
+  the row shows in place of the label (✎, `My actions ▾`).
+- `BarRow` props: `tools: BarTool[]`, `reason: string | null`,
+  `counts: string[]`.
 - `useOneRow` options gain `gap?: number` (4 by default) and
   `spare?: () => number`, the px of what is shown only when everything fits; it
   returns `roomy: ComputedRef<boolean>`.
-- `SelectionBar` hands its Copy and Move to the slot as `carry: BarTool[]`;
-  with no
-  slot it draws `BarRow` itself. `RewriteBar` takes `carry` and draws `BarRow`
-  with all of them.
+- `SelectionBar` hands its Copy and Move to the slot as `carry: BarTool[]`; with
+  no slot it draws `BarRow` itself. `RewriteBar` takes `carry` and draws
+  `BarRow` with all of them.
 
 - [ ] **Step 1: Write the failing tests**, with element widths stubbed:
   - The order is Tighten, Clarify, Add citation, Ask for…, My actions, Copy to…,
     Move to…, ✎. Without a saved action there is no My actions.
   - Room for all and the counts: both counts, no ⋯. Room for all but the counts:
-    no counts, no ⋯. Room for three: the first three and ⋯, whose menu reads
-    Ask for…, My actions, Edit actions…, a rule, Copy to…, Move to….
+    no counts, no ⋯. Room for three: the first three and ⋯, whose menu reads Ask
+    for…, My actions, Edit actions…, a rule, Copy to…, Move to….
   - Each item in the menu does what its button does; Ask for… opens its form,
     anchored to the bar, and closing it returns the focus to ⋯.
   - The bar narrows while its last button has the focus: the focus is on ⋯.
@@ -526,8 +495,7 @@ modify `rewrite-bar.test.ts`, `toolbar-fit.test.ts`.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** `BarRow` draws ⋯ with `MoreMenu`, which gains a
   `variant` for the dark bar. The rule goes between the two groups, in the row
-  and
-  in the menu.
+  and in the menu.
 - [ ] **Step 4:** Run `npx vitest run`, `npm run build` and `npm run size`.
   Expected: pass, at most 170,000 bytes.
 - [ ] **Step 5:** Commit "Keep the selection bar on one row".
@@ -547,20 +515,17 @@ threads whose request had begun when the state was asked for, from a new
 
 - [ ] **Step 1: Write the failing tests**
   - The actions never answer: after 5,000 ms the bar opens with Ask for…, ✎,
-  Copy
-    and Move. They answer at 6,000 ms: the three built-in ones join it.
+    Copy and Move. They answer at 6,000 ms: the three built-in ones join it.
   - A state answer asked for before a refinement, and read after it: Accept
-  stays
-    disabled.
+    stays disabled.
   - The reply's announcement is "Suggested:" and the whole sentence.
   - The visible reason has `aria-hidden="true"`; the live one has the words.
   - A dossier file's editor draws no held selection; the draft's does.
 - [ ] **Step 2:** Run. Expected: FAIL.
 - [ ] **Step 3: Implement.** `useRewritePart` races its read against a 5 s
-  timer.
-  `saidOf` reads `reply.comment.text`. Under `@media (forced-colors: active)`,
-  `.cm-held` has `forced-color-adjust: none`, no fill, and `outline: 2px solid
-  Highlight`.
+  timer. `saidOf` reads `reply.comment.text`. Under
+  `@media (forced-colors: active)`, `.cm-held` has `forced-color-adjust: none`,
+  no fill, and `outline: 2px solid Highlight`.
 - [ ] **Step 4:** Run `npx vitest run`. Expected: pass.
 - [ ] **Step 5:** Commit "Settle the small points of the bar and its card".
 
@@ -573,11 +538,9 @@ threads whose request had begun when the state was asked for, from a new
 
 - [ ] **Step 1: Write the e2e tests**
   - At 1440 px with the steps, cards and Agent pane open, at 1024 and at 375:
-  the
-    bar is under 48 px high, and every action is reached by keyboard.
+    the bar is under 48 px high, and every action is reached by keyboard.
   - Edit a flagged sentence, see it fold, Undo, edit, Save with the flaw left
-  in:
-    the card is back.
+    in: the card is back.
   - × and Show, with no request in between.
   - With `forced-colors: active` emulated (Chrome): the held selection has an
     outline.
@@ -588,8 +551,7 @@ threads whose request had begun when the state was asked for, from a new
   folding, hiding, and that hiding records nothing. SECURITY.md: the saved
   queries' save and delete take no `expect`, as the actions' do not. Then the
   three searches of DEVELOPER-AGENTS.md's step 4. Retake the screenshots that
-  show
-  the bar or a card, by the docs-updater skill.
+  show the bar or a card, by the docs-updater skill.
 - [ ] **Step 4:** Version 9.52.1 or the next free PATCH, then `uv lock`.
 - [ ] **Step 5:** `bash scripts/check_local.sh`, the full pytest with coverage,
   `uv lock --check`, and `/open-code-review:delegate-review`. Try the webapp by
