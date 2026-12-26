@@ -5,6 +5,10 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
+Status: **built** in
+[PR #1714](https://github.com/prasadtalasila/chitragupta/pull/1714),
+9.52.1.
+
 **Goal:** Settle the 28 points of #1588, keep the selection bar on one row, and
 let a card go when its sentence is edited or the author hides it for now.
 

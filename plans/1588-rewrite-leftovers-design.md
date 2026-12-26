@@ -1,9 +1,12 @@
 # Rewrite leftovers, a one-row selection bar, and cards that close
 
-Status: **design, approved by the owner 2026-12-26.** Written 2026-12-26 for issue
-[#1588](https://github.com/prasadtalasila/chitragupta/issues/1588), on branch
-`1588-rewrite-leftovers` from `main` at 9.52.0. One PR, version 9.52.1, a PATCH
-with no release.
+Status: **built** in
+[PR #1714](https://github.com/prasadtalasila/chitragupta/pull/1714),
+9.52.1. Approved by the owner 2026-12-26, for issue
+[#1588](https://github.com/prasadtalasila/chitragupta/issues/1588). What changed
+on the way: Codex's terminals are turned off, a Style card stays open beside
+another finding's fix of the same sentence, and an unsaved draft opened again
+still knows which sentences were edited.
 
 **Written for** whoever plans and builds #1588. **Assumed:** the rewrite of a
 selection ([1484-selection-rewrite-design.md](1484-selection-rewrite-design.md))
