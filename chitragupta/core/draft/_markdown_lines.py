@@ -244,8 +244,11 @@ def simple_table(lines: list[Line], row: int) -> "tuple[int, list[Line]] | None"
             continue
         columns = _columns(line)
         cuts = [bisect.bisect_left(columns, start) for start in starts] + [len(line.text)]
+        col, at = line.col, 0
         for first, last in zip(cuts, cuts[1:]):
-            cells.append(Line(line.start + first, drop(line, first).col, line.text[first:last]))
+            # Each cut's column from the one before it, so a row of many cells stays linear.
+            col, at = drop(Line(0, col, line.text[at:first]), first - at).col, first
+            cells.append(Line(line.start + first, col, line.text[first:last]))
     return (end + 1 if end < len(lines) and not is_blank(lines[end]) else end), cells
 
 

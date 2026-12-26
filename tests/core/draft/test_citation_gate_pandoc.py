@@ -704,6 +704,19 @@ FORMERLY_MISSED = [
     f"><!--\n-->\x0c\n>- -\n[](@{OVERVIEW})\n",
     f"><!--\n-->x\n>- -\n[](@{OVERVIEW})\n",
     f"<!---->\n <!--@{OVERVIEW}\n-\n-->\n",
+    f"><!--\n-->\x0c\n----- -\n x  y [](@{OVERVIEW})\n",
+    f"<!---->--\n<!--@{OVERVIEW}\n-->\n-",
+    f"<!---->\ne\n -\n<!--\n\ne\n -\n-->\n[](@{OVERVIEW})",
+    f"\\` `\n-\n@{OVERVIEW}. `",
+    f"<!---->\n-- -\n.\n\n<!--@{OVERVIEW}-->\n -",
+    f"<!----><!---->[](@{OVERVIEW})\n -\n>",
+    f"- <!----><!---->[](@{OVERVIEW})\n   -\n>",
+    f"`c``\n-\n@{OVERVIEW}. `",
+    f"m\n: \n@)\n\na)\n   : `\n  @{OVERVIEW})\n",
+    f"<!-->\n\n><!--\n-->x\n- -\n> [](@{OVERVIEW})",
+    f"<!----\n\n><!--\n-->x\n- -\n> [](@{OVERVIEW})",
+    f"> <!---->[](@{OVERVIEW})\n>  -\n> x\n",
+    f"> <!----><!---->[](@{OVERVIEW})\n>  -\n> x\n",
     f"- <!-- @{SYNC} --> <!-- @{FACTORY} --> c d\n -  -  -\n"
     f"  [t](http://x/@{ANOMALY}) \\` \\`\n\n<!-- @{INTEROP} -->\t\n- - -\n"
     f"  `` ``` c d [t](http://x/@{SYNC})\n\nName  Value\n"
@@ -717,6 +730,29 @@ def test_a_document_once_missed_is_now_gated(text):
     assert pandoc_citation_ids(text) <= gate_ids(text)
 
 
+QUOTES_WITH_LAZY_INDENTED_LINES = [
+    f"> x\n>\n    @{OVERVIEW}\n",
+    f"> - a\n>\n      @{OVERVIEW}\n",
+    f"> x\n> ----- -\n x  y [](@{OVERVIEW})\n",
+    f"> x\n> ----- -\n\t x  y [](@{OVERVIEW})\n",
+    f"> x\n> ----- -\n      x  y [](@{OVERVIEW})\n",
+]
+
+
+@needs_pandoc
+@pytest.mark.parametrize("text", QUOTES_WITH_LAZY_INDENTED_LINES)
+def test_a_quotes_lazy_line_is_read_without_its_indent_as_pandoc_reads_it(text):
+    assert pandoc_citation_ids(text) == {OVERVIEW}
+    assert gate_ids(text) == {OVERVIEW}
+
+
+@needs_pandoc
+@pytest.mark.parametrize("space", [" ", "\xa0", "\x0b", "\x0c"], ids=["space", "nbsp", "vt", "ff"])
+def test_a_comment_rest_heading_a_table_in_a_quote_is_gated(space):
+    text = f"><!--\n-->{space}\n----- -\n x  y [](@{OVERVIEW})\n"
+    assert pandoc_citation_ids(text) <= gate_ids(text)
+
+
 def _miss(text: str, name: str, reason: str, *, only_3_15: bool = False):
     marks = [pytest.mark.xfail(strict=True, reason=reason)]
     if only_3_15:
@@ -726,7 +762,6 @@ def _miss(text: str, name: str, reason: str, *, only_3_15: bool = False):
     return pytest.param(text, id=name, marks=marks)
 
 
-ODD_SPACE = "a comment's rest after a space pandoc does not skip"
 RECORDED_MISSES = [
     _miss(
         f"10. Term\n    : def\n      1. b\n\n             @{OVERVIEW}\n",
@@ -734,15 +769,9 @@ RECORDED_MISSES = [
         "a definition's nested list item takes the indented line as code",
     ),
     _miss(
-        f"><!--\n-->\x0c\n----- -\n x  y [](@{OVERVIEW})\n",
-        "comment-then-form-feed-before-a-table",
-        ODD_SPACE,
-    ),
-    _miss(
-        f"m\n: \n@)\n\na)\n   : `\n  @{OVERVIEW})\n",
-        "example-marker-in-a-definition-under-pandoc-3-15",
-        "pandoc 3.15 reads a nested example marker as a citation; 3.7 as a label",
-        only_3_15=True,
+        f"\u2028\n=\n    <!--\n`\n-\n-->`@{OVERVIEW}`\n-",
+        "code-span-on-a-heading-line-running-to-a-later-underline",
+        "a code span opened on a heading's line makes the heading end at a later underline",
     ),
 ]
 
@@ -910,6 +939,14 @@ class TestPathologicalInputsStayLinear:
             lambda n: "<!--\n-->x\n- -\n" * (1_000 * n) + "<!--\n" * (1_000 * n),
             lambda n: "i" * (20_000 * n) + ".\n-\n",
             lambda n: "ii.\n\n" * (2_000 * n) + "-\n",
+            lambda n: "<!---->--\nx\n-\n" * (1_000 * n),
+            lambda n: "> a\n" + "  b\n" * (5_000 * n),
+            lambda n: "> a\n>\n" * (2_000 * n) + "    b\n",
+            lambda n: "\\` " * (5_000 * n) + "\n-\n",
+            lambda n: "(@a) x\n" + "- " * (5_000 * n) + "\n" + " " * (5_000 * n) + "x\n",
+            lambda n: "x\n" + "- " * (5_000 * n) + "\n" + "a " * (5_000 * n) + "\n",
+            lambda n: "<!-- " + "-- " * (10_000 * n) + "\n- -\nx\n",
+            lambda n: "> <!---->x\n" + ">" * (20_000 * n) + " -\n> x\n",
         ],
         ids=[
             "list-markers-on-one-line",
@@ -926,6 +963,14 @@ class TestPathologicalInputsStayLinear:
             "comment-rests-split",
             "long-roman-marker-above-a-rule",
             "loose-items-before-a-rule",
+            "one-line-comments-split",
+            "lazy-lines-read-flush",
+            "quote-lines-before-an-indented-line",
+            "escaped-backticks-above-an-underline",
+            "markers-after-an-example-list",
+            "many-columns-under-a-header",
+            "an-unclosed-comment-of-dashes",
+            "quote-markers-before-a-border",
         ],
     )
     def test_grows_linearly(self, make):

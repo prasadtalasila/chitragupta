@@ -156,7 +156,9 @@ function createShared(draft: string, enabled: boolean) {
     }
   }
 
+  // Started once the read after a write has answered, so Undo has its full time after the card has gone.
   function hold(): void {
+    clearTimeout(timer);
     timer = setTimeout(() => (state.accepted = null), SHOWN);
   }
 
@@ -165,8 +167,8 @@ function createShared(draft: string, enabled: boolean) {
     if (!(await write("review agenda", () => acceptSources(draft, card.agenda_ids)))) return;
     clearTimeout(timer);
     state.accepted = { citekey: card.citekey, line: card.line, ids };
-    hold();
     await load(true);
+    hold();
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {

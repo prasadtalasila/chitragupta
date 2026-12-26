@@ -26,6 +26,7 @@ thing that was never built is not a debt.
 - [Tier 1: the debt the ratchet already holds](#-tier-1-the-debt-the-ratchet-already-holds)
 - [Tier 2: refactoring opportunities](#-tier-2-refactoring-opportunities)
 - [Tier 5: continuous integration and the linters](#-tier-5-continuous-integration-and-the-linters)
+- [Where the citation gate and pandoc differ](#-where-the-citation-gate-and-pandoc-differ)
 - [What is not debt](#-what-is-not-debt)
 - [What to take first](#-what-to-take-first)
 
@@ -367,6 +368,76 @@ paren. `.git-blame-ignore-revs` lists the whole-tree reformat commit so
 `git blame` skips it; `scripts/release.py` excludes that file from the
 release archive, because it means something only against this
 repository's history.
+
+### 🎲 Tests that failed once and were not reproduced
+
+Each failed on CI and passed on a re-run, and neither slowed routes,
+20× CPU throttling nor repeated runs made it fail again. Each wait
+named here now says what the page showed when it ran out
+(`saying` in `frontend/e2e/page-checks.ts`), which adds no listener to
+the page: 8 dispatched end-to-end runs with it passed in both browsers.
+
+| Test | Seen | What its next failure will say |
+| --- | --- | --- |
+| `skeleton.test.ts`, the wait for the Revise form | 3 times | The Revise button's state, the toolbar's row and menu, open dialogs, the stage |
+| `verbatim.test.ts`, the cited card after the "cited" chip | once | Every Verbatim card's state, the status dot, the messages |
+| `explorer.test.ts`, the details at 1024 px | once | The detail title, the tabs, the selected row, the width |
+| `authored.test.ts`, the "Filed under" toast | once | The toast's text and the console's last lines |
+
+Two failures came from the runners, not the tests:
+
+- **The Ubuntu test job** was cut off once while a slow apt mirror
+  delivered TeX Live; its limit is now 40 minutes, from 71 runs whose
+  longest took 28.9.
+- **The end-to-end job** was cut off once at 15 minutes with Firefox
+  still running; its limit is now 25, from 94 runs whose longest took
+  15.0.
+
+`tests/test_content_guard.py`'s end-to-end tests run a nested pytest,
+3.9 s alone. They passed their 60 s limit everywhere except one local
+run at a load average of 75.
+
+## 🔍 Where the citation gate and pandoc differ
+
+The gate reads a Markdown draft as pandoc 3.7, the bundled and CI
+version, reads it, through several readings of its blocks
+(`chitragupta/core/draft/_markdown_readings.py`). Every reading after the
+first only adds citations, so where the gate and pandoc might differ the
+gate reports the key. A key the gate reports and pandoc does not cite
+fails a sound draft; a key pandoc cites that the gate does not see could
+pass a fabricated one. No change trades the second for fewer of the
+first.
+
+Two shapes are known misses. Each is a strict `xfail` in
+`RECORDED_MISSES` in `tests/core/draft/test_citation_gate_pandoc.py`,
+which fails the day it is fixed:
+
+| Shape | Why it stays |
+| --- | --- |
+| A line indented to column 13, after a blank line, under a list nested in a definition that is itself nested in a numbered list item | Pandoc 3.1 to 3.7 read the line as a paragraph and 3.15 as nothing. A rule for that column is not narrow enough to add without a miss elsewhere |
+| A code span opened on a heading's line that closes on a later line, followed by an underline | Pandoc makes the heading end at the later underline. Only fuzzed text has the shape, and a reading for it would cost every draft with an open span above an underline one more pass |
+
+Decisions that look like gaps:
+
+- **Pandoc 3.15** gets a reading only where it costs at most about 2%
+  more over-reported documents. Two are kept: a definition's lazy line
+  ending at a list marker, and an example marker nested in a list after
+  an example list read as a citation. The fuzz corpora still hold
+  documents that 3.15 alone cites (259 of 29,000).
+- **An empty part in a LaTeX key list** (`\cite{KEY, }`,
+  `\cite{KEY,,KEY}`) is not reported. Pandoc never cites it: in Markdown
+  the second is not read as LaTeX at all, and the first cites only `KEY`.
+  Biblatex skips it, and the LaTeX kernel and natbib print `?` with a
+  warning, so no reference can be invented through it. Reporting it
+  would add a zero-width place to every reader of the gate's places.
+  An empty group, `\cite{}`, is reported, as the empty key.
+- **`[`, `]` and `(` in a citekey** stay accepted by
+  `core/citekey_safety.py` and the bib reader, so the gate reports `]`
+  and `(` as possible keys (`\cite]`, `\citeauthor (see`). Refusing them
+  at `sync` would drop a ledger row an existing project may hold.
+- **Cost.** The worst case measured, a 100,000-line draft that fires
+  every extra reading, took 17.4 s against the hook's 20 s limit
+  ([HOOKS.md](HOOKS.md)); real drafts fire none of the extra readings.
 
 ## 🚫 What is not debt
 

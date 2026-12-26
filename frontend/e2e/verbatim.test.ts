@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import { atWidth, FIREFOX, launch, seriousViolations, type App } from "./harness";
+import { saying } from "./page-checks";
 import { plantCopiedSentencesAndAFiledRestatement } from "./verbatim-plant";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
@@ -65,7 +66,11 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
     expect(said).toContain("sample_dt_overview_2024 · p. 1 · this paragraph cites the paper");
     expect(await page.$(`${EDIT} [data-verbatim-card][data-state="cited"]`)).toBeNull();
     await chosen(page, EDIT, "Verbatim", ["cited"]);
-    await page.waitForSelector(`${EDIT} [data-verbatim-card][data-state="cited"]`, WAIT);
+    await saying(page, page.waitForSelector(`${EDIT} [data-verbatim-card][data-state="cited"]`, WAIT), () => ({
+      cards: [...document.querySelectorAll("[data-edit-side] [data-verbatim-card]")].map((card) => card.getAttribute("data-state")),
+      status: document.querySelector('[data-edit-side] [data-status-dot="Verbatim"]')?.textContent,
+      messages: [...document.querySelectorAll('[data-edit-side] [role="alert"], [data-edit-side] [role="status"]')].map((note) => note.textContent),
+    }));
     await chosen(page, EDIT, "Verbatim", ["cited"]);
   });
 

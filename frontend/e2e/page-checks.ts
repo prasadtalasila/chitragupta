@@ -236,3 +236,13 @@ export async function clickTool(page: Page, id: string): Promise<void> {
   await page.locator(more).click();
   await page.locator(item).click();
 }
+
+// A wait that runs out says what the page showed then, so the next failure names its cause. It adds no listener.
+export async function saying<T>(page: Page, wait: Promise<T>, shown: () => unknown): Promise<T> {
+  try {
+    return await wait;
+  } catch (error) {
+    const seen = await page.evaluate(shown).catch((why: unknown) => `unreadable: ${String(why)}`);
+    throw new Error(`${(error as Error).message}; the page showed ${JSON.stringify(seen)}`, { cause: error });
+  }
+}

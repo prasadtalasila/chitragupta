@@ -64,6 +64,28 @@ describe("accepting a passage", () => {
     expect(unacceptSources).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps the message its full time after a slow read has taken the card away", async () => {
+    fake();
+    always();
+    await opened();
+    const read = deferred();
+    vi.mocked(getVerbatimCards).mockImplementation(async () => {
+      await read.promise;
+      return verbatim({ cards: by("copied", { state: "accepted" }) });
+    });
+    await accept("copied");
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(toast()).not.toBeNull();
+    read.done();
+    await settle();
+    expect(shownIds()).not.toContain("copied");
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(toast()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    await settle();
+    expect(toast()).toBeNull();
+  });
+
   it("updates both of two passages that share one id", async () => {
     const twin = { ...CARDS[0]!, line: 12, span: CARDS[2]!.span };
     always({ cards: [CARDS[0]!, twin] });

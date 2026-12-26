@@ -17,14 +17,40 @@ _UNDERLINE_RE = re.compile(r"^[ \t>]*+(?:=++|-++)[ \t]*+\r?$", re.M)
 # A line that makes the one above it a heading, a table's header or a term.
 _FOLLOWER_RE = re.compile(r"^[ \t>]*+(?:[-=|:+][-=|:+ \t]*+\r?$|[:~][ \t])", re.M)
 _BACKTICKS_RE = re.compile(r"`++")
+_UNESCAPED_RE = re.compile(r"\\[\s\S]|`++")
 # Pandoc reads a list's next item before a heading or a table it would head.
 _ITEM_OVER_RULE_RE = re.compile(
     rf"^[ \t>]*+{_MARKER}(?:[ \t][^\n]*+)?\n[ \t>]*+[-=][-= \t|:+]*+\r?$", re.M
 )
+# A comment closed on its own line, then a border; a border no underline could be, or any in a
+# quote; or a line a follower makes a block.
+_LINE_COMMENT_RE = re.compile(
+    r"^[^\n<]*+<!--(?:(?!-->)[^\n])*+-->(?:[ \t]*+[-=+|][-=+| \t]*+\r?$"
+    r"|[^\n]*+\n(?:[ \t]*+>[ \t>]*+-++(?:[ \t]++-++)*+|[ \t]++-++(?:[ \t]++-++)*+"
+    r"|-++(?:[ \t]++-++)++)[ \t]*+\r?\n[ \t]*+\S"
+    r"|[ \t]*+\r?\n[^\n]*+\n[ \t>]*+(?:[-=|:+][-=|:+ \t]*+\r?$|[:~][ \t]))",
+    re.M,
+)
+_EXAMPLE = r"(?:\(@[\w-]*+\)|@[\w-]*+[.)])"
+_TOP_EXAMPLE_RE = re.compile(rf"^ {{0,3}}+{_EXAMPLE}(?=[ \t]|$)", re.M)
+_NESTED_EXAMPLE_RE = re.compile(rf"^(?:[ \t]++|[ \t]*+{_MARKER}[ \t]++){_EXAMPLE}(?=[ \t]|$)", re.M)
 # Pandoc 3.15 ends a definition's lazy line at a list marker.
 _DEFINITION_RE = re.compile(
     rf"^[ \t]{{0,2}}[:~][ \t][^\n]*+\n[ \t]{{0,3}}{_MARKER}(?=[ \t]|$)", re.M
 )
+
+
+def _lazy_indented(source: str) -> bool:
+    """An indented line in a quote's lazy run: pandoc drops the indent, so it may not be code."""
+    quoted = False
+    for line in source.split("\n"):
+        if line.lstrip(" \t").startswith(">"):
+            quoted = True
+        elif not line.strip(" \t\r"):
+            quoted = False
+        elif quoted and line[:1] in (" ", "\t"):
+            return True
+    return False
 
 
 def _above(source: str, follower: "re.Pattern") -> "list[str]":
@@ -36,10 +62,21 @@ def _above(source: str, follower: "re.Pattern") -> "list[str]":
     return found
 
 
+def _span_open(runs: "list[str]") -> bool:
+    """A run opens a code span, and only a run of its own length closes it."""
+    opened = 0
+    for run in runs:
+        opened = len(run) if not opened else (0 if len(run) == opened else opened)
+    return len(runs) % 2 == 1 or bool(opened)
+
+
 def _left_open(line: str) -> bool:
     comment = line.rfind("<!--")
-    return len(_BACKTICKS_RE.findall(line)) % 2 == 1 or (
-        comment >= 0 and "-->" not in line[comment:]
+    unescaped = [run for run in _UNESCAPED_RE.findall(line) if run[0] == "`"]
+    return (
+        _span_open(_BACKTICKS_RE.findall(line))
+        or _span_open(unescaped)
+        or (comment >= 0 and "-->" not in line[comment:])
     )
 
 
@@ -103,20 +140,32 @@ class _CommentRest(Container):
     """
 
     _ends: "list[int] | None" = None
+    same_line = False
+    flush_lazy = True
 
     def _block(self, row: int) -> int:
         line = self.lines[row]
         columns, chars = indent(line)
+        # Pandoc reads `<!-->` and `<!--->` as text, not as a comment's opener.
         opens = columns < 4 and self.depth < MAX_DEPTH and line.text.startswith("<!--", chars)
+        opens = opens and line.text[chars + 4 : chars + 6] not in (">", "->")
         stop = self._end(self.offsets[row] + chars) if opens else None
-        if stop is None:
+        # Pandoc reads a comment holding another opener as text.
+        if stop is None or self.text.find("<!--", self.offsets[row] + chars + 4, stop - 3) >= 0:
             return super()._block(row)
         last = self.row_of(stop - 1)
         cut = stop - self.offsets[last]
-        if last == row or not self.lines[last].text[cut:].strip(" \t\r"):
+        said = bool(self.lines[last].text[cut:].strip(" \t\r"))
+        # Split at a one-line comment only where its trigger matches: each split nests a container.
+        alone = self.same_line and _LINE_COMMENT_RE.match(self.text, self.offsets[row])
+        if last > row and not said and self.same_line:
+            self.mark(self.offsets[row] + chars, stop, code=False)
+            return last + 1
+        if (last == row and not alone) or (last > row and not said):
             return super()._block(row)
         self.mark(self.offsets[row] + chars, stop, code=False)
-        rest = [drop(self.lines[last], cut), *self.lines[last + 1 :]]
+        rest = [drop(self.lines[last], cut)] if said else []
+        rest += self.lines[last + 1 :]
         type(self)(rest, self.depth + 1, self.in_item, self.found).scan()
         return len(self.lines)
 
@@ -128,12 +177,37 @@ class _CommentRest(Container):
         return self._ends[at] if at < len(self._ends) else None
 
 
+class _LineComment(_CommentRest):
+    """Pandoc ends a block at a comment closed on its own line, and starts the next after it."""
+
+    same_line = True
+
+
+def _nested_example(source: str) -> bool:
+    top = _TOP_EXAMPLE_RE.search(source)
+    return bool(top and _NESTED_EXAMPLE_RE.search(source, top.end()))
+
+
+class _Pandoc315(Container):
+    def _container(self, row: int, chars: int, rest: str) -> "int | None":
+        if self.depth and openers.EXAMPLE_RE.match(rest):
+            return None
+        return super()._container(row, chars, rest)
+
+
+class _FlushLazy(Container):
+    flush_lazy = True
+
+
 _EXTRA = [
     (_open_over_underline, _NoHeading),
     (_open_over_underline, _NoHeadingOrTable),
     (_ITEM_OVER_RULE_RE.search, _NextItemFirst),
     (_DEFINITION_RE.search, _LazyEndsAtMarker),
     (_comment_rest, _CommentRest),
+    (_LINE_COMMENT_RE.search, _LineComment),
+    (_lazy_indented, _FlushLazy),
+    (_nested_example, _Pandoc315),
 ]
 
 

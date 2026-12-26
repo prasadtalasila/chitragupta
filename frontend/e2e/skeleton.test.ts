@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { go, PAPERS } from "./docs-shots";
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, watchedPage } from "./harness";
-import { clickTool } from "./page-checks";
+import { clickTool, saying } from "./page-checks";
 import * as kit from "./skeleton-kit";
 
 const WAIT = { timeout: 30_000 };
@@ -154,7 +154,13 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await go(page, kit.PAGE, "[data-revise], [data-more]");
     await says("[data-stage-chip]", "Draft");
     await clickTool(page, "revise");
-    await page.waitForSelector("[data-revise-words]", WAIT);
+    await saying(page, page.waitForSelector("[data-revise-words]", WAIT), () => ({
+      revise: [...document.querySelectorAll("[data-revise]")].map((button) => ({ disabled: (button as HTMLButtonElement).disabled, expanded: button.getAttribute("aria-expanded") })),
+      row: [...document.querySelectorAll("[data-tool-id]")].map((tool) => tool.getAttribute("data-tool-id")),
+      menu: [...document.querySelectorAll("[data-more-item]")].map((item) => item.getAttribute("data-more-item")),
+      dialogs: [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.getAttribute("aria-label")),
+      stage: document.querySelector("[data-stage-chip]")?.textContent,
+    }));
     await page.type("[data-revise-words]", "Shorten section 2.");
     expect(await seriousViolations(page)).toEqual([]);
     await page.click("[data-revise-add]");
