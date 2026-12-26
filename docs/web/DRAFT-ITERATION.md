@@ -349,7 +349,7 @@ sentence.
 | --- | --- |
 | **Tighten** | the same in fewer words |
 | **Clarify** | words this draft's reader knows |
-| **Ground it** | the same claim, citing a paper from the draft's kept evidence, and reworded only as far as that evidence needs |
+| **Add citation** | the same claim, citing a paper from the draft's kept evidence, and reworded only as far as that evidence needs |
 | **My actions ▾** | an action you saved; the button shows once there is one |
 | **Ask for…** | what you type, up to 500 characters. **Save as my action** also keeps it under a name |
 | **✎** | nothing: it opens the list of actions, to change them |
@@ -373,7 +373,7 @@ cites a paper it may not is never shown: the card says why instead.
 - **Reject** takes the card away at once and records nothing. **Stop**,
   while the agent writes, ends its turn.
 
-**Ground it** shows the `quote:` your evidence keeps for each paper it adds,
+**Add citation** shows the `quote:` your evidence keeps for each paper it adds,
 or the `claim:`, marked as a summary, when there is no quote. When it finds
 no support, the card says "No kept evidence supports this." and offers
 **Find a source**, which searches the corpus as an Uncited card does. "12 of
@@ -398,14 +398,14 @@ Saved actions belong to the project, so every draft has them. Under **✎**,
 **Save** changes an action's instruction, **Save as new** keeps it under
 another name, **Restore built-in** gives a built-in one its first wording
 back, and **Delete** removes one of yours. Each happens at once, without a
-second question. Changing Ground it changes its wording, never what it may
+second question. Changing Add citation changes its wording, never what it may
 cite. In a terminal, use [`draft
 actions`](../CLI.md#-chitragupta-draft-actions).
 
 The cards go when you reload, and a card goes when a Save or another
 writer changes its sentence. chitragupta writes a rejected suggestion to
 no file. The agent's own history does keep the conversation, with every
-suggestion it wrote and the evidence that Ground it sent. The Agent pane
+suggestion it wrote and the evidence that Add citation sent. The Agent pane
 shows a line for each request and never the suggestion.
 
 The webapp refuses every tool the agent asks for while it writes a rewrite,

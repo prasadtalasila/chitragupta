@@ -737,7 +737,7 @@ printed for them:
   the person's next one, the server refuses every tool call, before it
   looks at the draft handed over or at an earlier answer. So a passage in
   the draft or its evidence cannot have the agent change a file or ask for
-  anything. The evidence sent for Ground it stays in the conversation
+  anything. The evidence sent for Add citation stays in the conversation
   afterwards. Codex starts and steers subagents without asking, so the
   server cannot refuse that. It refuses every call of such a subagent and
   hides its text, until a new conversation. **Not measured:** whether Codex

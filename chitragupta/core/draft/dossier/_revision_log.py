@@ -70,8 +70,9 @@ def log_accepted(draft: Path, before: str, after: str, accepted: Sequence[Accept
     found = list(_rewrites(draft, before, after, accepted))
     if not found or not path.is_file():
         return
+    entry = _entry(found)
     try:
-        _append(path, _entry(found))
+        _append(path, entry)
     except Conflict:
         # An agent wrote its own entry meanwhile: ours goes after it.
-        _append(path, _entry(found))
+        _append(path, entry)

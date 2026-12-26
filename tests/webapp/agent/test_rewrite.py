@@ -682,7 +682,9 @@ def test_a_follow_up_finds_the_sentence_where_it_now_is(kit):
 
 def test_ground_it_says_how_much_was_read(kit):
     async def body(kit):
-        await kit.begin(new(action="ground", label="Ground it", short="Ground it", ground=True))
+        await kit.begin(
+            new(action="ground", label="Add citation", short="Add citation", ground=True)
+        )
         return kit.rewrites()
 
     writing = play(kit, body)[0]

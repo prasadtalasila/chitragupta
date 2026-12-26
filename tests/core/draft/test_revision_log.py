@@ -88,9 +88,9 @@ def test_a_rewrite_undone_is_left_out_and_all_undone_writes_nothing():
 def test_a_comment_rewrite_is_not_logged_but_still_moves_the_text_for_the_next():
     draft = drafted()
     note = one("It ends.", "It stops.", "", "", "n")
-    later = one("It stops.", "It halts.", "ground", "Ground it", "m")
+    later = one("It stops.", "It halts.", "ground", "Add citation", "m")
     text = logged(draft, BEFORE.replace("It ends.", "It halts."), note, later)
-    assert text.count("\n- ") == 1 and '- Ground it: "It stops."' in text
+    assert text.count("\n- ") == 1 and '- Add citation: "It stops."' in text
 
 
 def test_nothing_is_written_with_no_revisions_file():

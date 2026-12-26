@@ -30,7 +30,7 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
 const builtIn = (id: string, label: string, instruction: string): ActionRow => ({ id, label, instruction, built_in: true, changed: false });
 export const TIGHTEN = builtIn("tighten", "Tighten", "Say the same in fewer words.");
-export const BUILT_IN = [TIGHTEN, builtIn("clarify", "Clarify", "Make this clear."), builtIn("ground", "Ground it", "Support this claim.")];
+export const BUILT_IN = [TIGHTEN, builtIn("clarify", "Clarify", "Make this clear."), builtIn("ground", "Add citation", "Support this claim.")];
 export const mine = (name: string, instruction = "Lead with the numbers."): ActionRow => ({ id: name, label: name, instruction, built_in: false, changed: false });
 
 type Reply = () => Promise<unknown>;

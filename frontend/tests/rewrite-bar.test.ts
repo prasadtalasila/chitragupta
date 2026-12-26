@@ -10,7 +10,7 @@ import { answer } from "./corpus-data";
 import { bar, button, CHAPTER, deferred, DRAFT, ID, mine, names, OPENED, opened, press, REFUSED, refusal, select, selected, sentTo, setUp, tearDown, text, view, world } from "./rewrite-dom";
 
 const ASK = "/api/agent/rewrite";
-const ACTIONS = ["Tighten", "Clarify", "Ground it", "Ask for…", "Edit actions"];
+const ACTIONS = ["Tighten", "Clarify", "Add citation", "Ask for…", "Edit actions"];
 const CARRY = ["Copy to…", "Move to…"];
 const BUSY = "The agent is busy. Wait for it, or stop it.";
 
@@ -173,7 +173,7 @@ describe("the rewrite actions in the selection bar", () => {
     world.rows.push(mine("Numbers first"));
     await opened();
     await select("ends here");
-    expect(names(bar())).toEqual(["Tighten", "Clarify", "Ground it", "My actions ▾", "Ask for…", "Edit actions", ...CARRY]);
+    expect(names(bar())).toEqual(["Tighten", "Clarify", "Add citation", "My actions ▾", "Ask for…", "Edit actions", ...CARRY]);
     tearDown();
     setUp();
     world.replies["/api/draft/actions/list"] = [() => refusal("content/style/actions.json is damaged and cannot be read.")];

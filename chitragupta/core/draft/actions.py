@@ -3,6 +3,7 @@ project in `content/style/actions.json`, which holds only what differs from the 
 """
 
 import json
+import unicodedata
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -20,15 +21,21 @@ BUILT_IN: dict[str, tuple[str, str]] = {
     "tighten": ("Tighten", "Say the same in fewer words."),
     "clarify": ("Clarify", "Make this clear to this draft's reader, in words they know."),
     "ground": (
-        "Ground it",
+        "Add citation",
         "Support this claim with the kept evidence, rewording it only as far as the evidence "
         "needs.",
     ),
 }
+# What it was called, still taken where a name is.
+_ONCE = {"ground it": "ground"}
+# A project's own action from before the built-in one took its name.
+_TAKEN = "add citation"
 MAX_NAME = 24
 MAX_INSTRUCTION = 500
 MAX_SAVED = 20
 VERSION = 1
+# Some scripts and emoji are not written without them.
+_JOINERS = "\u200c\u200d"
 # The authorship journal keeps its own words under this name.
 RESERVED = "own"
 
@@ -65,6 +72,7 @@ def _sound(held: Any) -> bool:
     return (
         isinstance(held, dict)
         and isinstance(held.get("v"), int)
+        and not isinstance(held["v"], bool)
         and isinstance(held.get("actions"), list)
         and all(
             isinstance(each, dict)
@@ -72,7 +80,15 @@ def _sound(held: Any) -> bool:
             and isinstance(each.get("instruction"), str)
             for each in held["actions"]
         )
+        and len({_key(each["name"]) for each in held["actions"]}) == len(held["actions"])
     )
+
+
+def _own(entry: dict[str, str]) -> dict[str, str]:
+    # The file names a changed built-in action by its id, never by its label.
+    if _fold(entry["name"]) != _TAKEN:
+        return entry
+    return {**entry, "name": f"{BUILT_IN['ground'][0]} (mine)"}
 
 
 def _read(path: Path) -> list[dict[str, str]]:
@@ -87,14 +103,14 @@ def _read(path: Path) -> list[dict[str, str]]:
         raise Conflict(LATER.format(path=path))
     if not _sound(held) or held["v"] != VERSION:
         raise Conflict(DAMAGED.format(path=path))
-    return held["actions"]
+    return [_own(each) for each in held["actions"]]
 
 
 def _built_in_id(folded: str) -> str | None:
     for ident, (label, _) in BUILT_IN.items():
         if folded in (ident, label.casefold()):
             return ident
-    return None
+    return _ONCE.get(folded)
 
 
 def _key(name: str) -> str:
@@ -164,16 +180,26 @@ def _locked(change) -> ActionsPayload:
         raise Conflict(BUSY) from None
 
 
+def _invisible(text: str, allowed: str = "") -> bool:
+    return any(unicodedata.category(c) in ("Cc", "Cf") and c not in allowed for c in text)
+
+
 def _checked(name: str, instruction: str) -> tuple[str, str]:
     if "\n" in name or "\r" in name:
         raise UsageRefused("An action's name is one line.")
     name, instruction = " ".join(name.split()), instruction.strip()
     if not name or name.casefold() == RESERVED or len(name) > MAX_NAME:
         raise UsageRefused(
-            f"An action's name is 1 to {MAX_NAME} characters, and is not `{RESERVED}`."
+            f"An action's name is 1 to {MAX_NAME} characters, and is not `{RESERVED}`. "
+            f"It has {len(name)}."
         )
     if not instruction or len(instruction) > MAX_INSTRUCTION:
-        raise UsageRefused(f"An action's instruction is 1 to {MAX_INSTRUCTION} characters.")
+        raise UsageRefused(
+            f"An action's instruction is 1 to {MAX_INSTRUCTION} characters. "
+            f"It has {len(instruction)}."
+        )
+    if _invisible(name) or _invisible(instruction, _JOINERS + "\n\r\t"):
+        raise UsageRefused("An action holds a control or invisible character. Type it again.")
     return name, instruction
 
 
