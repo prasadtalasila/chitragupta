@@ -6,11 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { nameOf, save } from "@/outputs/files";
 
-const props = defineProps<{ name: string; files: Readonly<Record<string, string>> }>();
-const emit = defineEmits<{ failed: [error: unknown] }>();
+// `makes`: the report has no PDF of its own, and a run can make it.
+const props = defineProps<{ name: string; files: Readonly<Record<string, string>>; makes: boolean; making: boolean; busy: boolean }>();
+const emit = defineEmits<{ make: []; failed: [error: unknown] }>();
 const open = ref(false);
 const FORMATS = { pdf: "PDF", md: "Markdown", tex: "LaTeX", json: "JSON" } as const;
 const offered = computed(() => Object.entries(FORMATS).filter(([format]) => props.files[format]));
+
+function make(): void {
+  open.value = false;
+  emit("make");
+}
 
 async function download(format: string): Promise<void> {
   open.value = false;
@@ -24,11 +30,15 @@ async function download(format: string): Promise<void> {
 </script>
 
 <template>
-  <Popover v-model:open="open">
+  <Popover :open="open" @update:open="open = $event && !making">
     <PopoverTrigger as-child>
-      <Button data-check-download size="sm" variant="outline">Download <span aria-hidden="true">▾</span></Button>
+      <Button data-check-download size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="making || undefined">
+        <template v-if="making">Making the PDF…</template>
+        <template v-else>Download <span aria-hidden="true">▾</span></template>
+      </Button>
     </PopoverTrigger>
     <PopoverContent align="start" class="flex w-40 flex-col gap-0.5 p-1" :aria-label="`Download the ${name} report`">
+      <Button v-if="makes" variant="ghost" size="sm" class="justify-start" data-download="make" :disabled="busy" @click="make">Make the PDF</Button>
       <Button v-for="[format, words] in offered" :key="format" variant="ghost" size="sm" class="justify-start" :data-download="format" @click="download(format)">{{ words }}</Button>
     </PopoverContent>
   </Popover>

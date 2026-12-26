@@ -436,16 +436,17 @@ class TestCoverage:
     def test_the_sentence_counts_papers_found_and_cited(self, body, queries, sentence):
         assert said(self._filed(body, *queries), "coverage") == sentence
 
-    def test_it_needs_a_recorded_search(self):
+    def test_it_needs_a_recorded_search_even_with_a_report_on_file(self):
         draft = drafted_as("# A\n")
-        assert checks(draft)["coverage"]["needs"] == (
-            "No search is recorded for this draft, so there is nothing to compare its citations "
-            "with."
+        needs = (
+            "No search is recorded for this draft, so this check needs a query each time it runs."
         )
+        assert checks(draft)["coverage"]["needs"] == needs
         filed(draft, "coverage", ["overview"])
-        assert checks(draft)["coverage"]["needs"] is None
-        for fmt in ("md", "json"):
-            review.report_path(draft, "coverage", fmt).unlink()
+        check = checks(draft, "coverage")["coverage"]
+        assert check["needs"] == needs
+        assert check["said"] == "The top 5 results of the search give 1 paper; it is not cited."
+        assert check["modified"] and set(check["files"]) == {"md", "json"} and check["findings"]
         log_retrieval(draft, "search", "overview", 5, 1, 10)
         assert {check["needs"] for check in checks(draft).values()} == {None}
 

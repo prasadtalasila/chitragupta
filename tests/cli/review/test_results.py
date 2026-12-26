@@ -15,6 +15,7 @@ def _check(aid, **over):
         "stale": False,
         "slow": False,
         "needs": None,
+        "chosen": None,
         "files": {},
         "findings": [],
         **over,
@@ -31,6 +32,7 @@ PAYLOAD = {
             said="1 of 2 sentences cites nothing.",
             modified="2026-12-02T10:00:00Z",
             stale=True,
+            chosen="Filed with a chosen genre.",
             findings=[
                 {
                     "id": "a",
@@ -67,6 +69,7 @@ def test_the_text_gives_each_check_its_sentence_and_age():
         "  coverage: Not run yet.\n"
         "      No search is recorded.\n"
         "  uncited: 1 of 2 sentences cites nothing. (filed 2026-12-02, older than the draft)\n"
+        "      Filed with a chosen genre.\n"
         "      line 3, § A, [@sample_dt_sync_2023]\n"
         "      > Two lines.\n"
         "      its paragraph cites nothing\n"

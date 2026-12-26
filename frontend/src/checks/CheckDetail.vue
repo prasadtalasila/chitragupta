@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
+import type { Payload } from "@/api/commands";
 import type { CheckFinding, CheckResult } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
@@ -14,26 +15,62 @@ import FindingsTable from "./FindingsTable.vue";
 import type { Check } from "./questions";
 import type { CheckRuns } from "./runs";
 
-const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; runs: CheckRuns; alone: boolean }>();
-const emit = defineEmits<{ run: []; wrote: []; back: [] }>();
+type File = (run: Run, body: Record<string, unknown>) => Promise<Payload | null>;
+
+const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; reading: boolean; runs: CheckRuns; alone: boolean; file: File }>();
+const emit = defineEmits<{ run: []; make: []; back: [] }>();
 const more = ref(false);
 const undownloaded = ref("");
+// The form under which the last run was refused says why itself.
+const inForm = ref(false);
 
 const mine = computed(() => props.runs.running === props.check.aid);
-const problem = computed(() => props.runs.problems[props.check.aid] || undownloaded.value);
+const making = computed(() => mine.value && props.runs.making);
+const running = computed(() => mine.value && !props.runs.making);
+const filed = computed(() => Object.keys(props.result.files).length > 0);
+const problem = computed(() => (inForm.value && (more.value || props.result.needs) ? "" : props.runs.problems[props.check.aid]) || undownloaded.value);
 const fixed = computed(() => ({ draft: props.draft }));
 const baseline = computed((): Record<string, string> => (props.result.files.json ? { baseline: props.result.files.json } : {}));
-const labels = computed(() => ({ [props.check.run]: "Run with options…", [props.check.run.replace("POST", "GET").replace(/\/write$/, "") as Run]: "Print to the console" }));
+const print = computed(() => props.check.run.replace("POST", "GET").replace(/\/write$/, "") as Run);
+const labels = computed(() => ({ [props.check.run]: "Run with options…", [print.value]: "Print to the console" }));
+// Beside the query form, not the two that ask for the same query.
+const others = computed(() => CHECK_RUNS[props.check.aid]!.filter((run) => !props.result.needs || ![props.check.run, print.value].includes(run)));
+
+function begin(): void {
+  undownloaded.value = "";
+  inForm.value = false;
+}
 
 function press(): void {
   if (mine.value) return;
-  undownloaded.value = "";
+  begin();
   emit("run");
+}
+
+function make(): void {
+  begin();
+  emit("make");
+}
+
+async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
+  begin();
+  try {
+    return await props.file(run, body);
+  } catch (error) {
+    inForm.value = true;
+    throw error;
+  }
+}
+
+// The page shows this report itself, so the form shows no file.
+async function query(run: Run, body: Record<string, unknown>): Promise<null> {
+  await fromForm(run, body);
+  return null;
 }
 </script>
 
 <template>
-  <section :data-check-detail="check.aid" :aria-label="check.label" :aria-busy="findings === null || mine || undefined" class="flex min-w-0 flex-col items-start gap-3">
+  <section :data-check-detail="check.aid" :aria-label="check.label" :aria-busy="mine || (findings === null && reading) || undefined" class="flex min-w-0 flex-col items-start gap-3">
     <Button v-if="alone" data-checks-back size="sm" variant="ghost" class="-ms-3" @click="emit('back')"><span aria-hidden="true">‹</span> All checks</Button>
     <div>
       <h2 tabindex="-1" class="text-base font-semibold outline-none">{{ check.label }}<span v-if="result.slow" class="text-xs font-normal text-amber-800 dark:text-amber-300">{{ " slow" }}</span></h2>
@@ -43,21 +80,24 @@ function press(): void {
       <p data-check-said class="font-semibold">{{ result.said ?? "Not run yet." }}</p>
       <p v-if="result.stale" data-check-old class="text-xs text-amber-700 dark:text-amber-300">older than the draft</p>
     </div>
-    <template v-if="result.needs">
-      <p data-check-needs>{{ result.needs }}</p>
-      <RunsView :runs="[check.run]" :fixed="fixed" :title="check.label" @wrote="emit('wrote')" />
-    </template>
     <FindingsTable v-if="findings?.length" :findings="findings" :finds="check.finds" class="w-full" />
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
-    <div v-if="!result.needs" class="flex flex-wrap items-center gap-2">
-      <Button data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !mine" :aria-disabled="mine || undefined" @click="press">{{ mine ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
-      <DownloadMenu v-if="Object.keys(result.files).length" :name="check.label" :files="result.files" @failed="undownloaded = writeProblem($event, 'file')" />
+    <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">
+      <Button v-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
+      <DownloadMenu v-if="filed" :name="check.label" :files="result.files" :makes="!result.files.pdf && !result.needs" :making="making" :busy="runs.running !== null" @make="make" @failed="undownloaded = writeProblem($event, 'file')" />
       <span v-if="result.modified" data-check-age :title="timeOf(result.modified)" class="text-muted-foreground text-xs">{{ ageOf(result.modified) }}</span>
+      <span v-if="result.chosen" data-check-chosen class="text-muted-foreground text-xs">{{ result.chosen }}</span>
     </div>
-    <details v-if="!result.needs" data-check-more class="w-full" @toggle="more = ($event.target as HTMLDetailsElement).open">
+    <template v-if="result.needs">
+      <p data-check-needs>{{ result.needs }}</p>
+      <fieldset data-check-query :disabled="runs.running !== null" class="w-full">
+        <RunsView :runs="[check.run]" :fixed="fixed" :title="check.label" :file="query" />
+      </fieldset>
+    </template>
+    <details v-if="!result.needs || filed" data-check-more class="w-full" @toggle="more = ($event.target as HTMLDetailsElement).open">
       <summary class="text-muted-foreground w-fit cursor-pointer">More</summary>
       <fieldset v-if="more" :disabled="runs.running !== null" class="mt-2">
-        <RunsView ask-first :runs="CHECK_RUNS[check.aid]!" :fixed="fixed" :preset="baseline" :labels="labels" :title="check.label" @wrote="emit('wrote')" />
+        <RunsView ask-first :runs="others" :fixed="fixed" :preset="baseline" :labels="labels" :title="check.label" :file="fromForm" />
       </fieldset>
     </details>
   </section>

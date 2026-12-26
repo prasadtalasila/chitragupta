@@ -15,7 +15,7 @@ export function finding(id: string, fields: Partial<CheckFinding> = {}): CheckFi
 }
 
 export function check(aid: string, fields: Partial<CheckResult> = {}): CheckResult {
-  return { aid, said: `The ${aid} result.`, modified: FILED, stale: false, slow: false, needs: null, files: { md: `content/review/dt-overview/survey.${aid}.md`, json: `content/review/dt-overview/survey.${aid}.json` }, findings: [], ...fields };
+  return { aid, said: `The ${aid} result.`, modified: FILED, stale: false, slow: false, needs: null, chosen: null, files: { md: `content/review/dt-overview/survey.${aid}.md`, json: `content/review/dt-overview/survey.${aid}.json` }, findings: [], ...fields };
 }
 
 export const NOT_RUN = { said: null, modified: null, files: {} };
@@ -39,6 +39,8 @@ export interface ChecksPlan {
   findings: Record<string, CheckFinding[]>;
   refused: Record<string, unknown>;
   unread: boolean;
+  // What a run says of the PDF it could not make.
+  skipped: string;
   outputs: Record<string, string>;
 }
 
@@ -50,11 +52,14 @@ export function aidOf(route: string): string {
   return route.replace("/api/review/", "").split("/")[0]!;
 }
 
-function written(plan: ChecksPlan, route: string) {
+function written(plan: ChecksPlan, route: string, body: { formats?: unknown }) {
   const aid = aidOf(route);
   if (plan.refused[aid]) return answer({ refusal: { reason: "refused", message: plan.refused[aid], exit_code: 1 } }, 422);
-  plan.checks = plan.checks.map((each) => (each.aid === aid ? check(aid, { slow: each.slow, said: `The new ${aid} result.` }) : each));
-  return answer({ verb: "review x", command: `python -m chitragupta.review ${aid} x`, version: "1", notes: [], written: {} });
+  const all = !body.formats;
+  const pdf: Record<string, string> = all && plan.skipped === "" ? { pdf: `content/review/dt-overview/survey.${aid}.pdf` } : {};
+  const filed = (each: CheckResult) => check(aid, { slow: each.slow, needs: each.needs, said: `The new ${aid} result.`, files: { ...pdf, ...check(aid).files } });
+  plan.checks = plan.checks.map((each) => (each.aid === aid ? filed(each) : each));
+  return answer({ verb: "review x", command: `python -m chitragupta.review ${aid} x`, version: "1", notes: all && plan.skipped ? ["The report was filed.", plan.skipped] : [], written: {} });
 }
 
 function results(plan: ChecksPlan, path: string) {
@@ -66,12 +71,12 @@ function results(plan: ChecksPlan, path: string) {
 }
 
 export function checksServer(given: Partial<ChecksPlan> = {}) {
-  const plan: ChecksPlan = Object.assign({ checks: checksOf(), findings: {}, refused: {}, unread: false, outputs: {} }, given);
+  const plan: ChecksPlan = Object.assign({ checks: checksOf(), findings: {}, refused: {}, unread: false, skipped: "", outputs: {} }, given);
   const fetcher = stepsServer({ outputs: plan.outputs });
   const answered = fetcher.getMockImplementation()!;
-  fetcher.mockImplementation((path: string) => {
+  fetcher.mockImplementation((path: string, init?: RequestInit) => {
     if (path.startsWith("/api/review/results?")) return results(plan, path);
-    if (WRITE.test(path)) return written(plan, path);
+    if (WRITE.test(path)) return written(plan, path, JSON.parse(String(init!.body)) as { formats?: unknown });
     return answered(path);
   });
   return { fetcher, plan };
@@ -101,7 +106,8 @@ export function held(fetcher: ReturnType<typeof checksServer>["fetcher"], route:
   const answered = fetcher.getMockImplementation()!;
   let release: () => void = () => undefined;
   const waiting = new Promise<void>((free) => (release = free));
-  fetcher.mockImplementation((path: string) => (path === route ? waiting.then(() => answered(path)) : answered(path)));
+  const passed = answered as (path: string, init?: RequestInit) => ReturnType<typeof answered>;
+  fetcher.mockImplementation((path: string, init?: RequestInit) => (path === route ? waiting.then(() => passed(path, init)) : passed(path, init)));
   return () => release();
 }
 
@@ -118,9 +124,9 @@ export async function press(target: string | HTMLElement): Promise<void> {
   await shown();
 }
 
-export async function unfold(): Promise<void> {
+export async function unfold(open = true): Promise<void> {
   const more = find<HTMLDetailsElement>("[data-check-more]");
-  more.open = true;
+  more.open = open;
   more.dispatchEvent(new Event("toggle"));
   await shown();
 }

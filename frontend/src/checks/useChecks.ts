@@ -13,6 +13,7 @@ export function useChecks(draft: string, alone: () => boolean) {
   const checks = ref<CheckResult[] | null>(null);
   // Kept with the check they are of: another's never show under its name.
   const held = ref<{ aid: string; findings: CheckFinding[] } | null>(null);
+  const reading = ref(false);
   const unread = ref("");
   // Chosen once, so the page stays on it when a run gives an earlier check its first result.
   const first = ref<string | null>(null);
@@ -23,19 +24,36 @@ export function useChecks(draft: string, alone: () => boolean) {
   const open = computed(() => checks.value?.find((each) => each.aid === aid.value) ?? null);
   const findings = computed(() => (held.value?.aid === aid.value ? held.value!.findings : null));
 
+  // An answer newer than any still on its way, which is then dropped.
+  function show(wanted: string | null, answer: readonly CheckResult[]): void {
+    asked += 1;
+    const found = answer.filter((each) => checkOf(each.aid));
+    if (wanted !== null) held.value = { aid: wanted, findings: found.find((each) => each.aid === wanted)!.findings };
+    first.value ??= (found.find((each) => each.said !== null) ?? found[0]!).aid;
+    checks.value = found;
+    unread.value = "";
+    reading.value = false;
+  }
+
   async function read(): Promise<void> {
     const mine = ++asked;
     const wanted = aid.value;
+    reading.value = true;
     try {
-      const found = (await getResults(draft, wanted)).checks.filter((each) => checkOf(each.aid));
-      if (mine !== asked) return;
-      if (wanted !== null) held.value = { aid: wanted, findings: found.find((each) => each.aid === wanted)!.findings };
-      first.value ??= (found.find((each) => each.said !== null) ?? found[0]!).aid;
-      checks.value = found;
-      unread.value = "";
+      const found = await getResults(draft, wanted);
+      if (mine === asked) show(wanted, found.checks);
     } catch (error) {
-      if (mine === asked) unread.value = writeProblem(error);
+      if (mine !== asked) return;
+      unread.value = writeProblem(error);
+      reading.value = false;
     }
+  }
+
+  // What a run read as it ended. The open check may be another by now, whose findings are not in it.
+  function take(ran: string, answer: readonly CheckResult[]): void {
+    const kept = findings.value !== null;
+    show(ran === aid.value ? ran : null, answer);
+    if (ran !== aid.value && !kept) void read();
   }
 
   watch(aid, (now) => {
@@ -43,5 +61,5 @@ export function useChecks(draft: string, alone: () => boolean) {
   });
   onScopeDispose(() => (asked = Infinity));
 
-  return { checks, aid, open, findings, unread, read };
+  return { checks, aid, open, findings, reading, unread, read, take };
 }

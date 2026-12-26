@@ -35,6 +35,8 @@ from chitragupta.core.review._coverage_findings import (
 )
 from chitragupta.core.review._coverage_passage import CoveragePassage, snippet_passage
 
+DEFAULT_K = 5
+
 
 class CoverageFinding(TypedDict):
     id: str
@@ -97,7 +99,7 @@ class CoverageResult:
         return 100.0 * len(self.cited_candidates) / len(self.candidates)
 
 
-def compute_coverage(draft_path: Path, queries: list[str], k: int = 5) -> CoverageResult:
+def compute_coverage(draft_path: Path, queries: list[str], k: int = DEFAULT_K) -> CoverageResult:
     candidates: dict[str, str] = {}
     corrections: dict[str, str] = {}
     hits: dict[str, list[tuple[str, int, str]]] = {}
@@ -173,7 +175,7 @@ INVOCATION = Invocation(
     "review coverage",
     Positional("draft", kind="path"),
     Option("queries", "--query", kind="append"),
-    Option("k", "--k", kind="int", default=5),
+    Option("k", "--k", kind="int", default=DEFAULT_K),
     Flag("write", "--write"),
     Option("section", "--section"),
     Option("reject", "--reject", recorded=False),
@@ -231,7 +233,7 @@ def build_coverage(
     draft: Path,
     queries: Sequence[str],
     *,
-    k: int = 5,
+    k: int = DEFAULT_K,
     formats: Sequence[str] = review.FORMATS,
     write: bool = False,
     section: str | None = None,

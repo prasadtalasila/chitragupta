@@ -2,9 +2,11 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import type { Payload } from "@/api/commands";
 import { Button } from "@/components/ui/button";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShellStore } from "@/stores/shell";
+import type { Run } from "@/workspace/catalogue";
 
 import CheckDetail from "./CheckDetail.vue";
 import CheckList from "./CheckList.vue";
@@ -25,7 +27,7 @@ const runs = store.of(props.draft);
 const root = ref<HTMLElement | null>(null);
 const width = ref(Infinity);
 const alone = computed(() => width.value < BESIDE);
-const { checks, aid, open, findings, unread, read } = useChecks(props.draft, () => alone.value);
+const { checks, aid, open, findings, reading, unread, read, take } = useChecks(props.draft, () => alone.value);
 // The list is the history entry before this one.
 let pushed = false;
 
@@ -33,10 +35,12 @@ useShellWidth(root, (found) => (width.value = found));
 onMounted(read);
 watch(
   () => runs.ended,
-  async (ended) => {
-    await read();
-    const said = checks.value?.find((each) => each.aid === ended!.aid)?.said;
-    if (!ended!.several && said && !runs.problems[ended!.aid]) shell.said = `${checkOf(ended!.aid)!.label}: ${said}`;
+  (ended) => {
+    const { aid: ran, several, making, checks: found } = ended!;
+    if (!found) return void read();
+    take(ran, found);
+    if (several || runs.problems[ran]) return;
+    shell.said = making ? "Done: Make the PDF" : `${checkOf(ran)!.label}: ${found.find((each) => each.aid === ran)!.said}`;
   },
 );
 defineExpose({ reload: read });
@@ -64,23 +68,26 @@ watch(aid, async (now, before) => {
   root.value?.querySelector<HTMLElement>(`[data-check="${before}"]`)?.focus();
 });
 
-async function runOne(): Promise<void> {
+async function runOne(making = false): Promise<void> {
   shell.said = "";
-  await store.run(props.draft, [aid.value!]);
+  await store.run(props.draft, [aid.value!], { making });
   props.onChanged?.();
 }
 
 async function runAll(): Promise<void> {
   const chosen = checks.value!.filter((each) => !each.slow && each.needs === null).map((each) => each.aid);
-  await store.run(props.draft, chosen, true);
+  await store.run(props.draft, chosen, { several: true });
   shell.said = runs.stopped ? "Stopped" : "Done: Run all but slow";
   props.onChanged?.();
 }
 
-async function wrote(): Promise<void> {
-  delete runs.problems[aid.value!];
-  props.onChanged?.();
-  await read();
+async function file(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
+  shell.said = "";
+  try {
+    return await store.file(props.draft, aid.value!, run, body);
+  } finally {
+    props.onChanged?.();
+  }
 }
 </script>
 
@@ -93,7 +100,7 @@ async function wrote(): Promise<void> {
     </div>
     <div v-if="checks" class="grid items-start gap-6" :class="!alone && 'grid-cols-[11rem_minmax(0,1fr)]'">
       <CheckList v-if="!alone || !open" :checks="checks" :current="aid" :runs="runs" :class="!alone && 'sticky top-0'" @choose="choose" @all="runAll" @stop="store.stop(draft)" />
-      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :runs="runs" :alone="alone" @run="runOne" @wrote="wrote" @back="back" />
+      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :reading="reading" :runs="runs" :alone="alone" :file="file" @run="runOne()" @make="runOne(true)" @back="back" />
     </div>
   </div>
 </template>

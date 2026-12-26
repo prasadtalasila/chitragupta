@@ -4,7 +4,7 @@ review aid: it files no report.
 """
 
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.draft import dossier
@@ -15,7 +15,8 @@ from chitragupta.core.draft.spec import SpecError, spec_path
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _book_paths, _result_shape, _result_words, _units
+from chitragupta.core.review import _book_paths, _result_options, _result_shape, _result_words
+from chitragupta.core.review import _units
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
 from chitragupta.core.review._result_findings import CheckFinding, findings
 from chitragupta.core.review.agenda._identity import section_anchor
@@ -36,9 +37,7 @@ CHECKS = (
 
 SLOW = frozenset({"support", "verbatim"})
 
-NO_SEARCH = (
-    "No search is recorded for this draft, so there is nothing to compare its citations with."
-)
+NO_SEARCH = "No search is recorded for this draft, so this check needs a query each time it runs."
 
 _FORMATS = ("pdf", "md", "tex", "json")
 
@@ -52,9 +51,11 @@ class CheckResult(TypedDict):
     # The report is older than the draft: it may describe text that is gone.
     stale: bool
     slow: bool
-    # Why it cannot run as it is.
+    # Why it cannot run as it is, with a report on file or without one.
     needs: str | None
-    # Format to path, for each the report has.
+    # That the filed report was given options a run with the defaults would not repeat.
+    chosen: str | None
+    # Format to path, for each the report has. A render older than the report is of an earlier run.
     files: dict[str, str]
     # Empty unless this check was asked for.
     findings: list[CheckFinding]
@@ -81,16 +82,25 @@ def _shown(draft: Path) -> list[str]:
     return [*CHECKS, *digest, *(["union"] if _assembled(draft) else [])]
 
 
-def _searched(draft: Path) -> bool:
+def _recorded(draft: Path) -> list[str]:
     try:
-        return bool(recorded_queries(dossier.dossier_dir(draft)))
+        return recorded_queries(dossier.dossier_dir(draft))
     except dossier.DossierError:
-        return False
+        return []
+
+
+# In nanoseconds: a run writes its Markdown first and its renders in the same second.
+def _current(path: Path, report: Path) -> bool:
+    if path.suffix not in (".pdf", ".tex"):
+        return path.is_file()
+    return (
+        path.is_file() and report.is_file() and path.stat().st_mtime_ns >= report.stat().st_mtime_ns
+    )
 
 
 def _files(draft: Path, aid: str) -> dict[str, str]:
     paths = {fmt: review.report_path(draft, aid, fmt) for fmt in _FORMATS}
-    return {fmt: draft_relpath(path) for fmt, path in paths.items() if path.is_file()}
+    return {fmt: draft_relpath(path) for fmt, path in paths.items() if _current(path, paths["md"])}
 
 
 def _placed(draft: Path, found: list[CheckFinding], stale: bool) -> list[CheckFinding]:
@@ -104,40 +114,46 @@ def _placed(draft: Path, found: list[CheckFinding], stale: bool) -> list[CheckFi
     ]
 
 
-def _read(
-    draft: Path, aid: str, on_disk: bool, asked: bool
-) -> tuple[str | None, list[CheckFinding]]:
+class _Read(NamedTuple):
+    said: str | None
+    findings: list[CheckFinding]
+    chosen: str | None = None
+
+
+def _read(draft: Path, aid: str, on_disk: bool, asked: bool, recorded: list[str]) -> _Read:
     source = _read_aid_json(draft, aid)
     if source.reason is not None:
         path = review.report_path(draft, aid, "json")
         reason = source.reason.removeprefix(f"{path}: ")
-        return _result_words.UNREAD.format(reason=reason), []
+        return _Read(_result_words.UNREAD.format(reason=reason), [])
     if source.data is None:
-        return (_result_words.NO_DATA if on_disk else None), []
+        return _Read(_result_words.NO_DATA if on_disk else None, [])
     rows = _result_shape.rows(aid, source.data)
     if rows is None:
-        return _result_words.OLDER, []
-    said = _result_words.SENTENCES[aid](source.data, rows)
-    return said, findings(aid, source.data, rows) if asked else []
+        return _Read(_result_words.OLDER, [])
+    return _Read(
+        _result_words.SENTENCES[aid](source.data, rows),
+        findings(aid, source.data, rows) if asked else [],
+        _result_options.chosen(aid, source.data, recorded),
+    )
 
 
-def _needs(draft: Path, aid: str, on_disk: bool) -> str | None:
-    return NO_SEARCH if aid == "coverage" and not on_disk and not _searched(draft) else None
-
-
-def _check(draft: Path, aid: str, report: ReportFile | None, asked: bool) -> CheckResult:
+def _check(
+    draft: Path, aid: str, report: ReportFile | None, asked: bool, recorded: list[str]
+) -> CheckResult:
     on_disk = report is not None and filed(report)
-    said, found = _read(draft, aid, on_disk, asked)
+    read = _read(draft, aid, on_disk, asked, recorded)
     stale = report is not None and report["stale"]
     return CheckResult(
         aid=aid,
-        said=said,
+        said=read.said,
         modified=report["modified"] if report else None,
         stale=stale,
         slow=aid in SLOW,
-        needs=_needs(draft, aid, on_disk),
+        needs=NO_SEARCH if aid == "coverage" and not recorded else None,
+        chosen=read.chosen,
         files=_files(draft, aid) if on_disk else {},
-        findings=_placed(draft, found, stale),
+        findings=_placed(draft, read.findings, stale),
     )
 
 
@@ -151,7 +167,8 @@ def build_results(draft: Path, *, aid: str | None = None) -> ReviewResultsPayloa
     if aid is not None and aid not in shown:
         raise UsageRefused(f"{path.name} has no {aid} check; it has {', '.join(shown)}.")
     reports = {report["kind"]: report for report in report_files(path)}
+    recorded = _recorded(path)
     return ReviewResultsPayload(
         draft=draft_relpath(path),
-        checks=[_check(path, each, reports.get(each), each == aid) for each in shown],
+        checks=[_check(path, each, reports.get(each), each == aid, recorded) for each in shown],
     )

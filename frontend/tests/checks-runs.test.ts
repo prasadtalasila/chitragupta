@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 
-import { aidOf, all, check, checksAt, checksOf, find, finding, held, isWrite, NOT_RUN, open, press, row, shown, unfold, words } from "./checks-dom";
+import { aidOf, all, check, checksAt, checksOf, find, finding, held, isWrite, NOT_RUN, press, row, shown, unfold, words } from "./checks-dom";
 import { expectFolded, stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
 import { DRAFT } from "./steps-data";
@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 const NEEDS = "No search is recorded for this draft.";
-const needing = () => checksOf().map((each) => (each.aid === "coverage" ? check("coverage", { ...NOT_RUN, needs: NEEDS }) : each));
+const needing = (fields: Partial<ReturnType<typeof check>> = NOT_RUN) => checksOf().map((each) => (each.aid === "coverage" ? check("coverage", { ...fields, needs: NEEDS }) : each));
 const alert = () => words(find("[data-check-detail] [role=alert]"));
 const written = (asked: (part: string) => string[]) => asked("/api/review/").filter(isWrite).map(aidOf);
 const all_but_slow = "[data-checks-all]";
@@ -103,7 +103,7 @@ describe("Run again", () => {
 
 describe("Run all but slow", () => {
   it("runs all but the slow ones, one after another, and goes on past a failure", async () => {
-    const { asked, fetcher } = await checksAt(observer, { checks: needing(), refused: { quotation: "No quote file." } }, "&check=uncited");
+    const { asked, fetcher, bodies } = await checksAt(observer, { checks: needing(), refused: { quotation: "No quote file." } }, "&check=uncited");
     const steps = calls(fetcher, "steps=true");
     const release = held(fetcher, "/api/review/quotation/write");
     expect(words(find(all_but_slow))).toBe("Run all but slow");
@@ -117,6 +117,7 @@ describe("Run all but slow", () => {
     await vi.waitFor(() => expect(words(find(all_but_slow))).toBe("Run all but slow"));
     await shown();
     expect(written(asked)).toEqual(["provenance", "quotation", "uncited", "synthesis", "authorship"]);
+    expect(bodies("/api/review/synthesis/write")).toEqual([{ draft: DRAFT, formats: ["md"] }]);
     expect([words(row("quotation")), words(row("synthesis"))]).toEqual(["Quotation failed", "Synthesis"]);
     expect(words(find("[data-check-said]"))).toBe("The new uncited result.");
     expect(useShellStore().said).toBe("Done: Run all but slow");
@@ -167,10 +168,10 @@ describe("More", () => {
     expect(written(asked)).toEqual([]);
     expect(all("[data-run-form] [data-field]").map((field) => field.dataset.field)).toEqual(["min_run", "gap", "limit", "formats"]);
     const floor = find<HTMLInputElement>("#command-field-min_run");
-    floor.value = "6";
+    floor.value = "12";
     floor.dispatchEvent(new Event("input"));
     await press("[data-run-form] button[type=submit]");
-    expect(bodies("/api/review/verbatim/scan/write")).toEqual([{ draft: DRAFT, min_run: "6" }]);
+    expect(bodies("/api/review/verbatim/scan/write")).toEqual([{ draft: DRAFT, min_run: "12" }]);
     await vi.waitFor(() => expect(words(find("[data-check-said]"))).toBe("The new verbatim result."));
     expect(calls(fetcher, "steps=true")).toBe(steps + 1);
   });
@@ -225,20 +226,5 @@ describe("More", () => {
     expect(find<HTMLFieldSetElement>("[data-check-more] fieldset").disabled).toBe(true);
     release();
     await vi.waitFor(() => expect(find<HTMLFieldSetElement>("[data-check-more] fieldset").disabled).toBe(false));
-  });
-});
-
-describe("Coverage with no search recorded", () => {
-  it("asks coverage for a query when none is recorded", async () => {
-    const { bodies } = await checksAt(observer, { checks: needing() }, "&check=coverage");
-    expect([words(find("[data-check-needs]")), find("[data-check-run]"), find("[data-check-more]")]).toEqual([NEEDS, null, null]);
-    expect(words(find("[data-check-said]"))).toBe("Not run yet.");
-    const query = find<HTMLInputElement>("#command-field-queries");
-    query.value = "twin staleness";
-    query.dispatchEvent(new Event("input"));
-    await press("[data-run-form] button[type=submit]");
-    expect(bodies("/api/review/coverage/write")).toEqual([{ draft: DRAFT, queries: ["twin staleness"] }]);
-    await vi.waitFor(() => expect(words(find("[data-check-said]"))).toBe("The new coverage result."));
-    expect([open(), find("[data-check-needs]"), words(find("[data-check-run]"))]).toEqual(["coverage", null, "Run again"]);
   });
 });

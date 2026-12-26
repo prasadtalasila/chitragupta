@@ -179,7 +179,7 @@ describe("Download", () => {
     expect(all("[data-download]")).toEqual([]);
     await press(row("quotation"));
     await press("[data-check-download]");
-    expect(all("[data-download]").map(words)).toEqual(["Markdown", "JSON"]);
+    expect(all("[data-download]").map(words)).toEqual(["Make the PDF", "Markdown", "JSON"]);
   });
 
   it("offers none for a check never run, and says why a file could not be fetched", async () => {

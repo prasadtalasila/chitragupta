@@ -67,7 +67,7 @@ def _check(check: CheckResult) -> str:
     slow = " (slow)" if check["slow"] else ""
     said = check["said"] or "Not run yet."
     lines = [f"  {check['aid']}{slow}: {said}{_filed(check)}"]
-    lines += [f"      {check['needs']}"] if check["needs"] else []
+    lines += [f"      {words}" for words in (check["needs"], check["chosen"]) if words]
     return "\n".join([*lines, *(_finding(finding) for finding in check["findings"])])
 
 

@@ -60,6 +60,20 @@ describe("the Checks page, on a copy of the sample project", () => {
     expect(await words(page, "[data-check-said]")).toBe(results(app, "authorship").said);
   });
 
+  it("runs all but the slow ones, filing no PDF, and offers to make the open check's", async () => {
+    const last = page.waitForResponse((response) => response.url().endsWith("/api/review/authorship/write"), { timeout: 120_000 });
+    await page.click("[data-checks-all]");
+    await last;
+    await page.waitForFunction(() => document.querySelector("[data-checks-all]")?.textContent === "Run all but slow", { timeout: 120_000 });
+    expect(await page.$$eval("[data-check]", (rows) => rows.map((row) => row.textContent!).filter((text) => text.includes("failed")))).toEqual([]);
+    await page.click('[data-check="uncited"]');
+    await page.waitForSelector(READY("uncited"));
+    await page.click("[data-check-download]");
+    await page.waitForSelector("[data-download]");
+    expect(await page.$$eval("[data-download]", (items) => items.map((item) => item.textContent))).toEqual(["Make the PDF", "Markdown", "JSON"]);
+    await page.keyboard.press("Escape");
+  });
+
   it("runs Verbatim's Locate… from More, printing the CLI's answer", async () => {
     await go(page, `${AT}?step=overlap`, READY("verbatim"));
     await page.click("[data-check-more] summary");
