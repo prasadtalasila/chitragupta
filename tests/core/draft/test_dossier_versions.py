@@ -1,6 +1,7 @@
 import errno
 import json
 import os
+import shlex
 import shutil
 from pathlib import Path
 
@@ -664,14 +665,16 @@ def test_a_boundary_that_cannot_be_written_keeps_the_version(isolated_config):
         build_dossier_snapshot(str(draft), "a", new_revision=True)
 
     assert [snap.label for snap in _versions.list_versions(draft)] == ["a"]
-    assert str(refused.value).splitlines()[1:] == [KEPT]
+    assert str(refused.value).splitlines()[1:] == [_kept(draft, "a", "a")]
     assert "run this again" not in str(refused.value)
 
 
-KEPT = (
-    "The version was kept, as 001-a, but its revision row is missing. Once this is fixed, "
-    "`draft dossier mark-revision` adds the row."
-)
+def _kept(draft, slug, label):
+    return (
+        f"The version was kept, as 001-{slug}, but its revision row is missing. Once this is "
+        f"fixed, `draft dossier mark-revision {shlex.quote(str(draft))} --label {label}` adds the "
+        "row."
+    )
 
 
 def test_a_boundary_that_fails_for_another_reason_also_says_the_version_was_kept(
@@ -681,7 +684,9 @@ def test_a_boundary_that_fails_for_another_reason_also_says_the_version_was_kept
         raise OSError(errno.EIO, "Input/output error")
 
     monkeypatch.setattr(_versions_commands, "append_revision", failing)
+    draft = _draft()
     with pytest.raises(EnvironmentRefused) as refused:
-        build_dossier_snapshot(str(_draft()), "a", new_revision=True)
+        build_dossier_snapshot(str(draft), "sent to Ben", new_revision=True)
 
-    assert str(refused.value) == f"[Errno {errno.EIO}] Input/output error\n{KEPT}"
+    told = _kept(draft, "sent-to-ben", "'sent to Ben'")
+    assert str(refused.value) == f"[Errno {errno.EIO}] Input/output error\n{told}"

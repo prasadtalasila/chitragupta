@@ -1,6 +1,7 @@
 """`dossier snapshot` and `versions`' builders: `_versions` keeps the snapshots."""
 
 import re
+import shlex
 from dataclasses import asdict
 from pathlib import Path
 from typing import TypedDict
@@ -60,9 +61,10 @@ def _mark_revision(draft: Path, snap: Snapshot) -> None:
     except OSError as error:
         # The cause alone: its fix says to run this again, which the label just used refuses.
         cause = str(failures.explained(error) or error).partition("\n")[0]
+        words = ["draft", "dossier", "mark-revision", str(draft), "--label", snap.label]
         raise EnvironmentRefused(
             f"{cause}\nThe version was kept, as {snap.path.name}, but its revision row is missing. "
-            "Once this is fixed, `draft dossier mark-revision` adds the row."
+            f"Once this is fixed, `{shlex.join(words)}` adds the row."
         ) from error
 
 
