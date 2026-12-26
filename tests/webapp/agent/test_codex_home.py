@@ -144,6 +144,7 @@ def test_the_fixed_keys_override_the_persons_policy(person, root):
         "daemon_auto_start": False,
         "daemon_updates": False,
         "sleep_tool": False,
+        "unified_exec_tty": False,
     }
     assert "approval_policy" not in written
 

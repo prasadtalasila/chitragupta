@@ -91,6 +91,8 @@ machine's name and a zero `installationId`.
 | `project_layer_untrusted.jsonl` | CX11 | The same project under the home this change builds, which writes `trust_level = "untrusted"`: no MCP server, no hook, and `touch` asks |
 | `project_layer_auto_trust.jsonl` | CX11 | The same project with no trust decision in the home: `config/read` before and after `thread/start`, which trusts the project and loads its layer; `touch` runs with no request |
 | `project_layer_keys.jsonl` | CX11 | A trusted project whose `.codex/config.toml` sets `sandbox_mode`, `shell_environment_policy.set`, a model provider and `notify`: `origins` names the project layer for the first two only |
+| `terminal_stdin.jsonl` | Terminal input | Recorded 2026-12-26 under every fixed key but `unified_exec_tty`: `exec_command` with `tty` asks, then `write_stdin` types a line into it with no request, and the file holds the line. Some notifications are left out |
+| `terminal_off.jsonl` | Terminal input | The same calls under every fixed key: `config/read` reports each as written, Codex refuses to open the terminal, and there is nothing to type into |
 
 The three S3 transcripts were recorded on 2026-12-02 with the same
 release and stand-in, the home built by `codex_home.prepare` (so with
