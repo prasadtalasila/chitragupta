@@ -148,6 +148,7 @@ VIEWS = (
     ReadView("/api/draft/style-notes/show", "draft style-notes show", _same("citekey")),
     ReadView("/api/draft/tokens/show", "draft tokens show", _same("draft", "by")),
     ReadView("/api/review/activity", "review activity", _same("since", "draft", "stale", "limit")),
+    ReadView("/api/review/results", "review results", _same("draft", "aid")),
     ReadView("/api/review/provenance", "review provenance", _same("draft")),
     ReadView("/api/review/sources", "review sources", _same("draft")),
     ReadView("/api/review/candidates", "review candidates", _same("draft")),

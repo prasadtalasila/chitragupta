@@ -123,6 +123,7 @@ ARGV = {
     "review digest": [DRAFT],
     "review authorship": [DRAFT],
     "review activity": [],
+    "review results": [DRAFT],
     "review sources": [DRAFT],
     "review candidates": [DRAFT],
     "review uncited-cards": [DRAFT],

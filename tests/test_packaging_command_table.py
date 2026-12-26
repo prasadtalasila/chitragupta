@@ -81,6 +81,7 @@ REVIEW_FLAT_AIDS = {
     "union",
     "digest",
     "authorship",
+    "results",
     "sources",
     "candidates",
     "uncited-cards",

@@ -192,6 +192,23 @@ REVIEW_CASES = (
     ),
     _get(124, "/api/review/sources", {"draft": SURVEY}, "review", "sources", SURVEY),
     _get(124, "/api/review/sources", {"draft": MISSING}, "review", "sources", MISSING),
+    *(
+        _get(162, "/api/review/results", {"draft": d}, "review", "results", d)
+        for d in (SURVEY, TRUST, BOOK_TEX, MISSING)
+    ),
+    *(
+        _get(
+            162,
+            "/api/review/results",
+            {"draft": SURVEY, "aid": aid},
+            "review",
+            "results",
+            SURVEY,
+            "--aid",
+            aid,
+        )
+        for aid in ("provenance", "verbatim", "synthesis", "union")
+    ),
     _get(125, "/api/review/candidates", {"draft": SURVEY}, "review", "candidates", SURVEY),
     _get(125, "/api/review/candidates", {"draft": MISSING}, "review", "candidates", MISSING),
     *(

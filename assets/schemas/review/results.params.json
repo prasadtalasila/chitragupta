@@ -1,0 +1,28 @@
+{
+  "leaf": "review results",
+  "help": "what every check of this draft last found, from the filed reports",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    },
+    {
+      "dest": "aid",
+      "flag": "--aid",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Also list this check's findings, such as uncited"
+    }
+  ]
+}

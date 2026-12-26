@@ -80,6 +80,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "digest": "how much of a verbatim digest is not the sources' own words?",
             "authorship": "who wrote the words, equations, code and figures?",
             "activity": "what changed in each draft, and which reviews are now stale?",
+            "results": "what every check of this draft last found, from the filed reports",
             "sources": "the passage and score beside each citation, from the filed reports",
             "candidates": "each section's uncited candidates, from the filed coverage report",
             "uncited-cards": "each uncited sentence, with a source search and an accept command",

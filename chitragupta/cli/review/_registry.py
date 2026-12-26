@@ -14,6 +14,7 @@ from chitragupta.cli.review import (
     figure,
     provenance,
     quotation,
+    results,
     authorship,
     sources,
     support,
@@ -48,6 +49,7 @@ AIDS = {
 # check below leaves them out.
 VERBS = {
     "activity": (activity, verbs("review")["activity"]),
+    "results": (results, verbs("review")["results"]),
     "sources": (sources, verbs("review")["sources"]),
     "candidates": (candidates, verbs("review")["candidates"]),
     "uncited-cards": (uncited_cards, verbs("review")["uncited-cards"]),

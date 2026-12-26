@@ -306,8 +306,8 @@ that asks every time keeps its own card. A search query is a word too:
 one spelled exactly `.env`, `.git` or `config.toml` is refused, and
 `"git workflows"` or `environment` is not.
 
-The tier table has 159 rows (113 commands, 46 flag-selected modes) in
-five classes: 67 read, 27 regenerable output, 4 pipeline writers, 57
+The tier table has 160 rows (114 commands, 46 flag-selected modes) in
+five classes: 68 read, 27 regenerable output, 4 pipeline writers, 57
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's

@@ -52,6 +52,7 @@ ORDER = {
         "digest",
         "authorship",
         "activity",
+        "results",
         "sources",
         "candidates",
         "uncited-cards",

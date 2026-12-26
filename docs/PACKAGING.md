@@ -98,9 +98,9 @@ version.
 `chitragupta review` takes the twelve aids (`provenance`, `coverage`,
 `synthesis`, `figure`, `uncited`, `quotation`, `agenda`, `support`,
 `union`, `digest`, `authorship`, and `verbatim` with its `overlap`,
-`scan`, `recheck` and `locate`), five commands that read what the
-aids filed (`activity`, `sources`, `candidates`, `uncited-cards` and
-`verbatim-cards`), and `feedback`, which checks an agent's comments on
+`scan`, `recheck` and `locate`), six commands that read what the aids
+filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
+and `verbatim-cards`), and `feedback`, which checks an agent's comments on
 one section.
 
 ### 🧠 `enrich` -- optional, whole-corpus
@@ -108,9 +108,9 @@ one section.
 `chitragupta enrich` runs all seven stages, or the ones `--stages`
 names.
 
-That is 4 layers and 45 verbs and aids (5 + 21 + 18 + 1), plus 4
+That is 4 layers and 46 verbs and aids (5 + 21 + 19 + 1), plus 4
 package-level commands beside `webapp`, giving
-**109 invocable leaf commands**: 7 + 5 + (9 + 66) + (17 + 4) + 1. A test
+**110 invocable leaf commands**: 7 + 5 + (9 + 66) + (18 + 4) + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 
