@@ -13,9 +13,8 @@ from chitragupta.core.config_load import ConfigValueError, NoProjectError
 from chitragupta.core.refusals import EnvironmentRefused, Refusal
 
 EXIT_NO_PROJECT = 2
-# What a shell reports for a program ended by SIGPIPE.
+# What a shell reports for a program ended by SIGPIPE, and as silent as one: `| head` is no error.
 EXIT_PIPE_CLOSED = 141
-PIPE_CLOSED = "Output cut short: the program reading it closed the pipe."
 # `draft gate` could not check anything: the code `citation_gate_hook.py`
 # blocks on as "not a bad citekey". Pinned to `ledger_refusals.EXIT_UNREADABLE`
 # in tests/cli/test_entry.py.
@@ -91,7 +90,6 @@ def guarded(layer: str, args: Sequence[str], run: Callable[[], int]) -> int:
         return _refused(exc, layer, args)
     except (OSError, UnicodeDecodeError) as exc:
         if isinstance(exc, BrokenPipeError) and _pipe_closed():
-            _run.complain(PIPE_CLOSED)
             return EXIT_PIPE_CLOSED
         known = _explained(exc)
         if known is None:

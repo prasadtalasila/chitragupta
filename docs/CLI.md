@@ -127,7 +127,7 @@ than this:
 | `2` | Bad usage: an unknown flag, flags that do not combine, a value of the wrong shape; or another run holds the lock |
 | `3` | SQLite will not read the ledger: `corpus ledger`, `corpus citations`, `draft gate` and `draft retrieve`. Any other command that needs it exits 1. `corpus sync`, `enrich` and `draft carry` give `3` their own meaning |
 | `130` | You stopped it with Ctrl+C |
-| `141` | The program reading its output, such as `head`, closed the pipe |
+| `141` | The program reading its output, such as `head`, closed the pipe; nothing is printed |
 
 **A problem with your files or your machine is a message, not a
 traceback.** It names the file and what to do, and the command exits

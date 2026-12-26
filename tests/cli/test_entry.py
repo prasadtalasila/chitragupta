@@ -128,13 +128,13 @@ class _Closed(io.StringIO):
         return 99
 
 
-def test_a_closed_pipe_is_a_line_and_stdout_goes_nowhere_after_it(monkeypatch, capsys):
+def test_a_closed_pipe_is_silent_and_stdout_goes_nowhere_after_it(monkeypatch, capsys):
     pointed = []
     monkeypatch.setattr(entry.os, "dup2", lambda _null, fd: pointed.append(fd))
     monkeypatch.setattr(sys, "stdout", _Closed())
     assert entry.guarded("corpus", [], lambda: 0) == 141
     assert pointed == [99]
-    assert capsys.readouterr().err == f"{entry.PIPE_CLOSED}\n"
+    assert capsys.readouterr().err == ""
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="no poll on Windows")
@@ -186,11 +186,11 @@ READER_GONE = (
     ("body", "code", "told"),
     [
         (CTRL_C, 130, front.INTERRUPTED),
-        (READER_GONE.format(n=9), 141, entry.PIPE_CLOSED),
-        (READER_GONE.format(n=99_999), 141, entry.PIPE_CLOSED),
+        (READER_GONE.format(n=9), 141, ""),
+        (READER_GONE.format(n=99_999), 141, ""),
     ],
 )
-def test_a_real_process_ends_on_its_line_alone(body, code, told):
+def test_a_real_process_ends_without_a_traceback(body, code, told):
     ended = run_python("-c", SCRIPT.format(body), timeout=30)
     assert (ended.returncode, ended.stderr.strip()) == (code, told)
 
