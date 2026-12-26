@@ -41,8 +41,8 @@ only inside a project.
 
 ## 📐 Step 1: start the draft
 
-On Home, under **Start a draft**, choose the genre's card (below 1200px,
-press **New draft** first). Its dialog has two tabs.
+On Home, under **Start a draft**, choose the genre's card (in a
+smaller window, press **+ New draft** first). Its dialog has two tabs.
 
 **Simple** asks these:
 

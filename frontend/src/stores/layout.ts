@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 
 import { clamped, DEFAULTS, fitted, foldedWidth, ICON, MINIMUMS, parseWidth, type SidePane } from "@/layout/sizes";
-import { fit, HANDLE, PAPER_MIN, ROOMY_BAR, type Tier, yieldsAt } from "@/layout/tiers";
+import { fit, HANDLE, HOME_COLUMNS, PAPER_MIN, ROOMY_BAR, type Tier, yieldsAt } from "@/layout/tiers";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
 import { type Screen, SCREENS } from "@/shell/screens";
 
@@ -102,6 +102,9 @@ export const useLayoutStore = defineStore("layout", {
       const shown = this.yielded ? this.beside.filter((pane) => pane !== side) : this.beside;
       const room = state.width - this.beside.length * HANDLE - (this.yielded ? ICON : 0) - PAPER_MIN;
       return fitted(this.clampedPx, shown, room);
+    },
+    homeColumns(state): boolean {
+      return state.width - this.px.agent - HANDLE >= HOME_COLUMNS;
     },
     consoleShown(state): boolean {
       return this.tier === "narrow" ? state.narrowConsoleOpen : state.consoleOpen;

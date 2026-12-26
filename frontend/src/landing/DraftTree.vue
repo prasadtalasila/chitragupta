@@ -117,7 +117,7 @@ function secondary(node: TreeNode): string | null {
       />
       <Folder v-if="item.value.kind === 'folder'" aria-hidden="true" class="text-muted-foreground size-3.5 shrink-0" />
       <span class="flex min-w-0 flex-col">
-        <span data-part="label" :class="cn('truncate', item.value.kind !== 'folder' && 'font-medium')">{{ item.value.label }}</span>
+        <span data-part="label" :class="cn(narrow ? 'line-clamp-2' : 'truncate', item.value.kind !== 'folder' && 'font-medium')">{{ item.value.label }}</span>
         <span v-if="!narrow && secondary(item.value)" class="text-muted-foreground truncate text-xs">{{ secondary(item.value) }}</span>
       </span>
       <span v-if="item.value.count !== undefined" class="bg-muted text-muted-foreground ms-1 rounded-full px-1.5 text-xs">{{ item.value.count }}</span>
@@ -127,7 +127,7 @@ function secondary(node: TreeNode): string | null {
         :drifted="drifted.has(item.value.draft!)"
         :reviews="reviewsOf(item.value.draft!)"
         :stale="staleOf(item.value.draft!)"
-        :mode="layout.tier === 'wide' ? 'chips' : 'menu'"
+        mode="menu"
       />
     </TreeItem>
   </TreeRoot>

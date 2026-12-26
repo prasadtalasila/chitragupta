@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Plus } from "lucide-vue-next";
-import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue";
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -30,6 +30,14 @@ function choose(chosen: Genre): void {
   dialogOpen.value = true;
 }
 
+// The cards return to the screen, so their sheet goes: one page never holds them twice.
+watch(
+  () => layout.homeColumns,
+  (shown) => {
+    if (shown) cardsOpen.value = false;
+  },
+);
+
 // A screen asks again on each visit; the first visit's read is the page load's.
 onMounted(() => void status.revisit());
 onBeforeUnmount(() => (shell.landingNotice = null));
@@ -45,10 +53,10 @@ onBeforeUnmount(() => (shell.landingNotice = null));
             <Button variant="outline" size="xs" @click="shell.landingNotice = null">Dismiss</Button>
           </div>
           <PaperSearch />
-          <div class="grid gap-6 @[720px]:grid-cols-2">
-            <GenreCards v-if="layout.tier === 'wide'" class="order-last @[720px]:order-first" @choose="choose" />
+          <div class="grid gap-6" :class="layout.homeColumns && 'grid-cols-2'">
+            <GenreCards v-if="layout.homeColumns" @choose="choose" />
             <ContinueList>
-              <template v-if="layout.tier !== 'wide'" #start>
+              <template v-if="!layout.homeColumns" #start>
                 <Button variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
               </template>
             </ContinueList>

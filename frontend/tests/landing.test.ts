@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GENRES } from "@/landing/genres";
+import { useLayoutStore } from "@/stores/layout";
 
 import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
@@ -174,15 +175,35 @@ describe("a genre named in the address", () => {
   });
 });
 
-describe("at 900 to 1199px", () => {
-  it("shows New draft in place of the genre cards, opening the same sheet", async () => {
-    await landing(1024);
+describe("where a half of the screen is too short for a draft's name", () => {
+  it.each([1024, 1200, 1420])("shows New draft above Continue at %ipx in place of the genre cards, opening the same sheet", async (width) => {
+    await landing(width);
     expect(document.querySelector("[data-genre]")).toBeNull();
     const tree = document.querySelector('[role="tree"]')!;
     expect(button("New draft").compareDocumentPosition(tree) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     button("New draft").click();
     await settle();
     expect(document.querySelectorAll('[role="dialog"] [data-genre]')).toHaveLength(7);
+  });
+});
+
+describe("as the room for the genre cards comes and goes", () => {
+  it("brings the cards back from 1421px, or once the Agent pane is folded, and closes their sheet", async () => {
+    await landing(1420);
+    button("New draft").click();
+    await settle();
+    const layout = useLayoutStore();
+    layout.setWidth(1421);
+    await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(button("New draft")).toBeUndefined();
+    expect(document.querySelectorAll("[data-genre]")).toHaveLength(7);
+    layout.setWidth(1200);
+    await settle();
+    expect(document.querySelector("[data-genre]")).toBeNull();
+    layout.setCollapsed("agent", true);
+    await settle();
+    expect(document.querySelectorAll("[data-genre]")).toHaveLength(7);
   });
 });
 

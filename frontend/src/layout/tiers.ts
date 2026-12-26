@@ -4,6 +4,8 @@ export const PAPER_MIN = 380;
 export const HANDLE = 1;
 // From here the top bar has room for the version and the search box's shortcut hint beside a long title.
 export const ROOMY_BAR = 1400;
+// Home's width from which its two columns leave 45 characters of a draft's name beside both its marks and its menu.
+export const HOME_COLUMNS = 1040;
 
 // #1261: three panes from 1200px, two from 900px, but only while the flexible pane keeps its minimum.
 // `side` is the third pane's width, 0 on a two-pane screen.
