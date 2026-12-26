@@ -134,16 +134,32 @@ export function topBarOverlaps(page: Page): Promise<string[]> {
     const header = document.querySelector("header")!;
     const bar = header.getBoundingClientRect();
     const name = (found: Element) => found.getAttribute("aria-label") || found.textContent?.trim() || found.tagName;
-    const controls = [...header.querySelectorAll("a, button, input, :scope > span, [role=status]")]
+    // Find and Query are drawn over the search box's own end on purpose.
+    const inBox = (one: Element, other: Element) => one.matches("[role=search] input") && other.matches("[role=radio]");
+    const controls = [...header.querySelectorAll("a, button, input, :scope > span, [role=status], nav[aria-label=Breadcrumb] [aria-current=page]")]
       .filter((found) => found.checkVisibility() && found.getBoundingClientRect().width > 0)
-      .map((found) => ({ name: name(found), box: found.getBoundingClientRect() }));
+      .map((found) => ({ found, name: name(found), box: found.getBoundingClientRect() }));
     const crossed = controls.flatMap((one, index) =>
       controls
         .slice(index + 1)
+        .filter(({ found }) => !inBox(one.found, found))
         .filter(({ box }) => box.left < one.box.right - 0.5 && box.right > one.box.left + 0.5 && box.top < one.box.bottom && box.bottom > one.box.top)
         .map((other) => `${one.name} / ${other.name}`),
     );
     return [...crossed, ...controls.filter(({ box }) => box.left < bar.left || box.right > bar.right).map(({ name: left }) => `${left} leaves the bar`)];
+  });
+}
+
+// How much room the search box's placeholder has left, in px: below zero, its end is cut.
+export function placeholderRoom(page: Page): Promise<number> {
+  return page.$eval("header [role=search] input", (found) => {
+    const box = found as HTMLInputElement;
+    const style = getComputedStyle(box);
+    const pen = document.createElement("canvas").getContext("2d")!;
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    // Not clientWidth: Chrome leaves a search input's padding out of it, and Firefox does not.
+    const sides = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth].reduce((sum, side) => sum + parseFloat(side), 0);
+    return box.getBoundingClientRect().width - sides - pen.measureText(box.placeholder).width;
   });
 }
 

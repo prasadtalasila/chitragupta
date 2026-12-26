@@ -2,6 +2,8 @@ export type Tier = "wide" | "medium" | "narrow";
 
 export const PAPER_MIN = 380;
 export const HANDLE = 1;
+// From here the top bar has room for the version and the search box's shortcut hint beside a long title.
+export const ROOMY_BAR = 1400;
 
 // #1261: three panes from 1200px, two from 900px, but only while the flexible pane keeps its minimum.
 // `side` is the third pane's width, 0 on a two-pane screen.

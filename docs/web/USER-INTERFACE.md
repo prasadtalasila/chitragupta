@@ -29,7 +29,8 @@ same on every screen. Only the side pane and the main pane change.
 
 From left to right:
 
-- **chitragupta** goes Home. The version is beside it.
+- **chitragupta** goes Home. The version is beside it
+  on a wide window, and in its tooltip on any.
 - **Home**, **Corpus** and **Activity** are the three places. The number
   beside Activity counts the drafts with a review older than the draft.
 - **The breadcrumb** says where you are. Its earlier parts are links.

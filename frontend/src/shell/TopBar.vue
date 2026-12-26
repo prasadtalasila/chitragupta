@@ -24,6 +24,8 @@ const shell = useShellStore();
 const menuLoaded = ref(false);
 const help = useHelp();
 const version = computed(() => (/^\d/.test(connection.version) ? `v${connection.version}` : connection.version));
+const homeTitle = computed(() => ["Home", connection.project, version.value].filter(Boolean).join(" · "));
+const searchSpace = computed(() => (layout.tier === "narrow" ? "ml-auto shrink-0" : ["flex-1 justify-center", layout.roomyBar ? "min-w-76" : "min-w-64"]));
 
 function openMenu(): void {
   menuLoaded.value = true;
@@ -33,11 +35,11 @@ function openMenu(): void {
 
 <template>
   <header class="relative flex h-12 shrink-0 items-center border-b px-3" :class="layout.tier === 'narrow' ? 'gap-1' : 'gap-2'">
-    <RouterLink v-if="layout.tier !== 'narrow'" to="/" aria-label="chitragupta, Home" :title="`Home · ${connection.project}`" class="inline-flex shrink-0 items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
-    <span v-if="layout.tier !== 'narrow' && connection.version" class="text-muted-foreground shrink-0 text-xs">{{ version }}</span>
+    <RouterLink v-if="layout.tier !== 'narrow'" to="/" aria-label="chitragupta, Home" :title="homeTitle" class="inline-flex shrink-0 items-center justify-center rounded-md font-semibold underline-offset-2 hover:underline">chitragupta</RouterLink>
+    <span v-if="layout.roomyBar && connection.version" class="text-muted-foreground shrink-0 text-xs">{{ version }}</span>
     <PlaceSwitcher />
     <BreadcrumbNav v-if="layout.tier !== 'narrow'" />
-    <div class="flex" :class="layout.tier === 'narrow' ? 'ml-auto shrink-0' : 'min-w-0 flex-1 justify-center'">
+    <div class="flex" :class="searchSpace">
       <SearchBox />
     </div>
     <div class="flex shrink-0 items-center" :class="layout.tier === 'narrow' ? 'gap-1' : 'gap-2'">

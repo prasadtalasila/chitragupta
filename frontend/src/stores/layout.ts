@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 
 import { clamped, DEFAULTS, fitted, foldedWidth, ICON, MINIMUMS, parseWidth, type SidePane } from "@/layout/sizes";
-import { fit, HANDLE, PAPER_MIN, type Tier, yieldsAt } from "@/layout/tiers";
+import { fit, HANDLE, PAPER_MIN, ROOMY_BAR, type Tier, yieldsAt } from "@/layout/tiers";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
 import { type Screen, SCREENS } from "@/shell/screens";
 
@@ -81,6 +81,7 @@ export const useLayoutStore = defineStore("layout", {
       const side = spec.side === null ? 0 : spec.yields ? ICON : MINIMUMS[spec.side];
       return fit(state.width, side, MINIMUMS.agent);
     },
+    roomyBar: (state): boolean => state.width >= ROOMY_BAR,
     // The side panes in this tier's group, each with its handle.
     beside(state): SidePane[] {
       const side = SCREENS[state.screen].side;
