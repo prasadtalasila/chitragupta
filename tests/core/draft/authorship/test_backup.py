@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from chitragupta.core import _file_lock, config, events
+from chitragupta.core import _file_lock, config
 from chitragupta.core._journal_steps import _relative, journal_dir
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.authorship import (
@@ -47,13 +47,6 @@ HALF = "one two three four five sixty seventy eighty ninety hundred\n"
 LEFT_OUT = (
     "The authorship record does not hold the text of 001-first, so this backup leaves it out."
 )
-
-
-@pytest.fixture
-def notes(monkeypatch):
-    found = []
-    monkeypatch.setattr(events, "note", found.append)
-    return found
 
 
 @pytest.fixture
