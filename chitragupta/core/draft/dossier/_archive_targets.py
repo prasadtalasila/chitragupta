@@ -36,9 +36,12 @@ def _check_above(names: list[str], here: set[str]) -> None:
             continue
         if not os.path.lexists(folder):
             return
-        if not os.path.isdir(folder):
-            raise _refused(folder, "is a file here, and a folder in the backup")
-        _refuse_link_out(folder)
+        # What is above it was looked at, so only a link can lead out. To resolve each folder would
+        # look at all those above it again.
+        if os.path.isjunction(folder) or not stat.S_ISDIR(os.lstat(folder).st_mode):
+            if not os.path.isdir(folder):
+                raise _refused(folder, "is a file here, and a folder in the backup")
+            _refuse_link_out(folder)
         here.add(folder)
 
 

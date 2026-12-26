@@ -239,3 +239,31 @@ def test_folders_that_are_not_here_are_looked_for_once(archive, monkeypatch):
     tar_of(archive, "drafts/new/" + "x/" * 200 + "a.md")
     build_dossier_restore(str(archive))
     assert len(seen) == 3
+
+
+def test_only_a_link_is_followed_among_the_folders_that_are_here(archive, monkeypatch):
+    folder = config.DRAFTS_DIR / ("x/" * 40)
+    folder.mkdir(parents=True)
+    followed, resolves = [], config.resolves_inside
+    monkeypatch.setattr(
+        config, "resolves_inside", lambda *paths: followed.append(paths) or resolves(*paths)
+    )
+    tar_of(archive, "drafts/" + "x/" * 40 + "a.md")
+    build_dossier_restore(str(archive))
+    assert followed == []
+
+
+def test_a_link_that_stays_in_content_is_no_hindrance_but_one_below_it_may_be(
+    archive, tmp_path_factory
+):
+    try:
+        (config.DRAFTS_DIR / "in").symlink_to(config.DRAFTS_DIR / "topic")
+        (config.DRAFTS_DIR / "topic" / "out").symlink_to(tmp_path_factory.mktemp("elsewhere"))
+    except OSError:
+        pytest.skip("links not supported here")
+    tar_with(archive, {"drafts/in/new.md": b"new"})
+    assert build_dossier_restore(str(archive))["new"]
+    tar_with(archive, {"drafts/in/out/new.md": b"new"})
+    assert _blocked(archive, True) == (
+        "content/drafts/in/out leads out of content through a link. Nothing was restored."
+    )
