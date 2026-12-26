@@ -4,10 +4,10 @@ import os
 from pathlib import Path
 
 from chitragupta.core.tokens import _log, _session
-from chitragupta.core.tokens._run_mark import mark_run
+from chitragupta.core.tokens._run_mark import mark_run, start_run
 from chitragupta.core.tokens._usage import Reading, Usage
 
-__all__ = ["Reading", "Usage", "checkpoint", "log_size", "mark_run"]
+__all__ = ["Reading", "Usage", "checkpoint", "log_size", "mark_run", "start_run"]
 
 
 def checkpoint(harness: str, session_id: str, transcript: str | None, root: Path) -> None:

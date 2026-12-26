@@ -90,10 +90,11 @@ draft ([CLI.md](CLI.md#-chitragupta-draft-tokens)). Every writing and
 revising skill ends with `draft tokens mark`, which names the draft; a
 hook at the end of every turn appends a `checkpoint` line with the
 session's running total, so the model calls after the mark are counted
-too. In the webapp, the server marks each turn that ends with a draft
-bound, and a `mark` an OpenCode agent runs there reads the webapp's own
-OpenCode database, never yours. All read the harness's own session log
-and write `content/tokens.jsonl`, never prompt or response text.
+too. In the webapp, the server writes a `start` line as a turn begins and
+marks each turn that ends with a draft bound, and a `mark` an OpenCode
+agent runs there reads the webapp's own OpenCode database, never yours.
+All read the harness's own session log and write `content/tokens.jsonl`,
+never prompt or response text.
 
 | Harness | What runs at the end of a turn | Where it is registered | What it needs |
 | --- | --- | --- | --- |

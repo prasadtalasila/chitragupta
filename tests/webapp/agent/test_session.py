@@ -24,6 +24,7 @@ LS = Command("ls /elsewhere")
 
 class Scripted:
     harness = "claude"
+    environment = {}
     note = None
 
     def __init__(self):

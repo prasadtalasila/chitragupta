@@ -37,6 +37,7 @@ def _is_mark(raw: bytes, harness: str, session: str) -> bool:
         and row.get("kind") == "mark"
         and row.get("harness") == harness
         and row.get("session") == session
+        and row.get("agent") is None
     )
 
 

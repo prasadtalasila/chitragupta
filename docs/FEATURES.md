@@ -345,11 +345,12 @@ appends the running token total of the Claude Code, Codex or OpenCode
 session to `content/tokens.jsonl`, with the draft, the model and the
 effort level, and never any prompt or response text. The webapp writes
 the same mark after each agent turn that has a draft bound. A skill's
-first command writes a `start` line, so what the session did before the
-run is not charged to the draft, and a mark from inside one subagent
-counts only that subagent. `draft tokens show` reads the log back, by
-draft, skill, harness or session, and marks a figure that includes
-earlier session work ([CLI.md](CLI.md#-chitragupta-draft-tokens)).
+first command writes a `start` line, and so does the webapp as a turn
+begins, so what the session did before the run is not charged to the
+draft, and a mark from inside one subagent counts only that subagent.
+`draft tokens show` reads the log back, by draft, skill, harness or
+session, and marks a figure that includes earlier session work
+([CLI.md](CLI.md#-chitragupta-draft-tokens)).
 
 ### 🧠 The agent's model and effort in the webapp
 

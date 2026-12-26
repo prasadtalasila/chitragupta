@@ -340,6 +340,11 @@ def _totals(payload):
     return found
 
 
+def test_a_turn_after_draftless_turns_is_charged_alone(log):
+    log(_line(1, 500), _line(2, 500, "start"), _line(3, 520, "mark", B))
+    assert _totals(_show.build_tokens_show(None, "draft")) == {B: 20, "unattributed": 500}
+
+
 def test_work_after_the_turn_of_the_last_mark_is_not_tied_to_a_draft(log):
     log(_line(1, 100, "mark", A, "s"), _line(2, 150), _line(3, 400))
     payload = _show.build_tokens_show(None, "draft")

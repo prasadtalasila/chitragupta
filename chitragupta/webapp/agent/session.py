@@ -73,7 +73,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self._resume: str | None = None
         self._marks: set[asyncio.Task] = set()
         self._feedback_calls: set[str] = set()
-        self._last_mark: asyncio.Task | None = None
+        self._last_mark = self._marked_draft = None
         self._summaries: dict[str, Asked] = {}
         self._threads: dict[str, Thread] = {}
         self._runs = TurnRuns(run)
@@ -124,6 +124,8 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         if binding is not None:
             await self._runs.start(binding["draft"], *self._where())
             self._still(adapter)
+        await self._start_turn()
+        self._still(adapter)
 
     # Closed or renewed during an await: a prompt would start the old agent again.
     def _still(self, adapter: Adapter) -> None:
@@ -169,6 +171,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.binder.forget()
         self.scope_file.reset()
         self.buffer, self._text, self.turn = EventBuffer(), "", 0
+        self._marked_draft = None
         self._summaries.clear()
         self._tools_back()
         self.adapter = self._spawn(self.scope_file)

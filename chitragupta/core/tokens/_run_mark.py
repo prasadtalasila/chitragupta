@@ -1,5 +1,5 @@
-"""Log lines for a run: a mark for a session named from outside it (the webapp's own agent runs),
-and the start line a skill's first command writes.
+"""Log lines for a run: a start and a mark for a session named from outside it (the webapp's own
+agent turns), and the start line a skill's first command writes.
 """
 
 import sqlite3
@@ -24,7 +24,9 @@ def under_drafts(path: Path) -> str:
         return draft_relpath(path)
 
 
-def line(kind: str, found: _session.Session, got: Reading, draft: str, skill: str | None) -> dict:
+def line(
+    kind: str, found: _session.Session, got: Reading, draft: str | None, skill: str | None
+) -> dict:
     """`agent` null means the line is the whole session's: no single subagent ran the command."""
     return {
         "kind": kind,
@@ -56,6 +58,17 @@ def mark_run(
         return None
     _log.append(line("mark", found, _session.read(found), under_drafts(root / draft), None))
     return _log.size()
+
+
+def start_run(
+    harness: str, session_id: str, draft: str | None, environ: Mapping[str, str], root: Path
+) -> None:
+    """Never skipped as a repeat: with no draft, what the session spent so far is no draft's."""
+    found = _session.named(harness, session_id, None, root, environ)
+    if found is None:
+        return
+    name = None if draft is None else under_drafts(root / draft)
+    _log.append(line("start", found, _session.read(found), name, None))
 
 
 def start_line(

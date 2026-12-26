@@ -73,6 +73,26 @@ def test_an_unknown_session_writes_nothing(project):
     assert not _log.path().exists()
 
 
+def test_a_turn_start_is_logged_with_its_draft_or_null(project):
+    for draft in (DRAFT, None):
+        tokens.start_run("claude-code", "cc1", draft, _environ(project), project)
+    rows = _rows()
+    assert [row["draft"] for row in rows] == ["a.md", None]
+    assert [row["kind"] for row in rows] == ["start", "start"]
+    assert [row["usage"]["output"] for row in rows] == [7, 7]
+
+
+def test_a_repeated_turn_start_is_written_again(project):
+    for _ in range(2):
+        tokens.start_run("claude-code", "cc1", DRAFT, _environ(project), project)
+    assert [row["kind"] for row in _rows()] == ["start", "start"]
+
+
+def test_a_turn_start_for_an_unknown_session_writes_nothing(project):
+    assert tokens.start_run("claude-code", "gone", None, _environ(project), project) is None
+    assert not _log.path().exists()
+
+
 def _in_session(root, **extra):
     return {**_environ(root), "CLAUDE_CODE_SESSION_ID": "cc1", **extra}
 

@@ -1,4 +1,6 @@
-"""The token log's mark for each turn that ends with a draft bound."""
+"""The token log's start line for each agent turn, and its mark for each that ends with a draft
+bound.
+"""
 
 import asyncio
 import logging
@@ -24,16 +26,36 @@ class TurnMarks:
     _marked_to: int
     _marks: set[asyncio.Task]
     _last_mark: asyncio.Task | None
+    _marked_draft: str | None
 
     def _where(self) -> tuple[str, str | None]:
         return TOKEN_HARNESS[self.adapter.harness], self.adapter.session_id
+
+    async def _start_turn(self) -> None:
+        """No start when the last turn marked this draft: a subagent's spend since stays with it."""
+        binding, session_id = self.binder.state(), self.adapter.session_id
+        draft = None if binding is None else binding["draft"]
+        if session_id is None or (draft is not None and draft == self._marked_draft):
+            return
+        try:
+            harness, environ = TOKEN_HARNESS[self.adapter.harness], self.adapter.environment
+            # `wait`, not `await`: an abandoned prompt must not cancel the previous turn's mark.
+            if self._last_mark is not None:
+                await asyncio.wait([self._last_mark])
+            await self._run(
+                tokens.start_run, harness, session_id, draft, environ, config.PROJECT_ROOT
+            )
+        except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            log.warning("starting the token log failed (%s)", type(exc).__name__)
 
     def _mark_turn(self) -> None:
         binding, session_id = self.binder.state(), self.adapter.session_id
         if binding is not None:
             self._runs.end(binding["draft"], *self._where())
         if binding is None or session_id is None:
+            self._marked_draft = None
             return
+        self._marked_draft = binding["draft"]
         args = (
             TOKEN_HARNESS[self.adapter.harness],
             session_id,

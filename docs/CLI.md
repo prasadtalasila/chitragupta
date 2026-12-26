@@ -1207,7 +1207,7 @@ read-only.
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md`. Not a [skeleton of points](#-a-skeleton-of-points-first) |
 | `points <draft>` | A [skeleton](#-a-skeleton-of-points-first)'s points, and what the author kept, moved, cut and added since it was written. Read-only without `--settle` |
 | `stage <draft> skeleton` | Check a skeleton's points, run the citation gate, keep a `skeleton` snapshot and record the stage. **Exits 1**, writing nothing, for a draft with no point, a point without support, a paragraph that is no entry, a citekey the gate refuses, or a draft already at `skeleton` or later |
-| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded and writes nothing |
+| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded, changes neither the draft nor the recorded cuts, and starts a [token run](#-chitragupta-draft-tokens) when this session has none open |
 | `rename-heading <draft> --from OLD --to NEW [--apply]` | Give one `outline.md` section the heading the draft has now, and its `figures (OLD):` lines in `evidence.md` with it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the draft has no heading `NEW`, or the outline lacks `OLD`, holds it twice, or already has `NEW` |
 | `drop-pick <draft> --heading H --citekey K --digest D [--apply]` | Remove one pick's line from section `H` of `outline.md`, and its `picks:` label when nothing is left under it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the section has no such pick or holds it twice, **2** for a digest of the wrong shape |
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
@@ -2141,9 +2141,17 @@ line the same way: `dossier init`, `dossier mark-revision`,
 `book assemble` (naming the book's `book.tex`), and `dossier stage` when
 it saves the author's skeleton or resumes an expansion with
 `dossier stage <draft> expanding`. A start that repeats the caller's open
-one, for the same draft with no mark in between, is not written. It is
-never written in the webapp's agent pane, and a start line that cannot be
-read or written is a note, never a failure of the command.
+one, for the same draft with no mark in between, is not written. A start
+line that cannot be read or written is a note, never a failure of the
+command.
+
+In the webapp's agent pane these commands write no `start` line, because
+the webapp writes one itself as each turn begins, before the agent gets
+the prompt. It names the draft bound then, or none, so a turn on a draft
+is not charged for earlier turns that had no draft. A turn on the draft
+the previous turn marked writes none: what a background subagent spent
+between the two stays with that draft. When a start line fails, the
+webapp logs a warning and still sends the prompt.
 
 **The log.** `content/tokens.jsonl` is append-only, one JSON object per
 line, each written by a single append so two sessions never interleave:
@@ -2154,10 +2162,10 @@ line, each written by a single append so two sessions never interleave:
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null), `start` (a skill started a run on `draft`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
+| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null), `start` (a skill started a run on `draft`, or the webapp started an agent-pane turn, with `skill` null) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
 | `effort` | the effort level the harness logged for the session's last main-agent reply (OpenCode's `variant`), else null |
-| `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
+| `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`); null on a checkpoint, and on the `start` of a webapp turn with no draft bound |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd` |
 | `agent` | on a `mark` or `start`, the subagent (Claude Code) or child session (OpenCode) running the command, else null: the line is the whole session's. A line written before this field existed has none, and is the whole session's too |
 | `own` | that subagent's running total, its own nested subagents included, in `usage`'s fields; null when `agent` is |
@@ -2181,7 +2189,8 @@ skill launched.
 - **A mark** takes what the session spent since the session began, its
   previous mark, or a `start` line, whichever came last.
 - **A `start` line** leaves what came before it to no draft: it is
-  `unattributed`, session work not tied to a draft.
+  `unattributed`, session work not tied to a draft. Its own `draft`, named
+  or null, makes no difference.
 - **A mark by the main agent is the whole session's**, so every subagent
   a skill launches (deep-research's interviewers and writers,
   survey-writer's retrieval subagents) counts toward its draft for the
@@ -2207,7 +2216,9 @@ A `*` after a total means it includes what the same session did before
 the run started: a mark with no start line or earlier mark before it in
 its session. A log written before start lines existed has a `*` on the
 first mark of every session; the text and the webapp say so under the
-table.
+table. The first turn of a new webapp conversation can have a `*` too: it
+gets no `start` line when the session has no name yet as it begins. Its
+figure is right all the same, since nothing came before it.
 
 **A subagent still running at its launcher's mark.** What it spent up
 to the mark is in the figure. After a main agent's mark, the draft keeps
