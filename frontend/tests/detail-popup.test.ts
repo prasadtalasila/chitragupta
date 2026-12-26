@@ -111,6 +111,37 @@ describe("DetailPopup", () => {
     expect(closes()).toBe(2);
   });
 
+  it.each(['[aria-label="Close"]', "#inside"])("keeps the rest of the press that opened it from its own control %s, but not the keyboard", async (control) => {
+    const later = clock();
+    const { wrapper, closes } = popupWith();
+    press(at("#row"));
+    await show(wrapper, true);
+    const heard = vi.fn();
+    at(control).addEventListener("click", heard);
+    at(control).dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    later(250);
+    press(at(control));
+    expect([heard.mock.calls.length, closes()]).toEqual([0, 0]);
+    at(control).click();
+    expect(heard).toHaveBeenCalledTimes(1);
+    later(501);
+    press(at(control));
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets the same place be pressed again as soon as Esc has closed it", async () => {
+    clock();
+    const { wrapper } = popupWith();
+    press(at("#row"));
+    await show(wrapper, true);
+    esc(body());
+    await show(wrapper, false);
+    const heard = vi.fn();
+    at("#row").addEventListener("click", heard);
+    press(at("#row"));
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["the view behind", "✕"])("keeps the rest of a double press on %s, which closed it, from the view", async (where) => {
     const later = clock();
     const { wrapper } = popupWith({ open: true });
@@ -199,6 +230,21 @@ describe("DetailPopup", () => {
     body().append("more");
     await new Promise((done) => setTimeout(done));
     expect(document.activeElement).toBe(at("#prompt"));
+  });
+
+  it("leaves the focus alone when a control goes that the person had moved it from", async () => {
+    popupWith({ open: true, outside: '<textarea id="prompt"></textarea>' });
+    await nextTick();
+    for (const away of [() => at("#prompt").focus(), () => at("#inside").blur()]) {
+      at("#inside").focus();
+      away();
+      await nextTick();
+      (document.activeElement as HTMLElement).blur();
+      at("#inside").setAttribute("disabled", "");
+      await new Promise((done) => setTimeout(done));
+      expect(document.activeElement).toBe(document.body);
+      at("#inside").removeAttribute("disabled");
+    }
   });
 
   it("is at the right from 1200px and at the bottom below, at most half the pane's height", async () => {

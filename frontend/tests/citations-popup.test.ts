@@ -63,6 +63,32 @@ describe("the details popup of the Citations views", () => {
     expect(details().textContent).toContain("no longer in the network");
   });
 
+  it.each([true, false])("says why a link after leaving the page cannot be shown, the paper still chosen when it was left: %s", async (still) => {
+    const { server, citations, router } = await chosen();
+    if (!still) citations.select(null);
+    await settled();
+    await router.push("/corpus/usage");
+    await settled();
+    server.network.mockResolvedValue({ ...DATA.whole, papers: DATA.whole.papers.filter((paper) => paper.id !== HOLM), edges: [] });
+    server.paper.mockRejectedValue(refusal("not_found", "not there"));
+    await router.push(`/corpus/citations/table?sel=${HOLM}`);
+    await settled();
+    expect(citations.settings.sel).toBe(HOLM);
+    expect(details().textContent).toContain("no longer in the network");
+  });
+
+  it("comes back with the file when it was missing for a moment", async () => {
+    const { server, citations } = await chosen();
+    server.network.mockResolvedValue(DATA.absent);
+    citations.checkAgain();
+    await settled();
+    expect(popup()).toBeNull();
+    server.network.mockResolvedValue(DATA.whole);
+    citations.checkAgain();
+    await settled();
+    expect(popup()?.getAttribute("aria-label")).toBe("Holm 2017");
+  });
+
   it("draws the table over the whole pane, opens on a click, closes on ✕ and lets the choice go", async () => {
     serve();
     const { citations } = await citationsAt("/corpus/citations/table", 390);

@@ -109,7 +109,7 @@ function loads(settings: TopicsSettings) {
   };
 }
 
-function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): void {
+function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): { adopted(): void } {
   // A topic the Nodes choice took off the graph is unpinned, unselected and closed, as the canvas no longer draws it.
   watch(
     () => graph.value,
@@ -121,14 +121,16 @@ function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): void {
       if (kept(settings.open).length !== settings.open.length) settings.open = kept(settings.open);
     },
   );
-  letGo(
-    () => graph.value && new Set(graph.value.topics.map((one) => one.label)),
+  const topic = letGo(
+    graph,
+    (found) => new Set(found.topics.map((one) => one.label)),
     () => settings.sel,
     () => (settings.sel = null),
   );
   // The papers drawn: those of the topics opened.
-  letGo(
-    () => graph.value && new Set(graph.value.topics.filter((one) => settings.open.includes(one.label)).flatMap((one) => one.members.map((member) => member.citekey))),
+  const paper = letGo(
+    graph,
+    (found) => new Set(found.topics.filter((one) => settings.open.includes(one.label)).flatMap((one) => one.members.map((member) => member.citekey))),
     () => settings.paper,
     () => Object.assign(settings, { sel: null, paper: null }),
   );
@@ -141,13 +143,20 @@ function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): void {
       if (answer?.startsWith("path-") && !settings.families.includes(answer.slice(5) as Family)) settings.answer = null;
     },
   );
+  return {
+    adopted(): void {
+      topic.adopted();
+      paper.adopted();
+    },
+  };
 }
 
-function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Ref<boolean>) {
+function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Ref<boolean>, adopted: () => void) {
   return {
     adopt(next: TopicsSettings): void {
       if (next.sel !== settings.sel || next.paper !== settings.paper) group.value = null;
       Object.assign(settings, next);
+      adopted();
     },
     togglePin(label: string): void {
       settings.pins = settings.pins.includes(label) ? settings.pins.filter((one) => one !== label) : [...settings.pins, label];
@@ -253,7 +262,7 @@ export const useTopicsStore = defineStore("topics", () => {
   const group = ref<string | null>(null);
   const capped = ref(false);
   const loaded = loads(settings);
-  prune(settings, loaded.graph);
+  const { adopted } = prune(settings, loaded.graph);
 
-  return { settings, sort, viewport, expanded, group, capped, ...loaded, ...setters(settings, group, capped), ...details(settings, { group, expanded }, loaded) };
+  return { settings, sort, viewport, expanded, group, capped, ...loaded, ...setters(settings, group, capped, adopted), ...details(settings, { group, expanded }, loaded) };
 });

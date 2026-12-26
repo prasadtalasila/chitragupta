@@ -29,6 +29,7 @@ function holdsFocus(): boolean {
 }
 
 function opened(): void {
+  presses.opened();
   const active = document.activeElement as HTMLElement | null;
   opener = active === document.body ? null : active;
   // Opened by a link's answer, not by the person, it never takes the focus out of a box being typed in elsewhere.
@@ -70,11 +71,16 @@ const changes = new MutationObserver(() => {
 watch(popup, (now) => (now ? changes.observe(now, { childList: true, subtree: true, attributeFilter: ["disabled"] }) : changes.disconnect()), { flush: "post" });
 onBeforeUnmount(() => changes.disconnect());
 
-// The click some browsers make up after a touch on the view lands on the scrim too, with no press of its own there.
-let onScrim = false;
-function pressed(): void {
-  if (onScrim && !presses.repeats()) close();
-  onScrim = false;
+// The focus is gone from a control that still stands: the person took it elsewhere, and no change brings it back.
+async function focusLeft(): Promise<void> {
+  await Promise.resolve();
+  const had = last.value;
+  if (had?.isConnected && !had.matches(":disabled") && !popup.value?.contains(document.activeElement)) last.value = null;
+}
+
+function escaped(): void {
+  presses.over();
+  emit("close");
 }
 
 function close(): void {
@@ -97,7 +103,7 @@ function close(): void {
       <slot />
     </div>
     <template v-if="open">
-      <div data-popup-scrim aria-hidden="true" class="absolute inset-0" @pointerdown="onScrim = true" @mousedown.prevent="body!.focus({ preventScroll: true })" @click="pressed" />
+      <div data-popup-scrim aria-hidden="true" class="absolute inset-0" @mousedown.prevent="body!.focus({ preventScroll: true })" @click="close" />
       <section
         ref="popup"
         role="dialog"
@@ -106,8 +112,9 @@ function close(): void {
         data-detail-popup
         :class="['bg-background absolute flex flex-col rounded-md border shadow-lg', layout.tier === 'wide' ? 'inset-y-2 right-2 h-fit max-h-[calc(100%-1rem)] w-96 max-w-[calc(100%-1rem)]' : 'inset-x-2 bottom-2 max-h-1/2']"
         @focus="body!.focus({ preventScroll: true })"
+        @focusout="focusLeft"
         @focusin="last = $event.target as HTMLElement"
-        @keydown.esc.stop="emit('close')"
+        @keydown.esc.stop="escaped"
       >
         <div class="flex shrink-0 items-start gap-2 ps-3">
           <h2 class="min-w-0 flex-1 py-2.5 text-base leading-6 font-semibold break-words">{{ label }}</h2>

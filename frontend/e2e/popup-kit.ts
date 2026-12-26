@@ -75,7 +75,7 @@ export async function settledPopup(page: Page): Promise<void> {
       const host = document.querySelector("[data-topic-canvas], [data-citation-canvas]") as unknown as { _cyreg: { cy: Core } } | null;
       const size = JSON.stringify([document.querySelector(popup)?.getBoundingClientRect(), host?._cyreg.cy.pan()]);
       if (own.popupSize !== size) Object.assign(own, { popupSize: size, popupSince: performance.now() });
-      return !document.querySelector(popup)?.textContent?.includes("Reading ") && performance.now() - own.popupSince! > 400;
+      return !document.querySelector(popup)?.textContent?.includes("Reading ") && performance.now() - own.popupSince! > 600;
     },
     { polling: 50 },
     POPUP,

@@ -30,8 +30,9 @@ function loads(settings: CitationsSettings) {
   const network = computed(() => (whole.value?.view === "network" ? whole.value : null));
 
   // The whole network, never a filtered answer: the details of a paper a filter hides are still true.
-  letGo(
-    () => network.value && new Set(network.value.papers.map((each) => each.id)),
+  const { adopted } = letGo(
+    whole,
+    (found) => (found.view === "network" ? new Set(found.papers.map((each) => each.id)) : null),
     () => settings.sel,
     () => (settings.sel = null),
   );
@@ -68,7 +69,7 @@ function loads(settings: CitationsSettings) {
   const newest = shallowRef<CitationsNetwork | null>(null);
   watch(network, (found) => (newest.value = found), { flush: "sync" });
   watch(() => shown.value, (found) => (newest.value = found ?? newest.value), { flush: "sync" });
-  return { inside, network, newest, whole, shown, paper };
+  return { adopted, inside, network, newest, whole, shown, paper };
 }
 
 export const useCitationsStore = defineStore("citations", () => {
@@ -78,7 +79,7 @@ export const useCitationsStore = defineStore("citations", () => {
   // The pane's width when the canvas last fitted itself to it; null once the person has moved the view.
   const fittedTo = ref<number | null>(null);
   const placed = shallowRef<Placed | null>(null);
-  const { inside, newest, whole, shown, paper } = loads(settings);
+  const { adopted, inside, newest, whole, shown, paper } = loads(settings);
   const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
   // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
   const resets = ref(0);
@@ -99,12 +100,14 @@ export const useCitationsStore = defineStore("citations", () => {
     },
     leave(): void {
       inside.value = false;
+      adopted();
     },
     checkAgain(): void {
       whole.retry();
     },
     adopt(next: CitationsSettings): void {
       Object.assign(settings, next);
+      adopted();
       resets.value += 1;
     },
     setFilter(name: string, values: readonly string[]): void {

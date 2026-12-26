@@ -168,6 +168,35 @@ describe("details in a popup, on a copy of the sample project", () => {
     await openedAs(page, "topic-0");
   });
 
+  it.each([TABLET, LAPTOP])("stays open at $width px when the second press of a double press by $hand on a row lands on Close", async (at) => {
+    await sized(page, at);
+    await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);
+    await page.click('[data-view-bar] [data-view-id="topics-table"]');
+    const row = `[data-topic-row][data-label="${TWIN}"] button`;
+    await page.waitForSelector(row);
+    await page.click(row);
+    await openedAs(page, TWIN);
+    const middle = (selector: string) => page.$eval(selector, (found) => {
+      const { left, top, width, height } = found.getBoundingClientRect();
+      return [left + width / 2, top + height / 2] as [number, number];
+    });
+    const [x, y] = await middle(`${POPUP} [aria-label="Close"]`);
+    await closeBy(page, "Esc", at.press);
+    await page.$eval(row, (found, left, top) => {
+      Object.assign((found as HTMLElement).style, { position: "fixed", left: `${left - 10}px`, top: `${top - 10}px` });
+    }, x, y);
+    expect(await page.evaluate((left, top) => document.elementFromPoint(left, top)?.textContent?.trim(), x, y)).toBe(TWIN);
+    if (at.hand === "mouse") await page.mouse.click(x, y, { count: 2 });
+    else {
+      await at.press(page, [x, y]);
+      await at.press(page, [x, y]);
+    }
+    await openedAs(page, TWIN);
+    await settledPopup(page);
+    await openedAs(page, TWIN);
+    await closeBy(page, "✕", at.press);
+  });
+
   it("scrolls the toolbar away on a short phone, so the chosen topic shows above the popup", async () => {
     await sized(page, { ...PHONE, height: 640 });
     await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);

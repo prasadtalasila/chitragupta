@@ -97,6 +97,43 @@ describe("the details popup of the Topics views", () => {
     expect([topics.settings.paper, popup()]).toEqual([null, null]);
   });
 
+  it.each([
+    ["a pasted link", []],
+    ["the browser's Back", ["back"]],
+    ["another page", ["/corpus/usage"]],
+  ])("shows a linked paper whose topic was open before, by %s", async (_, by) => {
+    const open = encodeURIComponent(TWIN);
+    const link = `?groups=5&sel=${open}&paper=${FACTORY}`;
+    const first = by[0] === "back" ? `/corpus/topics/graph${link}` : `/corpus/topics/graph?groups=5&open=${open}`;
+    const { topics, router } = await topicsAt(first);
+    if (by[0] === "back") {
+      await router.push(`/corpus/topics/graph?groups=5&open=${open}&paper=${FACTORY}`);
+      await settled();
+      router.back();
+      await new Promise((done) => setTimeout(done, 20));
+    } else {
+      if (by[0]) await router.push(by[0]);
+      await settled();
+      await router.push(`/corpus/topics/${by[0] ? "table" : "graph"}${link}`);
+    }
+    await settled();
+    expect(router.currentRoute.value.query.open).toBeUndefined();
+    expect([topics.settings.paper, topics.settings.sel, chosen()]).toEqual([FACTORY, TWIN, FACTORY]);
+  });
+
+  it("keeps a linked topic and paper that the link's own Nodes choice hides, and lets the topic go once a graph that held it loses it", async () => {
+    const { topics, router } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}`);
+    await router.push(`/corpus/topics/graph?groups=5&origins=emergent&open=${encodeURIComponent(TWIN)}&sel=${encodeURIComponent(TWIN)}&paper=${FACTORY}`);
+    await settled();
+    expect([topics.settings.paper, topics.settings.sel]).toEqual([FACTORY, TWIN]);
+    await router.push(`/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`);
+    await settled();
+    expect(chosen()).toBe(TWIN);
+    topics.setOrigin("seed", false);
+    await settled();
+    expect(popup()).toBeNull();
+  });
+
   it("keeps a linked paper that no graph drew", async () => {
     await topicsAt(`/corpus/topics/graph?groups=5&paper=${FACTORY}`);
     expect(chosen()).toBe(FACTORY);

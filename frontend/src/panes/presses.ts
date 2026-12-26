@@ -2,16 +2,15 @@
 const SOON = 500;
 const NEAR = 24;
 
-// Tells the rest of a double press from a press of its own. Not every browser counts taps in `detail`.
+// A press that opened or closed the popup must not also act on what it brought under the pointer: its made-up click
+// after a touch and its second press are swallowed. Not every browser counts taps in `detail`.
 export function usePresses() {
   let start = { x: 0, y: 0, at: -Infinity };
-  let repeated = false;
-  let over = false;
+  let did: "opened" | "closed" | null = null;
 
-  // What opened the popup, or closed it, must not also act on what its second press lands on.
   function swallow(event: MouseEvent | TouchEvent): void {
     // A click with no count came from the keyboard.
-    if (!repeated || !over || (event.type === "click" && event.detail === 0)) return;
+    if (did === null || (event.type === "click" && event.detail === 0)) return;
     event.stopPropagation();
     event.preventDefault();
   }
@@ -19,18 +18,18 @@ export function usePresses() {
   return {
     began(event: PointerEvent): void {
       const at = performance.now();
-      repeated = at - start.at < SOON && Math.hypot(event.clientX - start.x, event.clientY - start.y) < NEAR;
-      if (!repeated) {
-        over = false;
+      const repeats = at - start.at < SOON && Math.hypot(event.clientX - start.x, event.clientY - start.y) < NEAR;
+      if (!repeats) {
+        did = null;
         start = { x: event.clientX, y: event.clientY, at };
-      } else if (over) start.at = at;
+        // Counted from its first press while the popup is open, so a run of quick presses still closes it.
+      } else if (did === "closed") start.at = at;
       swallow(event);
     },
     swallow,
-    repeats: () => repeated,
-    // The press closed the popup, so the view must not get the rest of it.
-    closed(): void {
-      over = true;
-    },
+    opened: () => void (did = "opened"),
+    closed: () => void (did = "closed"),
+    // Closed by a key: the next press is its own, wherever it lands.
+    over: () => void (did = null),
   };
 }
