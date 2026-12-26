@@ -1,3 +1,4 @@
+import errno
 import json
 import os
 import shutil
@@ -8,7 +9,12 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier import _retrieval, _versions, _versions_figures
+from chitragupta.core.draft.dossier import (
+    _retrieval,
+    _versions,
+    _versions_commands,
+    _versions_figures,
+)
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import digest
@@ -654,7 +660,28 @@ def test_a_boundary_that_cannot_be_written_keeps_the_version(isolated_config):
     draft = _draft()
     (dossier_dir(draft) / "retrieval.md").mkdir(parents=True)
 
-    with pytest.raises(EnvironmentRefused, match=r"retrieval\.md"):
+    with pytest.raises(EnvironmentRefused, match=r"retrieval\.md") as refused:
         build_dossier_snapshot(str(draft), "a", new_revision=True)
 
     assert [snap.label for snap in _versions.list_versions(draft)] == ["a"]
+    assert str(refused.value).splitlines()[1:] == [KEPT]
+    assert "run this again" not in str(refused.value)
+
+
+KEPT = (
+    "The version was kept, as 001-a, but its revision row is missing. Once this is fixed, "
+    "`draft dossier mark-revision` adds the row."
+)
+
+
+def test_a_boundary_that_fails_for_another_reason_also_says_the_version_was_kept(
+    isolated_config, monkeypatch
+):
+    def failing(*args):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(_versions_commands, "append_revision", failing)
+    with pytest.raises(EnvironmentRefused) as refused:
+        build_dossier_snapshot(str(_draft()), "a", new_revision=True)
+
+    assert str(refused.value) == f"[Errno {errno.EIO}] Input/output error\n{KEPT}"

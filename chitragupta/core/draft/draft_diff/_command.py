@@ -12,10 +12,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta.core import config, events, results
-from chitragupta.core._journal_steps import _relative
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, render_output
-from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
+from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import resolve
 from chitragupta.core.draft.draft_diff import _redline
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, compare
@@ -106,17 +105,16 @@ def _report(
 
 
 def _write_report(
-    report: ChangeReport, review_dir: Path, stem: str, envelope: Envelope, notes: list[str]
+    report: ChangeReport, report_md: Path, envelope: Envelope, notes: list[str]
 ) -> dict:
-    name = f"{stem}.diff"
-    review_dir.mkdir(parents=True, exist_ok=True)
-    (review_dir / f"{name}.md").write_text(to_markdown(report), encoding="utf-8")
+    report_md.parent.mkdir(parents=True, exist_ok=True)
+    report_md.write_text(to_markdown(report), encoding="utf-8")
     filed = results.noted(enveloped(envelope, to_json(report)), notes)
     body = json.dumps(filed, indent=2, ensure_ascii=False) + "\n"
-    (review_dir / f"{name}.json").write_text(body, encoding="utf-8")
+    report_md.with_suffix(".json").write_text(body, encoding="utf-8")
     # A redline from an earlier run is stale against this report.
     for suffix in (".pdf", ".tex"):
-        (review_dir / f"{name}{suffix}").unlink(missing_ok=True)
+        report_md.with_suffix(suffix).unlink(missing_ok=True)
     return filed
 
 
@@ -182,12 +180,12 @@ def build_diff(
             f"the baseline is {old.suffix}, the draft is {new.suffix}; they cannot be compared"
         )
     report, status = _report(path, old, new)
+    report_md = review_dir / f"{path.stem}.diff.md"
     # Printed as filed, byte for byte; the returned payload's notes are the whole run's.
-    filed = _write_report(report, review_dir, path.stem, envelope, notes)
+    filed = _write_report(report, report_md, envelope, notes)
     events.emit({"kind": REPORT, "report": filed})
     document = {key: value for key, value in filed.items() if key != results.NOTES}
     redline = None
     if report.has_changes and output_format == "pdf":
         redline = _redlined(report, status, review_dir, path)
-    report_file = _relative(review_dir / f"{path.stem}.diff.md")
-    return DiffPayload(**document, report_file=report_file, redline=redline)
+    return DiffPayload(**document, report_file=draft_relpath(report_md), redline=redline)

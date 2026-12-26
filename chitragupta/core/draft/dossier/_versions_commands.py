@@ -5,7 +5,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config, results
+from chitragupta.core import config, failures, results
 from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import append_revision
@@ -18,7 +18,7 @@ from chitragupta.core.draft.dossier._versions import (
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import EnvironmentRefused, NotFound
 
 
 class DossierSnapshotPayload(Envelope, results.Noted):
@@ -48,10 +48,22 @@ def build_dossier_snapshot(
         refuse_in_flight("The snapshot", [dossier_dir(path) / RETRIEVAL_MD])
     snap = take(path, trigger=MANUAL, label=label, with_dossier=True)
     if new_revision:
-        append_revision(path, snap.label)
+        _mark_revision(path, snap)
     return DossierSnapshotPayload(
         draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
     )
+
+
+def _mark_revision(draft: Path, snap: Snapshot) -> None:
+    try:
+        append_revision(draft, snap.label)
+    except OSError as error:
+        # The cause alone: its fix says to run this again, which the label just used refuses.
+        cause = str(failures.explained(error) or error).partition("\n")[0]
+        raise EnvironmentRefused(
+            f"{cause}\nThe version was kept, as {snap.path.name}, but its revision row is missing. "
+            "Once this is fixed, `draft dossier mark-revision` adds the row."
+        ) from error
 
 
 # A label the webapp or a rollback made: `<kind>-<YYYYMMDD>-<HHMMSS>-<hex4>`.
