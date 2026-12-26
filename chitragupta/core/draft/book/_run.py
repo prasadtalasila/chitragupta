@@ -3,12 +3,13 @@ the rest report and go on. Writes no prose and edits no chapter.
 """
 
 import contextlib
+import os
 import signal
 import threading
 from collections.abc import Iterator
 from pathlib import Path
 
-from chitragupta.core import _file_lock, events, results
+from chitragupta.core import _file_lock, config, events, results
 from chitragupta.core.draft.book import (
     _compose,
     _formats,
@@ -39,6 +40,7 @@ from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.events import Interrupted, Notice, OnEvent, ignore
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import Refusal, WriterBusy
+from chitragupta.core.tokens._run_mark import start_line
 
 AssembleEvent = Notice | StepEvent | Interrupted
 
@@ -149,7 +151,9 @@ def build_book_assemble(
 ) -> AssemblePayload:
     path = Path(book)
     plan = read_plan(path)
-    folder = book_tex(path).parent
+    tex = book_tex(path)
+    folder = tex.parent
+    start_line(tex, os.environ, config.PROJECT_ROOT, folder.name)
     options = AssembleOptions(author=author or None, pdf=pdf, style=style, verbatim=verbatim)
     previous = read_status(folder)
     status = Status(draft_relpath(path), folder, draft_relpath(folder), options, previous)

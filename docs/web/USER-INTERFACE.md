@@ -135,8 +135,8 @@ What a step shows:
   session. The step menu shows the total beside the step's name. A total
   marked `≥` is a lower bound: the session's last call or two are
   missing. A `*` means it includes what the session did before the run
-  started, and a `†` that it was marked from a Codex session, whose
-  subagent threads may not be in it; the notes under the table say so.
+  started, and a `†` that it was marked from a Codex session whose
+  subagent threads were not counted; the notes under the table say so.
   No money amounts are shown
   ([CLI.md](../CLI.md#-chitragupta-draft-tokens)).
 
@@ -201,8 +201,7 @@ by** takes Draft, Skill, Harness or Session, and the **Draft** list
 narrows the table to one draft. A draft's name opens its Tokens step.
 Session work that no skill or bound draft marked is **unattributed**,
 shown as "not tied to a draft": a session that never marked, what came
-before a skill's start line, and what came after the turn of the last
-mark.
+before a start line, and what came after the turn of the last mark.
 
 ## 🗓 Activity
 

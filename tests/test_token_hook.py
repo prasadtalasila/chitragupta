@@ -96,6 +96,7 @@ def test_hook_writes_a_checkpoint(tmp_path):
         None,
     )
     assert row["model"] == "test-model"
+    assert row["subagents"] is True
     assert (row["usage"]["fresh"], row["usage"]["cache_read"], row["usage"]["output"]) == (3, 11, 7)
 
 
@@ -210,6 +211,7 @@ def test_each_registered_launcher_reaches_the_hook(tmp_path, monkeypatch):
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
     [row] = lines(codex)
     assert (row["harness"], row["model"]) == ("codex", "codex-model")
+    assert row["subagents"] is False
     assert row["usage"] == {
         "fresh": 20,
         "cache_read": 30,

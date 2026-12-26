@@ -5,8 +5,9 @@ Status: **built** for issue #1647.
 **Written for** whoever changes `core/tokens/` next.
 **Assumed** the token log as `docs/CLI.md` describes it.
 **Not covered here:** a `draft tokens start` command, a `SubagentStop`
-checkpoint, start lines for webapp turns. All three are left for a
-follow-up issue.
+checkpoint, start lines for webapp turns.
+[1659-token-log-gaps-design.md](1659-token-log-gaps-design.md) builds the
+webapp's start lines and says why the other two were dropped.
 
 ## The problem, measured
 
@@ -27,8 +28,8 @@ the second.
 - **Start lines come from commands skills already run first**
   (`dossier init`, `dossier mark-revision`, `dossier stage` saving the
   author's skeleton), through `mark_run`'s start phase, so no skill
-  changes. Not on a webapp turn, not in a webapp agent's shell, not
-  outside a session. A failure is a note.
+  changes. Not on a webapp turn (1659 added those), not in a webapp
+  agent's shell, not outside a session. A failure is a note.
 - **The caller is found, never guessed.** Claude Code writes a shell
   call to the transcript before running it, so the caller is the one
   transcript with an unanswered `Bash` or `PowerShell` call whose command
@@ -59,9 +60,9 @@ the second.
   that mark.
 - A subagent's figure stops at its mark (`≥`): its closing reply is not in
   it.
-- Codex and a live OpenCode child session were not tried on a real run.
-  A Codex subagent runs in its own thread; whether its spend reaches the
-  launcher's thread total is unverified, so a Codex skill that launches
-  subagents may be undercounted.
+- A live OpenCode child session was not tried on a real run.
+- Codex subagents were undercounted here: a launcher's thread total leaves
+  them out. [1659-token-log-gaps-design.md](1659-token-log-gaps-design.md)
+  measured that and counts them.
 - A launched subagent's spend after its launcher's mark goes to the next
   mark that covers it, or to no draft.

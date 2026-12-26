@@ -45,6 +45,8 @@ GRACES = (10.0, 5.0)
 # How long a child's pipes may stay open after it exits: a process it left behind holds them.
 DRAIN = 5.0
 POLL = 0.1
+# A webapp started from an agent's shell must not log its jobs as that agent's runs.
+AGENT_SESSION = ("CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "OPENCODE")
 
 
 def command_for(verb: Verb, options: list[str]) -> list[str]:
@@ -56,6 +58,8 @@ def environment() -> dict[str, str]:
     package = str(Path(chitragupta.__file__).resolve().parent.parent)
     found = {**os.environ, "CHITRAGUPTA_PROJECT": str(config.PROJECT_ROOT)}
     found["PYTHONPATH"] = os.pathsep.join(filter(None, (package, os.environ.get("PYTHONPATH"))))
+    for name in AGENT_SESSION:
+        found.pop(name, None)
     return found
 
 

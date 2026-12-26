@@ -495,7 +495,8 @@ marked it during the turn. Claude Code in the agent pane loads the
 project's settings, so its end-of-turn hook runs there too. Codex runs
 the project's hooks there only if you trusted them in your own Codex. A
 session no hook closes ends on the webapp's mark, and its total is shown
-as a lower bound (`≥`):
+as a lower bound (`≥`), until the next turn's start line shows that nothing
+was spent after the mark:
 
 ```bash
 chitragupta draft tokens show --by session            # one row per session

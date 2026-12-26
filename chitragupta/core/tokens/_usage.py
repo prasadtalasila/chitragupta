@@ -21,10 +21,20 @@ class Reading(NamedTuple):
     effort: str | None = None
     agent: str | None = None
     own: Usage | None = None
+    # Every subagent's spend is in `usage`.
+    subagents: bool = True
 
 
 def text(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+def family(root: str, parents: dict[str, str]) -> set[str]:
+    """`root` and every descendant; a parent link that loops or names nothing known ends there."""
+    found = {root}
+    while more := {name for name, parent in parents.items() if parent in found} - found:
+        found |= more
+    return found
 
 
 def json_lines(path: Path) -> Iterator[dict]:

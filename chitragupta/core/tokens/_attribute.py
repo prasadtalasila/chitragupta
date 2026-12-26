@@ -24,6 +24,7 @@ class Entry:
     cost: float | None
     agent: str | None = None
     own: Spend | None = None
+    subagents: bool = True
 
 
 @dataclass
@@ -41,6 +42,7 @@ class Chunk:
     lower_bound: bool = False
     irregular: bool = False
     includes_earlier: bool = False
+    subagents: bool = True
 
 
 def _number(value: object) -> int:
@@ -91,6 +93,7 @@ def _entry(row: dict) -> Entry:
         cost=cost,
         agent=row.get("agent"),
         own=_own(row),
+        subagents=row.get("subagents", row["harness"] != "codex") is True,
     )
 
 
