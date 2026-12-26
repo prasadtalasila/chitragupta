@@ -2,6 +2,7 @@ import type { HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, reseed, seriousViolations, textOf } from "./harness";
+import { saying } from "./page-checks";
 
 const KEYS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SYNC = "sample_dt_sync_2023";
@@ -140,11 +141,17 @@ describe("the corpus explorer and quick-find, on the sample project's papers", (
     await atWidth(page, width, tier);
     await visit(page, "#/corpus/search", "corpus");
     if (tier === "medium") {
+      const split = () => ({
+        title: document.querySelector("[data-detail-title]")?.textContent,
+        tabs: [...document.querySelectorAll('[role="tab"]')].map((tab) => `${tab.textContent}:${tab.getAttribute("aria-selected")}`),
+        selected: [...document.querySelectorAll('[aria-selected="true"][data-citekey]')].map((row) => row.getAttribute("data-citekey")),
+        width: window.innerWidth,
+      });
       await page.locator(`${GRID} [data-citekey="${SYNC}"]`).click();
-      await textOf(page, "[data-split-second] [data-detail-title]", "Synchronisation");
+      await saying(page, textOf(page, "[data-split-second] [data-detail-title]", "Synchronisation"), split);
       expect(await seriousViolations(page)).toEqual([]);
       await page.locator('[role="tablist"][aria-label="Table | Details"] [role="tab"]::-p-text(Table)').click();
-      await page.waitForSelector(`${GRID} [data-citekey="${SYNC}"]`, { visible: true });
+      await saying(page, page.waitForSelector(`${GRID} [data-citekey="${SYNC}"]`, { visible: true }), split);
     } else {
       await page.locator(`[aria-label="Papers"] button[data-citekey="${SYNC}"]`).click();
       await textOf(page, "[data-detail-title]", "Synchronisation");

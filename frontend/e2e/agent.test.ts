@@ -28,6 +28,10 @@ async function idle(page: Page): Promise<void> {
   await page.waitForFunction((pane) => ![...document.querySelectorAll(`${pane} button`)].some((b) => b.textContent?.trim() === "Stop"), {}, PANE);
 }
 
+async function running(page: Page): Promise<void> {
+  await page.waitForFunction((pane) => [...document.querySelectorAll(`${pane} button`)].some((b) => b.textContent?.trim() === "Stop"), { timeout: 20_000 }, PANE);
+}
+
 async function send(page: Page, text: string): Promise<void> {
   await idle(page);
   await page.focus(BOX);
@@ -177,9 +181,9 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
     await textOf(page, PANE, "Stopped");
     await idle(page);
     await send(page, slowly(reply, 60, 0.2));
-    await growing(page, reply, 0);
+    await running(page);
     await primary(page, "Period");
-    await page.waitForFunction((pane) => (document.querySelector(pane)?.textContent?.split("Stopped").length ?? 0) === 3, {}, PANE);
+    await page.waitForFunction((pane) => (document.querySelector(pane)?.textContent?.split("Stopped").length ?? 0) === 3, { timeout: 20_000 }, PANE);
   });
 
   it("replays the current turn with its prompt after a reload", async () => {

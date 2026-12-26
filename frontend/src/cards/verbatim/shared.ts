@@ -116,8 +116,13 @@ function createShared(draft: string, enabled: boolean) {
     return false;
   }
 
-  // The message stays until its Undo has been usable for SHOWN: a write, which disables it, starts the time again.
-  async function during<T>(work: () => Promise<T>): Promise<T> {
+  function hold(): void {
+    if (state.accepted) timer = setTimeout(() => (state.accepted = null), SHOWN);
+  }
+
+  // The message stays until its Undo has been usable for SHOWN: a write, which disables it, starts the time again,
+  // and an accept starts it only once the read after it has taken the card away.
+  async function during<T>(work: () => Promise<T>, held = true): Promise<T> {
     clearTimeout(timer);
     state.busy = true;
     state.trouble = null;
@@ -127,7 +132,7 @@ function createShared(draft: string, enabled: boolean) {
     } finally {
       state.busy = false;
       state.accepting = null;
-      if (state.accepted) timer = setTimeout(() => (state.accepted = null), SHOWN);
+      if (held) hold();
     }
   }
 
@@ -138,8 +143,10 @@ function createShared(draft: string, enabled: boolean) {
       if (!now || !(await record(card))) return false;
       state.accepted = { line: now.line, ids: card.agenda_ids.filter((id) => !now.accepted_ids.includes(id)) };
       return true;
-    });
+    }, false);
     if (done) await load();
+    clearTimeout(timer);
+    hold();
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {

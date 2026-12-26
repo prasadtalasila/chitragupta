@@ -211,7 +211,8 @@ def test_calls_queued_behind_a_held_call_run_in_arrival_order(
 
 @pytest.mark.timeout(300)
 def test_answers_follow_a_corpus_change_made_by_another_process(client, recorder, project):
-    before = _round(client, recorder, project, CASES)
+    before = [request(client, case).json() for case in CASES]
+    _held_to_the_end(recorder, len(CASES))
     change_the_corpus(project)
     after = _round(client, recorder, project, CASES)
     changed = {case.label for case, old, new in zip(CASES, before, after) if old != new}

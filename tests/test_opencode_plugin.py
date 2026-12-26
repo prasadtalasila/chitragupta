@@ -40,7 +40,11 @@ def test_the_helper_unit_tests_pass():
 
 @pytest.fixture
 def project(tmp_path, isolated_config):
-    shutil.copytree(REPO_ROOT / ".claude" / "hooks", tmp_path / ".claude" / "hooks")
+    shutil.copytree(
+        REPO_ROOT / ".claude" / "hooks",
+        tmp_path / ".claude" / "hooks",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     shutil.copytree(REPO_ROOT / ".opencode", tmp_path / ".opencode")
     drafts = tmp_path / "content" / "drafts"
     drafts.mkdir(parents=True, exist_ok=True)

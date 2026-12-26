@@ -6,7 +6,7 @@ import { usePaperStore } from "@/stores/paper";
 
 import { ANOMALY, FACTORY, INTEROP, OVERVIEW, SYNC } from "./corpus-data";
 import { by, CARDS, DRAFT, sources, spanOf, TEXT } from "./sources-data";
-import { button, buttons, chip, chips, click, disk, menu, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
+import { button, buttons, chip, chips, click, deferred, disk, menu, open, opened, row, setUp, shown, tearDown, text, view } from "./sources-dom";
 import { settle } from "./landing-dom";
 
 vi.mock("@/api/sources", () => ({
@@ -100,6 +100,29 @@ describe("Source cards beside the draft", () => {
     await click(button(row(SYNC), "Accept"));
     await click(button(document.querySelector("[data-accepted-toast]")!, "Undo"));
     expect(unacceptSources).toHaveBeenCalledWith(DRAFT, ["s-sync"]);
+  });
+
+  it("keeps the Accepted message its full time after a slow read has taken the card away", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await opened();
+    const read = deferred();
+    vi.mocked(getSources).mockImplementation(async () => {
+      await read.promise;
+      return sources({ cards: by(SYNC, { state: "accepted", accepted_ids: ["u-sync", "s-sync"] }) });
+    });
+    await click(button(await open(SYNC), "Accept"));
+    vi.advanceTimersByTime(6000);
+    await settle();
+    expect(document.querySelector("[data-accepted-toast]")).not.toBeNull();
+    read.done();
+    await settle();
+    expect(shown()).not.toContain(`${SYNC} · p. 2`);
+    vi.advanceTimersByTime(4999);
+    await settle();
+    expect(document.querySelector("[data-accepted-toast]")).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    await settle();
+    expect(document.querySelector("[data-accepted-toast]")).toBeNull();
   });
 
   it("dots the support report green with its age once no sentence changed since it ran", async () => {

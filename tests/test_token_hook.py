@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import py_compile
 import shutil
 import sqlite3
 import subprocess
@@ -39,10 +40,20 @@ def transcript(path: Path, output: int = 7) -> Path:
 
 
 def project(root: Path) -> Path:
-    shutil.copytree(REPO_ROOT / ".claude" / "hooks", root / ".claude" / "hooks")
+    shutil.copytree(
+        REPO_ROOT / ".claude" / "hooks",
+        root / ".claude" / "hooks",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     shutil.copyfile(REPO_ROOT / "config.toml.example", root / "config.toml")
     (root / "content").mkdir()
     return root
+
+
+def test_the_copied_hooks_carry_no_bytecode_another_worker_may_be_writing(tmp_path):
+    py_compile.compile(str(HOOK_PATH), doraise=True)
+    assert (HOOK_PATH.parent / "__pycache__").is_dir()
+    assert not (project(tmp_path) / ".claude" / "hooks" / "__pycache__").exists()
 
 
 def hook_env(**extra: str) -> dict:
@@ -278,7 +289,9 @@ await hooks.event({ event: { type, properties: { sessionID } } });
 )
 def test_the_opencode_plugin_records_an_idle_session(tmp_path, kind, session, expected):
     root = project(tmp_path / "p")
-    shutil.copytree(REPO_ROOT / ".opencode", root / ".opencode")
+    shutil.copytree(
+        REPO_ROOT / ".opencode", root / ".opencode", ignore=shutil.ignore_patterns("__pycache__")
+    )
     _opencode_db(tmp_path / "data")
     (root / "driver.mjs").write_text(DRIVER, encoding="utf-8")
     env = hook_env(PYTHONPATH=str(REPO_ROOT), XDG_DATA_HOME=str(tmp_path / "data"))

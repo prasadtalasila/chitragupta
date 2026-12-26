@@ -34,7 +34,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A hung slice has cost 45 minutes. A Windows slice of a pull request takes about 10; one of a push
     # or a dispatched run, which keeps the parity suite, took 20 with its setup and was cut off at 20.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && github.event_name == 'pull_request' && 20 || 30 }}
+    # Ubuntu, over 71 finished runs to 2026-12-26: median 20.1 minutes, 90th percentile 23.9, longest
+    # 28.9; a slow apt mirror cut one off at 30.
+    timeout-minutes: ${{ matrix.os == 'ubuntu-26.04' && 40 || github.event_name == 'pull_request' && 20 || 30 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -359,7 +361,9 @@ jobs:
   e2e:
     name: Webapp end-to-end
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    # Over 94 finished runs to 2026-12-26: median 10.3 minutes, 90th percentile 13.2, longest 15.0;
+    # a slow runner was cut off at 15 with Firefox still running.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
