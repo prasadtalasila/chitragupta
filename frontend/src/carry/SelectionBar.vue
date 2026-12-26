@@ -104,9 +104,9 @@ function onKeydown(event: KeyboardEvent): void {
     </template>
     <template v-if="!alone">
       <span data-selection-count>{{ label }}</span>
-      <Button size="sm" variant="secondary" data-carry-copy :disabled="blocked !== null" :title="blocked ?? undefined" @click="carry(false)">Copy to…</Button>
-      <Button size="sm" variant="secondary" data-carry-move :disabled="(blocked ?? moveBlocked) !== null" :title="(blocked ?? moveBlocked) ?? undefined" @click="carry(true)">Move to…</Button>
-      <span v-if="blocked ?? moveBlocked" class="text-xs opacity-80">{{ blocked ?? `Move: ${moveBlocked}` }}</span>
+      <Button size="sm" variant="secondary" data-carry-copy :disabled="blocked !== null" :title="blocked ?? undefined" :aria-describedby="blocked ? 'carry-unavailable' : undefined" @click="carry(false)">Copy to…</Button>
+      <Button size="sm" variant="secondary" data-carry-move :disabled="(blocked ?? moveBlocked) !== null" :title="(blocked ?? moveBlocked) ?? undefined" :aria-describedby="(blocked ?? moveBlocked) ? 'carry-unavailable' : undefined" @click="carry(true)">Move to…</Button>
+      <span v-if="blocked ?? moveBlocked" id="carry-unavailable" class="text-xs opacity-80">{{ blocked ?? `Move: ${moveBlocked}` }}</span>
     </template>
   </div>
 </template>

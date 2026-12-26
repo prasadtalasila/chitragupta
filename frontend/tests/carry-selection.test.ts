@@ -114,9 +114,12 @@ describe("the selection bar", () => {
     const buttons = () => [...document.querySelectorAll<HTMLButtonElement>("[data-selection-bar] button")].map((found) => [found.disabled, found.title]);
     expect(buttons()).toEqual([[false, ""], [true, "The agent is writing this draft. Stop its turn or wait."]]);
     expect(shown()!.textContent).toContain("Move: The agent is writing this draft.");
+    const lines = () => [...document.querySelectorAll("[data-selection-bar] button")].map((found) => document.getElementById(found.getAttribute("aria-describedby") ?? "")?.textContent);
+    expect(lines()).toEqual([undefined, "Move: The agent is writing this draft. Stop its turn or wait."]);
     props.blocked = "Save first: the editor has unsaved changes.";
     await settle();
     expect(buttons()).toEqual([[true, "Save first: the editor has unsaved changes."], [true, "Save first: the editor has unsaved changes."]]);
+    expect(lines()).toEqual(Array(2).fill("Save first: the editor has unsaved changes."));
   });
 
   it("stops listening when it goes", async () => {

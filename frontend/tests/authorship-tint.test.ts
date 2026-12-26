@@ -213,6 +213,7 @@ describe("the Contributors toggle", () => {
     const tint = document.querySelector<HTMLButtonElement>("[data-tint]")!;
     expect(tint.getAttribute("aria-disabled")).toBe("true");
     expect(tint.title).toContain("Markdown drafts only");
+    expect(document.getElementById(tint.getAttribute("aria-describedby")!)!.textContent).toBe("Markdown drafts only");
     tint.click();
     await settle();
     expect(tint.getAttribute("aria-pressed")).toBe("false");

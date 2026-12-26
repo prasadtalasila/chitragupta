@@ -78,6 +78,7 @@ describe("the banner on a carry's target", () => {
     const undo = document.querySelector<HTMLButtonElement>("[data-carry-undo]")!;
     expect([undo.disabled, undo.title]).toEqual([true, "Save first: the editor has unsaved changes."]);
     expect(text("[data-undo-blocked]")).toBe("Save first: the editor has unsaved changes.");
+    expect(document.getElementById(undo.getAttribute("aria-describedby")!)).toBe(document.querySelector("[data-undo-blocked]"));
   });
 
   it("puts Undo's warnings in the console", async () => {

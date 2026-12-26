@@ -40,6 +40,7 @@ const refused = ref<string | null>(null);
 
 const section = computed(() => props.outline.section.value);
 const queries = computed(() => props.outline.payload.value?.sections.find((found) => found.heading === section.value)?.queries ?? []);
+const shared = computed(() => (props.outline.why.value ? `Pick is unavailable: ${props.outline.why.value.replace(/^./, (first) => first.toLowerCase())}.` : null));
 const typed = computed(() => queryOf(query.value));
 const recorded = computed(() => queries.value.map(queryOf).includes(typed.value));
 const hits = computed(() => [...(answer.value?.results ?? [])].sort((a, b) => b.score - a.score));
@@ -136,9 +137,10 @@ async function addQuery(): Promise<void> {
       <Button v-else variant="outline" size="sm" data-add-query :disabled="outline.busy.value" @click="asking = true">Add to {{ section }}'s queries</Button>
     </div>
     <DiscardOutline :outline="outline" />
-    <p v-if="!section" class="text-muted-foreground text-xs">Choose a section in the outline to search its queries.</p>
+    <p v-if="!section && !hits.length" class="text-muted-foreground text-xs">Choose a section in the outline to search its queries.</p>
     <p v-if="problem" role="alert" class="text-sm">{{ problem }}</p>
     <p v-if="answer && !hits.length" role="status" class="text-sm">No paragraph matches.</p>
+    <p v-if="hits.length && shared" id="retrieval-pick-blocked" data-pick-blocked class="text-muted-foreground text-xs">{{ shared }}</p>
     <ol v-if="hits.length" aria-label="Paragraphs, best first" class="min-h-0 flex-1 overflow-y-auto">
       <li v-for="hit in hits" :key="keyOf(hit)" data-hit :data-citekey="hit.citekey" class="border-b px-1 py-2 text-sm">
         <p class="text-muted-foreground mb-1 text-xs">
@@ -146,7 +148,7 @@ async function addQuery(): Promise<void> {
         </p>
         <p class="whitespace-pre-wrap">{{ hit.text }}</p>
         <div class="mt-1 flex flex-wrap gap-2">
-          <PickButton :outline="outline" :blocked="hit.passage_index === null ? NO_PARAGRAPH : null" @pick="pick(hit)" />
+          <PickButton :outline="outline" said="retrieval-pick-blocked" :blocked="hit.passage_index === null ? NO_PARAGRAPH : null" @pick="pick(hit)" />
           <Button variant="outline" size="sm" data-read-hit @click="reading = hit.citekey">Read the paper</Button>
           <Button variant="outline" size="sm" data-evidence @click="showEvidence(hit)">Evidence</Button>
           <span v-if="pickedOf(hit)" data-picked class="text-xs">{{ pickedOf(hit) }}</span>

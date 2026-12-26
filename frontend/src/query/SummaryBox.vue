@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 
 import type { SummaryEvent } from "@/api/generated/webapp/agent-event";
 import { Button } from "@/components/ui/button";
@@ -12,10 +12,11 @@ const THIN = "Thin evidence";
 const MAX_WORDS = 200;
 
 // `summary`: as the agent's stream tells it, or as a saved query holds it. `keys`: the result's citekeys, which link
-// to their papers.
-const props = defineProps<{ summary: SummaryEvent | SavedSummary; keys: readonly string[]; saved: boolean; waiting: boolean; cannotAsk: string | null }>();
+// to their papers. `said`: the id of an element that already says `cannotAsk`.
+const props = defineProps<{ summary: SummaryEvent | SavedSummary; keys: readonly string[]; saved: boolean; waiting: boolean; cannotAsk: string | null; said?: string }>();
 const emit = defineEmits<{ stop: []; again: []; hide: []; paper: [citekey: string] }>();
 
+const why = useId();
 const state = computed(() => ("state" in props.summary ? props.summary.state : "done"));
 // One of the agent's stream was written just now; a saved one on its day.
 const line = computed(() => {
@@ -41,10 +42,11 @@ const parts = computed(() => {
       <div class="ms-auto flex gap-2">
         <Button v-if="state === 'writing'" size="sm" variant="outline" @click="emit('stop')">Stop</Button>
         <template v-else>
-          <Button size="sm" variant="outline" :disabled="Boolean(cannotAsk)" :title="cannotAsk ?? undefined" @click="emit('again')">Summarise again</Button>
+          <Button size="sm" variant="outline" :disabled="Boolean(cannotAsk)" :title="cannotAsk ?? undefined" :aria-describedby="cannotAsk ? (said ?? why) : undefined" @click="emit('again')">Summarise again</Button>
           <Button size="sm" variant="outline" @click="emit('hide')">Hide</Button>
         </template>
       </div>
+      <p v-if="state !== 'writing' && cannotAsk && !said" :id="why" class="text-muted-foreground w-full text-end text-xs">{{ cannotAsk }}</p>
     </div>
     <div role="status" class="flex flex-col gap-2">
       <p v-if="state === 'writing'" class="text-muted-foreground">{{ waiting ? "The agent is waiting for your answer in the Agent pane." : "The agent is writing…" }}</p>
