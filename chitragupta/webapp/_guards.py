@@ -8,6 +8,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 MAX_BODY = 1_048_576
+UPLOAD = "/api/draft/dossier/backups/upload"
+# By exact path. Every other route has MAX_BODY.
+BODY_LIMITS = {UPLOAD: 209_715_200}
 ALLOWED_METHODS = frozenset({"GET", "POST"})
 
 Headers = Mapping[str, list[str]]
@@ -74,7 +77,7 @@ def check_token(headers: Headers, token: str) -> Refusal | None:
     return None
 
 
-def check_body_size(method: str, headers: Headers) -> Refusal | None:
+def check_body_size(method: str, path: str, headers: Headers) -> Refusal | None:
     if method != "POST":
         return None
     if "transfer-encoding" in headers:
@@ -87,7 +90,7 @@ def check_body_size(method: str, headers: Headers) -> Refusal | None:
         return Refusal(411, "POST without Content-Length")
     if not (length.isascii() and length.isdigit()):
         return Refusal(400, "Content-Length is not a number")
-    if int(length) > MAX_BODY:
+    if int(length) > BODY_LIMITS.get(path, MAX_BODY):
         return Refusal(413, "body larger than the limit")
     return None
 
@@ -106,5 +109,5 @@ def run_checks(method: str, path: str, headers: Headers, port: int, token: str) 
     return (
         check_origin(method, headers, port)
         or check_token(headers, token)
-        or check_body_size(method, headers)
+        or check_body_size(method, path, headers)
     )

@@ -1,3 +1,4 @@
+import gzip
 import io
 import tarfile
 
@@ -26,3 +27,15 @@ def nested(path):
             info = tarfile.TarInfo("././@LongLink")
             info.type, info.size = tarfile.GNUTYPE_LONGNAME, 2
             tar.addfile(info, io.BytesIO(b"x\0"))
+
+
+def headers_only(path, *members):
+    with gzip.open(path, "wb") as out:
+        for member in members:
+            out.write(member.tobuf(tarfile.PAX_FORMAT))
+
+
+def huge(path, name="drafts/topic/survey.md", size=3 << 30):
+    member = tarfile.TarInfo(name)
+    member.size = size
+    headers_only(path, member)

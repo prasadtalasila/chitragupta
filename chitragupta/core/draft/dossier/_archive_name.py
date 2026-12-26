@@ -1,14 +1,19 @@
-"""An export's default name, never one already taken: a backup must not replace an earlier one."""
+"""A backup's name, never one already taken: a backup must not replace an earlier one."""
 
 import fnmatch
 import os
+import re
 from datetime import date
 from pathlib import Path
 
+from chitragupta.core import config
 from chitragupta.core.draft.dossier._archive_version import one_name, version_of
+from chitragupta.core.draft.dossier._versions import label_slug
 
 SUFFIX = ".tar.gz"
 PATTERN = f"drafts-*{SUFFIX}"
+_PLAIN = re.compile(r"drafts-[A-Za-z0-9._-]{1,100}\.tar\.gz")
+_ENDING = re.compile(r"\.(tar\.gz|tgz|gz)$", re.IGNORECASE)
 
 
 def names_a_backup(name: str) -> bool:
@@ -31,3 +36,33 @@ def free_archive_name(names: list[str], at: str | None = None, folder: Path = Pa
     if at is not None:
         label = f"{label}-v{version_of(one_name(names), at).ref}"
     return free_path(folder / f"drafts-{label}-{date.today().isoformat()}{SUFFIX}")
+
+
+def _name_for(sent: str) -> str:
+    """`sent` is someone's text, never a path."""
+    if _PLAIN.fullmatch(sent):
+        return sent
+    slug = label_slug(_ENDING.sub("", sent)).removeprefix("drafts-")[:100].strip("-")
+    return f"drafts-{slug or 'backup'}{SUFFIX}"
+
+
+def _claimed(path: Path) -> Path:
+    while True:
+        found = free_path(path)
+        try:
+            # Exclusive: a file made since the look is never replaced.
+            found.open("xb").close()
+            return found
+        except FileExistsError:
+            continue
+
+
+def keep_upload(held: str, sent: str) -> str:
+    """Moves the checked file `held` to a free backup name in the project folder."""
+    kept = _claimed(config.PROJECT_ROOT / _name_for(sent))
+    try:
+        os.replace(held, kept)
+    except OSError:
+        kept.unlink()
+        raise
+    return kept.name

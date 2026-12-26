@@ -106,6 +106,6 @@ def test_the_census_sizes_are_pinned():
     }
     assert Counter(entry.kind for entry in WEBAPP_ONLY.values()) == {
         "SESSION": 12,
-        "SUPPORT": 17,
+        "SUPPORT": 18,
         "EDITOR": 8,
     }

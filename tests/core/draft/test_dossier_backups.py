@@ -1,5 +1,6 @@
 import os
 import sys
+import tarfile
 from datetime import datetime
 
 import pytest
@@ -96,9 +97,12 @@ def test_a_draft_in_two_formats_counts_once(draft):
     assert (entry["drafts"], entry["holds"]) == (["topic/survey"], "the draft")
 
 
-def test_figures_and_reports_are_no_drafts(draft):
+def test_folders_figures_and_reports_are_no_drafts(draft):
+    folder = tarfile.TarInfo("drafts/topic.md")
+    folder.type = tarfile.DIRTYPE
     _tar(
         "drafts-a.tar.gz",
+        folder,
         "drafts/topic/survey.md",
         "drafts/topic/figures/loop.tex",
         "drafts/topic/figures/loop.txt",
@@ -245,13 +249,13 @@ def test_a_backup_gone_before_its_facts_are_read_is_left_out(draft, monkeypatch)
 def test_a_backup_gone_while_another_is_read_is_left_out(draft, monkeypatch):
     gone, good = _export("topic/survey"), _export("topic/survey")
     os.utime(gone, (1, 1))
-    members = _backups.safe_members
+    names = _backups.file_names
 
-    def removing(tar):
+    def removing(path):
         gone.unlink()
-        return members(tar)
+        return names(path)
 
-    monkeypatch.setattr(_backups, "safe_members", removing)
+    monkeypatch.setattr(_backups, "file_names", removing)
     assert _held(draft) == [good.name]
 
 

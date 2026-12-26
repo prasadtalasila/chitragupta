@@ -3,7 +3,6 @@
 import os
 import re
 import stat
-import tarfile
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
@@ -17,7 +16,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._archive_checks import (
     UNREADABLE,
-    safe_members,
+    file_names,
     why_unreadable,
 )
 from chitragupta.core.draft.dossier._archive_name import names_a_backup
@@ -32,7 +31,8 @@ _VERSION = re.compile(r"(?!000)[0-9]{3}|[1-9][0-9]{3,8}")
 _VERSION_FOLDER = re.compile(
     rf"dossiers/(.+)/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
 )
-_CHUNK = 1 << 20
+# A refusal names at most this many drafts.
+_NAMED = 20
 
 
 class BackupEntry(TypedDict):
@@ -48,19 +48,6 @@ class BackupEntry(TypedDict):
 class DossierBackupsPayload(Envelope, results.Noted):
     name: str | None
     backups: list[BackupEntry]
-
-
-def _names(path: Path) -> tuple[list[str], str]:
-    """The archive's file names and its version header. Extracts nothing."""
-    with tarfile.open(path, "r:gz") as tar:
-        names = [
-            PurePosixPath(member.name).as_posix() for member in safe_members(tar) if member.isfile()
-        ]
-        # The names alone do not show damage after the last of them: gzip checks its sum at the end.
-        while tar.fileobj.read(_CHUNK):
-            pass
-        "".join(names).encode()  # A name that is no text could not be shown or sent.
-        return names, tar.pax_headers.get(VERSION_HEADER, "")
 
 
 def _drafts(names: list[str]) -> list[str]:
@@ -105,7 +92,7 @@ def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry |
         problem = "Its file name is not valid UTF-8 text. Rename the file to use it."
         return {**entry, "problem": problem}
     try:
-        names, header = _names(path)
+        names, headers = file_names(path)
     except FileNotFoundError:
         return None
     except DossierError as unsafe:
@@ -114,6 +101,7 @@ def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry |
         return {**entry, "problem": f"It cannot be read: {why_unreadable(error)}"}
     drafts = _drafts(names)
     versioned = {found[1] for each in names if (found := _VERSION_FOLDER.fullmatch(each))}
+    header = headers.get(VERSION_HEADER, "")
     # The header is believed only where the names bear it out.
     alone = len(drafts) == 1 and not versioned
     version = header if alone and _VERSION.fullmatch(header) else None
@@ -134,6 +122,27 @@ def _found() -> list[tuple[Path, os.stat_result]]:
         if stat.S_ISREG(facts.st_mode):
             found.append((path, facts))
     return sorted(found, key=lambda each: (each[1].st_mtime_ns, each[0].name), reverse=True)
+
+
+def _listed(drafts: list[str]) -> str:
+    more = len(drafts) - _NAMED
+    named = ", ".join(drafts[:_NAMED])
+    return named if more <= 0 else f"{named} and {more} more"
+
+
+def check_upload(archive: str, draft: str | None) -> None:
+    """Refuses a file sent from the author's computer that is no backup, or that lacks `draft`."""
+    try:
+        drafts = _drafts(file_names(Path(archive))[0])
+    except UNREADABLE as error:
+        raise DossierError(
+            f"This file cannot be read as a backup: {why_unreadable(error)}"
+        ) from error
+    if not drafts:
+        raise DossierError("This backup holds no drafts.")
+    name = None if draft is None else draft_name(Path(draft))
+    if name is not None and name not in drafts:
+        raise DossierError(f"This backup does not hold {name}. It holds: {_listed(drafts)}.")
 
 
 BACKUPS = Invocation("draft dossier backups", Positional("draft", kind="path"), slow=True)

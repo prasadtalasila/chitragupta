@@ -143,6 +143,12 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
         "`draft dossier stage` keeps the same one",
         KEEP_PROOF,
     ),
+    ("POST", "/api/draft/dossier/backups/upload"): Only(
+        "SUPPORT",
+        "brings a backup file from the author's computer into the project folder; in a terminal "
+        "`draft dossier restore` takes a file at any path",
+        "tests/webapp/test_webapp_backup_upload.py::test_a_backup_is_kept_under_its_name",
+    ),
     ("POST", "/api/draft/dossier/file"): Only(
         "EDITOR", "a dossier file saved, as an editor saves it", DOSSIER_SAVE_PROOF
     ),

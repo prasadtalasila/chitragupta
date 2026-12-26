@@ -126,8 +126,32 @@ def test_duplicate_authorization_is_a_bad_request():
 )
 def test_body_size(method, length, expected):
     headers = {} if length is None else {"content-length": length}
-    refusal = g.check_body_size(method, headers)
+    refusal = g.check_body_size(method, "/api/x", headers)
     assert (refusal and refusal.status) == expected
+
+
+@pytest.mark.parametrize(
+    "path, length, expected",
+    [
+        (g.UPLOAD, 209_715_200, None),
+        (g.UPLOAD, 209_715_201, 413),
+        (f"{g.UPLOAD}/", g.MAX_BODY + 1, 413),
+        (f"/{g.UPLOAD}", g.MAX_BODY + 1, 413),
+        (g.UPLOAD.upper(), g.MAX_BODY + 1, 413),
+        (g.UPLOAD.removesuffix("/upload"), g.MAX_BODY + 1, 413),
+        ("/api/confirm", g.MAX_BODY + 1, 413),
+    ],
+)
+def test_the_wider_limit_is_the_upload_routes_alone(path, length, expected):
+    refusal = g.check_body_size("POST", path, {"content-length": [str(length)]})
+    assert (refusal and refusal.status) == expected
+
+
+def test_a_large_upload_still_needs_the_token():
+    headers = {**GOOD_HOST, "origin": ["http://127.0.0.1:8123"], "content-length": ["2000000"]}
+    assert g.run_checks("POST", g.UPLOAD, headers, PORT, TOKEN).status == 401
+    headers["authorization"] = [f"Bearer {TOKEN}"]
+    assert g.run_checks("POST", g.UPLOAD, headers, PORT, TOKEN) is None
 
 
 def test_static_get_needs_neither_token_nor_origin():
@@ -175,7 +199,7 @@ def test_an_oversized_api_post_is_refused_after_auth():
 @pytest.mark.parametrize("encoding", [["chunked"], ["gzip, chunked"], ["identity"]])
 def test_transfer_encoding_on_a_post_is_refused(encoding):
     headers = {"content-length": ["5"], "transfer-encoding": encoding}
-    assert g.check_body_size("POST", headers).status == 400
+    assert g.check_body_size("POST", g.UPLOAD, headers).status == 400
 
 
 @pytest.mark.parametrize(
