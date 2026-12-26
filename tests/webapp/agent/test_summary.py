@@ -308,7 +308,7 @@ def test_a_prompt_the_agent_never_got_fails_the_summary(kit):
 
     found = play(kit, body)
     assert [event["state"] for event in found] == ["writing", "failed"]
-    assert found[-1]["why"] == _summary.CRASHED
+    assert found[-1]["why"] == _summary.ERRORED
 
 
 def test_no_draft_can_be_handed_over_while_a_summary_is_written(kit, monkeypatch):

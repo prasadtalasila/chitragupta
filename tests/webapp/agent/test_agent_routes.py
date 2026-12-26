@@ -11,6 +11,7 @@ from chitragupta.core import config
 from chitragupta.webapp.agent import _approvals as approvals_module
 from chitragupta.webapp.agent import routes
 from chitragupta.webapp.agent import session as session_module
+from chitragupta.webapp.agent._session_kit import Checking
 from tests.conftest import REPO_ROOT
 from tests.webapp.agent.agent_app import (
     TAB,
@@ -596,3 +597,8 @@ def test_a_prompt_while_the_agent_starts_is_refused_with_409(agent, monkeypatch)
     assert refused.status_code == 409
     assert refused.json() == {"detail": routes.REFUSALS[session_module.Starting][1]}
     assert "starting" in refused.json()["detail"]
+
+
+def test_a_request_while_the_last_answer_is_checked_says_so():
+    status, said = routes.REFUSALS[Checking]
+    assert (status, said) == (409, "The last answer is still being checked.")

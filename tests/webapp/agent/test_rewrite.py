@@ -13,7 +13,7 @@ from chitragupta.core.refusals import NotFound
 from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.webapp.agent import _rewrite, _rewrite_rounds
 from chitragupta.webapp.agent._rewrite import BESIDE, GONE
-from chitragupta.webapp.agent._session_kit import Busy, HandingOver, RewriteRuns, Starting
+from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver, RewriteRuns, Starting
 from chitragupta.webapp.agent.adapter import Background, Unprompted
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.conftest import write_preferences
@@ -416,8 +416,9 @@ def test_busy_and_starting_send_nothing(kit):
         held = await kit.begin()
         with pytest.raises(Busy):
             await kit.session.rewrite(new(OTHER), None)
-        with pytest.raises(Busy):
+        with pytest.raises(Busy) as refused:
             await kit.session.refine(held, None, None)
+        assert refused.type is Busy
         await kit.say(end("interrupted"))
         kit.adapter.note = "starting"
         with pytest.raises(Starting):
@@ -498,7 +499,7 @@ def test_a_prompt_the_agent_never_got_fails_the_rewrite(kit):
 
     found = play(kit, body)
     assert [event["state"] for event in found] == ["writing", "failed"]
-    assert found[-1]["why"] == _rewrite.CRASHED
+    assert found[-1]["why"] == _rewrite.ERRORED
 
 
 @pytest.fixture
@@ -598,7 +599,7 @@ def test_a_new_prompt_may_start_while_a_reply_is_checked(slow):
         held = await kit.begin()
         await kit.say(text(REPLY), end())
         assert kit.session.threads([held])[0]["state"] == "writing"
-        with pytest.raises(Busy):
+        with pytest.raises(Checking):
             await kit.session.refine(held, None, None)
         await kit.session.prompt("go on")
         await kit.say(text("Hello."))
