@@ -1,6 +1,6 @@
 # Token log: the last start lines, webapp turns and Codex subagents
 
-Status: **approved 2026-12-26**, not built. For issue #1659.
+Status: **built** 2026-12-26. For issue #1659.
 
 **Written for** whoever builds or later changes `core/tokens/`.
 **Assumed** [1647-token-attribution.md](1647-token-attribution.md) and the
@@ -68,5 +68,22 @@ cases still get it wrong by more than the owner's 10% limit.
   when the turn starts. The figure is right; the note is over-cautious.
 - When the bound draft changes between turns, what a background subagent
   of the earlier turn spends after that turn's checkpoint goes to no draft.
-- The Codex figures come from a local model behind a proxy that unpacked
-  Codex's namespaced tools. A signed-in run was not tried.
+- A Codex subagent whose rollout cannot be read for one reading, and can
+  for the next, is counted twice across the two lines.
+- A Codex rollout that names no session puts the `†` on every session
+  whose day search meets it, since nothing says whose it is.
+- A member rollout lying directly in `sessions/`, outside the day folders,
+  is not found. codex-cli 0.173.0 wrote none there.
+
+## Tried on real runs
+
+- **Codex 0.173.0 on a local model**, behind a proxy that unpacked Codex's
+  namespaced tools: 53,241 tokens in the root thread and 16,097 in its
+  subagent gave a draft 69,338, with no `†`. A subagent's shell has its own
+  `CODEX_THREAD_ID`, and Codex runs `SubagentStop`, not `Stop`, when one
+  ends. A signed-in run was not tried.
+- **The webapp with Claude Code**, two turns with no draft, two on one
+  draft and one on another: 71,774 unattributed, 71,953 and 36,044. Without
+  start lines the first draft would have had 143,727.
+- **`book assemble`** twice in one session, then a mark: one start line,
+  and 362,403 charged out of a 23.9 million session.
