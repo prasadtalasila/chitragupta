@@ -95,21 +95,31 @@ def _scan(rollout: Path) -> _Scan:
 
 
 def _tree(rollout: Path, root: str) -> _Tree:
-    """`whole` is False when a thread's spend may be missing: one that could not be read, or a
-    launcher with no rollout."""
+    """`whole` is False when a thread's spend may be missing: a rollout that could not be read or
+    names no thread, one naming a thread another holds (a damaged child's copied parent row), one
+    of this tree that names no session, or a launcher with no rollout."""
     parents: dict[str, str] = {}
     spent: dict[str, Usage] = {}
+    sessionless: set[str | None] = set()
     whole = True
     for path in _rollouts(rollout):
+        if path == rollout:
+            continue
         try:
             found = meta(path)
-            if found is None or found.root != root or found.id == root:
+            if found is None or found.id in (root, *parents):
+                whole = False
+                continue
+            if found.root != root:
+                sessionless |= {found.parent} if found.root is None else set()
                 continue
             parents[found.id] = found.parent or ""
             spent[found.id] = _scan(path).usage
         except (OSError, ValueError, TypeError):
             whole = False
-    return _Tree(parents, spent, whole and set(parents.values()) <= {root, "", *parents})
+    known = {root, *parents}
+    whole = whole and set(parents.values()) <= {"", *known} and not sessionless & known
+    return _Tree(parents, spent, whole)
 
 
 def _sum(parts: Iterable[Usage]) -> Usage:

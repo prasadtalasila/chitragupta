@@ -273,6 +273,40 @@ def test_codex_a_rollout_whose_first_row_cannot_be_read_leaves_subagents_unknown
     assert (got.usage["output"], got.subagents) == (14, False)
 
 
+def _meta_row(thread, root, parent):
+    meta = {"id": thread, "session_id": root, "parent_thread_id": parent}
+    return {"type": "session_meta", "payload": meta}
+
+
+@pytest.mark.parametrize(
+    "first_rows",
+    [
+        ['{"type":"session_me'],
+        ['{"type":"session_me', _meta_row("root", "root", None)],
+        ['{"type":"session_me', _meta_row("child", "root", "root")],
+        [_meta_row("late", None, "root")],
+        [_meta_row("late", None, "zchild")],
+    ],
+    ids=["no meta", "copied root meta", "copied child meta", "no session", "no session, nested"],
+)
+def test_codex_a_rollout_that_may_be_a_subagents_leaves_subagents_unknown(tmp_path, first_rows):
+    root = _rollout(tmp_path, "root", "root", None, 5)
+    _rollout(tmp_path, "child", "root", "root", 7)
+    _rollout(tmp_path, "zchild", "root", "root", 2)
+    assert _codex.reading(root).subagents is True
+    late = tmp_path / "rollout-2026-12-31T10-00-00-late.jsonl"
+    _write(late, [*first_rows, _token_count(100, 50, 7)])
+    assert _codex.reading(root).subagents is False
+
+
+@pytest.mark.parametrize("parent", [None, "elsewhere"])
+def test_codex_an_unrelated_old_rollout_leaves_subagents_counted(tmp_path, parent):
+    root = _tree(tmp_path)
+    _rollout(root.parent, "old", None, parent, 90)
+    got = _codex.reading(root)
+    assert (got.usage["output"], got.subagents) == (14, True)
+
+
 def test_codex_a_child_whose_launcher_has_no_rollout_is_counted_and_flagged(tmp_path):
     root = _tree(tmp_path)
     _rollout(root.parent, "orphan", "root", "gone", 3)

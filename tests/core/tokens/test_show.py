@@ -569,3 +569,33 @@ def test_a_codex_subagents_mark_is_charged_its_own_total(log, counted):
     payload = _show.build_tokens_show(None, "draft")
     assert _totals(payload) == {A: 300, "unattributed": 1200}
     assert _rows(payload)[A]["subagents_unknown"] is not counted
+
+
+@pytest.mark.parametrize("counted", [True, False])
+def test_a_checkpoint_that_missed_subagents_puts_the_dagger_on_the_last_marks_draft(log, counted):
+    log(
+        _line(1, 100, "mark", A, "s", harness="codex", subagents=True),
+        _line(2, 150, harness="codex", subagents=counted),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 150}
+    assert _rows(payload)[A]["subagents_unknown"] is not counted
+    assert ("†" in _show.render_show(payload)) is not counted
+
+
+@pytest.mark.parametrize("counted", [True, False])
+def test_a_last_mark_no_checkpoint_follows_is_flagged_by_the_sessions_last_line(log, counted):
+    log(
+        _line(1, 100, "mark", A, "s", harness="codex", subagents=True),
+        _in_agent(2, 150, 20, "start", B, harness="codex", subagents=counted),
+    )
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 150}
+    assert _rows(payload)[A]["subagents_unknown"] is not counted
+
+
+@pytest.mark.parametrize("counted", [True, False])
+def test_a_codex_mark_that_is_the_last_line_keeps_its_own_flag(log, counted):
+    log(_line(1, 100, "mark", A, "s", harness="codex", subagents=counted))
+    row = _rows(_show.build_tokens_show(None, "draft"))[A]
+    assert row["subagents_unknown"] is not counted

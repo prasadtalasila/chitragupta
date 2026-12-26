@@ -69,7 +69,7 @@ class _Walk:
         elif entry.kind in ("mark", "start"):
             self._close(index, entry if entry.kind == "mark" else None)
         elif self.tail is not None:
-            self._settle(self.tail)
+            self._settle(self.tail, entry.subagents)
 
     def _close(self, index: int, mark: Entry | None) -> None:
         """A mark takes the open interval; a start leaves it to no draft."""
@@ -84,11 +84,12 @@ class _Walk:
         self.opened = "start" if mark is None else "mark"
         self.tail = chunk if mark is not None and index == self.last_mark else None
 
-    def _settle(self, tail: Chunk) -> None:
+    def _settle(self, tail: Chunk, subagents: bool) -> None:
         """After the session's last mark, its draft keeps what came up to the next turn's end."""
         self.tail = None
         _add(tail, (self.pending.input, self.pending.output, self.pending.cost))
         tail.irregular = tail.irregular or self.pending.irregular
+        tail.subagents = tail.subagents and subagents
         self.pending = self._fresh()
 
     def _agent(self, index: int, entry: Entry, scope: tuple[str, Spend]) -> None:
@@ -116,7 +117,7 @@ class _Walk:
     def finish(self, last: Entry) -> list[Chunk]:
         tail = self.tail
         if tail is not None:
-            self._settle(tail)
+            self._settle(tail, last.subagents)
             tail.lower_bound = True
         elif _spent(self.pending) or not self.chunks:
             self.chunks.append(self.pending)

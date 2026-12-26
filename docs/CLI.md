@@ -2248,7 +2248,7 @@ A `†` after a total (`subagents_unknown` in the JSON) means the row has a
 mark from a Codex session whose subagent threads were not all counted:
 the line is older than the `subagents` field, the log is too old to name
 its session, the root thread's log is gone, or a subagent thread's log is
-missing or could not be read. What they spent may be missing, and the
+missing, damaged or could not be read. What they spent may be missing, and the
 text and the webapp say so under the table.
 
 **An existing log's figures can go down.** Earlier releases gave a
@@ -2257,6 +2257,9 @@ one session that marked `survey.md` at 1,000,000 tokens, ended that turn
 at 1,040,000, and spent two more hours on other work, to 3,000,000.
 Earlier, `survey.md` was charged 3,000,000. Now it is charged 1,040,000,
 with a `*`, and 1,960,000 is `unattributed`. The `all` row is the same.
+A Codex figure can go up instead: earlier releases logged a subagent
+thread under its own id, so the next mark of a Codex session that spans
+the upgrade can charge its earlier subagents a second time.
 
 A `≥` before a total is a lower bound: no hook closed the session after
 its last mark, or the row holds a subagent's figure, which stops at its
