@@ -2137,10 +2137,13 @@ harness's end-of-turn hook writes a `checkpoint` line the same way
 ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).
 
 A skill's first command, inside a harness session, writes a `start`
-line the same way: `dossier init`, `dossier mark-revision`, and
-`dossier stage` when it saves the author's skeleton. It is never written
-in the webapp's agent pane, and a start line that cannot be read or
-written is a note, never a failure of the command.
+line the same way: `dossier init`, `dossier mark-revision`,
+`book assemble` (naming the book's `book.tex`), and `dossier stage` when
+it saves the author's skeleton or resumes an expansion with
+`dossier stage <draft> expanding`. A start that repeats the caller's open
+one, for the same draft with no mark in between, is not written. It is
+never written in the webapp's agent pane, and a start line that cannot be
+read or written is a note, never a failure of the command.
 
 **The log.** `content/tokens.jsonl` is append-only, one JSON object per
 line, each written by a single append so two sessions never interleave:

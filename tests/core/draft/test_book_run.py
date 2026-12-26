@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from chitragupta.core import config
 from chitragupta.core.draft.book import _run
 from chitragupta.core.draft.book._context import Stop
 from chitragupta.core.draft.book._status import read_status, status_path
@@ -9,7 +10,9 @@ from chitragupta.core.draft.book._types import AssembleStatus
 from chitragupta.core.draft.spec import spec_path
 from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.refusals import Conflict
+from chitragupta.core.tokens import _log
 from tests.core.draft import book_kit
+from tests.core.tokens.test_mark import _in_claude
 
 BOOK_SPEC = book_kit.OUTLINE
 
@@ -433,3 +436,34 @@ def test_a_run_off_the_main_thread_leaves_the_signal_handler_alone(accepted_book
     worker.start()
     worker.join()
     assert seen == ["done"] and signal.getsignal(signal.SIGTERM) is before
+
+
+@pytest.fixture
+def blocked_book(accepted_book, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
+    book_kit.stub_toolchain(monkeypatch)
+    spec_path(accepted_book).write_text(book_kit.OUTLINE + "\nChanged.\n", encoding="utf-8")
+    return accepted_book
+
+
+def test_assemble_starts_a_run_naming_the_books_tex(blocked_book, tmp_path, monkeypatch):
+    _in_claude(tmp_path, monkeypatch)
+    payload = _run.build_book_assemble(str(blocked_book))
+    assert payload["stopped_at"]["step"] == "units"
+    tex = book_tex(blocked_book)
+    assert not tex.exists()
+    (row,) = _log.rows()
+    assert (row["kind"], row["session"]) == ("start", "cc1")
+    assert row["draft"] == f"content/rendered/{blocked_book.name}/book.tex"
+
+
+def test_a_second_assembly_adds_no_start(blocked_book, tmp_path, monkeypatch):
+    _in_claude(tmp_path, monkeypatch)
+    for _ in range(2):
+        _run.build_book_assemble(str(blocked_book))
+    assert [row["kind"] for row in _log.rows()] == ["start"]
+
+
+def test_assemble_outside_a_session_writes_no_start(blocked_book):
+    _run.build_book_assemble(str(blocked_book))
+    assert not _log.path().exists()

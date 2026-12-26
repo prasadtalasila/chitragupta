@@ -59,12 +59,16 @@ def mark_run(
 
 
 def start_line(draft: Path, environ: Mapping[str, str], root: Path) -> None:
-    """Never in a webapp agent's shell, never outside a session; a failure is only a note."""
+    """Never in a webapp agent's shell, never outside a session; a failure is only a note. A start
+    that repeats the open one is skipped: it would leave the spend since then to no draft.
+    """
     found = None if in_webapp(environ) else _session.current(environ, root)
     if not isinstance(found, _session.Session):
         return
     name = under_drafts(draft)
     try:
-        _log.append(line("start", found, _session.read(found, draft.name), name, None))
+        got = _session.read(found, draft.name)
+        if _log.open_start(found.harness, found.id, got.agent) != name:
+            _log.append(line("start", found, got, name, None))
     except (OSError, ValueError, sqlite3.Error) as exc:
         events.note(NO_START.format(draft=name, reason=type(exc).__name__))

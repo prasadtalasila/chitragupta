@@ -130,3 +130,39 @@ def test_an_unwritable_token_log_is_a_note(project):
     _log.path().mkdir(parents=True)
     (note,) = _noted(start_line, project / DRAFT, _in_session(project), project)
     assert note.startswith("[warning] no token start line for a.md")
+
+
+def test_a_second_start_for_the_same_draft_is_not_written(project):
+    for _ in range(2):
+        start_line(project / DRAFT, _in_session(project), project)
+    assert [row["kind"] for row in _rows()] == ["start"]
+
+
+def test_a_start_after_that_drafts_mark_is_written(project):
+    environ = _in_session(project)
+    start_line(project / DRAFT, environ, project)
+    tokens.mark_run("claude-code", "cc1", DRAFT, environ, project, 0)
+    start_line(project / DRAFT, environ, project)
+    assert [row["kind"] for row in _rows()] == ["start", "mark", "start"]
+
+
+def test_a_start_for_another_draft_is_written(project):
+    start_line(project / DRAFT, _in_session(project), project)
+    start_line(project / "content/drafts/b.md", _in_session(project), project)
+    assert [row["draft"] for row in _rows()] == ["a.md", "b.md"]
+
+
+@pytest.mark.parametrize(
+    "between, still_open",
+    [
+        ({"kind": "checkpoint"}, True),
+        ({"kind": "mark", "session": "cc2"}, True),
+        ({"kind": "mark", "harness": "codex"}, True),
+        ({"kind": "mark", "agent": "sub"}, True),
+        ({"kind": "mark"}, False),
+    ],
+)
+def test_only_a_mark_by_the_same_caller_closes_its_start(project, between, still_open):
+    start_line(project / DRAFT, _in_session(project), project)
+    _log.append({"harness": "claude-code", "session": "cc1", "agent": None, **between})
+    assert _log.open_start("claude-code", "cc1", None) == ("a.md" if still_open else None)

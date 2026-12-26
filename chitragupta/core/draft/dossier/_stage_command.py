@@ -19,6 +19,7 @@ from chitragupta.core.draft.dossier._points_command import (
     PointsReport,
     points_report,
 )
+from chitragupta.core.draft.dossier._runs import mark_run, run_session
 from chitragupta.core.draft.dossier._stage_cuts import record_cuts
 from chitragupta.core.draft.dossier._stage import (
     Stage,
@@ -125,6 +126,7 @@ def _to_expanding(draft: Path) -> tuple[str, list[str], list[str]]:
     """
     stage, edited = expandable(draft)
     if edited and stage == "expanding":
+        mark_run(draft, "start", None, run_session())
         return edited.path.name, [], []
     report = points_report(draft)
     if not report["entries"]:

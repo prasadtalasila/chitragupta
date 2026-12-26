@@ -18,7 +18,9 @@ from chitragupta.core.draft.dossier._steps import steps_entry
 from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, list_versions, take
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
+from chitragupta.core.tokens import _log
 from tests.core.draft.authorship.helpers import journal
+from tests.core.tokens.test_mark import _in_claude
 from tests.skeleton_kit import (
     INTEROP,
     OVERVIEW,
@@ -227,6 +229,16 @@ class TestToExpanding:
             [],
         )
         assert dossier_stage_verdict(again) == 0
+
+    def test_expanding_again_in_a_later_session_starts_a_run(self, tmp_path, monkeypatch):
+        draft = baselined()
+        first = build_dossier_stage(str(draft), "expanding")
+        _in_claude(tmp_path, monkeypatch)
+        again = build_dossier_stage(str(draft), "expanding")
+        (row,) = _log.rows()
+        assert (row["kind"], row["session"]) == ("start", "cc1")
+        assert draft.as_posix().endswith(row["draft"])
+        assert again["snapshot"] == first["snapshot"]
 
     def test_a_deleted_skeleton_snapshot_is_refused_by_name(self):
         draft = skeleton()
