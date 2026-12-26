@@ -434,7 +434,7 @@ like, then press Send.
 
 ## 🗂 Step 2: leave the dossier alone
 
-A draft's **Dossier** chip in Home's Continue tree, or the address
+**Open the dossier** in a draft's ⋯ menu on Home, or the address
 `#/drafts/<key>/-/dossier`, opens its dossier page: the dossier's files
 on the left, each with what it holds, and the chosen file beside the
 Agent pane. `scope.md`, `sections.md`, `outline.md` and `steering.md`

@@ -14,6 +14,8 @@ import { useStepsStore } from "@/stores/steps";
 export interface Crumb {
   label: string;
   to?: RouteLocationRaw;
+  // A title or a query, which gives way when the bar is short; a cut of one pixel would cost any other crumb letters.
+  long?: true;
 }
 
 const props = defineProps<{ trail?: readonly Crumb[] }>();
@@ -42,8 +44,8 @@ function readerCrumbs(): Crumb[] {
   const state = parseQuery(route.query);
   const back = { name: "search", query: toQuery({ ...state, sel: citekey }) };
   const title = paper.entries[citekey]?.payload?.title ?? citekey;
-  const query = state.q.trim() ? [{ label: `“${state.q.trim()}”`, to: back }] : [];
-  return [{ label: "Home", to: "/" }, CORPUS, { label: "Find", to: back }, ...query, { label: title }];
+  const query = state.q.trim() ? [{ label: `“${state.q.trim()}”`, to: back, long: true as const }] : [];
+  return [{ label: "Home", to: "/" }, CORPUS, { label: "Find", to: back }, ...query, { label: title, long: true }];
 }
 
 // The draft's: "Home ▸ genre ▸ title", both as the core read them; the path, or the key, until its steps load.
@@ -51,13 +53,13 @@ function draftCrumbs(): Crumb[] {
   const key = String(route.params.key);
   const draft = draftOf(key, landing.dossiers) ?? key;
   const entry = steps.drafts[draft]?.entry;
-  if (!entry) return [{ label: "Home", to: "/" }, { label: draft }];
+  if (!entry) return [{ label: "Home", to: "/" }, { label: draft, long: true }];
   return titled(entry, draft);
 }
 
 function titled(entry: { genre: string | null; title: string | null }, draft: string, to?: string): Crumb[] {
   const genre = entry.genre ? { path: "/", query: { genre: entry.genre } } : undefined;
-  return [{ label: "Home", to: "/" }, { label: genreLabel(entry.genre), to: genre }, { label: entry.title ?? draft, to }];
+  return [{ label: "Home", to: "/" }, { label: genreLabel(entry.genre), to: genre }, { label: entry.title ?? draft, to, long: true }];
 }
 
 // A draft's dossier or reviews: "Home ▸ genre ▸ title ▸ view", the title linking to the draft.
@@ -72,7 +74,7 @@ function viewCrumbs(view: string): Crumb[] {
 // The book's: "Home ▸ title · Book", the title the core read from its outline.
 function bookCrumbs(): Crumb[] {
   const book = String(route.params.book);
-  return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book` }];
+  return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book`, long: true }];
 }
 
 const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), reviews: () => viewCrumbs("Reviews"), book: bookCrumbs };
@@ -90,11 +92,11 @@ const crumbs = computed(() => {
 <template>
   <nav v-if="crumbs.length" aria-label="Breadcrumb" class="min-w-0 text-sm">
     <ol class="flex min-w-0 items-center gap-1">
-      <li v-for="(crumb, index) in crumbs" :key="index" class="flex min-w-0 items-center gap-1">
+      <li v-for="(crumb, index) in crumbs" :key="index" class="flex items-center gap-1" :class="crumb.long ? 'min-w-0 shrink' : 'shrink-0'">
         <span v-if="index" aria-hidden="true" class="text-muted-foreground">▸</span>
-        <RouterLink v-if="crumb.to && index < crumbs.length - 1" :to="crumb.to" class="text-muted-foreground truncate rounded-sm underline-offset-2 hover:underline">{{ crumb.label }}</RouterLink>
-        <span v-else-if="index < crumbs.length - 1" class="text-muted-foreground truncate">{{ crumb.label }}</span>
-        <span v-else class="truncate font-medium" aria-current="page">{{ crumb.label }}</span>
+        <RouterLink v-if="crumb.to && index < crumbs.length - 1" :to="crumb.to" :title="crumb.label" class="text-muted-foreground truncate rounded-sm underline-offset-2 hover:underline">{{ crumb.label }}</RouterLink>
+        <span v-else-if="index < crumbs.length - 1" :title="crumb.label" class="text-muted-foreground truncate">{{ crumb.label }}</span>
+        <span v-else :title="crumb.label" class="truncate font-medium" aria-current="page">{{ crumb.label }}</span>
       </li>
     </ol>
   </nav>

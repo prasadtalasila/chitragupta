@@ -29,7 +29,8 @@ same on every screen. Only the side pane and the main pane change.
 
 From left to right:
 
-- **chitragupta** goes Home. The version is beside it.
+- **chitragupta** goes Home. The version is beside it
+  on a wide window, and in its tooltip on any.
 - **Home**, **Corpus** and **Activity** are the three places. The number
   beside Activity counts the drafts with a review older than the draft.
 - **The breadcrumb** says where you are. Its earlier parts are links.
@@ -47,22 +48,25 @@ From left to right:
 ## 🏠 Home
 
 ![Home: the paper search on top, the Start a draft cards on the left,
-and the Continue tree on the right, each draft with its Draft, Dossier
-and Reviews chips](../images/web/home-desktop.png)
+and the Continue tree on the right, each draft with its drift
+and stale marks and a ⋯ menu](../images/web/home-desktop.png)
 
 **Start a draft** has a card for each kind of document ([Write a
-draft](WRITING-A-DRAFT.md)). **Continue** lists what you have.
+draft](WRITING-A-DRAFT.md)). **Continue** lists what you have. Where
+the two do not fit side by side, in a window under about 1340px with
+the Agent pane at its usual width, Continue takes the whole width and
+**+ New draft** above it opens the cards.
 
 The **Continue** tree lists each draft once, by genre and folder, and
 each book. A draft's row opens a dialog with [**Agent**, **Read** and
 **Edit**](WRITING-A-DRAFT.md#-step-5-while-it-works); a book's row opens
-the [Book screen](WRITING-A-BOOK.md). The row's chips open the
-**Draft**, its
+the [Book screen](WRITING-A-BOOK.md). The row's ⋯
+menu opens the draft, its
 [**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and
-its [**Reviews**](REVIEW.md#-the-review-page), and say *drift* for a
-drifted dossier, *N stale* or *current* for the reviews, and *No
-reviews* where none is filed. On narrower windows the chips are a ⋯
-menu, then a sheet that a tap on the row opens. A dossier folder whose
+its [**Reviews**](REVIEW.md#-the-review-page). Beside it, *drift* marks
+a drifted dossier and opens it, *N stale* marks reviews older than the
+draft and opens them, and *current* says that none is. Below 900px a tap
+on the row opens a sheet with the same choices. A dossier folder whose
 draft is not on disk is under **Show folders without a draft**.
 
 | Address | Opens |

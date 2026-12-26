@@ -161,6 +161,13 @@ function autoAnchors(state: StateCore): void {
   });
 }
 
+// The screen's own heading is the page's h1, so a document's are announced one level below what they look like.
+function announceLower(state: StateCore): void {
+  for (const token of state.tokens) {
+    if (token.type === "heading_open") token.attrSet("aria-level", String(Math.min(Number(token.tag.slice(1)) + 1, 6)));
+  }
+}
+
 function figureBody(path: string, env: Env, block: boolean): string {
   const found = env.context.figures[path];
   if (found === undefined) {
@@ -195,6 +202,7 @@ export function createRenderer(): MarkdownIt {
   md.inline.ruler.push("draft_cite", bareCitation);
   md.core.ruler.before("inline", "draft_explicit_anchors", explicitAnchors);
   md.core.ruler.after("inline", "draft_anchors", autoAnchors);
+  md.core.ruler.after("inline", "draft_levels", announceLower);
   md.core.ruler.after("inline", "draft_places", locateCites);
   md.core.ruler.push("draft_lines", alignAndNumber);
   md.renderer.rules.draft_hidden = () => "";

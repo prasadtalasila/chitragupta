@@ -60,7 +60,7 @@ describe("the corpus's Project › Tokens", () => {
     const fetcher = tokensServer({ draft: BY_DRAFT });
     await tokensAt();
     expect(tokensAsked(fetcher)).toEqual([QUERY("draft")]);
-    expect(document.querySelector('[data-pane="view"] h2')?.textContent).toBe("Tokens");
+    expect(document.querySelector('[data-pane="view"] [data-screen-heading]')?.textContent).toBe("Tokens");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Project▸Tokens");
     expect(pill("Draft").getAttribute("aria-pressed")).toBe("true");
     expect([...document.querySelectorAll("[data-tokens-table] thead th")].map((found) => found.textContent!.trim())).toEqual(["Draft", "Sessions", "Input", "Output", "Total", ""]);

@@ -22,6 +22,18 @@ function dom(source: string, read: ReadContext = context()): HTMLElement {
   return root;
 }
 
+describe("headings", () => {
+  it.each([
+    ["# A", "H1", "2"],
+    ["## B", "H2", "3"],
+    ["##### E", "H5", "6"],
+    ["###### F", "H6", "6"],
+  ])("announces %j one level below the screen's own heading", (source, tag, level) => {
+    const heading = dom(source).firstElementChild!;
+    expect([heading.tagName, heading.getAttribute("aria-level")]).toEqual([tag, level]);
+  });
+});
+
 describe("math", () => {
   it("draws TeX as MathML, with no style attribute even on an error", () => {
     expect(mathml("x^2", false)).toContain("<math");

@@ -23,6 +23,7 @@ const mac = platformOf(navigator) === "mac";
 const box = ref<HTMLInputElement | null>(null);
 const narrow = computed(() => layout.tier === "narrow");
 const shown = computed(() => !narrow.value || shell.searchOpen || quick.text !== "");
+const hinted = computed(() => layout.roomyBar && quick.text === "");
 const offline = computed(() => connection.link === "offline");
 const asks = computed(() => (quick.mode === "query" ? "Query your papers" : "Find a paper"));
 
@@ -112,18 +113,18 @@ function onKey(event: KeyboardEvent): void {
         :aria-describedby="offline ? 'search-offline' : undefined"
         :value="quick.text"
         class="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
-        :class="narrow ? 'pe-32' : quick.text ? 'pe-28' : 'pe-40'"
+        :class="narrow ? 'pe-32' : hinted ? 'pe-40' : 'pe-28'"
         @input="quick.type(($event.target as HTMLInputElement).value)"
         @focus="cameFrom($event.relatedTarget)"
         @keydown="onKey"
       >
       <div class="pointer-events-none absolute inset-y-0 right-1 flex items-center gap-2">
-        <kbd v-if="!narrow && !quick.text" aria-hidden="true" class="text-muted-foreground font-mono text-xs">{{ mac ? "⌘ K" : "Ctrl K" }}</kbd>
+        <kbd v-if="hinted" aria-hidden="true" class="text-muted-foreground font-mono text-xs">{{ mac ? "⌘ K" : "Ctrl K" }}</kbd>
         <BoxSwitch />
       </div>
       <QuickFind @choose="choose" />
     </div>
-    <span v-if="offline" id="search-offline" class="text-muted-foreground shrink-0 text-xs">Search needs the server</span>
+    <span v-if="offline" id="search-offline" :class="layout.roomyBar ? 'text-muted-foreground shrink-0 text-xs' : 'sr-only'">Search needs the server</span>
     <IconButton v-if="narrow" label="Close search" @click="close">
       <X aria-hidden="true" />
     </IconButton>

@@ -75,10 +75,30 @@ describe("AppShell", () => {
     expect(pane("rail").querySelector('[role="status"]')).not.toBeNull();
   });
 
-  it("starts with a skip link to the Agent pane", async () => {
+  it("starts with a skip link to the screen's heading", async () => {
     await shellAt(1440);
-    const skip = document.querySelector("a") as HTMLAnchorElement;
-    expect(skip.textContent).toBe("Skip to the Agent pane");
+    const links = [...document.querySelectorAll("a")].slice(0, 2);
+    expect(links.map((link) => link.textContent)).toEqual(["Skip to the main content", "Skip to the Agent pane"]);
+    const hash = window.location.hash;
+    links[0]!.click();
+    await settle();
+    expect(document.activeElement).toBe(document.querySelector("[data-screen-heading]"));
+    expect(window.location.hash).toBe(hash);
+  });
+
+  it("opens the content's own tab for that link on a narrow screen", async () => {
+    const { router } = await shellAt(375);
+    await router.replace({ path: router.currentRoute.value.path, query: { ...router.currentRoute.value.query, pane: "agent" } });
+    await settle();
+    document.querySelector("a")!.click();
+    await settle();
+    expect(router.currentRoute.value.query.pane).toBeUndefined();
+    expect(document.activeElement).toBe(document.querySelector("[data-screen-heading]"));
+  });
+
+  it("follows it with a skip link to the Agent pane", async () => {
+    await shellAt(1440);
+    const skip = document.querySelectorAll("a")[1] as HTMLAnchorElement;
     expect(skip.getAttribute("href")).toBe("#agent-pane");
     skip.click();
     await settle();

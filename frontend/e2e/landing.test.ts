@@ -52,8 +52,43 @@ describe("the landing, on a copy of the sample project", () => {
     expect(Boolean(await page.$("[data-new-draft]"))).toBe(!cards);
     expect(await page.$('[aria-label="Continue"][role="tablist"]')).toBeNull();
     await page.waitForSelector('[role="tree"][aria-label="Drafts"] [data-kind="draft"]');
-    expect(Boolean(await page.$("[data-draft-actions] a"))).toBe(tier === "wide");
-    expect(Boolean(await page.$("[data-draft-actions] button"))).toBe(tier === "medium");
+    expect(Boolean(await page.$("[data-draft-actions] button"))).toBe(tier !== "narrow");
+    expect(await hasHorizontalScroll(page)).toBe(false);
+  });
+
+  it.each([
+    [320, "narrow"],
+    [390, "narrow"],
+    [900, "medium"],
+    [1024, "medium"],
+    [1200, "wide"],
+    [1366, "wide"],
+    [1340, "wide"],
+    [1341, "wide"],
+    [1920, "wide"],
+  ] as const)("shows at least 45 characters of each draft's name at %ipx, or all of it", async (width, tier) => {
+    await atWidth(page, width, tier);
+    await visit(page, "#/", "landing");
+    await page.waitForFunction(() => {
+      document.querySelector<HTMLElement>('[role="treeitem"][aria-expanded="false"]')?.click();
+      return document.querySelectorAll('[role="treeitem"][data-kind="draft"]').length === 5;
+    });
+    const names = await page.$$eval('[data-kind="draft"] [data-part="label"]', (all) =>
+      all.map((found) => {
+        const box = found.getBoundingClientRect();
+        const text = found.firstChild as Text;
+        const range = document.createRange();
+        const shown = [...Array(text.length).keys()].filter((at) => {
+          range.setStart(text, at);
+          range.setEnd(text, at + 1);
+          const letter = range.getBoundingClientRect();
+          return letter.right <= box.right + 0.5 && letter.bottom <= box.bottom + 2;
+        });
+        return { name: text.data, shown: shown.length };
+      }),
+    );
+    expect(names).toHaveLength(5);
+    expect(names.filter(({ name, shown }) => shown < Math.min(45, name.length))).toEqual([]);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
 

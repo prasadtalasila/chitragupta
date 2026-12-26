@@ -27,6 +27,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("home, with the drafts and whether their reviews are current", { timeout: SLOW }, async () => {
     await page.waitForSelector('[aria-label="Drafts"] [role="treeitem"] [data-stale-mark]');
+    await page.waitForSelector('[aria-label="Drafts"] [role="treeitem"] [data-drift-mark]');
     await page.waitForFunction(() => document.querySelector("[data-status-bar] [data-last-sync]")?.textContent?.startsWith("Last sync"));
     await shot(page, WEB, "home-desktop");
   });

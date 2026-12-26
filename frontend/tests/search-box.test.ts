@@ -87,6 +87,17 @@ describe("the search box", () => {
     expect(document.querySelector('[role="search"] kbd')?.textContent).toBe("⌘ K");
   });
 
+  it.each([
+    [1399, null, true],
+    [1400, "Ctrl K", false],
+  ])("at %ipx shows the shortcut as %s, and keeps the offline words for screen readers only: %s", async (width, hint, hidden) => {
+    await bar(width);
+    expect(document.querySelector('[role="search"] kbd')?.textContent ?? null).toBe(hint);
+    useConnectionStore().link = "offline";
+    await settle();
+    expect(document.getElementById("search-offline")?.classList.contains("sr-only")).toBe(hidden);
+  });
+
   it("says search needs the server while the connection is down", async () => {
     await bar();
     useConnectionStore().link = "offline";

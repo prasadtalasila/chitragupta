@@ -5,6 +5,7 @@ import { useRoute } from "vue-router";
 import { Button } from "@/components/ui/button";
 import ConfirmBind from "@/steps/ConfirmBind.vue";
 import { useLandingStore } from "@/stores/landing";
+import { useLayoutStore } from "@/stores/layout";
 import { useStatusStore } from "@/stores/status";
 
 import DossierRow from "./DossierRow.vue";
@@ -13,6 +14,7 @@ import DraftTree from "./DraftTree.vue";
 const OFFLINE = "This cannot load while the server is not answering.";
 
 const landing = useLandingStore();
+const layout = useLayoutStore();
 const route = useRoute();
 // The tree is driven by draft files: a dossier folder whose draft is not on disk is listed apart.
 const orphans = computed(() => (status.drift ?? []).filter((found) => found.draft === null));
@@ -49,7 +51,7 @@ onMounted(() => {
       <p v-if="landing.state === 'loading'">Loading the drafts…</p>
       <p v-else-if="landing.state === 'error'">{{ landing.problem }}</p>
       <p v-else-if="landing.state === 'offline'">{{ OFFLINE }}</p>
-      <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. Start one from a card.</p>
+      <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. {{ layout.tier === "narrow" ? "Press New draft to start one." : "Start one from a card." }}</p>
     </div>
     <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="self-start" @click="landing.load()">Try again</Button>
     <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" @open="confirm" />

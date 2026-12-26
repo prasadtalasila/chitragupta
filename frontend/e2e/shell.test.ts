@@ -173,10 +173,10 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
       const style = getComputedStyle(active);
       return { text: active.textContent, width: box.width, outline: `${style.outlineStyle} ${style.outlineWidth}` };
     });
-    expect(skip).toEqual({ text: "Skip to the Agent pane", width: expect.any(Number), outline: "solid 2px" });
+    expect(skip).toEqual({ text: "Skip to the main content", width: expect.any(Number), outline: "solid 2px" });
     expect(skip.width).toBeGreaterThan(40);
     await page.keyboard.press("Enter");
-    await paneFocused(page, "agent");
+    await page.waitForFunction(() => document.activeElement?.matches("h1[data-screen-heading]"));
   });
 
   it("gives every control a 44px target below 900px", async () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GENRES } from "@/landing/genres";
+import { useLayoutStore } from "@/stores/layout";
 
 import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
@@ -139,9 +140,16 @@ describe("the landing at 1440px", () => {
     expect(fetcher.mock.calls.length).toBe(asked + 2);
   });
 
-  it("says there are no drafts and no dossiers yet", async () => {
-    await landing(1440, { list: { dossiers: [], verb: "draft dossier list", command: "x", version: "1", dossiers_dir: "d", relpath: "d", notes: [] }, drift: driftAnswer([]), books: { ...BOOKS, books: [] } });
-    expect(text()).toContain("No drafts yet. Start one from a card.");
+  it.each([
+    [1440, 7, "Start one from a card."],
+    [1280, 7, "Start one from a card."],
+    [1024, 7, "Start one from a card."],
+    [375, 0, "Press New draft to start one."],
+  ])("at %ipx starts a first draft from %i cards on the page: %s", async (width, cards, said) => {
+    await landing(width, { list: { dossiers: [], verb: "draft dossier list", command: "x", version: "1", dossiers_dir: "d", relpath: "d", notes: [] }, drift: driftAnswer([]), books: { ...BOOKS, books: [] } });
+    expect(text()).toContain(`No drafts yet. ${said}`);
+    expect(document.querySelectorAll("[data-genre]")).toHaveLength(cards);
+    expect(Boolean(button("New draft"))).toBe(cards === 0);
     expect(tab("Dossiers")).toBeUndefined();
   });
 });
@@ -174,15 +182,35 @@ describe("a genre named in the address", () => {
   });
 });
 
-describe("at 900 to 1199px", () => {
-  it("shows New draft in place of the genre cards, opening the same sheet", async () => {
-    await landing(1024);
+describe("where a half of the screen is too short for a draft's name", () => {
+  it.each([1024, 1200, 1340])("shows New draft above Continue at %ipx in place of the genre cards, opening the same sheet", async (width) => {
+    await landing(width);
     expect(document.querySelector("[data-genre]")).toBeNull();
     const tree = document.querySelector('[role="tree"]')!;
     expect(button("New draft").compareDocumentPosition(tree) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     button("New draft").click();
     await settle();
     expect(document.querySelectorAll('[role="dialog"] [data-genre]')).toHaveLength(7);
+  });
+});
+
+describe("as the room for the genre cards comes and goes", () => {
+  it("brings the cards back from 1341px, or once the Agent pane is folded, and closes their sheet", async () => {
+    await landing(1340);
+    button("New draft").click();
+    await settle();
+    const layout = useLayoutStore();
+    layout.setWidth(1341);
+    await settle();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(button("New draft")).toBeUndefined();
+    expect(document.querySelectorAll("[data-genre]")).toHaveLength(7);
+    layout.setWidth(1200);
+    await settle();
+    expect(document.querySelector("[data-genre]")).toBeNull();
+    layout.setCollapsed("agent", true);
+    await settle();
+    expect(document.querySelectorAll("[data-genre]")).toHaveLength(7);
   });
 });
 
