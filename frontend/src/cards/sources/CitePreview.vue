@@ -55,7 +55,7 @@ useEventListener(
         </div>
         <div v-if="shown.opens" class="flex items-center gap-2">
           <Button size="xs" @click="shown.open()">Open paper</Button>
-          <span data-preview-hint class="text-muted-foreground text-xs">{{ shown.read ? "Shift+click · Enter" : "Shift+click" }}</span>
+          <span v-if="!shown.touch" data-preview-hint class="text-muted-foreground text-xs">{{ shown.read ? "Shift+click · Enter" : "Shift+click" }}</span>
         </div>
       </div>
     </PopoverContent>

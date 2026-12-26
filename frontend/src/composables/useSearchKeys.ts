@@ -33,8 +33,8 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
       // Focus inside any dialog, a sheet's form included, leaves Esc to that dialog; the marked words of a paper read in
       // the details popup are nearer than it.
       dialog: shell.anyOpen || help.slug.value !== null || Boolean(active?.closest(marks.active ? '[role="dialog"]:not([data-reading])' : '[role="dialog"]')),
-      // A citekey's preview takes Esc itself, after this.
-      popup: (quick.open && quick.choices.length > 0) || document.querySelector("[data-cite-preview]") !== null,
+      // Each takes Esc itself, after this.
+      popup: (quick.open && quick.choices.length > 0) || document.querySelector("[data-cite-preview], [data-tint-author]") !== null,
       reader: route.name === "paper" && !inSearchBar(active) && (active === document.body || Boolean(active?.closest('[data-pane="paper"], [data-pane="list"]'))),
       inSearch: inBox,
       inTextBox: isTextEntry(active),

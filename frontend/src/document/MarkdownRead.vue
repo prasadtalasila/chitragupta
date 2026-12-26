@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, reactive, ref, watch } from "vue";
+import { computed, inject, onMounted, reactive, ref, shallowRef, watch } from "vue";
 
 import { dataUrlOf, getFigure } from "@/api/dossierFile";
 import { step } from "@/lib/roving";
@@ -11,8 +11,10 @@ import { chooseIn, citedLinesIn, type Focus, keepOnly, targetIn } from "./focus"
 import { patchChildren } from "./patch";
 import { createReadFolds } from "./outlineFolds";
 import { applyTint, clearTint, type Tinted } from "./tint";
+import TintAuthor from "./TintAuthor.vue";
 import { createRenderer, type Figure, renderMarkdown } from "./render";
 
+defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   draft: string;
   text: string;
@@ -136,9 +138,24 @@ function follow(event: MouseEvent): void {
   heading.focus({ preventScroll: true });
 }
 
+const tapped = shallowRef<HTMLElement | null>(null);
+let byTouch = false;
+
+function onPointerup(event: PointerEvent): void {
+  byTouch = event.pointerType === "touch";
+}
+
+// The author waits for the click, which no scroll or long press ends in, and which not every browser says was a touch.
 function onClick(event: MouseEvent): void {
   follow(event);
-  emit("chosen", onWords(event, root.value!) ? lineOf(event.target) : null);
+  const words = onWords(event, root.value!);
+  emit("chosen", words ? lineOf(event.target) : null);
+  tapped.value = byTouch && words ? (event.target as Element).closest<HTMLElement>("mark.agent-tint, .agent-tint-block") : null;
+}
+
+function onScroll(): void {
+  tapped.value = null;
+  emit("scrolled");
 }
 
 function topLine(): number {
@@ -164,6 +181,7 @@ function topAt(line: number): number {
 
 // A redrawn block is a new element: the target and the filter are put back on it.
 function decorate(): void {
+  tapped.value = null;
   const kept = keepOnly(root.value!, props.only);
   if (props.only !== undefined) emit("matched", kept);
   if (aimed.value) targetIn(root.value!, aimed.value.line, aimed.value.key);
@@ -197,5 +215,6 @@ defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(
 </script>
 
 <template>
-  <div ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @keydown="onKeydown" @scroll="emit('scrolled')" :data-cites="citeHost?.active || undefined" v-on="cites" />
+  <div v-bind="$attrs" ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @pointerup="onPointerup" @click="onClick" @keydown="onKeydown" @scroll="onScroll" :data-cites="citeHost?.active || undefined" v-on="cites" />
+  <TintAuthor v-if="tapped" :tinted="tapped" @close="tapped = null" />
 </template>

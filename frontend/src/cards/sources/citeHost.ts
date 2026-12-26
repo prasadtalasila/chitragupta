@@ -2,7 +2,7 @@ import { useEventListener } from "@vueuse/core";
 import { computed, onScopeDispose, type Ref, shallowRef, useId, watch } from "vue";
 
 import { type At, cardAt, type CiteHost, focusedChip, type Pointed } from "@/document/cited";
-import { pointerMoved } from "@/document/pointer";
+import { fromTouch, pointerMoved } from "@/document/pointer";
 import type { Cited } from "@/editor/cited";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
@@ -23,6 +23,7 @@ export interface Preview {
   quoted: boolean;
   opens: boolean;
   read: boolean;
+  touch: boolean;
   rect: DOMRect;
   open(): void;
 }
@@ -47,10 +48,11 @@ interface Target {
   at: At | null;
   card: string | null;
   rect: DOMRect;
+  touch: boolean;
 }
 
-const drawn = ({ citekey, at, rect }: Pointed): Target => ({ citekey, at, card: null, rect });
-const typed = ({ citekey, card, rect }: Cited): Target => ({ citekey, at: null, card, rect });
+const drawn = ({ citekey, at, rect, touch }: Pointed): Target => ({ citekey, at, card: null, rect, touch });
+const typed = ({ citekey, card, rect }: Cited): Target => ({ citekey, at: null, card, rect, touch: fromTouch() });
 const same = (one: Target | null, other: Target) => one?.citekey === other.citekey && one.rect.x === other.rect.x && one.rect.y === other.rect.y;
 
 // What the cards say now of a citekey, as this view draws them.
@@ -83,6 +85,7 @@ function evidence(sources: SourcesContext) {
       quoted,
       opens,
       read,
+      touch: now.touch,
       rect: now.rect,
     };
   }

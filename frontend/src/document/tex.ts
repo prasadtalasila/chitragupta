@@ -6,7 +6,7 @@ import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemir
 import { scrollViewTo, topLineOf } from "@/editor/codemirror";
 import { topOf } from "@/editor/tracked";
 
-import { type Pointed, placeOf } from "./cited";
+import { type Drawn, placeOf } from "./cited";
 import { mathml } from "./math";
 import { chip, type ReadContext } from "./render";
 import { keysIn, type TexCite, texCites } from "./texCites";
@@ -87,7 +87,7 @@ export interface TexView {
   lineOf(drawn: HTMLElement): number;
   choose(line: number | null): void;
   // The cited key whose own characters are there, as text: a command drawn as chips has none.
-  keyAt(x: number, y: number): Pointed | null;
+  keyAt(x: number, y: number): Drawn | null;
   topLine(): number;
   scrollToLine(line: number): void;
   // The line's top in the scrolled content; the view shows the source, so its lines are the file's.
@@ -96,7 +96,7 @@ export interface TexView {
   destroy(): void;
 }
 
-function keyUnder(view: EditorView, cites: readonly TexCite[], x: number, y: number): Pointed | null {
+function keyUnder(view: EditorView, cites: readonly TexCite[], x: number, y: number): Drawn | null {
   // The nearest position, which may be past the line's end or in its margin.
   const at = view.posAtCoords({ x, y });
   const cite = cites.find(({ from, to }) => at !== null && from <= at && at <= to);

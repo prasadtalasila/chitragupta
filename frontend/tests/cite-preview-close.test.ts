@@ -49,7 +49,7 @@ describe("closing the preview at a citekey", () => {
     expect(preview()).toBeNull();
     unmountAll();
     const { host } = await reading();
-    host.point({ citekey: OVERVIEW, at: { line: 3, column: null }, rect: new DOMRect(10, 500, 30, 20) });
+    host.point({ citekey: OVERVIEW, at: { line: 3, column: null }, rect: new DOMRect(10, 500, 30, 20), touch: false });
     scroller().scrollTop = 300;
     fire(scroller(), "scroll");
     await pass(350);
@@ -176,6 +176,36 @@ describe("the preview on a touch screen", () => {
     tap(document.querySelector("[data-read] h1")!);
     await pass(200);
     expect(preview()).toBeNull();
+  });
+
+  it("opened by touch has Open paper and no hint, in Read and in Edit", async () => {
+    await reading();
+    tap(chip(OVERVIEW));
+    keyButton(OVERVIEW).focus();
+    await pass(350);
+    expect([part("facts"), part("hint")]).toEqual(["p. 2 · wording: supported", null]);
+    expect(openPaper()!.textContent!.trim()).toBe("Open paper");
+    unmountAll();
+    const { edit } = await editing();
+    fire(edit.view.dom, "pointerdown", { pointerType: "touch" });
+    const [clientX, clientY] = edit.on(`@${OVERVIEW}`);
+    edit.view.contentDOM.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX, clientY }));
+    await pass(350);
+    expect([part("facts"), part("hint")]).toEqual(["p. 2 · wording: supported", null]);
+    expect(openPaper()).not.toBeNull();
+  });
+
+  it("opened by mouse or focus after a tap elsewhere keeps its hint", async () => {
+    await reading();
+    tap(document.querySelector("[data-read] h1")!);
+    keyButton(OVERVIEW).focus();
+    await pass(350);
+    expect(part("hint")).toBe("Shift+click · Enter");
+    keyButton(OVERVIEW).blur();
+    await pass(200);
+    tap(document.querySelector("[data-read] h1")!);
+    await hover(SYNC);
+    expect(part("hint")).toBe("Shift+click · Enter");
   });
 });
 
