@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import cytoscape, { type Core, type ElementDefinition, type EventObject, type LayoutOptions } from "cytoscape";
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 
 import type { DiscoverPath } from "@/api/generated/corpus/discover";
+import { focusShown } from "@/corpus/shown";
 import { useClearOfPopup } from "@/panes/popup";
 import { useThemeStore } from "@/stores/theme";
 import { useTopicsStore } from "@/stores/topics";
 
 import { elementsFor, groupId, paperId, structureOf, topicId } from "./elements";
 import { paletteOf, styleOf } from "./palette";
+import { useShownTopic } from "./useShownTopic";
 
 const topics = useTopicsStore();
 const theme = useThemeStore();
+const { marked, press, letGo, escaped, onArrival } = useShownTopic();
 const host = useTemplateRef<HTMLElement>("host");
 const hovered = ref<string | null>(null);
 const FIT_MAX = 1.25;
@@ -35,13 +38,15 @@ const elements = computed(() => {
   });
 });
 
+const closedGroupOf = (label: string) => elements.value.find((element) => (element.data.members as string[] | undefined)?.includes(label));
+
 // The node the details are about; a topic of a closed group is behind that group's own node.
 const chosen = computed(() => {
   if (topics.group !== null) return groupId(topics.group);
   if (topics.settings.paper !== null) return paperId(topics.settings.paper);
   const { sel } = topics.settings;
   if (sel === null) return "";
-  return String(elements.value.find((element) => (element.data.members as string[] | undefined)?.includes(sel))?.data.id ?? topicId(sel));
+  return String(closedGroupOf(sel)?.data.id ?? topicId(sel));
 });
 
 const clear = useClearOfPopup(
@@ -83,7 +88,7 @@ function tapped(event: EventObject): void {
   host.value!.focus({ preventScroll: true });
   left();
   const kind = event.target.data("kind");
-  if (kind === "topic") topics.select(event.target.data("label"));
+  if (kind === "topic") press(event.target.data("label"));
   else if (kind === "group" || kind === "box") topics.selectGroup(event.target.data("group"));
   else if (kind === "paper") topics.selectPaper(event.target.data("label"));
 }
@@ -117,9 +122,21 @@ onMounted(() => {
   draw(topics.viewport === null);
   if (topics.viewport) cy.viewport(topics.viewport);
   cy.on("tap", "node", tapped);
+  cy.on("tap", (event) => {
+    if (event.target === cy) letGo();
+  });
   cy.on("mouseover", "node", pointed);
   cy.on("mouseout", "node", left);
   cy.on("viewport", saveViewport);
+});
+
+// After the drawing is made, above; opening the group draws it again.
+onArrival(async () => {
+  const closed = closedGroupOf(marked.value!);
+  if (closed) topics.expanded = [...topics.expanded, String(closed.data.group)];
+  await nextTick();
+  clear();
+  focusShown(host.value!);
 });
 
 watch(elements, redraw);
@@ -139,6 +156,6 @@ onBeforeUnmount(() => {
   <div class="relative h-full min-h-64 w-full">
     <!-- cytoscape adds no <style> while this id exists; base.css holds the one rule it would add. -->
     <span id="__________cytoscape_stylesheet" hidden />
-    <div ref="host" data-topic-canvas data-view-focus role="img" tabindex="0" aria-label="The topic graph. The Table lists the same topics. Click a topic, a group or a paper for its details." class="h-full w-full" />
+    <div ref="host" data-topic-canvas data-view-focus role="img" tabindex="0" aria-label="The topic graph. The Table lists the same topics. Click a topic, a group or a paper for its details." class="h-full w-full" @keydown.esc="escaped" />
   </div>
 </template>

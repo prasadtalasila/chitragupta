@@ -32,6 +32,9 @@ export function usePresses() {
     // What is shown changed, which a press that is closing the popup may have done on its way.
     turned: () => void (did ??= "opened"),
     // Closed by a key: the next press is its own, wherever it lands.
-    over: () => void (did = null),
+    over(): void {
+      did = null;
+      start.at = -Infinity;
+    },
   };
 }

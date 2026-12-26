@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import { withShown } from "@/corpus/shown";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type TopicsView, corpusView } from "@/corpus/views";
 import DetailPopup from "@/panes/DetailPopup.vue";
@@ -20,6 +21,7 @@ import TopicDetails from "./TopicDetails.vue";
 import TopicSearch from "./TopicSearch.vue";
 import TopicsTable from "./TopicsTable.vue";
 import TopicsToolbar from "./TopicsToolbar.vue";
+import { useShownTopic } from "./useShownTopic";
 
 // Its own chunk: cytoscape loads when the graph view first shows, never with the table.
 const TopicsCanvas = defineAsyncComponent(() => import("./TopicsCanvas.vue"));
@@ -33,6 +35,7 @@ const router = useRouter();
 const layout = useLayoutStore();
 const topics = useTopicsStore();
 const { reading, back, drop } = usePopupPaper();
+const { marked } = useShownTopic();
 const pathAnswer = computed(() => {
   const answer = topics.settings.answer;
   return (answer === "why" || answer?.startsWith("path-")) && topics.answered.state !== "idle";
@@ -50,7 +53,7 @@ watch(
 watch(
   () => toSettingsQuery(topics.settings),
   (query) => {
-    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withPaper(query, route.query) });
+    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withShown(withPaper(query, route.query), route.query) });
   },
   { deep: true },
 );
@@ -97,7 +100,7 @@ onBeforeUnmount(() => {
       <p v-else-if="topics.graph.state === 'offline'">{{ OFFLINE }}</p>
     </div>
     <Button v-if="topics.graph.state === 'error' || topics.graph.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="topics.graph.retry()">Try again</Button>
-    <DetailPopup v-if="topics.graph.value" :open="topics.detail !== null || reading !== null" :label="reading ?? label" :choice="choice" :reading="reading" @close="close" @back="back">
+    <DetailPopup v-if="topics.graph.value" :open="(topics.detail !== null && marked === null) || reading !== null" :label="reading ?? label" :choice="choice" :reading="reading" @close="close" @back="back">
       <div class="flex min-h-0 flex-1 flex-col">
         <template v-if="view === 'table' || view === 'graph'">
           <TopicsToolbar :graph="view === 'graph'" />

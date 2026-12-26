@@ -1,10 +1,13 @@
 import { computed, type ComputedRef } from "vue";
 import { type LocationQuery, type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 
+export function keepsChoice(next: LocationQueryRaw, now: LocationQuery): boolean {
+  return ["sel", "paper"].every((name) => (next[name] ?? null) === (now[name] ?? null));
+}
+
 // A view writes its settings to the address whole, so the paper read stays only if it is carried over; it goes with the choice it was opened from.
 export function withPaper(next: LocationQueryRaw, now: LocationQuery): LocationQueryRaw {
-  const same = ["sel", "paper"].every((name) => (next[name] ?? null) === (now[name] ?? null));
-  return same && now.read ? { ...next, read: now.read } : next;
+  return now.read && keepsChoice(next, now) ? { ...next, read: now.read } : next;
 }
 
 export function usePopupPaper(): {

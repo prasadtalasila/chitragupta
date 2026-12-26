@@ -24,6 +24,7 @@ const body = ref<HTMLElement | null>(null);
 const sheet = ref<HTMLElement | null>(null);
 let opener: HTMLElement | null = null;
 let readFrom: HTMLElement | null = null;
+let scrolled = 0;
 const last = ref<HTMLElement | null>(null);
 provide(POPUP, computed(() => (props.reading ? null : popup.value)));
 
@@ -57,23 +58,35 @@ onMounted(() => props.open && opened());
 watch(
   () => props.open,
   (now) => {
-    if (now) opened();
-    else if (holdsFocus()) void nextTick(giveBack);
+    if (now) return opened();
+    // A press on something in it may have closed it.
+    presses.turned();
+    if (holdsFocus()) void nextTick(giveBack);
   },
 );
 watch(
   () => props.choice,
   () => {
     readFrom = null;
+    scrolled = 0;
     if (!props.open || body.value === null) return;
+    presses.turned();
     body.value.scrollTop = 0;
     if (holdsFocus()) rest();
   },
   { flush: "post" },
 );
+// Read before the update hides the details, which not every browser keeps at their place.
+watch(
+  () => props.reading,
+  (_, before) => {
+    if (!before && body.value !== null) scrolled = body.value.scrollTop;
+  },
+);
 watch(
   () => props.reading,
   (now, before) => {
+    if (!now && body.value !== null) body.value.scrollTop = scrolled;
     if (!before) readFrom = last.value;
     if (!props.open || !holdsFocus()) return;
     // The rest of the press that changed what is shown is not for what it brought under the pointer.

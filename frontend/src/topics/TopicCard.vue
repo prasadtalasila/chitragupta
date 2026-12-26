@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import type { FamilyBrokerage } from "@/api/generated/corpus/discover";
 import { useTopicsStore } from "@/stores/topics";
-import { paperLink } from "@/usage/links";
 
-import EntryText from "./EntryText.vue";
+import { linksBy } from "./linked";
+import LookAround from "./LookAround.vue";
 import { FAMILIES, type Family } from "./query";
+import TopicActions from "./TopicActions.vue";
+import TopicPapers from "./TopicPapers.vue";
 
 const READING: Readonly<Record<string, string>> = {
   none: "no neighbours in this family",
@@ -22,6 +23,7 @@ const topics = useTopicsStore();
 const view = computed(() => topics.topic.value!);
 const roles = computed(() => topics.graph.value!.topics.find((one) => one.label === view.value.topic.label)?.roles);
 const pinned = computed(() => topics.settings.pins.includes(view.value.topic.label));
+const links = computed(() => linksBy(view.value.linked, topics.settings.families).size);
 const opened = computed(() => topics.settings.open.includes(view.value.topic.label));
 
 function figure(value: number | null): string {
@@ -35,9 +37,14 @@ function stats(family: Family): FamilyBrokerage {
 
 <template>
   <section data-topic-card class="flex flex-col gap-3">
-    <div class="flex items-start gap-2">
-      <p class="text-muted-foreground flex-1 text-xs">{{ view.topic.provenance }} · {{ view.topic.size }} papers<template v-if="view.topic.terms.length"> · {{ view.topic.terms.slice(0, 5).join(", ") }}</template></p>
+    <p class="text-muted-foreground text-xs">{{ view.topic.provenance }} · {{ view.topic.size }} paper{{ view.topic.size === 1 ? "" : "s" }} · {{ links }} linked topic{{ links === 1 ? "" : "s" }}</p>
+    <TopicActions :label="view.topic.label" />
+    <TopicPapers v-if="topics.section === 'papers'" />
+    <LookAround v-else-if="topics.section === 'around'" />
+    <p v-if="view.topic.terms.length" data-terms class="text-muted-foreground text-xs">{{ view.topic.terms.slice(0, 5).join(", ") }}</p>
+    <div class="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" :aria-pressed="pinned" @click="topics.togglePin(view.topic.label)">{{ pinned ? "Unpin" : "Pin" }}</Button>
+      <Button size="sm" variant="outline" :aria-pressed="opened" data-open-papers @click="topics.toggleOpen(view.topic.label)">{{ opened ? "Close papers on the graph" : "Open papers as nodes" }}</Button>
     </div>
     <p v-if="view.note" class="text-muted-foreground text-xs">{{ view.note }}</p>
     <section v-if="view.brokerage" aria-labelledby="topic-brokerage">
@@ -50,32 +57,6 @@ function stats(family: Family): FamilyBrokerage {
         <dt class="text-muted-foreground">constraint</dt><dd>{{ figure(stats(family).constraint) }}</dd>
       </dl>
       <p class="text-muted-foreground mt-1 text-xs">Stored by the topic-graph stage, corpus-wide whatever the filters.</p>
-    </section>
-    <section aria-labelledby="topic-papers">
-      <div class="flex items-center gap-2">
-        <h3 id="topic-papers" class="flex-1 text-xs font-semibold">Papers · {{ view.members.length }}</h3>
-        <Button size="sm" variant="outline" :aria-pressed="opened" data-open-papers @click="topics.toggleOpen(view.topic.label)">{{ opened ? "Close papers on the graph" : "Open papers as nodes" }}</Button>
-      </div>
-      <ul class="mt-1 flex flex-col gap-2">
-        <li v-for="member in view.members" :key="member.citekey" class="text-xs">
-          <RouterLink :to="paperLink(member.citekey)" class="font-mono underline underline-offset-4">{{ member.citekey }}</RouterLink>
-          <EntryText class="text-muted-foreground" :entry="member.entry" />
-        </li>
-      </ul>
-    </section>
-    <section aria-labelledby="topic-linked">
-      <h3 id="topic-linked" class="text-xs font-semibold">Linked topics</h3>
-      <ul class="mt-1 flex flex-col gap-1 text-xs">
-        <li v-for="link in view.linked.overlap" :key="`o:${link.label}`">
-          <button type="button" class="underline-offset-4 hover:underline" @click="topics.select(link.label)">{{ link.label }}</button>
-          <span class="text-muted-foreground"> · shares {{ link.shared.length }} paper{{ link.shared.length === 1 ? "" : "s" }} (Jaccard {{ link.jaccard.toFixed(2) }})</span>
-        </li>
-        <li v-for="link in view.linked.semantic" :key="`s:${link.label}`">
-          <button type="button" class="underline-offset-4 hover:underline" @click="topics.select(link.label)">{{ link.label }}</button>
-          <span class="text-muted-foreground"> · semantically near ({{ link.similarity.toFixed(2) }})</span>
-        </li>
-        <li v-if="!view.linked.overlap.length && !view.linked.semantic.length" class="text-muted-foreground">None in either family.</li>
-      </ul>
     </section>
   </section>
 </template>

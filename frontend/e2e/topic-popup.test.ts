@@ -1,0 +1,177 @@
+import type { Page } from "puppeteer-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { type App, launch, seriousViolations } from "./harness";
+import { clearOf, closeBy, focusIsOn, hashOf, LAPTOP, node, nodeShown, open, openedAs, PHONE, POPUP, type Press, pressButton, pressNode, READING, reads, settledPopup, sized, TABLET } from "./popup-kit";
+
+const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
+const TWIN = "digital twin";
+const FACTORY = "sample_dt_factory_2022";
+const TITLE = "A Digital Twin on the Factory Floor: an Eighteen-Month Case Study";
+const GRAPH = "#/corpus/topics/graph";
+const TABLE = "#/corpus/topics/table";
+const CANVAS = "[data-topic-canvas]";
+const ROW = `[data-topic-row][data-label="${TWIN}"]`;
+const BODY = `${POPUP} [data-popup-body]`;
+const BAR = `${POPUP} [data-topic-actions]`;
+
+const still = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const box = (page: Page, selector: string) => page.$eval(selector, (found) => found.getBoundingClientRect().toJSON() as DOMRect);
+const closed = (page: Page) => page.waitForFunction((popup) => !document.querySelector(popup), {}, POPUP);
+
+async function middle(page: Page, selector: string): Promise<[number, number]> {
+  const { left, top, width, height } = await box(page, selector);
+  return [left + width / 2, top + height / 2];
+}
+
+async function choose(page: Page, at: { press: Press }, groups = 5): Promise<void> {
+  await open(page, `${GRAPH}?groups=${groups}`, groups === 5 ? `t:${TWIN}` : "g:interoperability standards +3");
+  await pressNode(page, `t:${TWIN}`, at.press);
+  await openedAs(page, TWIN);
+  await clearOf(page, `t:${TWIN}`);
+}
+
+async function threeInARow(page: Page): Promise<void> {
+  const seen = await page.$$eval(`${BAR} button`, (all) => all.map((each) => [each.textContent!.trim(), each.getBoundingClientRect().top] as const));
+  expect(seen.map(([name]) => name)).toEqual(["Show papers", "Look around", "Open in table"]);
+  expect(new Set(seen.map(([, top]) => top)).size).toBe(1);
+}
+
+async function inView(page: Page, { left, top, right, bottom }: Pick<DOMRect, "left" | "top" | "right" | "bottom">): Promise<void> {
+  const view = await box(page, "[data-popup-view]");
+  expect([left >= view.left, top >= view.top, right <= view.right, bottom <= view.bottom]).toEqual([true, true, true, true]);
+}
+
+async function buttonsStayInView(page: Page): Promise<void> {
+  await page.$eval(BODY, (body) => (body.scrollTop = 9_999));
+  expect(await page.$eval(BODY, (body) => body.scrollTop)).toBeGreaterThan(20);
+  const [body, bar] = [await box(page, BODY), await box(page, BAR)];
+  expect(bar.top).toBeGreaterThanOrEqual(body.top - 1);
+  expect(bar.bottom).toBeLessThanOrEqual(body.bottom);
+  const [x, y] = await middle(page, `${BAR} button`);
+  expect(await page.evaluate((left, top) => document.elementFromPoint(left, top)?.textContent?.trim(), x, y)).toBe("Show papers");
+}
+
+describe("what a topic's popup offers, on a copy of the sample project", () => {
+  let app: App;
+  let page: Page;
+
+  beforeAll(async () => {
+    app = await launch({ sample: true, papers: PAPERS, start: "" });
+    page = app.page;
+  });
+
+  afterAll(() => app?.close());
+
+  it.each([PHONE, TABLET, LAPTOP])("shows a topic's papers at $width px by $hand, reads one and comes back to the list where it was", async (at) => {
+    await sized(page, at);
+    await choose(page, at);
+    await threeInARow(page);
+    await pressButton(page, "Show papers", at.press);
+    await page.waitForSelector("#topic-papers");
+    await clearOf(page, `t:${TWIN}`);
+    expect(await seriousViolations(page)).toEqual([]);
+    await buttonsStayInView(page);
+    if (at.tier === "narrow") {
+      const small = await page.$$eval(`${POPUP} button`, (all) => all.filter((each) => each.getBoundingClientRect().height < 44).map((each) => each.textContent));
+      expect(small).toEqual([]);
+    }
+    await page.$eval(BODY, (body) => (body.scrollTop = 40));
+    const left = await page.$eval(BODY, (body) => body.scrollTop);
+    await pressButton(page, TITLE, at.press);
+    await reads(page, FACTORY);
+    await still(600);
+    await pressButton(page, "‹ Details", at.press);
+    await page.waitForFunction((popup) => !document.querySelector(popup), {}, READING);
+    await page.waitForFunction((title) => document.activeElement?.textContent?.trim() === title, {}, TITLE);
+    expect(await page.$eval(BODY, (body) => body.scrollTop)).toBe(left);
+    expect(await page.$("#topic-papers")).not.toBeNull();
+    await settledPopup(page);
+    await closeBy(page, "✕", at.press);
+  });
+
+  it.each([PHONE, TABLET, LAPTOP])("looks around a topic at $width px by $hand, and goes on to one of them", async (at) => {
+    await sized(page, at);
+    await choose(page, at);
+    await pressButton(page, "Look around", at.press);
+    await page.waitForFunction(() => document.querySelectorAll("#topic-around li").length === 4);
+    expect(await page.$eval("#topic-around li", (first) => first.textContent)).toMatch(/^anomaly detection\s*close in meaning$/);
+    await pressButton(page, "2 steps", at.press);
+    await page.waitForFunction(() => document.querySelector("#topic-around")!.textContent!.includes("No topic is 2 steps away."));
+    await settledPopup(page);
+    await pressButton(page, "anomaly detection", at.press);
+    await openedAs(page, "anomaly detection");
+    expect(await page.$("#topic-around")).toBeNull();
+    await clearOf(page, "t:anomaly detection");
+    await closeBy(page, "Esc", at.press);
+  });
+
+  it.each([PHONE, TABLET, LAPTOP])("goes to the table and back to the graph at $width px by $hand, the topic marked and in view each time", async (at) => {
+    await sized(page, at);
+    await open(page, `${GRAPH}?groups=2`, "g:interoperability standards +3");
+    await page.evaluate((to) => (location.hash = to), `${GRAPH}?groups=2&sel=${encodeURIComponent(TWIN)}`);
+    await openedAs(page, TWIN);
+    await settledPopup(page);
+    await pressButton(page, "Open in table", at.press);
+    await closed(page);
+    await focusIsOn(page, `${ROW}[aria-selected="true"] button`);
+    expect(await hashOf(page)).toBe(`${TABLE}?sel=digital+twin&groups=2&show=row`);
+    await inView(page, await box(page, `${ROW} button`));
+    await still(600);
+    await at.press(page, await middle(page, `${ROW} button`));
+    await openedAs(page, TWIN);
+    await settledPopup(page);
+    await pressButton(page, "Open in graph", at.press);
+    await closed(page);
+    await nodeShown(page, `t:${TWIN}`);
+    await focusIsOn(page, CANVAS);
+    expect(await hashOf(page)).toBe(`${GRAPH}?sel=digital+twin&groups=2&show=node`);
+    await still(400);
+    const { x1, y1, x2, y2 } = (await node(page, `t:${TWIN}`))!.box;
+    await inView(page, { left: x1, top: y1, right: x2, bottom: y2 });
+    await pressNode(page, `t:${TWIN}`, at.press);
+    await openedAs(page, TWIN);
+  });
+
+  it.each([TABLET, LAPTOP])("lets the topic shown go at $width px by Esc and by a press by $hand on empty canvas", async (at) => {
+    await sized(page, at);
+    const link = `${GRAPH}?groups=5&sel=${encodeURIComponent(TWIN)}&show=node`;
+    for (const way of ["Esc", "press"]) {
+      await open(page, link, `t:${TWIN}`);
+      await focusIsOn(page, CANVAS);
+      expect(await page.$(POPUP)).toBeNull();
+      const { left, top } = await box(page, CANVAS);
+      if (way === "Esc") await page.keyboard.press("Escape");
+      else await at.press(page, [left + 3, top + 3]);
+      await page.waitForFunction((to) => location.hash === to, {}, `${GRAPH}?groups=5`);
+      expect(await page.$(POPUP)).toBeNull();
+    }
+  });
+
+  it.each([TABLET, LAPTOP])("chooses nothing in the table at $width px on the second press of a double press by $hand on Open in table", async (at) => {
+    await sized(page, at);
+    await choose(page, at);
+    await pressButton(page, "Open in table", async (on, point) => {
+      if (at.hand === "mouse") return on.mouse.click(...point, { count: 2 });
+      await at.press(on, point);
+      await at.press(on, point);
+    });
+    await focusIsOn(page, `${ROW} button`);
+    await still(700);
+    expect([await page.$(POPUP), await hashOf(page)]).toEqual([null, `${TABLE}?sel=digital+twin&groups=5&show=row`]);
+  });
+
+  it("lets the buttons scroll away on a phone under 700px high, for the list", async () => {
+    await sized(page, { ...PHONE, height: 667 });
+    await choose(page, PHONE);
+    await pressButton(page, "Show papers", PHONE.press);
+    await page.waitForSelector("#topic-papers");
+    await page.$eval(BODY, (body) => (body.scrollTop = 200));
+    const [body, bar] = [await box(page, BODY), await box(page, BAR)];
+    expect(bar.bottom).toBeLessThan(body.top);
+  });
+
+  it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
+    expect(app.problems).toEqual([]);
+  });
+});

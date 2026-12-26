@@ -37,6 +37,11 @@ export interface Sort {
   desc: boolean;
 }
 
+// What the topic's popup shows under its buttons.
+export type Section = "papers" | "around";
+
+export type Reach = "1" | "2";
+
 export type Detail = "uncovered" | "answer" | "group" | "paper" | "topic";
 
 export interface Viewport {
@@ -82,7 +87,7 @@ function answerAsk(settings: TopicsSettings, origins: string | undefined): { vie
 }
 
 // Every answer the view shows, each asked of a route with the settings it depends on and nothing else.
-function loads(settings: TopicsSettings) {
+function loads(settings: TopicsSettings, section: Ref<Section | null>, reach: Ref<Reach>) {
   // Left out when every class is chosen, as `--origins` is left out.
   const origins = computed(() => (settings.origins.length === ORIGINS.length ? undefined : settings.origins.join(",")));
   const family = computed<Family | undefined>(() => (settings.families.length === 1 ? settings.families[0] : undefined));
@@ -97,6 +102,7 @@ function loads(settings: TopicsSettings) {
     topic: loaded(asking<DiscoverTopic>("topic", () => (settings.sel ? { phrase: settings.sel, origins: origins.value } : null))),
     paper: loaded(asking<DiscoverPaper>("paper", () => (settings.paper ? { paper: settings.paper, origins: origins.value } : null))),
     bridges: loaded(asking<DiscoverCompare>("compare", () => (settings.open.length > 1 ? { compare: settings.open, origins: origins.value } : null))),
+    around: loaded(asking<DiscoverHops>("hops", () => (section.value === "around" ? { phrase: settings.sel!, hops: reach.value, family: family.value, origins: origins.value } : null))),
     rings: loaded<DiscoverHops[]>(() => {
       if (!settings.pins.length) return null;
       const asks = settings.pins.map((pin) => ({ phrase: pin, hops: settings.hops, family: family.value, origins: origins.value }));
@@ -261,8 +267,12 @@ export const useTopicsStore = defineStore("topics", () => {
   // A group box clicked on the canvas.
   const group = ref<string | null>(null);
   const capped = ref(false);
-  const loaded = loads(settings);
+  const section = ref<Section | null>(null);
+  const reach = ref<Reach>("1");
+  // At once, so nothing is asked about a topic no longer chosen.
+  watch([() => settings.sel, () => settings.paper], () => (section.value = null), { flush: "sync" });
+  const loaded = loads(settings, section, reach);
   const { adopted } = prune(settings, loaded.graph);
 
-  return { settings, sort, viewport, expanded, group, capped, ...loaded, ...setters(settings, group, capped, adopted), ...details(settings, { group, expanded }, loaded) };
+  return { settings, sort, viewport, expanded, group, capped, section, reach, ...loaded, ...setters(settings, group, capped, adopted), ...details(settings, { group, expanded }, loaded) };
 });

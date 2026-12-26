@@ -16,6 +16,7 @@ export interface Shift {
 }
 
 const GAP = 8;
+const NOWHERE: Box = { x1: Infinity, y1: Infinity, x2: Infinity, y2: Infinity };
 
 // How far a span must move to lie within another at least as long.
 function within(from: number, to: number, start: number, end: number): number {
@@ -39,20 +40,21 @@ function boxOf(element: Element, from: DOMRect): Box {
   return { x1: left - from.left, y1: top - from.top, x2: right - from.left, y2: bottom - from.top };
 }
 
-// Keeps what is chosen on a canvas in sight while the popup opens over it, grows or moves. `boxes` gives the chosen
+// Keeps what is chosen on a canvas in sight, also while the popup opens over it, grows or moves. `boxes` gives the chosen
 // node's box in the canvas's own pixels, the one with its name first: the next is tried where that has no room.
 export function useClearOfPopup(host: Readonly<Ref<HTMLElement | null>>, boxes: () => Box[], pan: (by: Shift) => void): () => void {
   const popup = inject(POPUP)!;
 
   function shift(): Shift | null {
     const from = host.value!.getBoundingClientRect();
-    const [over, canvas, seen] = [popup.value!, host.value!, host.value!.closest("[data-popup-view]")!].map((element) => boxOf(element, from)) as [Box, Box, Box];
+    const [canvas, seen] = [host.value!, host.value!.closest("[data-popup-view]")!].map((element) => boxOf(element, from)) as [Box, Box];
+    const over = popup.value === null ? NOWHERE : boxOf(popup.value, from);
     const view = { x1: Math.max(canvas.x1, seen.x1), y1: Math.max(canvas.y1, seen.y1), x2: Math.min(canvas.x2, seen.x2), y2: Math.min(canvas.y2, seen.y2) };
     return boxes().map((box) => leastShift(box, over, view)).find((found) => found !== null) ?? null;
   }
 
   function clear(): void {
-    if (popup.value === null || host.value === null || !boxes().length) return;
+    if (host.value === null || !boxes().length) return;
     let by = shift();
     if (by === null) {
       // On a short screen the toolbar leaves the canvas too little room above the popup, so it is scrolled away.
