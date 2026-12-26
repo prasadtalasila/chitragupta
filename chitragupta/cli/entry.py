@@ -83,7 +83,8 @@ def guarded(layer: str, args: Sequence[str], run: Callable[[], int]) -> int:
         return exit_code(layer, args)
     except ConfigValueError as exc:
         _run.complain(exc)
-        return 1
+        code = exit_code(layer, args)
+        return code if code == EXIT_GATE_COULD_NOT_RUN else 1
     except KeyboardInterrupt:
         return interrupted()
     except EnvironmentRefused as exc:

@@ -149,8 +149,8 @@ is looked for.
 **A config value a setting refuses**, or a `config.toml` that is not
 valid TOML, stops any command that reads the configuration, `doctor`
 and a layer's `--help` included, with one line on stderr naming the key
-(or the file), and no traceback. It exits **1**, `draft gate` included,
-and the webapp does not start
+(or the file), and no traceback. It exits **1**, or **3** from `draft gate`,
+which checked nothing, and the webapp does not start
 ([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
 
 ## 🚀 The full first run, step by step
@@ -1114,7 +1114,7 @@ chitragupta draft gate content/drafts/*.md      # several at once
 | `0` | Every citation verified |
 | `1` | At least one unresolved citekey, or a file outside `content/`: a `FAIL` for that document, and the rest are still checked |
 | `2` | No files given, or a path that names no file (missing, or a directory) |
-| `3` | **Never a verdict.** A draft could not be read, or the ledger is there but could not be read (an interrupted write's journal, another process holding the lock, a damaged file, or one needing a sync to migrate), or there is no project |
+| `3` | **Never a verdict.** A draft or a setting could not be read, or the ledger is there but could not be read (an interrupted write's journal, another process holding the lock, a damaged file, or one needing a sync to migrate), or there is no project |
 
 **A path that names no file is not a verdict either.** Every path is
 checked before the ledger is read. If any is missing or a directory, the

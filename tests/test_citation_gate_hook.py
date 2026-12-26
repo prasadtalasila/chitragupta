@@ -258,6 +258,19 @@ class TestALedgerTheGateCannotRead:
         ) == str(ledger.EXIT_UNREADABLE)
 
 
+class TestSettingsTheGateCannotUse:
+    def test_it_blocks_without_blaming_a_citekey(self, hook_repo, monkeypatch):
+        monkeypatch.setenv("RETRIEVAL_K1", "abc")
+        path = hook_repo.draft()
+        path.write_text("Plain prose with no citations at all.\n")
+        response = json.loads(hook_repo.run(path).stdout)
+
+        assert response["decision"] == "block"
+        assert "not a bad citekey" in response["reason"]
+        assert "RETRIEVAL_K1" in response["reason"]
+        assert "Fix the offending citekey" not in response["reason"]
+
+
 class TestADraftThatIsNotThere:
     def test_it_blocks_without_blaming_a_citekey(self, hook_repo):
         path = hook_repo.draft()

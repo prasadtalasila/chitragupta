@@ -206,8 +206,8 @@ def test_a_refused_config_value_is_its_one_line_and_exit_1(capsys):
     assert captured.err == "[retrieval].k1 must be a finite number at least 0, not -1.0.\n"
 
 
-def test_a_refused_config_value_in_the_gate_keeps_exit_1(capsys):
-    assert entry.guarded("draft", ["gate", "x.md"], _bad_value) == 1
+def test_a_refused_config_value_in_the_gate_is_no_verdict(capsys):
+    assert entry.guarded("draft", ["gate", "x.md"], _bad_value) == 3
     assert capsys.readouterr().err.count("\n") == 1
 
 
