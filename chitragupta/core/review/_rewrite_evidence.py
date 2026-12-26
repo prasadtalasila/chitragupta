@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
 
+from chitragupta.core.citekey_safety import citekey_pattern
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
@@ -57,7 +58,10 @@ def kept_for(draft: Path, sentence: str, cited: set[str]) -> Kept:
 
 def _cites(text: str) -> list[str]:
     read = citation_gate.extract_citekeys_from_line
-    return sorted({*read(text), *read(text, latex=True)}, key=text.find)
+    places = {
+        key: citekey_pattern(key).search(text) for key in (*read(text), *read(text, latex=True))
+    }
+    return sorted(places, key=lambda key: found.start() if (found := places[key]) else len(text))
 
 
 def _support(citekey: str, block: str) -> Support | None:

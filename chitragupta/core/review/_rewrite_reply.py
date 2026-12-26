@@ -15,9 +15,16 @@ _WORD = re.compile(r"\S*\w\S*")
 _EDGE = re.compile(r"^\W+|\W+$")
 
 _CLOSING = tuple(".!?;:,")
+_ENDS = tuple(".!?")
+# A stop or comma inside the quotes or emphasis that close a reply.
+_INSIDE = re.compile(r"[.,]([\"”’'*_}]+)\Z")
 # An ellipsis, an escape or LaTeX spacing command, an HTML entity.
 _NO_CLOSING = re.compile(r"(?:\.\.\.|\\.|&#?\w+;)\Z")
-_ABBREVIATED = re.compile(r"\b(?:[^\W\d_]\.[^\W\d_]|al|cf|etc|vs)\.\Z", re.IGNORECASE)
+_ABBREVIATED = re.compile(
+    r"\b(?:[^\W\d_]\.[^\W\d_]|al|approx|ca|cf|dr|eds?|eqs?|etc|figs?|mrs?|ms|pp|prof|resp|st|vol|vs)"
+    r"\.\Z",
+    re.IGNORECASE,
+)
 
 
 def spoken(text: str) -> list[str]:
@@ -42,14 +49,24 @@ def _closes(text: str, after: str) -> bool:
     return after.startswith(".") or not _ABBREVIATED.search(text)
 
 
+def _uncrowded(reply: str, after: str) -> str:
+    """Without the stop inside its closing quotes, when another mark follows them."""
+    found = _INSIDE.search(reply)
+    if found and after.startswith(_CLOSING) and _closes(reply[: found.start() + 1], after):
+        return reply[: found.start()] + found[1]
+    return reply
+
+
 def unclosed(held: Selected, reply: str) -> str:
     """`reply` without a closing mark the selected words did not have, when the sentence goes on."""
     if not held.trail.strip():
         return reply
     own = held.words[-1] if _closes(held.words, "") else ""
-    while _closes(reply, held.trail) and reply[-1] != own:
+    # A statement may become a question.
+    kept = _ENDS if own in _ENDS else (own,)
+    while _closes(reply, held.trail) and reply[-1] not in kept:
         reply = reply[:-1].rstrip()
-    return reply
+    return _uncrowded(reply, held.trail)
 
 
 def _broken(words: str, reply: str) -> bool:
