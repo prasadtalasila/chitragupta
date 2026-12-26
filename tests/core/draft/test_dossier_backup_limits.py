@@ -1,15 +1,15 @@
 import dataclasses
 import gzip
+import sys
 import tarfile
-from pathlib import Path
 
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, _archive, _archive_checks
+from chitragupta.core.draft.dossier import DossierError, _archive_checks
 from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
-from tests.archive_kit import huge, tar_of
+from tests.archive_kit import headers_only, huge, tar_of
 
 ELSEWHERE = " In a terminal, `draft dossier restore` takes larger backups."
 TOO_LARGE = f"It unpacks to more than 2 GB, so the rest was not read.{ELSEWHERE}"
@@ -96,15 +96,72 @@ def test_more_files_than_restore_reads_are_refused_in_a_true_sentence(archive, m
     assert str(refused.value) == f"{TOO_MANY} Nothing was restored."
 
 
-@pytest.mark.parametrize(
-    "name", ["drafts/" + "x/" * 100 + "a.md", "drafts/" + "y/" * 2100 + "a.md"]
-)
-def test_a_deep_or_long_name_the_list_refuses_is_still_restored(archive, monkeypatch, name):
-    monkeypatch.setattr(_archive, "refuse_blocked", lambda members: None)
-    monkeypatch.setattr(Path, "exists", lambda self: False)
-    tar_of(archive, name)
+def test_a_deep_name_the_list_refuses_is_still_restored(archive):
+    tar_of(archive, "drafts/" + "x/" * 100 + "a.md")
     assert _problem() == TOO_MANY + ELSEWHERE
     assert len(restore(archive).new) == 1
+
+
+@pytest.mark.parametrize(
+    "name", ["drafts/" + "x/" * 256 + "a.md", "drafts/" + "y" * 200 + "/y" * 2000]
+)
+def test_a_name_past_what_a_file_system_holds_is_refused_by_restore_too(archive, name):
+    tar_of(archive, name)
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == f"{TOO_MANY} Nothing was restored."
+
+
+TOO_LONG = "Its headers are too long to read safely."
+
+
+@pytest.mark.parametrize("bound", ["headers", "records"])
+def test_headers_have_a_total_of_their_own(archive, monkeypatch, bound):
+    files = []
+    for number in range(20):
+        info = tarfile.TarInfo(f"drafts/{number}.md")
+        info.pax_headers = {f"k{key}": "v" for key in range(50)}
+        files.append(info)
+    tar_of(archive, *files)
+    assert _problem() is None
+    _limit(monkeypatch, "SENT", **{bound: 900})
+    assert _problem() == f"{TOO_LONG}{ELSEWHERE}"
+    assert len(restore(archive).new) == 20
+    _limit(monkeypatch, "OWN", **{bound: 900})
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == f"{TOO_LONG} Nothing was restored."
+
+
+def _ordinary(number):
+    name = (
+        f"dossiers/dt-overview/survey/versions/{number:05d}-labelled-version/dossier/style-fixed.md"
+    )
+    info = tarfile.TarInfo(name)
+    info.mtime = 1_700_000_000.1234567
+    return info
+
+
+@pytest.mark.parametrize("bounds, files", [("SENT", 200_000), ("OWN", 1_000_000)])
+def test_as_many_ordinary_files_as_a_bound_names_fit_in_the_others(archive, bounds, files):
+    found = getattr(_archive_checks, bounds)
+    count = 100
+    tar_of(archive, *map(_ordinary, range(count)))
+    kept = []
+    with _archive_checks._BoundedTar.open(archive, mode="r:gz", bounds=found) as tar:
+        for name, _ in _archive_checks.safe_members(tar, found):
+            kept.append(sys.getsizeof(name))
+        read = tar.fileobj
+        assert found.files == files
+        assert read.headers / count * files < found.headers
+        assert read.records / count * files < found.records
+        assert sum(kept) / count * files < found.names
+
+
+def test_a_backup_of_96_000_files_is_listed_and_restored(archive):
+    headers_only(archive, *map(_ordinary, range(95_999)), tarfile.TarInfo("drafts/a.md"))
+    assert _problem() is None
+    assert len(restore(archive).new) == 96_000
 
 
 def test_headers_alone_count_towards_the_limit(archive, monkeypatch):
@@ -173,8 +230,8 @@ def test_a_small_file_that_gives_every_file_one_long_name_stops_at_the_first(arc
 def test_names_that_add_up_stop_before_the_next_is_kept(archive, monkeypatch):
     names = [f"drafts/{number:03d}.md" for number in range(100)]
     tar_of(archive, *names)
-    _limit(monkeypatch, "SENT", names=len(names[0]) * 10)
-    _limit(monkeypatch, "OWN", names=len(names[0]) * 10)
+    _limit(monkeypatch, "SENT", names=sys.getsizeof(names[0]) * 10)
+    _limit(monkeypatch, "OWN", names=sys.getsizeof(names[0]) * 10)
     seen = _counting(monkeypatch)
     assert _problem() == TOO_MANY + ELSEWHERE
     assert len(seen) == 10

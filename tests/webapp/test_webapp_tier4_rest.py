@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from chitragupta.core import config
@@ -9,7 +11,7 @@ from chitragupta.core.draft.spec import signoff_path, spec_path
 from chitragupta.core.draft.tldr import sidecar_path
 from chitragupta.core.figure._layout import layout_names
 from chitragupta.webapp._routes import _authored, draft_authored, project_authored
-from tests.archive_kit import cut
+from tests.archive_kit import cut, tar_of
 from tests.webapp._papers import OVERVIEW
 from tests.webapp.authored import BOOK, HEADERS, SURVEY, confirm, confirmed
 
@@ -85,6 +87,32 @@ def test_the_first_look_at_a_backup_leaves_its_token_log_to_the_child(project, c
     body = {"archive": archive.rsplit("/", 1)[-1]}
     assert confirm(client, "/api/draft/dossier/restore/force", body).status_code == 200
     assert planned == []
+
+
+RESTORE = "/api/draft/dossier/restore/force"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="a name's limit is in bytes there")
+@pytest.mark.parametrize(
+    "name, told",
+    [
+        ("é" * 200 + ".md", "... is too long a name for a file. Refusing the whole archive."),
+        ("/".join(["y" * 200] * 20), " is too long a path for this disk. Nothing was restored."),
+    ],
+)
+def test_a_name_this_disk_cannot_hold_is_refused_at_the_confirmation(project, client, name, told):
+    tar_of(project / "drafts-x.tar.gz", f"drafts/{name}")
+    answer = confirm(client, RESTORE, {"archive": "drafts-x.tar.gz"})
+    assert answer.status_code == 422
+    assert answer.json()["refusal"]["message"].endswith(told)
+
+
+def test_a_file_in_the_way_is_refused_at_the_first_look(project, client, monkeypatch):
+    monkeypatch.setattr(client.app.app.state.spares, "run", lambda *_: pytest.fail("a child ran"))
+    (project / "content/drafts/z").mkdir()
+    tar_of(project / "drafts-x.tar.gz", "drafts/z")
+    answer = confirm(client, RESTORE, {"archive": "drafts-x.tar.gz"})
+    assert "content/drafts/z is a folder here" in answer.json()["refusal"]["message"]
 
 
 def test_restoring_a_cut_off_backup_is_refused_at_its_confirmation(project, client):

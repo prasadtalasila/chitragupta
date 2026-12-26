@@ -2,7 +2,6 @@ import errno
 import os
 import shutil
 import tarfile
-from pathlib import Path
 
 import pytest
 
@@ -166,28 +165,28 @@ def test_a_folder_already_here_is_no_hindrance(archive):
 
 def test_a_path_too_long_for_this_disk_refuses_all_before_any_write(archive, monkeypatch):
     tar_with(archive, {"drafts/topic/survey.md": b"new", "drafts/long.md": b"x"})
-    stat = Path.stat
+    stat = os.stat
 
-    def short(self, **kwargs):
-        if self.name == "long.md":
-            raise OSError(errno.ENAMETOOLONG, "File name too long", str(self))
-        return stat(self, **kwargs)
+    def short(path, **kwargs):
+        if str(path).endswith("long.md"):
+            raise OSError(errno.ENAMETOOLONG, "File name too long", str(path))
+        return stat(path, **kwargs)
 
-    monkeypatch.setattr(Path, "stat", short)
+    monkeypatch.setattr(os, "stat", short)
     assert _blocked(archive, True) == (
         "content/drafts/long.md is too long a path for this disk. Nothing was restored."
     )
 
 
 def test_a_place_that_may_not_be_looked_at_names_the_fix(archive, monkeypatch):
-    stat = Path.stat
+    stat = os.stat
 
-    def closed(self, **kwargs):
-        if self.name == "survey.md":
-            raise PermissionError(errno.EACCES, "Permission denied", str(self))
-        return stat(self, **kwargs)
+    def closed(path, **kwargs):
+        if str(path).endswith("survey.md"):
+            raise PermissionError(errno.EACCES, "Permission denied", str(path))
+        return stat(path, **kwargs)
 
-    monkeypatch.setattr(Path, "stat", closed)
+    monkeypatch.setattr(os, "stat", closed)
     with pytest.raises(EnvironmentRefused, match="Check that you may read"):
         build_dossier_restore(str(archive))
 
@@ -232,3 +231,11 @@ def test_long_non_ascii_names_sizes_and_times_come_back(draft):
     build_dossier_restore(str(out), force=True)
     assert path.read_bytes() == b"long\n" * 300
     assert path.stat().st_mtime == 1_700_000_000.25
+
+
+def test_folders_that_are_not_here_are_looked_for_once(archive, monkeypatch):
+    seen, lexists = [], os.path.lexists
+    monkeypatch.setattr(os.path, "lexists", lambda path: seen.append(path) or lexists(path))
+    tar_of(archive, "drafts/new/" + "x/" * 200 + "a.md")
+    build_dossier_restore(str(archive))
+    assert len(seen) == 3

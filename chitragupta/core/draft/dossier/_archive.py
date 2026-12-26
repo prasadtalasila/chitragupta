@@ -191,9 +191,11 @@ def _restored(checked: list[tarfile.TarInfo]) -> list[tarfile.TarInfo]:
 
 
 def restore_targets(archive: Path) -> list[Path]:
-    """The files a restore would write, by the names alone."""
+    """The files a restore would write, by the names alone: the token log is not read."""
     with checked_archive(archive) as (_, checked):
-        return [config.CONTENT_DIR / each.name for each in _restored(checked) if each.isfile()]
+        members = _restored(checked)
+        refuse_blocked(members)
+        return [config.CONTENT_DIR / each.name for each in members if each.isfile()]
 
 
 def restore(archive: Path, force: bool = False) -> RestorePlan:

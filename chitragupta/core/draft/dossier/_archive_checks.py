@@ -2,6 +2,7 @@
 
 import contextlib
 import itertools
+import os
 import sys
 import tarfile
 import zlib
@@ -27,8 +28,9 @@ UNREADABLE = (
     RecursionError,
     MemoryError,
 )
-# In characters: one part of a name, which no file system takes longer.
+# One part of a name: in bytes on Linux, in characters on macOS and Windows.
 _PART_LIMIT = 255
+_IN_CHARACTERS = sys.platform in ("darwin", "win32")
 # In bytes: one header.
 _HEADER_LIMIT = 65_536
 # The global header is repeated for every file, so it is small and sets nothing of a file's own.
@@ -44,8 +46,9 @@ _CHUNK = 1 << 20
 @dataclass(frozen=True)
 class Bounds:
     """A small file can hold more than the disk or the memory does, so a read stops at each of these
-    before it goes on: bytes unpacked, files, characters of all names and of one, and the folders
-    one is under. `instead` is what the person is told.
+    before it goes on: bytes unpacked, files, bytes of memory for all names, characters of one name
+    and folders it is under, then bytes of headers and lines in them, which cost time. `instead` is
+    what the person is told.
     """
 
     unpacked: int
@@ -53,6 +56,8 @@ class Bounds:
     names: int
     name: int
     depth: int
+    headers: int
+    records: int
     instead: str
 
     def too_large(self) -> DossierError:
@@ -65,23 +70,30 @@ class Bounds:
             f"It holds too many files, or too long names, to read safely. {self.instead}"
         )
 
+    def too_long(self) -> DossierError:
+        return DossierError(f"Its headers are too long to read safely. {self.instead}")
+
 
 # A file someone sent, and the list, which reads every file it finds.
 SENT = Bounds(
     unpacked=2_147_483_648,
     files=200_000,
-    names=16_777_216,
+    names=67_108_864,
     name=4_096,
     depth=100,
+    headers=402_653_184,
+    records=1_000_000,
     instead="In a terminal, `draft dossier restore` takes larger backups.",
 )
 # A person's own backup must always come back, so these are past what `export` writes in practice.
 OWN = Bounds(
     unpacked=sys.maxsize,
     files=1_000_000,
-    names=134_217_728,
-    name=32_767,
-    depth=16_384,
+    names=268_435_456,
+    name=4_096,
+    depth=256,
+    headers=3_221_225_472,
+    records=5_000_000,
     instead="Nothing was restored.",
 )
 
@@ -107,11 +119,15 @@ def _is_plain(member: tarfile.TarInfo) -> bool:
     return (member.isfile() or member.isdir()) and member.size >= 0 and not sparse
 
 
+def _takes(part: str) -> int:
+    return len(part) if _IN_CHARACTERS else len(os.fsencode(part))
+
+
 def _checked_name(member: tarfile.TarInfo, bounds: Bounds) -> str:
     name = PurePosixPath(member.name)
     if len(name.parts) > bounds.depth:
         raise bounds.too_many()
-    if any(len(part) > _PART_LIMIT for part in name.parts):
+    if any(_takes(part) > _PART_LIMIT for part in name.parts):
         raise DossierError(f"{member.name[:60]!r}... is too long a name for a file. {_WHOLE}")
     if not _is_plain(member):
         raise DossierError(
@@ -159,12 +175,13 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
     length = 0
     for count, member in enumerate(archive, start=1):
         _check_global(archive.pax_headers)
-        length += len(member.name)
+        length += sys.getsizeof(member.name)
         if count > bounds.files or length > bounds.names or len(member.name) > bounds.name:
             raise bounds.too_many()
         name = _checked_name(member, bounds)
         if name == _archive_tokens.MEMBER and name in files:
             raise DossierError(f"The archive holds {name} 2 times. {_WHOLE}")
+        member.name = name  # One text for all that keep it.
         # Case aside: macOS and Windows would take the two for one.
         mine = name if member.isfile() else ""
         if bool(files.setdefault(name.casefold(), mine)) != bool(mine):
@@ -181,6 +198,8 @@ class _Bounded:
         self._unpacked = unpacked
         self._bounds = bounds
         self._last = b""
+        self.headers = 0
+        self.records = 0
         self.tell = unpacked.tell
         self.close = unpacked.close
 
@@ -196,6 +215,10 @@ class _Bounded:
         if size > _HEADER_LIMIT:
             raise tarfile.ReadError(_TOO_DEEP)
         self._last = self._unpacked.read(size)
+        self.headers += size
+        self.records += self._last.count(b"\n")
+        if self.headers > self._bounds.headers or self.records > self._bounds.records:
+            raise self._bounds.too_long()
         self._check(self.tell())
         return self._last
 

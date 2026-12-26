@@ -100,12 +100,13 @@ def _planned(arguments: dict[str, Any]) -> list[Path]:
 
 
 def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
-    plan = restore(Path(arguments["archive"]))
     drafts_dir = config.DRAFTS_DIR.resolve()
     return tuple(
         str(target)
-        for target in plan.overwrite
-        if target.suffix in DRAFT_SUFFIXES and target.resolve().is_relative_to(drafts_dir)
+        for target in restore_targets(Path(arguments["archive"]))
+        if target.suffix in DRAFT_SUFFIXES
+        and target.exists()
+        and target.resolve().is_relative_to(drafts_dir)
     )
 
 

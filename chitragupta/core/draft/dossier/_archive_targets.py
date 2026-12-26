@@ -13,35 +13,38 @@ from chitragupta.core import config
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
 
 
-def _refused(path: Path, why: str) -> DossierError:
+def _refused(path: str, why: str) -> DossierError:
     inside = os.path.relpath(path, config.CONTENT_DIR)
     shown = Path(draft_relpath(config.CONTENT_DIR), inside).as_posix()
     return DossierError(f"{shown} {why}. Nothing was restored.")
 
 
-def _refuse_link_out(path: Path) -> None:
-    if not config.resolves_inside(path, config.CONTENT_DIR):
+def _refuse_link_out(path: str) -> None:
+    if not config.resolves_inside(Path(path), config.CONTENT_DIR):
         content = draft_relpath(config.CONTENT_DIR)
         raise _refused(path, f"leads out of {content} through a link")
 
 
-def _check_above(folder: Path, checked: set[Path]) -> None:
-    """The nearest thing that exists from `folder` up must be a folder inside content/."""
-    while folder not in checked and not os.path.lexists(folder):
-        checked.add(folder)
-        folder = folder.parent
-    if folder in checked:
-        return
-    checked.add(folder)
-    if not os.path.isdir(folder):
-        raise _refused(folder, "is a file here, and a folder in the backup")
-    if folder.is_relative_to(config.CONTENT_DIR):
+def _check_above(names: list[str], here: set[str]) -> None:
+    """Down from content/ to the first folder that is not here: nothing below it can be in the way.
+    `here` keeps only folders that exist, never a name that only the archive has.
+    """
+    folder = str(config.CONTENT_DIR)
+    for name in ("", *names):
+        folder = os.path.join(folder, name) if name else folder
+        if folder in here:
+            continue
+        if not os.path.lexists(folder):
+            return
+        if not os.path.isdir(folder):
+            raise _refused(folder, "is a file here, and a folder in the backup")
         _refuse_link_out(folder)
+        here.add(folder)
 
 
-def _kind_here(target: Path) -> int | None:
+def _kind_here(target: str) -> int | None:
     try:
-        return target.stat().st_mode
+        return os.stat(target).st_mode
     except FileNotFoundError:
         return None
     except OSError as error:
@@ -51,12 +54,12 @@ def _kind_here(target: Path) -> int | None:
 
 
 def refuse_blocked(members: Iterable[tarfile.TarInfo]) -> None:
-    checked: set[Path] = set()
+    folders: set[str] = set()
     for member in members:
-        target = config.CONTENT_DIR / member.name
-        _check_above(target.parent, checked)
+        _check_above(member.name.split("/")[:-1], folders)
+        target = os.path.join(config.CONTENT_DIR, member.name)
         here = _kind_here(target)
-        if target.is_symlink():
+        if os.path.islink(target):
             _refuse_link_out(target)
         if here is None or stat.S_ISDIR(here) == member.isdir():
             continue
