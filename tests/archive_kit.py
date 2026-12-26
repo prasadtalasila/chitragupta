@@ -39,3 +39,12 @@ def huge(path, name="drafts/topic/survey.md", size=3 << 30):
     member = tarfile.TarInfo(name)
     member.size = size
     headers_only(path, member)
+
+
+def tar_with(path, held):
+    with tarfile.open(path, "w:gz") as tar:
+        for name, data in held.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return path

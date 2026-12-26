@@ -133,7 +133,7 @@ def _listed(drafts: list[str]) -> str:
 def check_upload(archive: str, draft: str | None) -> None:
     """Refuses a file sent from the author's computer that is no backup, or that lacks `draft`."""
     try:
-        drafts = _drafts(file_names(Path(archive))[0])
+        drafts = _drafts(file_names(Path(archive), check_log=True)[0])
     except UNREADABLE as error:
         raise DossierError(
             f"This file cannot be read as a backup: {why_unreadable(error)}"

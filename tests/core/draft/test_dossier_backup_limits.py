@@ -4,9 +4,10 @@ import tarfile
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import _archive_checks
+from chitragupta.core.draft.dossier import DossierError, _archive_checks
+from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
-from tests.archive_kit import headers_only, huge, tar_of
+from tests.archive_kit import huge, tar_of
 
 TOO_LARGE = "It unpacks to more than 2 GB, so the rest was not read."
 TOO_DEEP = "It cannot be read: its headers are nested too deeply or need too much memory."
@@ -45,19 +46,29 @@ def test_what_follows_the_last_file_counts_too(archive, monkeypatch):
     assert _problem() is None
 
 
-def test_a_sparse_file_counts_at_the_size_it_unpacks_to(archive):
+@pytest.mark.parametrize("size", ["0", str(3 << 30)])
+def test_a_sparse_file_is_refused_since_its_size_is_only_claimed(archive, size):
     info = tarfile.TarInfo("drafts/a.md")
-    info.pax_headers = {"GNU.sparse.map": "0,0", "GNU.sparse.size": str(3 << 30)}
+    info.pax_headers = {"GNU.sparse.map": "0,0", "GNU.sparse.size": size}
     tar_of(archive, info)
-    assert _problem() == TOO_LARGE
+    assert _problem().startswith("'drafts/a.md' is not a regular file")
 
 
-def test_a_sparse_file_counts_at_the_size_it_takes_in_the_archive(archive):
+def test_a_file_that_claims_less_than_nothing_is_refused(archive):
     info = tarfile.TarInfo("drafts/a.md")
-    info.size = 3 << 30
-    info.pax_headers = {"GNU.sparse.map": "0,0", "GNU.sparse.size": "0"}
-    headers_only(archive, info)
-    assert _problem() == TOO_LARGE
+    info.pax_headers = {"size": "-5"}
+    tar_of(archive, info)
+    assert _problem()
+
+
+def test_a_damaged_header_does_not_pass_for_the_end(archive):
+    tar_of(archive, "drafts/a.md", "drafts/b.md", "drafts/c.md")
+    whole = bytearray(gzip.decompress(archive.read_bytes()))
+    whole[512] ^= 1
+    archive.write_bytes(gzip.compress(whole))
+    assert _problem() == "It cannot be read: one of its headers is damaged."
+    with pytest.raises(DossierError, match="one of its headers is damaged"):
+        restore(archive)
 
 
 def test_many_small_files_may_not_fill_the_memory(archive, monkeypatch):
@@ -78,3 +89,111 @@ def test_one_header_may_not_fill_the_memory(archive):
 def test_a_global_header_that_every_file_would_copy_is_refused(archive):
     tar_of(archive, "drafts/a.md", header={f"k{number}": "x" for number in range(1000)})
     assert _problem() == TOO_DEEP
+
+
+GLOBAL = "It cannot be read: its global header sets a file's own name or size."
+
+
+@pytest.mark.parametrize("key", ["path", "linkpath", "size", "GNU.sparse.name"])
+def test_a_global_header_may_not_say_what_each_file_says(archive, key):
+    tar_of(archive, "drafts/a.md", header={key: "1"})
+    assert _problem() == GLOBAL
+
+
+def _repeated(archive, count=3000):
+    # A few KB that would name 3,000 files by 60,000 characters each.
+    tar_of(archive, *["drafts/a.md"] * count, header={"path": "drafts/" + "a" * 60_000})
+    assert archive.stat().st_size < 50_000
+
+
+def _counting(monkeypatch):
+    seen, checks = [], _archive_checks.safe_members
+
+    def counted(archive):
+        for found in checks(archive):
+            seen.append(found)
+            yield found
+
+    monkeypatch.setattr(_archive_checks, "safe_members", counted)
+    return seen
+
+
+def test_a_small_file_that_gives_every_file_one_long_name_stops_at_the_first(archive, monkeypatch):
+    seen = _counting(monkeypatch)
+    _repeated(archive)
+    assert _problem() == GLOBAL
+    with pytest.raises(DossierError, match="its global header sets"):
+        restore(archive)
+    assert seen == []
+
+
+def test_names_that_add_up_stop_before_the_next_is_kept(archive, monkeypatch):
+    names = [f"drafts/{number:03d}.md" for number in range(100)]
+    tar_of(archive, *names)
+    monkeypatch.setattr(_archive_checks, "_NAMES_LIMIT", len(names[0]) * 10)
+    seen = _counting(monkeypatch)
+    assert _problem() == TOO_DEEP
+    assert len(seen) == 10
+    with pytest.raises(DossierError, match="need too much memory"):
+        restore(archive)
+
+
+def test_restore_reads_no_more_headers_than_the_list_does(archive):
+    info = tarfile.TarInfo("drafts/a.md")
+    info.pax_headers = {"comment": "x" * 100_000}
+    tar_of(archive, info)
+    with pytest.raises(DossierError, match="need too much memory"):
+        restore(archive)
+
+
+def test_restore_takes_a_backup_past_the_lists_limit(archive, monkeypatch):
+    size = _trailing(archive, 100_000)
+    monkeypatch.setattr(_archive_checks, "UNPACKED_LIMIT", size)
+    assert _problem() == TOO_LARGE
+    assert restore(archive, force=True).performed
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["drafts/" + "x" * 300 + ".md", "drafts/" + "x" * 256 + "/a.md", "drafts/" + "x/" * 3000],
+)
+def test_a_name_too_long_for_any_disk_is_refused(archive, name):
+    tar_of(archive, "drafts/a.md", name)
+    told = f"{name[:60]!r}... is too long a name for a file. Refusing the whole archive."
+    assert _problem() == told
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == told
+
+
+def _folder(name):
+    info = tarfile.TarInfo(name)
+    info.type = tarfile.DIRTYPE
+    return info
+
+
+@pytest.mark.parametrize(
+    "members, name",
+    [
+        (["drafts/z", "drafts/z/b.md"], "drafts/z"),
+        (["drafts/z/b.md", "drafts/z-a.md", "drafts/z"], "drafts/z"),
+        (["drafts/z", "drafts/z/y/x/b.md"], "drafts/z"),
+        (["drafts/z.md", _folder("drafts/z.md")], "drafts/z.md"),
+        ([_folder("drafts/z.md/"), "drafts/z.md"], "drafts/z.md"),
+        (["dossiers"], "dossiers"),
+    ],
+)
+def test_a_name_that_is_a_file_and_a_folder_is_refused(archive, members, name):
+    tar_of(archive, "drafts/a.md", *members)
+    told = f"{name!r} is a file and a folder in the archive. Refusing the whole archive."
+    assert _problem() == told
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == told
+
+
+def test_names_that_only_begin_alike_are_taken(archive):
+    tar_of(
+        archive, "drafts/z.md", "drafts/z", "drafts/z-a/b.md", _folder("drafts/y"), "drafts/y/c.md"
+    )
+    assert _problem() is None

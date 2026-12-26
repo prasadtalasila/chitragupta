@@ -7,6 +7,7 @@ the lines the project's log does not already hold, and never extracts the member
 import io
 import json
 import tarfile
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
@@ -16,6 +17,8 @@ from chitragupta.core.tokens import _log
 from chitragupta.core.tokens._attribute import text_fields_ok
 
 MEMBER = _log.LOG_NAME
+# In bytes, for a backup of unknown origin.
+LOG_LIMIT = 16_777_216
 
 
 @dataclass
@@ -52,9 +55,8 @@ def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
     return len(lines)
 
 
-def _parsed(raw: bytes) -> list[dict]:
-    lines = []
-    for number, line in enumerate(raw.splitlines(), start=1):
+def _parsed(raw: bytes) -> Iterator[dict]:
+    for number, line in enumerate(io.BytesIO(raw), start=1):
         try:
             row = json.loads(line)
         except (ValueError, RecursionError):
@@ -64,12 +66,22 @@ def _parsed(raw: bytes) -> list[dict]:
                 f"{MEMBER} line {number} in the archive is not a token record. "
                 "Refusing the whole archive."
             )
-        lines.append(row)
-    return lines
+        yield row
 
 
 def _read(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
     return archive.extractfile(member).read()  # a regular file: `safe_members` saw to it
+
+
+def check(archive: tarfile.TarFile, member: tarfile.TarInfo) -> None:
+    """Refuses what `plan` would, before the backup is kept."""
+    if member.size > LOG_LIMIT:
+        raise DossierError(
+            f"{MEMBER} in the archive is larger than 16 MB. In a terminal, "
+            "`draft dossier restore` takes a larger one."
+        )
+    for _ in _parsed(_read(archive, member)):
+        pass
 
 
 def plan(archive: tarfile.TarFile, member: tarfile.TarInfo | None) -> TokenPlan:

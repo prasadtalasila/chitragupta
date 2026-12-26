@@ -4,10 +4,11 @@ import os
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, _archive_name
+from chitragupta.core.draft.dossier import DossierError, _archive_name, _archive_tokens
+from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._archive_name import keep_upload
 from chitragupta.core.draft.dossier._backups import check_upload
-from tests.archive_kit import cut, huge, tar_of
+from tests.archive_kit import cut, huge, tar_of, tar_with
 
 SURVEY = "content/drafts/dt-overview/survey.md"
 
@@ -116,3 +117,32 @@ def test_a_backup_that_cannot_be_read_says_why(sent):
 def test_a_backup_that_unpacks_past_the_limit_is_refused(sent):
     huge(sent)
     assert _refused(sent) == "It unpacks to more than 2 GB, so the rest was not read."
+
+
+BAD = "tokens.jsonl line 2 in the archive is not a token record. Refusing the whole archive."
+
+
+def _with_log(sent, data):
+    return tar_with(sent, {"drafts/a.md": b"x", "tokens.jsonl": data})
+
+
+def test_a_bad_token_line_is_refused_in_restores_words(sent):
+    _with_log(sent, b'{"draft":"a.md"}\nnot json\n')
+    assert _refused(sent) == BAD
+    with pytest.raises(DossierError) as refused:
+        restore(sent)
+    assert str(refused.value) == BAD
+
+
+def test_a_backup_with_good_token_lines_is_taken(sent):
+    _with_log(sent, b'{"draft":"a.md"}\n')
+    check_upload(str(sent), None)
+
+
+def test_a_token_log_past_its_limit_is_not_read(sent, monkeypatch):
+    _with_log(sent, b"not json\n")
+    monkeypatch.setattr(_archive_tokens, "LOG_LIMIT", 8)
+    assert _refused(sent) == (
+        "tokens.jsonl in the archive is larger than 16 MB. In a terminal, "
+        "`draft dossier restore` takes a larger one."
+    )

@@ -1,14 +1,15 @@
-import io
+import errno
 import tarfile
+from pathlib import Path
 
 import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _archive
+from chitragupta.core.draft.dossier import DossierError, _archive, _archive_checks
 from chitragupta.core.draft.dossier._archive import build_dossier_restore
 from chitragupta.core.refusals import EnvironmentRefused, NotFound
-from tests.archive_kit import cut, nested, tar_of, wrong_sum
+from tests.archive_kit import cut, nested, tar_of, tar_with, wrong_sum
 
 SAID = "The archive cannot be read, so nothing was restored: "
 
@@ -92,7 +93,7 @@ def test_an_archive_that_may_not_be_read_names_the_fix(archive, monkeypatch):
     def denied(*args, **kwargs):
         raise PermissionError(13, "Permission denied", str(archive))
 
-    monkeypatch.setattr(tarfile, "open", denied)
+    monkeypatch.setattr(_archive_checks._BoundedTar, "open", denied)
     with pytest.raises(EnvironmentRefused, match="Check that you may read"):
         build_dossier_restore(str(archive))
 
@@ -113,11 +114,88 @@ def test_a_name_no_file_can_have_refuses_the_whole_archive(archive, draft):
 
 def test_a_token_line_nested_too_deeply_refuses_the_whole_archive(archive, draft):
     line = b'{"draft":' + b"[" * 200_000
-    with tarfile.open(archive, "w:gz") as tar:
-        for name, data in (("drafts/topic/survey.md", b"x"), ("tokens.jsonl", line)):
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
+    tar_with(archive, {"drafts/topic/survey.md": b"x", "tokens.jsonl": line})
     with pytest.raises(DossierError, match="tokens.jsonl line 1 in the archive is not a token"):
         build_dossier_restore(str(archive), force=True)
     assert draft.read_bytes() == b"two\n"
+
+
+def _blocked(archive, force):
+    before = _files()
+    with pytest.raises(DossierError) as refused:
+        build_dossier_restore(str(archive), force=force)
+    assert _files() == before
+    return str(refused.value)
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_a_file_where_a_folder_is_here_refuses_all_before_any_write(archive, force):
+    (config.DRAFTS_DIR / "z" / "b").mkdir(parents=True)
+    tar_with(archive, {"drafts/topic/survey.md": b"new", "drafts/z": b"x"})
+    assert _blocked(archive, force) == (
+        "content/drafts/z is a folder here, and a file in the backup. Nothing was restored."
+    )
+
+
+@pytest.mark.parametrize("force", [False, True])
+@pytest.mark.parametrize("name", ["drafts/z/b.md", "drafts/z/y/x/b.md"])
+def test_a_folder_where_a_file_is_here_refuses_all_before_any_write(archive, name, force):
+    (config.DRAFTS_DIR / "z").write_bytes(b"mine")
+    tar_with(archive, {"drafts/topic/survey.md": b"new", name: b"x"})
+    assert _blocked(archive, force) == (
+        "content/drafts/z is a file here, and a folder in the backup. Nothing was restored."
+    )
+
+
+def test_an_empty_folder_where_a_file_is_here_is_refused(archive):
+    (config.DRAFTS_DIR / "z").write_bytes(b"mine")
+    folder = tarfile.TarInfo("drafts/z")
+    folder.type = tarfile.DIRTYPE
+    tar_of(archive, folder)
+    assert "content/drafts/z is a file here, and a folder" in _blocked(archive, True)
+
+
+def test_a_folder_already_here_is_no_hindrance(archive):
+    folder = tarfile.TarInfo("drafts/topic")
+    folder.type = tarfile.DIRTYPE
+    tar_of(archive, folder, "drafts/topic/new.md", "drafts/topic/more.md")
+    assert build_dossier_restore(str(archive), force=True)["performed"]
+
+
+def test_a_path_too_long_for_this_disk_refuses_all_before_any_write(archive, monkeypatch):
+    tar_with(archive, {"drafts/topic/survey.md": b"new", "drafts/long.md": b"x"})
+    stat = Path.stat
+
+    def short(self, **kwargs):
+        if self.name == "long.md":
+            raise OSError(errno.ENAMETOOLONG, "File name too long", str(self))
+        return stat(self, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", short)
+    assert _blocked(archive, True) == (
+        "content/drafts/long.md is too long a path for this disk. Nothing was restored."
+    )
+
+
+def test_a_place_that_may_not_be_looked_at_names_the_fix(archive, monkeypatch):
+    stat = Path.stat
+
+    def closed(self, **kwargs):
+        if self.name == "survey.md":
+            raise PermissionError(errno.EACCES, "Permission denied", str(self))
+        return stat(self, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", closed)
+    with pytest.raises(EnvironmentRefused, match="Check that you may read"):
+        build_dossier_restore(str(archive))
+
+
+def test_a_folder_that_links_out_of_content_refuses_all_before_any_write(archive, tmp_path_factory):
+    try:
+        (config.DRAFTS_DIR / "z").symlink_to(tmp_path_factory.mktemp("elsewhere"))
+    except OSError:
+        pytest.skip("links not supported here")
+    tar_with(archive, {"drafts/topic/survey.md": b"new", "drafts/z/b.md": b"x"})
+    assert _blocked(archive, True) == (
+        "content/drafts/z/b.md leads out of content through a link. Nothing was restored."
+    )

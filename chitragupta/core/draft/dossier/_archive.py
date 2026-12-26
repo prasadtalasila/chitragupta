@@ -19,6 +19,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._archive_checks import checked_archive
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
+from chitragupta.core.draft.dossier._archive_targets import refuse_blocked
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -192,6 +193,7 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
             and not _archive_authorship.of_this_machine(member.name)
         ]
         plan.tokens = _archive_tokens.plan(tar, log)
+        refuse_blocked(members)
         for member in members:
             if not member.isfile():
                 continue
