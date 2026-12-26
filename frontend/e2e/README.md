@@ -352,9 +352,11 @@ the Safari version (Safari, About Safari) in the PR.
 7. Seed all five papers the same way (no key names them all), start the
    server again and open `#/corpus/search?q=twin&sort=year` at about
    1440px:
-   - `Tab` to the table, `↓` to a row and `Enter`: the paper opens
-     beside its results list; `↓` twice in the list opens the paper two
-     rows on after a short rest;
+   - `Tab` to the table, `↓` to a row and `Enter`: the paper's details
+     open in a popup, and `Esc` closes it with focus back on the table;
+   - `Enter` again, then **Open paper** and **Open full page**: the
+     paper opens beside its results list; `↓` twice in the list opens
+     the paper two rows on after a short rest;
    - `Alt+←` (Option+←) and Safari's Back each return to the table
      with the search, the year sort, the scroll and the last paper
      opened selected, and focus on the table;

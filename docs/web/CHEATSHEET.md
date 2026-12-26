@@ -15,7 +15,7 @@ step**. [Keyboard shortcuts](KEYBOARD-SHORTCUTS.md) has the keys.
 | --- | --- |
 | Start the webapp | type `chitragupta webapp --agent claude` in the project directory |
 | Go Home | the name in the top bar, or `Ctrl+Shift+0` |
-| Find a paper from anywhere | `Ctrl+K`, then type |
+| Find a paper from anywhere | the box in the top bar, or `Ctrl+K`, then type |
 | Get help | `F1` |
 | See the keys | `Ctrl+/` |
 | Hide the side pane or the Agent pane | the « or » in its header |
@@ -43,17 +43,18 @@ Fill `papers/` outside the webapp first
 | Have the answer summarised | **Summarise with agent**, on the Query page |
 | Keep the answer | **Save**, on the Query page |
 | Send passages to a draft's outline | tick them, then **Send to section…** |
-| Read a paper | double-click its row |
+| Read a paper | click its title in **Corpus › Papers › Find**, or **Open paper** in its details |
 | See which drafts used a paper | **Corpus › Papers › Usage** |
 
 ## 🕸 Explore topics and citations
 
 | To | Do this |
 | --- | --- |
-| List the topics | **Corpus › Topics › Table** |
-| See how they connect | **Corpus › Topics › Graph** |
-| Find a path between two topics | pin both, then **Corpus › Topics › Path** |
-| See what your papers cite | **Corpus › Citations › Table** |
+| List the topics | **Corpus › Topics**, then **Table** |
+| See how they connect | **Corpus › Topics**, then **Graph** |
+| See a topic's papers and neighbours | click it, then **Show papers** or **Look around** |
+| Find a path between two topics | pin both, then **Path** on the same page |
+| See what your papers cite | **Corpus › Citations** |
 
 ## ✍ Write a draft
 
@@ -71,7 +72,7 @@ Fill `papers/` outside the webapp first
 
 | To | Do this |
 | --- | --- |
-| Edit it yourself | **Edit**, or double-click a paragraph in Read |
+| Edit it yourself | **Edit**, or click a paragraph in Read, then **Edit here** |
 | See the text and the result together | **Side by side** |
 | Save | **Save**, which also runs the citation gate |
 | Have a few words rewritten | select them in Edit, then **Tighten**, **Clarify** or **Ask for…** |
@@ -93,8 +94,8 @@ Every review is advice. Only the gate can stop a draft.
 
 | To | Do this |
 | --- | --- |
-| Preview what a citation points to | rest the pointer on its citekey |
-| Open the paper at that place | `Shift`+click the citekey |
+| Preview what a citation points to | rest the pointer on its citekey, or tap it |
+| Open the paper at that place | **Open paper** in that preview, or `Shift`+click the citekey |
 | See the findings beside the text | the cards, or `Ctrl+Shift+7` when they are hidden |
 | Check the prose | **Review › Style** |
 | Find copied wording | **Review › Verbatim** (*Advanced*) |

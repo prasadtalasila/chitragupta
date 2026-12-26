@@ -105,8 +105,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await go(page, `#/drafts/dt-overview/survey?step=skeleton`, '[data-step-view][data-step="skeleton"]');
     await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
     await chooseOverview(page);
-    await page.focus("article[data-passage][aria-current] [data-pick]");
-    await page.waitForFunction(() => [...document.querySelectorAll('[role="tooltip"]')].some((found) => found.textContent === "Save or discard the outline first"));
+    await textOf(page, "article[data-passage][aria-current]", "Save or discard the outline first");
     await shot(page, WEB, "outline-discard-desktop");
     await page.click("[data-outline-body] [data-outline-unsaved] [data-discard]");
     await page.waitForSelector("[data-confirm-discard] [data-discard-confirm]");

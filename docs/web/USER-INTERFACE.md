@@ -38,6 +38,8 @@ From left to right:
   offers citekeys, authors and titles as you type, and `Enter` shows
   every match in Corpus › Find. **Query** opens the [Query
   page](QUERY.md) for the words in the box, or a saved query like them.
+  Below 900px a **Search** button shows and hides the box under the
+  page's heading. On Home it starts shown.
 - **Connected** says whether the server answers.
 - **The theme button** switches between light and dark. Until you first
   press it, the webapp follows your system's setting.
@@ -47,9 +49,9 @@ From left to right:
 
 ## 🏠 Home
 
-![Home: the paper search on top, the Start a draft cards on the left,
-and the Continue tree on the right, each draft with its drift
-and stale marks and a ⋯ menu](../images/web/home-desktop.png)
+![Home: the Start a draft cards on the left, and the Continue tree on the
+right, each draft with its drift and stale marks and a ⋯
+menu](../images/web/home-desktop.png)
 
 **Start a draft** has a card for each kind of document ([Write a
 draft](WRITING-A-DRAFT.md)). **Continue** lists what you have. Where
@@ -167,23 +169,30 @@ a menu of five groups:
 | Papers | Query | what your papers say about a subject ([Query your papers](QUERY.md)) |
 | Papers | All papers | every paper in the ledger, as a sortable table |
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
-| Topics | Table, Graph, Path, Disagreements | the topic graph ([Explore the graph](EXPLORE.md)) |
-| Citations | Table, Graph | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
+| Topics | Topics | the topic graph, as a table, a graph or the path between two topics ([Explore the graph](EXPLORE.md)) |
+| Topics | Disagreements | topics that are close in meaning but share few papers, or the other way round ([Where the two families disagree](EXPLORE.md#-where-the-two-families-disagree)) |
+| Citations | Citations | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
 | Maintain | Sync and enrich | the two jobs, on one page ([Import your library](IMPORT-LIBRARY.md)) |
 | Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
 | Project | Tokens | what the harness sessions spent (below) |
 | Project | Doctor | `chitragupta doctor` |
 
+Topics and Citations have a bar at the top of the page that switches
+between their views.
+
 ![Corpus › Find: the Corpus menu on the left, a search for "digital
-twin" listing four papers, and the chosen paper's details beside the
-table with Open paper, Ask agent and Copy
+twin" listing four papers, and the chosen paper's details in a popup over
+the table, with Open paper, Ask agent and Copy
 citekey](../images/web/corpus-search-desktop.png)
 
-Find and All papers filter by **Status** and by **Collection**. Choosing a
-row shows its details beside the table, with a link to each draft that
-cites the paper. **Open paper**, or a double-click on the row, opens the
-reader, `#/paper/<citekey>`: the results on the left, the paper's
-passages, and an outline to [pick
+Find and All papers filter by **Status** and by **Collection**. Click a
+row, or press `Enter` on the chosen one, and its details open in [a
+popup](EXPLORE.md#-the-details-popup), with a link to each draft that
+cites the paper. **Open paper**, or a click on the title in the table,
+reads the paper in the popup.
+
+**Open full page** there opens the reader, `#/paper/<citekey>`: the
+results on the left, the paper's passages, and an outline to [pick
 into](OUTLINE-AND-RETRIEVAL.md#-picking-from-the-reader). **← Results**
 or `Esc` goes back to the table as you left it.
 
@@ -275,8 +284,9 @@ narrow strip at its edge, and the draft has the width between
 them](../images/web/ui-hidden-panes-desktop.png)
 
 To resize a pane, drag its handle, or focus the handle and press `←` or
-`→`. `Enter` collapses or restores the pane, and a double-click sets the
-default width. The browser keeps the widths. The cards beside a draft
+`→`. `Enter` collapses or restores the pane. A click or a tap on the
+handle offers **Reset width** and **Hide pane**, or **Show pane** when it
+is hidden. The browser keeps the widths. The cards beside a draft
 have [a handle of their
 own](DRAFT-ITERATION.md#-the-cards-beside-the-text).
 

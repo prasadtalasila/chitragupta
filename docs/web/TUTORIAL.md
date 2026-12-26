@@ -44,9 +44,9 @@ terminal prints. Leave the terminal running until you finish.
 
 ## 👀 2. Look around
 
-![Home: the paper search on top, the Start a draft cards on the left,
-and the Continue tree on the right, each draft with its drift
-and stale marks and a ⋯ menu](../images/web/home-desktop.png)
+![Home: the Start a draft cards on the left, and the Continue tree on the
+right, each draft with its drift and stale marks and a ⋯
+menu](../images/web/home-desktop.png)
 
 - **Start a draft** has a card for each kind of document. In a window
   under about 1340px the cards are behind **+ New draft**.
@@ -120,9 +120,10 @@ check's result under the toolbar](../images/web/draft-read-desktop.png)
 The gate says that a paper exists. It cannot say that the paper supports
 the sentence, so that check is yours.
 
-1. In section 3.1, rest the pointer on `sample_dt_factory_2022`. A
-   preview names the paper and the page that fits the sentence best.
-2. Hold `Shift` and click the citekey. The paper opens at that page, under
+1. In section 3.1, rest the pointer on `sample_dt_factory_2022`, or tap
+   it on a touch screen. A preview names the paper and the page that fits
+   the sentence best.
+2. Press **Open paper** in the preview. The paper opens at that page, under
    the sentence that cites it.
 
     ![The cited paper open over the chapter: the sentence that cites it on

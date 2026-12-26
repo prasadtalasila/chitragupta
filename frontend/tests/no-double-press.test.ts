@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "../src");
+const DOCS = join(__dirname, "../../docs/web");
+const WORDS = /double[\s-]?(?:click|tap|press)/i;
 
 function linesOf(folder: string, files: RegExp, banned: RegExp): string[] {
   return readdirSync(folder, { recursive: true, encoding: "utf8" })
@@ -16,7 +18,11 @@ function linesOf(folder: string, files: RegExp, banned: RegExp): string[] {
 }
 
 describe("nothing needs a double press", () => {
-  it.each([/dbl(?:click|tap)/i, /double[\s-]?(?:click|tap|press)/i])("no source file has %s", (banned) => {
+  it.each([/dbl(?:click|tap)/i, WORDS])("no source file has %s", (banned) => {
     expect(linesOf(SRC, /\.(?:vue|ts|css|js)$/, banned)).toEqual([]);
+  });
+
+  it("no page of the webapp's documentation tells of one", () => {
+    expect(linesOf(DOCS, /\.md$/, WORDS)).toEqual([]);
   });
 });

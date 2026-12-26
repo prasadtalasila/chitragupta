@@ -45,7 +45,7 @@ library](IMPORT-LIBRARY.md) has the rest.
 ## 🔍 3. Look at what it found
 
 **Corpus › Papers › All papers** lists every paper, one row each. Choose a
-row to see its details beside the table.
+row to see its details.
 
 ## 🧠 4. Optional: enrich
 
@@ -69,6 +69,6 @@ named by what it does. Skip it on a first run.
 
 [Write a draft](WRITING-A-DRAFT.md) follows it from there.
 
-![Home: the paper search on top, the Start a draft cards on the left,
-and the Continue tree on the right, each draft with its drift
-and stale marks and a ⋯ menu](../images/web/home-desktop.png)
+![Home: the Start a draft cards on the left, and the Continue tree on the
+right, each draft with its drift and stale marks and a ⋯
+menu](../images/web/home-desktop.png)

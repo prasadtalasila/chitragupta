@@ -108,22 +108,25 @@ its query and passages to a section in one go.
 ## ⏸ When the outline has unsaved edits
 
 Pick and Add wait while the outline has unsaved edits, and Pick also
-while no section is chosen; each shows the reason. Save the outline, or
+while no section is chosen. The reason stands beside the button, or once
+above the paragraphs that a search found. Save the outline, or
 press **Discard outline changes**, which asks first and drops the edits.
 
 Where two halves of 380px do not fit, the split becomes two tabs.
 
 ![Prepare › Outline with unsaved outline edits: "Save or discard the
 outline first" and Discard outline changes above the outline, and a
-passage's Pick button disabled with that reason as its
-tooltip](../images/web/outline-discard-desktop.png)
+passage's Pick button dimmed with that reason beside
+it](../images/web/outline-discard-desktop.png)
 
 ## 📖 Picking from the reader
 
-A paper opened from the Corpus screen goes to the reader,
-`#/paper/<citekey>`. **Pick into**, in the paper's header, starts on the
-last draft opened, or on "Choose a draft". Choose a draft and one of its
-sections, and each passage's Pick files into that section.
+**Open full page**, above a paper opened from the Corpus screen, goes to
+the reader, `#/paper/<citekey>`. A title on the Query page and a match
+in the search box go there at once. **Pick into**, in the paper's
+header, starts on the last draft opened, or on "Choose a draft". Choose
+a draft and one of its sections, and each passage's Pick files into that
+section.
 
 ![The reader: the results list on the left, a paper's passages beside
 the chosen draft's outline, and the Pick into selector in the paper's
