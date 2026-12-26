@@ -22,6 +22,7 @@ import chitragupta.core
 from chitragupta.cli import param_spec
 from chitragupta.core import envelope, events, results, review, webapp_runtime
 from chitragupta.webapp import api_shapes
+from chitragupta.webapp._guards import BODY_LIMITS, TOO_LARGE, UPLOAD
 from chitragupta.webapp._jobs_events import RunnerEvent
 from chitragupta.webapp._routes import write_views
 from chitragupta.webapp._routes.read_views import VIEWS
@@ -39,6 +40,7 @@ JOB_EVENT = "webapp/job-event"
 WEBAPP = webapp_runtime.VERB
 READ_VIEWS = "webapp/read-views.json"
 WRITE_VIEWS = "webapp/write-views.json"
+UPLOAD_LIMIT = "webapp/upload-limit.json"
 
 PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 # A bare container says nothing true about its value: `discover` prints a
@@ -266,7 +268,11 @@ def parameters() -> dict[str, str]:
 
 def views() -> dict[str, str]:
     reads = [view.document() for view in VIEWS]
-    return {READ_VIEWS: text(reads), WRITE_VIEWS: text(write_views.documents())}
+    return {
+        READ_VIEWS: text(reads),
+        WRITE_VIEWS: text(write_views.documents()),
+        UPLOAD_LIMIT: text({"bytes": BODY_LIMITS[UPLOAD], "said": TOO_LARGE}),
+    }
 
 
 def files() -> dict[str, str]:

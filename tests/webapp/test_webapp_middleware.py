@@ -5,6 +5,7 @@ from starlette.responses import JSONResponse, PlainTextResponse, StreamingRespon
 from starlette.routing import Route
 from starlette.websockets import WebSocketDisconnect
 
+from chitragupta.webapp._guards import BODY_LIMITS, TOO_LARGE, UPLOAD
 from chitragupta.webapp._middleware import CSP, NONCE, GuardMiddleware, policy
 
 PORT = 8123
@@ -61,6 +62,17 @@ def test_refusal_has_security_headers_and_empty_body(client):
     response = client.get("/page", headers={"Host": f"evil.example:{PORT}"})
     assert response.status_code == 403
     assert response.content == b""
+    _assert_security_headers(response)
+    assert inner_calls == []
+
+
+def test_an_upload_past_its_limit_is_refused_in_words(client):
+    headers = {**AUTH, "Origin": BASE, "Content-Length": str(BODY_LIMITS[UPLOAD] + 1)}
+    response = client.post(UPLOAD, content=b"x", headers=headers)
+    assert response.status_code == 413
+    refusal = {"reason": "refused", "message": TOO_LARGE, "exit_code": 1}
+    assert response.json() == {"refusal": refusal}
+    assert response.headers["content-length"] == str(len(response.content))
     _assert_security_headers(response)
     assert inner_calls == []
 

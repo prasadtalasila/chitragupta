@@ -147,6 +147,15 @@ def test_the_wider_limit_is_the_upload_routes_alone(path, length, expected):
     assert (refusal and refusal.status) == expected
 
 
+def test_only_an_upload_past_its_limit_is_refused_in_words():
+    said = [
+        g.check_body_size("POST", path, {"content-length": ["209715201"]}).said
+        for path in (g.UPLOAD, "/api/x")
+    ]
+    assert said == [g.TOO_LARGE, ""]
+    assert g.TOO_LARGE.startswith("The file is larger than 200 MB")
+
+
 def test_a_large_upload_still_needs_the_token():
     headers = {**GOOD_HOST, "origin": ["http://127.0.0.1:8123"], "content-length": ["2000000"]}
     assert g.run_checks("POST", g.UPLOAD, headers, PORT, TOKEN).status == 401

@@ -58,6 +58,7 @@ beforeEach(() => {
   put(path.join(schemas, "x", "ping.params.json"), `${JSON.stringify(SPEC, null, 2)}\n`);
   put(path.join(schemas, "webapp", "read-views.json"), "[]\n");
   put(path.join(schemas, "webapp", "write-views.json"), '[{"path":"/api/x"}]\n');
+  put(path.join(schemas, "webapp", "upload-limit.json"), '{"bytes":5}\n');
 });
 
 afterEach(() => {
@@ -88,6 +89,11 @@ describe("generate", () => {
     await generate(schemas, out);
     expect(readFileSync(path.join(out, "params", "read-views.json"), "utf8")).toBe("[]\n");
     expect(readFileSync(path.join(out, "params", "write-views.json"), "utf8")).toBe('[{"path":"/api/x"}]\n');
+  });
+
+  it("copies the upload's limit beside the types, since it names no command", async () => {
+    await generate(schemas, out);
+    expect(readFileSync(path.join(out, "webapp", "upload-limit.json"), "utf8")).toBe('{"bytes":5}\n');
   });
 
   it("writes a standalone validator that imports nothing and checks the schema", async () => {

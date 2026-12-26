@@ -1,9 +1,13 @@
+import json
+
 import pytest
 
+from chitragupta.webapp._guards import BODY_LIMITS, TOO_LARGE, UPLOAD
 from scripts import gen_schemas
 
 REGENERATE = "python -m scripts.gen_schemas"
 SUFFIXES = (gen_schemas.SUFFIX, gen_schemas.PARAMS)
+TABLES = (gen_schemas.READ_VIEWS, gen_schemas.WRITE_VIEWS, gen_schemas.UPLOAD_LIMIT)
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +22,7 @@ def _on_disk(root):
         for suffix in SUFFIXES
         for path in sorted(root.rglob("*" + suffix))
     }
-    views = {name: root / name for name in (gen_schemas.READ_VIEWS, gen_schemas.WRITE_VIEWS)}
+    views = {name: root / name for name in TABLES}
     return {**found, **{name: path for name, path in views.items() if path.is_file()}}
 
 
@@ -54,6 +58,11 @@ def test_a_hand_edited_spec_is_stale_and_a_removed_one_missing(rendered, tmp_pat
     (tmp_path / "draft" / "gate.params.json").unlink()
     assert _stale(tmp_path, rendered) == ["corpus/ledger.params.json"]
     assert _missing_and_left_over(tmp_path, rendered) == (["draft/gate.params.json"], [])
+
+
+def test_the_upload_limit_the_page_holds_is_the_servers():
+    held = json.loads((gen_schemas.ROOT / gen_schemas.UPLOAD_LIMIT).read_text(encoding="utf-8"))
+    assert held == {"bytes": BODY_LIMITS[UPLOAD], "said": TOO_LARGE}
 
 
 @pytest.mark.parametrize("name", [gen_schemas.READ_VIEWS, gen_schemas.WRITE_VIEWS])

@@ -21,15 +21,11 @@ from chitragupta.core.draft.dossier._archive_name import keep_upload, upload_hol
 from chitragupta.core.draft.dossier._backups import check_upload
 from chitragupta.core.refusals import Conflict, EnvironmentRefused, Refusal
 from chitragupta.webapp import _executor, _spare
-from chitragupta.webapp._guards import BODY_LIMITS, UPLOAD
+from chitragupta.webapp._guards import BODY_LIMITS, TOO_LARGE, UPLOAD
 from chitragupta.webapp._paths import DRAFTS, confined, refused
 from chitragupta.webapp._routes._reads import Query, Text, validated
 from chitragupta.webapp._routes.draft_authored import DraftPath
 
-LARGE = (
-    "The file is larger than 200 MB, the most the webapp takes. In a terminal, "
-    "`chitragupta draft dossier restore` takes a file of any size."
-)
 UNSAVED = "The file could not be saved in the project folder: {why}. Nothing was kept."
 
 
@@ -61,7 +57,7 @@ async def _receive(request: Request, held: Path) -> None:
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > BODY_LIMITS[UPLOAD]:
-                    raise TooLarge(LARGE)
+                    raise TooLarge(TOO_LARGE)
                 await asyncio.to_thread(file.write, chunk)
         except ClientDisconnect:
             raise Conflict(_spare.LEFT) from None

@@ -11,6 +11,10 @@ MAX_BODY = 1_048_576
 UPLOAD = "/api/draft/dossier/backups/upload"
 # By exact path. Every other route has MAX_BODY.
 BODY_LIMITS = {UPLOAD: 209_715_200}
+TOO_LARGE = (
+    f"The file is larger than {BODY_LIMITS[UPLOAD] >> 20} MB, the most the webapp takes. In a "
+    "terminal, `chitragupta draft dossier restore` takes a file of any size."
+)
 ALLOWED_METHODS = frozenset({"GET", "POST"})
 
 Headers = Mapping[str, list[str]]
@@ -20,6 +24,8 @@ Headers = Mapping[str, list[str]]
 class Refusal:
     status: int
     reason: str
+    # Words for the person. Without them the answer has no body.
+    said: str = ""
 
 
 def header_map(raw: Iterable[tuple[bytes, bytes]]) -> dict[str, list[str]]:
@@ -91,7 +97,8 @@ def check_body_size(method: str, path: str, headers: Headers) -> Refusal | None:
     if not (length.isascii() and length.isdigit()):
         return Refusal(400, "Content-Length is not a number")
     if int(length) > BODY_LIMITS.get(path, MAX_BODY):
-        return Refusal(413, "body larger than the limit")
+        said = TOO_LARGE if path == UPLOAD else ""
+        return Refusal(413, "body larger than the limit", said)
     return None
 
 
