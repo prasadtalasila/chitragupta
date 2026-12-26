@@ -88,9 +88,9 @@ describe("the Rewrite cards", () => {
     expect(names()).toEqual(["Again", "Reject", "Send"]);
   });
 
-  it("shows the kept evidence of a paper Ground it added, a claim as a summary, and how much was read", async () => {
+  it("shows the kept evidence of a paper Add citation added, a claim as a summary, and how much was read", async () => {
     await ready();
-    await tell(event({ label: "Ground it", action: "ground" }), done(FIRST, { reply: { ...reply(FIRST), support: SUPPORT }, kept: [12, 40] }));
+    await tell(event({ label: "Add citation", action: "ground" }), done(FIRST, { reply: { ...reply(FIRST), support: SUPPORT }, kept: [12, 40] }));
     expect([...card()!.querySelectorAll("[data-support]")].map(text)).toEqual([`Kept evidence · ${SYNC} “a stale twin must say so”`, "Kept evidence · sample_dt_factory_2022 · summary It scheduled two shifts."]);
     expect(text(card()!.querySelector("[data-kept]"))).toBe("12 of 40 kept papers were read");
   });
@@ -98,7 +98,7 @@ describe("the Rewrite cards", () => {
   it("says when no kept evidence supports the words, and finds a source for the sentence", async () => {
     vi.mocked(searchPassages).mockResolvedValue({ results: [{ citekey: SYNC, title: null, page: 2, text: "It drifts." }] } as never);
     await ready();
-    await tell(event({ label: "Ground it", action: "ground" }), failed(NONE, { kept: [5, 5] }));
+    await tell(event({ label: "Add citation", action: "ground" }), failed(NONE, { kept: [5, 5] }));
     expect(text(card()!.querySelector("[data-why]"))).toBe(NONE);
     expect(card()!.querySelector("[data-kept]")).toBeNull();
     expect(names()).toEqual(["Find a source", "Again", "Close", "Send"]);

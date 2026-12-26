@@ -74,7 +74,7 @@ Fill `papers/` outside the webapp first
 | Edit it yourself | **Edit**, or double-click a paragraph in Read |
 | See the text and the result together | **Side by side** |
 | Save | **Save**, which also runs the citation gate |
-| Have a few words rewritten | select them in Edit, then **Tighten**, **Clarify** or **Ask for…** |
+| Have a few words rewritten | select them in Edit, then **Tighten**, **Clarify**, **Add citation** or **Ask for…** |
 | Ask for a bigger change | **Revise…** |
 | Ask for an opinion on a section | **Feedback…**, in Edit |
 | Carry a section to another draft | **Carry…** |
@@ -96,6 +96,7 @@ Every review is advice. Only the gate can stop a draft.
 | Preview what a citation points to | rest the pointer on its citekey |
 | Open the paper at that place | `Shift`+click the citekey |
 | See the findings beside the text | the cards, or `Ctrl+Shift+7` when they are hidden |
+| Put a finding away without judging it | **×** on its card, and **Show** above the cards to bring it back |
 | Check the prose | **Review › Style** |
 | Find copied wording | **Review › Verbatim** (*Advanced*) |
 | See every finding in one list | **Review › Report** |

@@ -13,12 +13,16 @@ function group(rule: string, match: string, severity: string, occurrences: objec
   return { rule, match, line: 1, message: `${rule.split(".").pop()} says.`, severity, count: occurrences.length, dismissed: 0, id: rule.slice(0, 7), occurrences };
 }
 
+const on = (line: number, from_col: number, to_col: number) => ({ sentence: { from_line: line, from_col, to_line: line, to_col } });
+const OBVIOUSLY = on(2, 0, 43);
+const UTILIZE = on(3, 0, 14);
+
 const FINDINGS = [
-  group("chitragupta.DefectMarkers", "Obviously", "warning", [{ id: "d.0001", line: 2, column: 3, end_column: 11, fix: { kind: "remove", edits: [edit("Delete “Obviously”", 2, 3, 13, "T")] } }]),
-  group("chitragupta.ComprisedOf", "is comprised of", "warning", [{ id: "c.0001", line: 2, column: 22, end_column: 36, fix: { kind: "replace", replacements: ["comprises"], edits: [edit("Replace with “comprises”", 2, 22, 36, "comprises")] } }]),
-  group("Microsoft.Wordiness", "utilize", "suggestion", [{ id: "w.0001", line: 3, column: 4, end_column: 10, fix: { kind: "replace", replacements: ["use", "employ"], edits: [edit("Replace with “use”", 3, 4, 10, "use"), edit("Replace with “employ”", 3, 4, 10, "employ")] } }]),
-  group("Vale.Spelling", "twin", "error", [{ id: "s.0001", line: 2, column: 17, end_column: 20 }]),
-  group("house.Profile", "T", "suggestion", [{ id: "p.0001", line: 1, dismissed: { reason: null, date: "2026-12-01" } }]),
+  group("chitragupta.DefectMarkers", "Obviously", "warning", [{ id: "d.0001", line: 2, ...OBVIOUSLY, column: 3, end_column: 11, fix: { kind: "remove", edits: [edit("Delete “Obviously”", 2, 3, 13, "T")] } }]),
+  group("chitragupta.ComprisedOf", "is comprised of", "warning", [{ id: "c.0001", line: 2, ...OBVIOUSLY, column: 22, end_column: 36, fix: { kind: "replace", replacements: ["comprises"], edits: [edit("Replace with “comprises”", 2, 22, 36, "comprises")] } }]),
+  group("Microsoft.Wordiness", "utilize", "suggestion", [{ id: "w.0001", line: 3, ...UTILIZE, column: 4, end_column: 10, fix: { kind: "replace", replacements: ["use", "employ"], edits: [edit("Replace with “use”", 3, 4, 10, "use"), edit("Replace with “employ”", 3, 4, 10, "employ")] } }]),
+  group("Vale.Spelling", "twin", "error", [{ id: "s.0001", line: 2, ...OBVIOUSLY, column: 17, end_column: 20 }]),
+  group("house.Profile", "T", "suggestion", [{ id: "p.0001", line: 1, ...on(1, 0, 3), dismissed: { reason: null, date: "2026-12-01" } }]),
   group("house.Lapsed", "", "suggestion", [{ id: "z.0001", line: 0, dismissed: { reason: "elsewhere", date: "2026-12-01" } }]),
 ];
 

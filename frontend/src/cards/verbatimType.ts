@@ -32,7 +32,7 @@ export function useVerbatimType(source: VerbatimSource): CardType<VerbatimRow> {
       { key: "cited", label: "Cited", test: being("cited") },
       { key: "accepted", label: "Done", test: being("accepted") },
     ],
-    rows: () => context.rows().map(({ card, edited }) => ({ id: keyOf(card), line: card.line, worst: card.state === "accepted" ? 0 : WORST[card.kind], card, edited })),
+    rows: () => context.rows().map(({ card, edited, settled }) => ({ id: keyOf(card), line: card.line, worst: card.state === "accepted" ? 0 : WORST[card.kind], card, edited, settled, hide: card.state === "accepted" ? undefined : card.id })),
     // Its report offers the only run that finds restatements, so it is in reach with no card to show.
     active: () => source.enabled,
     none,

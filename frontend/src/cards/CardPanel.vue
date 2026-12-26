@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useElementSize, useEventListener } from "@vueuse/core";
+import { X } from "lucide-vue-next";
 import { computed, nextTick, provide, ref, useId, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { fittedWidth } from "./width";
 const WIDE = 640;
 const DOTS: Record<Status["state"], string> = { ok: "bg-status-ok", stale: "bg-status-warn", busy: "bg-status-warn", none: "bg-muted-foreground" };
 
-const props = defineProps<{ view: View; types: CardType[]; anchor: (row: CardRow, type: CardType) => Anchor; revision: number; scroller: HTMLElement | null }>();
+const props = defineProps<{ draft: string; view: View; types: CardType[]; anchor: (row: CardRow, type: CardType) => Anchor; revision: number; scroller: HTMLElement | null }>();
 const emit = defineEmits<{ dots: [dots: Dot[], reopen: () => void]; hidden: [hidden: boolean] }>();
 const state = useCardsState(props.view);
 const column = useId();
@@ -38,6 +39,26 @@ const { counted, any, shown, count, statuses, groups, dots } = rows;
 const { chosen, isOpen, flip, fold } = useOpenRows(groups);
 const { tops, shift, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller, () => headHeight.value);
 const counts = computed(() => shown.value.map((type) => `${type.name} ${counted(type)}`).join(", "));
+const hiddenRows = rows.hidden.count;
+
+const toggles = () => [...list.value!.querySelectorAll<HTMLElement>("[data-row-toggle]")];
+
+// The button pressed goes with its row: the focus moves to the row that takes its place, or to what brings them back.
+async function hide(type: CardType, row: CardRow, event: MouseEvent): Promise<void> {
+  const at = toggles().indexOf((event.currentTarget as Element).closest("[data-card-row]")!.querySelector("[data-row-toggle]")!);
+  rows.hidden.hide(type, row.id);
+  await nextTick();
+  const left = toggles();
+  (left[Math.min(at, left.length - 1)] ?? head.value!.querySelector<HTMLElement>("[data-hidden-rows] button")!).focus();
+}
+
+async function showAll(): Promise<void> {
+  const before = new Set(toggles().map((found) => found.dataset.rowToggle));
+  rows.hidden.showAll();
+  await nextTick();
+  (toggles().find((found) => !before.has(found.dataset.rowToggle)) ?? head.value!.querySelector<HTMLElement>("[data-cards-hide]")!).focus();
+}
+
 const reopen = () => (state.hidden = false);
 provide(BACK_TO_FILTERS, (event: Event) => {
   event.preventDefault();
@@ -136,6 +157,7 @@ useEventListener(
               </button>
             </span>
           </div>
+          <p v-if="hiddenRows" data-hidden-rows class="text-muted-foreground">{{ hiddenRows }} hidden · <button type="button" class="underline underline-offset-2" @click="showAll">Show</button></p>
           <template v-for="type in shown" :key="type.name">
             <component :is="type.messages" v-if="type.messages" />
           </template>
@@ -157,13 +179,18 @@ useEventListener(
               <button v-if="group.rows.some((one) => isOpen(group, one.key))" type="button" class="text-muted-foreground ms-auto font-normal" @click="fold(group)">fold ▴</button>
             </div>
             <ul class="flex flex-col divide-y">
-              <li v-for="one in group.rows" :key="one.key" data-card-row class="py-1" v-bind="one.type.attrs(one.row)">
+              <li v-for="one in group.rows" :key="one.key" data-card-row class="py-1" :class="one.row.settled && 'text-muted-foreground'" v-bind="one.type.attrs(one.row)">
                 <div class="flex flex-wrap items-center justify-end gap-1.5">
-                  <span class="rounded border px-1 text-[0.65rem] font-semibold uppercase" :style="{ color: one.type.tone }">{{ one.type.name }}</span>
-                  <button type="button" data-row-toggle :aria-expanded="isOpen(group, one.key)" class="flex min-w-40 flex-1 items-center gap-1.5 text-start" @click="flip(group, one.key)">
-                    <component :is="one.type.summary" :row="one.row" />
+                  <span class="rounded border px-1 text-[0.65rem] font-semibold uppercase" :style="one.row.settled ? undefined : { color: one.type.tone }">{{ one.type.name }}</span>
+                  <button type="button" :data-row-toggle="one.key" :aria-expanded="isOpen(group, one.key)" class="flex min-w-40 flex-1 items-center gap-1.5 text-start" @click="flip(group, one.key)">
+                    <template v-if="one.row.settled">
+                      <span :data-settled="one.row.settled">{{ one.row.settled }}</span>{{ " " }}
+                      <span class="ms-auto shrink-0">line {{ one.row.line }}</span>
+                    </template>
+                    <component :is="one.type.summary" v-else :row="one.row" />
                   </button>
-                  <component :is="one.type.quick" v-if="!isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
+                  <component :is="one.type.quick" v-if="!one.row.settled && !isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
+                  <Button v-if="one.row.hide !== undefined && !one.row.settled" size="icon-xs" variant="ghost" aria-label="Hide for now" title="Hide for now: it comes back when you reload, or press Show" @click="hide(one.type, one.row, $event)"><X aria-hidden="true" /></Button>
                 </div>
                 <div v-if="isOpen(group, one.key)" class="mt-1">
                   <component :is="one.type.detail" :row="one.row" />

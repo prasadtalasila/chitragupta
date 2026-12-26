@@ -226,6 +226,7 @@ CX_START = {
 CX_RESUME = (CX_START - {"sent request:thread/start", "recv thread/started"}) | {
     "sent request:thread/resume"
 }
+CX_TERMINAL = (CX_START - {"recv thread/started"}) | {"sent request:config/read", "note"}
 CX_COMMAND = {
     "recv item/started:commandExecution",
     "recv request:item/commandExecution/requestApproval",
@@ -318,6 +319,13 @@ CX_REQUIRED = {
         "sent eof",
         "exit",
     },
+    "terminal_stdin.jsonl": CX_TERMINAL
+    | {
+        "recv request:item/commandExecution/requestApproval",
+        "sent decision:accept",
+        "recv item/started:commandExecution",
+    },
+    "terminal_off.jsonl": CX_TERMINAL,
     "decline.jsonl": CX_START
     | {
         "recv request:item/commandExecution/requestApproval",

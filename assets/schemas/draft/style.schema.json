@@ -223,6 +223,9 @@
         "end_column": {
           "type": "integer"
         },
+        "sentence": {
+          "$ref": "#/$defs/SentenceSpan"
+        },
         "fix": {
           "$ref": "#/$defs/Fix"
         },
@@ -233,6 +236,31 @@
       "required": [
         "id",
         "line"
+      ],
+      "additionalProperties": false
+    },
+    "SentenceSpan": {
+      "title": "SentenceSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
       ],
       "additionalProperties": false
     },

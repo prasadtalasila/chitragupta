@@ -27,6 +27,7 @@ from chitragupta.webapp.agent.adapter import (
     Adapter,
     ApprovalRequest,
     Background,
+    Echoed,
     Item,
     Reported,
     Unprompted,
@@ -114,7 +115,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self._begins(asked)
         if self.turn == 1:
             self._tell_models()
-        await self.adapter.send(text)
+        await self._send(text)
         return self.turn
 
     async def _ready(self, adapter: Adapter, choice: Choice) -> None:
@@ -245,6 +246,8 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
             self._publish(self.session_event(), keep=False)
         elif isinstance(item, Unprompted):
             self._astray = True
+        elif isinstance(item, Echoed):
+            self._heard()
         elif isinstance(item, Reported):
             if self.models.reported(item.model):
                 self._tell_models()

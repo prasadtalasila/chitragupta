@@ -53,10 +53,10 @@ export const marks = () => ref([row("m1", 20, 2)]);
 const wrappers: { unmount(): void }[] = [];
 export const scroller = document.createElement("div");
 
-export function panel(types: CardType[], view: View = "edit") {
+export function panel(types: CardType[], view: View = "edit", draft = "content/drafts/a.md") {
   const dots = vi.fn();
   const wrapper = mount(CardPanel, {
-    props: { view, types, anchor: (found: CardRow) => ({ top: found.line * 20, at: found.line }), revision: 0, scroller, onDots: dots },
+    props: { draft, view, types, anchor: (found: CardRow) => ({ top: found.line * 20, at: found.line }), revision: 0, scroller, onDots: dots },
     slots: { default: () => h("div", { "data-text": "" }) },
     attachTo: document.body,
   });

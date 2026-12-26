@@ -1,4 +1,5 @@
 import { redo, undo } from "@codemirror/commands";
+import { getActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { saveDraftText } from "@/api/draftText";
@@ -6,7 +7,7 @@ import { saveDraftText } from "@/api/draftText";
 import { BETTER, card as comment, comment as feedback, openCard, RUN, save, STEP, tell as tellFeedback, told } from "./feedback-data";
 import { settle } from "./landing-dom";
 import { answered, card, done, event, FIRST, OTHER, press, ready, reply, SECOND, setUpRewrites, tell, whole } from "./rewrite-cards-data";
-import { button, click, tearDown, view } from "./sources-dom";
+import { button, click, reopened, tearDown, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
@@ -56,7 +57,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept");
     await back();
     await press("Accept", OTHER);
-    expect(card()!.querySelector("[data-accepted]")).toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).toBeNull();
     expect(await sent()).toEqual([HERS]);
   });
 
@@ -79,10 +80,10 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept", OTHER);
     await back();
     await acceptComment();
-    expect(card(OTHER)!.querySelector("[data-accepted]")).toBeNull();
+    expect(card(OTHER)!.querySelector("[data-settled^=accepted]")).toBeNull();
     await back();
     await press("Accept", OTHER);
-    expect(comment("cccc3333")!.querySelector("[data-accepted]")).toBeNull();
+    expect(comment("cccc3333")!.querySelector("[data-settled^=accepted]")).toBeNull();
     expect(await sent()).toEqual([HERS]);
   });
 
@@ -113,18 +114,53 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept");
     await back();
     await forth();
-    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([HIS]);
   });
 
-  it("still names a comment and a thread edited by hand, and through the Undo of a later edit", async () => {
+  it("names the second of two threads that gave the very same reply, once the first was undone", async () => {
+    await ready();
+    await answered();
+    await tell(event({ id: OTHER, action: "clarify", label: "Clarify" }), done(FIRST, { id: OTHER, action: "clarify", label: "Clarify", reply: reply(FIRST, "bbbb2222"), run: LATER }));
+    await press("Accept");
+    await back();
+    await press("Accept", OTHER);
+    expect(card()!.querySelector("[data-settled^=accepted]")).toBeNull();
+    expect(await sent()).toEqual([{ ...HERS, text: whole(FIRST) }]);
+  });
+
+  it("names a reply that begins with the whole old sentence, after the editor is closed and opened again", async () => {
+    const longer = `${STEP} It lags.`;
+    const { wrapper, router } = await ready();
+    const given = reply(FIRST);
+    await tell(event(), done(FIRST, { reply: { ...given, comment: { ...given.comment, text: longer } } }));
+    await press("Accept");
+    const pinia = getActivePinia()!;
+    wrapper.unmount();
+    await reopened(pinia, router);
+    await change(0, 0, "Above.\n\n");
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
+    expect(await sent()).toEqual([{ ...HIS, text: longer }]);
+  });
+
+  it("still names a comment edited by hand, and through the Undo of a later edit", async () => {
+    await ready();
+    await commented();
+    await acceptComment();
+    await change(doc().indexOf(BETTER) + 5, doc().indexOf(BETTER) + 5, " indeed");
+    await change(0, 0, "Above.\n\n");
+    await back();
+    expect(await sent()).toEqual([COMMENT]);
+  });
+
+  it("still names a thread edited by hand, and through the Undo of a later edit", async () => {
     await ready();
     await answered();
     await press("Accept");
     await change(doc().indexOf("lags") + 4, doc().indexOf("lags") + 4, " far behind");
     await change(0, 0, "Above.\n\n");
     await back();
-    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([HIS]);
   });
 
@@ -135,7 +171,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await back();
     await tell(event({ asked: "Again" }), done(SECOND, { asked: "Again", run: LATER }));
     await forth();
-    expect(card()!.querySelector("[data-row-toggle]")!.textContent).toContain(FIRST);
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([HIS]);
   });
 

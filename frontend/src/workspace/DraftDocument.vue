@@ -271,9 +271,10 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         :narrow="layout.tier === 'narrow'"
         @carry="carry.carry"
         @leave="editor!.focus()"
-        :rewrites="rewrite.part.value !== null"
       >
-        <component :is="rewrite.part.value" v-if="rewrite.part.value && editor && barLines" :draft="draft" :editor="editor" :lines="barLines" />
+        <template v-if="rewrite.part.value && editor && barLines" #default="{ tools, blocks }">
+          <component :is="rewrite.part.value" :draft="draft" :editor="editor" :lines="barLines" :carry="tools" :blocks="blocks" />
+        </template>
       </SelectionBar>
     </div>
     <CarryDialog v-if="carry.asked.value" :key="carry.asked.value.id" v-model:open="carry.open.value" :source="draft" :picked="carry.asked.value.picked" :move="carry.asked.value.move" :move-blocked="carry.moveBlocked.value" @done="carry.done" />

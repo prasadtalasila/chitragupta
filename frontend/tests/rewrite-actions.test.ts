@@ -45,7 +45,7 @@ describe("Edit actions", () => {
   it("saves a built-in action's new instruction, and restores it", async () => {
     await open("Edit actions");
     expect([chosen(), value(NAME), value(INSTRUCTION)]).toEqual(["Tighten", "Tighten", TIGHTEN.instruction]);
-    expect(names(form())).toEqual(["Tighten", "Clarify", "Ground it", "+ New action", "Save", "Save as new"]);
+    expect(names(form())).toEqual(["Tighten", "Clarify", "Add citation", "+ New action", "Save", "Save as new"]);
     expect(button(form(), "Save").disabled).toBe(true);
     await write(INSTRUCTION, "Drop the hedges.");
     await press(form(), "Save");
@@ -78,7 +78,7 @@ describe("Edit actions", () => {
     await open("Edit actions", "Plain words");
     await press(form(), "+ New action");
     expect([value(NAME), value(INSTRUCTION)]).toEqual(["", ""]);
-    expect(names(form())).toEqual(["Tighten", "Clarify", "Ground it", "Plain words", "+ New action", "Save"]);
+    expect(names(form())).toEqual(["Tighten", "Clarify", "Add citation", "Plain words", "+ New action", "Save"]);
     await write(INSTRUCTION, "Use words a new engineer knows.");
     expect(button(form(), "Save").disabled).toBe(true);
     await write(NAME, "plain Words");

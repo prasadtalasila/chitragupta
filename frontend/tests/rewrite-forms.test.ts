@@ -57,7 +57,7 @@ describe("Ask for…", () => {
     await open("Ask for…", "Numbers first");
     await write(WORDS, "Lead with the result.");
     await tick();
-    for (const taken of ["tighten", "GROUND", " ground  it ", "numbers  First"]) {
+    for (const taken of ["tighten", "GROUND", " add  citation ", " ground  it ", "numbers  First"]) {
       await write(NAME, taken);
       expect(alertOf()).toContain("There is already an action called");
       expect(send().disabled).toBe(true);

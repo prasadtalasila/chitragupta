@@ -2,7 +2,13 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _create, _draft_fingerprint
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, SectionChange
-from chitragupta.core.draft.draft_diff._revlog import LogEntry, attach, entries, hand_edited
+from chitragupta.core.draft.draft_diff._revlog import (
+    LogEntry,
+    attach,
+    entries,
+    hand_edited,
+    section_names,
+)
 from chitragupta.core.draft.draft_diff._views import VersionView
 
 _LOG = """# Revisions
@@ -54,17 +60,42 @@ def test_entries_parse_heading_and_plain_date_forms():
     ]
 
 
-def test_sections_line_is_split_on_commas():
-    assert entries(_LOG)[1].sections == ["4. Integrating with everything else", "5a"]
+def test_a_sections_line_is_kept_as_written_and_a_second_one_follows_it():
+    assert entries(_LOG)[1].sections == "4. Integrating with everything else, 5a"
+    assert entries(_LOG + "Sections: 6. Outlook\n")[1].sections == (
+        "4. Integrating with everything else, 5a, 6. Outlook"
+    )
+
+
+def test_a_title_with_a_comma_is_found_whole():
+    titles = ["Trust", "Trust, drift and scale", "Other"]
+    raw = "trust, drift and scale, Other, Trust"
+    assert section_names(raw, titles) == ["trust, drift and scale", "Other", "Trust"]
+    assert section_names("2.1, Unknown, ", titles) == ["2.1", "Unknown"]
+
+
+def test_a_title_is_not_found_inside_a_longer_name():
+    assert section_names("Trustees, Mistrust", ["Trust"]) == ["Trustees", "Mistrust"]
+    assert section_names("Trust, drift and scaled", ["Trust, drift and scale"]) == [
+        "Trust",
+        "drift and scaled",
+    ]
+
+
+def test_attach_links_an_entry_to_a_section_whose_title_holds_a_comma():
+    report = _report(SectionChange("Trust, drift and scale", "changed", 3))
+    attach(report, [LogEntry("2026-11-12", "x", "Trust, drift and scale")], "2026-11-01")
+    assert report.sections[0].log == ["2026-11-12 x"]
+    assert report.unmatched_log_sections == []
 
 
 def test_entry_without_sections_line_has_none():
-    assert entries(_LOG)[0].sections == []
+    assert entries(_LOG)[0].sections == ""
 
 
 def test_attach_links_entry_to_named_changed_sections():
     report = _report(*_sections())
-    log = [LogEntry("2026-11-12", "shorten §4", ["4. integrating with everything else "])]
+    log = [LogEntry("2026-11-12", "shorten §4", "4. integrating with everything else ")]
     attach(report, log, "2026-11-01")
     by_title = {c.title: c.log for c in report.sections}
     assert by_title["4. Integrating with everything else"] == ["2026-11-12 shorten §4"]
@@ -75,7 +106,7 @@ def test_attach_links_entry_to_named_changed_sections():
 
 def test_attach_matches_by_heading_number_too():
     report = _report(*_sections())
-    attach(report, [LogEntry("2026-11-12", "rework", ["§4", "5A", "1"])], "2026-11-01")
+    attach(report, [LogEntry("2026-11-12", "rework", "§4, 5A, 1")], "2026-11-01")
     by_title = {c.title: c.log for c in report.sections}
     assert by_title["4. Integrating with everything else"] == ["2026-11-12 rework"]
     assert by_title["5a. A worked estimate"] == ["2026-11-12 rework"]
@@ -85,7 +116,7 @@ def test_attach_matches_by_heading_number_too():
 
 def test_attach_reports_names_matching_no_heading():
     report = _report(*_sections())
-    log = [LogEntry("2026-11-12", "rework", ["9", "Conclusions", "7. Old notes", "9"])]
+    log = [LogEntry("2026-11-12", "rework", "9, Conclusions, 7. Old notes, 9")]
     attach(report, log, "2026-11-01")
     assert report.unmatched_log_sections == ["9", "Conclusions"]
     assert all(not c.log for c in report.sections)
@@ -157,7 +188,7 @@ def test_bullet_entries_are_entries():
         ("2026-11-07", "cut repeated runs"),
         ("2026-11-09", "tidy"),
     ]
-    assert found[0].sections == ["Simulation"]
+    assert found[0].sections == "Simulation"
 
 
 def test_a_bullet_without_a_date_is_not_an_entry():
@@ -167,4 +198,4 @@ def test_a_bullet_without_a_date_is_not_an_entry():
 def test_a_dated_bullet_in_a_heading_entrys_body_is_not_an_entry():
     log = "## 2026-11-06 -- Symbols renamed\n\n- g -> g_out\n- 2026-11-06: sigma row reduced\n\nSections: Models, Glossary\n"
     (entry,) = entries(log)
-    assert (entry.title, entry.sections) == ("Symbols renamed", ["Models", "Glossary"])
+    assert (entry.title, entry.sections) == ("Symbols renamed", "Models, Glossary")
