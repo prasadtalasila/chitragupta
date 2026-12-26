@@ -1,6 +1,8 @@
 import { invertedEffects } from "@codemirror/commands";
-import { ChangeSet, type ChangeDesc, StateEffect, StateField, type Text } from "@codemirror/state";
+import { ChangeSet, StateEffect, StateField, type Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+
+import { rewrap } from "./rewrap";
 
 // The text last known to equal the file on disk, and every change since: the core's spans are in `doc`, so a card
 // is placed there and is edited when a change since touches its sentence. `unknown`: a buffer kept from before,
@@ -55,9 +57,21 @@ export const baseField = StateField.define<Base>({
   },
 });
 
-function moved(one: Tracked, changes: ChangeDesc): Tracked {
+// As the core reads a sentence: a line break in it, with the next line's indent and quote marks, is a space.
+const folded = (text: string) => text.replace(/\s*\n[ \t>]*|\s+/g, " ");
+
+function edited({ from, to }: Tracked, changes: ChangeSet, before: Text): boolean {
+  let found = false;
+  const spaces = (text: string) => folded(text) === " ";
+  changes.iterChanges((start, end, _from, _to, insert) => {
+    if (start <= to && end >= from && !(spaces(before.sliceString(start, end)) && spaces(insert.toString()))) found = true;
+  }, true);
+  return found;
+}
+
+function moved(one: Tracked, changes: ChangeSet, before: Text): Tracked {
   const from = changes.mapPos(one.from, 1);
-  const unsaved = one.unsaved || changes.touchesRange(one.from, one.to) !== false;
+  const unsaved = one.unsaved || edited(one, changes, before);
   return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), at: changes.mapPos(one.at, -1), unsaved };
 }
 
@@ -67,7 +81,7 @@ export const trackedField = StateField.define<Map<string, Tracked>>({
     const set = transaction.effects.find((effect) => effect.is(setTracked));
     if (set) return set.value;
     let next = tracked;
-    if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes)]));
+    if (transaction.docChanged) next = new Map([...next].map(([id, one]) => [id, moved(one, transaction.changes, transaction.startState.doc)]));
     for (const effect of transaction.effects) {
       const one = effect.is(setRange) && next.get(effect.value.key);
       if (one) next = new Map(next).set(effect.value.key, { ...one, from: effect.value.from, to: effect.value.to });
@@ -105,7 +119,7 @@ function placed(base: Base, row: { line: number; span: ClaimSpan | null }): Trac
   const at = offset(base.doc, row.line, 0);
   const { span } = row;
   const range = span ? { from: offset(base.doc, span.from_line, span.from_col), to: offset(base.doc, span.to_line, span.to_col) } : { from: at, to: base.doc.lineAt(at).to };
-  return moved({ ...range, at, unsaved: base.unknown || !span, saved: false }, base.changes);
+  return moved({ ...range, at, unsaved: base.unknown || !span, saved: false }, base.changes, base.doc);
 }
 
 export function topOf(view: EditorView, at: number): number {
@@ -125,8 +139,9 @@ function around(doc: Text, from: number, to: number): { from: number; to: number
 
 // Each card type tracks its own sentences: its rows are keyed `${owner}:${id}`, and tracking them again replaces
 // only that owner's.
-export function trackedApi(view: EditorView) {
+export function trackedApi(view: EditorView, tex: boolean) {
   const of = (owner: string, id: string) => view.state.field(trackedField).get(`${owner}:${id}`);
+  const reads = (one: Tracked | undefined, match: string): one is Tracked => one !== undefined && folded(view.state.sliceDoc(one.from, one.to)) === folded(match);
   return {
     markBase: (unknown: boolean) => view.dispatch({ effects: setBase.of(unknown) }),
     track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null }[]): void {
@@ -149,9 +164,11 @@ export function trackedApi(view: EditorView) {
     },
     replaceClaim(owner: string, id: string, match: string, text: string): boolean {
       const one = of(owner, id);
-      if (!one || view.state.sliceDoc(one.from, one.to) !== match) return false;
-      const range = setRange.of({ key: `${owner}:${id}`, from: one.from, to: one.from + text.length });
-      view.dispatch({ changes: { from: one.from, to: one.to, insert: text }, effects: range });
+      if (!reads(one, match)) return false;
+      const { insert, breaks } = rewrap(view.state.doc, one.from, one.to, text, tex);
+      const changes = view.state.changes([{ from: one.from, to: one.to, insert }, ...breaks]);
+      const from = changes.mapPos(one.from, -1);
+      view.dispatch({ changes, effects: setRange.of({ key: `${owner}:${id}`, from, to: from + insert.length }) });
       return true;
     },
     claim(owner: string, id: string): string | null {
@@ -167,9 +184,6 @@ export function trackedApi(view: EditorView) {
       const { from, to } = around(view.state.doc, one.from, one.to);
       view.dispatch({ changes: { from, to }, effects: setRange.of({ key: `${owner}:${id}`, from, to: from }) });
     },
-    reads(owner: string, id: string, match: string): boolean {
-      const one = of(owner, id);
-      return one !== undefined && view.state.sliceDoc(one.from, one.to) === match;
-    },
+    reads: (owner: string, id: string, match: string): boolean => reads(of(owner, id), match),
   };
 }

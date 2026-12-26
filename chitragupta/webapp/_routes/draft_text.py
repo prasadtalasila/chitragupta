@@ -26,7 +26,6 @@ from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.style_fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
-from chitragupta.core.review.feedback import MAX_TEXT as MAX_COMMENT
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import (
@@ -76,7 +75,8 @@ class AcceptedBody(Body):
 
     id: CommentId
     quote: Quote
-    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_COMMENT)]
+    # As wrapped into the draft, so longer than the core's one line.
+    text: Quote
     run: FeedbackRunBody
     action: Literal["tighten", "clarify", "ground", "own"] | None = None
     label: Annotated[str, StringConstraints(max_length=MAX_LABEL)] = ""

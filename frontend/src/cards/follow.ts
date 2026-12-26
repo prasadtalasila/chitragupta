@@ -9,12 +9,12 @@ import type { ClaimSpan } from "@/editor/tracked";
 export const MOVED = "The sentence no longer reads as it did; nothing was changed.";
 
 export interface FollowSource extends Pick<SourcesSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
-  editor: (Spans & { reads(owner: string, id: string, match: string): boolean }) | null;
+  editor: (Spans & { reads(owner: string, id: string, match: string): boolean; claim(owner: string, id: string): string | null }) | null;
   // The editor holds text that is not on disk.
   dirty: boolean;
 }
 
-// A rewrite as the person accepted it, which is what a Save names.
+// A rewrite as the person accepted it, which is what a Save names. `text`: with the line breaks it went in with.
 export interface Taken {
   id: string;
   quote: string;
@@ -91,7 +91,7 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
   function accept(one: T, id: string, text: string, run: Taken["run"]): void {
     const landed = source.editor!.replaceClaim!(kind.name, one.id, one.quote, text);
     missed.value = landed ? null : one.id;
-    if (landed) Object.assign(one, { accepted: true, taken: { id, quote: one.quote, text, run } });
+    if (landed) Object.assign(one, { accepted: true, taken: { id, quote: one.quote, text: source.editor!.claim(kind.name, one.id)!, run } });
   }
 
   // On every change and before the next one: at the Save, a rewrite undone and then written over by hand or by another

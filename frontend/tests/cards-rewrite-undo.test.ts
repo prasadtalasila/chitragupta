@@ -145,4 +145,24 @@ describe("what a Save says was accepted, after an Undo", () => {
     await acceptComment();
     expect(await sent()).toEqual([COMMENT]);
   });
+
+  it("takes a wrapped rewrite back whole, and the card says it is no longer accepted", async () => {
+    await ready();
+    const before = doc();
+    const long = "keeps its state in step with the asset it mirrors, seconds behind it";
+    await answered(long);
+    await press("Accept");
+    expect(doc()).not.toContain(whole(long));
+    expect(doc().split(/\s+/).join(" ")).toContain(whole(long));
+    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    await back();
+    expect(doc()).toBe(before);
+    expect(card()!.querySelector("[data-accepted]")).toBeNull();
+    await forth();
+    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    const [named] = (await sent()) as [typeof HIS];
+    expect(named).toMatchObject({ ...HIS, id: "bbbb2222", text: expect.stringContaining("\n") });
+    expect(named.text.split(/\s+/).join(" ")).toBe(whole(long));
+    expect(vi.mocked(saveDraftText).mock.lastCall![1]).toContain(named.text);
+  });
 });

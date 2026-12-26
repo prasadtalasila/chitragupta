@@ -73,6 +73,29 @@ def test_the_rewrites_new_words_are_the_runs_and_its_kept_words_keep_their_autho
     assert (entry["suggestion"], entry["accepted_by"]) == ("aaaa1111", "person")
 
 
+@pytest.mark.parametrize("text", ["It lags\nbehind slowly.", "It lags behind slowly."])
+def test_a_rewrite_wrapped_with_its_paragraph_is_still_the_runs(text):
+    draft = begun("The twin mirrors the asset. It drifts\nslowly. It ends.")
+    after = "The twin mirrors the asset. It lags\nbehind slowly. It\nends."
+    save(draft, after, accepted("It drifts\nslowly.", text))
+    authorship.drain(str(draft))
+    assert by_author(labelled(draft, [])) == {"person": 9, RUN: 2}
+
+
+@pytest.mark.parametrize("text", ["It drifts\n  slowly. Always.", "It drifts slowly. Always."])
+def test_a_wrapped_rewrite_that_keeps_its_quote_is_replayed(text):
+    after = OLD.replace("drifts slowly.", "drifts\n  slowly. Always.")
+    assert len(list(replays(OLD, after, [accepted("It drifts slowly.", text)]))) == 1
+
+
+def test_a_rewrite_wrapped_in_a_block_quote_is_replayed_by_the_text_it_went_in_with():
+    grown = accepted("It drifts slowly.", "It drifts\n> slowly. It drifts slowly. Always.")
+    after = "> " + grown.text + " It ends."
+    before = "> It drifts slowly. It ends."
+    assert len(list(replays(before, after, [grown]))) == 1
+    assert not list(replays(before, after, [grown._replace(text=grown.text.replace("\n>", ""))]))
+
+
 def test_words_typed_over_and_beside_a_rewrite_are_the_persons():
     draft = begun()
     save(draft, NEW.replace("lags", "trails") + " Truly.", accepted())
