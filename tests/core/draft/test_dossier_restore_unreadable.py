@@ -1,4 +1,5 @@
 import errno
+import shutil
 import tarfile
 from pathlib import Path
 
@@ -197,5 +198,23 @@ def test_a_folder_that_links_out_of_content_refuses_all_before_any_write(archive
         pytest.skip("links not supported here")
     tar_with(archive, {"drafts/topic/survey.md": b"new", "drafts/z/b.md": b"x"})
     assert _blocked(archive, True) == (
-        "content/drafts/z/b.md leads out of content through a link. Nothing was restored."
+        "content/drafts/z leads out of content through a link. Nothing was restored."
     )
+
+
+def test_a_file_that_links_out_of_content_refuses_all_before_any_write(archive, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("elsewhere") / "mine.md"
+    outside.write_bytes(b"mine")
+    try:
+        (config.DRAFTS_DIR / "z.md").symlink_to(outside)
+    except OSError:
+        pytest.skip("links not supported here")
+    tar_with(archive, {"drafts/topic/survey.md": b"new", "drafts/z.md": b"x"})
+    assert "content/drafts/z.md leads out of content" in _blocked(archive, True)
+    assert outside.read_bytes() == b"mine"
+
+
+def test_a_project_with_no_content_yet_is_restored(archive, draft):
+    shutil.rmtree(config.CONTENT_DIR)
+    assert build_dossier_restore(str(archive), force=True)["performed"]
+    assert draft.read_bytes() == b"one\n"

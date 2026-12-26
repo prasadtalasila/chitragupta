@@ -6,6 +6,7 @@ import sys
 import tarfile
 import zlib
 from collections.abc import Iterator, Mapping
+from gzip import GzipFile
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core.draft.dossier import DossierError, _archive_tokens
@@ -31,10 +32,12 @@ UNREADABLE = (
 UNPACKED_LIMIT = 2_147_483_648
 _HEADERS_LIMIT = 134_217_728
 _HEADER_LIMIT = 65_536
-# In characters: all names, one name, and one part of it, which no file system takes longer.
+# In characters: all names, one name, and one part of it, which no file system takes longer. Then
+# how deep a name goes.
 _NAMES_LIMIT = 8_388_608
 _NAME_LIMIT = 4_096
 _PART_LIMIT = 255
+_DEPTH_LIMIT = 100
 # The global header is repeated for every file, so it is small and sets nothing of a file's own.
 _GLOBAL_KEYS = 10
 _GLOBAL_TEXT = 1_000
@@ -69,7 +72,8 @@ def _is_plain(member: tarfile.TarInfo) -> bool:
 
 def _checked_name(member: tarfile.TarInfo) -> str:
     name = PurePosixPath(member.name)
-    if len(member.name) > _NAME_LIMIT or any(len(part) > _PART_LIMIT for part in name.parts):
+    too_long = len(member.name) > _NAME_LIMIT or len(name.parts) > _DEPTH_LIMIT
+    if too_long or any(len(part) > _PART_LIMIT for part in name.parts):
         raise DossierError(f"{member.name[:60]!r}... is too long a name for a file. {_WHOLE}")
     if not _is_plain(member):
         raise DossierError(
@@ -125,7 +129,7 @@ def safe_members(archive: tarfile.TarFile) -> Iterator[tuple[str, tarfile.TarInf
 class _Bounded:
     """`tarfile` seeks past what a file holds, so all it reads through here is headers."""
 
-    def __init__(self, unpacked, most: int) -> None:
+    def __init__(self, unpacked: GzipFile, most: int) -> None:
         self._unpacked = unpacked
         self._most = most
         self._headers = 0
@@ -145,7 +149,7 @@ class _Bounded:
         self._last = self._unpacked.read(size)
         return self._last
 
-    def to_end(self):
+    def to_end(self) -> GzipFile:
         """As far as gzip's own sum, which alone shows damage after the last file. Returns the plain
         file, for reading what the members hold.
         """

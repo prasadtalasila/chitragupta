@@ -13,21 +13,33 @@ from chitragupta.core import config
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
 
 
-def _refused(what: str, why: str) -> DossierError:
-    return DossierError(f"{what} {why}. Nothing was restored.")
+def _refused(path: Path, why: str) -> DossierError:
+    inside = os.path.relpath(path, config.CONTENT_DIR)
+    shown = Path(draft_relpath(config.CONTENT_DIR), inside).as_posix()
+    return DossierError(f"{shown} {why}. Nothing was restored.")
 
 
-def _check_above(target: Path, folders: set[Path]) -> None:
-    """The nearest thing that exists above `target` must be a folder. `folders` are known ones."""
-    above = target.parent
-    while above not in folders and not os.path.lexists(above):
-        above = above.parent
-    if above not in folders and not os.path.isdir(above):
-        raise _refused(draft_relpath(above), "is a file here, and a folder in the backup")
-    folders.add(above)
+def _refuse_link_out(path: Path) -> None:
+    if not config.resolves_inside(path, config.CONTENT_DIR):
+        content = draft_relpath(config.CONTENT_DIR)
+        raise _refused(path, f"leads out of {content} through a link")
 
 
-def _kind_here(target: Path, shown: str) -> int | None:
+def _check_above(folder: Path, checked: set[Path]) -> None:
+    """The nearest thing that exists from `folder` up must be a folder inside content/."""
+    while folder not in checked and not os.path.lexists(folder):
+        checked.add(folder)
+        folder = folder.parent
+    if folder in checked:
+        return
+    checked.add(folder)
+    if not os.path.isdir(folder):
+        raise _refused(folder, "is a file here, and a folder in the backup")
+    if folder.is_relative_to(config.CONTENT_DIR):
+        _refuse_link_out(folder)
+
+
+def _kind_here(target: Path) -> int | None:
     try:
         return target.stat().st_mode
     except FileNotFoundError:
@@ -35,19 +47,18 @@ def _kind_here(target: Path, shown: str) -> int | None:
     except OSError as error:
         if error.errno != errno.ENAMETOOLONG:
             raise
-        raise _refused(shown, "is too long a path for this disk") from error
+        raise _refused(target, "is too long a path for this disk") from error
 
 
 def refuse_blocked(members: Iterable[tarfile.TarInfo]) -> None:
-    content = draft_relpath(config.CONTENT_DIR)
-    folders: set[Path] = set()
+    checked: set[Path] = set()
     for member in members:
-        target, shown = config.CONTENT_DIR / member.name, f"{content}/{member.name}"
-        _check_above(target, folders)
-        here = _kind_here(target, shown)
-        if not config.resolves_inside(target, config.CONTENT_DIR):
-            raise _refused(shown, f"leads out of {content} through a link")
+        target = config.CONTENT_DIR / member.name
+        _check_above(target.parent, checked)
+        here = _kind_here(target)
+        if target.is_symlink():
+            _refuse_link_out(target)
         if here is None or stat.S_ISDIR(here) == member.isdir():
             continue
-        kinds = ("folder", "file") if member.isfile() else ("file", "folder")
-        raise _refused(shown, "is a {} here, and a {} in the backup".format(*kinds))
+        is_here, sent = ("folder", "file") if member.isfile() else ("file", "folder")
+        raise _refused(target, f"is a {is_here} here, and a {sent} in the backup")

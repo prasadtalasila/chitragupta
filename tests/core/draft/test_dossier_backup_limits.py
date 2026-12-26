@@ -155,7 +155,12 @@ def test_restore_takes_a_backup_past_the_lists_limit(archive, monkeypatch):
 
 @pytest.mark.parametrize(
     "name",
-    ["drafts/" + "x" * 300 + ".md", "drafts/" + "x" * 256 + "/a.md", "drafts/" + "x/" * 3000],
+    [
+        "drafts/" + "x" * 300 + ".md",
+        "drafts/" + "x" * 256 + "/a.md",
+        "drafts/" + "x/" * 3000,
+        "drafts/" + "x/" * 100,
+    ],
 )
 def test_a_name_too_long_for_any_disk_is_refused(archive, name):
     tar_of(archive, "drafts/a.md", name)
