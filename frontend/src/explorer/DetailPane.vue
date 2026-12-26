@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from "vue";
+import { computed, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import type { LedgerRow } from "@/api/generated/corpus/ledger";
@@ -12,7 +12,7 @@ import { useDetailStore } from "@/stores/detail";
 import { usePaperStore } from "@/stores/paper";
 import { useShellStore } from "@/stores/shell";
 
-import { citedIn, figuresLine, parseLine, REST, summaryOf } from "./lines";
+import { citedIn, figuresLine, parseLine, summaryOf } from "./lines";
 
 const props = defineProps<{ row: LedgerRow }>();
 const { read } = usePopupPaper();
@@ -23,18 +23,13 @@ const fill = useFillPrompt();
 const summary = computed(() => summaryOf(detail.tldr[props.row.citekey]));
 const cited = computed(() => citedIn(detail.usage[props.row.citekey]));
 
-// Each line loads once the selection has rested, so a held arrow key asks for one paper, not thirty.
-let timer: ReturnType<typeof setTimeout> | undefined;
 watch(
   () => props.row.citekey,
   (citekey) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (props.row.status === "parsed") void paper.prefetch(citekey);
-      void detail.read("figures", citekey);
-      void detail.read("tldr", citekey);
-      void detail.read("usage", citekey);
-    }, REST);
+    if (props.row.status === "parsed") void paper.prefetch(citekey);
+    void detail.read("figures", citekey);
+    void detail.read("tldr", citekey);
+    void detail.read("usage", citekey);
   },
   { immediate: true },
 );
@@ -43,7 +38,6 @@ watch(
   () => detail.figures,
   () => void detail.read("figures", props.row.citekey),
 );
-onBeforeUnmount(() => clearTimeout(timer));
 
 function ask(): void {
   void fill(`About ${props.row.citekey} (${props.row.title ?? "no title"}):\n\n`, "Paper added to the prompt");

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { REST } from "@/explorer/lines";
 import { useAgentStore } from "@/stores/agent";
 import { useDetailStore } from "@/stores/detail";
 import { useShellStore } from "@/stores/shell";
@@ -117,13 +116,13 @@ describe("the explorer at 1440px", () => {
     const { fetcher } = await explorerAt();
     const asks = () => asked(fetcher, "/api/draft/figures").length;
     useDetailStore().forgetFigures();
-    await rested(REST);
+    await rested();
     expect(asks()).toBe(0);
     row(SYNC).click();
-    await rested(REST);
+    await rested();
     expect(asks()).toBe(1);
     useDetailStore().forgetFigures();
-    await rested(REST);
+    await rested();
     expect(asks()).toBe(2);
     expect(document.querySelector("[data-detail-figures]")?.textContent).toBe(`no figure index for ${SYNC}`);
   });
@@ -135,11 +134,10 @@ describe("the explorer at 1440px", () => {
       key(grid(), { key: pressed });
       await settle();
     }
-    await rested(REST);
+    await rested();
     expect(asked(fetcher, "/api/draft")).toEqual(asked(fetcher, "/api/draft/").filter((path) => !/figures|tldr|discover/.test(path)));
     key(grid(), { key: "Enter" });
-    await rested(REST);
-    await rested(REST);
+    await rested(0);
     expect(popup()!.getAttribute("aria-label")).toBe("State Synchronisation Strategies for Operational Digital Twins");
     expect(document.querySelector("[data-detail-parse]")?.textContent).toMatch(/^parsed · /);
     expect(document.querySelector("[data-detail-figures]")?.textContent).toBe(`no figure index for ${SYNC}`);
@@ -153,7 +151,7 @@ describe("the explorer at 1440px", () => {
 
   it("asks nothing for an unparsed paper's text, and says its status", async () => {
     const { fetcher } = await explorerAt(1440, `/corpus?sel=${INTEROP}&view=detail`);
-    await rested(REST);
+    await rested();
     expect(document.querySelector("[data-detail-parse]")?.textContent).toBe("Parse failed");
     expect(asked(fetcher, "/api/paper")).toEqual([]);
   });
