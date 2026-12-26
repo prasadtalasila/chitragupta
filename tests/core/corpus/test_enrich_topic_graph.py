@@ -138,6 +138,20 @@ class TestSemanticEdges:
         assert [(e["a"], e["b"]) for e in edges] == [("a", "c")]
         assert all(e["similarity"] > 0.0 for e in edges)
 
+    def test_a_bridge_within_float_noise_of_another_goes_to_the_first_citekey(self):
+        edges = topic_graph.semantic_edges(
+            {"a": {"p1": [1.0, 0.0]}, "b": {"q1": [1.0, 2e-5], "q2": [1.0, 1e-5]}},
+            neighbors=1,
+        )
+        assert edges[0]["bridge"] == ["p1", "q1"]
+
+    def test_a_neighbour_within_float_noise_of_another_goes_to_the_first_label(self):
+        edges = topic_graph.semantic_edges(
+            {"a": {"p1": [1.0, 0.0]}, "b": {"p2": [1.0, 2e-5]}, "c": {"p3": [1.0, 1e-5]}},
+            neighbors=1,
+        )
+        assert [(e["a"], e["b"]) for e in edges] == [("a", "b")]
+
 
 class TestHierarchy:
     def test_the_tree_merges_the_closest_topics_first(self):
@@ -209,6 +223,38 @@ class TestBuild:
         result = topic_graph.build(topic_set, vectors, p_value=0.9, neighbors=2)
         overlap = result["edges_overlap"]
         assert overlap and overlap[0]["shared"] == ["p2"]
+
+    def test_a_topic_holding_every_paper_gets_no_centroid_and_stays_out_of_the_tree(
+        self, isolated_config
+    ):
+        topic_set, vectors = self.prepare()
+        everyone = [{"citekey": key, "score": 0.5} for key in sorted(vectors)]
+        topic_set["topics"].append(
+            {"label": "all", "provenance": "seed", "topic_id": 2, "members": everyone}
+        )
+        result = topic_graph.build(topic_set, vectors, p_value=0.9, neighbors=2)
+        whole = next(t for t in result["topics"] if t["label"] == "all")
+        assert whole["centroid"] == []
+        named = {name for merge in result["hierarchy"] for name in (merge["a"], merge["b"])}
+        assert named == {"alpha", "beta"}
+
+    def test_a_centroid_sums_its_members_in_citekey_order(self, isolated_config):
+        topic_set = {
+            "n_docs": 4,
+            "topics": [
+                {
+                    "label": "alpha",
+                    "provenance": "seed",
+                    "topic_id": 0,
+                    "members": [{"citekey": k, "score": 0.5} for k in ("p1", "p2", "p3")],
+                }
+            ],
+        }
+        vectors = {"p1": [0.1], "p2": [0.7], "p3": [0.2], "p4": [0.0]}
+        result = topic_graph.build(topic_set, vectors, p_value=0.9, neighbors=2)
+        mean = result["corpus_mean"][0]
+        centred = [vectors[k][0] - mean for k in ("p1", "p2", "p3")]
+        assert result["topics"][0]["centroid"] == [((centred[0] + centred[1]) + centred[2]) / 3]
 
     def test_a_topic_with_no_vectored_member_gets_no_centroid(self, isolated_config):
         topic_set, vectors = self.prepare()
