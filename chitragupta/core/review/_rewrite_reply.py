@@ -21,8 +21,8 @@ _INSIDE = re.compile(r"[.,]([\"”’'*_}]+)\Z")
 # An ellipsis, an escape or LaTeX spacing command, an HTML entity.
 _NO_CLOSING = re.compile(r"(?:\.\.\.|\\.|&#?\w+;)\Z")
 _ABBREVIATED = re.compile(
-    r"\b(?:[^\W\d_]\.[^\W\d_]|al|approx|ca|cf|dr|eds?|eqs?|etc|figs?|mrs?|ms|pp|prof|resp|st|vol|vs)"
-    r"\.\Z",
+    r"\b(?:[^\W\d_]\.[^\W\d_]|al|approx|ca|cf|dr|eds?|eqs?|etc|figs?|mrs?|ms|pp|prof|resp|st"
+    r"|vol|vs)\.\Z",
     re.IGNORECASE,
 )
 
