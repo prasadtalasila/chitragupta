@@ -326,10 +326,15 @@ A preset shows only when the network has the attributes it needs.
 
 ### 🔎 Details, and what an outside paper is
 
-Details shows every value the network has for the chosen paper, then the
-papers it cites and the papers that cite it, with how many of each are
-in your corpus. Click one to choose it. The network keeps only the
-outside papers with the most links to your corpus.
+Details shows every value the network has for the chosen paper. **Open
+paper**, for a paper your ledger has, reads it over the view.
+**Cites and cited by** opens the papers it cites and the papers that cite
+it, with how many of each are in your corpus; click one to choose it.
+**Open in graph** or **Open in table** goes to the other view with the
+filters kept and the paper marked, its popup closed; press the marked
+row or node to open the popup again. If a filter hides the paper there,
+the popup opens and says so. The network keeps only the outside papers
+with the most links to your corpus.
 
 ![Citations · Table with the corpus paper sample_dt_overview_2024 chosen:
 Details shows its title with an Open button beside it, its citekey, its

@@ -13,6 +13,8 @@ import { letGo } from "./letGo";
 import { type Loaded, loaded } from "./loaded";
 import type { Viewport } from "./topics";
 
+export type Section = "links";
+
 export const GONE = "This paper is no longer in the network.";
 
 function saidGone(error: unknown): never {
@@ -83,9 +85,15 @@ export const useCitationsStore = defineStore("citations", () => {
   const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
   // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
   const resets = ref(0);
+  const section = ref<Section | null>(null);
+  // The core's answer leaves out the chosen paper: a filter, or words to find, hide it.
+  const hidden = computed(() => shown.state === "ready" && settings.sel !== null && !shown.value!.papers.some((one) => one.id === settings.sel));
+  watch(() => settings.sel, () => (section.value = null), { flush: "sync" });
 
   return {
     settings,
+    section,
+    hidden,
     whole,
     shown,
     paper,
@@ -100,6 +108,7 @@ export const useCitationsStore = defineStore("citations", () => {
     },
     leave(): void {
       inside.value = false;
+      section.value = null;
       adopted();
     },
     checkAgain(): void {
@@ -121,6 +130,10 @@ export const useCitationsStore = defineStore("citations", () => {
       const preset = newest.value?.presets.find((each) => each.name === name);
       if (!preset) return;
       Object.assign(settings, { filters: [...preset.filters], find: "", sort: preset.sort, desc: preset.desc });
+      resets.value += 1;
+    },
+    dropFind(): void {
+      settings.find = "";
       resets.value += 1;
     },
     // A refusal may be the sort's, so the sort goes with the filters; else only one the network lacks does.

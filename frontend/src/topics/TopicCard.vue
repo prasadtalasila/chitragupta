@@ -3,14 +3,18 @@ import { computed } from "vue";
 
 import { Button } from "@/components/ui/button";
 import type { FamilyBrokerage } from "@/api/generated/corpus/discover";
-import { useTopicsStore } from "@/stores/topics";
+import PopupActions from "@/panes/PopupActions.vue";
+import { type Section, useTopicsStore } from "@/stores/topics";
 
 import { linksBy } from "./linked";
 import LookAround from "./LookAround.vue";
 import { FAMILIES, type Family } from "./query";
-import TopicActions from "./TopicActions.vue";
 import TopicPapers from "./TopicPapers.vue";
 
+const SECTIONS: readonly { id: Section; name: string }[] = [
+  { id: "papers", name: "Show papers" },
+  { id: "around", name: "Look around" },
+];
 const READING: Readonly<Record<string, string>> = {
   none: "no neighbours in this family",
   single: "one neighbour",
@@ -38,7 +42,7 @@ function stats(family: Family): FamilyBrokerage {
 <template>
   <section data-topic-card class="flex flex-col gap-3">
     <p class="text-muted-foreground text-xs">{{ view.topic.provenance }} · {{ view.topic.size }} paper{{ view.topic.size === 1 ? "" : "s" }} · {{ links }} linked topic{{ links === 1 ? "" : "s" }}</p>
-    <TopicActions :label="view.topic.label" />
+    <PopupActions :label="view.topic.label" :sections="SECTIONS" :open="topics.section" prefix="topic" @change="topics.section = $event as Section | null" />
     <TopicPapers v-if="topics.section === 'papers'" />
     <LookAround v-else-if="topics.section === 'around'" />
     <p v-if="view.topic.terms.length" data-terms class="text-muted-foreground text-xs">{{ view.topic.terms.slice(0, 5).join(", ") }}</p>

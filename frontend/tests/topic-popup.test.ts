@@ -29,7 +29,7 @@ const inside = (name: string) => button(name, popup()!);
 const body = () => popup()!.querySelector("[data-popup-body]") as HTMLElement;
 const section = (id: string) => popup()!.querySelector<HTMLElement>(`#${id}`);
 const items = (list: Element | null) => [...(list?.querySelectorAll("li") ?? [])].map((item) => [...item.children].map((part) => part.textContent?.trim()));
-const actions = () => [...popup()!.querySelectorAll("[data-topic-actions] button")].map((found) => found.textContent?.trim());
+const actions = () => [...popup()!.querySelectorAll("[data-popup-actions] button")].map((found) => found.textContent?.trim());
 const expanded = () => ["Show papers", "Look around"].map((name) => inside(name).getAttribute("aria-expanded"));
 
 const view = DATA.topic[TWIN] as DiscoverTopic;
@@ -229,7 +229,7 @@ describe("a topic's popup", () => {
 
   it("keeps the buttons in view while the list scrolls", async () => {
     await at("table");
-    const bar = () => popup()!.querySelector("[data-topic-actions]")!.classList;
+    const bar = () => popup()!.querySelector("[data-popup-actions]")!.classList;
     expect([...bar()]).toContain("sticky");
     resize(390);
     await settled();

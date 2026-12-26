@@ -13,7 +13,7 @@ const TABLE = "#/corpus/topics/table";
 const CANVAS = "[data-topic-canvas]";
 const ROW = `[data-topic-row][data-label="${TWIN}"]`;
 const BODY = `${POPUP} [data-popup-body]`;
-const BAR = `${POPUP} [data-topic-actions]`;
+const BAR = `${POPUP} [data-popup-actions]`;
 
 const still = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const box = (page: Page, selector: string) => page.$eval(selector, (found) => found.getBoundingClientRect().toJSON() as DOMRect);

@@ -3,7 +3,7 @@ import type { Router } from "vue-router";
 
 import { unmountAll } from "./helpers";
 import { button, chosen, click, popup, prepare, resize, settled, topicsAt } from "./topics-dom";
-import { ANOMALY, last, TWIN } from "./topics-fixture";
+import { ANOMALY, filtered, last, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
   const { FakeCy: Fake } = await import("./topics-fixture");
@@ -49,6 +49,23 @@ describe("the arrival of a topic shown on a view", () => {
       expect([topics.settings.q, router.currentRoute.value.query]).toEqual(["anomaly", { sel: TWIN, q: "anomaly", show: "row" }]);
       expect(document.activeElement?.closest("[data-topic-row]") ?? null).toBeNull();
     }
+    expect(into).toHaveBeenCalledTimes(1);
+  });
+
+  it("is placed once when the width changes while the graph is still loading", async () => {
+    let answer!: () => void;
+    const late = new Promise<void>((resolve) => (answer = resolve));
+    await topicsAt(SHOWN, 1440, () => topicsServer(() => late.then(() => filtered())));
+    expect(into).not.toHaveBeenCalled();
+    resize(1000);
+    await settled();
+    resize(390);
+    await settled();
+    answer();
+    await settled();
+    expect([into.mock.calls.length, document.activeElement, popup()]).toEqual([1, row(), null]);
+    resize(1440);
+    await settled();
     expect(into).toHaveBeenCalledTimes(1);
   });
 

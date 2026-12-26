@@ -41,15 +41,16 @@ function arrivalOf(router: Router, { path, query }: Pick<RouteLocationNormalized
 
 // The arrival last handled, kept for the router and not the view, which a new width mounts again. It is forgotten once
 // the address leaves it: the browser may come back to the entry, or another entry may take its position.
-const arrivals = new WeakMap<Router, { key: string | null }>();
+const arrivals = new WeakMap<Router, Map<string, string>>();
 
-function handledBy(router: Router): { key: string | null } {
+function handledBy(router: Router): Map<string, string> {
   const known = arrivals.get(router);
   if (known) return known;
-  const handled: { key: string | null } = { key: null };
+  const handled = new Map<string, string>();
   arrivals.set(router, handled);
   router.afterEach((to) => {
-    if (arrivalOf(router, to) !== handled.key) handled.key = null;
+    const now = arrivalOf(router, to);
+    for (const [step, key] of handled) if (key !== now) handled.delete(step);
   });
   return handled;
 }
@@ -83,11 +84,12 @@ export function useShown(chosen: () => string | null, select: (one: string | nul
       letGo();
     },
     // Runs `act` once for each arrival, when the view is `ready` to place it, and never again for a later setting.
-    onArrival(ready: () => boolean, act: () => void): void {
+    // Each `step` of an arrival is run once, so one view may prepare it and another place it.
+    onArrival(ready: () => boolean, act: () => void, step = "place"): void {
       const here = computed(() => arrivalOf(router, route));
       const check = () => {
-        if (marked.value === null || !ready() || handled.key === here.value) return;
-        handled.key = here.value;
+        if (marked.value === null || !ready() || handled.get(step) === here.value) return;
+        handled.set(step, here.value);
         act();
       };
       onMounted(check);

@@ -23,6 +23,7 @@ describe("the details popup of the Citations views", () => {
     const server = serve(() => Promise.resolve({ ...DATA.whole, papers: [...DATA.whole.papers, twin] }));
     server.paper.mockResolvedValue({ ...holm, cites: [twin] });
     const { citations } = await citationsAt(`/corpus/citations/table?sel=${HOLM}`);
+    await click(button("Cites and cited by", details()));
     body().scrollTop = 40;
     const again = button("Holm 2017", details());
     again.focus();

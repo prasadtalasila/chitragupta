@@ -74,6 +74,10 @@ export async function settled(): Promise<void> {
   }
 }
 
+export function resize(width: number): void {
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+}
+
 export async function citationsAt(at = "/corpus/citations/table", width = 1440) {
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);

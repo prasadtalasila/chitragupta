@@ -7,7 +7,7 @@ import { OFFLINE } from "@/stores/console";
 
 import CitationCard from "./CitationCard.vue";
 
-defineProps<{ name: string }>();
+defineProps<{ name: string; graph?: boolean }>();
 const citations = useCitationsStore();
 const sel = computed(() => citations.settings.sel);
 // While the next paper is read, the answer held is still the last one's.
@@ -17,7 +17,7 @@ const problem = computed(() => (citations.paper.state === "offline" ? OFFLINE : 
 
 <template>
   <div data-citation-details :aria-busy="citations.paper.state === 'loading'">
-    <CitationCard v-if="card" :key="card.paper.id" :view="card" />
+    <CitationCard v-if="card" :key="card.paper.id" :view="card" :graph="graph" />
     <div v-else-if="problem" class="flex flex-col items-start gap-2">
       <p role="status">{{ problem }}</p>
       <Button v-if="problem !== GONE" variant="outline" size="sm" @click="citations.paper.retry()">Try again</Button>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import cytoscape, { type Core, type EventObject } from "cytoscape";
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 
 import type { CitationsNetwork } from "@/api/generated/corpus/citations";
+import { focusShown } from "@/corpus/shown";
 import { useClearOfPopup } from "@/panes/popup";
 import { useCitationsStore } from "@/stores/citations";
 import { useThemeStore } from "@/stores/theme";
@@ -11,10 +12,12 @@ import { readTokens } from "@/topics/palette";
 import { elementsFor, LINE, marksFor, nodeId, structureOf, TEXT } from "./elements";
 import { styleOf, TOKENS } from "./palette";
 import { placesFor, viewOf } from "./places";
+import { useShownCitation } from "./useShownCitation";
 
 const props = defineProps<{ whole: CitationsNetwork; shown: CitationsNetwork }>();
 const citations = useCitationsStore();
 const theme = useThemeStore();
+const { press, letGo, escaped, onArrival } = useShownCitation();
 const host = useTemplateRef<HTMLElement>("host");
 const hovered = ref<string | null>(null);
 // A small graph fitted to a wide pane would draw its labels at poster size.
@@ -90,7 +93,7 @@ function tapped(event: EventObject): void {
   // cytoscape cancels the mouse press that would bring the focus here, and Esc needs it.
   host.value!.focus({ preventScroll: true });
   left();
-  citations.select(event.target.data("paper"));
+  press(event.target.data("paper"));
 }
 
 function pointed(event: EventObject): void {
@@ -104,6 +107,9 @@ function listen(): void {
   cy!.on("resize", refit);
   cy!.on("dragpan scrollzoom pinchzoom", () => (citations.fittedTo = null));
   cy!.on("tap", "node", tapped);
+  cy!.on("tap", (event) => {
+    if (event.target === cy) letGo();
+  });
   cy!.on("mouseover", "node", pointed);
   cy!.on("mouseout", "node", left);
   cy!.on("dragfree", "node", (event) => (citations.placed!.at[event.target.id()] = { ...event.target.position() }));
@@ -116,6 +122,13 @@ onMounted(() => {
   if (citations.viewport) cy.viewport(citations.viewport);
   listen();
   draw();
+});
+
+// After the drawing is made, above, and the popup that closed with the arrival has given the focus back.
+onArrival(async () => {
+  await nextTick();
+  clear();
+  focusShown(host.value!);
 });
 
 watch(() => props.whole, draw);
@@ -153,6 +166,6 @@ onBeforeUnmount(() => {
   <div class="relative h-full min-h-64 w-full">
     <!-- cytoscape adds no <style> while this id exists; base.css holds the one rule it would add. -->
     <span id="__________cytoscape_stylesheet" hidden />
-    <div ref="host" data-citation-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="h-full w-full" />
+    <div ref="host" data-citation-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="h-full w-full" @keydown.esc="escaped" />
   </div>
 </template>

@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import { withShown } from "@/corpus/shown";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type CitationsView, corpusView } from "@/corpus/views";
 import DetailPopup from "@/panes/DetailPopup.vue";
@@ -19,6 +20,7 @@ import CitationsTable from "./CitationsTable.vue";
 import CitationsToolbar from "./CitationsToolbar.vue";
 import NoNetwork from "./NoNetwork.vue";
 import { parseSettings, sameQuery, toSettingsQuery } from "./query";
+import { useShownCitation } from "./useShownCitation";
 
 // Its own chunk: cytoscape loads when the graph view first shows, never with the table.
 const CitationsCanvas = defineAsyncComponent(() => import("./CitationsCanvas.vue"));
@@ -29,6 +31,7 @@ const router = useRouter();
 const citations = useCitationsStore();
 const layout = useLayoutStore();
 const { reading, back, drop } = usePopupPaper();
+const { marked, prepare } = useShownCitation();
 const toolbar = ref<InstanceType<typeof CitationsToolbar> | null>(null);
 const refused = computed(() => citations.shown.state === "error");
 const empty = computed(() => Boolean(citations.shown.value?.total) && !citations.shown.value!.papers.length);
@@ -45,11 +48,12 @@ watch(
 watch(
   () => toSettingsQuery(citations.settings),
   (query) => {
-    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withPaper(query, route.query) });
+    if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withShown(withPaper(query, route.query), route.query) });
   },
   { deep: true },
 );
 citations.enter();
+prepare();
 onBeforeUnmount(() => {
   if (!corpusView(route.meta.view).citations) citations.leave();
 });
@@ -76,7 +80,7 @@ const name = computed(() => {
     </div>
     <Button v-if="citations.whole.state === 'error' || citations.whole.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="citations.checkAgain()">Try again</Button>
     <NoNetwork v-if="citations.whole.value?.view === 'no_network'" :payload="citations.whole.value" />
-    <DetailPopup v-else-if="citations.whole.value" :open="citations.settings.sel !== null || reading !== null" :label="reading ?? name" :choice="citations.settings.sel ?? ''" :reading="reading" @close="close" @back="back">
+    <DetailPopup v-else-if="citations.whole.value" :open="(citations.settings.sel !== null && marked === null) || reading !== null" :label="reading ?? name" :choice="citations.settings.sel ?? ''" :reading="reading" @close="close" @back="back">
       <div class="flex min-h-0 flex-1 flex-col">
         <p v-if="citations.newest?.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
           Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
@@ -106,7 +110,7 @@ const name = computed(() => {
           </div>
         </template>
       </div>
-      <template #details><CitationDetails v-if="citations.settings.sel !== null" :name="name" /></template>
+      <template #details><CitationDetails v-if="citations.settings.sel !== null" :name="name" :graph="view === 'graph'" /></template>
       <template #paper><PopupPaper :citekey="reading!" :details="citations.settings.sel !== null" @back="back" /></template>
     </DetailPopup>
   </div>

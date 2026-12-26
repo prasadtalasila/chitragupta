@@ -163,10 +163,12 @@ describe("a citation paper's details", () => {
 
   it("list what the paper cites and is cited by, counting the corpus, and select a neighbour", async () => {
     const { citations } = await detailsOf(OVERVIEW);
+    await click(button("Cites and cited by", details()));
     const heads = () => [...details().querySelectorAll("h4")].map((found) => found.textContent!.replace(/\s+/g, " ").trim());
     expect(heads()).toEqual(["Cites · 6 (3 in corpus)", "Cited by · 3 (0 in corpus)"]);
     await click(button("Holm 2017", details()));
-    expect(citations.settings.sel).toBe(HOLM);
+    expect([citations.settings.sel, heads()]).toEqual([HOLM, []]);
+    await click(button("Cites and cited by", details()));
     expect(heads()).toEqual(["Cites · 0", "Cited by · 4 (4 in corpus)"]);
     expect(details().textContent).toContain("None in this network.");
   });
