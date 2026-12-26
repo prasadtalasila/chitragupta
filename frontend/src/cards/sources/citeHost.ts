@@ -39,7 +39,6 @@ export interface PreviewHost extends CiteHost {
   openCard(found: Cited): void;
   enter(by: Holder, from?: EventTarget | null): void;
   exit(by: Holder): void;
-  close(): void;
 }
 
 // `at`: where Read view drew the key; null in Edit view, which names the card itself.

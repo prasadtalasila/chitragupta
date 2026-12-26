@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { h, provide } from "vue";
+import { h, provide, reactive } from "vue";
 
 import { useSearchKeys } from "@/composables/useSearchKeys";
 import { CITE, type Pointed } from "@/document/cited";
@@ -114,6 +114,17 @@ describe("a tap on tinted text", () => {
     expect(named()).toBeNull();
   });
 
+  it("closes as the text is hidden, and not as it is resized", async () => {
+    await read();
+    await touch(word());
+    scene.resize(pane(), 300);
+    await settle();
+    expect(named()).not.toBeNull();
+    scene.resize(pane(), 0, 0);
+    await settle();
+    expect(named()).toBeNull();
+  });
+
   it("a tap that ends a text selection or a scroll opens nothing", async () => {
     await read();
     await touch(word(), 0, { selects: at(11) });
@@ -142,12 +153,13 @@ describe("a tap on tinted text", () => {
     expect(named()!.textContent).toContain("Written by ana");
   });
 
-  it("a tap on a citekey opens its preview instead", async () => {
+  it("a tap on a citekey opens its preview instead, and only one of the two is ever open", async () => {
     stubResizeObserver();
     const point = vi.fn<(pointed: Pointed) => void>();
+    const host = reactive({ active: true, shown: null as object | null, point, leave: () => undefined, open: () => undefined, close: () => void (host.shown = null) });
     await mountWithApp({
       setup() {
-        provide(CITE, { active: true, point, leave: () => undefined, open: () => undefined });
+        provide(CITE, host);
         return () => h(MarkdownRead, { draft: DRAFT, text: TEXT, unknown: [], tint: [{ ...tint[2]!, line: 3 }], shown: ["agents"] });
       },
     });
@@ -158,6 +170,12 @@ describe("a tap on tinted text", () => {
     await touch(at(3).querySelector(".draft-cite button")!, 100);
     expect(named()).toBeNull();
     expect(point.mock.lastCall![0]).toMatchObject({ citekey: OVERVIEW, touch: true });
+    host.shown = {};
+    await touch(at(3), 200);
+    expect([named() !== null, host.shown]).toEqual([true, null]);
+    host.shown = {};
+    await settle();
+    expect(named()).toBeNull();
   });
 
   it("the page's own Esc lets it close before the words marked by a search", async () => {

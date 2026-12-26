@@ -151,7 +151,10 @@ function onClick(event: MouseEvent): void {
   const words = onWords(event, root.value!);
   emit("chosen", words ? lineOf(event.target) : null);
   tapped.value = byTouch && words ? (event.target as Element).closest<HTMLElement>("mark.agent-tint, .agent-tint-block") : null;
+  if (tapped.value) citeHost?.close();
 }
+// Both take Esc, and one Esc closes one thing: the later of the two to open is the one that stays.
+watch(() => citeHost?.shown, (shown) => shown && (tapped.value = null));
 
 function onScroll(): void {
   tapped.value = null;

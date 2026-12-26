@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { type App, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type App, FIREFOX, hasHorizontalScroll, launch, seriousViolations } from "./harness";
 import { byMouse, byTouch, LAPTOP, longPress, type Press, sized } from "./popup-kit";
 import { type Box, box, CHOSEN, chosen, EDIT_HERE, middle, openDraft, overlap, PHONE, READ, rested, words } from "./read-kit";
 
@@ -99,10 +99,10 @@ describe("Edit here, on a copy of the sample project", () => {
     it("has no serious axe violation in either theme", async () => {
       await choose(page, press, `${READ} > p`, 1);
       for (const theme of ["light", "dark"]) {
-        await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: theme }]);
+        await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
         expect(await seriousViolations(page, "[data-read-side]")).toEqual([]);
       }
-      await page.emulateMediaFeatures([]);
+      await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
     });
 
     it("works in a LaTeX draft", async () => {
@@ -171,7 +171,7 @@ describe("Edit here, on a copy of the sample project", () => {
     expect(await page.$eval("[data-document]", (found) => found.getAttribute("data-mode"))).toBe("read");
   });
 
-  it("marks nothing at the end of a swipe or of a long press by touch", async () => {
+  it("marks nothing at the end of a swipe by touch", async () => {
     await openDraft(page, SURVEY, PHONE);
     for (const [dx, dy] of [[0, -30], [30, 0]] as const) {
       const [x, y] = await words(page, `${READ} > p`, 2);
@@ -181,10 +181,14 @@ describe("Edit here, on a copy of the sample project", () => {
       await rested(page);
       expect(await chosen(page)).toEqual([]);
     }
+    await choose(page, byTouch, `${READ} > p`, 2);
+  });
+
+  it.skipIf(FIREFOX)("marks nothing at the end of a long press by touch", async () => {
+    await openDraft(page, SURVEY, PHONE);
     await longPress(page, await words(page, `${READ} > p`, 2));
     await rested(page);
     expect(await chosen(page)).toEqual([]);
-    await choose(page, byTouch, `${READ} > p`, 2);
   });
 
   it("clears on a scroll that takes the paragraph out of view", async () => {

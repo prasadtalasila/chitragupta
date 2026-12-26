@@ -36,7 +36,10 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
   const focusable = () => block()?.closest<HTMLElement>("[tabindex]");
 
   // One Esc closes one thing: with the focus in a menu, a card or the agent's box it is theirs.
-  const mine = (target: EventTarget | null) => target === document.body || reader.value!.scroller().closest("[data-read-text]")!.contains(target as Node);
+  function mine(target: Node): boolean {
+    const text = reader.value!.scroller().closest("[data-read-text]")!;
+    return text.contains(target) || target.contains(text);
+  }
 
   function clear(): void {
     if (document.activeElement?.closest(EDIT_HERE)) focusable()?.focus({ preventScroll: true });
@@ -83,7 +86,7 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
     { flush: "post" },
   );
   useEventListener(document, "keydown", (event: KeyboardEvent) => {
-    if (event.key === "Escape" && line.value !== null && !event.defaultPrevented && mine(event.target)) clear();
+    if (event.key === "Escape" && line.value !== null && !event.defaultPrevented && mine(event.target as Node)) clear();
   });
 
   function tab(event: KeyboardEvent): void {

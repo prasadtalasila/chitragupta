@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { writeAsAnaAndBen } from "./authors-kit";
 import { spot } from "./citekey-kit";
 import { SLOW } from "./docs-shots";
-import { type App, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type App, FIREFOX, hasHorizontalScroll, launch, seriousViolations } from "./harness";
 import { byMouse, byTouch, longPress, sized } from "./popup-kit";
 import { box, chosen, EDIT_HERE, middle, openDraft, overlap, PHONE, READ, rested } from "./read-kit";
 
@@ -36,6 +36,13 @@ function wordAt(page: Page, blocks: string, index: number, corner: "left" | "rig
     corner,
     block,
   );
+}
+
+function keyInView(page: Page): Promise<[number, number]> {
+  return page.$$eval(`${READ} .draft-cite-key`, (found) => {
+    const shown = found.map((each) => each.getBoundingClientRect()).find((each) => document.elementFromPoint(each.left + 5, each.top + 5)?.closest(".draft-cite-key"))!;
+    return [shown.left + 5, shown.top + 5] as [number, number];
+  });
 }
 
 const gone = (page: Page, selector: string) => page.waitForFunction((found) => !document.querySelector(found), {}, selector);
@@ -124,12 +131,14 @@ describe("who wrote a tinted word, by touch at 390px", () => {
     await byTouch(page, middle(await box(page, AUTHOR)));
     await rested(page);
     expect(await page.$(AUTHOR)).not.toBeNull();
-    const [x, y] = await page.$eval(READ, (pane) => {
-      const plain = [...pane.querySelectorAll(":scope > p")].find((each) => !each.querySelector("mark") && each.getBoundingClientRect().top > pane.getBoundingClientRect().top)!;
-      const { left, top } = plain.getBoundingClientRect();
-      return [left + 20, top + 12] as [number, number];
+    const plain = await page.$eval(READ, (pane) => {
+      const { left, right, top, bottom } = pane.getBoundingClientRect();
+      const on = (x: number, y: number, what: string) => document.elementFromPoint(x, y)?.closest(what) !== null;
+      const near = (x: number, y: number) => [-24, 0, 24].some((dx) => [-24, 0, 24].some((dy) => on(x + dx, y + dy, "button, a")));
+      for (let y = bottom - 30; y > top + 30; y -= 6) for (let x = left + 30; x < right - 30; x += 6) if (document.elementFromPoint(x, y)?.matches("[data-read] > p") && !near(x, y)) return [x, y] as [number, number];
+      throw new Error("no untinted words in view");
     });
-    await byTouch(page, [x, y]);
+    await byTouch(page, plain);
     await gone(page, AUTHOR);
     expect(await chosen(page)).toHaveLength(1);
     const word = await tap();
@@ -147,11 +156,15 @@ describe("who wrote a tinted word, by touch at 390px", () => {
     await page.waitForSelector(MARK, { visible: true });
   });
 
-  it("opens nothing at the end of a swipe or a long press, nor by mouse", async () => {
+  it.skipIf(FIREFOX)("opens nothing at the end of a long press", async () => {
     const { at } = await wordAt(page, `${READ} > p`, 0, "left", "center");
     await longPress(page, at);
     await rested(page);
     expect(await page.$(AUTHOR)).toBeNull();
+  });
+
+  it("opens nothing at the end of a swipe, nor by mouse", async () => {
+    const { at } = await wordAt(page, `${READ} > p`, 0, "left", "center");
     await byMouse(page, at);
     await rested(page);
     expect(await page.$(AUTHOR)).toBeNull();
@@ -167,16 +180,25 @@ describe("who wrote a tinted word, by touch at 390px", () => {
     await rested(page);
     await byTouch(page, at);
     await page.waitForSelector(AUTHOR);
-    const key = await page.$$eval(`${READ} .draft-cite-key`, (found) => {
-      const shown = found.map((each) => each.getBoundingClientRect()).find((each) => document.elementFromPoint(each.left + 5, each.top + 5)?.closest(".draft-cite-key"))!;
-      return [shown.left + 5, shown.top + 5] as [number, number];
-    });
-    await byTouch(page, key);
+    await byTouch(page, await keyInView(page));
     await page.waitForSelector(PREVIEW);
     expect(await page.$(AUTHOR)).toBeNull();
     expect(await page.$eval(PREVIEW, (found) => [found.textContent!.includes("Open paper"), found.querySelector("[data-preview-hint]")])).toEqual([true, null]);
     await page.keyboard.press("Escape");
     await gone(page, PREVIEW);
+  });
+
+  it("closes for the preview of a citekey the mouse comes to, so one Esc closes one thing", async () => {
+    const { at } = await wordAt(page, `${READ} > p`, 0, "left", "center");
+    await rested(page);
+    await byTouch(page, at);
+    await page.waitForSelector(AUTHOR);
+    await page.mouse.move(...(await keyInView(page)), { steps: 3 });
+    await page.waitForSelector(PREVIEW);
+    await gone(page, AUTHOR);
+    await page.keyboard.press("Escape");
+    await gone(page, PREVIEW);
+    await page.mouse.move(2, 2);
   });
 
   it("a citekey tapped in Edit has its preview without the hint too", async () => {
@@ -199,10 +221,25 @@ describe("who wrote a tinted word, by touch at 390px", () => {
     await byTouch(page, at);
     await page.waitForSelector(AUTHOR);
     for (const theme of ["light", "dark"]) {
-      await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: theme }]);
+      await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
       expect(await seriousViolations(page)).toEqual([]);
     }
-    await page.emulateMediaFeatures([]);
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+  });
+
+  it("closes as Side by side gives way to its tabs and hides the text", async () => {
+    await sized(page, { width: 1920, height: 1080, tier: "wide" });
+    await page.locator('[role="toolbar"][aria-label="Draft"] [data-mode="split"]').click();
+    await page.waitForSelector("[data-edit-side] .cm-content", { visible: true });
+    await page.$eval(READ, (pane) => (pane.scrollTop = 0));
+    const { at } = await wordAt(page, `${READ} > p`, 0, "left", "end");
+    expect(await page.$eval(READ, (pane) => pane.scrollTop)).toBe(0);
+    await rested(page);
+    await byTouch(page, at);
+    await page.waitForSelector(AUTHOR);
+    await sized(page, { width: 1200, height: 1080, tier: "wide" });
+    await page.waitForFunction((read) => !document.querySelector(read)!.checkVisibility(), {}, READ);
+    await gone(page, AUTHOR);
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

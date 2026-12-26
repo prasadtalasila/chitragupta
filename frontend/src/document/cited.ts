@@ -24,6 +24,9 @@ export interface Pointed extends Drawn {
 
 export interface CiteHost {
   readonly active: boolean;
+  // The open preview, if any.
+  readonly shown: object | null;
+  close(): void;
   point(pointed: Pointed): void;
   leave(): void;
   open(pointed: Pointed): void;

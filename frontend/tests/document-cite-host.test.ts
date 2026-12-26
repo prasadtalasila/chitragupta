@@ -31,6 +31,8 @@ async function read(view: "md" | "tex", active: boolean | null = true) {
   const calls: unknown[] = [];
   const host = reactive({
     active: active === true,
+    shown: null,
+    close: () => undefined,
     point: ({ citekey, at }: { citekey: string; at: object }) => void calls.push({ point: { citekey, at } }),
     leave: () => void calls.push("leave"),
     open: ({ citekey, at }: { citekey: string; at: object }) => void calls.push({ open: { citekey, at } }),

@@ -80,10 +80,13 @@ describe("Edit here", () => {
     key(document.body, "Escape");
     await settle();
     expect([button(), ...marked()]).toEqual([null]);
-    await press(at(8), { y: 100 });
-    key(at(8), "Escape");
-    await settle();
-    expect(marked()).toEqual([]);
+    for (const [index, from] of [at(8), pane().closest("[data-read-side]")!].entries()) {
+      await press(at(8), { y: 100 + index * 100 });
+      expect(marked()).toEqual([at(8)]);
+      key(from, "Escape");
+      await settle();
+      expect(marked()).toEqual([]);
+    }
   });
 
   it("a click that ends a text selection, or lands on a citekey, a link or a fold, marks nothing", async () => {

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
+import { ref } from "vue";
 
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { useShellWidth } from "@/composables/useShellWidth";
 
 import { EDIT_HERE } from "./chosenBlock";
 
@@ -12,7 +14,8 @@ const emit = defineEmits<{ close: [] }>();
 const REACH = 96;
 
 // Asked for once more after a redraw has taken the words out of the page.
-const reader = props.tinted.closest("[data-read]")!;
+const reader = props.tinted.closest<HTMLElement>("[data-read]")!;
+useShellWidth(ref(reader), (width) => width === 0 && emit("close"));
 
 // The part of its box in view. Edit here comes with the same tap: near the words, the two are one anchor, which the
 // popover stands clear of on whichever side it has room.
