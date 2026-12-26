@@ -54,6 +54,12 @@ def test_a_run_is_marked_with_its_draft_and_no_skill(project):
     assert row["usage"]["output"] == 7
 
 
+def test_a_line_says_subagents_are_counted(project):
+    tokens.mark_run("claude-code", "cc1", DRAFT, _environ(project), project, 0)
+    (row,) = _rows()
+    assert row["subagents"] is True
+
+
 def test_a_run_a_skill_already_marked_is_not_marked_again(project):
     after = tokens.log_size()
     _log.append({"kind": "mark", "harness": "claude-code", "session": "cc1", "skill": "x"})

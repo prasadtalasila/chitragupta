@@ -133,8 +133,8 @@ What a step shows:
   session. The step menu shows the total beside the step's name. A total
   marked `≥` is a lower bound: the session's last call or two are
   missing. A `*` means it includes what the session did before the run
-  started, and a `†` that it was marked from a Codex session, whose
-  subagent threads may not be in it; the notes under the table say so.
+  started, and a `†` that it was marked from a Codex session whose
+  subagent threads were not counted; the notes under the table say so.
   No money amounts are shown
   ([CLI.md](../CLI.md#-chitragupta-draft-tokens)).
 

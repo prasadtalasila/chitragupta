@@ -329,8 +329,11 @@ def _own(total):
     return {"fresh": total - 10, "cache_read": 4, "cache_write": 6, "output": 0}
 
 
-def _in_agent(second, session_total, own_total, kind="mark", draft=None, skill=None, agent="g1"):
-    return _line(second, session_total, kind, draft, skill, agent=agent, own=_own(own_total))
+def _in_agent(
+    second, session_total, own_total, kind="mark", draft=None, skill=None, agent="g1", **extra
+):
+    own = _own(own_total)
+    return _line(second, session_total, kind, draft, skill, agent=agent, own=own, **extra)
 
 
 def _totals(payload):
@@ -532,9 +535,10 @@ def test_a_subagent_share_never_comes_out_of_a_chunk_closed_before_its_run_began
     assert _totals(_show.build_tokens_show(None, "draft")) == {A: 100, B: 120}
 
 
-def test_a_draft_marked_from_a_codex_session_says_subagent_threads_may_be_missing(log):
+@pytest.mark.parametrize("extra", [{}, {"subagents": False}, {"subagents": "yes"}])
+def test_a_codex_mark_that_did_not_count_subagent_threads_says_they_may_be_missing(log, extra):
     log(
-        _line(1, 100, "mark", A, "s", harness="codex"),
+        _line(1, 100, "mark", A, "s", harness="codex", **extra),
         _line(2, 50, "mark", B, "s", session="s2"),
         _line(3, 40, session="s3", harness="codex"),
     )
@@ -548,8 +552,20 @@ def test_a_draft_marked_from_a_codex_session_says_subagent_threads_may_be_missin
     assert text.splitlines()[-1] == f"† {_show.SUBAGENTS_UNKNOWN}"
 
 
-def test_no_codex_mark_means_no_dagger_and_no_note(log):
-    log(_line(1, 100, "mark", A, "s"))
+def test_a_mark_that_counted_subagents_has_no_dagger_and_no_note(log):
+    log(
+        _line(1, 100, "mark", A, "s"),
+        _line(2, 100, "mark", B, "s", session="s2", harness="codex", subagents=True),
+    )
     payload = _show.build_tokens_show(None, "draft")
     assert payload["summary"]["subagents_unknown"] is False
     assert "†" not in _show.render_show(payload)
+
+
+@pytest.mark.parametrize("counted", [True, False])
+def test_a_codex_subagents_mark_is_charged_its_own_total(log, counted):
+    codex = {"harness": "codex", "subagents": counted}
+    log(_line(1, 1000, **codex), _in_agent(2, 1500, 300, "mark", A, "s", **codex))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 300, "unattributed": 1200}
+    assert _rows(payload)[A]["subagents_unknown"] is not counted

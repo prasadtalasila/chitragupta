@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.tokens._usage import Reading, Usage, json_lines, text
+from chitragupta.core.tokens._usage import Reading, Usage, family, json_lines, text
 
 _FIELDS = (
     ("fresh", "input_tokens"),
@@ -104,13 +104,6 @@ def _parents(folder: Path) -> dict[str, str] | None:
     return found
 
 
-def _family(root: str, parents: dict[str, str]) -> set[str]:
-    family = {root}
-    while more := {name for name, parent in parents.items() if parent in family} - family:
-        family |= more
-    return family
-
-
 def _outermost(calling: list[str], parents: dict[str, str]) -> str | None:
     """The one calling subagent whose descendants are all the others, else None."""
     named = set(calling)
@@ -134,7 +127,7 @@ def _caller(main: _Scan, subs: dict, folder: Path) -> tuple[str | None, Usage | 
     if name is None or _size(subs[name][0]) != subs[name][1]:
         return None, None
     last: dict = {}
-    for member in sorted(_family(name, parents or {}) & set(subs)):
+    for member in sorted(family(name, parents or {}) & set(subs)):
         last.update(subs[member][2].last)
     return name, _totals(last)
 

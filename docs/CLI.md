@@ -2129,8 +2129,9 @@ chitragupta draft tokens mark content/drafts/survey.md --skill draft-reviser
 It reads the total from the harness's own log, so a model cannot type a
 wrong number. Outside any session, or when that log cannot be read, it
 writes no line and prints a note saying why. Run inside one Claude Code
-subagent or one OpenCode child session, it also records that
-subagent's own total (below). It also records the end of
+subagent, one Codex subagent thread or one OpenCode child session, it
+also records that subagent's own total (below), under the session that
+launched it. It also records the end of
 the run for `review authorship`, and keeps a snapshot of what it wrote
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)). Each
 harness's end-of-turn hook writes a `checkpoint` line the same way
@@ -2167,8 +2168,9 @@ line, each written by a single append so two sessions never interleave:
 | `effort` | the effort level the harness logged for the session's last main-agent reply (OpenCode's `variant`), else null |
 | `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`); null on a checkpoint, and on the `start` of a webapp turn with no draft bound |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd` |
-| `agent` | on a `mark` or `start`, the subagent (Claude Code) or child session (OpenCode) running the command, else null: the line is the whole session's. A line written before this field existed has none, and is the whole session's too |
+| `agent` | on a `mark` or `start`, the subagent (Claude Code), subagent thread (Codex) or child session (OpenCode) running the command, else null: the line is the whole session's. A line written before this field existed has none, and is the whole session's too |
 | `own` | that subagent's running total, its own nested subagents included, in `usage`'s fields; null when `agent` is |
+| `subagents` | true when `usage` holds every subagent's spend; false on a Codex line that could not count them all (below). A Codex line written before this field existed is read as false, any other as true |
 
 It never holds prompt or response text. It sits outside every dossier,
 so a rollback never rewinds it; `dossier export` and `restore` carry the
@@ -2236,13 +2238,18 @@ the subagent marks the draft again, they move to it, and it shows
 transcript and each subagent's own, which name their launcher. OpenCode:
 the figure is the session's whole tree, child sessions included; a mark
 from one child counts that child's subtree. The child case was tried on
-a test database, not a live OpenCode run. Codex: a mark reads the thread
-its environment names. Whether a Codex subagent's spend is in its
-launcher's thread total was not verified; if it is not, a Codex skill
-that launches subagents is undercounted. So a row with a mark from a
-Codex session carries a `†` (`subagents_unknown` in the JSON), and the
-text and the webapp say under the table that those threads may not be
-included.
+a test database, not a live OpenCode run. Codex: each subagent thread
+has its own log, and its launcher's total leaves it out. The figure adds
+the root thread and every thread whose log names that root as its
+session; a mark from one subagent thread counts that thread's subtree.
+This was checked against the logs of a local model, not a signed-in run.
+
+A `†` after a total (`subagents_unknown` in the JSON) means the row has a
+mark from a Codex session whose subagent threads were not all counted:
+the line is older than the `subagents` field, the log is too old to name
+its session, the root thread's log is gone, or a subagent thread's log is
+missing or could not be read. What they spent may be missing, and the
+text and the webapp say so under the table.
 
 **An existing log's figures can go down.** Earlier releases gave a
 session's last draft everything the session spent after its mark. Take

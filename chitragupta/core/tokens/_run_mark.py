@@ -39,6 +39,7 @@ def line(
         "usage": got.usage,
         "agent": got.agent,
         "own": got.own,
+        "subagents": got.subagents,
     }
 
 

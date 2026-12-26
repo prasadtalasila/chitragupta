@@ -77,6 +77,7 @@ class _Walk:
         if mark is not None:
             chunk.draft, chunk.skill = mark.draft, mark.skill
             chunk.includes_earlier = self.opened == "session"
+            chunk.subagents = mark.subagents
         if mark is not None or _spent(chunk):
             self.chunks.append(chunk)
             self.closed.append((index, chunk))
@@ -103,6 +104,7 @@ class _Walk:
             True,
             fell,
         )
+        chunk.subagents = entry.subagents
         _add(chunk, own)
         self.chunks.append(chunk)
         left = _take(self.pending, own)

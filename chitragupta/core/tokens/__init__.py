@@ -27,6 +27,7 @@ def checkpoint(harness: str, session_id: str, transcript: str | None, root: Path
                 "draft": None,
                 "skill": None,
                 "usage": got.usage,
+                "subagents": got.subagents,
             }
         )
     except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
