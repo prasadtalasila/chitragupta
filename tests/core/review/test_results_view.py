@@ -863,6 +863,34 @@ class TestAuthorship:
         rows = [_row("person", 1, 50), _row("agents", 1, 50, declared=1)]
         edited(draft, "authorship", lambda report: report.update(rows=rows))
         assert found(draft, "authorship")[1]["note"] == "50%: 1 word; 1 declared, not recorded"
+        assert authors(draft)[1]["note"] == "1 declared, not recorded"
+
+    def test_every_author_has_its_counts_when_the_check_is_asked_for(self):
+        draft = drafted_as("One two three.\n")
+        filed(draft, "authorship")
+        rows = [_row("person", 0, 0), _row("jane", 999, 100), _row("agents", 1, 0)]
+        edited(draft, "authorship", lambda report: report.update(rows=rows))
+        assert authors(draft) == [
+            _counts("You", 0, "0%"),
+            _counts("jane", 999, "over 99%"),
+            _counts("agents", 1, "under 1%"),
+        ]
+        assert checks(draft)["authorship"]["authors"] == []
+
+    def test_a_report_that_cannot_be_read_gives_no_author(self):
+        draft = drafted_as("One two three.\n")
+        filed(draft, "authorship")
+        edited(draft, "authorship", lambda report: report.pop("rows"))
+        assert authors(draft) == []
+
+
+def authors(draft):
+    return checks(draft, "authorship")["authorship"]["authors"]
+
+
+def _counts(author, words, share):
+    counts = dict.fromkeys(("equations", "code", "figures"), 0)
+    return {"author": author, "words": words, **counts, "kept": words, "share": share, "note": None}
 
 
 SOURCE = (

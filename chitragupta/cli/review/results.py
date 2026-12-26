@@ -8,6 +8,7 @@ from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.review._result_findings import CheckFinding
 from chitragupta.core.review.results_view import (
     CheckResult,
+    OtherReport,
     ReviewResultsPayload,
     build_results,
 )
@@ -44,7 +45,7 @@ def run(args: argparse.Namespace) -> int:
     )
 
 
-def _filed(check: CheckResult) -> str:
+def _filed(check: CheckResult | OtherReport) -> str:
     if check["modified"] is None:
         return ""
     old = ", older than the draft" if check["stale"] else ""
@@ -71,12 +72,20 @@ def _check(check: CheckResult) -> str:
     return "\n".join([*lines, *(_finding(finding) for finding in check["findings"])])
 
 
+def _others(reports: list[OtherReport]) -> list[str]:
+    if not reports:
+        return []
+    listed = [f"  {report['kind']}{_filed(report)}" for report in reports]
+    return ["", "Also filed, by no check of this draft:", *listed]
+
+
 def render_text(payload: ReviewResultsPayload) -> str:
     return "\n".join(
         [
             f"Checks of {payload['draft']}, from the reports on disk. Nothing was run.",
             "",
             *(_check(check) for check in payload["checks"]),
+            *_others(payload["others"]),
             "",
             "Each report is evidence for you to weigh, never a verdict.",
             "",

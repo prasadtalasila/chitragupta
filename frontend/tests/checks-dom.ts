@@ -1,12 +1,12 @@
 import { vi } from "vitest";
 
-import type { CheckFinding, CheckResult, ReviewResultsPayload } from "@/api/generated/review/results";
+import type { CheckAuthor, CheckFinding, CheckResult, OtherReport, ReviewResultsPayload } from "@/api/generated/review/results";
 import AppShell from "@/shell/AppShell.vue";
 
 import { answer } from "./corpus-data";
 import { mountWithApp, type stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
-import { DRAFT, KEY, stepsServer } from "./steps-data";
+import { DRAFT, KEY, stepsServer, type StepsPlan } from "./steps-data";
 
 export const FILED = "2026-12-20T10:00:00+00:00";
 
@@ -15,8 +15,14 @@ export function finding(id: string, fields: Partial<CheckFinding> = {}): CheckFi
 }
 
 export function check(aid: string, fields: Partial<CheckResult> = {}): CheckResult {
-  return { aid, said: `The ${aid} result.`, modified: FILED, stale: false, slow: false, needs: null, chosen: null, files: { md: `content/review/dt-overview/survey.${aid}.md`, json: `content/review/dt-overview/survey.${aid}.json` }, findings: [], ...fields };
+  return { aid, said: `The ${aid} result.`, modified: FILED, stale: false, slow: false, needs: null, chosen: null, files: { md: `content/review/dt-overview/survey.${aid}.md`, json: `content/review/dt-overview/survey.${aid}.json` }, findings: [], authors: [], ...fields };
 }
+
+export function authorOf(author: string, words: number, share: string, fields: Partial<CheckAuthor> = {}): CheckAuthor {
+  return { author, words, equations: 0, code: 0, figures: 0, kept: words, share, note: null, ...fields };
+}
+
+export const authorshipCheck = () => check("authorship");
 
 export const NOT_RUN = { said: null, modified: null, files: {} };
 
@@ -38,6 +44,11 @@ export interface ChecksPlan {
   // The findings each check answers with, once it is the one asked for.
   findings: Record<string, CheckFinding[]>;
   refused: Record<string, unknown>;
+  authors: CheckAuthor[];
+  others: OtherReport[];
+  // When the next run files its report.
+  filed: string;
+  steps: StepsPlan;
   unread: boolean;
   // What a run says of the PDF it could not make.
   skipped: string;
@@ -57,7 +68,7 @@ function written(plan: ChecksPlan, route: string, body: { formats?: unknown }) {
   if (plan.refused[aid]) return answer({ refusal: { reason: "refused", message: plan.refused[aid], exit_code: 1 } }, 422);
   const all = !body.formats;
   const pdf: Record<string, string> = all && plan.skipped === "" ? { pdf: `content/review/dt-overview/survey.${aid}.pdf` } : {};
-  const filed = (each: CheckResult) => check(aid, { slow: each.slow, needs: each.needs, said: `The new ${aid} result.`, files: { ...pdf, ...check(aid).files } });
+  const filed = (each: CheckResult) => check(aid, { slow: each.slow, needs: each.needs, modified: plan.filed, said: `The new ${aid} result.`, files: { ...pdf, ...check(aid).files } });
   plan.checks = plan.checks.map((each) => (each.aid === aid ? filed(each) : each));
   return answer({ verb: "review x", command: `python -m chitragupta.review ${aid} x`, version: "1", notes: all && plan.skipped ? ["The report was filed.", plan.skipped] : [], written: {} });
 }
@@ -65,14 +76,14 @@ function written(plan: ChecksPlan, route: string, body: { formats?: unknown }) {
 function results(plan: ChecksPlan, path: string) {
   if (plan.unread) return answer({ detail: "boom" }, 500);
   const aid = new URLSearchParams(path.split("?")[1]).get("aid");
-  const checks = plan.checks.map((each) => ({ ...each, findings: each.aid === aid ? (plan.findings[each.aid] ?? []) : [] }));
-  const payload: ReviewResultsPayload = { verb: "review results", command: "c", version: "1", notes: [], draft: DRAFT, checks };
+  const checks = plan.checks.map((each) => ({ ...each, findings: each.aid === aid ? (plan.findings[each.aid] ?? []) : [], authors: each.aid === aid && aid === "authorship" ? plan.authors : [] }));
+  const payload: ReviewResultsPayload = { verb: "review results", command: "c", version: "1", notes: [], draft: DRAFT, checks, others: plan.others };
   return answer(payload);
 }
 
 export function checksServer(given: Partial<ChecksPlan> = {}) {
-  const plan: ChecksPlan = Object.assign({ checks: checksOf(), findings: {}, refused: {}, unread: false, skipped: "", outputs: {} }, given);
-  const fetcher = stepsServer({ outputs: plan.outputs });
+  const plan: ChecksPlan = Object.assign({ checks: checksOf(), findings: {}, refused: {}, unread: false, skipped: "", outputs: {}, authors: [], others: [], filed: FILED, steps: {} }, given);
+  const fetcher = stepsServer(Object.assign(plan.steps, { outputs: plan.outputs }));
   const answered = fetcher.getMockImplementation()!;
   fetcher.mockImplementation((path: string, init?: RequestInit) => {
     if (path.startsWith("/api/review/results?")) return results(plan, path);

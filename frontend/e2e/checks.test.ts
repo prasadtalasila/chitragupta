@@ -56,7 +56,7 @@ describe("the Checks page, on a copy of the sample project", () => {
     expect(await words(page, "[data-check-said]")).toBe("Not run yet.");
     await page.click("[data-check-run]");
     await page.waitForFunction(() => document.querySelector("[data-check-run]")?.textContent === "Run again", { timeout: 120_000 });
-    await page.waitForSelector(`${READY("authorship")} [data-finding]`);
+    await page.waitForSelector(`${READY("authorship")} [data-authors]`);
     expect(await words(page, "[data-check-said]")).toBe(results(app, "authorship").said);
   });
 

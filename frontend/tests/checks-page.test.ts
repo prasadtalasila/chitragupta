@@ -134,7 +134,7 @@ describe("the open check", () => {
   });
 
   it("shows a finding in the draft", async () => {
-    const { router } = await checksAt(observer, { findings: { uncited: [finding("a", { line: 1 })] } }, "&check=uncited&mode=edit&key=old");
+    const { router } = await checksAt(observer, { findings: { uncited: [finding("a", { line: 1, citekey: "sample_dt_sync_2023" })] } }, "&check=uncited&mode=edit&key=sample_dt_sync_2023");
     const link = find<HTMLAnchorElement>("[data-finding] a");
     expect(link.getAttribute("aria-label")).toBe("Show in draft, line 1");
     await press(link);

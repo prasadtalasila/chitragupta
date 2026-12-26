@@ -217,10 +217,6 @@ function backUpVersion(version: string): Promise<void> {
 function backUpEverything(rendered: boolean): Promise<void> {
   return backUp(EVERYTHING, "[data-backup-everything]", rendered ? { with_rendered: true } : {});
 }
-
-function declare(entry?: VersionEntry): void {
-  void router.push({ query: { ...router.currentRoute.value.query, step: "declare-author", at: entry && folderOf(entry) } });
-}
 </script>
 
 <template>
@@ -230,7 +226,6 @@ function declare(entry?: VersionEntry): void {
     <template v-if="entries">
       <div class="flex flex-wrap justify-end gap-2">
         <Button data-versions-snapshot size="sm" :disabled="waits('snapshot')" @click="snapshot">Take a snapshot…</Button>
-        <Button data-versions-declare size="sm" variant="outline" @click="declare()">Declare author…</Button>
       </div>
       <ChangeReport v-if="report" :key="report.nth" :draft="draft" :entry="report.entry" :found="report.found" :runs="runs" @close="closeReport" />
       <h3 class="font-semibold">Versions in this project</h3>
@@ -256,7 +251,6 @@ function declare(entry?: VersionEntry): void {
                 <Button data-version-diff size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `diff ${folderOf(entry)}` || undefined" :disabled="waits(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
                 <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" :disabled="waits(`rollback ${folderOf(entry)}`)" @click="rollBack(folderOf(entry))">Roll back…</Button>
                 <Button v-if="entry.has_dossier" data-version-backup size="sm" variant="outline" class="ms-1 aria-disabled:opacity-50" :aria-disabled="busy === `back up ${folderOf(entry)}` || undefined" :disabled="waits(`back up ${folderOf(entry)}`) || backups.name.value === null" @click="backUpVersion(folderOf(entry))">{{ busy === `back up ${folderOf(entry)}` ? "Backing up…" : "Back up…" }}</Button>
-                <Button data-version-declare size="sm" variant="outline" class="ms-1" @click="declare(entry)">Declare author…</Button>
               </td>
             </tr>
           </tbody>

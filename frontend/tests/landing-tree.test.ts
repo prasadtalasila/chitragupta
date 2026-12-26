@@ -34,7 +34,7 @@ describe("Continue as one tree at 1440px", () => {
     expect(tab("Dossiers")).toBeUndefined();
     expect(tab("Reviews")).toBeUndefined();
     expect([...document.querySelectorAll('[role="treeitem"][data-kind="draft"]')]).toHaveLength(2);
-    expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}/-/reviews`]]);
+    expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}?step=checks`]]);
     expect(marks(FAILING_TITLE)).toEqual([["drift", `#/drafts/${FAILING_KEY}/-/dossier`]]);
     expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the reviews of ${PASSING_TITLE}`);
     expect(actions(FAILING_TITLE).querySelector("[data-drift-mark]")?.getAttribute("aria-label")).toBe(`drift: the dossier of ${FAILING_TITLE}`);
@@ -102,7 +102,7 @@ describe("a row's ⋯ menu", () => {
     expect([...menu.querySelectorAll("a")].map((link) => [link.textContent?.replace(/\s+/g, " ").trim(), link.getAttribute("href")])).toEqual([
       ["Open the draft", `#/drafts/${PASSING_KEY}`],
       ["Open the dossier", `#/drafts/${PASSING_KEY}/-/dossier`],
-      ["Open reviews 5 · 2 stale", `#/drafts/${PASSING_KEY}/-/reviews`],
+      ["Open the checks 5 · 2 stale", `#/drafts/${PASSING_KEY}?step=checks`],
     ]);
     expect(document.querySelector('[role="dialog"] h2')?.textContent ?? "").not.toContain("Open ");
   });
@@ -128,7 +128,7 @@ describe("the ⋯ menu's states", () => {
     actions(PASSING_TITLE).querySelector("button")!.click();
     await settle();
     menu = document.querySelector<HTMLElement>("[data-draft-menu]")!;
-    expect([...menu.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open reviews");
+    expect([...menu.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open the checks");
   });
 });
 
@@ -152,7 +152,7 @@ describe("Continue below 900px", () => {
     await settle();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(sheet.textContent?.replace(/\s+/g, " ")).toContain("Open the dossier drift");
-    expect([...sheet.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open reviews");
+    expect([...sheet.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open the checks");
     sheet.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
@@ -173,7 +173,7 @@ describe("Continue below 900px", () => {
     await settle();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(sheet.textContent).toContain(PASSING_TITLE);
-    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5 · 2 stale"]);
+    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open the checks 5 · 2 stale"]);
     expect([...sheet.querySelectorAll("a")].every((link) => link.classList.contains("min-h-11"))).toBe(true);
     [...sheet.querySelectorAll("a")][0]!.click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}`), WAIT);

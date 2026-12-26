@@ -34,8 +34,7 @@ afterEach(() => {
 
 describe("the places", () => {
   it("puts drafts and books under Home and papers under Corpus", () => {
-    expect((["landing", "draft", "book", "dossier", "review", "corpus", "reader", "activity"] as const).map(placeOf)).toEqual([
-      "home",
+    expect((["landing", "draft", "book", "dossier", "corpus", "reader", "activity"] as const).map(placeOf)).toEqual([
       "home",
       "home",
       "home",

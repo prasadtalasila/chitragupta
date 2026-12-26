@@ -134,7 +134,7 @@ describe("a step's runs", () => {
   });
 
   it("posts a tier-4 write only through its confirmation, and does nothing when it is cancelled", async () => {
-    const wrapper = await shown(stepOf("declare-author")!.runs);
+    const wrapper = await shown(["POST /api/draft/dossier/declare-author"]);
     await wrapper.find("#command-field-author").setValue("ben");
     vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
     await wrapper.find("form").trigger("submit");

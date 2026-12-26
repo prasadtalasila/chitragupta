@@ -46,6 +46,11 @@ export const QUESTIONS: readonly { asks: string; checks: readonly Check[] }[] = 
 
 const CHECKS = QUESTIONS.flatMap((group) => group.checks);
 
+// A report kind no check has: its word, capitalised.
+export function kindLabel(kind: string): string {
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
 export function checkOf(aid: string): Check | undefined {
   return CHECKS.find((each) => each.aid === aid);
 }

@@ -17,12 +17,21 @@ from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _book_paths, _result_options, _result_shape, _result_words
 from chitragupta.core.review import _units
+from chitragupta.core.review._paths import report_dir
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
+from chitragupta.core.review._result_authors import CheckAuthor, authors
 from chitragupta.core.review._result_findings import CheckFinding, findings
 from chitragupta.core.review.agenda._identity import section_anchor
 from chitragupta.core.review.agenda._sources import _read_aid_json
 
-__all__ = ["CheckFinding", "CheckResult", "ReviewResultsPayload", "build_results"]
+__all__ = [
+    "CheckAuthor",
+    "CheckFinding",
+    "CheckResult",
+    "OtherReport",
+    "ReviewResultsPayload",
+    "build_results",
+]
 
 CHECKS = (
     "provenance",
@@ -59,11 +68,23 @@ class CheckResult(TypedDict):
     files: dict[str, str]
     # Empty unless this check was asked for.
     findings: list[CheckFinding]
+    # Authorship's own rows, each with its counts; empty for another check, or when not asked for.
+    authors: list[CheckAuthor]
+
+
+class OtherReport(TypedDict):
+    # The word in the report's file name, such as a retired aid's or a check of another genre's.
+    kind: str
+    modified: str | None
+    stale: bool
+    files: dict[str, str]
 
 
 class ReviewResultsPayload(Envelope, results.Noted):
     draft: str
     checks: list[CheckResult]
+    # Filed for this draft by none of its checks. The agenda is not here: it is no single check.
+    others: list[OtherReport]
 
 
 # `book assemble` composes these two names and no other; the outline is what makes the folder a
@@ -98,8 +119,8 @@ def _current(path: Path, report: Path) -> bool:
     )
 
 
-def _files(draft: Path, aid: str) -> dict[str, str]:
-    paths = {fmt: review.report_path(draft, aid, fmt) for fmt in _FORMATS}
+def _files(draft: Path, kind: str) -> dict[str, str]:
+    paths = {fmt: report_dir(draft) / f"{draft.stem}.{kind}.{fmt}" for fmt in _FORMATS}
     return {fmt: draft_relpath(path) for fmt, path in paths.items() if _current(path, paths["md"])}
 
 
@@ -118,6 +139,7 @@ class _Read(NamedTuple):
     said: str | None
     findings: list[CheckFinding]
     chosen: str | None = None
+    authors: tuple[CheckAuthor, ...] = ()
 
 
 def _read(draft: Path, aid: str, on_disk: bool, asked: bool, recorded: list[str]) -> _Read:
@@ -135,6 +157,7 @@ def _read(draft: Path, aid: str, on_disk: bool, asked: bool, recorded: list[str]
         _result_words.SENTENCES[aid](source.data, rows),
         findings(aid, source.data, rows) if asked else [],
         _result_options.chosen(aid, source.data, recorded),
+        tuple(authors(rows)) if asked and aid == "authorship" else (),
     )
 
 
@@ -154,7 +177,21 @@ def _check(
         chosen=read.chosen,
         files=_files(draft, aid) if on_disk else {},
         findings=_placed(draft, read.findings, stale),
+        authors=list(read.authors),
     )
+
+
+def _others(draft: Path, shown: list[str], reports: list[ReportFile]) -> list[OtherReport]:
+    return [
+        OtherReport(
+            kind=report["kind"],
+            modified=report["modified"],
+            stale=report["stale"],
+            files=_files(draft, report["kind"]),
+        )
+        for report in reports
+        if filed(report) and report["kind"] not in (*shown, "agenda")
+    ]
 
 
 INVOCATION = Invocation("review results", Positional("draft", kind="path"), Option("aid", "--aid"))
@@ -166,9 +203,11 @@ def build_results(draft: Path, *, aid: str | None = None) -> ReviewResultsPayloa
     shown = _shown(path)
     if aid is not None and aid not in shown:
         raise UsageRefused(f"{path.name} has no {aid} check; it has {', '.join(shown)}.")
-    reports = {report["kind"]: report for report in report_files(path)}
+    on_disk = report_files(path)
+    reports = {report["kind"]: report for report in on_disk}
     recorded = _recorded(path)
     return ReviewResultsPayload(
         draft=draft_relpath(path),
         checks=[_check(path, each, reports.get(each), each == aid, recorded) for each in shown],
+        others=_others(path, shown, on_disk),
     )

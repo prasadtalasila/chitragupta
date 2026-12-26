@@ -30,7 +30,6 @@ export const SCREEN_HELP: Readonly<Record<Exclude<Screen, "corpus" | "draft">, H
   reader: outline("-picking-from-the-reader"),
   book: book("-the-steps-at-a-glance"),
   dossier: iterating("-step-2-leave-the-dossier-alone"),
-  review: review("-the-review-page"),
   activity: review("-activity-every-draft-at-once"),
 };
 
@@ -82,10 +81,8 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   report: review("-the-agenda-as-one-worklist"),
   "style-notes": AIDS,
   figure: AIDS,
-  authorship: review("-who-wrote-what"),
   tokens: STEPS,
   versions: VERSIONS,
-  "declare-author": VERSIONS,
   status: STEPS,
   brief: STEPS,
   "check-evidence": STEPS,

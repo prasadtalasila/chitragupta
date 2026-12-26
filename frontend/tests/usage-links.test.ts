@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createAppRouter } from "@/router";
 
 import { dossierFile } from "@/usage/parts";
-import { dossierLink, draftLink, draftOpen, draftScreen, paperLink, reviewLink, topicsLink, usageOf } from "@/usage/links";
+import { checksOpen, dossierLink, dossierOpen, draftLink, draftOpen, paperLink, reviewLink, topicsLink, usageOf } from "@/usage/links";
 
 const USAGE = "paper=sample_dt_sync_2023&ask=1";
 
@@ -18,7 +18,8 @@ describe("links out of a usage answer", () => {
   });
 
   it("opens a draft's dossier or reviews with the question kept", () => {
-    expect(draftScreen("dt-overview/survey", "reviews", USAGE)).toEqual({ path: "/drafts/dt-overview/survey/-/reviews", query: { usage: USAGE } });
+    expect(checksOpen("dt-overview/survey", USAGE)).toEqual({ path: "/drafts/dt-overview/survey", query: { step: "checks", usage: USAGE } });
+    expect(dossierOpen("dt-overview/survey", USAGE)).toEqual({ path: "/drafts/dt-overview/survey/-/dossier", query: { usage: USAGE } });
   });
 
   it("opens a dossier file at a line, or at the paper when there is no line", () => {
@@ -29,7 +30,7 @@ describe("links out of a usage answer", () => {
   });
 
   it("opens a review filtered to the paper", () => {
-    expect(reviewLink("dt-overview/survey", "support", "sample_dt_sync_2023", USAGE)).toEqual({ path: "/drafts/dt-overview/survey/-/reviews/support", query: { key: "sample_dt_sync_2023", usage: USAGE } });
+    expect(reviewLink("dt-overview/survey", "support", "sample_dt_sync_2023", USAGE)).toEqual({ path: "/drafts/dt-overview/survey", query: { step: "checks", check: "support", key: "sample_dt_sync_2023", usage: USAGE } });
   });
 
   it("opens a paper in the reader", () => {

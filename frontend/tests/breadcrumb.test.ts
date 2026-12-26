@@ -93,7 +93,7 @@ describe("the breadcrumb", () => {
 
   it.each([
     [`/drafts/${KEY}`, [["Survey", false], [TITLE, true]]],
-    [`/drafts/${KEY}/-/reviews`, [["Survey", false], [TITLE, true], ["Reviews", false]]],
+    [`/drafts/${KEY}/-/dossier`, [["Survey", false], [TITLE, true], ["Dossier", false]]],
     [`/paper/${OVERVIEW}?q=twin`, [["Find", false], ["“twin”", true], [OVERVIEW, true]]],
   ] as const)("lets only a title or a query shrink on %s, each crumb's words in its tooltip", async (path, expected) => {
     await mountWithApp(BreadcrumbNav, {}, path);

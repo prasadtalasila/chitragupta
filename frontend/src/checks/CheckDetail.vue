@@ -1,25 +1,32 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 
 import type { Payload } from "@/api/commands";
-import type { CheckFinding, CheckResult } from "@/api/generated/review/results";
+import type { CheckAuthor, CheckFinding, CheckResult } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
+import { focusOf, names } from "@/document/focus";
 import { ageOf } from "@/landing/age";
 import { timeOf } from "@/lib/day";
 import RunsView from "@/runs/RunsView.vue";
 import { CHECK_RUNS, type Run } from "@/workspace/catalogue";
 
+import AuthorshipDetail from "./AuthorshipDetail.vue";
 import DownloadMenu from "./DownloadMenu.vue";
 import FindingsTable from "./FindingsTable.vue";
+import OnlyPaper from "./OnlyPaper.vue";
 import type { Check } from "./questions";
+import ReadReport from "./ReadReport.vue";
 import type { CheckRuns } from "./runs";
 
-type File = (run: Run, body: Record<string, unknown>) => Promise<Payload | null>;
+type File = (aid: string, run: Run, body: Record<string, unknown>) => Promise<Payload | null>;
 
-const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; reading: boolean; runs: CheckRuns; alone: boolean; file: File }>();
+const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; authors: readonly CheckAuthor[] | null; reading: boolean; runs: CheckRuns; alone: boolean; file: File }>();
 const emit = defineEmits<{ run: []; make: []; back: [] }>();
+const route = useRoute();
 const more = ref(false);
+const whole = ref(false);
 const undownloaded = ref("");
 // The form under which the last run was refused says why itself.
 const inForm = ref(false);
@@ -32,6 +39,13 @@ const running = computed(() => mine.value && !props.runs.making);
 const filed = computed(() => Object.keys(props.result.files).length > 0);
 const problem = computed(() => (inForm.value && (more.value || props.result.needs) ? "" : props.runs.problems[props.check.aid]) || props.runs.skipped[props.check.aid] || undownloaded.value);
 const waits = computed(() => props.runs.running !== null && !formRuns.value);
+const authorship = computed(() => props.check.aid === "authorship");
+// The paper a link asks about. Authorship names none.
+const only = computed(() => (authorship.value ? undefined : focusOf(route.query)?.key));
+const named = computed(() => {
+  const key = only.value;
+  return key === undefined ? props.findings : props.findings && props.findings.filter((each) => names([each.citekey, each.text, each.note].join("\n"), key));
+});
 const fixed = computed(() => ({ draft: props.draft }));
 const baseline = computed((): Record<string, string> => (props.result.files.json ? { baseline: props.result.files.json } : {}));
 const print = computed(() => props.check.run.replace("POST", "GET").replace(/\/write$/, "") as Run);
@@ -55,17 +69,28 @@ function make(): void {
   emit("make");
 }
 
-async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
+async function own(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
   begin();
   formRuns.value = true;
   try {
-    return await props.file(run, body);
-  } catch (error) {
-    inForm.value = true;
-    throw error;
+    return await props.file(props.check.aid, run, body);
   } finally {
     formRuns.value = false;
   }
+}
+
+async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
+  try {
+    return await own(run, body);
+  } catch (error) {
+    inForm.value = true;
+    throw error;
+  }
+}
+
+// With no renders, which are most of the wait.
+function refile(): Promise<Payload | null> {
+  return own(props.check.run, { draft: props.draft, formats: ["md"] });
 }
 
 // The page shows this report itself, so the form shows no file.
@@ -86,14 +111,19 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
       <p data-check-said class="font-semibold">{{ result.said ?? "Not run yet." }}</p>
       <p v-if="result.stale" data-check-old class="text-xs text-amber-700 dark:text-amber-300">older than the draft</p>
     </div>
-    <FindingsTable v-if="findings?.length" :findings="findings" :finds="check.finds" class="w-full" />
+    <OnlyPaper v-if="only" :only="only" />
+    <p v-if="only && filed && named && !named.length" data-none-named role="status" class="text-muted-foreground">No finding here names {{ only }}</p>
+    <AuthorshipDetail v-if="authorship" :draft="draft" :authors="authors" :modified="result.modified" :waits="waits" :refile="refile" />
+    <FindingsTable v-else-if="named?.length" :key="only" :findings="named" :finds="check.finds" class="w-full" />
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">
       <Button v-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
+      <Button v-if="result.files.md" data-read-report size="sm" variant="outline" :aria-expanded="whole" @click="whole = !whole">{{ whole ? "Close the report" : "Read the report" }}</Button>
       <DownloadMenu v-if="filed" :name="check.label" :files="result.files" :makes="!result.files.pdf && !result.needs" :making="making" :busy="runs.running !== null" @make="make" @failed="undownloaded = writeProblem($event, 'file')" />
       <span v-if="result.modified" data-check-age :title="timeOf(result.modified)" class="text-muted-foreground text-xs">{{ ageOf(result.modified) }}</span>
       <span v-if="result.chosen" data-check-chosen class="text-muted-foreground text-xs">{{ result.chosen }}</span>
     </div>
+    <ReadReport v-if="whole && result.files.md" :draft="draft" :name="check.label" :path="result.files.md" :modified="result.modified" :only="only" />
     <template v-if="result.needs">
       <p data-check-needs>{{ result.needs }}</p>
       <fieldset data-check-query :disabled="waits" class="w-full">

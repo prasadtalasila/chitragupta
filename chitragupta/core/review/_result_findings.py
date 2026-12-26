@@ -8,8 +8,9 @@ from typing import TypedDict
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES
 from chitragupta.core.review._digest_render import _excerpt
 from chitragupta.core.review._quotation_render import _near, which
+from chitragupta.core.review._result_authors import declared, shown
 from chitragupta.core.review._result_phrases import reason, top
-from chitragupta.core.review._result_words import author, in_doubt, share
+from chitragupta.core.review._result_words import in_doubt, share
 from chitragupta.core.review.verbatim_check._scan_notes import _page_range
 
 
@@ -156,12 +157,11 @@ def _authorship(_: dict, rows: list[dict]) -> list[CheckFinding]:
 def _author(row: dict, rows: list[dict]) -> CheckFinding:
     counts = [(row[name], noun) for name, noun in _KINDS if row[name]]
     held = ", ".join(f"{count} {noun}{'' if count == 1 else 's'}" for count, noun in counts)
-    declared = f"; {row['declared']} declared, not recorded" if row["declared"] else ""
-    name = author(row["author"], rows)
+    said = declared(row)
     return _finding(
         {"id": row["author"]},
-        "You" if name == "you" else name,
-        f"{share(row, rows)}: {held}{declared}",
+        shown(row, rows),
+        f"{share(row, rows)}: {held}{f'; {said}' if said else ''}",
     )
 
 

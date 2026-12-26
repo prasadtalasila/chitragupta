@@ -6,14 +6,14 @@ import { RouterLink } from "vue-router";
 import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { draftUrl } from "@/lib/draftUrls";
+import { draftUrl, reportAt } from "@/lib/draftUrls";
 import IconButton from "@/shell/IconButton.vue";
 
 // `reviews`: the draft's count of review reports, and `stale` of those older than the draft; null while the index is not known.
 const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: number | null; stale: number | null; mode: "menu" | "sheet" }>();
 const open = defineModel<boolean>("open", { default: false });
 const title = computed(() => props.entry.title ?? props.entry.name);
-const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: draftUrl(props.entry.name, "reviews") }));
+const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: reportAt(props.entry.name) }));
 const none = computed(() => props.reviews === 0);
 const staleNote = computed(() => (props.stale ? `${props.stale} of ${props.reviews} reports are older than the draft` : null));
 
@@ -37,7 +37,7 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
           <RouterLink :to="links.draft" :class="ROW">Open the draft</RouterLink>
           <RouterLink :to="links.dossier" :class="ROW"><span>Open the dossier</span> <span v-if="drifted" :class="[CHIP, DRIFT]">drift</span></RouterLink>
           <span v-if="none" aria-disabled="true" :class="[ROW, 'text-muted-foreground']">No reviews</span>
-          <RouterLink v-else :to="links.reviews" :class="ROW"><span>Open reviews</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
+          <RouterLink v-else :to="links.reviews" :class="ROW"><span>Open the checks</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
         </nav>
       </PopoverContent>
     </Popover>
@@ -50,7 +50,7 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
         <RouterLink :to="links.draft" :class="ROW">Open the draft</RouterLink>
         <RouterLink :to="links.dossier" :class="ROW"><span>Open the dossier</span> <span v-if="drifted" :class="[CHIP, DRIFT]">drift</span></RouterLink>
         <span v-if="none" aria-disabled="true" :class="[ROW, 'text-muted-foreground']">No reviews</span>
-        <RouterLink v-else :to="links.reviews" :class="ROW"><span>Open reviews</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
+        <RouterLink v-else :to="links.reviews" :class="ROW"><span>Open the checks</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
       </nav>
     </SheetContent>
   </Sheet>

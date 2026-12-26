@@ -37,10 +37,6 @@ function step(id: string, group: Group, label: string, view: StepView, runs: rea
 
 const GUIDED = { guided: true };
 
-function report(id: string, label: string, leaf: string): Step {
-  return step(id, "review", label, "runs", filed(leaf));
-}
-
 function filed(leaf: string): readonly Run[] {
   return [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`];
 }
@@ -108,7 +104,7 @@ export const CATALOGUE: readonly Step[] = [
   step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
   step("checks", "review", "Checks", "checks", [], {
     ...GUIDED,
-    also: ["GET /api/review/results", ...Object.values(CHECK_RUNS).flat(), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject"],
+    also: ["GET /api/review/results", ...Object.values(CHECK_RUNS).flat(), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
   }),
   step("style", "review", "Style", "runs", ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore"], {
     ...GUIDED,
@@ -120,8 +116,7 @@ export const CATALOGUE: readonly Step[] = [
     also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept"],
   }),
   step("style-notes", "review", "Style notes", "runs", ["GET /api/draft/style-notes/show"]),
-  report("figure", "Figure", "figure"),
-  report("authorship", "Authorship", "authorship"),
+  step("figure", "review", "Figure", "runs", filed("figure")),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], {
     ...GUIDED,
@@ -136,7 +131,6 @@ export const CATALOGUE: readonly Step[] = [
       "POST /api/draft/dossier/restore/force",
     ],
   }),
-  step("declare-author", "backup", "Declare author", "runs", ["POST /api/draft/dossier/declare-author"]),
   step("status", "dossier", "Status", "runs", ["GET /api/draft/dossier/status"]),
   step("brief", "dossier", "Brief", "runs", ["GET /api/draft/dossier/brief"]),
   step("check-evidence", "dossier", "Check evidence", "runs", ["GET /api/draft/dossier/check-evidence"]),
@@ -177,6 +171,8 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   uncited: { label: "Uncited", opens: { step: "checks", check: "uncited" } },
   union: { label: "Union", opens: { step: "checks", check: "union" } },
   digest: { label: "Digest", opens: { step: "checks", check: "digest" } },
+  authorship: { label: "Authorship", opens: { step: "checks", check: "authorship" } },
+  "declare-author": { label: "Declare author", opens: { step: "checks", check: "authorship" } },
   evidence: { opens: { step: "retrieval" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },

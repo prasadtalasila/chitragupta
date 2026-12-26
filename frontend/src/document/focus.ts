@@ -65,14 +65,22 @@ export function targetIn(root: HTMLElement, line: number | null, key: string): H
 }
 
 function entries(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>("li, tbody tr, p")].filter((element) => !(element.tagName === "P" && element.parentElement!.tagName === "LI"));
+  return [...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6, li, tbody tr, p")].filter((element) => !(element.tagName === "P" && element.parentElement!.tagName === "LI"));
 }
 
-// A display filter over the text the report holds: every entry not naming the key is hidden, headings stay.
+// A display filter over the text the report holds: every entry not naming the key, itself or in the
+// heading just above it, is hidden; a heading stays unless it cites another paper.
 export function keepOnly(root: HTMLElement, key: string | undefined): number {
   let kept = 0;
+  let under = false;
   for (const entry of entries(root)) {
-    entry.hidden = key !== undefined && !names(entry.textContent!, key);
+    const named = key === undefined || names(entry.textContent!, key);
+    if (/^H\d$/.test(entry.tagName)) {
+      under = named;
+      entry.hidden = !named && /\[@/.test(entry.textContent!);
+      continue;
+    }
+    entry.hidden = !named && !under;
     if (!entry.hidden) kept += 1;
   }
   return kept;

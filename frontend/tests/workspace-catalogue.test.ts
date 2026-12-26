@@ -25,8 +25,6 @@ const EXCLUDED: Readonly<Record<Run, string>> = {
 };
 
 const SHARED: Readonly<Record<Run, string>> = {
-  "GET /api/review/authorship": "Checks shows Authorship beside the other checks, and its own step still runs it.",
-  "POST /api/review/authorship/write": "Checks runs it as it runs every check, and its own step still does.",
   [TOKENS]: "A draft's Cost › Tokens is the corpus's Cost › Tokens narrowed to that draft.",
 };
 
@@ -50,7 +48,8 @@ describe("the step catalogue", () => {
     const views = [...READ_VIEWS.map((view) => `GET ${view.path}`), ...WRITE_VIEWS.map((view) => `POST ${view.path}`)];
     const found = homes();
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
-    expect(found.get("GET /api/review/authorship")).toEqual(["step checks", "step authorship"]);
+    expect(found.get("GET /api/review/authorship")).toEqual(["step checks"]);
+    expect(found.get("POST /api/draft/dossier/declare-author")).toEqual(["step checks"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });
@@ -84,10 +83,9 @@ describe("the step catalogue", () => {
     expect(stepOf("nothing")).toBeNull();
   });
 
-  it("holds one Backup step besides Declare author", () => {
+  it("holds one Backup step", () => {
     expect(CATALOGUE.filter((step) => step.group === "backup").map((step) => [step.id, step.guided])).toEqual([
       ["versions", true],
-      ["declare-author", false],
     ]);
   });
 

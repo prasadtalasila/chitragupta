@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
-import type { CheckFinding, CheckResult } from "@/api/generated/review/results";
+import type { CheckResult, OtherReport } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import { getResults } from "@/api/results";
 
@@ -12,7 +12,8 @@ export function useChecks(draft: string, alone: () => boolean) {
   const route = useRoute();
   const checks = ref<CheckResult[] | null>(null);
   // Kept with the check they are of: another's never show under its name.
-  const held = ref<{ aid: string; findings: CheckFinding[] } | null>(null);
+  const held = ref<CheckResult | null>(null);
+  const others = ref<OtherReport[]>([]);
   const reading = ref(false);
   const unread = ref("");
   // Chosen once, so the page stays on it when a run gives an earlier check its first result.
@@ -20,15 +21,19 @@ export function useChecks(draft: string, alone: () => boolean) {
   let asked = 0;
 
   const named = computed(() => checks.value?.find((each) => each.aid === route.query.check)?.aid ?? null);
-  const aid = computed(() => named.value ?? (alone() ? null : first.value));
+  // A report no check makes, which the address may name too.
+  const other = computed(() => others.value.find((each) => each.kind === route.query.check) ?? null);
+  const aid = computed(() => named.value ?? (alone() || other.value ? null : first.value));
   const open = computed(() => checks.value?.find((each) => each.aid === aid.value) ?? null);
-  const findings = computed(() => (held.value?.aid === aid.value ? held.value!.findings : null));
+  const mine = computed(() => (held.value?.aid === aid.value ? held.value : null));
+  const findings = computed(() => mine.value?.findings ?? null);
+  const authors = computed(() => mine.value?.authors ?? null);
 
   // An answer newer than any still on its way, which is then dropped.
   function show(wanted: string | null, answer: readonly CheckResult[]): void {
     asked += 1;
     const found = answer.filter((each) => checkOf(each.aid));
-    if (wanted !== null) held.value = { aid: wanted, findings: found.find((each) => each.aid === wanted)!.findings };
+    if (wanted !== null) held.value = found.find((each) => each.aid === wanted)!;
     first.value ??= (found.find((each) => each.said !== null) ?? found[0]!).aid;
     checks.value = found;
     unread.value = "";
@@ -41,7 +46,9 @@ export function useChecks(draft: string, alone: () => boolean) {
     reading.value = true;
     try {
       const found = await getResults(draft, wanted);
-      if (mine === asked) show(wanted, found.checks);
+      if (mine !== asked) return;
+      others.value = found.others;
+      show(wanted, found.checks);
     } catch (error) {
       if (mine !== asked) return;
       unread.value = writeProblem(error);
@@ -61,5 +68,5 @@ export function useChecks(draft: string, alone: () => boolean) {
   });
   onScopeDispose(() => (asked = Infinity));
 
-  return { checks, aid, open, findings, reading, unread, read, take };
+  return { checks, others, other, aid, open, findings, authors, reading, unread, read, take };
 }

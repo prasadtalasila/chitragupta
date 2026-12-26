@@ -21,12 +21,12 @@ describe("the Versions step", () => {
     expect(document.querySelector('[data-step-view="versions"]')).not.toBeNull();
     expect(document.querySelector("[data-versions] input")).toBeNull();
     expect(rows()).toEqual([
-      ["006", "14 Dec 2026 10:05", "manual", "plain (no dossier)", "DiffDeclare author…"],
-      ["005", "14 Dec 2026 11:02", "manual", "sent to supervisor", "DiffRoll back…Back up…Declare author…"],
-      ["004", "14 Dec 2026 10:05", "agent-run", "end · webapp turn (claude-code)", "DiffRoll back…Back up…Declare author…"],
-      ["003", "14 Dec 2026 09:58", "webapp-bind", "", "DiffRoll back…Back up…Declare author…"],
-      ["002", "14 Dec 2026 10:05", "agent-run", "end · draft-reviser", "DiffRoll back…Back up…Declare author…"],
-      ["001", "10 Dec 2026 12:38", "mark-revision", "“re-ground”", "DiffRoll back…Back up…Declare author…"],
+      ["006", "14 Dec 2026 10:05", "manual", "plain (no dossier)", "Diff"],
+      ["005", "14 Dec 2026 11:02", "manual", "sent to supervisor", "DiffRoll back…Back up…"],
+      ["004", "14 Dec 2026 10:05", "agent-run", "end · webapp turn (claude-code)", "DiffRoll back…Back up…"],
+      ["003", "14 Dec 2026 09:58", "webapp-bind", "", "DiffRoll back…Back up…"],
+      ["002", "14 Dec 2026 10:05", "agent-run", "end · draft-reviser", "DiffRoll back…Back up…"],
+      ["001", "10 Dec 2026 12:38", "mark-revision", "“re-ground”", "DiffRoll back…Back up…"],
     ]);
   });
 

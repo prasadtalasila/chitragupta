@@ -18,6 +18,7 @@ def _check(aid, **over):
         "chosen": None,
         "files": {},
         "findings": [],
+        "authors": [],
         **over,
     }
 
@@ -53,6 +54,9 @@ PAYLOAD = {
             ],
         ),
     ],
+    "others": [
+        {"kind": "retention", "modified": "2026-11-03T10:00:00Z", "stale": True, "files": {}},
+    ],
 }
 
 
@@ -74,6 +78,9 @@ def test_the_text_gives_each_check_its_sentence_and_age():
         "      > Two lines.\n"
         "      its paragraph cites nothing\n"
         "      > You\n"
+        "\n"
+        "Also filed, by no check of this draft:\n"
+        "  retention (filed 2026-11-03, older than the draft)\n"
         "\n"
         "Each report is evidence for you to weigh, never a verdict.\n"
     )

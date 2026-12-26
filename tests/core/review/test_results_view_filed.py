@@ -128,3 +128,39 @@ class TestTheOptionsAReportWasFiledWith:
         path = review.report_path(draft, "uncited", "json")
         path.write_text(json.dumps({"aid": "uncited", "draft": "survey.md"}), encoding="utf-8")
         assert check(draft, "uncited")["chosen"] is None
+
+
+def others(draft):
+    return build_results(draft)["others"]
+
+
+class TestTheReportsOfNoCheck:
+    def test_one_of_a_kind_the_page_does_not_know_is_listed_with_its_files(self):
+        draft = drafted_as("# A\n")
+        folder = review.report_path(draft, "uncited").parent
+        folder.mkdir(parents=True)
+        for name in ("survey.retention.json", "survey.retention.md", "survey.retention.pdf"):
+            (folder / name).write_text("{}", encoding="utf-8")
+        os.utime(folder / "survey.retention.pdf", ns=(1, 1))
+        old = draft.stat().st_mtime - 60
+        for name in ("survey.retention.json", "survey.retention.md"):
+            os.utime(folder / name, (old, old))
+        [report] = others(draft)
+        assert (report["kind"], report["stale"]) == ("retention", True)
+        assert report["modified"]
+        assert report["files"] == {
+            "md": "content/review/dt/survey.retention.md",
+            "json": "content/review/dt/survey.retention.json",
+        }
+
+    def test_a_check_this_draft_does_not_have_is_there_once_filed(self):
+        draft = drafted_as("# A\n\nPenguins swim.\n")
+        builder("digest")(draft, formats=["md"])
+        assert [report["kind"] for report in others(draft)] == ["digest"]
+
+    def test_a_check_of_the_draft_and_the_agenda_are_not(self):
+        draft = drafted_as("# A\n\nPenguins swim.\n")
+        filed(draft, "uncited")
+        agenda = review.report_path(draft, "agenda")
+        agenda.write_text("# Agenda\n", encoding="utf-8")
+        assert others(draft) == []

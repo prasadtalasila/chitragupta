@@ -10,6 +10,7 @@ import type { Run } from "@/workspace/catalogue";
 
 import CheckDetail from "./CheckDetail.vue";
 import CheckList from "./CheckList.vue";
+import OtherReport from "./OtherReport.vue";
 import { checkOf } from "./questions";
 import { useCheckRuns } from "./runs";
 import { useChecks } from "./useChecks";
@@ -27,7 +28,8 @@ const runs = store.of(props.draft);
 const root = ref<HTMLElement | null>(null);
 const width = ref(Infinity);
 const alone = computed(() => width.value < BESIDE);
-const { checks, aid, open, findings, reading, unread, read, take } = useChecks(props.draft, () => alone.value);
+const { checks, others, other, aid, open, findings, authors, reading, unread, read, take } = useChecks(props.draft, () => alone.value);
+const current = computed(() => aid.value ?? other.value?.kind ?? null);
 // The list is the history entry before this one.
 let pushed = false;
 
@@ -46,7 +48,8 @@ watch(
 defineExpose({ reload: read });
 
 async function choose(chosen: string): Promise<void> {
-  const to = { query: { ...route.query, check: chosen } };
+  // A paper a link narrowed this check to, and a version it named, are not the next one's.
+  const to = { query: { ...route.query, check: chosen, key: undefined, at: undefined } };
   if (!alone.value) return void router.replace(to);
   await router.push(to);
   pushed = true;
@@ -60,7 +63,7 @@ function back(): void {
 }
 
 // Back on the list, by this page's button or the browser's: the check just left holds the place.
-watch(aid, async (now, before) => {
+watch(current, async (now, before) => {
   if (now !== null || before === null) return;
   pushed = false;
   await nextTick();
@@ -81,10 +84,10 @@ async function runAll(): Promise<void> {
   props.onChanged?.();
 }
 
-async function file(run: Run, body: Record<string, unknown>): Promise<Payload | null> {
+async function file(filed: string, run: Run, body: Record<string, unknown>): Promise<Payload | null> {
   shell.said = "";
   try {
-    return await store.file(props.draft, aid.value!, run, body);
+    return await store.file(props.draft, filed, run, body);
   } finally {
     props.onChanged?.();
   }
@@ -99,8 +102,9 @@ async function file(run: Run, body: Record<string, unknown>): Promise<Payload | 
       <Button data-checks-again size="sm" variant="outline" @click="read">Try again</Button>
     </div>
     <div v-if="checks" class="grid items-start gap-6" :class="!alone && 'grid-cols-[11rem_minmax(0,1fr)]'">
-      <CheckList v-if="!alone || !open" :checks="checks" :current="aid" :runs="runs" :class="!alone && 'sticky top-0'" @choose="choose" @all="runAll" @stop="store.stop(draft)" />
-      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :reading="reading" :runs="runs" :alone="alone" :file="file" @run="runOne()" @make="runOne(true)" @back="back" />
+      <CheckList v-if="!alone || !current" :checks="checks" :others="others" :current="current" :runs="runs" :class="!alone && 'sticky top-0'" @choose="choose" @all="runAll" @stop="store.stop(draft)" />
+      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :authors="authors" :reading="reading" :runs="runs" :alone="alone" :file="file" @run="runOne()" @make="runOne(true)" @back="back" />
+      <OtherReport v-else-if="other" :key="other.kind" :draft="draft" :report="other" :alone="alone" @back="back" />
     </div>
   </div>
 </template>

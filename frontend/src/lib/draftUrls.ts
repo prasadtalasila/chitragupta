@@ -4,7 +4,7 @@ import type { DossierEntry } from "@/api/generated/draft/dossier/list";
 import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 
-export type DraftView = "dossier" | "reviews";
+export type DraftView = "dossier";
 
 // A bare "-" segment is written %2D, so no key can hold the "/-/" that starts a view.
 function encodedKey(key: string): string {
@@ -18,6 +18,16 @@ export function draftUrl(key: string, view?: DraftView, item?: string): string {
   const base = `/drafts/${encodedKey(key)}`;
   if (!view) return base;
   return `${base}/-/${view}${item ? `/${encodeURIComponent(item)}` : ""}`;
+}
+
+// Where a filed report is read: the agenda in the Report step, every other on the Checks page. No kind: that page.
+export function reportStep(kind?: string): { step: string; check?: string } {
+  if (kind === "agenda") return { step: "report" };
+  return kind ? { step: "checks", check: kind } : { step: "checks" };
+}
+
+export function reportAt(key: string, kind?: string, query: LocationQueryRaw = {}): { path: string; query: LocationQueryRaw } {
+  return { path: draftUrl(key), query: { ...reportStep(kind), ...query } };
 }
 
 export function keyOf(draftPath: string, entries: readonly DossierEntry[]): string | null {

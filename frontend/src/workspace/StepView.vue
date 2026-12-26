@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from "vue";
-import { useRoute } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import type { Focus } from "@/document/focus";
@@ -27,12 +26,6 @@ const shown = ref<{ reload(): Promise<void> | undefined } | null>(null);
 const held = computed(() => (props.step.id === "content" && unwritten(props.stage) ? props.stage! : null));
 const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
 const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
-const route = useRoute();
-// The version whose row opened Declare author; its author is most often the agents.
-const preset = computed(() => ({
-  ...(props.step.id === "declare-author" ? { author: "agents" } : {}),
-  ...(typeof route.query.at === "string" ? { at: route.query.at } : {}),
-}));
 
 defineExpose({ reload: () => shown.value?.reload() });
 </script>
@@ -54,7 +47,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <VersionsView v-else-if="step.view === 'versions'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
     <ChecksView v-else-if="step.view === 'checks'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
-    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
+    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits, carry, carryBlocked, dirty, expect }">
         <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />

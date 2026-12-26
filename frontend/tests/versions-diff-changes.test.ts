@@ -102,10 +102,10 @@ describe("a diff while something else happens", () => {
   it("leaves focus alone when the report closed was not being read", async () => {
     await at(observer);
     await press(diff());
-    find("[data-versions-declare]").focus();
+    find("[data-step-id=content]").focus();
     agentWrote();
     await settle();
-    expect([card(), document.activeElement]).toEqual([null, find("[data-versions-declare]")]);
+    expect([card(), document.activeElement]).toEqual([null, find("[data-step-id=content]")]);
   });
 
   it("compares again when the draft changed while a diff ran", async () => {
@@ -128,7 +128,7 @@ describe("a diff while something else happens", () => {
     diff().focus();
     diff().click();
     await vi.waitFor(() => expect(calls(fetcher, DIFF)).toBe(1));
-    const elsewhere = find("[data-versions-declare]");
+    const elsewhere = find("[data-step-id=content]");
     elsewhere.focus();
     release();
     await vi.waitFor(() => expect(card()).not.toBeNull());

@@ -23,6 +23,12 @@
         "$ref": "#/$defs/CheckResult"
       }
     },
+    "others": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OtherReport"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -36,10 +42,59 @@
     "version",
     "draft",
     "checks",
+    "others",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "CheckAuthor": {
+      "title": "CheckAuthor",
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "words": {
+          "type": "integer"
+        },
+        "equations": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "figures": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "share": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "author",
+        "words",
+        "equations",
+        "code",
+        "figures",
+        "kept",
+        "share",
+        "note"
+      ],
+      "additionalProperties": false
+    },
     "CheckFinding": {
       "title": "CheckFinding",
       "type": "object",
@@ -165,6 +220,12 @@
           "items": {
             "$ref": "#/$defs/CheckFinding"
           }
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CheckAuthor"
+          }
         }
       },
       "required": [
@@ -176,7 +237,43 @@
         "needs",
         "chosen",
         "files",
-        "findings"
+        "findings",
+        "authors"
+      ],
+      "additionalProperties": false
+    },
+    "OtherReport": {
+      "title": "OtherReport",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "modified",
+        "stale",
+        "files"
       ],
       "additionalProperties": false
     }

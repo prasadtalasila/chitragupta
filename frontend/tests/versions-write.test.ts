@@ -115,9 +115,9 @@ describe("a write from the Versions step", () => {
     await ready();
     find("[data-confirm-go]").click();
     await vi.waitFor(() => expect(find("[data-confirm-write]")).toBeNull());
-    find("[data-versions-declare]").focus();
+    find("[data-step-id=content]").focus();
     await settle();
-    expect(document.activeElement).toBe(find("[data-versions-declare]"));
+    expect(document.activeElement).toBe(find("[data-step-id=content]"));
   });
 
   it("changes nothing when the person cancels", async () => {

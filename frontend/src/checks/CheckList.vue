@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { CheckResult } from "@/api/generated/review/results";
+import type { CheckResult, OtherReport } from "@/api/generated/review/results";
 import { Button } from "@/components/ui/button";
 
-import { QUESTIONS } from "./questions";
+import { kindLabel, QUESTIONS } from "./questions";
 import type { CheckRuns } from "./runs";
 
-const props = defineProps<{ checks: readonly CheckResult[]; current: string | null; runs: CheckRuns }>();
+const ROW = "group hover:bg-accent aria-[current]:bg-accent flex w-full items-baseline gap-1.5 rounded-md px-2 py-1 text-start aria-[current]:font-semibold";
+
+const props = defineProps<{ checks: readonly CheckResult[]; others: readonly OtherReport[]; current: string | null; runs: CheckRuns }>();
 const emit = defineEmits<{ choose: [aid: string]; all: []; stop: [] }>();
 
 const groups = computed(() =>
@@ -33,7 +35,7 @@ function press(): void {
             type="button"
             :data-check="check.aid"
             :aria-current="check.aid === current || undefined"
-            class="group hover:bg-accent aria-[current]:bg-accent flex w-full items-baseline gap-1.5 rounded-md px-2 py-1 text-start aria-[current]:font-semibold"
+            :class="ROW"
             @click="emit('choose', check.aid)"
           >
             {{ check.label }}
@@ -44,6 +46,17 @@ function press(): void {
             <span v-else-if="check.said === null" class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current]:text-accent-foreground text-xs font-normal">{{ " not run" }}</span>
           </button>
           <p v-if="runs.told && check.needs" data-check-left class="text-muted-foreground px-2 pb-1 text-xs">{{ check.needs }}</p>
+        </li>
+      </ul>
+    </section>
+    <section v-if="others.length" data-checks-others class="flex flex-col gap-0.5">
+      <h2 class="text-muted-foreground px-2 text-xs">Other reports</h2>
+      <ul>
+        <li v-for="report in others" :key="report.kind">
+          <button type="button" :data-check="report.kind" :aria-current="report.kind === current || undefined" :class="ROW" @click="emit('choose', report.kind)">
+            {{ kindLabel(report.kind) }}
+            <span v-if="report.stale" class="text-xs font-normal text-amber-700 dark:text-amber-300">{{ " old" }}</span>
+          </button>
         </li>
       </ul>
     </section>

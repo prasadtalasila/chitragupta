@@ -5,7 +5,7 @@ import { RouterLink } from "vue-router";
 import type { DossierDiscoverPayload, DraftRow } from "@/api/generated/draft/dossier/discover";
 
 import LedgerWarning from "./LedgerWarning.vue";
-import { draftLink, draftOpen, draftScreen } from "./links";
+import { checksOpen, dossierOpen, draftLink, draftOpen } from "./links";
 import { cited, judgementLinks, fileOf, GO, runsOf } from "./parts";
 import UsageJudgement from "./UsageJudgement.vue";
 import UsagePill from "./UsagePill.vue";
@@ -21,8 +21,8 @@ const runs = computed(() => runsOf(props.answer.rows as DraftRow[]));
         <h2 class="text-lg font-semibold break-words">{{ run.draft }}</h2>
         <span v-if="run.path" class="text-muted-foreground text-xs">{{ fileOf(run.path) }}</span>
         <RouterLink v-if="run.path" :to="draftOpen(run.draft, usage)" :class="GO">Open draft</RouterLink>
-        <RouterLink :to="draftScreen(run.draft, 'dossier', usage)" :class="GO">Dossier</RouterLink>
-        <RouterLink :to="draftScreen(run.draft, 'reviews', usage)" :class="GO">Reviews</RouterLink>
+        <RouterLink :to="dossierOpen(run.draft, usage)" :class="GO">Dossier</RouterLink>
+        <RouterLink :to="checksOpen(run.draft, usage)" :class="GO">Checks</RouterLink>
       </header>
       <div class="border-border overflow-x-auto rounded-lg border">
         <table class="w-full text-sm">

@@ -19,7 +19,7 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
-const OLD = { overlap: "verbatim", verbatim: "verbatim", coverage: "coverage", provenance: "provenance", quotation: "quotation", support: "support", synthesis: "synthesis", uncited: "uncited", union: "union", digest: "digest" };
+const OLD = { overlap: "verbatim", verbatim: "verbatim", coverage: "coverage", provenance: "provenance", quotation: "quotation", support: "support", synthesis: "synthesis", uncited: "uncited", union: "union", digest: "digest", authorship: "authorship", "declare-author": "authorship" };
 
 async function linked(query: string) {
   checksServer();
@@ -47,9 +47,9 @@ describe("a link to a check's old step", () => {
 });
 
 describe("the Checks step", () => {
-  it("comes first in Review, guided, and takes over ten steps", () => {
+  it("comes first in Review, guided, and takes over twelve steps", () => {
     const review = CATALOGUE.filter((step) => step.group === "review").map((step) => step.id);
-    expect(review).toEqual(["checks", "style", "report", "style-notes", "figure", "authorship"]);
+    expect(review).toEqual(["checks", "style", "report", "style-notes", "figure"]);
     expect(stepOf("checks")).toMatchObject({ label: "Checks", view: "checks", guided: true, runs: [], marks: [] });
     expect(Object.entries(MERGED).filter(([, found]) => found.opens.step === "checks").map(([id, found]) => [id, found.opens.check])).toEqual(expect.arrayContaining(Object.entries(OLD)));
   });
