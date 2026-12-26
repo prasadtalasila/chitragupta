@@ -101,7 +101,7 @@ async function load(): Promise<void> {
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
     const mode = modeOf(props.name ?? props.draft);
-    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline);
+    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);

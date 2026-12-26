@@ -27,7 +27,10 @@ function pointer(target: Element): boolean {
 }
 
 beforeEach(setUp);
-afterEach(tearDown);
+afterEach(() => {
+  vi.useRealTimers();
+  tearDown();
+});
 
 describe("the bar over the editor", () => {
   it("opens only once its rewrite part has loaded and the actions are read, and then holds every button", async () => {
@@ -49,6 +52,24 @@ describe("the bar over the editor", () => {
     await look();
     await mounting;
     expect(seen).toEqual([FULL]);
+  });
+
+  it("opens without the actions 5 s after it asked for them, and takes them in when they come", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const list = deferred();
+    world.replies[LIST] = [list.reply];
+    const mounting = opened();
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    await mounting;
+    await select("ends here");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(bar()).toBeNull();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await settle();
+    expect(names(bar())).toEqual(["Ask for…", "Copy to…", "Move to…", "Edit actions"]);
+    list.done(rows(world.rows));
+    await settle();
+    expect(names(bar())).toEqual(FULL);
   });
 
   it("asks for the actions when the editor opens, not at the first selection", async () => {

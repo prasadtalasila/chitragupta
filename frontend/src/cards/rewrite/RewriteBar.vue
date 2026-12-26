@@ -111,7 +111,7 @@ function closed(event: Event): void {
     <PopoverAnchor as-child>
       <div ref="part" data-rewrite class="flex w-full flex-col items-center gap-1.5">
         <span role="status" class="sr-only">{{ heard ? blocked : "" }}</span>
-        <span v-if="blocked" data-rewrite-blocked class="px-1 text-xs"><span aria-hidden="true" class="me-1">⚠</span> {{ blocked }}</span>
+        <span v-if="blocked" data-rewrite-blocked aria-hidden="true" class="px-1 text-xs"><span class="me-1">⚠</span> {{ blocked }}</span>
         <span v-if="form === null && (ask.refused ?? store.problem)" role="alert" class="px-1 text-xs">{{ ask.refused ?? store.problem }}</span>
         <BarRow :tools="tools" pinned :words="words" :blocks="blocks" />
       </div>

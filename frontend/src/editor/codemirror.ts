@@ -117,6 +117,8 @@ export function createEditor(
   onLayout: () => void = () => undefined,
   onSelect: () => void = () => undefined,
   outline = false,
+  // A form over the draft asks about the selected words while it has the focus.
+  marksHeld = false,
 ): Editor {
   let opener: () => void;
   const cites = citeEditing(mode === "latex");
@@ -147,7 +149,7 @@ export function createEditor(
         rangeHistory,
         quietHistory,
         cites.extension,
-        heldSelection,
+        ...(marksHeld ? [heldSelection] : []),
         underlines,
         ...(outline ? [outlineFolding] : []),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),

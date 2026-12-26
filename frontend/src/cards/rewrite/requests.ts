@@ -80,10 +80,12 @@ export function useRewriteRequests(source: FollowSource) {
     if (words && (await ask(thread, words)) && typed.value[thread.id]?.trim() === words) typed.value[thread.id] = "";
   }
 
-  // A state answer is newer than any request the server took before it.
-  function answeredAbout(ids: readonly string[]): void {
-    for (const id of ids) if (asking.value[id]?.begun) delete asking.value[id];
+  const begunIds = () => new Set(Object.keys(asking.value).filter((id) => asking.value[id]!.begun));
+
+  // A state answer is newer than any request the server had taken when it was asked for, `before`, and than no other.
+  function answeredAbout(ids: readonly string[], before: ReadonlySet<string>): void {
+    for (const id of ids) if (before.has(id)) delete asking.value[id];
   }
 
-  return { typed, refused, writing, blocked, running, answeredAbout, ask, send, reject };
+  return { typed, refused, writing, blocked, running, begunIds, answeredAbout, ask, send, reject };
 }

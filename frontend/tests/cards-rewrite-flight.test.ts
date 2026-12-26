@@ -138,6 +138,21 @@ describe("a card whose request is on its way", () => {
     expect(interrupt).toHaveBeenCalledTimes(1);
   });
 
+  it("does not take an answer asked for before the request as the word on it", async () => {
+    await ready();
+    await answered();
+    let told!: (threads: ReturnType<typeof done>[]) => void;
+    vi.mocked(rewriteState).mockImplementationOnce(() => new Promise((resolve) => (told = resolve)));
+    await reconnect();
+    await press("Again");
+    expect(accept().disabled).toBe(true);
+    told([done()]);
+    await settle();
+    expect(accept().disabled).toBe(true);
+    await tell(again, done(SECOND, { asked: "Again" }));
+    expect(accept().disabled).toBe(false);
+  });
+
   it("stops no turn when its own is over, or never began", async () => {
     const answer = holdRefine();
     await ready();
