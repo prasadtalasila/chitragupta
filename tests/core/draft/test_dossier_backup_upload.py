@@ -117,7 +117,10 @@ def test_a_backup_that_cannot_be_read_says_why(sent):
 
 def test_a_backup_that_unpacks_past_the_limit_is_refused(sent):
     huge(sent)
-    assert _refused(sent) == "It unpacks to more than 2 GB, so the rest was not read."
+    assert _refused(sent) == (
+        "It unpacks to more than 2 GB, so the rest was not read. In a terminal, "
+        "`draft dossier restore` takes larger backups."
+    )
 
 
 BAD = "tokens.jsonl line 2 in the archive is not a token record. Refusing the whole archive."

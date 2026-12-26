@@ -1,15 +1,19 @@
+import dataclasses
 import gzip
 import tarfile
+from pathlib import Path
 
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, _archive_checks
+from chitragupta.core.draft.dossier import DossierError, _archive, _archive_checks
 from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from tests.archive_kit import huge, tar_of
 
-TOO_LARGE = "It unpacks to more than 2 GB, so the rest was not read."
+ELSEWHERE = " In a terminal, `draft dossier restore` takes larger backups."
+TOO_LARGE = f"It unpacks to more than 2 GB, so the rest was not read.{ELSEWHERE}"
+TOO_MANY = "It holds too many files, or too long names, to read safely."
 TOO_DEEP = "It cannot be read: its headers are nested too deeply or need too much memory."
 
 
@@ -18,6 +22,11 @@ def archive(isolated_config, monkeypatch):
     monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
     config.PROJECT_ROOT.mkdir(parents=True, exist_ok=True)
     return config.PROJECT_ROOT / "drafts-a.tar.gz"
+
+
+def _limit(monkeypatch, name, **bounds):
+    found = getattr(_archive_checks, name)
+    monkeypatch.setattr(_archive_checks, name, dataclasses.replace(found, **bounds))
 
 
 def _problem():
@@ -40,9 +49,9 @@ def test_a_member_past_the_limit_is_not_read(archive):
 
 def test_what_follows_the_last_file_counts_too(archive, monkeypatch):
     size = _trailing(archive, 100_000)
-    monkeypatch.setattr(_archive_checks, "UNPACKED_LIMIT", size + 99_999)
+    _limit(monkeypatch, "SENT", unpacked=size + 99_999)
     assert _problem() == TOO_LARGE
-    monkeypatch.setattr(_archive_checks, "UNPACKED_LIMIT", size + 100_000)
+    _limit(monkeypatch, "SENT", unpacked=size + 100_000)
     assert _problem() is None
 
 
@@ -71,12 +80,46 @@ def test_a_damaged_header_does_not_pass_for_the_end(archive):
         restore(archive)
 
 
-def test_many_small_files_may_not_fill_the_memory(archive, monkeypatch):
-    names = [f"drafts/a{number}.md" for number in range(100)]
-    tar_of(archive, *names)
+def test_more_files_than_the_list_reads_are_told_where_to_go_and_restored(archive, monkeypatch):
+    tar_of(archive, *(f"drafts/a{number}.md" for number in range(100)))
     assert _problem() is None
-    monkeypatch.setattr(_archive_checks, "_HEADERS_LIMIT", 50_000)
-    assert _problem() == TOO_DEEP
+    _limit(monkeypatch, "SENT", files=99)
+    assert _problem() == TOO_MANY + ELSEWHERE
+    assert len(restore(archive).new) == 100
+
+
+def test_more_files_than_restore_reads_are_refused_in_a_true_sentence(archive, monkeypatch):
+    tar_of(archive, "drafts/a.md", "drafts/b.md")
+    _limit(monkeypatch, "OWN", files=1)
+    with pytest.raises(DossierError) as refused:
+        restore(archive)
+    assert str(refused.value) == f"{TOO_MANY} Nothing was restored."
+
+
+@pytest.mark.parametrize(
+    "name", ["drafts/" + "x/" * 100 + "a.md", "drafts/" + "y/" * 2100 + "a.md"]
+)
+def test_a_deep_or_long_name_the_list_refuses_is_still_restored(archive, monkeypatch, name):
+    monkeypatch.setattr(_archive, "refuse_blocked", lambda members: None)
+    monkeypatch.setattr(Path, "exists", lambda self: False)
+    tar_of(archive, name)
+    assert _problem() == TOO_MANY + ELSEWHERE
+    assert len(restore(archive).new) == 1
+
+
+def test_headers_alone_count_towards_the_limit(archive, monkeypatch):
+    tar_of(archive, *["drafts/a.md"] * 100)
+    _limit(monkeypatch, "SENT", unpacked=20_000)
+    assert _problem() == TOO_LARGE
+
+
+def test_a_file_kept_for_a_restore_drops_what_only_its_header_needed(archive):
+    info = tarfile.TarInfo("drafts/a.md")
+    info.uname = "u" * 40_000
+    info.pax_headers = {"comment": "x" * 10_000}
+    tar_of(archive, info)
+    with _archive_checks.checked_archive(archive) as (_, (kept,)):
+        assert (kept.pax_headers, kept.uname, kept.gname, kept.linkname) == ({}, "", "", "")
 
 
 def test_one_header_may_not_fill_the_memory(archive):
@@ -109,8 +152,8 @@ def _repeated(archive, count=3000):
 def _counting(monkeypatch):
     seen, checks = [], _archive_checks.safe_members
 
-    def counted(archive):
-        for found in checks(archive):
+    def counted(archive, bounds):
+        for found in checks(archive, bounds):
             seen.append(found)
             yield found
 
@@ -130,11 +173,12 @@ def test_a_small_file_that_gives_every_file_one_long_name_stops_at_the_first(arc
 def test_names_that_add_up_stop_before_the_next_is_kept(archive, monkeypatch):
     names = [f"drafts/{number:03d}.md" for number in range(100)]
     tar_of(archive, *names)
-    monkeypatch.setattr(_archive_checks, "_NAMES_LIMIT", len(names[0]) * 10)
+    _limit(monkeypatch, "SENT", names=len(names[0]) * 10)
+    _limit(monkeypatch, "OWN", names=len(names[0]) * 10)
     seen = _counting(monkeypatch)
-    assert _problem() == TOO_DEEP
+    assert _problem() == TOO_MANY + ELSEWHERE
     assert len(seen) == 10
-    with pytest.raises(DossierError, match="need too much memory"):
+    with pytest.raises(DossierError, match="^It holds too many files"):
         restore(archive)
 
 
@@ -148,7 +192,7 @@ def test_restore_reads_no_more_headers_than_the_list_does(archive):
 
 def test_restore_takes_a_backup_past_the_lists_limit(archive, monkeypatch):
     size = _trailing(archive, 100_000)
-    monkeypatch.setattr(_archive_checks, "UNPACKED_LIMIT", size)
+    _limit(monkeypatch, "SENT", unpacked=size)
     assert _problem() == TOO_LARGE
     assert restore(archive, force=True).performed
 
@@ -158,8 +202,6 @@ def test_restore_takes_a_backup_past_the_lists_limit(archive, monkeypatch):
     [
         "drafts/" + "x" * 300 + ".md",
         "drafts/" + "x" * 256 + "/a.md",
-        "drafts/" + "x/" * 3000,
-        "drafts/" + "x/" * 100,
     ],
 )
 def test_a_name_too_long_for_any_disk_is_refused(archive, name):
@@ -186,6 +228,8 @@ def _folder(name):
         (["drafts/z.md", _folder("drafts/z.md")], "drafts/z.md"),
         ([_folder("drafts/z.md/"), "drafts/z.md"], "drafts/z.md"),
         (["dossiers"], "dossiers"),
+        (["drafts/Z", "drafts/z/b.md"], "drafts/Z"),
+        (["drafts/\u00c4", "drafts/\u00e4/y/b.md"], "drafts/\u00c4"),
     ],
 )
 def test_a_name_that_is_a_file_and_a_folder_is_refused(archive, members, name):
@@ -201,4 +245,9 @@ def test_names_that_only_begin_alike_are_taken(archive):
     tar_of(
         archive, "drafts/z.md", "drafts/z", "drafts/z-a/b.md", _folder("drafts/y"), "drafts/y/c.md"
     )
+    assert _problem() is None
+
+
+def test_files_and_folders_that_differ_only_in_case_are_taken(archive):
+    tar_of(archive, "drafts/A.md", "drafts/a.md", _folder("drafts/B"), "drafts/b/c.md")
     assert _problem() is None

@@ -6,6 +6,7 @@ import sys
 import tarfile
 import zlib
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from gzip import GzipFile
 from pathlib import Path, PurePosixPath
 
@@ -26,27 +27,63 @@ UNREADABLE = (
     RecursionError,
     MemoryError,
 )
-# A small file can unpack to more than the disk or the memory holds, so a read stops at each of
-# these before it goes on. In bytes: all of it (not for `restore`, whose user may have a large
-# backup), its headers, and one header.
-UNPACKED_LIMIT = 2_147_483_648
-_HEADERS_LIMIT = 134_217_728
-_HEADER_LIMIT = 65_536
-# In characters: all names, one name, and one part of it, which no file system takes longer. Then
-# how deep a name goes.
-_NAMES_LIMIT = 8_388_608
-_NAME_LIMIT = 4_096
+# In characters: one part of a name, which no file system takes longer.
 _PART_LIMIT = 255
-_DEPTH_LIMIT = 100
+# In bytes: one header.
+_HEADER_LIMIT = 65_536
 # The global header is repeated for every file, so it is small and sets nothing of a file's own.
 _GLOBAL_KEYS = 10
 _GLOBAL_TEXT = 1_000
 _A_FILES_OWN = ("path", "linkpath", "size", "GNU.sparse.")
 
-_TOO_LARGE = "It unpacks to more than 2 GB, so the rest was not read."
 _TOO_DEEP = "its headers are nested too deeply or need too much memory."
 _WHOLE = "Refusing the whole archive."
 _CHUNK = 1 << 20
+
+
+@dataclass(frozen=True)
+class Bounds:
+    """A small file can hold more than the disk or the memory does, so a read stops at each of these
+    before it goes on: bytes unpacked, files, characters of all names and of one, and the folders
+    one is under. `instead` is what the person is told.
+    """
+
+    unpacked: int
+    files: int
+    names: int
+    name: int
+    depth: int
+    instead: str
+
+    def too_large(self) -> DossierError:
+        return DossierError(
+            f"It unpacks to more than 2 GB, so the rest was not read. {self.instead}"
+        )
+
+    def too_many(self) -> DossierError:
+        return DossierError(
+            f"It holds too many files, or too long names, to read safely. {self.instead}"
+        )
+
+
+# A file someone sent, and the list, which reads every file it finds.
+SENT = Bounds(
+    unpacked=2_147_483_648,
+    files=200_000,
+    names=16_777_216,
+    name=4_096,
+    depth=100,
+    instead="In a terminal, `draft dossier restore` takes larger backups.",
+)
+# A person's own backup must always come back, so these are past what `export` writes in practice.
+OWN = Bounds(
+    unpacked=sys.maxsize,
+    files=1_000_000,
+    names=134_217_728,
+    name=32_767,
+    depth=16_384,
+    instead="Nothing was restored.",
+)
 
 
 def why_unreadable(error: BaseException) -> str:
@@ -70,10 +107,11 @@ def _is_plain(member: tarfile.TarInfo) -> bool:
     return (member.isfile() or member.isdir()) and member.size >= 0 and not sparse
 
 
-def _checked_name(member: tarfile.TarInfo) -> str:
+def _checked_name(member: tarfile.TarInfo, bounds: Bounds) -> str:
     name = PurePosixPath(member.name)
-    too_long = len(member.name) > _NAME_LIMIT or len(name.parts) > _DEPTH_LIMIT
-    if too_long or any(len(part) > _PART_LIMIT for part in name.parts):
+    if len(name.parts) > bounds.depth:
+        raise bounds.too_many()
+    if any(len(part) > _PART_LIMIT for part in name.parts):
         raise DossierError(f"{member.name[:60]!r}... is too long a name for a file. {_WHOLE}")
     if not _is_plain(member):
         raise DossierError(
@@ -97,56 +135,68 @@ def _both(name: str) -> DossierError:
     return DossierError(f"{name!r} is a file and a folder in the archive. {_WHOLE}")
 
 
-def _check_folders(held: Mapping[str, bool]) -> None:
+def _check_folders(files: Mapping[str, str]) -> None:
+    """`files` maps each name, case aside, to a file's own, or to nothing for a folder."""
     # Sorted so that what a folder holds comes right after its own name.
-    for name, after in itertools.pairwise(sorted(held, key=lambda each: each.replace("/", "\0"))):
-        if held[name] and after.startswith(f"{name}/"):
-            raise _both(name)
+    for name, after in itertools.pairwise(sorted(files, key=lambda each: each.replace("/", "\0"))):
+        if files[name] and after.startswith(f"{name}/"):
+            raise _both(files[name])
 
 
-def safe_members(archive: tarfile.TarFile) -> Iterator[tuple[str, tarfile.TarInfo]]:
+def _emptied(member: tarfile.TarInfo) -> None:
+    """Its header is applied by now, and may hold 64 KB that a kept member would keep too."""
+    member.pax_headers = {}
+    member.uname = member.gname = member.linkname = ""
+
+
+def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str, tarfile.TarInfo]]:
     """Each member under its plain name. Refuses the whole archive if any is unsafe, or if two could
     not both be written: a partially extracted backup looks like it worked.
     `extractall(filter="data")` repeats the traversal checks; this layer names *which* member was
     wrong and limits writes to our directories. Whole only once it is used up.
     """
-    held: dict[str, bool] = {}
+    files: dict[str, str] = {}
     length = 0
-    for member in archive:
+    for count, member in enumerate(archive, start=1):
         _check_global(archive.pax_headers)
         length += len(member.name)
-        if length > _NAMES_LIMIT:
-            raise tarfile.ReadError(_TOO_DEEP)
-        name = _checked_name(member)
-        if name == _archive_tokens.MEMBER and name in held:
+        if count > bounds.files or length > bounds.names or len(member.name) > bounds.name:
+            raise bounds.too_many()
+        name = _checked_name(member, bounds)
+        if name == _archive_tokens.MEMBER and name in files:
             raise DossierError(f"The archive holds {name} 2 times. {_WHOLE}")
-        if held.setdefault(name, member.isfile()) != member.isfile():
+        # Case aside: macOS and Windows would take the two for one.
+        mine = name if member.isfile() else ""
+        if bool(files.setdefault(name.casefold(), mine)) != bool(mine):
             raise _both(name)
+        _emptied(member)
         yield name, member
-    _check_folders(held)
+    _check_folders(files)
 
 
 class _Bounded:
     """`tarfile` seeks past what a file holds, so all it reads through here is headers."""
 
-    def __init__(self, unpacked: GzipFile, most: int) -> None:
+    def __init__(self, unpacked: GzipFile, bounds: Bounds) -> None:
         self._unpacked = unpacked
-        self._most = most
-        self._headers = 0
+        self._bounds = bounds
         self._last = b""
         self.tell = unpacked.tell
         self.close = unpacked.close
 
+    def _check(self, to: int) -> None:
+        if to > self._bounds.unpacked:
+            raise self._bounds.too_large()
+
     def seek(self, to: int) -> None:
-        if to > self._most:
-            raise DossierError(_TOO_LARGE)
+        self._check(to)
         self._unpacked.seek(to)
 
     def read(self, size: int) -> bytes:
-        self._headers += size
-        if size > _HEADER_LIMIT or self._headers > _HEADERS_LIMIT:
+        if size > _HEADER_LIMIT:
             raise tarfile.ReadError(_TOO_DEEP)
         self._last = self._unpacked.read(size)
+        self._check(self.tell())
         return self._last
 
     def to_end(self) -> GzipFile:
@@ -157,22 +207,21 @@ class _Bounded:
             # `tarfile` takes a header it cannot read for the end, and drops what follows.
             raise tarfile.ReadError("one of its headers is damaged.")
         while self._unpacked.read(_CHUNK):
-            if self.tell() > self._most:
-                raise DossierError(_TOO_LARGE)
+            self._check(self.tell())
         return self._unpacked
 
 
 class _BoundedTar(tarfile.TarFile):
     @classmethod
-    def taropen(cls, name, mode="r", fileobj=None, *, most=sys.maxsize, **kwargs) -> "_BoundedTar":
-        return super().taropen(name, mode, _Bounded(fileobj, most), **kwargs)
+    def taropen(cls, name, mode="r", fileobj=None, *, bounds=OWN, **kwargs) -> "_BoundedTar":
+        return super().taropen(name, mode, _Bounded(fileobj, bounds), **kwargs)
 
 
 def file_names(path: Path, *, check_log: bool = False) -> tuple[list[str], dict[str, str]]:
     """The names of the files a backup holds, and its global header. Unpacks nothing to disk."""
     names, log = [], None
-    with _BoundedTar.open(path, mode="r:gz", most=UNPACKED_LIMIT) as archive:
-        for name, member in safe_members(archive):
+    with _BoundedTar.open(path, mode="r:gz", bounds=SENT) as archive:
+        for name, member in safe_members(archive, SENT):
             archive.members.clear()
             if member.isfile():
                 name.encode()  # A name that is no text could not be shown or sent.
@@ -194,8 +243,8 @@ def checked_archive(path: Path) -> Iterator[tuple[tarfile.TarFile, list[tarfile.
         raise NotFound(f"No such archive: {path}")
     with contextlib.ExitStack() as stack:
         try:
-            archive = stack.enter_context(_BoundedTar.open(path, mode="r:gz"))
-            members = [member for _, member in safe_members(archive)]
+            archive = stack.enter_context(_BoundedTar.open(path, mode="r:gz", bounds=OWN))
+            members = [member for _, member in safe_members(archive, OWN)]
             archive.fileobj = archive.fileobj.to_end()
         except UNREADABLE as error:
             if isinstance(error, OSError) and error.filename is not None:

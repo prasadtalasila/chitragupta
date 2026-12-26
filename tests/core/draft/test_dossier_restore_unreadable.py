@@ -1,4 +1,5 @@
 import errno
+import os
 import shutil
 import tarfile
 from pathlib import Path
@@ -218,3 +219,16 @@ def test_a_project_with_no_content_yet_is_restored(archive, draft):
     shutil.rmtree(config.CONTENT_DIR)
     assert build_dossier_restore(str(archive), force=True)["performed"]
     assert draft.read_bytes() == b"one\n"
+
+
+def test_long_non_ascii_names_sizes_and_times_come_back(draft):
+    folder = config.DRAFTS_DIR / ("ü" * 60) / ("Ω" * 100)
+    folder.mkdir(parents=True)
+    path = folder / f"{'é' * 90}.md"
+    path.write_bytes(b"long\n" * 300)
+    os.utime(path, (1_700_000_000.25, 1_700_000_000.25))
+    out = _archive.export([], config.PROJECT_ROOT / "b.tar.gz")[0]
+    shutil.rmtree(folder)
+    build_dossier_restore(str(out), force=True)
+    assert path.read_bytes() == b"long\n" * 300
+    assert path.stat().st_mtime == 1_700_000_000.25
