@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import { OFFLINE } from "@/stores/console";
 import { useTopicsStore } from "@/stores/topics";
-import { paperLink } from "@/usage/links";
 
 import AnswerCard from "./AnswerCard.vue";
 import PaperCard from "./PaperCard.vue";
+import PaperLink from "./PaperLink.vue";
 import TopicCard from "./TopicCard.vue";
 
 // `graph`: whether the graph is behind, which draws the groups while nothing is pinned.
 defineProps<{ graph?: boolean }>();
 const topics = useTopicsStore();
 const group = computed(() => topics.chosenGroup!);
+const asked = computed(() => (topics.detail === "paper" ? topics.paper : topics.topic));
 </script>
 
 <template>
@@ -21,7 +22,7 @@ const group = computed(() => topics.chosenGroup!);
     <section v-if="topics.detail === 'uncovered'">
       <p class="text-muted-foreground text-xs">Papers no topic holds, named or emergent.</p>
       <ul class="mt-2 flex flex-col gap-1">
-        <li v-for="citekey in topics.graph.value!.uncovered" :key="citekey"><RouterLink :to="paperLink(citekey)" class="font-mono text-xs underline underline-offset-4">{{ citekey }}</RouterLink></li>
+        <li v-for="citekey in topics.graph.value!.uncovered" :key="citekey"><PaperLink :citekey="citekey" class="text-xs" /></li>
       </ul>
     </section>
     <AnswerCard v-else-if="topics.detail === 'answer'" />
@@ -32,15 +33,12 @@ const group = computed(() => topics.chosenGroup!);
         <li v-for="label in group.members" :key="label"><button type="button" class="hover:underline" @click="topics.select(label)">{{ label }}</button></li>
       </ul>
     </section>
-    <template v-else-if="topics.detail === 'paper'">
-      <p v-if="topics.paper.state === 'loading'" role="status">Reading {{ topics.settings.paper }}…</p>
-      <PaperCard v-else-if="topics.paper.value" />
-      <p v-else role="status">{{ topics.paper.problem ?? "The server is not answering." }}</p>
-    </template>
-    <template v-else>
-      <p v-if="topics.topic.state === 'loading'" role="status">Reading {{ topics.settings.sel }}…</p>
-      <TopicCard v-else-if="topics.topic.value" />
-      <p v-else role="status">{{ topics.topic.problem ?? "The server is not answering." }}</p>
-    </template>
+    <p v-else-if="asked.state === 'loading'" role="status">Reading {{ topics.settings.paper ?? topics.settings.sel }}…</p>
+    <div v-else-if="!asked.value" class="flex flex-col items-start gap-2">
+      <p role="status">{{ asked.problem ?? OFFLINE }}</p>
+      <Button size="sm" variant="outline" @click="asked.retry()">Try again</Button>
+    </div>
+    <PaperCard v-else-if="topics.detail === 'paper'" />
+    <TopicCard v-else />
   </div>
 </template>

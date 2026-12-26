@@ -133,6 +133,32 @@ describe("what a topic's popup offers, on a copy of the sample project", () => {
     await openedAs(page, TWIN);
   });
 
+  it.each([PHONE, TABLET, LAPTOP])("reads a path's evidence over the path at $width px by $hand, and leaves it each way with the path as it was", async (at) => {
+    await sized(page, at);
+    const path = "#/corpus/topics/path?pin=digital+twin&pin=interoperability+standards&ask=path-semantic";
+    await page.evaluate((to) => (location.hash = to), path);
+    await page.reload();
+    const link = "[data-path-hops] li li:first-child a";
+    await page.waitForSelector(link);
+    const [citekey, href] = await page.$eval(link, (found) => [found.textContent!, found.getAttribute("href")]);
+    expect(href).toBe(`#/paper/${citekey}`);
+    const position = () => page.evaluate(() => (history.state as { position: number }).position);
+    const start = await position();
+    for (const way of ["✕", "Esc", "Back"] as const) {
+      await page.focus(link);
+      await at.press(page, await middle(page, link));
+      await reads(page, citekey!);
+      expect([await hashOf(page), await position()]).toEqual([`${path}&read=${citekey}`, start + 1]);
+      await still(600);
+      if (way === "Back") await page.goBack();
+      else await closeBy(page, way, at.press);
+      await closed(page);
+      expect([await hashOf(page), await position()]).toEqual([path, start]);
+      await focusIsOn(page, link);
+      await still(600);
+    }
+  });
+
   it.each([TABLET, LAPTOP])("lets the topic shown go at $width px by Esc and by a press by $hand on empty canvas", async (at) => {
     await sized(page, at);
     const link = `${GRAPH}?groups=5&sel=${encodeURIComponent(TWIN)}&show=node`;

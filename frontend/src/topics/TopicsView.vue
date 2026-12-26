@@ -79,8 +79,10 @@ const label = computed(() => {
 });
 const choice = computed(() => [topics.detail, topics.settings.answer, label.value].join(" "));
 
-// The paper first: the address keeps it over a closing that leaves the choice as it was.
+// The paper first: the address keeps it over a closing that leaves the choice as it was. With no details behind it,
+// closing the paper is going back.
 async function close(): Promise<void> {
+  if (topics.detail === null) return back();
   if (reading.value !== null) await drop();
   topics.closeDetail();
 }
