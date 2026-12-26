@@ -7,7 +7,7 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier import DossierError, _archive_tokens
 from chitragupta.core.draft.dossier._archive import (
     build_dossier_export,
     build_dossier_restore,
@@ -249,6 +249,10 @@ def _planned(tmp_path, held, sent):
         ('{"x":Infinity}', '{"x":1e999}', True),
         ('{"x":1e30}', f'{{"x":{int(1e30)}}}', True),
         ('{"x":"\\u00e9"}', '{"x":"é"}', True),
+        ('{"x":1e22}', '{"x":10000000000000000000000}', True),
+        ('{"x":9007199254740993}', '{"x":9007199254740992.0}', False),
+        (f'{{"x":1{"0" * 400}}}', f'{{"x":1{"0" * 400}}}', True),
+        (f'{{"x":1{"0" * 400}}}', '{"x":1e999}', False),
         ('{"x":1e23}', '{"x":100000000000000000000000}', False),
         ('{"x":1}', '{"x":"1"}', False),
         ('{"x":1.5}', '{"x":1}', False),
@@ -286,3 +290,25 @@ def test_a_line_too_deep_to_compare_is_refused_and_one_in_the_log_is_passed_over
     assert _planned(tmp_path, deep + '{"x":1}\n', '{"x":1}\n') == (0, 1)
     with pytest.raises(DossierError, match="line 2 in the archive is not a token record"):
         _planned(tmp_path, deep, '{"x":1}\n' + deep)
+
+
+def test_a_number_is_never_written_out(monkeypatch):
+    written, dumps = [], json.dumps
+
+    def spied(*args, **kwargs):
+        text = dumps(*args, **kwargs)
+        written.append(len(text))
+        return text
+
+    monkeypatch.setattr(json, "dumps", spied)
+    line = b'{"x":[' + b",".join([b"1e308"] * 1000) + b"]}"
+    ((_, same),) = _archive_tokens._parsed(line)
+    assert len(same) == 32
+    assert max(written) < 2 * len(line)
+
+
+def test_a_row_is_checked_before_it_is_worked_on(monkeypatch):
+    monkeypatch.setattr(_archive_tokens, "_same", lambda row: pytest.fail("worked on"))
+    for line in (b"[1]", b'{"draft":5}'):
+        with pytest.raises(DossierError, match="not a token record"):
+            list(_archive_tokens._parsed(line))

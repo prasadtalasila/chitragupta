@@ -143,12 +143,15 @@ def test_a_backup_with_good_token_lines_is_taken(sent):
     check_upload(str(sent), None)
 
 
-def test_a_token_log_past_its_limit_is_not_read(sent, monkeypatch):
-    _with_log(sent, b"not json\n")
-    monkeypatch.setattr(_archive_tokens, "LOG_LIMIT", 8)
+@pytest.mark.parametrize("name, most", [("LOG_LIMIT", 40), ("LOG_LINES", 2), ("LOG_LINE", 15)])
+def test_a_token_log_past_a_limit_is_not_parsed(sent, monkeypatch, name, most):
+    _with_log(sent, b'{"draft":"a.md"}\n' * 3)
+    check_upload(str(sent), None)
+    monkeypatch.setattr(_archive_tokens, name, most)
+    monkeypatch.setattr(_archive_tokens, "_parsed", lambda raw: pytest.fail("parsed"))
     assert _refused(sent) == (
-        "tokens.jsonl in the archive is larger than 16 MB. In a terminal, "
-        "`draft dossier restore` takes a larger one."
+        "tokens.jsonl in the archive is larger than a token log gets: 16 MB, 250,000 lines, or "
+        "64 KB in one line. In a terminal, `draft dossier restore` takes a larger one."
     )
 
 

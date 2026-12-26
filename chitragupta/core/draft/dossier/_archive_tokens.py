@@ -5,6 +5,7 @@ the lines the project's log does not already hold, and never extracts the member
 """
 
 import contextlib
+import hashlib
 import io
 import json
 import tarfile
@@ -18,8 +19,10 @@ from chitragupta.core.tokens import _log
 from chitragupta.core.tokens._attribute import text_fields_ok
 
 MEMBER = _log.LOG_NAME
-# In bytes, for a backup of unknown origin.
+# For a backup someone sent: bytes, lines, and bytes of one line.
 LOG_LIMIT = 16_777_216
+LOG_LINES = 250_000
+LOG_LINE = 65_536
 
 
 @dataclass
@@ -56,32 +59,41 @@ def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
     return len(lines)
 
 
+def _number(value: int | float) -> int | float:
+    try:
+        written = float(value) + 0.0  # -0.0 is 0.
+    except OverflowError:
+        return value
+    return written if written == value else value
+
+
 def _plain(value: object) -> object:
     if isinstance(value, dict):
         return {key: _plain(held) for key, held in value.items()}
     if isinstance(value, list):
         return [_plain(held) for held in value]
-    if isinstance(value, bool) or (isinstance(value, float) and value.is_integer()):
-        return int(value)
-    return value
+    return _number(value) if isinstance(value, (int, float)) else value
 
 
-def _same(row: object) -> str:
-    """One text for all rows Python calls equal: key order aside, and 1, 1.0 and true alike. Text,
-    since a hostile log can give numbers one hash.
+def _same(row: dict) -> bytes:
+    """One digest for all rows Python calls equal: key order aside, and 1, 1.0 and true alike. A
+    digest, since a hostile log can give many numbers one hash. No number is written out: 1e308 is
+    longer than its own line then.
     """
-    return json.dumps(_plain(row), sort_keys=True)
+    return hashlib.sha256(json.dumps(_plain(row), sort_keys=True).encode()).digest()
 
 
-def _parsed(raw: bytes) -> Iterator[tuple[dict, str]]:
+def _parsed(raw: bytes) -> Iterator[tuple[dict, bytes]]:
     """Each row with its `_same`."""
     for number, line in enumerate(io.BytesIO(raw), start=1):
+        same = None
         try:
             row = json.loads(line)
-            same = _same(row)
+            if isinstance(row, dict) and text_fields_ok(row):
+                same = _same(row)
         except (ValueError, RecursionError):
-            row = None
-        if not isinstance(row, dict) or not text_fields_ok(row):
+            pass
+        if same is None:
             raise DossierError(
                 f"{MEMBER} line {number} in the archive is not a token record. "
                 "Refusing the whole archive."
@@ -93,14 +105,22 @@ def _read(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
     return archive.extractfile(member).read()  # a regular file: `safe_members` saw to it
 
 
+def _too_long(raw: bytes) -> bool:
+    return any(
+        number > LOG_LINES or len(line) > LOG_LINE
+        for number, line in enumerate(io.BytesIO(raw), start=1)
+    )
+
+
 def check(archive: tarfile.TarFile, member: tarfile.TarInfo) -> None:
     """Refuses what `plan` would, before the backup is kept."""
-    if member.size > LOG_LIMIT:
+    raw = b"" if member.size > LOG_LIMIT else _read(archive, member)
+    if member.size > LOG_LIMIT or _too_long(raw):
         raise DossierError(
-            f"{MEMBER} in the archive is larger than 16 MB. In a terminal, "
-            "`draft dossier restore` takes a larger one."
+            f"{MEMBER} in the archive is larger than a token log gets: 16 MB, 250,000 lines, or "
+            "64 KB in one line. In a terminal, `draft dossier restore` takes a larger one."
         )
-    for _ in _parsed(_read(archive, member)):
+    for _ in _parsed(raw):
         pass
 
 
