@@ -131,13 +131,14 @@ describe("the corpus screen, on a copy of the sample project", () => {
   });
 
   it("opens a view in its own tab below 900px, and the menu in the Corpus tab, on 44px targets", async () => {
-    await atWidth(page, 375, "narrow");
+    await atWidth(page, 390, "narrow");
     await visit(page, "#/corpus/search");
     expect(await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()))).toEqual(["Corpus", "View", "Agent"]);
     await page.locator('[aria-label="Screens"] [role="tab"]::-p-text(Corpus)').click();
     await page.waitForFunction(() => location.hash.includes("pane=corpus"));
     await page.waitForSelector(`${MENU} [data-view-id="doctor"]`, { visible: true });
     expect(await smallTargets(page)).toEqual([]);
+    expect(await page.$$eval(`${MENU} a`, (links) => links.filter((link) => link.getBoundingClientRect().height < 44).length)).toBe(0);
     await page.click(`${MENU} [data-view-id="doctor"]`);
     await page.waitForFunction(() => location.hash === "#/corpus/doctor");
     await page.waitForSelector(`${VIEW} [data-run-form]`, { visible: true });

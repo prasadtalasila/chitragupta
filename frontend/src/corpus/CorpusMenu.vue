@@ -51,7 +51,7 @@ const here = computed(() => entryOf(props.current).id);
               <span data-view-label>{{ entry.label }}</span>
               <span v-if="asides[entry.id]" data-view-aside class="text-xs tabular-nums opacity-80"><span class="sr-only">, </span>{{ asides[entry.id] }}</span>
             </span>
-            <span v-if="entry.hint" :id="`corpus-hint-${entry.id}`" data-view-hint class="text-xs opacity-80">{{ entry.hint }}</span>
+            <span v-if="entry.hint" :id="`corpus-hint-${entry.id}`" aria-hidden="true" data-view-hint class="text-xs opacity-80">{{ entry.hint }}</span>
           </RouterLink>
         </li>
       </ul>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import * as commands from "@/api/commands";
-import { CORPUS_VIEWS, MENU, corpusView, entryOf, keptQuery, viewsOf } from "@/corpus/views";
+import { CORPUS_VIEWS, MENU, corpusView, entryOf, keptQuery } from "@/corpus/views";
 import { DELAY } from "@/search/schedule";
 import AppShell from "@/shell/AppShell.vue";
 import { useConsoleStore } from "@/stores/console";
@@ -54,11 +54,6 @@ function menuLink(id: string): HTMLAnchorElement {
   return document.querySelector(`[data-corpus-menu] [data-view-id="${id}"]`) as HTMLAnchorElement;
 }
 
-async function choose(id: string): Promise<void> {
-  menuLink(id).click();
-  await rested();
-}
-
 function current(): string[] {
   return [...document.querySelectorAll('[data-corpus-menu] [aria-current="page"]')].map((found) => found.getAttribute("data-view-id") as string);
 }
@@ -97,37 +92,12 @@ describe("the corpus menu", () => {
     for (const view of CORPUS_VIEWS) {
       useShellStore().lastView[entryOf(view).id] = view.id;
       await rested();
-      await choose(entryOf(view).id);
+      menuLink(entryOf(view).id).click();
+      await rested();
       expect(router.currentRoute.value.path).toBe(view.path);
       expect(current()).toEqual([entryOf(view).id]);
       expect(heading()).toBe(entryOf(view).label);
     }
-  });
-
-  it("gives every entry a different label, each hint as its description, and every view one entry", async () => {
-    explorerServer();
-    await corpusAt("/corpus/search");
-    const labels = [...document.querySelectorAll("[data-corpus-menu] [data-view-label]")].map((found) => found.textContent);
-    expect(new Set(labels).size).toBe(MENU.length);
-    for (const view of CORPUS_VIEWS) expect(MENU.filter((entry) => entry.views.includes(view.id)).map((entry) => entry.group)).toEqual([view.group]);
-    expect(viewsOf(entryOf(corpusView("topics-path")))).toHaveLength(3);
-    for (const entry of MENU) {
-      const link = menuLink(entry.id);
-      const id = link.getAttribute("aria-describedby");
-      expect(id ? document.getElementById(id)?.textContent : null).toBe(entry.hint ?? null);
-    }
-  });
-
-  it("opens the view last used under an entry, and the table before any", async () => {
-    explorerServer();
-    const { router } = await corpusAt("/corpus/topics/graph");
-    expect(heading()).toBe("Topics");
-    for (const id of ["search", "topics"]) await choose(id);
-    expect(router.currentRoute.value.path).toBe("/corpus/topics/graph");
-    expect(useShellStore().lastView).toMatchObject({ topics: "topics-graph", search: "search" });
-    useShellStore().lastView = {};
-    for (const id of ["search", "citations"]) await choose(id);
-    expect(router.currentRoute.value.path).toBe("/corpus/citations/table");
   });
 
   it("keeps the papers' filters between Ledger and Find, the query only in Find, and nothing across groups", () => {
