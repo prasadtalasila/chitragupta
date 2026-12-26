@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator, Mapping
 from typing import Any
 
 from chitragupta.cli.draft import _dossier_lines
+from chitragupta.cli.draft._dossier_archive import backups_lines, render_backups
 from chitragupta.cli.draft._dossier_discover import discover_lines, render_discover
 from chitragupta.cli.draft._dossier_evidence import (
     acronyms_suggest_lines,
@@ -29,6 +30,7 @@ from chitragupta.cli.draft._dossier_versions import (
 )
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
+from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
@@ -48,6 +50,7 @@ BUILDS = {  # pylint: disable=invalid-name
     "status": build_dossier_status,
     "snapshot": build_dossier_snapshot,
     "versions": build_dossier_versions,
+    "backups": build_dossier_backups,
     "sections": build_dossier_sections,
     "outline": build_dossier_outline,
     "brief": build_dossier_brief,
@@ -60,6 +63,7 @@ RENDERS = {  # pylint: disable=invalid-name
     "status": render_status,
     "snapshot": render_snapshot,
     "versions": render_versions,
+    "backups": render_backups,
     "sections": render_sections,
     "outline": render_outline,
     "brief": render_brief,
@@ -72,6 +76,7 @@ LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
     "status": dossier_status_lines,
     "snapshot": snapshot_lines,
     "versions": versions_lines,
+    "backups": backups_lines,
     "sections": sections_lines,
     "outline": outline_lines,
     "brief": brief_lines,
@@ -86,6 +91,7 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     ),
     "snapshot": lambda a: build_dossier_snapshot(a.draft, a.label),
     "versions": lambda a: build_dossier_versions(a.draft, as_json=a.json),
+    "backups": lambda a: build_dossier_backups(a.draft),
     "sections": lambda a: build_dossier_sections(a.draft, citekeys=a.citekeys, write=a.write),
     "outline": lambda a: build_dossier_outline(a.draft, check=a.check),
     "brief": lambda a: build_dossier_brief(a.draft, a.citekeys, section=a.section, check=a.check),
@@ -115,6 +121,7 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "status": {UsageRefused: _ERROR, DossierError: _ERROR},
     "snapshot": {NotFound: _ERROR, DossierError: _ERROR, VersionError: _ERROR},
     "versions": {DossierError: _ERROR, VersionError: _ERROR},
+    "backups": {NotFound: _ERROR, DossierError: _ERROR},
     "sections": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},
     "outline": {NotFound: _BARE, DossierError: _ERROR},
     "brief": {NotFound: _BARE, UsageRefused: _BARE, DossierError: _ERROR},

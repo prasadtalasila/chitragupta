@@ -39,6 +39,7 @@ DRAFT_SUBCOMMANDS = {
         "discover",
         "list",
         "export",
+        "backups",
         "restore",
         "rollback",
         "style",

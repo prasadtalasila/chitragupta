@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/backups",
+  "title": "DossierBackupsPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier backups",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "backups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BackupEntry"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "name",
+    "backups",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "BackupEntry": {
+      "title": "BackupEntry",
+      "type": "object",
+      "properties": {
+        "archive": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "made_at": {
+          "type": "string"
+        },
+        "drafts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "holds": {
+          "type": "string"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "archive",
+        "size",
+        "made_at",
+        "drafts",
+        "version",
+        "holds",
+        "problem"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""`dossier list`, `export`, `restore` and `rollback`'s text."""
+"""`dossier list`, `export`, `backups`, `restore` and `rollback`'s text."""
 
 from collections.abc import Iterator
 
@@ -6,6 +6,7 @@ from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.core.draft.dossier import DossierListPayload
 from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
+from chitragupta.core.draft.dossier._backups import BackupEntry, DossierBackupsPayload
 from chitragupta.core.draft.dossier._rollback import DossierRollbackPayload
 from chitragupta.core.terminal_profile import quoted
 
@@ -37,6 +38,27 @@ def export_lines(payload: DossierExportPayload) -> Iterator[Line]:
 
 def render_export(payload: DossierExportPayload) -> str:
     return stdout_of(export_lines(payload))
+
+
+def _backup_line(entry: BackupEntry) -> str:
+    when = entry["made_at"][:16].replace("T", " ")
+    says = entry["problem"] or entry["holds"]
+    return f"  {entry['archive']}  {when}  {entry['size'] / 1024:.1f} KiB  {says}\n"
+
+
+def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
+    if not payload["backups"]:
+        of = f" of {payload['name']}" if payload["name"] else ""
+        yield out(f"No backup files{of} in the project folder yet; `dossier export` makes one.\n")
+        return
+    for entry in payload["backups"]:
+        yield out(_backup_line(entry))
+        if payload["name"] is None:
+            yield from _listed(entry["drafts"])
+
+
+def render_backups(payload: DossierBackupsPayload) -> str:
+    return stdout_of(backups_lines(payload))
 
 
 def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:

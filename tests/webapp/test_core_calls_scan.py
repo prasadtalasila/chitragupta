@@ -191,6 +191,10 @@ REGISTER = {
     ("_executor.py", "chitragupta.core._journal_recovery.findings"): STARTED,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
+        "_routes/output_files.py",
+        "chitragupta.core.draft.dossier._archive_name.names_a_backup",
+    ): CONTAINMENT,
+    (
         "_routes/draft_writes.py",
         "chitragupta.core.draft.dossier._archive_name.free_archive_name",
     ): NAMED,

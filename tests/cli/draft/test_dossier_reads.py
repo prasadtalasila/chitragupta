@@ -48,6 +48,7 @@ ARGVS = {
         ["status", "{d}", "--steps", "--json"],
     ],
     "versions": [["versions", "{d}"], ["versions", "{d}", "--json"]],
+    "backups": [["backups", "{d}"], ["backups"], ["backups", "--json"]],
     "sections": [["sections", "{d}"], ["sections", "{d}", "--citekeys"]],
     "outline": [["outline", "{d}"], ["outline", "{d}", "--check"]],
     "brief": [["brief", "{d}", "--section", "First"], ["brief", "{d}", "x_2024", "--check"]],

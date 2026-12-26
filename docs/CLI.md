@@ -501,7 +501,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-144 of the 158 commands and modes have a route in the webapp; 14 do not,
+145 of the 159 commands and modes have a route in the webapp; 14 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -670,6 +670,7 @@ Book screen).
 | `draft dossier rename-heading --apply` | authored content, after a confirmation | `POST /api/draft/dossier/rename-heading/apply` |
 | `draft dossier drop-pick` | nothing | shown as the confirmation of `draft dossier drop-pick --apply` |
 | `draft dossier drop-pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/drop-pick/apply` |
+| `draft dossier backups` | nothing | `GET /api/draft/dossier/backups` |
 
 ## ⌨ Every command and flag
 

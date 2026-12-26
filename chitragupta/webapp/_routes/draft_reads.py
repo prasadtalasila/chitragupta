@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
+from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
@@ -40,6 +41,10 @@ from chitragupta.webapp._routes._reads import (
 )
 
 MAX_CHARS = 20_000
+
+
+class Backups(Query):
+    draft: Text | None = None
 
 
 class Sections(Draft):
@@ -111,6 +116,12 @@ ROUTES = (
         build_dossier_versions,
         lambda q: {"draft": draft(q), "as_json": True},
         NOT_YET_PRINTED,
+    ),
+    ReadRoute(
+        "/api/draft/dossier/backups",
+        Backups,
+        build_dossier_backups,
+        lambda q: {"draft": q.draft and confined(q.draft, "draft")},
     ),
     ReadRoute(
         "/api/draft/dossier/sections",

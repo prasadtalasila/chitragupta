@@ -33,6 +33,7 @@ SPEC_SHOW = "/api/draft/spec/show"
 UNIT_STATUS = "/api/draft/unit/status"
 BOOK_STATUS = "/api/draft/book/status"
 VERSIONS = "/api/draft/dossier/versions"
+BACKUPS = "/api/draft/dossier/backups"
 SECTIONS = "/api/draft/dossier/sections"
 BRIEF = "/api/draft/dossier/brief"
 ACRONYMS = "/api/draft/dossier/acronyms-suggest"
@@ -211,6 +212,8 @@ REVIEW_CASES = (
 
 DOSSIER_CASES = (
     *(_draft(17, VERSIONS, {"draft": d}, "dossier", "versions", d) for d in (SURVEY, MISSING)),
+    *(_draft(161, BACKUPS, {"draft": d}, "dossier", "backups", d) for d in (SURVEY, MISSING)),
+    _draft(161, BACKUPS, {}, "dossier", "backups"),
     _draft(19, SECTIONS, {"draft": SURVEY}, "dossier", "sections", SURVEY),
     _draft(
         19,

@@ -31,6 +31,7 @@ ARGV = {
     "draft dossier status": [DRAFT],
     "draft dossier apply-renames": [DRAFT],
     "draft dossier versions": [DRAFT],
+    "draft dossier backups": [DRAFT],
     "draft dossier sections": [DRAFT],
     "draft dossier outline": [DRAFT],
     "draft dossier brief": [DRAFT, "k"],

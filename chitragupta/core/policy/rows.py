@@ -249,6 +249,7 @@ ROWS = (
     Row(158, "draft dossier rename-heading", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
     Row(159, "draft dossier drop-pick", 1, **_RD),
     Row(160, "draft dossier drop-pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
+    Row(161, "draft dossier backups", 1, **_RD),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

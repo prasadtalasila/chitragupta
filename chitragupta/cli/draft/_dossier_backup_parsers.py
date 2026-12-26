@@ -1,10 +1,11 @@
-"""`dossier export`, `restore` and `rollback`'s parsers: the backup verbs."""
+"""`dossier export`, `backups`, `restore` and `rollback`'s parsers: the backup verbs."""
 
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 
 
 def add_backup_parsers(sub) -> None:
     _add_export_parser(sub)
+    _add_backups_parser(sub)
     _add_restore_parser(sub)
     _add_rollback_parser(sub)
 
@@ -26,6 +27,16 @@ def _add_export_parser(sub) -> None:
         "of content/review/'s reports (large: PDFs)",
     )
     p_export.add_argument("--json", action="store_true", help=JSON_HELP)
+
+
+def _add_backups_parser(sub) -> None:
+    p_backups = sub.add_parser(
+        "backups", help="The backup files in the project folder, and what each holds"
+    )
+    p_backups.add_argument(
+        "draft", nargs="?", help=f"Only the backups that hold this draft. {DRAFT_PATH_HELP}"
+    )
+    p_backups.add_argument("--json", action="store_true", help=JSON_HELP)
 
 
 def _add_restore_parser(sub) -> None:

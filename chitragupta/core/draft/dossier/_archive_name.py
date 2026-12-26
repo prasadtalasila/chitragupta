@@ -1,5 +1,6 @@
 """An export's default name, never one already taken: a backup must not replace an earlier one."""
 
+import fnmatch
 import os
 from datetime import date
 from pathlib import Path
@@ -7,6 +8,11 @@ from pathlib import Path
 from chitragupta.core.draft.dossier._archive_version import one_name, version_of
 
 SUFFIX = ".tar.gz"
+PATTERN = f"drafts-*{SUFFIX}"
+
+
+def names_a_backup(name: str) -> bool:
+    return fnmatch.fnmatch(name, PATTERN)
 
 
 def free_path(path: Path) -> Path:
