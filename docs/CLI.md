@@ -126,6 +126,15 @@ than this:
 | `1` | It refused, and wrote nothing: a missing draft or dossier, a path outside `content/`, no ledger, or a ledger that needs a sync |
 | `2` | Bad usage: an unknown flag, flags that do not combine, a value of the wrong shape; or another run holds the lock |
 | `3` | SQLite will not read the ledger: `corpus ledger`, `corpus citations`, `draft gate` and `draft retrieve`. Any other command that needs it exits 1. `corpus sync`, `enrich` and `draft carry` give `3` their own meaning |
+| `130` | You stopped it with Ctrl+C |
+| `141` | The program reading its output, such as `head`, closed the pipe; nothing is printed |
+
+**A problem with your files or your machine is a message, not a
+traceback.** It names the file and what to do, and the command exits
+**1**: a draft that is not UTF-8 text, a file you may not read or write,
+a full disk, a folder where a file is needed, a damaged ledger. `draft gate`
+exits **3** for these, because it checked nothing. A traceback is
+therefore a bug: please report it.
 
 **Before `chitragupta init`, with no `config.toml`**, only `--help`,
 `--version`, `init`, `install` and `doctor` run. Any other command says
@@ -140,8 +149,8 @@ is looked for.
 **A config value a setting refuses**, or a `config.toml` that is not
 valid TOML, stops any command that reads the configuration, `doctor`
 and a layer's `--help` included, with one line on stderr naming the key
-(or the file), and no traceback. It exits **1**, `draft gate` included,
-and the webapp does not start
+(or the file), and no traceback. It exits **1**, or **3** from `draft gate`,
+which checked nothing, and the webapp does not start
 ([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
 
 ## 🚀 The full first run, step by step
@@ -369,9 +378,10 @@ Exactly one of the last four ends the stream; read lines until one
 arrives. The exit code is text mode's, and 130 after `interrupted`.
 SIGKILL ends the process with no last line, and so does SIGTERM, except
 that `draft book assemble` treats it as Ctrl+C.
-The two refusals of `sync` are `writer_busy` (exit 2) and `conflict`
-(the prune refused for a bib file that read as empty); `enrich` adds
-`no_ledger` and `refused` (a `--for-draft` scope, exit 3).
+The refusals of `sync` are `writer_busy` (exit 2), `conflict` (the prune
+refused for a bib file that read as empty) and `refused` (no bib file,
+or a file or ledger it cannot use); `enrich` adds `no_ledger` and
+`refused` for a `--for-draft` scope (exit 3).
 
 The events of `corpus sync`:
 
@@ -1104,7 +1114,7 @@ chitragupta draft gate content/drafts/*.md      # several at once
 | `0` | Every citation verified |
 | `1` | At least one unresolved citekey, or a file outside `content/`: a `FAIL` for that document, and the rest are still checked |
 | `2` | No files given, or a path that names no file (missing, or a directory) |
-| `3` | **Never a verdict.** The ledger is there but could not be read (an interrupted write's journal, another process holding the lock, a damaged file, or one needing a sync to migrate), or there is no project |
+| `3` | **Never a verdict.** A draft or a setting could not be read, or the ledger is there but could not be read (an interrupted write's journal, another process holding the lock, a damaged file, or one needing a sync to migrate), or there is no project |
 
 **A path that names no file is not a verdict either.** Every path is
 checked before the ledger is read. If any is missing or a directory, the

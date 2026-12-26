@@ -11,12 +11,12 @@ from typing import TypedDict
 from chitragupta.core import config, results
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option
-from chitragupta.core.refusals import Refusal
+from chitragupta.core.refusals import EnvironmentRefused
 
 TOPICS_KEY = "topics"
 
 
-class SeedTopicsError(Refusal, RuntimeError):
+class SeedTopicsError(EnvironmentRefused, RuntimeError):
     """Raised, not skipped: falling back to "no seeds" would produce a finished-looking topic model
     ignoring every phrase the author asked for. A missing file is not an error.
     """
@@ -36,7 +36,7 @@ def load(path: "Path | None" = None) -> tuple[str, ...]:
     try:
         with open(seed_path, "rb") as handle:
             parsed = tomllib.load(handle)
-    except (tomllib.TOMLDecodeError, OSError) as exc:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError, OSError) as exc:
         raise SeedTopicsError(f"{seed_path} could not be parsed as TOML: {exc}") from exc
 
     raw_topics = parsed.get(TOPICS_KEY, [])

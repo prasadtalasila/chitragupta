@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from chitragupta.core import config
+from chitragupta.core.failures import explained
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import installed_version
@@ -59,6 +60,13 @@ async def refused(_request: Request, exc: Refusal) -> JSONResponse:
     return JSONResponse(RouteRefusal(refusal=body), status_code=exc.http_status)
 
 
+async def unusable(request: Request, exc: Exception) -> JSONResponse:
+    known = explained(exc)
+    if known is None:
+        raise exc
+    return await refused(request, known)
+
+
 def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> GuardMiddleware:
     app = FastAPI(
         docs_url=None, redoc_url=None, openapi_url=None, debug=False, lifespan=_executor.lifespan
@@ -84,5 +92,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     # A sync or enrich needs the GPU the models sit on.
     app.state.jobs.before = lambda lane: app.state.searcher.release() if lane == "sync" else None
     app.add_exception_handler(Refusal, refused)
+    app.add_exception_handler(OSError, unusable)
+    app.add_exception_handler(UnicodeDecodeError, unusable)
     app.mount("/", StaticFiles(directory=static_dir, html=True))
     return GuardMiddleware(app, port=port, token=token)

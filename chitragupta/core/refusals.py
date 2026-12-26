@@ -64,3 +64,9 @@ class CommandRemoved(Refusal):
 class WriteScopeRefused(Refusal):
     REASON = "write_scope"
     http_status = 403
+
+
+class EnvironmentRefused(Refusal):
+    """The user's files, disk or permissions stopped the command. Every verb prints it, whatever
+    refusals it catches itself.
+    """

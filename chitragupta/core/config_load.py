@@ -91,6 +91,8 @@ def load(config_path: Path, *, missing_ok: bool = False) -> None:
         raise NoProjectError(config_path) from exc
     except tomllib.TOMLDecodeError as exc:
         raise ConfigValueError(f"{config_path} is not valid TOML: {exc}") from None
+    except UnicodeDecodeError:
+        raise ConfigValueError(f"{config_path} is not UTF-8 text") from None
 
 
 def _get(env_var: str, *toml_path: str, default: str = "") -> str:

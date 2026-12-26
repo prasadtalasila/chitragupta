@@ -1,11 +1,15 @@
+import errno
+import io
 import os
+import sys
 
 import pytest
 
-from chitragupta.cli import entry
+from chitragupta.cli import entry, front
 from chitragupta.cli import main as front_door
 from chitragupta.core.config_load import ConfigValueError, NoProjectError
 from chitragupta.core.corpus import ledger_refusals
+from chitragupta.core.refusals import EnvironmentRefused, Refusal
 from tests.conftest import run_python
 
 
@@ -83,6 +87,114 @@ def test_the_front_door_guards_the_layer_import(monkeypatch, capsys):
     assert "No chitragupta project here" in capsys.readouterr().err
 
 
+def _raising(exc):
+    def run(*_args, **_kwargs):
+        raise exc
+
+    return run
+
+
+def test_an_interrupt_is_a_line_and_130(capsys):
+    assert entry.guarded("corpus", [], _raising(KeyboardInterrupt())) == 130
+    assert capsys.readouterr().err == f"\n{front.INTERRUPTED}\n"
+
+
+def test_an_interrupt_while_the_package_loads_is_a_line(monkeypatch, capsys):
+    monkeypatch.setattr(front_door, "main", _raising(KeyboardInterrupt()))
+    assert front.main([]) == 130
+    assert front.INTERRUPTED in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("args", "code"), [(["gate", "x.md"], 3), (["diff"], 1)])
+def test_a_file_problem_is_a_line_and_the_gates_is_never_a_verdict(args, code, capsys):
+    denied = PermissionError(errno.EACCES, "Permission denied", "x.md")
+    assert entry.guarded("draft", args, _raising(denied)) == code
+    assert entry.guarded("draft", args, _raising(EnvironmentRefused("told"))) == code
+    out, err = capsys.readouterr()
+    assert out == "" and err.startswith("Permission denied: x.md.") and err.endswith("told\n")
+
+
+@pytest.mark.parametrize("exc", [Refusal("a bug"), KeyError("a bug"), OSError("a bug")])
+def test_what_nothing_names_keeps_its_traceback(exc):
+    with pytest.raises(type(exc), match="a bug"):
+        entry.guarded("draft", ["gate"], _raising(exc))
+
+
+class _Closed(io.StringIO):
+    def flush(self):
+        raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+    def fileno(self):
+        return 99
+
+
+def test_a_closed_pipe_is_silent_and_stdout_goes_nowhere_after_it(monkeypatch, capsys):
+    pointed = []
+    monkeypatch.setattr(entry.os, "dup2", lambda _null, fd: pointed.append(fd))
+    monkeypatch.setattr(sys, "stdout", _Closed())
+    assert entry.guarded("corpus", [], lambda: 0) == 141
+    assert pointed == [99]
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no poll on Windows")
+def test_a_pipes_missing_reader_is_seen_with_nothing_left_to_flush(monkeypatch):
+    reader, writer = os.pipe()
+    try:
+        assert not entry._reader_gone(writer)
+        os.close(reader)
+        assert entry._reader_gone(writer)
+        with monkeypatch.context() as patch:
+            patch.delattr(entry.select, "poll")
+            assert not entry._reader_gone(writer)
+    finally:
+        os.close(writer)
+
+
+def test_a_closed_pipe_is_seen_when_the_failed_write_left_nothing_buffered(monkeypatch, capsys):
+    pointed = []
+    monkeypatch.setattr(entry, "_reader_gone", lambda _fd: True)
+    monkeypatch.setattr(entry.os, "dup2", lambda _null, fd: pointed.append(fd))
+    with open(os.devnull, "w", encoding="utf-8") as stdout:
+        monkeypatch.setattr(sys, "stdout", stdout)
+        broken = BrokenPipeError(errno.EPIPE, "Broken pipe")
+        assert entry.guarded("corpus", [], _raising(broken)) == 141
+        assert pointed == [stdout.fileno()]
+
+
+def test_another_programs_closed_pipe_keeps_its_traceback(monkeypatch):
+    monkeypatch.setattr(entry, "_reader_gone", lambda _fd: False)
+    with open(os.devnull, "w", encoding="utf-8") as stdout, pytest.raises(BrokenPipeError):
+        monkeypatch.setattr(sys, "stdout", stdout)
+        entry.guarded("corpus", [], _raising(BrokenPipeError(errno.EPIPE, "Broken pipe")))
+
+
+SCRIPT = (
+    "import os, signal, sys, time\n"
+    "from chitragupta.cli.entry import guarded\n"
+    "def run():\n    {}\n"
+    "sys.exit(guarded('corpus', [], run))"
+)
+CTRL_C = "os.kill(os.getpid(), signal.SIGINT); time.sleep(60)"
+READER_GONE = (
+    "r, w = os.pipe(); os.dup2(w, 1); os.close(w); os.close(r); print('x' * {n}); return 0"
+)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX signals and pipes")
+@pytest.mark.parametrize(
+    ("body", "code", "told"),
+    [
+        (CTRL_C, 130, front.INTERRUPTED),
+        (READER_GONE.format(n=9), 141, ""),
+        (READER_GONE.format(n=99_999), 141, ""),
+    ],
+)
+def test_a_real_process_ends_without_a_traceback(body, code, told):
+    ended = run_python("-c", SCRIPT.format(body), timeout=30)
+    assert (ended.returncode, ended.stderr.strip()) == (code, told)
+
+
 def _bad_value(*_args, **_kwargs):
     raise ConfigValueError("[retrieval].k1 must be a finite number at least 0, not -1.0.")
 
@@ -94,8 +206,8 @@ def test_a_refused_config_value_is_its_one_line_and_exit_1(capsys):
     assert captured.err == "[retrieval].k1 must be a finite number at least 0, not -1.0.\n"
 
 
-def test_a_refused_config_value_in_the_gate_keeps_exit_1(capsys):
-    assert entry.guarded("draft", ["gate", "x.md"], _bad_value) == 1
+def test_a_refused_config_value_in_the_gate_is_no_verdict(capsys):
+    assert entry.guarded("draft", ["gate", "x.md"], _bad_value) == 3
     assert capsys.readouterr().err.count("\n") == 1
 
 
@@ -131,7 +243,7 @@ def test_a_bad_config_value_is_one_line_with_no_traceback(tmp_path, toml, env, a
     kept = {k: v for k, v in os.environ.items() if k not in ("CONFIG_PATH", "RETRIEVAL_K1")}
     child = {**kept, "CHITRAGUPTA_PROJECT": str(tmp_path), **env}
     result = run_python("-m", "chitragupta", *argv, cwd=tmp_path, env=child, timeout=60)
-    assert result.returncode == 1, result.stderr
+    assert result.returncode == (3 if "gate" in argv else 1), result.stderr
     assert result.stdout == ""
     assert "Traceback" not in result.stderr
     assert result.stderr.count("\n") == 1

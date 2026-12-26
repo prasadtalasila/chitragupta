@@ -72,7 +72,7 @@ IMPORT_PROBE_TIMEOUT = 5.0
 # pins that the two agree.
 GATE_CALLER_ENV = "CHITRAGUPTA_GATE_CALLER"
 
-# The gate's "could not read the ledger, so checked nothing" exit (#1066),
+# The gate's "could not read the ledger or a draft, so checked nothing" exit (#1066),
 # `EXIT_UNREADABLE` in `chitragupta/core/corpus/ledger_refusals.py`;
 # spelled here for the same no-import reason, and pinned to it by a test.
 GATE_COULD_NOT_RUN = 3
@@ -213,8 +213,9 @@ def main() -> int:
     # nothing passed -- but not one that sends anyone after a citekey.
     if result.returncode == GATE_COULD_NOT_RUN:
         _block(
-            "The citation gate could not read the ledger, so nothing in this "
-            "draft was checked -- this is not a bad citekey. It is blocked "
+            "The citation gate could not read the ledger, the draft or its "
+            "settings, so nothing in the draft was checked -- this is not a "
+            "bad citekey. It is blocked "
             "until the gate can run; fix what the gate reports below, and "
             "this file will be re-checked automatically on your next write "
             f"to it.\n\n{result.stdout}{result.stderr}"

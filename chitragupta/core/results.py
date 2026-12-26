@@ -9,7 +9,7 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
 from typing import Any, Literal, TypedDict
 
-from chitragupta.core import envelope, events
+from chitragupta.core import envelope, events, failures
 from chitragupta.core.invocation import Invocation
 from chitragupta.core.policy import draft_paths, guard, scope
 from chitragupta.core.refusals import Refusal
@@ -231,6 +231,12 @@ def command(
                 except Refusal as exc:
                     exc.envelope, exc.notes = env, tuple(notes)
                     raise
+                except (OSError, UnicodeDecodeError) as exc:
+                    known = failures.explained(exc)
+                    if known is None:
+                        raise
+                    known.envelope, known.notes = env, tuple(notes)
+                    raise known from exc
             if "envelope" not in supplied:
                 payload = envelope.enveloped(env, payload)
             return noted(payload, notes)

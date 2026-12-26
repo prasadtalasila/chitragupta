@@ -10,6 +10,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core import runlock
+from chitragupta.core.refusals import EnvironmentRefused
 from tests.lock_holder import hold
 
 
@@ -117,7 +118,7 @@ class TestFailuresThatAreNotContention:
     def test_an_unusable_lock_file_is_not_reported_as_another_run(self, tmp_path):
         path = tmp_path / "pipeline.lock.db"
         path.write_text("this is not a sqlite database")
-        with pytest.raises(sqlite3.DatabaseError):
+        with pytest.raises(EnvironmentRefused, match="file is not a database"):
             with runlock.pipeline_lock(path):
                 pass
 
@@ -149,7 +150,9 @@ class TestCleanup:
         lock = runlock.pipeline_lock(tmp_path / "pipeline.lock.db")
         assert lock.__exit__(None, None, None) is False
 
-    def test_a_non_busy_operational_error_is_reraised_not_misreported(self, tmp_path, monkeypatch):
+    def test_a_non_busy_operational_error_is_not_misreported_as_another_run(
+        self, tmp_path, monkeypatch
+    ):
         class FailingConnection:
             def execute(self, *_args):
                 raise sqlite3.OperationalError("disk I/O error")
@@ -158,7 +161,7 @@ class TestCleanup:
                 pass
 
         monkeypatch.setattr(sqlite3, "connect", lambda *a, **k: FailingConnection())
-        with pytest.raises(sqlite3.OperationalError, match="disk I/O"):
+        with pytest.raises(EnvironmentRefused, match="disk I/O"):
             with runlock.pipeline_lock(tmp_path / "pipeline.lock.db"):
                 pass
 

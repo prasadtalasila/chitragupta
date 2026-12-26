@@ -17,7 +17,7 @@ from typing import Literal, NamedTuple, TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import _code_regions
-from chitragupta.core import config, events, results
+from chitragupta.core import config, events, failures, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _latex_cites, _markdown_inert, _markdown_readings, _pandoc_cites
 from chitragupta.core.draft import gate_liveness
@@ -273,8 +273,8 @@ INVOCATION = Invocation(
 @results.command(INVOCATION)
 def build_gate(paths: list[str]) -> GatePayload:
     """Raises `NotFound` before anything else when a path names no file, and `StaleLedger` or
-    `UnreadableLedger` with exit code 3 before any draft, so "I could not check" never shares the
-    verdict's code 1.
+    `UnreadableLedger` with exit code 3 before any draft, and exit code 3 for a draft it cannot
+    read, so "I could not check" never shares the verdict's code 1.
     """
     require_files("gate", paths)
     # Only here can it be said whether the automatic gate runs at all (gate_liveness.py).
@@ -284,7 +284,14 @@ def build_gate(paths: list[str]) -> GatePayload:
         events.note(f"WARNING: {problem} Every citekey will be reported as unknown.")
     files = []
     for p in paths:
-        checked = _check(p, known, unparsed)
+        try:
+            checked = _check(p, known, unparsed)
+        except (OSError, UnicodeDecodeError) as exc:
+            unread = failures.explained(exc)
+            if unread is None:
+                raise
+            unread.exit_code = ledger.EXIT_UNREADABLE
+            raise unread from exc
         events.emit(GateChecked(kind=CHECKED, file=checked))
         files.append(checked)
     return GatePayload(problem=None if known else problem, files=files)

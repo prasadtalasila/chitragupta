@@ -27,6 +27,10 @@ def missing(**_kwargs):
     raise NotFound("no such draft", exit_code=3)
 
 
+def read(path):
+    return Path(path).read_text(encoding="utf-8")
+
+
 def unparsed(**_kwargs):
     raise SpecProblems(["no title"], Path("book"))
 

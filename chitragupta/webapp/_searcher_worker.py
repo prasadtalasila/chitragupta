@@ -11,7 +11,14 @@ import threading
 from collections.abc import Callable
 from typing import IO, Any
 
-from chitragupta.webapp._spare_worker import ORPHANED, answer_of, encoded, packed, read_frame
+from chitragupta.webapp._spare_worker import (
+    ORPHANED,
+    answer_of,
+    encoded,
+    packed,
+    quiet_interrupt,
+    read_frame,
+)
 
 READER = "chitragupta-searcher-read"
 
@@ -55,4 +62,5 @@ def main() -> None:
     os.dup2(2, 1)
     sys.stdout = sys.stderr
     with channel:
-        serve(sys.stdin.buffer, channel)
+        with quiet_interrupt():
+            serve(sys.stdin.buffer, channel)

@@ -605,3 +605,28 @@ def test_an_orphan_that_never_loaded_the_tex_engine_stops_nothing(monkeypatch):
     monkeypatch.delitem(sys.modules, tex_engine.__name__)
     _spare_worker._stop_started()
     assert stopped == []
+
+
+def test_an_interrupted_spare_worker_exits_without_a_traceback(monkeypatch):
+    def interrupted(*_args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "dup", lambda _fd: 9)
+    monkeypatch.setattr(os, "fdopen", lambda _fd, _mode, **_options: io.BytesIO())
+    monkeypatch.setattr(os, "dup2", lambda _fd, _to: None)
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(b"")))
+    monkeypatch.setattr(sys, "stdout", sys.stdout)
+    monkeypatch.setattr(_spare_worker, "serve", interrupted)
+    with pytest.raises(SystemExit) as ended:
+        _spare_worker.main(["m"])
+    assert ended.value.code == 130
+
+
+def test_a_file_problem_leaves_the_worker_already_explained(tmp_path):
+    draft = tmp_path / "draft.md"
+    draft.write_bytes(b"\xff")
+    kind, (module, name, args, _) = _spare_worker.answer_of(
+        builders.__name__, "read", {"path": str(draft)}
+    )
+    assert (kind, module, name) == ("raised", "chitragupta.core.refusals", "EnvironmentRefused")
+    assert args[0].startswith(f"{draft} is not UTF-8 text")

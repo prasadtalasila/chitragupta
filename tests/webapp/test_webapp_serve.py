@@ -102,7 +102,7 @@ def test_the_request_is_handed_on_and_the_chosen_agent_is_named(served, capsys):
     assert serve.serve(port=0, open_browser=False, agent="claude") == 0
     assert served["harness"] == (config.discover_project_root(), "claude")
     out = capsys.readouterr().out
-    assert out.endswith("\nAgent: Claude Code.\nStop it with Ctrl-C.\n")
+    assert out.endswith("\nStop it with Ctrl-C.\nThank you for using Chitragupta, bye for now\n")
     assert "#" not in out.split("#token=", 1)[1].split("\n", 1)[1]
 
 
@@ -417,3 +417,15 @@ def test_a_starting_webapp_waits_out_a_probe_of_its_lock(served, monkeypatch):
         assert serve.serve(port=0, open_browser=False) == 0
     finally:
         probe.close()
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_a_stopped_server_says_goodbye(served, capsys, interrupted):
+    def stop():
+        if interrupted:
+            raise KeyboardInterrupt
+
+    served["during"] = stop
+    assert serve.serve(port=0, open_browser=False) == 0
+    out = capsys.readouterr().out
+    assert out.endswith("\nThank you for using Chitragupta, bye for now\n")
