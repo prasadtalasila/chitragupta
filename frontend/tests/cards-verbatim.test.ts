@@ -143,7 +143,7 @@ describe("the Verbatim card type", () => {
     await click(button(await openCard("copied"), "Quote it"));
     expect(view().state.doc.toString()).toBe(TEXT.replace(COPIED, `"${COPIED}"`));
     expect(saveDraftText).not.toHaveBeenCalled();
-    const copied = card("copied");
+    const copied = await openCard("copied");
     expect(copied.dataset.edited).toBe("true");
     expect(copied.className).toContain("border-dashed");
     expect(text(copied)).toContain(EDITED);
@@ -184,7 +184,7 @@ describe("the Verbatim card type", () => {
     view().dispatch({ changes: { from: TEXT.indexOf("Marking"), insert: "Always " } });
     view().dispatch({ changes: { from: TEXT.indexOf("three themes"), to: TEXT.indexOf("three themes") + 5, insert: "four" } });
     await vi.waitFor(() => expect(card("bare").dataset.edited).toBe("true"));
-    expect(button(await fold("bare"), "See source").disabled).toBe(true);
+    expect(buttons(await fold("bare")).slice(1)).toEqual([]);
     const edited = card("bare");
     await openCard("bare");
     expect(edited.querySelector("[data-where]")).toBeNull();
@@ -197,7 +197,7 @@ describe("the Verbatim card type", () => {
     await chip("accepted", "Verbatim");
     view().dispatch({ changes: { from: TEXT.indexOf("exchanges"), insert: "always " } });
     await vi.waitFor(() => expect(card("copied").dataset.edited).toBe("true"));
-    expect(button(await fold("copied"), "Unaccept").disabled).toBe(true);
+    expect(buttons(await fold("copied")).slice(1)).toEqual([]);
     const copied = await openCard("copied");
     expect(buttons(copied).slice(1)).toEqual(["See source", "Unaccept", "Rephrase"]);
     expect([button(copied, "Unaccept").disabled, button(copied, "Rephrase").disabled]).toEqual([true, false]);

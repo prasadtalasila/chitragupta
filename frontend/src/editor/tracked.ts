@@ -73,8 +73,8 @@ function moved(one: Tracked, changes: ChangeDesc): Tracked {
   return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), lo: changes.mapPos(one.lo, -1), hi: changes.mapPos(one.hi, 1), at: changes.mapPos(one.at, -1) };
 }
 
-// Compared and not remembered, so an edit that is undone is none.
-const edited = ({ lo, hi, was }: Tracked, doc: Text): boolean => was === null || doc.sliceString(lo, hi) !== was;
+// Compared and not remembered, so an edit that is undone is none; nor is space or a line put before or after it.
+const edited = ({ lo, hi, was }: Tracked, doc: Text): boolean => was === null || doc.sliceString(lo, hi).trim() !== was.trim();
 
 export const trackedField = StateField.define<Map<string, Tracked>>({
   create: () => new Map(),

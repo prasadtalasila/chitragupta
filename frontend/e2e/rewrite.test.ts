@@ -122,7 +122,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
   it("saves the accepted reply, crediting its run and leaving the kept words their author", async () => {
     const before = authors();
     await pressOnceItIsThere(page, CARD, "Accept");
-    await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${CARD} [data-settled^=accepted]`, WAIT);
     expect(await seriousViolations(page, CARD)).toEqual([]);
     expect(onDisk(SURVEY)).toContain(SENTENCE);
     await page.locator("[data-editor-save]").click();
@@ -147,14 +147,14 @@ describe("rewriting selected words, with a stand-in agent", () => {
     await pressOnceItIsThere(page, BAR, "Clarify");
     await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("Suggested"), WAIT, other);
     await pressOnceItIsThere(page, first, "Accept");
-    await page.waitForSelector(`${first} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${first} [data-settled^=accepted]`, WAIT);
     await page.focus(EDITOR);
     await page.keyboard.down("Control");
     await page.keyboard.press("z");
     await page.keyboard.up("Control");
-    await page.waitForFunction((where) => !document.querySelector(where), WAIT, `${first} [data-accepted]`);
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, `${first} [data-settled^=accepted]`);
     await pressOnceItIsThere(page, other, "Accept");
-    await page.waitForSelector(`${other} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${other} [data-settled^=accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
     expect(dossier("survey", "revisions.md").match(/^- (Tighten|Clarify): "An operator/gm)).toEqual(['- Clarify: "An operator']);
@@ -179,7 +179,7 @@ describe("rewriting selected words, with a stand-in agent", () => {
     await pressOnceItIsThere(page, BAR, "Tighten");
     await says(page, `Accuracy was held constant; ${TEX_REPLY}`);
     await pressOnceItIsThere(page, CARD, "Accept");
-    await page.waitForSelector(`${CARD} [data-accepted]`, WAIT);
+    await page.waitForSelector(`${CARD} [data-settled^=accepted]`, WAIT);
     await page.locator("[data-editor-save]").click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
     expect(onDisk(TEX).replace(/\s+/g, " ")).toContain(`Accuracy was held constant; ${TEX_REPLY}`);

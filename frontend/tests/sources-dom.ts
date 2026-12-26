@@ -15,7 +15,7 @@ import DraftEditor from "@/editor/DraftEditor.vue";
 import { answer } from "./corpus-data";
 import { expectFolded, mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { DRAFT, OPENED, sources, TEXT } from "./sources-data";
+import { CARDS, DRAFT, OPENED, sources, TEXT } from "./sources-data";
 import { GATE, style } from "./style-cards-data";
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
@@ -58,8 +58,10 @@ export function deferred() {
   return { promise, done, fail };
 }
 
-export const row = (citekey: string) => [...document.querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => found.textContent!.includes(citekey))!;
-export const shown = () => [...document.querySelectorAll<HTMLElement>("[data-source-card]")].map((found) => found.querySelector("[data-row-toggle] .truncate")!.textContent!.trim());
+// By its id where it is folded, which names no paper.
+const isOf = (found: HTMLElement, citekey: string) => found.textContent!.includes(citekey) || CARDS.some((one) => one.citekey === citekey && found.dataset.sourceCard!.startsWith(`${one.id}:`));
+export const row = (citekey: string, within: ParentNode = document) => [...within.querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => isOf(found, citekey))!;
+export const shown = () => [...document.querySelectorAll<HTMLElement>("[data-source-card]")].map((found) => found.querySelector("[data-row-toggle] .truncate, [data-settled]")!.textContent!.trim());
 export const text = (found: Element | null = document.body) => found!.textContent!.replace(/\s+/g, " ").trim();
 export const buttons = (within: Element) => [...within.querySelectorAll("button")].map((found) => found.textContent!.trim());
 export const button = (within: Element, name: string) => [...within.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent!.trim() === name)!;

@@ -7,6 +7,7 @@ import type { Editor } from "@/editor/codemirror";
 import type { Choice, StyleFinding } from "@/editor/findings";
 import { useConsoleStore } from "@/stores/console";
 
+import { FIXED, settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
 import { forgetFixes, keepFix } from "./held";
@@ -67,6 +68,15 @@ export function styleContext(source: StyleSource) {
   const fixed = computed(() => new Set([...done.value].filter(edited)));
 
   const dismissalOf = (card: StyleFinding) => (changed.value.has(card.id) ? changed.value.get(card.id) : card.dismissed);
+  // Another finding's fix changed the sentence, and this one's own words still stand: its fix still applies.
+  const besideFix = (card: StyleFinding) =>
+    source.findings.some((one) => fixed.value.has(one.id) && JSON.stringify(one.sentence) === JSON.stringify(card.sentence)) &&
+    source.editor!.fits(card.id, card.match, { label: "", text: "", lead: "", trail: "", replacement: "" });
+  const settledOf = (card: StyleFinding): string | null => {
+    if (fixed.value.has(card.id)) return FIXED;
+    if (dismissalOf(card) || !edited(card.id) || besideFix(card)) return null;
+    return settledBy(source.editor!.unsaved(STYLE_NAME, card.id), true);
+  };
   const preferences = usePreferences(source, (card) => !dismissalOf(card) && !fixed.value.has(card.id));
   // Text with no change in it holds no fix, as after a Discard.
   watch(
@@ -121,7 +131,7 @@ export function styleContext(source: StyleSource) {
     return send(card, "draft style restore", async () => ({ payload: await restoreStyle(source.draft, card.id), dismissal: null }));
   }
 
-  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, edited, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
+  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, settledOf, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
 }
 
 export type StyleContext = ReturnType<typeof styleContext>;

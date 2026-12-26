@@ -30,8 +30,9 @@ export function useCardRows(props: RowSource, state: CardsState) {
     const tests = chosen(type).length ? chosen(type) : [type.filters[0]!];
     return type.rows().filter((row) => tests.some((filter) => filter.test(row)));
   };
-  const counted = (type: CardType) => shownOf(type).filter((row) => !row.quiet).length;
-  const capsule = (type: CardType, filter: CardFilter) => `${filter.label} ${capped(type.rows().filter((row) => filter.test(row) && !row.quiet).length)}`;
+  const open = (row: CardRow) => !row.quiet && !row.settled;
+  const counted = (type: CardType) => shownOf(type).filter(open).length;
+  const capsule = (type: CardType, filter: CardFilter) => `${filter.label} ${capped(type.rows().filter((row) => filter.test(row) && (filter.settled ? !row.quiet : open(row))).length)}`;
   const only = (type: CardType) => `${type.views.map((view) => VIEWS[view]).join(" and ")} view only`;
   // The filters pressed besides the default, and in an additive type the default when it was taken off.
   const changed = (type: CardType) => {
@@ -48,7 +49,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     return shown.value.flatMap((type) => shownOf(type).map((row) => ({ key: `${type.name}:${row.id}`, row, type, anchor: props.anchor(row, type) })));
   });
   const groups = computed<Group[]>((before) => groupRows(placed.value, before));
-  const dots = computed<Dot[]>(() => (state.hidden ? placed.value.filter((one) => one.row.line > 0).map((one) => ({ at: one.anchor.at, tone: one.type.tone })) : []));
+  const dots = computed<Dot[]>(() => (state.hidden ? placed.value.filter((one) => one.row.line > 0 && !one.row.settled).map((one) => ({ at: one.anchor.at, tone: one.type.tone })) : []));
 
   // The default clears the others; in a multi-select type the rest toggle, and none left means the default. In an
   // additive type every filter toggles, the default among them.

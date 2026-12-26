@@ -181,6 +181,13 @@ describe("a cited sentence's place in the editor, from the span the core sent", 
     expect([made.unsaved("Sources", "f"), made.saved("Sources", "f")]).toEqual([true, true]);
   });
 
+  it("is not edited by lines put before it", () => {
+    const { made, view } = editor();
+    made.track("Sources", rows());
+    view.dispatch({ changes: { from: TEXT.indexOf(STEP), insert: "\n\n" } });
+    expect(made.unsaved("Sources", "s")).toBe(false);
+  });
+
   it("tells the sentence edited and undone from the one edited after it", () => {
     const { made, view } = editor();
     made.track("Sources", rows());

@@ -57,7 +57,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept");
     await back();
     await press("Accept", OTHER);
-    expect(card()!.querySelector("[data-accepted]")).toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).toBeNull();
     expect(await sent()).toEqual([HERS]);
   });
 
@@ -80,10 +80,10 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept", OTHER);
     await back();
     await acceptComment();
-    expect(card(OTHER)!.querySelector("[data-accepted]")).toBeNull();
+    expect(card(OTHER)!.querySelector("[data-settled^=accepted]")).toBeNull();
     await back();
     await press("Accept", OTHER);
-    expect(comment("cccc3333")!.querySelector("[data-accepted]")).toBeNull();
+    expect(comment("cccc3333")!.querySelector("[data-settled^=accepted]")).toBeNull();
     expect(await sent()).toEqual([HERS]);
   });
 
@@ -114,7 +114,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept");
     await back();
     await forth();
-    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([HIS]);
   });
 
@@ -125,7 +125,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await press("Accept");
     await back();
     await press("Accept", OTHER);
-    expect(card()!.querySelector("[data-accepted]")).toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).toBeNull();
     expect(await sent()).toEqual([{ ...HERS, text: whole(FIRST) }]);
   });
 
@@ -139,7 +139,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     wrapper.unmount();
     await reopened(pinia, router);
     await change(0, 0, "Above.\n\n");
-    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([{ ...HIS, text: longer }]);
   });
 
@@ -160,7 +160,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await change(doc().indexOf("lags") + 4, doc().indexOf("lags") + 4, " far behind");
     await change(0, 0, "Above.\n\n");
     await back();
-    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([HIS]);
   });
 
@@ -171,7 +171,7 @@ describe("what a Save says was accepted, after an Undo", () => {
     await back();
     await tell(event({ asked: "Again" }), done(SECOND, { asked: "Again", run: LATER }));
     await forth();
-    expect(card()!.querySelector("[data-row-toggle]")!.textContent).toContain(FIRST);
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     expect(await sent()).toEqual([HIS]);
   });
 

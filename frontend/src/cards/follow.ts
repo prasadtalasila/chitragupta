@@ -6,6 +6,8 @@ import type { FeedbackEvent } from "@/api/generated/webapp/agent-event";
 import type { SourcesSource, Spans } from "@/cards/sources/shared";
 import type { ClaimSpan } from "@/editor/tracked";
 
+import { ACCEPTED, settledBy } from "./settled";
+
 export const MOVED = "The sentence no longer reads as it did; nothing was changed.";
 
 export interface FollowSource extends Pick<SourcesSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
@@ -54,13 +56,14 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
   const reads = (id: string, quote: string) => source.editor!.reads(kind.name, id, quote);
   const touched = (one: T) => source.editor!.unsaved(kind.name, one.id) || source.editor!.saved(kind.name, one.id);
   const edited = (one: T) => stale.value || (touched(one) && !reads(one.id, one.quote));
-  function rows(): { held: T; accepted: boolean; edited: boolean }[] {
+  const settledOf = (one: T) => (one.accepted ? ACCEPTED : settledBy(edited(one) && source.dirty, edited(one)));
+  function rows(): { held: T; accepted: boolean; edited: boolean; settled: string | null }[] {
     void source.revision;
     if (!source.editor || !source.enabled) return [];
     return kind
       .of(source.draft)
       .filter((one) => placed.value.has(one.id))
-      .map((held) => ({ held, accepted: held.accepted, edited: edited(held) }));
+      .map((held) => ({ held, accepted: held.accepted, edited: edited(held), settled: settledOf(held) }));
   }
 
   // The file on disk is what the server reads. One it no longer holds is gone, unless the editor shows an older text:

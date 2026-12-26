@@ -86,12 +86,53 @@ describe("Style rows in the card panel", () => {
     await settle();
     button(card("d.0001"), "Delete “Obviously”")!.click();
     await settle();
-    expect(card("d.0001").textContent).toContain("DefectMarkers says.fixed, save to re-check");
+    expect(card("d.0001").textContent).toContain("fixed, save to re-check");
+    (card("d.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
+    await settle();
+    expect(card("d.0001").textContent).toContain("DefectMarkers says.");
+    expect(card("d.0001").querySelectorAll("button")).toHaveLength(1);
     await chip("dismissed", "Style");
     (card("p.0001").querySelector("[data-row-toggle]") as HTMLButtonElement).click();
     await settle();
     button(card("p.0001"), "Restore")!.click();
     await vi.waitFor(() => expect(card("p.0001")).toBeNull());
+  });
+
+  it("folds with its count once its sentence is edited, wherever in it, and Undo brings it back", async () => {
+    await opened();
+    const header = () => document.querySelector("[data-cards-head] > div > span")!.textContent;
+    const before = header();
+    view().dispatch({ changes: { from: TEXT.indexOf("it."), insert: "now " } });
+    await settle();
+    expect(card("w.0001").textContent).toContain("edited · checked when you save");
+    expect(card("w.0001").querySelectorAll("button")).toHaveLength(1);
+    expect(card("s.0001").querySelector("[data-settled]")).toBeNull();
+    expect(header()).not.toBe(before);
+    undo(view());
+    await settle();
+    expect(card("w.0001").querySelector("[data-settled]")).toBeNull();
+    expect(header()).toBe(before);
+  });
+
+  it("stays open beside a fix of the same sentence while its own words stand, and folds once they change", async () => {
+    await opened();
+    button(card("d.0001"), "Delete “Obviously”")!.click();
+    await settle();
+    expect(card("d.0001").querySelector("[data-settled]")!.textContent).toBe("fixed, save to re-check");
+    expect([card("c.0001"), card("s.0001"), card("w.0001")].map((found) => found.querySelector("[data-settled]"))).toEqual([null, null, null]);
+    const at = view().state.doc.toString().indexOf("comprised");
+    view().dispatch({ changes: { from: at, insert: "not " } });
+    await settle();
+    expect(card("c.0001").querySelector("[data-settled]")).not.toBeNull();
+    expect(card("s.0001").querySelector("[data-settled]")).toBeNull();
+  });
+
+  it("folds neither a dismissed finding nor one about the whole draft", async () => {
+    await opened();
+    await chip("dismissed", "Style");
+    view().dispatch({ changes: { from: 2, insert: "New " } });
+    await settle();
+    expect([card("p.0001"), card("z.0001")].map((found) => found.querySelector("[data-settled]"))).toEqual([null, null]);
   });
 
   it("offers a fix again, and underlines its words again, once it is undone", async () => {

@@ -100,6 +100,11 @@ export async function ready(props?: Record<string, unknown>) {
 
 export const card = (id = ID) => document.querySelector<HTMLElement>(`[data-rewrite-card="${id}"]`);
 export const ids = () => [...document.querySelectorAll<HTMLElement>("[data-rewrite-card]")].map((found) => found.dataset.rewriteCard);
+export async function unfold(id = ID): Promise<HTMLElement> {
+  const toggle = card(id)!.querySelector<HTMLElement>("[data-row-toggle]")!;
+  if (toggle.getAttribute("aria-expanded") !== "true") await click(toggle);
+  return card(id)!;
+}
 export const press = (name: string, id = ID) => click(button(card(id)!, name));
 export const names = (id = ID) => [...card(id)!.querySelectorAll("button")].slice(1).map((found) => text(found));
 export const box = (id = ID) => card(id)!.querySelector<HTMLInputElement>("[data-refine]")!;

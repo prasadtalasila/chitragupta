@@ -19,7 +19,7 @@ export function useSkeletonType(source: SkeletonSource): CardType<SkeletonRow> {
     rows: () => context.rows(),
     active: () => context.own.problem !== null || context.own.note !== null || context.own.dropping !== null,
     note: "Edit view only · read again from the saved files after each save",
-    attrs: (row) => ({ "data-skeleton-card": row.id, "data-kind": row.item.kind, "data-edited": row.edited || undefined, class: row.edited && "opacity-60" }),
+    attrs: (row) => ({ "data-skeleton-card": row.id, "data-kind": row.item.kind, "data-edited": row.edited || undefined }),
     messages: SkeletonMessages,
     summary: SkeletonSummary,
     quick: SkeletonQuick,

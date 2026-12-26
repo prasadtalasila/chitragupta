@@ -7,7 +7,7 @@ import { useAgentStore } from "@/stores/agent";
 
 import { card as comment, comment as feedback, openCard, RUN, save, STEP, tell as tellFeedback, told } from "./feedback-data";
 import { settle } from "./landing-dom";
-import { answered, card, done, elsewhere, event, FIRST, ID, ids, LINES, names, OTHER, press, quotes, ready, SECOND, SELECTED, setUpRewrites, tell, whole } from "./rewrite-cards-data";
+import { answered, card, done, elsewhere, event, FIRST, ID, ids, LINES, names, OTHER, press, quotes, ready, SECOND, SELECTED, setUpRewrites, tell, whole, unfold } from "./rewrite-cards-data";
 import { TEXT } from "./sources-data";
 import { button, click, disk, tearDown, text, view } from "./sources-dom";
 
@@ -39,7 +39,7 @@ describe("accepting a rewrite", () => {
     await press("Accept");
     expect(doc()).toBe(TEXT.replace(STEP, whole(FIRST)));
     expect(disk.text).toBe(TEXT);
-    expect(text(card()!.querySelector("[data-accepted]"))).toContain("accepted, save to keep");
+    expect(text(card()!.querySelector("[data-settled^=accepted]"))).toContain("accepted, save to keep");
     expect(names()).toEqual([]);
     await save();
     expect(accepted()).toEqual([SENT]);
@@ -56,7 +56,7 @@ describe("accepting a rewrite", () => {
     expect(names()).toEqual(["Accept", "Again", "Reject", "Send"]);
     redo(view());
     await settle();
-    expect(card()!.querySelector("[data-accepted]")).not.toBeNull();
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     undo(view());
     await type(TEXT.length, "More.\n");
     await save();
@@ -92,7 +92,7 @@ describe("accepting a rewrite", () => {
     await tell(event({ id: OTHER }), done(SECOND, { id: OTHER }));
     await press("Accept");
     expect(card(OTHER)!.dataset.edited).toBe("true");
-    expect(button(card(OTHER)!, "Accept").disabled).toBe(true);
+    expect(button(await unfold(OTHER), "Accept").disabled).toBe(true);
   });
 
   it("follows edits elsewhere, and dims while its sentence is edited until a Save drops it", async () => {
@@ -104,6 +104,7 @@ describe("accepting a rewrite", () => {
     expect(card()!.dataset.edited).toBe("true");
     await tell(done());
     expect(card()!.dataset.edited).toBe("true");
+    await unfold();
     expect(quotes()).toEqual([SELECTED, FIRST]);
     expect(text(card())).toContain("edited; goes at the next save if the sentence changed");
     expect(button(card()!, "Accept").disabled).toBe(true);
@@ -121,7 +122,7 @@ describe("accepting a rewrite", () => {
     target.click();
     await settle();
     expect(doc()).toBe(now);
-    expect(text(card()!.querySelector("[role=alert]"))).toBe("The sentence no longer reads as it did; nothing was changed.");
+    expect(text((await unfold()).querySelector("[role=alert]"))).toBe("The sentence no longer reads as it did; nothing was changed.");
   });
 
   it("folds the earlier reply when a later one replaces it, and accepts the later", async () => {

@@ -87,7 +87,7 @@ describe("a card whose request is on its way", () => {
     await answered();
     await press("Accept");
     await tell(again, done(SECOND, { asked: "Again", run: { ...RUN, id: "rfedcba987654" } }));
-    expect(card()!.querySelector("[data-row-toggle]")!.textContent).toContain(FIRST);
+    expect(card()!.querySelector("[data-settled^=accepted]")).not.toBeNull();
     await save();
     expect(vi.mocked(saveDraftText).mock.lastCall![3]).toEqual([{ id: "aaaa1111", quote: STEP, text: whole(FIRST), run: RUN, action: "tighten", label: "Tighten" }]);
   });

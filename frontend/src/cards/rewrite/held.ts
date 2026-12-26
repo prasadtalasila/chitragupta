@@ -57,12 +57,6 @@ export function latest(thread: HeldThread): Rewritten | null {
   return thread.rounds[latestAt(thread)]?.reply ?? null;
 }
 
-// The words the row shows: once accepted those in the text, whatever came since.
-export function wordsOf(thread: HeldThread): string | undefined {
-  const { accepted, taken, rounds } = thread;
-  return accepted ? rounds.find((round) => round.reply?.comment.id === taken!.id)!.reply!.words : latest(thread)?.words;
-}
-
 const same = (one: Round, other: Round) => one.asked === other.asked && one.why === other.why && one.reply?.comment.id === other.reply?.comment.id;
 
 const STATES = { writing: "writing", done: "ready", failed: "failed" } as const;

@@ -157,13 +157,17 @@ useEventListener(
               <button v-if="group.rows.some((one) => isOpen(group, one.key))" type="button" class="text-muted-foreground ms-auto font-normal" @click="fold(group)">fold ▴</button>
             </div>
             <ul class="flex flex-col divide-y">
-              <li v-for="one in group.rows" :key="one.key" data-card-row class="py-1" v-bind="one.type.attrs(one.row)">
+              <li v-for="one in group.rows" :key="one.key" data-card-row class="py-1" :class="one.row.settled && 'text-muted-foreground'" v-bind="one.type.attrs(one.row)">
                 <div class="flex flex-wrap items-center justify-end gap-1.5">
-                  <span class="rounded border px-1 text-[0.65rem] font-semibold uppercase" :style="{ color: one.type.tone }">{{ one.type.name }}</span>
+                  <span class="rounded border px-1 text-[0.65rem] font-semibold uppercase" :style="one.row.settled ? undefined : { color: one.type.tone }">{{ one.type.name }}</span>
                   <button type="button" data-row-toggle :aria-expanded="isOpen(group, one.key)" class="flex min-w-40 flex-1 items-center gap-1.5 text-start" @click="flip(group, one.key)">
-                    <component :is="one.type.summary" :row="one.row" />
+                    <template v-if="one.row.settled">
+                      <span :data-settled="one.row.settled">{{ one.row.settled }}</span>{{ " " }}
+                      <span class="ms-auto shrink-0">line {{ one.row.line }}</span>
+                    </template>
+                    <component :is="one.type.summary" v-else :row="one.row" />
                   </button>
-                  <component :is="one.type.quick" v-if="!isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
+                  <component :is="one.type.quick" v-if="!one.row.settled && !isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
                 </div>
                 <div v-if="isOpen(group, one.key)" class="mt-1">
                   <component :is="one.type.detail" :row="one.row" />
