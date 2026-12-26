@@ -9,6 +9,7 @@ from chitragupta.core.draft.spec import signoff_path, spec_path
 from chitragupta.core.draft.tldr import sidecar_path
 from chitragupta.core.figure._layout import layout_names
 from chitragupta.webapp._routes import _authored, draft_authored
+from tests.archive_kit import cut
 from tests.webapp._papers import OVERVIEW
 from tests.webapp.authored import BOOK, HEADERS, SURVEY, confirm, confirmed
 
@@ -53,6 +54,19 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
     assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
     assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+
+
+def test_restoring_a_cut_off_backup_is_refused_at_its_confirmation(project, client):
+    archive = project / build_dossier_export(["dt-overview/survey"])["archive"]
+    cut(archive)
+    answer = confirm(client, "/api/draft/dossier/restore/force", {"archive": archive.name})
+    assert answer.status_code == 422
+    assert answer.json()["refusal"]["message"].startswith("The archive cannot be read")
+
+
+def test_restoring_a_backup_that_has_gone_says_so(project, client):
+    answer = confirm(client, "/api/draft/dossier/restore/force", {"archive": "drafts-x.tar.gz"})
+    assert answer.status_code == 404
 
 
 def test_restore_says_an_authorship_journal_loses_no_line(project, client):

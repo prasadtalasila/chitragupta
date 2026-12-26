@@ -4,7 +4,6 @@ import os
 import re
 import stat
 import tarfile
-import zlib
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
@@ -16,7 +15,11 @@ from chitragupta.core.draft.dossier import (
     dossier_dir,
     draft_name,
 )
-from chitragupta.core.draft.dossier._archive_checks import checked_members
+from chitragupta.core.draft.dossier._archive_checks import (
+    UNREADABLE,
+    safe_members,
+    why_unreadable,
+)
 from chitragupta.core.draft.dossier._archive_name import names_a_backup
 from chitragupta.core.draft.dossier._archive_version import VERSION_HEADER
 from chitragupta.core.draft.dossier._versions import SNAPSHOT_JSON, VERSIONS_DIR
@@ -30,7 +33,6 @@ _VERSION_FOLDER = re.compile(
     rf"dossiers/(.+)/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
 )
 _CHUNK = 1 << 20
-_UNREADABLE = (OSError, EOFError, zlib.error, tarfile.TarError, ValueError)
 
 
 class BackupEntry(TypedDict):
@@ -52,9 +54,7 @@ def _names(path: Path) -> tuple[list[str], str]:
     """The archive's file names and its version header. Extracts nothing."""
     with tarfile.open(path, "r:gz") as tar:
         names = [
-            PurePosixPath(member.name).as_posix()
-            for member in checked_members(tar)
-            if member.isfile()
+            PurePosixPath(member.name).as_posix() for member in safe_members(tar) if member.isfile()
         ]
         # The names alone do not show damage after the last of them: gzip checks its sum at the end.
         while tar.fileobj.read(_CHUNK):
@@ -108,17 +108,10 @@ def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry |
         names, header = _names(path)
     except FileNotFoundError:
         return None
-    except (RecursionError, MemoryError):
-        problem = "It cannot be read: its headers are nested too deeply or need too much memory."
-        return {**entry, "problem": problem}
     except DossierError as unsafe:
         return {**entry, "problem": str(unsafe)}
-    except _UNREADABLE as error:
-        # An OSError's own text names the full path.
-        return {
-            **entry,
-            "problem": f"It cannot be read: {getattr(error, 'strerror', None) or error}",
-        }
+    except UNREADABLE as error:
+        return {**entry, "problem": f"It cannot be read: {why_unreadable(error)}"}
     drafts = _drafts(names)
     versioned = {found[1] for each in names if (found := _VERSION_FOLDER.fullmatch(each))}
     # The header is believed only where the names bear it out.

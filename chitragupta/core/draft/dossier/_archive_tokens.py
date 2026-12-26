@@ -57,7 +57,7 @@ def _parsed(raw: bytes) -> list[dict]:
     for number, line in enumerate(raw.splitlines(), start=1):
         try:
             row = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):
             row = None
         if not isinstance(row, dict) or not text_fields_ok(row):
             raise DossierError(
@@ -69,7 +69,7 @@ def _parsed(raw: bytes) -> list[dict]:
 
 
 def _read(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
-    return archive.extractfile(member).read()  # a regular file: `_checked_members` saw to it
+    return archive.extractfile(member).read()  # a regular file: `safe_members` saw to it
 
 
 def plan(archive: tarfile.TarFile, member: tarfile.TarInfo | None) -> TokenPlan:

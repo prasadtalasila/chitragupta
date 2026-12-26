@@ -1,7 +1,5 @@
-import io
 import os
 import sys
-import tarfile
 from datetime import datetime
 
 import pytest
@@ -12,6 +10,7 @@ from chitragupta.core.draft.dossier import DossierError, _archive, _backups, _ve
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from chitragupta.core.refusals import NotFound
+from tests.archive_kit import cut, nested, tar_of, wrong_sum
 
 
 @pytest.fixture
@@ -34,12 +33,7 @@ def _export(*names, at=None):
 
 
 def _tar(name, *members, header=None):
-    path = config.PROJECT_ROOT / name
-    with tarfile.open(path, "w:gz", format=tarfile.PAX_FORMAT, pax_headers=header) as tar:
-        for member in members:
-            info = tarfile.TarInfo(member) if isinstance(member, str) else member
-            tar.addfile(info, io.BytesIO())
-    return path
+    return tar_of(config.PROJECT_ROOT / name, *members, header=header)
 
 
 def _holds(draft=None):
@@ -174,16 +168,6 @@ def test_with_a_draft_only_the_backups_that_hold_it_are_listed_newest_first(draf
     assert len(build_dossier_backups()["backups"]) == 3
 
 
-def _cut(path):
-    path.write_bytes(path.read_bytes()[:-20])
-
-
-def _wrong_sum(path):
-    raw = bytearray(path.read_bytes())
-    raw[-8] ^= 255
-    path.write_bytes(raw)
-
-
 def _bad_name(path):
     _tar(path.name, "drafts/a\udcff.md")
 
@@ -193,8 +177,8 @@ def _bad_name(path):
     [
         (lambda path: path.write_bytes(b"not a tar"), "not a gzip file"),
         (lambda path: path.write_bytes(b""), "empty file"),
-        (_cut, "ended before"),
-        (_wrong_sum, "CRC check failed"),
+        (cut, "ended before"),
+        (wrong_sum, "CRC check failed"),
         (_bad_name, "can't encode"),
     ],
 )
@@ -261,27 +245,19 @@ def test_a_backup_gone_before_its_facts_are_read_is_left_out(draft, monkeypatch)
 def test_a_backup_gone_while_another_is_read_is_left_out(draft, monkeypatch):
     gone, good = _export("topic/survey"), _export("topic/survey")
     os.utime(gone, (1, 1))
-    checked = _backups.checked_members
+    members = _backups.safe_members
 
     def removing(tar):
         gone.unlink()
-        return checked(tar)
+        return members(tar)
 
-    monkeypatch.setattr(_backups, "checked_members", removing)
+    monkeypatch.setattr(_backups, "safe_members", removing)
     assert _held(draft) == [good.name]
-
-
-def _nested(path):
-    with tarfile.open(path, "w:gz") as tar:
-        for _ in range(3000):
-            info = tarfile.TarInfo("././@LongLink")
-            info.type, info.size = tarfile.GNUTYPE_LONGNAME, 2
-            tar.addfile(info, io.BytesIO(b"x\0"))
 
 
 def test_an_archive_of_endless_headers_is_listed_with_its_reason(draft):
     good, bad = _export("topic/survey"), config.PROJECT_ROOT / "drafts-nested.tar.gz"
-    _nested(bad)
+    nested(bad)
     os.utime(bad, (1, 1))
     first, second = build_dossier_backups(str(draft))["backups"]
     assert (first["archive"], first["problem"]) == (good.name, None)

@@ -332,4 +332,4 @@ class TestBuildDossierRestore:
         with pytest.raises(DossierError) as caught:
             _archive.build_dossier_restore(str(junk))
         assert isinstance(caught.value.__cause__, tarfile.TarError)
-        assert str(caught.value) == str(caught.value.__cause__)
+        assert str(caught.value).endswith(str(caught.value.__cause__))

@@ -17,12 +17,12 @@ from chitragupta.core.draft.dossier import (
     _archive_version,
     draft_relpath,
 )
-from chitragupta.core.draft.dossier._archive_checks import checked_members
+from chitragupta.core.draft.dossier._archive_checks import checked_archive
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.tokens import _log
 
 
@@ -182,15 +182,8 @@ class RestorePlan:
 def restore(archive: Path, force: bool = False) -> RestorePlan:
     """A dry run unless `force`: restoring overwrites the working copy."""
     plan = RestorePlan(archive=archive)
-    with tarfile.open(archive, "r:gz") as tar:
-        checked = checked_members(tar)
-        logs = [member for member in checked if member.name == _archive_tokens.MEMBER]
-        if len(logs) > 1:
-            raise DossierError(
-                f"The archive holds {_archive_tokens.MEMBER} {len(logs)} times. "
-                "Refusing the whole archive."
-            )
-        log = logs[0] if logs else None
+    with checked_archive(archive) as (tar, checked):
+        log = next((member for member in checked if member.name == _archive_tokens.MEMBER), None)
         # An older release's archive may hold them.
         members = [
             member
@@ -267,12 +260,7 @@ RESTORE = Invocation(
 @results.command(RESTORE)
 def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestorePayload:
     path = Path(archive)
-    if not path.is_file():
-        raise NotFound(f"No such archive: {path}")
-    try:
-        plan = restore(path, force)
-    except tarfile.TarError as exc:
-        raise DossierError(str(exc)) from exc
+    plan = restore(path, force)
     return DossierRestorePayload(
         archive=str(path),
         content_dir=draft_relpath(config.CONTENT_DIR),
