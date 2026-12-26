@@ -19,6 +19,8 @@ describe.skipIf(!SHOTS)("the docs' new-draft screenshots, on a copy of the sampl
   it("the new-draft dialog's Outline step, then the draft page with its step strip", { timeout: SLOW }, async () => {
     const dialog = '[role="dialog"]';
     await go(page, "#/", '[data-screen="landing"] [data-screen-heading]');
+    await page.click("[data-new-draft]");
+    await page.waitForSelector('[role="dialog"] [data-genre="survey"]');
     await page.click('[data-genre="survey"]');
     await page.waitForSelector(`${dialog} textarea`);
     await page.type(`${dialog} input`, "Twin state at the edge");
