@@ -26,6 +26,7 @@ thing that was never built is not a debt.
 - [Tier 1: the debt the ratchet already holds](#-tier-1-the-debt-the-ratchet-already-holds)
 - [Tier 2: refactoring opportunities](#-tier-2-refactoring-opportunities)
 - [Tier 5: continuous integration and the linters](#-tier-5-continuous-integration-and-the-linters)
+- [Where the citation gate and pandoc differ](#-where-the-citation-gate-and-pandoc-differ)
 - [What is not debt](#-what-is-not-debt)
 - [What to take first](#-what-to-take-first)
 
@@ -367,6 +368,48 @@ paren. `.git-blame-ignore-revs` lists the whole-tree reformat commit so
 `git blame` skips it; `scripts/release.py` excludes that file from the
 release archive, because it means something only against this
 repository's history.
+
+## 🔍 Where the citation gate and pandoc differ
+
+The gate reads a Markdown draft as pandoc 3.7, the bundled and CI
+version, reads it, through several readings of its blocks
+(`chitragupta/core/draft/_markdown_readings.py`). Every reading after the
+first only adds citations, so where the gate and pandoc might differ the
+gate reports the key. A key the gate reports and pandoc does not cite
+fails a sound draft; a key pandoc cites that the gate does not see could
+pass a fabricated one. No change trades the second for fewer of the
+first.
+
+Two shapes are known misses. Each is a strict `xfail` in
+`RECORDED_MISSES` in `tests/core/draft/test_citation_gate_pandoc.py`,
+which fails the day it is fixed:
+
+| Shape | Why it stays |
+| --- | --- |
+| A line indented to column 13, after a blank line, under a list nested in a definition that is itself nested in a numbered list item | Pandoc 3.1 to 3.7 read the line as a paragraph and 3.15 as nothing. A rule for that column is not narrow enough to add without a miss elsewhere |
+| A code span opened on a heading's line that closes on a later line, followed by an underline | Pandoc makes the heading end at the later underline. Only fuzzed text has the shape, and a reading for it would cost every draft with an open span above an underline one more pass |
+
+Decisions that look like gaps:
+
+- **Pandoc 3.15** gets a reading only where it costs at most about 2%
+  more over-reported documents. Two are kept: a definition's lazy line
+  ending at a list marker, and an example marker nested in a list after
+  an example list read as a citation. The fuzz corpora still hold
+  documents that 3.15 alone cites (259 of 29,000).
+- **An empty part in a LaTeX key list** (`\cite{KEY, }`,
+  `\cite{KEY,,KEY}`) is not reported. Pandoc never cites it: in Markdown
+  the second is not read as LaTeX at all, and the first cites only `KEY`.
+  Biblatex skips it, and the LaTeX kernel and natbib print `?` with a
+  warning, so no reference can be invented through it. Reporting it
+  would add a zero-width place to every reader of the gate's places.
+  An empty group, `\cite{}`, is reported, as the empty key.
+- **`[`, `]` and `(` in a citekey** stay accepted by
+  `core/citekey_safety.py` and the bib reader, so the gate reports `]`
+  and `(` as possible keys (`\cite]`, `\citeauthor (see`). Refusing them
+  at `sync` would drop a ledger row an existing project may hold.
+- **Cost.** A real draft fires none of the extra readings. A
+  100,000-line draft that fires every one takes about 17 s, inside the
+  hook's 20 s limit ([HOOKS.md](HOOKS.md)).
 
 ## 🚫 What is not debt
 

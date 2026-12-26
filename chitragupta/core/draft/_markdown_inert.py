@@ -18,6 +18,7 @@ from chitragupta.core.draft._markdown_lines import (
     Line,
     TableBorders,
     dedent,
+    drop,
     document_lines,
     indent,
     is_blank,
@@ -35,6 +36,8 @@ MAX_DEPTH = 32
 
 
 class Container(ContainerText):
+    flush_lazy = False
+
     def __init__(self, lines: list[Line], depth: int, in_item: bool, found: Found) -> None:
         super().__init__(lines, found)
         self.depth = depth
@@ -205,7 +208,7 @@ class Container(ContainerText):
             if columns < 4 and line.text[chars:].startswith(">"):
                 inner.append(unquote(line))
             elif not is_blank(line) and not is_blank(self.lines[end - 1]):
-                inner.append(line)
+                inner.append(drop(line, chars) if self.flush_lazy else line)
             else:
                 break
             end += 1
