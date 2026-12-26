@@ -145,8 +145,17 @@ export class FakeCy {
     this.destroyed = true;
   }
 
+  boxes: Record<string, { x1: number; y1: number; x2: number; y2: number }> = {};
+  panned: { x: number; y: number }[] = [];
+
+  panBy(by: { x: number; y: number }): void {
+    this.panned.push(by);
+  }
+
   getElementById(id: string) {
     return {
+      empty: () => !this.added.some((element) => element.data.id === id),
+      renderedBoundingBox: () => this.boxes[id] ?? { x1: 0, y1: 0, x2: 0, y2: 0 },
       classes: (classes: string) => {
         const found = this.added.find((element) => element.data.id === id);
         if (found) found.classes = classes;

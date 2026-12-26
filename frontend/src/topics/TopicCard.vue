@@ -34,15 +34,14 @@ function stats(family: Family): FamilyBrokerage {
 </script>
 
 <template>
-  <section aria-labelledby="topic-card" data-topic-card class="flex flex-col gap-3">
+  <section data-topic-card class="flex flex-col gap-3">
     <div class="flex items-start gap-2">
-      <h3 id="topic-card" class="flex-1 font-semibold">{{ view.topic.label }}</h3>
+      <p class="text-muted-foreground flex-1 text-xs">{{ view.topic.provenance }} · {{ view.topic.size }} papers<template v-if="view.topic.terms.length"> · {{ view.topic.terms.slice(0, 5).join(", ") }}</template></p>
       <Button size="sm" variant="outline" :aria-pressed="pinned" @click="topics.togglePin(view.topic.label)">{{ pinned ? "Unpin" : "Pin" }}</Button>
     </div>
-    <p class="text-muted-foreground text-xs">{{ view.topic.provenance }} · {{ view.topic.size }} papers<template v-if="view.topic.terms.length"> · {{ view.topic.terms.slice(0, 5).join(", ") }}</template></p>
     <p v-if="view.note" class="text-muted-foreground text-xs">{{ view.note }}</p>
     <section v-if="view.brokerage" aria-labelledby="topic-brokerage">
-      <h4 id="topic-brokerage" class="text-xs font-semibold">Theme or bridge?</h4>
+      <h3 id="topic-brokerage" class="text-xs font-semibold">Theme or bridge?</h3>
       <dl v-for="family in FAMILIES" :key="family" class="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-xs" :data-brokerage="family">
         <dt class="col-span-2 font-medium">{{ FAMILY_TITLES[family] }}<template v-if="roles">: {{ READING[roles[family]] }}</template></dt>
         <dt class="text-muted-foreground">degree</dt><dd>{{ stats(family).degree }}</dd>
@@ -54,7 +53,7 @@ function stats(family: Family): FamilyBrokerage {
     </section>
     <section aria-labelledby="topic-papers">
       <div class="flex items-center gap-2">
-        <h4 id="topic-papers" class="flex-1 text-xs font-semibold">Papers · {{ view.members.length }}</h4>
+        <h3 id="topic-papers" class="flex-1 text-xs font-semibold">Papers · {{ view.members.length }}</h3>
         <Button size="sm" variant="outline" :aria-pressed="opened" data-open-papers @click="topics.toggleOpen(view.topic.label)">{{ opened ? "Close papers on the graph" : "Open papers as nodes" }}</Button>
       </div>
       <ul class="mt-1 flex flex-col gap-2">
@@ -65,7 +64,7 @@ function stats(family: Family): FamilyBrokerage {
       </ul>
     </section>
     <section aria-labelledby="topic-linked">
-      <h4 id="topic-linked" class="text-xs font-semibold">Linked topics</h4>
+      <h3 id="topic-linked" class="text-xs font-semibold">Linked topics</h3>
       <ul class="mt-1 flex flex-col gap-1 text-xs">
         <li v-for="link in view.linked.overlap" :key="`o:${link.label}`">
           <button type="button" class="underline-offset-4 hover:underline" @click="topics.select(link.label)">{{ link.label }}</button>

@@ -65,18 +65,19 @@ describe("the citation graph", () => {
     expect(drawn()).toEqual(idsOf(DATA.reviews));
   });
 
-  it("selects on a click, so Details shows it and the rest dims, and lets go on empty space and on Esc", async () => {
+  it("selects on a click, so the popup shows it and the rest dims, and lets go on empty space and on Esc", async () => {
     const { citations } = await graphAt();
     for (const release of [() => last().emit("tap"), () => press(host(), "Escape")]) {
       paper(HOLM).emit("tap");
       await settled();
       expect(citations.settings.sel).toBe(HOLM);
       expect(details().querySelector("h3")?.textContent).toContain("Shadow Models");
-      expect(document.activeElement).toBe(host());
+      expect(document.activeElement).toBe(document.querySelector("[data-popup-body]"));
       expect([paper(HOLM), paper(OVERVIEW), paper(ANOMALY)].map((node) => node.classes().join(" "))).toEqual(["near selected", "near", "dim"]);
       await release();
       await settled();
       expect(citations.settings.sel).toBeNull();
+      expect(document.activeElement).toBe(host());
       expect(last().elements(".dim")).toHaveLength(0);
     }
     last().edges()[0]!.emit("tap");
@@ -120,14 +121,28 @@ describe("the citation graph", () => {
     expect(host().hasAttribute("title")).toBe(true);
   });
 
-  it("opens the reader on a double-click on a corpus paper, and not for an outside one", async () => {
+  it("does not open the reader on a second click in a row", async () => {
     const { router } = await graphAt();
-    paper(HOLM).emit("dbltap");
-    await settled();
-    expect(router.currentRoute.value.path).toBe(GRAPH);
+    paper(OVERVIEW).emit("tap");
     paper(OVERVIEW).emit("dbltap");
     await settled();
-    expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
+    expect(router.currentRoute.value.path).toBe(GRAPH);
+  });
+
+  it("moves the graph so the chosen paper is not under the popup", async () => {
+    const { citations } = await graphAt();
+    const { x, y } = paper(HOLM).renderedPosition();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return { left: this.matches("[data-detail-popup]") ? x - 5 : 0, top: 0, right: 800, bottom: 800 } as DOMRect;
+    });
+    paper(HOLM).emit("tap");
+    await settled();
+    expect(paper(HOLM).renderedBoundingBox().x2).toBeLessThanOrEqual(x - 5);
+    expect(paper(HOLM).renderedPosition().y).toBe(y);
+    const pan = { ...last().pan() };
+    citations.select(null);
+    await settled();
+    expect(last().pan()).toEqual(pan);
   });
 
   it("draws a file read again anew, laying it out only when its papers or links changed", async () => {
@@ -182,13 +197,13 @@ describe("the citation graph", () => {
     expect(drawn()).toHaveLength(11);
   });
 
-  it("brings Details forward where they are a tab, as the table does", async () => {
+  it("opens the popup on a phone, and keeps it over a visit to the table", async () => {
     serve();
     await citationsAt(GRAPH, 390);
     expect(host().closest('[class*="60dvh"]')).not.toBeNull();
     paper(HOLM).emit("tap");
     await settled();
-    expect(document.querySelector('[data-split] [role="tab"][aria-selected="true"]')?.textContent).toBe("Details");
+    expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Holm 2017");
     await goTo("citations-table");
     expect(row(HOLM).getAttribute("aria-selected")).toBe("true");
   });

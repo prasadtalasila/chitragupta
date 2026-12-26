@@ -12,7 +12,7 @@ function heading(): string {
   return document.querySelector("[data-screen-heading]")?.textContent ?? "";
 }
 
-const parts = '[data-citation-table], [data-split], [data-citation-details], canvas, input, [role="tab"]';
+const parts = '[data-citation-table], [data-popup-view], [data-citation-details], canvas, input, [role="tab"]';
 
 function unbarred(): string {
   const copy = view().cloneNode(true) as HTMLElement;

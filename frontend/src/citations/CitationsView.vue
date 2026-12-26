@@ -5,7 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type CitationsView, corpusView } from "@/corpus/views";
-import SplitPane from "@/outline/SplitPane.vue";
+import DetailPopup from "@/panes/DetailPopup.vue";
 import { useCitationsStore } from "@/stores/citations";
 import { OFFLINE } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
@@ -26,7 +26,6 @@ const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
 const layout = useLayoutStore();
-const split = ref<InstanceType<typeof SplitPane> | null>(null);
 const toolbar = ref<InstanceType<typeof CitationsToolbar> | null>(null);
 const refused = computed(() => citations.shown.state === "error");
 const empty = computed(() => Boolean(citations.shown.value?.total) && !citations.shown.value!.papers.length);
@@ -52,13 +51,11 @@ onBeforeUnmount(() => {
   if (!corpusView(route.meta.view).citations) citations.leave();
 });
 
-// Where the view and the details are tabs, a choice shows its details.
-watch(
-  () => citations.settings.sel,
-  (sel) => {
-    if (sel !== null && split.value?.tabbed) split.value.show("second");
-  },
-);
+const name = computed(() => {
+  const { sel } = citations.settings;
+  const whole = citations.whole.value;
+  return (whole?.view === "network" && whole.papers.find((paper) => paper.id === sel)?.name) || (sel ?? "");
+});
 </script>
 
 <template>
@@ -71,41 +68,37 @@ watch(
     </div>
     <Button v-if="citations.whole.state === 'error' || citations.whole.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="citations.checkAgain()">Try again</Button>
     <NoNetwork v-if="citations.whole.value?.view === 'no_network'" :payload="citations.whole.value" />
-    <SplitPane v-else-if="citations.whole.value" ref="split" :labels="[view === 'table' ? 'Table' : 'Graph', 'Details']">
-      <template #first>
-        <div class="flex min-h-0 flex-1 flex-col">
-          <p v-if="citations.newest?.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
-            Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
-            <code class="block font-mono">{{ citations.newest.build }}</code>
-          </p>
-          <CitationsToolbar v-if="citations.newest" ref="toolbar" :network="citations.newest" :clearable="!refused && !empty" />
-          <div v-if="refused" class="mb-2 flex shrink-0 flex-col items-start gap-2">
-            <p role="status">{{ citations.shown.problem }}</p>
-            <div class="flex gap-2">
-              <Button variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
-              <Button variant="outline" size="sm" @click="citations.checkAgain()">Try again</Button>
-            </div>
+    <DetailPopup v-else-if="citations.whole.value" :open="citations.settings.sel !== null" :label="name" @close="citations.select(null)">
+      <div class="flex min-h-0 flex-1 flex-col">
+        <p v-if="citations.newest?.stale" data-stale class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">
+          Built {{ citations.newest.built ? `${dayOf(citations.newest.built)} ` : "" }}from an older bibliography. Papers added since are not here. To rebuild:
+          <code class="block font-mono">{{ citations.newest.build }}</code>
+        </p>
+        <CitationsToolbar v-if="citations.newest" ref="toolbar" :network="citations.newest" :clearable="!refused && !empty" />
+        <div v-if="refused" class="mb-2 flex shrink-0 flex-col items-start gap-2">
+          <p role="status">{{ citations.shown.problem }}</p>
+          <div class="flex gap-2">
+            <Button variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
+            <Button variant="outline" size="sm" @click="citations.checkAgain()">Try again</Button>
           </div>
-          <div v-else-if="citations.shown.state === 'offline'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
-            <p role="status">{{ OFFLINE }}</p>
-            <Button variant="outline" size="sm" @click="citations.shown.retry()">Try again</Button>
-          </div>
-          <template v-if="citations.shown.value">
-            <div v-if="empty" class="flex flex-col items-start gap-2">
-              <p>No paper matches these filters.</p>
-              <Button v-if="!refused" variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
-            </div>
-            <CitationsTable v-else-if="view === 'table'" :network="citations.shown.value" />
-            <div v-else :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
-              <CitationsCanvas class="flex-1" :whole="citations.whole.value" :shown="citations.shown.value" />
-              <CitationsLegend :network="citations.whole.value" />
-            </div>
-          </template>
         </div>
-      </template>
-      <template #second>
-        <section aria-label="Details" class="min-h-0 overflow-y-auto"><CitationDetails /></section>
-      </template>
-    </SplitPane>
+        <div v-else-if="citations.shown.state === 'offline'" class="mb-2 flex shrink-0 flex-col items-start gap-2">
+          <p role="status">{{ OFFLINE }}</p>
+          <Button variant="outline" size="sm" @click="citations.shown.retry()">Try again</Button>
+        </div>
+        <template v-if="citations.shown.value">
+          <div v-if="empty" class="flex flex-col items-start gap-2">
+            <p>No paper matches these filters.</p>
+            <Button v-if="!refused" variant="outline" size="sm" @click="toolbar?.clear()">Clear filters</Button>
+          </div>
+          <CitationsTable v-else-if="view === 'table'" :network="citations.shown.value" />
+          <div v-else :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
+            <CitationsCanvas class="flex-1" :whole="citations.whole.value" :shown="citations.shown.value" />
+            <CitationsLegend :network="citations.whole.value" />
+          </div>
+        </template>
+      </div>
+      <template #details><CitationDetails :name="name" /></template>
+    </DetailPopup>
   </div>
 </template>

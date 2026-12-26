@@ -2,6 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { byMouse, closeBy, POPUP } from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const CANVAS = "[data-topic-canvas] canvas";
@@ -16,7 +17,7 @@ const READY: Readonly<Record<(typeof VIEWS)[number], string>> = {
 
 async function visit(page: Page, hash: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
-  await page.waitForSelector('[data-screen="corpus"] [data-topics-view] [data-split]');
+  await page.waitForSelector('[data-screen="corpus"] [data-topics-view] [data-popup-view]');
 }
 
 async function pin(page: Page, label: string, chips: number): Promise<void> {
@@ -93,18 +94,18 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     expect(await page.$('[data-pair-row] [data-ask="why"]')).toBeNull();
     await choose(page, "path");
     await page.$eval('[data-pair-row] [data-ask="why"]', (found) => (found as HTMLElement).click());
-    const says = await page.waitForSelector("[data-split-first] [data-answer-card] [data-says]");
+    const says = await page.waitForSelector("[data-popup-view] [data-answer-card] [data-says]");
     expect(await says!.evaluate((found) => found.textContent)).toContain("is what chance predicts");
     await choose(page, "graph");
     expect(await page.$$eval("[data-chip]", (chips) => chips.map((chip) => chip.textContent?.trim()))).toEqual(["digital twin", "anomaly detection"]);
     await page.evaluate(() => (location.hash = "#/corpus/topics/table"));
   });
 
-  it("asks for the disagreement grid on opening Disagreements, beside the details", async () => {
+  it("asks for the disagreement grid on opening Disagreements, with no popup", async () => {
     await visit(page, "#/corpus/topics/disagreements");
-    await page.waitForSelector("[data-split-first] [data-answer-card] [data-semantic-only]");
+    await page.waitForSelector("[data-popup-view] [data-answer-card] [data-semantic-only]");
     expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/disagreements?ask=grid");
-    expect(await page.$eval("[data-split-second]", (found) => found.textContent ?? "")).toContain("Choose a topic");
+    expect(await page.$(POPUP)).toBeNull();
   });
 
   it("sends the old topic links to the Table and the Graph, keeping their query", async () => {
@@ -113,6 +114,22 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await page.evaluate(() => (location.hash = "#/topics/graph?groups=3"));
     await page.waitForFunction(() => location.hash === "#/corpus/topics/graph?groups=3");
     await page.waitForSelector(CANVAS);
+  });
+
+  it("has no serious axe-core violation with the popup open, in both themes and tiers", async () => {
+    for (const [width, tier] of [[1440, "wide"], [390, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      await visit(page, "#/corpus/topics/table?sel=digital%20twin");
+      await page.waitForSelector(`${POPUP} [data-topic-card]`);
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
+        expect(await seriousViolations(page)).toEqual([]);
+      }
+      expect(await hasHorizontalScroll(page)).toBe(false);
+      await closeBy(page, "Esc", byMouse);
+    }
+    await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await atWidth(page, 1440, "wide");
   });
 
   it.each(VIEWS)("has no serious axe-core violation on %s, in both themes at 1440, 1024 and 375px, and no horizontal scroll", async (view) => {

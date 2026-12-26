@@ -6,7 +6,7 @@ import * as topicsApi from "@/api/topics";
 import { useTopicsStore } from "@/stores/topics";
 
 import { unmountAll } from "./helpers";
-import { button, click, prepare, settled, topicsAt } from "./topics-dom";
+import { button, chosen, click, prepare, settled, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, GRAPH, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -145,10 +145,10 @@ describe("pinning and filtering in the table", () => {
   });
 });
 
-describe("the chosen topic in Details", () => {
+describe("the chosen topic in the popup", () => {
   it("shows the core's topic view: papers linking to the reader, brokerage with its reading, linked topics", async () => {
     const { topics } = await topicsAt(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`);
-    expect(card().querySelector("h3")?.textContent).toBe(TWIN);
+    expect(chosen()).toBe(TWIN);
     expect(card().textContent).toContain("seed · 5 papers");
     expect(card().querySelector('[data-brokerage="semantic"]')?.textContent).toContain("Semantically near: reads as a theme");
     expect(card().querySelector('[data-brokerage="overlap"]')?.textContent).toContain("ego density—");

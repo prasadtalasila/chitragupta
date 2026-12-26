@@ -36,6 +36,8 @@ export interface Sort {
   desc: boolean;
 }
 
+export type Detail = "uncovered" | "answer" | "group" | "paper" | "topic";
+
 export interface Viewport {
   zoom: number;
   pan: { x: number; y: number };
@@ -105,15 +107,16 @@ function loads(settings: TopicsSettings) {
 
 function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): void {
   // A topic the Nodes choice took off the graph is unpinned, unselected and closed, as the canvas no longer draws it.
+  // One that no graph before it held came from a link: it stays chosen, so its details say why it cannot be shown.
   watch(
     () => graph.value,
-    (found) => {
+    (found, before) => {
       if (!found) return;
       const shown = new Set(found.topics.map((one) => one.label));
       const kept = (list: string[]) => list.filter((label) => shown.has(label));
       if (kept(settings.pins).length !== settings.pins.length) settings.pins = kept(settings.pins);
       if (kept(settings.open).length !== settings.open.length) settings.open = kept(settings.open);
-      if (settings.sel !== null && !shown.has(settings.sel)) settings.sel = null;
+      if (!shown.has(settings.sel!) && before?.topics.some((one) => one.label === settings.sel)) settings.sel = null;
     },
   );
   // An answer about a pair closes when the pair does; a path closes with its family.
@@ -130,6 +133,7 @@ function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): void {
 function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Ref<boolean>) {
   return {
     adopt(next: TopicsSettings): void {
+      if (next.sel !== settings.sel || next.paper !== settings.paper) group.value = null;
       Object.assign(settings, next);
     },
     togglePin(label: string): void {
@@ -148,9 +152,6 @@ function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Re
     selectPaper(citekey: string | null): void {
       settings.paper = citekey;
       group.value = null;
-    },
-    ask(answer: Answer | null): void {
-      settings.answer = settings.answer === answer ? null : answer;
     },
     // The last class or family left is refused: an empty canvas reads as an empty corpus.
     setOrigin(origin: Origin, on: boolean): boolean {
@@ -179,21 +180,63 @@ function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Re
   };
 }
 
+// What the details show, in the order they are preferred: null when there is nothing to show.
+function details(settings: TopicsSettings, { group, expanded }: { group: Ref<string | null>; expanded: Ref<string[]> }, cut: Loaded<DiscoverGroups>, answered: Loaded<unknown>) {
+  // True in the Path and Disagreements views, which show the answer themselves.
+  const answersBeside = ref(false);
+  // The answer whose details were closed: the graph keeps its path until another is asked for.
+  const dismissed = ref<string | null>(null);
+  const asked = computed(() => keyOf([settings.answer, settings.pins]));
+  const chosenGroup = computed(() => cut.value?.groups.find((one) => one.label === group.value) ?? null);
+  watch(chosenGroup, (found) => {
+    if (found === null) group.value = null;
+  });
+  const detail = computed<Detail | null>(() => {
+    if (!answersBeside.value && settings.answer === "uncovered") return "uncovered";
+    if (!answersBeside.value && settings.answer !== null && answered.state !== "idle" && dismissed.value !== asked.value) return "answer";
+    if (chosenGroup.value !== null) return "group";
+    if (settings.paper !== null) return "paper";
+    return settings.sel === null ? null : "topic";
+  });
+  function ask(answer: Answer | null): void {
+    settings.answer = settings.answer === answer ? null : answer;
+    dismissed.value = null;
+  }
+  // The choice under an answer goes too, or closing would open its details.
+  function closeDetail(): void {
+    if (detail.value === "uncovered") settings.answer = null;
+    else if (detail.value === "answer") dismissed.value = asked.value;
+    Object.assign(settings, { sel: null, paper: null });
+    group.value = null;
+  }
+  // The graph also draws a group open while the papers of one of its topics show, so closing it closes those.
+  const groupOpen = computed(() => {
+    const { label, members } = chosenGroup.value!;
+    return expanded.value.includes(label) || members.some((member) => settings.open.includes(member));
+  });
+  function toggleGroup(): void {
+    const { label, members } = chosenGroup.value!;
+    if (!groupOpen.value) {
+      expanded.value = [...expanded.value, label];
+      return;
+    }
+    expanded.value = expanded.value.filter((one) => one !== label);
+    settings.open = settings.open.filter((one) => !members.includes(one));
+  }
+  return { answersBeside, chosenGroup, detail, ask, closeDetail, groupOpen, toggleGroup };
+}
+
 export const useTopicsStore = defineStore("topics", () => {
   const settings = reactive<TopicsSettings>(defaults());
   // Kept per view, outside the URL: the table's sort and the canvas's zoom and pan.
   const sort = ref<Sort>({ column: "topic", desc: false });
   const viewport = ref<Viewport | null>(null);
   const expanded = ref<string[]>([]);
-  // A group box clicked on the canvas: its members are listed in the details.
+  // A group box clicked on the canvas.
   const group = ref<string | null>(null);
   const capped = ref(false);
   const loaded = loads(settings);
   prune(settings, loaded.graph);
 
-  function toggleExpanded(label: string): void {
-    expanded.value = expanded.value.includes(label) ? expanded.value.filter((one) => one !== label) : [...expanded.value, label];
-  }
-
-  return { settings, sort, viewport, expanded, group, capped, ...loaded, ...setters(settings, group, capped), toggleExpanded };
+  return { settings, sort, viewport, expanded, group, capped, ...loaded, ...setters(settings, group, capped), ...details(settings, { group, expanded }, loaded.cut, loaded.answered) };
 });

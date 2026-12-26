@@ -52,7 +52,7 @@ function fold(label: string): void {
 
 <template>
   <div class="overflow-x-auto">
-    <table data-topic-table class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
+    <table data-topic-table data-view-focus tabindex="-1" class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
       <caption class="sr-only">Topics, grouped by the Groups cut</caption>
       <thead class="text-muted-foreground text-xs">
         <tr>

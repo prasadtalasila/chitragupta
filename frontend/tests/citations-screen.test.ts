@@ -24,7 +24,7 @@ describe("the citations table", () => {
     expect(rows()).toHaveLength(11);
     expect(headers()).toEqual(["Paper", ...DATA.whole.fields.filter((field) => field.kind !== "text").map((field) => field.label)]);
     expect(headers().slice(0, 4)).toEqual(["Paper", "Corpus links", "Corpus cites", "Corpus cited by"]);
-    expect(document.querySelector("[data-citation-details]")?.textContent).toContain("Choose a paper");
+    expect(document.querySelector("[data-citation-details], [data-split]")).toBeNull();
   });
 
   it("gains a column when the network gains a field, and draws the field's name as text", async () => {

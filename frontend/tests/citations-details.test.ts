@@ -254,13 +254,15 @@ describe("a citation paper's details", () => {
     expect(overlay()!.textContent).toContain("no current parsed text");
   });
 
-  it("come forward when a paper is chosen where the table and the details are tabs", async () => {
+  it("draws the table over the whole pane, opens on a click, closes on ✕ and lets the choice go", async () => {
     serve();
-    await citationsAt("/corpus/citations/table", 390);
-    const tabs = () => [...document.querySelectorAll('[data-citations-view] [role="tab"]')].map((tab) => [tab.textContent, tab.getAttribute("data-state")]);
-    expect(tabs()).toEqual([["Table", "active"], ["Details", "inactive"]]);
+    const { citations } = await citationsAt("/corpus/citations/table", 390);
+    expect(document.querySelector("[data-split]")).toBeNull();
+    button("Holm 2017").focus();
     await click(button("Holm 2017"));
-    await settled();
-    expect(tabs()).toEqual([["Table", "inactive"], ["Details", "active"]]);
+    expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Holm 2017");
+    await click(document.querySelector('[data-detail-popup] [aria-label="Close"]') as HTMLElement);
+    expect([citations.settings.sel, document.querySelector('[role="dialog"]')]).toEqual([null, null]);
+    expect(document.activeElement).toBe(button("Holm 2017"));
   });
 });

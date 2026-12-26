@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type TopicsView, corpusView } from "@/corpus/views";
-import SplitPane from "@/outline/SplitPane.vue";
+import DetailPopup from "@/panes/DetailPopup.vue";
 import RunsView from "@/runs/RunsView.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useTopicsStore } from "@/stores/topics";
@@ -23,7 +23,6 @@ import TopicsToolbar from "./TopicsToolbar.vue";
 const TopicsCanvas = defineAsyncComponent(() => import("./TopicsCanvas.vue"));
 
 const OFFLINE = "The topic graph cannot load while the server is not answering.";
-const LABELS: Readonly<Record<TopicsView, string>> = { table: "Table", graph: "Graph", path: "Path", disagreements: "Disagreements" };
 const SEED_TOPICS = ["GET /api/corpus/topics"] as const;
 
 const props = defineProps<{ view: TopicsView }>();
@@ -31,8 +30,6 @@ const route = useRoute();
 const router = useRouter();
 const layout = useLayoutStore();
 const topics = useTopicsStore();
-const split = ref<InstanceType<typeof SplitPane> | null>(null);
-const own = computed(() => props.view === "path" || props.view === "disagreements");
 const pathAnswer = computed(() => {
   const answer = topics.settings.answer;
   return (answer === "why" || answer?.startsWith("path-")) && topics.answered.state !== "idle";
@@ -63,13 +60,17 @@ watch(
   { immediate: true },
 );
 
-// Where the view and the details are tabs, a choice shows its details.
 watch(
-  () => [topics.settings.sel, topics.settings.paper, topics.group] as const,
-  (chosen) => {
-    if (chosen.some(Boolean) && split.value?.tabbed) split.value.show("second");
-  },
+  () => props.view === "path" || props.view === "disagreements",
+  (beside) => (topics.answersBeside = beside),
+  { immediate: true },
 );
+
+const label = computed(() => {
+  if (topics.detail === "uncovered") return "Uncovered papers";
+  if (topics.detail === "answer") return topics.settings.answer === "grid" ? "Disagreements" : topics.settings.pins.join(" and ");
+  return topics.group ?? topics.settings.paper ?? topics.settings.sel ?? "";
+});
 
 // Esc lets go of the latched topic; the type-ahead takes it first, and no pinned chip is touched.
 function release(): void {
@@ -86,38 +87,34 @@ function release(): void {
       <p v-else-if="topics.graph.state === 'offline'">{{ OFFLINE }}</p>
     </div>
     <Button v-if="topics.graph.state === 'error' || topics.graph.state === 'offline'" variant="outline" size="sm" class="mt-2 self-start" @click="topics.graph.retry()">Try again</Button>
-    <SplitPane v-if="topics.graph.value" ref="split" :labels="[LABELS[view], 'Details']">
-      <template #first>
-        <div class="flex min-h-0 flex-1 flex-col" @keydown.esc="release">
-          <template v-if="view === 'table' || view === 'graph'">
-            <TopicsToolbar :graph="view === 'graph'" />
-            <PairRow />
-          </template>
-          <div v-if="view === 'graph'" :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
-            <TopicsCanvas class="flex-1" />
-            <GraphLegend />
-          </div>
-          <template v-else-if="view === 'table'">
-            <TopicsTable />
-            <details data-seed-topics class="mt-3 border-t pt-3">
-              <summary class="cursor-pointer text-sm font-semibold">Seed topic matches</summary>
-              <p class="text-muted-foreground my-2 text-xs">Which papers each hand-authored seed topic matched. The answer goes to the console.</p>
-              <RunsView :runs="SEED_TOPICS" :fixed="{}" title="Seed topic matches" />
-            </details>
-          </template>
-          <template v-else-if="view === 'path'">
-            <p class="text-muted-foreground pb-2 text-xs">Pin two topics, here or in the table, then ask for the path between them or why they share no edge.</p>
-            <div class="flex shrink-0 flex-wrap items-center gap-2 pb-2"><TopicSearch suggest /></div>
-            <PairRow path />
-            <AnswerCard v-if="pathAnswer" class="mt-3" />
-            <p v-else-if="topics.settings.pins.length === 2" data-path-hint class="text-muted-foreground mt-3">Choose what to ask about the pair.</p>
-          </template>
-          <AnswerCard v-else-if="topics.answered.state !== 'idle'" />
+    <DetailPopup v-if="topics.graph.value" :open="topics.detail !== null" :label="label" @close="topics.closeDetail()">
+      <div class="flex min-h-0 flex-1 flex-col" @keydown.esc="release">
+        <template v-if="view === 'table' || view === 'graph'">
+          <TopicsToolbar :graph="view === 'graph'" />
+          <PairRow />
+        </template>
+        <div v-if="view === 'graph'" :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
+          <TopicsCanvas class="flex-1" />
+          <GraphLegend />
         </div>
-      </template>
-      <template #second>
-        <section aria-label="Details" class="min-h-0 overflow-y-auto"><TopicDetails :answers="!own" /></section>
-      </template>
-    </SplitPane>
+        <template v-else-if="view === 'table'">
+          <TopicsTable />
+          <details data-seed-topics class="mt-3 border-t pt-3">
+            <summary class="cursor-pointer text-sm font-semibold">Seed topic matches</summary>
+            <p class="text-muted-foreground my-2 text-xs">Which papers each hand-authored seed topic matched. The answer goes to the console.</p>
+            <RunsView :runs="SEED_TOPICS" :fixed="{}" title="Seed topic matches" />
+          </details>
+        </template>
+        <template v-else-if="view === 'path'">
+          <p class="text-muted-foreground pb-2 text-xs">Pin two topics, here or in the table, then ask for the path between them or why they share no edge.</p>
+          <div class="flex shrink-0 flex-wrap items-center gap-2 pb-2"><TopicSearch suggest /></div>
+          <PairRow path />
+          <AnswerCard v-if="pathAnswer" class="mt-3" />
+          <p v-else-if="topics.settings.pins.length === 2" data-path-hint class="text-muted-foreground mt-3">Choose what to ask about the pair.</p>
+        </template>
+        <AnswerCard v-else-if="topics.answered.state !== 'idle'" />
+      </div>
+      <template #details><TopicDetails :graph="view === 'graph'" /></template>
+    </DetailPopup>
   </div>
 </template>

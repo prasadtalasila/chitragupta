@@ -47,6 +47,14 @@ export function heading(): string {
   return document.querySelector("[data-screen-heading]")?.textContent ?? "";
 }
 
+export function popup(): HTMLElement | null {
+  return document.querySelector("[data-detail-popup]");
+}
+
+export function chosen(): string | undefined {
+  return popup()?.getAttribute("aria-label") ?? undefined;
+}
+
 export function groups(): string[] {
   return [...document.querySelectorAll("[data-topic-table] tbody")].map((body) => body.getAttribute("data-group") as string);
 }

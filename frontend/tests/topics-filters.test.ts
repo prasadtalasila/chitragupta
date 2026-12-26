@@ -1,10 +1,12 @@
+import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Refusal } from "@/api/client";
 import * as topicsApi from "@/api/topics";
+import TopicDetails from "@/topics/TopicDetails.vue";
 
 import { unmountAll } from "./helpers";
-import { button, click, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
+import { button, chosen, click, popup, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, EMERGENT, FACTORY, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -111,7 +113,7 @@ describe("papers as nodes", () => {
     last().emit("tap", last().node(`p:${FACTORY}`));
     await settled();
     const card = document.querySelector("[data-paper-card]") as HTMLElement;
-    expect(card.querySelector("h3")?.textContent).toBe(FACTORY);
+    expect(chosen()).toBe(FACTORY);
     expect(card.querySelector("a")?.getAttribute("href")).toBe(`#/paper/${FACTORY}`);
     expect(card.querySelector("[data-bridge]")?.textContent).toBe(`This paper bridges ${TWIN} and ${ANOMALY}: it is a member of each.`);
     await click(button(TWIN, card));
@@ -123,7 +125,7 @@ describe("papers as nodes", () => {
     let fail: (error: Error) => void = () => {};
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => (ask.paper ? new Promise((_, reject) => (fail = reject)) : Promise.resolve(answerFor(ask))));
     const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&paper=${FACTORY}`, 1440, () => ({ asks: [] }) as never);
-    const details = () => document.querySelector('[data-split-second] [data-topic-details]')?.textContent;
+    const details = () => popup()?.textContent;
     expect(details()).toContain(`Reading ${FACTORY}`);
     fail(new Refusal("404", "", { reason: "not_found", message: `${FACTORY} is in no topic`, exit_code: 1 }));
     await settled();
@@ -140,21 +142,22 @@ describe("papers as nodes", () => {
   });
 });
 
-describe("the merge hierarchy in Details", () => {
+describe("the merge hierarchy in the details with nothing chosen", () => {
   it("lists the stored merges, leaving out a row that names a topic the Nodes choice hid", async () => {
-    await topicsAt();
-    const merges = () => [...document.querySelectorAll("[data-hierarchy] li")].map((row) => row.textContent?.trim());
-    expect(merges()).toEqual([
+    const merges = async (at: string, server = topicsServer) => {
+      const { pinia } = await topicsAt(at, 1440, server);
+      const details = mount(TopicDetails, { global: { plugins: [pinia] } });
+      return details.findAll("[data-hierarchy] li").map((row) => row.text());
+    };
+    expect(await merges("/corpus/topics/table")).toEqual([
       "node-0: topic-0 + anomaly detection at 0.24",
       "node-1: topic-1 + interoperability standards at 0.41",
       "node-2: digital twin + node-1 at 0.95",
       "node-3: node-0 + node-2 at 1.55",
     ]);
     unmountAll();
-    await topicsAt("/corpus/topics/table?origins=seed");
-    expect(merges()).toEqual(["node-2: digital twin + node-1 at 0.95", "node-3: node-0 + node-2 at 1.55"]);
+    expect(await merges("/corpus/topics/table?origins=seed")).toEqual(["node-2: digital twin + node-1 at 0.95", "node-3: node-0 + node-2 at 1.55"]);
     unmountAll();
-    await topicsAt("/corpus/topics/table", 1440, () => topicsServer(() => Promise.resolve({ ...EMERGENT, hierarchy: [] })));
-    expect(document.querySelector("[data-hierarchy]")).toBeNull();
+    expect(await merges("/corpus/topics/table", () => topicsServer(() => Promise.resolve({ ...EMERGENT, hierarchy: [] })))).toEqual([]);
   });
 });

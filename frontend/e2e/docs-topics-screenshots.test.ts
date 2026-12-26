@@ -35,7 +35,7 @@ describe.skipIf(!SHOTS)("the docs' Topics screenshots, on a copy of the sample p
     await topics("#/corpus/topics/graph?pin=digital%20twin&sel=digital%20twin", "[data-topic-canvas] canvas", "ego-rings");
     await topics("#/corpus/topics/disagreements", "[data-answer-card] [data-semantic-only]", "disagreement");
     await topics("#/corpus/topics/graph?pin=digital%20twin&pin=interoperability%20standards&ask=path-semantic", "[data-topic-canvas] canvas", "path");
-    await topics("#/corpus/topics/path?pin=digital%20twin&pin=anomaly%20detection&ask=why", "[data-split-first] [data-answer-card] [data-says]", "absence");
+    await topics("#/corpus/topics/path?pin=digital%20twin&pin=anomaly%20detection&ask=why", "[data-answer-card] [data-says]", "absence");
     await topics("#/corpus/topics/graph?open=digital%20twin&open=anomaly%20detection&paper=sample_dt_factory_2022", "[data-topic-canvas] canvas", "papers");
     await topics("#/corpus/topics/table?origins=seed,keyword,corroborated", "[data-topic-row]", "origins", '[data-picker="Nodes"]');
     await topics("#/corpus/topics/graph?pin=digital%20twin&edges=semantic&hops=all", "[data-topic-canvas] canvas", "families", '[data-picker="Edges"]');

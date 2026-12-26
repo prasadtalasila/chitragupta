@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { unmountAll } from "./helpers";
-import { click, prepare, readout, rows, settled, switchTo, topicsAt } from "./topics-dom";
+import { chosen, click, prepare, readout, rows, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, FACTORY, last, STANDARDS, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -61,11 +61,10 @@ describe("every setting survives a move between the Table and the Graph from the
     await switchTo("graph");
     expect(last().ids()).toContain(`p:${FACTORY}`);
     last().emit("tap", last().node(`p:${FACTORY}`));
-    last().emit("dbltap", last().node(`t:${TWIN}`));
     await settled();
     await switchTo("table");
-    expect(topics.settings.open).toEqual([]);
-    expect(document.querySelector("[data-paper-card] h3")?.textContent).toBe(FACTORY);
+    expect(topics.settings.open).toEqual([TWIN]);
+    expect(chosen()).toBe(FACTORY);
   });
 
   it.each(["/corpus/topics/table", "/corpus/topics/graph"])("opens a link carrying every setting at %s, and writes the same link back", async (view) => {

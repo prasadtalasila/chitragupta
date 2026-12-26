@@ -29,7 +29,7 @@ const rows = computed(() =>
 
 <template>
   <div class="relative overflow-x-auto">
-    <table data-citation-table class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
+    <table data-citation-table data-view-focus tabindex="-1" class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
       <caption class="sr-only">Papers in the citation network</caption>
       <thead class="text-muted-foreground text-xs">
         <tr>
