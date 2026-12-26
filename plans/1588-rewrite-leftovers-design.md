@@ -15,8 +15,8 @@ owner.
 
 ## Why
 
-The work on #1484 left 28 small points. Checking them raised two more things. The selection
-bar takes two rows on a full screen and more on a phone. And a card can be closed
+The work on #1484 left 28 small points. Checking them raised two more things.
+The selection bar takes two rows on a full screen and more on a phone. And a card can be closed
 only by a recorded decision, so an author who fixed the sentence, or wants to look
 later, has no button that says so.
 
