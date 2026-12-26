@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 
 import type { Body } from "@/api/authored";
 import { listVersions } from "@/api/drafts";
+import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { VersionEntry } from "@/api/generated/draft/dossier/versions";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { writeProblem } from "@/api/problems";
@@ -22,8 +23,8 @@ const SNAPSHOT: ConfirmOptions = {
   open: false,
 };
 
-const props = defineProps<{ draft: string }>();
-const emit = defineEmits<{ changed: [] }>();
+// `changed` is a prop, not an emit: Vue drops an emit once the person has left the step, and a write may end after that.
+const props = defineProps<{ draft: string; onChanged?: () => void }>();
 const router = useRouter();
 const shell = useShellStore();
 const { busy, problem, run } = useRuns();
@@ -59,6 +60,11 @@ async function focusBack(button: string): Promise<void> {
   found?.focus();
 }
 
+async function reread(): Promise<void> {
+  props.onChanged?.();
+  await load();
+}
+
 // The core's words for a draft that does not pass; a passing one needs none.
 function failing({ files, problem: why }: GatePayload): string[] {
   const file = files[0]!;
@@ -67,17 +73,25 @@ function failing({ files, problem: why }: GatePayload): string[] {
 
 async function write(what: string, button: string, route: string, body: Body, options: ConfirmOptions, names: "snapshot" | "saved_as"): Promise<void> {
   await run(what, async () => {
-    shell.said = done.value = "";
-    notes.value = [];
-    const result = await confirmThen(route, { draft: props.draft, ...body }, options);
+    // Emptied first, so the same words are said again.
+    shell.said = "";
+    let result: AuthoredResult | null;
+    try {
+      result = await confirmThen(route, { draft: props.draft, ...body }, options);
+    } catch (error) {
+      // A refused write may still have kept a version.
+      done.value = "";
+      notes.value = [];
+      await reread();
+      throw error;
+    }
     if (!result) return null;
     const { payload, gate } = result;
     made.value = String(payload[names]);
     notes.value = [...(payload.notes as string[]), ...(gate ? failing(gate as GatePayload) : [])];
-    done.value = `Done: ${options.action}, ${String(payload.snapshot)}.`;
-    shell.said = [done.value, ...notes.value].join(" ");
-    emit("changed");
-    await load();
+    done.value = `Done: ${options.action}`;
+    shell.said = notes.value.length ? `${done.value}. ${notes.value.join(" ")}` : done.value;
+    await reread();
     return result;
   });
   await focusBack(button);

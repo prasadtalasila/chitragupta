@@ -50,8 +50,9 @@ primary button, named for the write, posts anything. -->
           @keydown.enter.prevent="store.go()"
         />
       </label>
-      <label v-if="flag" class="flex items-center gap-2 text-sm">
-        <input type="checkbox" :name="flag.name" :checked="flag.name in store.body" @change="store.mark(($event.target as HTMLInputElement).checked)" />
+      <label v-if="flag" class="flex min-h-11 items-center gap-2 text-sm">
+        <!-- The label is the touch target, so the narrow tier's 44px inputs do not apply to the box. -->
+        <input type="checkbox" class="size-4 min-h-4! min-w-4! shrink-0" :name="flag.name" :checked="flag.name in store.body" @change="store.mark(($event.target as HTMLInputElement).checked)" />
         {{ flag.label }}
       </label>
       <ul v-if="store.confirmation?.details.length" class="flex list-disc flex-col gap-1 ps-5 text-sm">
