@@ -243,7 +243,7 @@ def test_a_bad_config_value_is_one_line_with_no_traceback(tmp_path, toml, env, a
     kept = {k: v for k, v in os.environ.items() if k not in ("CONFIG_PATH", "RETRIEVAL_K1")}
     child = {**kept, "CHITRAGUPTA_PROJECT": str(tmp_path), **env}
     result = run_python("-m", "chitragupta", *argv, cwd=tmp_path, env=child, timeout=60)
-    assert result.returncode == 1, result.stderr
+    assert result.returncode == (3 if "gate" in argv else 1), result.stderr
     assert result.stdout == ""
     assert "Traceback" not in result.stderr
     assert result.stderr.count("\n") == 1
