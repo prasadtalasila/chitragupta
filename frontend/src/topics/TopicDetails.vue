@@ -14,14 +14,6 @@ import TopicCard from "./TopicCard.vue";
 defineProps<{ graph?: boolean }>();
 const topics = useTopicsStore();
 const group = computed(() => topics.chosenGroup!);
-// The stored merge tree as written; a row naming a topic the Nodes choice hid is left out, a merge's own id kept.
-const merges = computed(() => {
-  const graph = topics.graph.value!;
-  const shownLabels = new Set(graph.topics.map((topic) => topic.label));
-  const ids = new Set(graph.hierarchy.map((merge) => merge.id));
-  const drawn = (end: string) => shownLabels.has(end) || ids.has(end);
-  return graph.hierarchy.filter((merge) => drawn(merge.a) && drawn(merge.b));
-});
 </script>
 
 <template>
@@ -45,19 +37,10 @@ const merges = computed(() => {
       <PaperCard v-else-if="topics.paper.value" />
       <p v-else role="status">{{ topics.paper.problem ?? "The server is not answering." }}</p>
     </template>
-    <template v-else-if="topics.detail === 'topic'">
+    <template v-else>
       <p v-if="topics.topic.state === 'loading'" role="status">Reading {{ topics.settings.sel }}…</p>
       <TopicCard v-else-if="topics.topic.value" />
       <p v-else role="status">{{ topics.topic.problem ?? "The server is not answering." }}</p>
-    </template>
-    <template v-else>
-      <p class="text-muted-foreground">Choose a topic to see its papers and links. The Groups cut is the stored merge tree's, never recomputed here.</p>
-      <details v-if="merges.length" data-hierarchy class="text-xs">
-        <summary class="cursor-pointer font-semibold">Merge hierarchy</summary>
-        <ol class="mt-1 flex flex-col gap-1">
-          <li v-for="merge in merges" :key="merge.id"><span class="font-mono">{{ merge.id }}</span>: {{ merge.a }} + {{ merge.b }} <span class="text-muted-foreground">at {{ merge.distance.toFixed(2) }}</span></li>
-        </ol>
-      </details>
     </template>
   </div>
 </template>

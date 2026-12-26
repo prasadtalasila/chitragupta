@@ -80,7 +80,16 @@ export async function switchTo(view: "table" | "graph" | "path" | "disagreements
   await click(document.querySelector(`[data-corpus-menu] [data-view-id="${entry}"]`) as HTMLElement);
 }
 
+export function groupsButton(): HTMLElement {
+  return document.querySelector('[data-picker="Groups"]') as HTMLElement;
+}
+
+export async function openGroups() {
+  if (!document.querySelector("#topic-groups")) await click(groupsButton());
+}
+
 export async function slide(to: number, release = true) {
+  await openGroups();
   const slider = document.querySelector("#topic-groups") as HTMLInputElement;
   slider.value = String(to);
   slider.dispatchEvent(new Event("input"));
@@ -89,6 +98,5 @@ export async function slide(to: number, release = true) {
 }
 
 export function readout(): string {
-  return document.querySelector("#topic-groups-reached")?.textContent ?? "";
+  return groupsButton().textContent?.trim() ?? "";
 }
-

@@ -72,6 +72,8 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
   it("keeps the Groups cut between the Table and the Graph from the menu, in the URL too", async () => {
     await visit(page, "#/corpus/topics/table");
     await page.waitForSelector("[data-topic-row]");
+    await page.click('[data-picker="Groups"]');
+    await page.waitForSelector("#topic-groups");
     await page.$eval("#topic-groups", (slider) => {
       (slider as HTMLInputElement).value = "2";
       slider.dispatchEvent(new Event("input"));
@@ -80,7 +82,7 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await page.waitForFunction(() => document.querySelectorAll("[data-topic-table] tbody").length === 2);
     await choose(page, "graph");
     expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/graph?groups=2");
-    expect(await page.$eval("#topic-groups-reached", (out) => out.textContent)).toBe("2");
+    expect(await page.$eval('[data-picker="Groups"]', (button) => button.textContent?.trim())).toBe("Groups: 2");
     await choose(page, "table");
     expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["interoperability standards +3", "digital twin"]);
   });

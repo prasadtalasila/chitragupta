@@ -84,7 +84,7 @@ describe("every setting survives a move between the Table and the Graph from the
     });
     expect(summary("Nodes")).toBe("Nodes: seed only");
     expect(summary("Edges")).toBe("Edges: semantically near only");
-    expect(readout()).toContain("2");
+    expect(readout()).toContain("Groups: 2");
     expect((document.querySelector("[data-topic-search] input") as HTMLInputElement).value).toBe("twin");
     expect((document.querySelector("#topic-hops") as HTMLSelectElement).value).toBe("1");
     expect([...document.querySelectorAll("[data-chip]")].map((chip) => chip.textContent?.trim())).toEqual([TWIN, STANDARDS]);

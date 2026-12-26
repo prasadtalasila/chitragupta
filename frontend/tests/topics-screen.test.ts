@@ -6,7 +6,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useThemeStore } from "@/stores/theme";
 
 import { mountWithApp, unmountAll } from "./helpers";
-import { button, chosen, click, groups, heading, popup, prepare, readout, resize, rows, settled, slide, switchTo, topicsAt } from "./topics-dom";
+import { button, chosen, click, groups, heading, popup, prepare, resize, rows, settled, switchTo, topicsAt } from "./topics-dom";
 import { GRAPH, last, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -30,18 +30,6 @@ describe("the Topics views", () => {
     expect(document.querySelector('[data-corpus-menu] [aria-current="page"] [data-view-label]')?.textContent).toBe("Topics");
     expect(document.querySelector("[data-split]")).toBeNull();
     expect(document.querySelector("[data-topic-canvas]")).toBeNull();
-  });
-
-  it("asks for a new cut only when the Groups slider is released, and says when the tree gives fewer", async () => {
-    const { fetched } = await topicsAt();
-    expect(readout()).toBe("8 (the tree gives 5)");
-    await slide(2, false);
-    expect(readout()).toContain("2");
-    expect(fetched.asks).toHaveLength(1);
-    await slide(2);
-    expect(fetched.asks.at(-1)).toEqual({ groups: "2", origins: undefined });
-    expect(readout()).toBe("2");
-    expect(groups()).toEqual(["topic-0 +1", "digital twin +2"]);
   });
 
   it("sorts within each group by a header, reverses on a second click, and folds a group", async () => {

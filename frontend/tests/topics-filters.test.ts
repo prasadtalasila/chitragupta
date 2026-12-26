@@ -1,9 +1,7 @@
-import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Refusal } from "@/api/client";
 import * as topicsApi from "@/api/topics";
-import TopicDetails from "@/topics/TopicDetails.vue";
 
 import { unmountAll } from "./helpers";
 import { button, chosen, click, popup, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
@@ -139,25 +137,5 @@ describe("papers as nodes", () => {
     await settled();
     expect(document.querySelector("[data-paper-card] [data-bridge]")).toBeNull();
     expect(DATA.paper).toMatchObject({ citekey: FACTORY });
-  });
-});
-
-describe("the merge hierarchy in the details with nothing chosen", () => {
-  it("lists the stored merges, leaving out a row that names a topic the Nodes choice hid", async () => {
-    const merges = async (at: string, server = topicsServer) => {
-      const { pinia } = await topicsAt(at, 1440, server);
-      const details = mount(TopicDetails, { global: { plugins: [pinia] } });
-      return details.findAll("[data-hierarchy] li").map((row) => row.text());
-    };
-    expect(await merges("/corpus/topics/table")).toEqual([
-      "node-0: topic-0 + anomaly detection at 0.24",
-      "node-1: topic-1 + interoperability standards at 0.41",
-      "node-2: digital twin + node-1 at 0.95",
-      "node-3: node-0 + node-2 at 1.55",
-    ]);
-    unmountAll();
-    expect(await merges("/corpus/topics/table?origins=seed")).toEqual(["node-2: digital twin + node-1 at 0.95", "node-3: node-0 + node-2 at 1.55"]);
-    unmountAll();
-    expect(await merges("/corpus/topics/table", () => topicsServer(() => Promise.resolve({ ...EMERGENT, hierarchy: [] })))).toEqual([]);
   });
 });

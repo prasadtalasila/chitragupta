@@ -61,11 +61,11 @@ describe("every setting survives a move between the Table and the Graph from the
     await topicsAt();
     await slide(2);
     await switchTo("graph");
-    expect(readout()).toBe("2");
+    expect(readout()).toBe("Groups: 2");
     expect(last().ids()).toHaveLength(3);
     await slide(5);
     await switchTo("table");
-    expect(readout()).toBe("5");
+    expect(readout()).toBe("Groups: 5");
     expect(groups()).toHaveLength(5);
   });
 

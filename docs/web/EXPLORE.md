@@ -66,7 +66,7 @@ members in Details; double-click to open it in place.
 
 When the corpus has papers no topic holds, an **Uncovered · N** button
 in the toolbar lists them, each linking to the reader. With nothing
-chosen, Details holds the stored **Merge hierarchy**.
+chosen, the stored merge hierarchy is under the **Groups** button.
 
 On the canvas, a click keeps a topic's neighbourhood bright until `Esc`,
 and a hover previews another's.
@@ -77,8 +77,11 @@ and a hover previews another's.
 topics, with the Groups slider at 3 in the
 toolbar](../images/discovery/resolution.png)
 
-The Groups slider walks the merge tree from one group to one per topic.
-The readout says when the tree cannot give the number you asked for.
+The **Groups** button opens a slider that walks the merge tree from one
+group to one per topic. The button says when the tree cannot give the
+number you asked for. Under the slider the stored merges are listed,
+closest first, with the cut marked between the merges it applies and
+those it leaves.
 Slide until the part you care about is its own group, then open it.
 
 ## 🞋 Pinning topics: the ego view
