@@ -18,7 +18,7 @@ afterEach(unmountAll);
 const GUIDED = [
   "Prepare: ✓Scope, done: –Outline, not used",
   "Draft: –Skeleton, not used: ○Content, pending: References: Render",
-  "Review: Style: Text overlap: ✓Report, done",
+  "Review: Checks: Style: ✓Report, done",
   "Cost: Tokens",
   "Backup: Versions",
 ];
@@ -59,7 +59,7 @@ describe("adding steps", () => {
     search.value = "verbatim locate";
     search.dispatchEvent(new Event("input"));
     await settle();
-    expect([...palette().querySelectorAll("label:has([data-tick])")].map((found) => found.textContent?.trim())).toEqual(["Verbatim"]);
+    expect([...palette().querySelectorAll("label:has([data-tick])")].map((found) => found.textContent?.trim())).toEqual(["Checksguided"]);
     search.value = "zzz";
     search.dispatchEvent(new Event("input"));
     await settle();

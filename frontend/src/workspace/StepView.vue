@@ -18,6 +18,7 @@ import type { Mode } from "./modes";
 
 const NotWritten = defineAsyncComponent(() => import("@/skeleton/NotWritten.vue"));
 const SkeletonStep = defineAsyncComponent(() => import("@/skeleton/SkeletonStep.vue"));
+const ChecksView = defineAsyncComponent(() => import("@/checks/ChecksView.vue"));
 const CarriesPanel = defineAsyncComponent(() => import("@/carry/CarriesPanel.vue"));
 
 const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null; stage?: StepsEntry["stage"]; bare?: boolean }>();
@@ -51,6 +52,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <VersionsView v-else-if="step.view === 'versions'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <ChecksView v-else-if="step.view === 'checks'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">

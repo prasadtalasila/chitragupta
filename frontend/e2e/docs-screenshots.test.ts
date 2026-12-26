@@ -114,16 +114,14 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.waitForFunction(() => !document.querySelector("[data-outline-unsaved]"));
   });
 
-  it("Review › Verbatim with a filed scan report, and Review › Report's agenda", { timeout: SLOW }, async () => {
+  it("Review › Checks with Verbatim's findings, and Review › Report's agenda", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/survey?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
-    await page.click(`${VIEW} [data-run="POST /api/review/verbatim/scan/write"]`);
-    if (await page.$(`${VIEW} [data-run-form] button[type=submit]`)) await page.click(`${VIEW} [data-run-form] button[type=submit]`);
-    await page.waitForSelector(`${VIEW} [data-run-file] pre, [data-confirm-write] [data-confirm-go]`, { timeout: SLOW });
-    if (await page.$("[data-confirm-write] [data-confirm-go]")) await confirmWrite(page);
-    await page.waitForSelector(`${VIEW} [data-run-file] pre`, { timeout: SLOW });
+    await go(page, `#/drafts/dt-overview/survey?step=checks&check=verbatim`, `${VIEW} [data-check-detail="verbatim"]:not([aria-busy])`);
+    await page.click(`${VIEW} [data-check-run]`);
+    await page.waitForFunction((view) => document.querySelector(`${view} [data-check-run]`)?.textContent === "Run again", { timeout: SLOW }, VIEW);
+    await page.waitForSelector(`${VIEW} [data-check-detail="verbatim"]:not([aria-busy])`);
     await clearConsole(page);
-    await page.$eval(`${VIEW} [aria-label="Files written"]`, (found) => found.scrollIntoView({ block: "start" }));
+    await scrollToTop(page, VIEW);
     await shot(page, WEB, "verbatim-desktop");
     await clearConsole(page);
     await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);

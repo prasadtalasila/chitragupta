@@ -6,7 +6,7 @@ import { getDraftText } from "@/api/draftText";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useDraftKey } from "@/composables/useDraftKey";
-import { focusOf } from "@/document/focus";
+import { placeOf } from "@/document/focus";
 import { notADraft } from "@/lib/draftUrls";
 import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
@@ -58,7 +58,7 @@ const title = computed(() => entry.value?.title ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
 // The skeleton is there to be edited, so its step opens in Edit.
 const mode = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
-const focus = computed(() => focusOf(route.query));
+const focus = computed(() => placeOf(route.query));
 const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value)).length);
 const ticks = useTicks(draft);
 const text = ref<string | null>(null);
@@ -146,7 +146,9 @@ function choose(next: Mode): void {
 // On the narrow tier the step's view is the Draft tab, which no `pane` opens, so choosing a step goes there.
 function select(id: string): void {
   shell.corpusDrawerOpen = false;
-  setQuery({ step: id, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined) });
+  // A line with no citekey was a finding's, shown once.
+  const line = focus.value?.key ? {} : { line: undefined };
+  setQuery({ step: id, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
 }
 
 function openGroup(group: Group): void {

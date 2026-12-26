@@ -3,7 +3,7 @@ import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/ste
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries";
+export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries" | "checks";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -38,10 +38,33 @@ function step(id: string, group: Group, label: string, view: StepView, runs: rea
 const GUIDED = { guided: true };
 
 function report(id: string, label: string, leaf: string): Step {
-  return step(id, "review", label, "runs", [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`]);
+  return step(id, "review", label, "runs", filed(leaf));
 }
 
-export const OVERLAP: Run = "GET /api/review/verbatim/overlap";
+function filed(leaf: string): readonly Run[] {
+  return [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`];
+}
+
+// Every run of each check, by its aid.
+export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
+  provenance: ["GET /api/review/provenance", "POST /api/review/provenance", "POST /api/review/provenance/recheck", "GET /api/review/sources"],
+  support: filed("support"),
+  quotation: filed("quotation"),
+  coverage: [...filed("coverage"), "GET /api/review/candidates"],
+  verbatim: [
+    ...filed("verbatim/scan"),
+    "GET /api/review/verbatim/overlap",
+    "GET /api/review/verbatim/locate",
+    "GET /api/review/verbatim/recheck",
+    "POST /api/review/verbatim/refile",
+    "GET /api/review/verbatim-cards",
+  ],
+  uncited: [...filed("uncited"), "POST /api/review/uncited/refile", "GET /api/review/uncited-cards"],
+  synthesis: filed("synthesis"),
+  authorship: filed("authorship"),
+  digest: ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"],
+  union: filed("union"),
+};
 
 export const CATALOGUE: readonly Step[] = [
   step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"] }),
@@ -83,38 +106,22 @@ export const CATALOGUE: readonly Step[] = [
     "POST /api/figure/new",
   ]),
   step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
+  step("checks", "review", "Checks", "checks", [], {
+    ...GUIDED,
+    also: ["GET /api/review/results", ...Object.values(CHECK_RUNS).flat(), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject"],
+  }),
   step("style", "review", "Style", "runs", ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore"], {
     ...GUIDED,
     marks: ["check.prose"],
   }),
-  step("overlap", "review", "Text overlap", "runs", [OVERLAP], GUIDED),
   step("report", "review", "Report", "agenda", ["GET /api/review/agenda", "POST /api/review/agenda", "POST /api/review/agenda/baseline"], {
     ...GUIDED,
     marks: ["check.agenda", "check"],
-    also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept", "GET /api/review/results"],
+    also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept"],
   }),
   step("style-notes", "review", "Style notes", "runs", ["GET /api/draft/style-notes/show"]),
   report("figure", "Figure", "figure"),
-  step("verbatim", "review", "Verbatim", "runs", [
-    "GET /api/review/verbatim/scan",
-    "POST /api/review/verbatim/scan/write",
-    OVERLAP,
-    "GET /api/review/verbatim/locate",
-    "GET /api/review/verbatim/recheck",
-    "POST /api/review/verbatim/refile",
-    "GET /api/review/verbatim-cards",
-  ]),
-  step("coverage", "review", "Coverage", "runs", ["GET /api/review/coverage", "POST /api/review/coverage/write", "GET /api/review/candidates"], {
-    also: ["POST /api/review/coverage/reject", "POST /api/review/coverage/unreject"],
-  }),
-  step("provenance", "review", "Provenance", "runs", ["GET /api/review/provenance", "POST /api/review/provenance", "POST /api/review/provenance/recheck", "GET /api/review/sources"]),
-  report("quotation", "Quotation", "quotation"),
-  report("support", "Support", "support"),
-  report("synthesis", "Synthesis", "synthesis"),
-  step("uncited", "review", "Uncited", "runs", ["GET /api/review/uncited", "POST /api/review/uncited/write", "POST /api/review/uncited/refile", "GET /api/review/uncited-cards"]),
-  report("union", "Union", "union"),
   report("authorship", "Authorship", "authorship"),
-  step("digest", "review", "Digest", "runs", ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"]),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], {
     ...GUIDED,
@@ -160,6 +167,16 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   export: { label: "Export", opens: { step: "versions" } },
   redline: { label: "Redline", opens: { step: "versions" } },
   "mark-revision": { label: "Mark revision", opens: { step: "versions" } },
+  overlap: { label: "Text overlap", opens: { step: "checks", check: "verbatim" } },
+  verbatim: { label: "Verbatim", opens: { step: "checks", check: "verbatim" } },
+  coverage: { label: "Coverage", opens: { step: "checks", check: "coverage" } },
+  provenance: { label: "Provenance", opens: { step: "checks", check: "provenance" } },
+  quotation: { label: "Quotation", opens: { step: "checks", check: "quotation" } },
+  support: { label: "Support", opens: { step: "checks", check: "support" } },
+  synthesis: { label: "Synthesis", opens: { step: "checks", check: "synthesis" } },
+  uncited: { label: "Uncited", opens: { step: "checks", check: "uncited" } },
+  union: { label: "Union", opens: { step: "checks", check: "union" } },
+  digest: { label: "Digest", opens: { step: "checks", check: "digest" } },
   evidence: { opens: { step: "retrieval" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },
@@ -182,9 +199,7 @@ export function prepMarks(entry: StepsEntry | null): Record<"scope" | "outline" 
 }
 
 export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
-  "GET /api/review/verbatim/scan": "Scan",
-  "POST /api/review/verbatim/scan/write": "File scan report",
-  [OVERLAP]: "Overlap",
+  "GET /api/review/verbatim/overlap": "Text overlap…",
   "GET /api/review/verbatim/locate": "Locate…",
   "GET /api/review/agenda": "Show the agenda",
   "POST /api/review/agenda": "Rerun the agenda",

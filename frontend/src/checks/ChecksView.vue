@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import { Button } from "@/components/ui/button";
+import { useShellWidth } from "@/composables/useShellWidth";
+import { useShellStore } from "@/stores/shell";
+
+import CheckDetail from "./CheckDetail.vue";
+import CheckList from "./CheckList.vue";
+import { checkOf } from "./questions";
+import { useCheckRuns } from "./runs";
+import { useChecks } from "./useChecks";
+
+// The page's own width from which the list and a check with its table fit side by side.
+const BESIDE = 560;
+
+// `changed` is a prop, not an emit: Vue drops an emit once the person has left the step, and a run may end after that.
+const props = defineProps<{ draft: string; onChanged?: () => void }>();
+const route = useRoute();
+const router = useRouter();
+const shell = useShellStore();
+const store = useCheckRuns();
+const runs = store.of(props.draft);
+const root = ref<HTMLElement | null>(null);
+const width = ref(Infinity);
+const alone = computed(() => width.value < BESIDE);
+const { checks, aid, open, findings, unread, read } = useChecks(props.draft, () => alone.value);
+// The list is the history entry before this one.
+let pushed = false;
+
+useShellWidth(root, (found) => (width.value = found));
+onMounted(read);
+watch(
+  () => runs.ended,
+  async (ended) => {
+    await read();
+    const said = checks.value?.find((each) => each.aid === ended!.aid)?.said;
+    if (!ended!.several && said && !runs.problems[ended!.aid]) shell.said = `${checkOf(ended!.aid)!.label}: ${said}`;
+  },
+);
+defineExpose({ reload: read });
+
+async function choose(chosen: string): Promise<void> {
+  const to = { query: { ...route.query, check: chosen } };
+  if (!alone.value) return void router.replace(to);
+  await router.push(to);
+  pushed = true;
+  await nextTick();
+  root.value?.querySelector<HTMLElement>("[data-check-detail] h2")?.focus();
+}
+
+function back(): void {
+  if (pushed) router.back();
+  else void router.replace({ query: { ...route.query, check: undefined } });
+}
+
+// Back on the list, by this page's button or the browser's: the check just left holds the place.
+watch(aid, async (now, before) => {
+  if (now !== null || before === null) return;
+  pushed = false;
+  await nextTick();
+  if (document.activeElement !== document.body) return;
+  root.value?.querySelector<HTMLElement>(`[data-check="${before}"]`)?.focus();
+});
+
+async function runOne(): Promise<void> {
+  shell.said = "";
+  await store.run(props.draft, [aid.value!]);
+  props.onChanged?.();
+}
+
+async function runAll(): Promise<void> {
+  const chosen = checks.value!.filter((each) => !each.slow && each.needs === null).map((each) => each.aid);
+  await store.run(props.draft, chosen, true);
+  shell.said = runs.stopped ? "Stopped" : "Done: Run all but slow";
+  props.onChanged?.();
+}
+
+async function wrote(): Promise<void> {
+  delete runs.problems[aid.value!];
+  props.onChanged?.();
+  await read();
+}
+</script>
+
+<template>
+  <div ref="root" data-checks class="text-sm">
+    <p v-if="!checks && !unread" role="status">Reading the checks…</p>
+    <div v-if="unread" class="mb-3 flex flex-wrap items-center gap-2">
+      <p role="alert" class="text-destructive">{{ unread }}</p>
+      <Button data-checks-again size="sm" variant="outline" @click="read">Try again</Button>
+    </div>
+    <div v-if="checks" class="grid items-start gap-6" :class="!alone && 'grid-cols-[11rem_minmax(0,1fr)]'">
+      <CheckList v-if="!alone || !open" :checks="checks" :current="aid" :runs="runs" :class="!alone && 'sticky top-0'" @choose="choose" @all="runAll" @stop="store.stop(draft)" />
+      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :runs="runs" :alone="alone" @run="runOne" @wrote="wrote" @back="back" />
+    </div>
+  </div>
+</template>

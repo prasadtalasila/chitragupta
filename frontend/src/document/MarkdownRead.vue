@@ -6,7 +6,7 @@ import { step } from "@/lib/roving";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import { CITE, citeListeners } from "./cited";
-import { citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
+import { citedLinesIn, keepOnly, targetIn } from "./focus";
 import { patchChildren } from "./patch";
 import { createReadFolds } from "./outlineFolds";
 import { applyTint, clearTint, type Tinted } from "./tint";
@@ -36,7 +36,7 @@ const cites = citeListeners(citeHost, root);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
 const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active, lower: props.lower }));
-const aimed = ref<Focus | null>(null);
+const aimed = ref<{ line: number | null; key: string } | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {
   try {

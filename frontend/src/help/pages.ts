@@ -59,7 +59,6 @@ const STEPS = ui("-side-pane-a-drafts-steps");
 const SCOPE = writing("-step-2-create-it-and-the-dossier-comes-with-it");
 const OUTPUT = writing("-step-6-gate-references-render");
 const AIDS = review("-the-aids-as-steps");
-const REUSE = review("-provenance-and-verbatim-reuse");
 const DOSSIER = iterating("-step-2-leave-the-dossier-alone");
 const VERSIONS = backup("-compare-two-versions");
 const RENAMES = iterating("-re-grounding-renamed-citekeys-and-the-copy-edit-pass");
@@ -78,21 +77,12 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   "evidence-sidecar": OUTPUT,
   figures: figures("-figures-the-figures-step"),
   tldr: figures("-tldr-reading-and-writing-a-papers-summary"),
+  checks: AIDS,
   style: iterating("style"),
-  overlap: REUSE,
   report: review("-the-agenda-as-one-worklist"),
   "style-notes": AIDS,
   figure: AIDS,
-  verbatim: REUSE,
-  coverage: iterating("coverage"),
-  provenance: REUSE,
-  quotation: AIDS,
-  support: AIDS,
-  synthesis: AIDS,
-  uncited: iterating("uncited"),
-  union: AIDS,
   authorship: review("-who-wrote-what"),
-  digest: AIDS,
   tokens: STEPS,
   versions: VERSIONS,
   "declare-author": VERSIONS,

@@ -118,7 +118,7 @@ const landed = watch(reader, async (found) => {
   landed();
   await nextTick();
   const { line, key } = props.focus;
-  if (props.name) return found.target(line, key);
+  if (props.name || key === null) return found.target(line, key ?? "");
   cited.value = found.citedLines(key);
   at.value = startAt(cited.value, line);
   found.target(line ?? cited.value[0] ?? null, key);
@@ -135,7 +135,7 @@ function startAt(lines: number[], line: number | null): number {
 
 function stepTo(index: number): void {
   at.value = index;
-  reader.value!.target(cited.value![index]!, props.focus!.key, false);
+  reader.value!.target(cited.value![index]!, props.focus!.key!, false);
 }
 watch(
   () => props.mode,
@@ -212,7 +212,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
     <ResultLine :outcome="result.outcome.value" :gate="result.gate.value" @show="result.show" @command="result.command" />
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
-    <CitationSteps v-if="focus && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
+    <CitationSteps v-if="focus?.key && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
       <TabsList aria-label="Side by side">
         <TabsTrigger value="edit">Edit</TabsTrigger>
@@ -241,14 +241,14 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
         <ReadCards v-else :draft="draft" :expect="expect" :reader="reader" :enabled="!name" @rephrase="rephrase" @outdated="outdated">
           <div class="relative grid min-h-40 min-w-0 flex-1 grid-cols-1 grid-rows-1">
-            <TexRead v-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
+            <TexRead v-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key ?? undefined" @edit="editAt" @scrolled="follow(reader, editor)" />
             <MarkdownRead
               v-else
               ref="reader"
               :draft="draft"
               :text="text"
               :unknown="unknown"
-              :marked="focus?.key"
+              :marked="focus?.key ?? undefined"
               :tint="!name && tinted.on ? tinted.ranges : undefined"
               :shown="tinted.shown"
               :outline="name === OUTLINE_MD"

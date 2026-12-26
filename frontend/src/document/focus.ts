@@ -1,17 +1,27 @@
 import type { LocationQuery } from "vue-router";
 
-export type Focus = { line: number | null; key: string };
+// With no key it is a place in the draft, not a citation.
+export type Focus = { line: number | null; key: string | null };
 
 function one(query: LocationQuery, name: string): string | null {
   const raw = query[name];
   return (Array.isArray(raw) ? raw[0] : raw) ?? null;
 }
 
-export function focusOf(query: LocationQuery): Focus | null {
-  const key = one(query, "key");
-  if (!key) return null;
+function lineIn(query: LocationQuery): number | null {
   const line = Number(one(query, "line"));
-  return { key, line: Number.isInteger(line) && line > 0 ? line : null };
+  return Number.isInteger(line) && line > 0 ? line : null;
+}
+
+export function focusOf(query: LocationQuery): { line: number | null; key: string } | null {
+  const key = one(query, "key");
+  return key ? { key, line: lineIn(query) } : null;
+}
+
+// The draft's own text also opens at a line alone, a check's finding.
+export function placeOf(query: LocationQuery): Focus | null {
+  const line = lineIn(query);
+  return focusOf(query) ?? (line === null ? null : { line, key: null });
 }
 
 function escaped(text: string): string {

@@ -362,19 +362,15 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await hold(1);
 
   await quietConsole(page);
-  await go(page, `#/drafts/dt-overview/survey?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
-  await caption(page, r, "Review › Verbatim: near-copies of the corpus's own phrasing", 2.5);
+  await go(page, `#/drafts/dt-overview/survey?step=checks&check=verbatim`, `${VIEW} [data-check-detail="verbatim"]:not([aria-busy])`);
+  await caption(page, r, "Review › Checks: every check on one page, here near-copies of the corpus's own phrasing", 2.5);
   await masked(page, async () => {
-    await tap(page, `${VIEW} [data-run="POST /api/review/verbatim/scan/write"]`);
-    if (await page.$(`${VIEW} [data-run-form] button[type=submit]`)) await tap(page, `${VIEW} [data-run-form] button[type=submit]`);
+    await tap(page, `${VIEW} [data-check-run]`);
     await fast(page, r, "The scan reads the draft against every parsed paper", async () => {
-      await page.waitForSelector(`${VIEW} [data-run-file] pre, [data-confirm-write] [data-confirm-go]`, { timeout: LONG_WAIT });
-      if (await page.$("[data-confirm-write] [data-confirm-go]")) await confirmWrite(page);
-      await page.waitForSelector(`${VIEW} [data-run-file] pre`, { timeout: LONG_WAIT });
+      await page.waitForFunction((view) => document.querySelector(`${view} [data-check-run]`)?.textContent === "Run again", { timeout: LONG_WAIT }, VIEW);
     });
   });
-  await page.$eval(`${VIEW} [aria-label="Files written"]`, (found) => found.scrollIntoView({ block: "start", behavior: "smooth" }));
-  await caption(page, r, "The scan's report is filed with the draft and shown here", 3.5);
+  await caption(page, r, "The scan's report is filed with the draft, and what it found is listed here", 3.5);
   await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);
   await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
   await caption(page, r, "Review › Report: every review aid, merged into one agenda", 3.5);

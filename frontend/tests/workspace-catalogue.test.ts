@@ -4,7 +4,7 @@ import { CHAPTER_VIEWS } from "@/book/chapters";
 import { ASSEMBLE_VIEWS, BOOK_ROWS, OUTLINE_VIEWS } from "@/book/rows";
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
-import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, OVERLAP, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { FILLED_MARK } from "@/steps/marks";
@@ -25,7 +25,8 @@ const EXCLUDED: Readonly<Record<Run, string>> = {
 };
 
 const SHARED: Readonly<Record<Run, string>> = {
-  [OVERLAP]: "Text overlap is Verbatim's Overlap, kept in the guided steps as the owner published it.",
+  "GET /api/review/authorship": "Checks shows Authorship beside the other checks, and its own step still runs it.",
+  "POST /api/review/authorship/write": "Checks runs it as it runs every check, and its own step still does.",
   [TOKENS]: "A draft's Cost › Tokens is the corpus's Cost › Tokens narrowed to that draft.",
 };
 
@@ -49,7 +50,7 @@ describe("the step catalogue", () => {
     const views = [...READ_VIEWS.map((view) => `GET ${view.path}`), ...WRITE_VIEWS.map((view) => `POST ${view.path}`)];
     const found = homes();
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
-    expect(found.get(OVERLAP)).toEqual(["step overlap", "step verbatim"]);
+    expect(found.get("GET /api/review/authorship")).toEqual(["step checks", "step authorship"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });
@@ -70,8 +71,8 @@ describe("the step catalogue", () => {
       "Content",
       "References",
       "Render",
+      "Checks",
       "Style",
-      "Text overlap",
       "Report",
       "Tokens",
       "Versions",

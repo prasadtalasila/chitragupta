@@ -127,7 +127,7 @@ describe("the draft's steps, on a copy of the sample project", () => {
     const kept = await page.evaluate((key) => localStorage.getItem(key), `chitragupta.steps.${SURVEY}`);
     expect(JSON.parse(kept!)).toContain("status");
     await page.type(`${PALETTE} [data-palette-search]`, "verbatim locate");
-    expect(await page.$$eval(`${PALETTE} label:has([data-tick])`, (found) => found.map((label) => label.textContent?.trim()))).toEqual(["Verbatim"]);
+    expect(await page.$$eval(`${PALETTE} label:has([data-tick])`, (found) => found.map((label) => label.textContent?.trim()))).toEqual(["Checksguided"]);
     await page.click(`${PALETTE} [data-reset-guided]`);
     await page.click(`${PALETTE} [data-palette-done]`);
     await page.waitForFunction((palette) => !document.querySelector(palette), {}, PALETTE);
@@ -141,19 +141,6 @@ describe("the draft's steps, on a copy of the sample project", () => {
     await page.waitForSelector(`${VIEW} [data-run-form] button[type=submit]`);
     await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await logged(page, "chitragupta draft dossier status");
-  });
-
-  it("runs Verbatim's Locate… from a form in words, printing the CLI's answer", async () => {
-    await goTo(page, "verbatim");
-    expect(await page.$$eval(`${VIEW} [data-run]`, (found) => found.map((button) => button.textContent))).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck", "Re-file the verbatim report", "Verbatim cards"]);
-    await page.click(`${VIEW} [data-run="GET /api/review/verbatim/locate"]`);
-    await page.waitForSelector(`${VIEW} [data-run-form] #command-field-citekey`);
-    const labels = await page.$$eval(`${VIEW} [data-run-form] label`, (found) => found.map((label) => label.textContent ?? ""));
-    expect(labels.join(" ")).not.toContain("--");
-    await page.type(`${VIEW} #command-field-citekey`, PAPERS[1]!);
-    await page.type(`${VIEW} #command-field-phrases`, "digital twin");
-    await page.click(`${VIEW} [data-run-form] button[type=submit]`);
-    await logged(page, "review verbatim locate");
   });
 
   it("answers Gate from the toolbar in the console", async () => {
@@ -201,18 +188,5 @@ describe("the draft's steps, on a copy of the sample project", () => {
 
   it("wrote nothing in the project", () => {
     expect(projectState(app.project)).toBe(before);
-  });
-
-  it("runs Text overlap as the overlap read and Verbatim's Scan read, each building its index in content/overlap", async () => {
-    await goTo(page, "overlap");
-    await page.waitForSelector(`${VIEW} [data-run-form]`);
-    expect(await page.$(`${VIEW} [data-run]`)).toBeNull();
-    expect(await page.$eval(`${VIEW} [data-run-form]`, (found) => found.getAttribute("data-for"))).toBe("GET /api/review/verbatim/overlap");
-    await page.type(`${VIEW} #command-field-citekey`, PAPERS[1]!);
-    await page.click(`${VIEW} [data-run-form] button[type=submit]`);
-    await logged(page, "chitragupta review verbatim overlap");
-    await goTo(page, "verbatim");
-    await page.click(`${VIEW} [data-run="GET /api/review/verbatim/scan"]`);
-    await logged(page, "chitragupta review verbatim scan");
   });
 });
