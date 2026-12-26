@@ -8,7 +8,12 @@ from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError
-from chitragupta.core.draft.dossier._archive import build_dossier_export, build_dossier_restore
+from chitragupta.core.draft.dossier._archive import (
+    build_dossier_export,
+    build_dossier_restore,
+    restore,
+)
+from tests.archive_kit import tar_with
 from tests.conftest import versioned_draft
 
 
@@ -223,3 +228,61 @@ def test_start_lines_and_subagent_marks_travel_and_are_restored_as_they_were(
 
     assert payload["tokens_add"] == 2
     assert _lines() == [start, mark]
+
+
+def _planned(tmp_path, held, sent):
+    _log().write_text(held, encoding="utf-8")
+    plan = restore(tar_with(tmp_path / "b.tar.gz", {"tokens.jsonl": sent.encode()})).tokens
+    return len(plan.add), plan.present
+
+
+@pytest.mark.parametrize(
+    "held, sent, equal",
+    [
+        ('{"draft":"a","x":1,"y":2}', '{"y":2,"x":1,"draft":"a"}', True),
+        ('{"x":1}', '{"x":1.0}', True),
+        ('{"x":1}', '{"x":true}', True),
+        ('{"x":0.0}', '{"x":false}', True),
+        ('{"x":-0.0}', '{"x":0}', True),
+        ('{"x":{"y":[1,2]}}', '{"x":{"y":[1.0,2]}}', True),
+        ('{"x":NaN}', '{"x":NaN}', True),
+        ('{"x":Infinity}', '{"x":1e999}', True),
+        ('{"x":1e30}', f'{{"x":{int(1e30)}}}', True),
+        ('{"x":"\\u00e9"}', '{"x":"é"}', True),
+        ('{"x":1e23}', '{"x":100000000000000000000000}', False),
+        ('{"x":1}', '{"x":"1"}', False),
+        ('{"x":1.5}', '{"x":1}', False),
+        ('{"x":[1,2]}', '{"x":[2,1]}', False),
+        ('{"x":[]}', '{"x":{}}', False),
+        ('{"x":null}', "{}", False),
+    ],
+)
+def test_a_line_is_already_present_when_python_calls_the_two_rows_equal(
+    isolated_config, tmp_path, held, sent, equal
+):
+    assert (json.loads(held) == json.loads(sent)) is equal
+    found = _planned(tmp_path, f"{held}\n", f"{sent}\n{sent}\n")
+    assert found == ((0, 2) if equal else (1, 1))
+
+
+def test_no_line_is_compared_with_every_other(isolated_config, tmp_path, monkeypatch):
+    compared, loads = [], json.loads
+
+    class Counted(dict):
+        def __eq__(self, other):
+            compared.append(other)
+            return dict.__eq__(self, other)
+
+    monkeypatch.setattr(json, "loads", lambda line: Counted(loads(line)))
+    lines = [f'{{"n":{number}}}\n' for number in range(300)]
+    assert _planned(tmp_path, "".join(lines[:100]), "".join(lines)) == (200, 100)
+    assert compared == []
+
+
+def test_a_line_too_deep_to_compare_is_refused_and_one_in_the_log_is_passed_over(
+    isolated_config, tmp_path
+):
+    deep = '{"x":' + "[" * 1500 + "]" * 1500 + "}\n"
+    assert _planned(tmp_path, deep + '{"x":1}\n', '{"x":1}\n') == (0, 1)
+    with pytest.raises(DossierError, match="line 2 in the archive is not a token record"):
+        _planned(tmp_path, deep, '{"x":1}\n' + deep)

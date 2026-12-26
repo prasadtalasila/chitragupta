@@ -180,18 +180,28 @@ class RestorePlan:
     tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
 
 
+def _restored(checked: list[tarfile.TarInfo]) -> list[tarfile.TarInfo]:
+    """But for the token log. An older release's archive may hold files of its own machine."""
+    return [
+        member
+        for member in checked
+        if member.name != _archive_tokens.MEMBER
+        and not _archive_authorship.of_this_machine(member.name)
+    ]
+
+
+def restore_targets(archive: Path) -> list[Path]:
+    """The files a restore would write, by the names alone."""
+    with checked_archive(archive) as (_, checked):
+        return [config.CONTENT_DIR / each.name for each in _restored(checked) if each.isfile()]
+
+
 def restore(archive: Path, force: bool = False) -> RestorePlan:
     """A dry run unless `force`: restoring overwrites the working copy."""
     plan = RestorePlan(archive=archive)
     with checked_archive(archive) as (tar, checked):
         log = next((member for member in checked if member.name == _archive_tokens.MEMBER), None)
-        # An older release's archive may hold them.
-        members = [
-            member
-            for member in checked
-            if member.name != _archive_tokens.MEMBER
-            and not _archive_authorship.of_this_machine(member.name)
-        ]
+        members = _restored(checked)
         plan.tokens = _archive_tokens.plan(tar, log)
         refuse_blocked(members)
         for member in members:

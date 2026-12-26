@@ -10,7 +10,11 @@ from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config, review
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.dossier._archive import build_dossier_restore, restore
+from chitragupta.core.draft.dossier._archive import (
+    build_dossier_restore,
+    restore,
+    restore_targets,
+)
 from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
 from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
 from chitragupta.core.figure._layout import layout_names
@@ -90,8 +94,9 @@ def _archive(body: Restore) -> str:
 
 
 def _planned(arguments: dict[str, Any]) -> list[Path]:
-    plan = restore(Path(arguments["archive"]))
-    return [Path(arguments["archive"]), *plan.new, *plan.overwrite, *plan.joined]
+    # By the names alone: this runs on the core thread, before a confirmation's own process.
+    archive = Path(arguments["archive"])
+    return [archive, *restore_targets(archive)]
 
 
 def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:

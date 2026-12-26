@@ -4,6 +4,7 @@
 the lines the project's log does not already hold, and never extracts the member over the log.
 """
 
+import contextlib
 import io
 import json
 import tarfile
@@ -55,10 +56,29 @@ def add_member(archive: tarfile.TarFile, names: list[str]) -> int:
     return len(lines)
 
 
-def _parsed(raw: bytes) -> Iterator[dict]:
+def _plain(value: object) -> object:
+    if isinstance(value, dict):
+        return {key: _plain(held) for key, held in value.items()}
+    if isinstance(value, list):
+        return [_plain(held) for held in value]
+    if isinstance(value, bool) or (isinstance(value, float) and value.is_integer()):
+        return int(value)
+    return value
+
+
+def _same(row: object) -> str:
+    """One text for all rows Python calls equal: key order aside, and 1, 1.0 and true alike. Text,
+    since a hostile log can give numbers one hash.
+    """
+    return json.dumps(_plain(row), sort_keys=True)
+
+
+def _parsed(raw: bytes) -> Iterator[tuple[dict, str]]:
+    """Each row with its `_same`."""
     for number, line in enumerate(io.BytesIO(raw), start=1):
         try:
             row = json.loads(line)
+            same = _same(row)
         except (ValueError, RecursionError):
             row = None
         if not isinstance(row, dict) or not text_fields_ok(row):
@@ -66,7 +86,7 @@ def _parsed(raw: bytes) -> Iterator[dict]:
                 f"{MEMBER} line {number} in the archive is not a token record. "
                 "Refusing the whole archive."
             )
-        yield row
+        yield row, same
 
 
 def _read(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
@@ -87,12 +107,16 @@ def check(archive: tarfile.TarFile, member: tarfile.TarInfo) -> None:
 def plan(archive: tarfile.TarFile, member: tarfile.TarInfo | None) -> TokenPlan:
     if member is None:
         return TokenPlan()
-    held = _log.rows()
+    seen = set()
+    for row in _log.rows():
+        with contextlib.suppress(RecursionError):  # Too deep to be a row of `_parsed`.
+            seen.add(_same(row))
     found = TokenPlan()
-    for row in _parsed(_read(archive, member)):
-        if row in held or row in found.add:
+    for row, same in _parsed(_read(archive, member)):
+        if same in seen:
             found.present += 1
         else:
+            seen.add(same)
             found.add.append(row)
     return found
 
