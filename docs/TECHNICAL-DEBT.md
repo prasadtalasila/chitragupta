@@ -435,9 +435,9 @@ Decisions that look like gaps:
   `core/citekey_safety.py` and the bib reader, so the gate reports `]`
   and `(` as possible keys (`\cite]`, `\citeauthor (see`). Refusing them
   at `sync` would drop a ledger row an existing project may hold.
-- **Cost.** A real draft fires none of the extra readings. A
-  100,000-line draft that fires every one takes about 17 s, inside the
-  hook's 20 s limit ([HOOKS.md](HOOKS.md)).
+- **Cost.** The worst case measured, a 100,000-line draft that fires
+  every extra reading, took 17.4 s against the hook's 20 s limit
+  ([HOOKS.md](HOOKS.md)); real drafts fire none of the extra readings.
 
 ## 🚫 What is not debt
 
