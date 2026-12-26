@@ -9,6 +9,7 @@ import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useShowPane } from "@/composables/useShowPane";
 import { useStepping } from "@/composables/useStepping";
+import { corpusView, entryOf } from "@/corpus/views";
 import { parseQuery, rowsKey, toQuery } from "@/explorer/query";
 import type { Action } from "@/keys/shortcuts";
 import AgentPane from "@/panes/AgentPane.vue";
@@ -131,6 +132,8 @@ const stopFocus = router.afterEach((to, from) => {
     shell.readerFromQuery = from.name === "query";
   }
   if (from.name === undefined || to.name === from.name) return;
+  // A move along the view bar keeps focus on the link that was pressed.
+  if (to.meta.screen === "corpus" && from.meta.screen === "corpus" && entryOf(corpusView(to.meta.view)) === entryOf(corpusView(from.meta.view))) return;
   const back = from.name === "paper" && to.name === "search";
   // Without a scroll of its own: the grid's restored offset is the way back's.
   void nextTick(() => ((back && document.querySelector<HTMLElement>("[data-results-grid]")) || document.querySelector<HTMLElement>("[data-screen-heading]"))?.focus({ preventScroll: true }));

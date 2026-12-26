@@ -115,9 +115,8 @@ export async function click(target: HTMLElement): Promise<void> {
 }
 
 export async function goTo(id: string): Promise<void> {
-  const bar = document.querySelector(`[data-view-bar] [data-view-id="${id}"]`) as HTMLElement | null;
-  if (bar) return click(bar);
   const entry = entryOf(corpusView(id)).id;
+  if (entry === "citations" && document.querySelector("[data-citations-view]")) return click(document.querySelector(`[data-view-bar] [data-view-id="${id}"]`) as HTMLElement);
   useShellStore().lastView[entry] = id;
   await nextTick();
   await click(document.querySelector(`[data-corpus-menu] [data-view-id="${entry}"]`) as HTMLElement);

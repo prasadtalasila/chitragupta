@@ -65,8 +65,7 @@ export async function click(target: HTMLElement) {
 }
 
 export async function switchTo(view: "table" | "graph" | "path" | "disagreements") {
-  const bar = document.querySelector(`[data-view-bar] [data-view-id="topics-${view}"]`) as HTMLElement | null;
-  if (bar) return click(bar);
+  if (view !== "disagreements" && !document.querySelector('[data-topics-view="disagreements"]')) return click(document.querySelector(`[data-view-bar] [data-view-id="topics-${view}"]`) as HTMLElement);
   const entry = view === "disagreements" ? view : "topics";
   useShellStore().lastView[entry] = `topics-${view}`;
   await nextTick();

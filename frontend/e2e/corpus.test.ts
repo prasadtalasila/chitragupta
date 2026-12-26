@@ -142,6 +142,11 @@ describe("the corpus screen, on a copy of the sample project", () => {
     await page.click(`${MENU} [data-view-id="doctor"]`);
     await page.waitForFunction(() => location.hash === "#/corpus/doctor");
     await page.waitForSelector(`${VIEW} [data-run-form]`, { visible: true });
+    for (const [hash, count] of [["#/corpus/topics/table", 3], ["#/corpus/citations/table", 2]] as const) {
+      await visit(page, hash);
+      await page.waitForFunction((want) => document.querySelectorAll('nav[aria-label="View"] a').length === want, {}, count);
+      expect(await page.$$eval('nav[aria-label="View"] a', (links) => links.filter((link) => link.getBoundingClientRect().height < 44).length)).toBe(0);
+    }
     await atWidth(page, 1440, "wide");
   });
 

@@ -16,4 +16,16 @@ describe("the view bar on Citations", () => {
     expect(router.currentRoute.value.path).toBe("/corpus/citations/graph");
     expect(router.currentRoute.value.query).toMatchObject({ filter: REVIEWS, sort: "year", desc: "1" });
   });
+
+  it("keeps focus on the link that was activated, as the open one and the only tab stop", async () => {
+    serve();
+    await citationsAt();
+    const links = () => [...document.querySelectorAll<HTMLAnchorElement>('nav[aria-label="View"] a')];
+    links()[1]!.focus();
+    await click(links()[1]!);
+    expect(document.querySelector("[data-citations-view]")!.getAttribute("data-citations-view")).toBe("graph");
+    expect(document.activeElement).toBe(links()[1]);
+    expect(links()[1]!.getAttribute("aria-current")).toBe("page");
+    expect(links().filter((found) => found.tabIndex === 0)).toEqual([links()[1]]);
+  });
 });

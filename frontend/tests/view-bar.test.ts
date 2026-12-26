@@ -73,4 +73,15 @@ describe("the view bar", () => {
     expect(document.activeElement).toBe(links()[0]);
     await settled();
   });
+
+  it("keeps focus on the link that was activated, as the open one and the only tab stop", async () => {
+    await topicsAt();
+    const path = links()[2]!;
+    path.focus();
+    await click(path);
+    expect(document.querySelector("[data-topics-view]")!.getAttribute("data-topics-view")).toBe("path");
+    expect(document.activeElement).toBe(links()[2]);
+    expect(links()[2]!.getAttribute("aria-current")).toBe("page");
+    expect(links().filter((found) => found.tabIndex === 0)).toEqual([links()[2]]);
+  });
 });
