@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +11,8 @@ import { AGENT_KEY, collapsedKey, paneKey, useLayoutStore } from "@/stores/layou
 import { useConnectionStore } from "@/stores/connection";
 import { useShellStore } from "@/stores/shell";
 import { applyMode, savedMode, THEME_KEY, useThemeStore } from "@/stores/theme";
+
+import { systemTheme } from "./helpers";
 
 beforeEach(() => {
   localStorage.clear();
@@ -24,19 +29,35 @@ describe("theme", () => {
     expect(savedMode(window)).toBe("system");
   });
 
-  it("cycles light, dark, system, saving each and writing data-theme", () => {
-    localStorage.setItem(THEME_KEY, "light");
+  it.each([
+    [false, ["dark", "light", "dark"]],
+    [true, ["light", "dark", "light"]],
+  ])("follows the system until the first press, then changes what is seen on every press (dark system: %s)", (dark, expected) => {
+    systemTheme(dark);
     const theme = useThemeStore();
-    const seen = [];
-    for (let step = 0; step < 3; step += 1) {
-      theme.cycle();
-      seen.push([theme.mode, localStorage.getItem(THEME_KEY), document.documentElement.dataset.theme]);
-    }
-    expect(seen).toEqual([
-      ["dark", "dark", "dark"],
-      ["system", "system", "system"],
-      ["light", "light", "light"],
-    ]);
+    expect([theme.mode, theme.dark]).toEqual(["system", dark]);
+    const seen = expected.map(() => {
+      theme.toggle();
+      return [theme.mode, localStorage.getItem(THEME_KEY), document.documentElement.dataset.theme, theme.dark];
+    });
+    expect(seen).toEqual(expected.map((mode) => [mode, mode, mode, mode === "dark"]));
+  });
+
+  it("follows a change of the system's theme only until a theme is chosen", () => {
+    const system = systemTheme(false);
+    const theme = useThemeStore();
+    system.change(true);
+    expect(theme.dark).toBe(true);
+    theme.toggle();
+    expect(theme.dark).toBe(false);
+    system.change(false);
+    system.change(true);
+    expect(theme.dark).toBe(false);
+  });
+
+  it("asks a browser that darkens pages to leave the light theme light", () => {
+    const tokens = readFileSync(path.join(import.meta.dirname, "..", "src", "styles", "tokens.css"), "utf8");
+    expect(/:root\[data-theme="light"\] \{\s*color-scheme: ([^;]+);/.exec(tokens)?.[1]).toBe("only light");
   });
 
   it("writes the mode onto <html> without a style attribute", () => {

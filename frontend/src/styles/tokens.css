@@ -64,9 +64,10 @@
   --draft-measure: 72ch;
 }
 
-/* The theme toggle's modes: light-dark() follows color-scheme, so one rule switches every token. */
+/* The theme toggle's modes: light-dark() follows color-scheme, so one rule switches every token.
+   "only" keeps a browser that darkens light pages from darkening this one. */
 :root[data-theme="light"] {
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 :root[data-theme="dark"] {

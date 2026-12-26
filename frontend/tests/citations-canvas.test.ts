@@ -165,9 +165,12 @@ describe("the citation graph", () => {
   it("repaints on a change of theme, without a new layout", async () => {
     await graphAt();
     const style = vi.spyOn(last(), "style");
-    useThemeStore().cycle();
+    useThemeStore().$patch({ systemDark: true });
     await settled();
     expect(style).toHaveBeenCalledTimes(1);
+    useThemeStore().toggle();
+    await settled();
+    expect(style).toHaveBeenCalledTimes(2);
     expect(laid.count).toBe(1);
   });
 

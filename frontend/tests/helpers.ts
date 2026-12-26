@@ -41,6 +41,20 @@ export function stubResizeObserver() {
   };
 }
 
+export function systemTheme(dark: boolean) {
+  const listeners: ((event: MediaQueryListEvent) => void)[] = [];
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    matches: media.includes("dark") && dark,
+    addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) => listeners.push(listener),
+  }));
+  return {
+    change(matches: boolean) {
+      for (const listener of listeners) listener({ matches } as MediaQueryListEvent);
+    },
+  };
+}
+
 // A person's act whose answer the page shows itself never opens the console.
 export function expectFolded(): void {
   if (getActivePinia()) expect(useLayoutStore().consoleShown).toBe(false);
