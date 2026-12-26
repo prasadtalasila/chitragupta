@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
+import OpenPane from "@/shell/OpenPane.vue";
 
 import { STOP_MARKS, stopName } from "./marks";
 import { currentStage, stageRows } from "./stages";
@@ -10,6 +11,7 @@ const emit = defineEmits<{ select: [stop: string] }>();
 
 <template>
   <nav aria-label="Book pipeline, dots" class="flex h-full flex-col items-center gap-1 overflow-y-auto py-2">
+    <OpenPane pane="subway" />
     <template v-for="found in pipeline ? stageRows(pipeline) : []" :key="found.id">
       <button
         type="button"
