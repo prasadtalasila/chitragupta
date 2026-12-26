@@ -152,8 +152,8 @@ def build_book_assemble(
     path = Path(book)
     plan = read_plan(path)
     tex = book_tex(path)
-    start_line(tex, os.environ, config.PROJECT_ROOT)
     folder = tex.parent
+    start_line(tex, os.environ, config.PROJECT_ROOT, folder.name)
     options = AssembleOptions(author=author or None, pdf=pdf, style=style, verbatim=verbatim)
     previous = read_status(folder)
     status = Status(draft_relpath(path), folder, draft_relpath(folder), options, previous)

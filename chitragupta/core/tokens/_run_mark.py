@@ -58,16 +58,19 @@ def mark_run(
     return _log.size()
 
 
-def start_line(draft: Path, environ: Mapping[str, str], root: Path) -> None:
+def start_line(
+    draft: Path, environ: Mapping[str, str], root: Path, needle: str | None = None
+) -> None:
     """Never in a webapp agent's shell, never outside a session; a failure is only a note. A start
     that repeats the open one is skipped: it would leave the spend since then to no draft.
+    `needle` is what the calling command holds instead of the draft's file name.
     """
     found = None if in_webapp(environ) else _session.current(environ, root)
     if not isinstance(found, _session.Session):
         return
     name = under_drafts(draft)
     try:
-        got = _session.read(found, draft.name)
+        got = _session.read(found, needle or draft.name)
         if _log.open_start(found.harness, found.id, got.agent) != name:
             _log.append(line("start", found, got, name, None))
     except (OSError, ValueError, sqlite3.Error) as exc:

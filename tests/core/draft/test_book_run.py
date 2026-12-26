@@ -12,6 +12,7 @@ from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.tokens import _log
 from tests.core.draft import book_kit
+from tests.core.tokens.test_launched import Session, _mark_it, _start, _totals
 from tests.core.tokens.test_mark import _in_claude
 
 BOOK_SPEC = book_kit.OUTLINE
@@ -467,3 +468,28 @@ def test_a_second_assembly_adds_no_start(blocked_book, tmp_path, monkeypatch):
 def test_assemble_outside_a_session_writes_no_start(blocked_book):
     _run.build_book_assemble(str(blocked_book))
     assert not _log.path().exists()
+
+
+def test_a_subagents_assembly_leaves_the_main_agents_draft_its_spend(
+    blocked_book, tmp_path, monkeypatch
+):
+    draft = config.DRAFTS_DIR / "x" / "y.md"
+    draft.parent.mkdir()
+    draft.write_text("text\n", encoding="utf-8")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    session = Session(tmp_path / "claude")
+    _start(session, "main")
+    session.spend("main", 100)
+    command = f"python -m chitragupta.draft book assemble content/drafts/{blocked_book.name}"
+    call_id = session.call("sub", command)
+    _run.build_book_assemble(str(blocked_book))
+    session.answer("sub", call_id)
+    session.spend("main", 10)
+    _mark_it(session, "main")
+    assert [(row["kind"], row["agent"]) for row in _log.rows()] == [
+        ("start", None),
+        ("start", "sub"),
+        ("mark", None),
+    ]
+    assert _totals() == {"x/y.md": 110}
