@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, useId } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,6 +10,7 @@ import type { CardType } from "./types";
 
 defineProps<{ types: CardType[]; rows: CardRows }>();
 const open = ref(false);
+const off = useId();
 let target: string | null = null;
 
 // A status dot opens the menu on its type's section, its capsule focused.
@@ -53,7 +54,7 @@ defineExpose({ openAt });
       <p class="text-sm font-semibold">Filters and reports</p>
       <section v-for="type in types" :key="type.name" :data-menu-section="type.name" role="group" :aria-label="type.name" class="flex flex-col gap-1 border-b pb-2">
         <div class="flex flex-wrap items-center gap-1">
-          <TypeCapsule :type="type" :rows="rows" />
+          <TypeCapsule :type="type" :rows="rows" :said="`${off}-${type.name}`" />
           <button
             v-for="filter in type.filters"
             :key="filter.key"
@@ -67,9 +68,10 @@ defineExpose({ openAt });
             {{ rows.capsule(type, filter) }}
           </button>
         </div>
+        <p v-if="!rows.available(type)" :id="`${off}-${type.name}`" class="text-muted-foreground">{{ rows.only(type) }}</p>
         <div :inert="!rows.on(type) || undefined" :class="!rows.on(type) && 'text-muted-foreground opacity-60'">
           <component :is="type.report" v-if="type.report" />
-          <p v-else>{{ type.note }}</p>
+          <p v-else-if="rows.available(type)">{{ type.note }}</p>
         </div>
       </section>
       <p class="text-muted-foreground">A type's capsule turns it on or off, here or in the header. Off greys its filters and report.</p>

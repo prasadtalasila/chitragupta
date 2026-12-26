@@ -48,6 +48,25 @@ describe("a button that is unavailable, on a copy of the sample project", () => 
     await readsWell(page);
   });
 
+  it.each([WIDTHS[0], WIDTHS[2]])("says at %ipx in the cards' header and its Filters menu why some types are off in Read", async (width, tier) => {
+    await page.evaluate((to) => {
+      localStorage.setItem("chitragupta.cards.read", JSON.stringify({ hidden: false, width: 320 }));
+      location.hash = to;
+    }, SURVEY);
+    await page.reload();
+    await atWidth(page, width, tier);
+    const side = "[data-read-side]";
+    const line = await page.waitForSelector(`${side} [data-types-off]`, { visible: true });
+    expect(await line!.evaluate((found) => (found as HTMLElement).innerText)).toMatch(/Style.*: Edit view only$/);
+    expect(await page.$eval(`${side} [data-cards-head]`, (head) => head.scrollWidth <= head.clientWidth)).toBe(true);
+    await readsWell(page);
+    await page.locator(`${side} [data-cards-filters-toggle]`).click();
+    await page.waitForSelector('[data-cards-menu] [data-menu-section="Style"]', { visible: true });
+    const said = await page.$eval('[data-cards-menu] [data-type-chip="Style"]', (chip) => document.getElementById(chip.getAttribute("aria-describedby")!)!.innerText);
+    expect(said).toBe("Edit view only");
+    await readsWell(page);
+  });
+
   it.each(WIDTHS)("keeps the toolbar to one row at %ipx with Revise's reason in it or in its menu", async (width, tier) => {
     await page.evaluate((to) => (location.hash = to), SURVEY);
     await page.reload();

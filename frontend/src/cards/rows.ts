@@ -33,6 +33,12 @@ export function useCardRows(props: RowSource, state: CardsState) {
   const counted = (type: CardType) => shownOf(type).filter((row) => !row.quiet).length;
   const capsule = (type: CardType, filter: CardFilter) => `${filter.label} ${capped(type.rows().filter((row) => filter.test(row) && !row.quiet).length)}`;
   const only = (type: CardType) => `${type.views.map((view) => VIEWS[view]).join(" and ")} view only`;
+  // The types this view does not offer, named once for each reason.
+  const missing = computed(() => {
+    const named = new Map<string, string[]>();
+    for (const type of props.types.filter((found) => !available(found))) named.set(only(type), [...(named.get(only(type)) ?? []), type.name]);
+    return [...named].map(([why, names]) => `${names.join(", ")}: ${why}`).join(" · ");
+  });
   // The filters pressed besides the default, and in an additive type the default when it was taken off.
   const changed = (type: CardType) => {
     const [first, ...rest] = type.filters;
@@ -66,7 +72,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     state.off = on(type) ? [...state.off, type.name] : state.off.filter((name) => name !== type.name);
   }
 
-  return { available, on, pressed, shownOf, counted, capsule, only, any, shown, count, changedFilters, statuses, groups, dots, pick, toggleType };
+  return { available, on, pressed, shownOf, counted, capsule, only, missing, any, shown, count, changedFilters, statuses, groups, dots, pick, toggleType };
 }
 
 export type CardRows = ReturnType<typeof useCardRows>;

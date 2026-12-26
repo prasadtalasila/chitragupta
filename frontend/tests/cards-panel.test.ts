@@ -47,6 +47,41 @@ describe("the card panel", () => {
     expect(rowIds()).toEqual(["n2", "n1", "n3", "m1"]);
   });
 
+  it("says once under the capsules why some types are off in this view, by reason", async () => {
+    panel([kind("Notes", notes()), kind("Marks", marks(), ["edit"]), kind("Style", marks(), ["edit"])], "read");
+    await settle();
+    const [line, ...more] = all("[data-types-off]");
+    expect([line!.textContent, more, line!.className]).toEqual(["Marks, Style: Edit view only", [], "text-muted-foreground text-xs"]);
+    const chips = all(`${HEAD} [data-type-chip]`);
+    expect(chips.map((chip) => chip.getAttribute("aria-describedby"))).toEqual([null, line!.id, line!.id]);
+    expect(chips.at(-1)!.compareDocumentPosition(line!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("draws no such line when every type is in this view, also with a capsule turned off by hand", async () => {
+    panel([kind("Notes", notes()), kind("Marks", marks(), ["edit"])]);
+    await settle();
+    await click(`${HEAD} [data-type-chip="Notes"]`);
+    expect(all("[data-types-off]")).toEqual([]);
+    expect(one(`${HEAD} [data-type-chip="Notes"]`).getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it.each([
+    ["a report", { report: Report }],
+    ["a note that says it", { note: "Edit view only · not saved" }],
+  ])("says once in the menu why a type with %s is off, and points its capsule there", async (_what, extra) => {
+    panel([kind("Notes", notes()), kind("Marks", marks(), ["edit"], extra)], "read");
+    await settle();
+    await menu();
+    const section = one(`${MENU} [data-menu-section="Marks"]`);
+    const line = document.getElementById(section.querySelector("[data-type-chip]")!.getAttribute("aria-describedby")!)!;
+    expect(line.textContent).toBe("Edit view only");
+    expect([section.contains(line), line.closest("[inert]")]).toEqual([true, null]);
+    expect(section.textContent!.split("Edit view only")).toHaveLength(2);
+    expect(one(`${MENU} [data-menu-section="Notes"] [data-type-chip]`).getAttribute("aria-describedby")).toBeNull();
+    const ids = all("[id]").map((found) => found.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("keeps every capsule to ten characters, a count of 100 or more shown as 99+", async () => {
     const many = Array.from({ length: 150 }, (_, index) => row(`x${index}`, index + 1, 2));
     panel([kind("Notes", { value: many } as never, ["edit"], { filters: [{ key: "all", label: "All", test: () => true }, { key: "absent", label: "Absent", test: () => true }] })]);

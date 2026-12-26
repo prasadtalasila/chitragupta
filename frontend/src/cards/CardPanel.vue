@@ -24,6 +24,7 @@ const props = defineProps<{ view: View; types: CardType[]; anchor: (row: CardRow
 const emit = defineEmits<{ dots: [dots: Dot[], reopen: () => void]; hidden: [hidden: boolean] }>();
 const state = useCardsState(props.view);
 const column = useId();
+const off = useId();
 const root = ref<HTMLElement | null>(null);
 const head = ref<HTMLElement | null>(null);
 const strip = ref<HTMLElement | null>(null);
@@ -34,7 +35,7 @@ const { height: headHeight } = useElementSize(head, undefined, { box: "border-bo
 const wide = computed(() => width.value >= WIDE);
 const shownWidth = computed(() => fittedWidth(state.width, width.value));
 const rows = useCardRows(props, state);
-const { counted, any, shown, count, statuses, groups, dots } = rows;
+const { counted, any, missing, shown, count, statuses, groups, dots } = rows;
 const { chosen, isOpen, flip, fold } = useOpenRows(groups);
 const { tops, shift, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller, () => headHeight.value);
 const counts = computed(() => shown.value.map((type) => `${type.name} ${counted(type)}`).join(", "));
@@ -117,8 +118,9 @@ useEventListener(
           </Button>
         </div>
         <div class="flex flex-wrap gap-1">
-          <TypeCapsule v-for="type in types" :key="type.name" :type="type" :rows="rows" />
+          <TypeCapsule v-for="type in types" :key="type.name" :type="type" :rows="rows" :said="off" />
         </div>
+        <p v-if="missing" :id="off" data-types-off class="text-muted-foreground text-xs">{{ missing }}</p>
         <template v-if="!state.hidden">
           <div v-if="statuses.length" data-cards-status class="text-muted-foreground flex flex-wrap items-center gap-x-1">
             <span v-for="({ type, status }, index) in statuses" :key="type.name" class="inline-flex items-center gap-1">

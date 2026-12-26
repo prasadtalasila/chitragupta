@@ -42,7 +42,7 @@ const parts = computed(() => {
       <div class="ms-auto flex gap-2">
         <Button v-if="state === 'writing'" size="sm" variant="outline" @click="emit('stop')">Stop</Button>
         <template v-else>
-          <Button size="sm" variant="outline" :disabled="Boolean(cannotAsk)" :title="cannotAsk ?? undefined" :aria-describedby="cannotAsk ? (said ?? why) : undefined" @click="emit('again')">Summarise again</Button>
+          <Button size="sm" variant="outline" class="disabled:pointer-events-auto" :disabled="Boolean(cannotAsk)" :title="cannotAsk ?? undefined" :aria-describedby="cannotAsk ? (said ?? why) : undefined" @click="emit('again')">Summarise again</Button>
           <Button size="sm" variant="outline" @click="emit('hide')">Hide</Button>
         </template>
       </div>

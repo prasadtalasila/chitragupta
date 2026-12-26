@@ -167,11 +167,12 @@ describe("Revise…", () => {
     const button = await toolbar({ dirty: true, carry: vi.fn(), carryBlocked: EDITOR_UNSAVED });
     expect(button.disabled).toBe(true);
     expect(describedBy(button).textContent).toBe(SAVE_FIRST);
+    expect(button.classList.contains("disabled:pointer-events-auto")).toBe(true);
     expect(button.closest("[data-tool-id]")!.contains(describedBy(button))).toBe(true);
     const carry = describedBy(document.querySelector("[data-carry]")!);
     expect(carry.textContent).toBe(EDITOR_UNSAVED);
-    expect(describedBy(button).closest('[role="toolbar"]')).toBe(carry.closest('[role="toolbar"]'));
-    expect(describedBy(button).className).toBe(carry.className);
+    const place = (line: Element) => [line.closest('[role="toolbar"]'), line.className];
+    expect(place(describedBy(button))).toEqual(place(carry));
     expect(pageText().split(SAVE_FIRST)).toHaveLength(2);
     button.click();
     await agentSettle();
@@ -222,8 +223,7 @@ describe("a rewrite card", () => {
   it("says nothing for a Send that is off only because the box is empty", async () => {
     const { again, send } = await card(null);
     expect(send.hasAttribute("disabled")).toBe(true);
-    expect(send.getAttribute("aria-describedby")).toBeNull();
-    expect(again.getAttribute("aria-describedby")).toBeNull();
+    expect([again, send].map((found) => found.getAttribute("aria-describedby"))).toEqual([null, null]);
   });
 });
 
@@ -238,6 +238,7 @@ describe("Summarise again", () => {
   it("says why it is off, beside it", async () => {
     await summary(BUSY);
     expect(again().disabled).toBe(true);
+    expect(again().classList.contains("disabled:pointer-events-auto")).toBe(true);
     says(again(), BUSY);
     expect(pageText().split(BUSY)).toHaveLength(2);
   });
@@ -253,7 +254,6 @@ const NOT_HIDDEN: readonly (readonly [file: string, marker: string, why: string]
   ["workspace/DraftToolbar.vue", "data-gate", "the title is the command"],
   ["workspace/DraftToolbar.vue", "data-stamp", "the title is the command"],
   ["agent/PromptBox.vue", "agent.canSend", "the title is the key that sends"],
-  ["cards/TypeCapsule.vue", "data-type-chip", "a filter chip in the cards' header, whose menu says which view a type needs"],
 ];
 
 function hiding(source: string): string[] {

@@ -210,7 +210,7 @@ onUpdated(roving);
         <template v-if="tool.id === 'revise'">
           <Popover v-model:open="revising">
             <PopoverTrigger as-child>
-              <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? SAVE_FIRST : undefined" :aria-describedby="dirty ? 'revise-blocked' : undefined">Revise…</Button>
+              <Button data-tool data-revise size="sm" variant="outline" class="disabled:pointer-events-auto" :disabled="dirty" :title="dirty ? SAVE_FIRST : undefined" :aria-describedby="dirty ? 'revise-blocked' : undefined">Revise…</Button>
             </PopoverTrigger>
             <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
               <ReviseForm :draft="draft" @done="revising = false" />
