@@ -30,7 +30,6 @@ export function usePresses() {
       swallow(event);
     },
     swallow,
-    // The press being handled is the rest of the one before it.
     repeated: () => again,
     opened: () => void (did = "opened"),
     closed: () => void (did = "closed"),

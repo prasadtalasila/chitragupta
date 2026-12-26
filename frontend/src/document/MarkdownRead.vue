@@ -24,7 +24,6 @@ const props = defineProps<{
   shown?: readonly string[];
   // The text is an outline: its sections and picks fold, its picks at first.
   outline?: boolean;
-  // The line of the block a click chose, which is marked.
   chosen?: number | null;
 }>();
 const emit = defineEmits<{ edit: [line: number]; chosen: [line: number | null]; scrolled: []; matched: [count: number] }>();

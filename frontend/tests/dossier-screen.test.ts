@@ -111,7 +111,7 @@ describe("the dossier page at 1440px", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-read-side] [data-line]")).not.toBeNull());
     document.querySelector("[data-read-side] [data-line]")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await settle();
-    expect(document.querySelector("[data-edit-here], [data-chosen]")).toBeNull();
+    expect(document.querySelector("[data-edit-chosen], [data-chosen]")).toBeNull();
     expect(document.querySelector("[data-edit-side]")).toBeNull();
   });
 

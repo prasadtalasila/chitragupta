@@ -168,7 +168,6 @@ function editAt(line: number): void {
   wanted.value = line;
 }
 
-// No use in a file that is never edited, nor beside the editor.
 const offered = computed(() => !props.readOnly && readShown.value && !editShown.value);
 const chosen = useChosenBlock(reader, offered, [file, text], editAt);
 

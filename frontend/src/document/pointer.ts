@@ -21,8 +21,7 @@ const ends = (found: Selection) => [found.anchorNode, found.anchorOffset, found.
 let before: unknown[] = [];
 document.addEventListener("pointerdown", () => (before = ends(document.getSelection()!)), { capture: true, passive: true });
 
-// Whether the press that a click ends has selected text in `root`. One on a selection made before still finds it in its
-// click, as Chrome lets it go only after.
+// The ends are compared as Chrome still reports an older selection during a click made on it.
 export function pressSelected(root: HTMLElement): boolean {
   const now = document.getSelection()!;
   return !now.isCollapsed && root.contains(now.anchorNode) && ends(now).some((end, index) => end !== before[index]);

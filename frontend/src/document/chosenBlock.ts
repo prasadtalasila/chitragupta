@@ -5,9 +5,8 @@ import { usePresses } from "@/panes/presses";
 
 import { pressSelected } from "./pointer";
 
-export const EDIT_HERE = "[data-edit-here]";
-// What answers a click itself.
-const OWN = "a, button, input, select, textarea, summary, .draft-cite";
+export const EDIT_HERE = "[data-edit-chosen]";
+const ANSWERS_ITSELF = "a, button, input, select, textarea, summary, .draft-cite";
 // The button's height below 900px and its shadow: it stays whole at the pane's foot.
 const FOOT = 48;
 // What the button takes beside a text narrower than its pane.
@@ -23,14 +22,11 @@ export interface BlockReader {
   scroller(): HTMLElement;
 }
 
-// Whether a click in `root` is on its words alone: not one that ends a selection, nor on what answers it itself.
 export function onWords(event: MouseEvent, root: HTMLElement): boolean {
-  return !pressSelected(root) && !(event.target as Element).closest(OWN);
+  return !pressSelected(root) && !(event.target as Element).closest(ANSWERS_ITSELF);
 }
 
-// The one block a click chose in a read view, which draws `data-chosen` on it, and the place of a button over it:
-// `top` in the pane, and `left` where the pane has room beside the text. `offered`: whether there is an editor to
-// open. `shows`: once any of these changes, the chosen line may be another text's.
+// `shows`: once any of these changes, the chosen line may be another text's.
 export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boolean>, shows: WatchSource[], open: (line: number) => void) {
   const presses = usePresses();
   const line = ref<number | null>(null);
@@ -38,6 +34,9 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
 
   const block = () => reader.value?.scroller().querySelector<HTMLElement>("[data-chosen]") ?? null;
   const focusable = () => block()?.closest<HTMLElement>("[tabindex]");
+
+  // One Esc closes one thing: with the focus in a menu, a card or the agent's box it is theirs.
+  const mine = (target: EventTarget | null) => target === document.body || reader.value!.scroller().closest("[data-read-text]")!.contains(target as Node);
 
   function clear(): void {
     if (document.activeElement?.closest(EDIT_HERE)) focusable()?.focus({ preventScroll: true });
@@ -84,10 +83,9 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
     { flush: "post" },
   );
   useEventListener(document, "keydown", (event: KeyboardEvent) => {
-    if (event.key === "Escape" && line.value !== null) clear();
+    if (event.key === "Escape" && line.value !== null && !event.defaultPrevented && mine(event.target)) clear();
   });
 
-  // From the text that holds the chosen block, Tab goes to its button, ahead of the citations below it.
   function tab(event: KeyboardEvent): void {
     const found = block();
     if (event.key !== "Tab" || event.shiftKey || !found || !(event.target as Element).contains(found)) return;

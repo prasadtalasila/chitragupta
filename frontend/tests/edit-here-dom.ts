@@ -75,7 +75,7 @@ export async function read(props: Record<string, unknown> = {}, start: Mode = "r
 
 export const at = (line: number) => [...document.querySelectorAll<HTMLElement>(`[data-read] [data-line="${line}"]`)].at(-1)!;
 export const pane = () => document.querySelector<HTMLElement>("[data-read]")!;
-export const button = () => document.querySelector<HTMLButtonElement>("[data-edit-here]");
+export const button = () => document.querySelector<HTMLButtonElement>("[data-edit-chosen]");
 export const marked = () => [...document.querySelectorAll<HTMLElement>("[data-chosen]")];
 
 // The events of one press; a finger's come with no mouse of its own.

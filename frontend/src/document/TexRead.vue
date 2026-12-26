@@ -25,7 +25,6 @@ function mount(): void {
   view.scroller.addEventListener("scroll", () => emit("scrolled"));
 }
 
-// The view shows the source, so its blocks are the file's own lines.
 function onClick(event: MouseEvent): void {
   const line = (event.target as Element).closest<HTMLElement>(".cm-line");
   const chosen = line?.textContent!.trim() && onWords(event, host.value!) && !view!.keyAt(event.clientX, event.clientY);

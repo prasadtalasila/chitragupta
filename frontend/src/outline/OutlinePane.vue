@@ -35,6 +35,12 @@ const payload = computed(() => props.outline.payload.value);
 const differs = computed(() => new Map(store.of(draft.value!).points?.heading_mismatches.map((found) => [found.outline, found])));
 const VIEWS: readonly [View, string][] = [["sections", "Sections"], ["split", "⫼ Side by side"], ["read", "Read"], ["edit", "Edit"]];
 
+// By touch from Read, Edit opens at the first line in view; hidden, Read has none.
+function press(next: View, event: MouseEvent): void {
+  if (next === "edit" && view.value === "read") shown.value!.editInView(event);
+  show(next);
+}
+
 function show(next: View): void {
   view.value = next;
   if (next === "sections") return;
@@ -74,7 +80,7 @@ watch(
       <div v-if="draft && !outline.absent.value" role="group" aria-label="Show the outline as" class="ms-auto flex flex-wrap gap-1">
         <template v-for="[value, label] in VIEWS" :key="value">
           <UnavailableButton v-if="value === 'split' && half" :why="NEEDS_WIDTH" :data-outline-view="value">{{ label }}</UnavailableButton>
-          <ToggleButton v-else :pressed="view === value" :data-outline-view="value" @click="show(value)">{{ label }}</ToggleButton>
+          <ToggleButton v-else :pressed="view === value" :data-outline-view="value" @click="press(value, $event)">{{ label }}</ToggleButton>
         </template>
       </div>
     </div>

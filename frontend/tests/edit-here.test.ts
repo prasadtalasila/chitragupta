@@ -63,6 +63,29 @@ describe("Edit here", () => {
     key(document.body, "Escape");
   });
 
+  it("leaves the mark to the next Esc when this one closes something else", async () => {
+    await read();
+    const menu = document.body.appendChild(document.createElement("div"));
+    await press(at(10));
+    key(menu, "Escape");
+    await settle();
+    expect(marked()).toEqual([at(10)]);
+    const taken = (event: Event) => event.preventDefault();
+    window.addEventListener("keydown", taken, { capture: true });
+    key(document.body, "Escape");
+    window.removeEventListener("keydown", taken, { capture: true });
+    await settle();
+    expect(marked()).toEqual([at(10)]);
+    menu.remove();
+    key(document.body, "Escape");
+    await settle();
+    expect([button(), ...marked()]).toEqual([null]);
+    await press(at(8), { y: 100 });
+    key(at(8), "Escape");
+    await settle();
+    expect(marked()).toEqual([]);
+  });
+
   it("a click that ends a text selection, or lands on a citekey, a link or a fold, marks nothing", async () => {
     await read();
     await press(at(10), { selects: at(10) });

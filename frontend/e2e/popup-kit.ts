@@ -10,6 +10,12 @@ export type Press = (page: Page, at: [number, number]) => Promise<void>;
 export const byMouse: Press = (page, at) => page.mouse.click(...at);
 export const byTouch: Press = (page, at) => page.touchscreen.tap(...at);
 
+export async function longPress(page: Page, [x, y]: [number, number]): Promise<void> {
+  const session = await page.createCDPSession();
+  await session.send("Input.synthesizeTapGesture", { x, y, duration: 1_000, gestureSourceType: "touch" });
+  await session.detach();
+}
+
 export const PHONE = { width: 390, height: 844, tier: "narrow", hand: "touch", press: byTouch, side: "bottom", axis: "y" } as const;
 export const TABLET = { ...PHONE, width: 1024, height: 768, tier: "medium" } as const;
 export const LAPTOP = { width: 1440, height: 640, tier: "wide", hand: "mouse", press: byMouse, side: "right", axis: "x" } as const;

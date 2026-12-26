@@ -2,55 +2,12 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { type App, hasHorizontalScroll, launch, seriousViolations } from "./harness";
-import { byMouse, byTouch, LAPTOP, type Press, sized } from "./popup-kit";
+import { byMouse, byTouch, LAPTOP, longPress, type Press, sized } from "./popup-kit";
+import { type Box, box, CHOSEN, chosen, EDIT_HERE, middle, openDraft, overlap, PHONE, READ, rested, words } from "./read-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const SURVEY = "#/drafts/dt-overview/survey";
 const CHAPTER = "#/drafts/dt-overview/trust-chapter";
-const READ = "[data-read-side] [data-read]";
-const EDIT_HERE = "[data-edit-here]";
-const CHOSEN = `${READ} [data-chosen]`;
-const PHONE = { width: 390, height: 844, tier: "narrow" };
-
-interface Box {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-}
-
-function box(page: Page, selector: string): Promise<Box> {
-  return page.$eval(selector, (found) => found.getBoundingClientRect().toJSON() as Box);
-}
-
-function overlap(one: Box, other: Box): boolean {
-  return one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
-}
-
-const middle = ({ left, top, width, height }: Box): [number, number] => [left + width / 2, top + height / 2];
-
-// A point on the first words of the nth block that `selector` finds, scrolled into view.
-function words(page: Page, selector: string, index = 0): Promise<[number, number]> {
-  return page.evaluate(
-    (wanted, nth) => {
-      const found = [...document.querySelectorAll(wanted)].at(nth)!;
-      found.scrollIntoView({ block: "center" });
-      const text = document.createTreeWalker(found, NodeFilter.SHOW_TEXT).nextNode()!;
-      const range = document.createRange();
-      range.setStart(text, 0);
-      range.setEnd(text, Math.min(4, text.textContent!.length));
-      const { left, top, width, height } = range.getBoundingClientRect();
-      return [left + width / 2, top + height / 2] as [number, number];
-    },
-    selector,
-    index,
-  );
-}
-
-const chosen = (page: Page) => page.$$eval(CHOSEN, (found) => found.map((each) => Number((each as HTMLElement).dataset.line)));
-const rested = (page: Page, ms = 600) => page.evaluate((wait) => new Promise((done) => setTimeout(done, wait)), ms);
 
 async function choose(page: Page, press: Press, selector: string, index = 0): Promise<number> {
   const at = await words(page, selector, index);
@@ -79,18 +36,6 @@ async function cursorLine(page: Page): Promise<string> {
     return line?.checkVisibility() ? line.textContent : null;
   });
   return (await found.jsonValue())!;
-}
-
-async function openDraft(page: Page, hash: string, size: { width: number; height: number; tier: string }): Promise<void> {
-  await page.evaluate((to) => {
-    localStorage.clear();
-    location.hash = to;
-  }, hash);
-  await page.reload();
-  await sized(page, size);
-  if (size.tier === "narrow") await page.locator('[role="tab"]::-p-text(Draft)').click();
-  await page.waitForSelector(`${READ} :is(h1, .cm-line)`, { visible: true });
-  await rested(page);
 }
 
 describe("Edit here, on a copy of the sample project", () => {
@@ -224,6 +169,22 @@ describe("Edit here, on a copy of the sample project", () => {
     await rested(page);
     expect(await chosen(page)).toHaveLength(1);
     expect(await page.$eval("[data-document]", (found) => found.getAttribute("data-mode"))).toBe("read");
+  });
+
+  it("marks nothing at the end of a swipe or of a long press by touch", async () => {
+    await openDraft(page, SURVEY, PHONE);
+    for (const [dx, dy] of [[0, -30], [30, 0]] as const) {
+      const [x, y] = await words(page, `${READ} > p`, 2);
+      const finger = await page.touchscreen.touchStart(x, y);
+      for (const step of [1, 2, 3, 4]) await finger.move(x + dx * step, y + dy * step);
+      await finger.end();
+      await rested(page);
+      expect(await chosen(page)).toEqual([]);
+    }
+    await longPress(page, await words(page, `${READ} > p`, 2));
+    await rested(page);
+    expect(await chosen(page)).toEqual([]);
+    await choose(page, byTouch, `${READ} > p`, 2);
   });
 
   it("clears on a scroll that takes the paragraph out of view", async () => {

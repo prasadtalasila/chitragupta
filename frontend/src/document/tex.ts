@@ -84,9 +84,7 @@ function drawn(doc: Text, context: ReadContext, cites: readonly TexCite[]) {
 
 export interface TexView {
   setContext(context: ReadContext): void;
-  // The line a drawn `.cm-line` starts at; a formula over several lines is drawn as one.
   lineOf(drawn: HTMLElement): number;
-  // Marks the line with `data-chosen`.
   choose(line: number | null): void;
   // The cited key whose own characters are there, as text: a command drawn as chips has none.
   keyAt(x: number, y: number): Pointed | null;

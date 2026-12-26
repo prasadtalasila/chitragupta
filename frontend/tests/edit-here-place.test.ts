@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
-import { at, begin, button, editsAt, end, marked, pane, press, read, scene, TEXT } from "./edit-here-dom";
+import { at, begin, button, editsAt, end, key, marked, pane, press, read, scene, TEXT } from "./edit-here-dom";
 import { settle } from "./landing-dom";
 import { DRAFT } from "./steps-data";
 
@@ -66,7 +66,7 @@ describe("Edit here's place in the text", () => {
     expect(button()).toBeNull();
     at(8).click();
     await nextTick();
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    key(document.body, "Escape");
     await settle();
     expect([button(), ...marked()]).toEqual([null]);
     at(8).click();
