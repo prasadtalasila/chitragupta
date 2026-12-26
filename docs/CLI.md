@@ -1665,8 +1665,9 @@ preferences`, so a clean report is never mistaken for a clean draft. The
 Each group line ends with the group's id, and beneath it each place it
 occurs, as a line number and an occurrence id (`line 12  3fa9c21.a7b2`).
 An occurrence id hashes the sentence it sits in, so an edit elsewhere
-keeps it and an edit to that sentence changes it. Three verbs act on an
-id, named as the first word; a refusal exits 2:
+keeps it and an edit to that sentence changes it. `--json` also gives
+where the sentence is, as `sentence`: lines from 1, columns from 0. Three
+verbs act on an id, named as the first word; a refusal exits 2:
 
 | Verb | What it does |
 | --- | --- |

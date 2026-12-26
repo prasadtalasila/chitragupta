@@ -230,3 +230,40 @@ class TestAgainstRealVale:
         wordy = found["Microsoft.Wordiness"]["occurrences"][0]
         assert wordy["fix"]["replacements"] == ["use"]
         assert wordy["fix"]["edits"][0]["text"] == "use"
+
+
+def _span_words(text, span):
+    lines = text.split("\n")[span["from_line"] - 1 : span["to_line"]]
+    lines[-1] = lines[-1][: span["to_col"]]
+    lines[0] = lines[0][span["from_col"] :]
+    return "\n".join(lines)
+
+
+class TestSentenceSpan:
+    def test_a_sentence_over_two_lines_is_spanned_without_the_space_round_it(self):
+        text = "Before it. \U0001f600 One\nobviously wrapped. After.\n"
+        (found,) = group([vale("obviously", 2, 1)], text)
+        (occurrence,) = found["occurrences"]
+        assert occurrence["sentence"] == {
+            "from_line": 1,
+            "from_col": 11,
+            "to_line": 2,
+            "to_col": 18,
+        }
+        words = _span_words(text, occurrence["sentence"])
+        assert words == "\U0001f600 One\nobviously wrapped."
+        assert " ".join(words.split()) == sentence_at(text, 2, 1)
+
+    def test_the_last_sentence_ends_with_its_paragraph(self):
+        (found,) = group([vale("obviously", 1, 30)], TEXT)
+        words = _span_words(TEXT, found["occurrences"][0]["sentence"])
+        assert words == "This is obviously true."
+
+    def test_a_finding_with_no_column_spans_its_line(self):
+        text = "A.\n  | a | b |  \n"
+        (found,) = group([python("table", 2)], text)
+        assert _span_words(text, found["occurrences"][0]["sentence"]) == "| a | b |"
+
+    def test_a_finding_about_the_whole_draft_or_an_empty_line_has_none(self):
+        findings = group([python("draft", 0), python("line", 2)], "A.\n\nB.\n")
+        assert all("sentence" not in f["occurrences"][0] for f in findings)
