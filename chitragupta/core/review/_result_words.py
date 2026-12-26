@@ -69,13 +69,16 @@ def _coverage(report: dict, _: list[dict]) -> str:
     all that the author's searches found.
     """
     total, cited, k = report["candidates_total"], report["cited_candidates_total"], report["k"]
-    head = f"The {top(k).removeprefix('the ')} of each search {'gives' if k == 1 else 'hold'}"
+    several = len(report["queries"]) > 1
+    head = f"{'Together, the' if several else 'The'} {top(k).removeprefix('the ')} of "
+    head += f"{'each' if several else 'the'} search {'gives' if k == 1 else 'give'}"
     if not total:
         return f"{head} no paper."
     if total == 1:
         return f"{head} 1 paper; it is {'' if cited else 'not '}cited."
     which = "all are" if cited == total else f"{cited} are" if cited > 1 else "1 is"
-    return f"{head} {total} papers; {which if cited else 'none is'} cited."
+    papers = "different papers" if several else "papers"
+    return f"{head} {total} {papers}; {which if cited else 'none is'} cited."
 
 
 def _uncited(report: dict, _: list[dict]) -> str:
@@ -156,15 +159,33 @@ def _union(report: dict, rows: list[dict]) -> str:
     if not total:
         return f"No {_PIECE} to compare."
     return joined(
-        "" if unchecked == total else _assembled(rows),
+        "" if unchecked == total else _assembled(rows, unchecked, in_doubt(report)),
         _not_compared(unchecked, total, report["appeared_determinable"]),
         f"{number(unread, 'included file')} {was(unread)} not read." if unread else "",
     )
 
 
-def _assembled(rows: list[dict]) -> str:
+def in_doubt(report: dict) -> bool:
+    """An included part that was not compared, or a file that was not read, may cite a paper the
+    report calls dropped.
+    """
+    held = any(part.get("included") for part in report["units_unchecked"])
+    return held or bool(report["includes_unresolved"])
+
+
+def _assembled(rows: list[dict], unchecked: int, doubt: bool) -> str:
     outside = sum(1 for row in rows if row["status"] == "appeared")
     lost = len(rows) - outside
+    if not lost and unchecked:
+        return "No paper is known to be lost in assembly."
+    if lost and doubt:
+        return joined(
+            f"{number(lost, 'paper')} may be lost in assembly, or be in a part of the book not "
+            "compared or read.",
+            f"{outside} {'is' if outside == 1 else 'are'} cited outside any {_PIECE}."
+            if outside
+            else "",
+        )
     head = f"{number(lost, 'paper') if lost else 'No paper'} lost in assembly"
     return head + (f", {outside} cited outside any {_PIECE}." if outside else ".")
 

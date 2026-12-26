@@ -9,7 +9,7 @@ from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES
 from chitragupta.core.review._digest_render import _excerpt
 from chitragupta.core.review._quotation_render import _near, which
 from chitragupta.core.review._result_phrases import reason, top
-from chitragupta.core.review._result_words import author, share
+from chitragupta.core.review._result_words import author, in_doubt, share
 from chitragupta.core.review.verbatim_check._scan_notes import _page_range
 
 
@@ -119,7 +119,7 @@ def _digest(row: dict) -> CheckFinding:
     said = row["summary"].removeprefix(f'"{_excerpt(text)}" -- ')
     keys = [str(key) for key in row["citekeys"]]
     if row["class"] == "unsupported-text":
-        said = "few of its words are in the paper it cites" if keys else said
+        said = "few of its words are in any one passage of the paper it cites" if keys else said
         said = f"no support found: {said}"
     elif row["class"] == "copy-mismatch":
         said = f"nearly copied from {said.removeprefix('nearly on ')}"
@@ -128,11 +128,16 @@ def _digest(row: dict) -> CheckFinding:
     return _finding(row, text, said, keys[0] if keys else None)
 
 
-def _union(row: dict) -> CheckFinding:
+def _union(report: dict, rows: list[dict]) -> list[CheckFinding]:
+    return [_cited(row, in_doubt(report)) for row in rows]
+
+
+def _cited(row: dict, doubt: bool) -> CheckFinding:
     note = "cited outside any chapter or section"
     if row["status"] == "dropped":
         units = ", ".join(str(unit) for unit in row["units"])
-        note = f"cited only by {units}, which the book leaves out"
+        note = f"cited by {units}, which the book leaves out"
+        note += "; it may still be in a part not compared or read" if doubt else ""
     return _finding(row, "", note)
 
 
@@ -167,7 +172,6 @@ _ROW: dict[str, Callable[[dict], CheckFinding]] = {
     "uncited": _uncited,
     "synthesis": _synthesis,
     "digest": _digest,
-    "union": _union,
 }
 
 
@@ -175,6 +179,7 @@ _WHOLE: dict[str, Callable[[dict, list[dict]], list[CheckFinding]]] = {
     "quotation": _quotation,
     "coverage": _coverage,
     "authorship": _authorship,
+    "union": _union,
 }
 
 

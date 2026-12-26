@@ -26,7 +26,7 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
         | {"near_miss_score": (int, float)},
     ),
     "coverage": (
-        {"k": int, "candidates_total": int, "cited_candidates_total": int},
+        {"queries": list, "k": int, "candidates_total": int, "cited_candidates_total": int},
         "findings",
         {"id": str, "citekey": str, "title": _TEXT, "status": str},
     ),

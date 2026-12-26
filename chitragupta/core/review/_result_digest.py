@@ -6,8 +6,6 @@ from collections import Counter
 
 from chitragupta.core.review._result_phrases import joined, none_of, number
 
-_NONE = "No sentence was nearly copied, reworded or without support."
-
 
 def digest(report: dict, rows: list[dict]) -> str:
     total, unchecked = report["words_total"], report["words_unverifiable"]
@@ -17,11 +15,21 @@ def digest(report: dict, rows: list[dict]) -> str:
         return none_of(total, "word", "checked")
     own = report["words_own"]
     return joined(
-        _not_copied(rows),
-        _pointing(rows),
         _marked(own) if own else "",
         f"{number(unchecked, 'word')} could not be checked." if unchecked else "",
+        _not_copied(rows) or _none(total, own + unchecked),
+        _pointing(rows),
     )
+
+
+def _none(total: int, not_looked_at: int) -> str:
+    """The aid looks for no support in words marked as the author's own, nor in what it could not
+    check, so neither is among the sentences claimed.
+    """
+    if not_looked_at >= total:
+        return ""
+    who = "No other sentence" if not_looked_at else "No sentence"
+    return f"{who} was nearly copied, reworded or without support."
 
 
 def _reworded_only(rows: list[dict]) -> int:
@@ -46,7 +54,7 @@ def _not_copied(rows: list[dict]) -> str:
         (_reworded_only(rows), "in other words than the paper's"),
     ]
     held = [f"{count} {what}" for count, what in parts if count]
-    return f"Sentences not copied word for word: {', '.join(held)}." if held else _NONE
+    return f"Sentences not copied word for word: {', '.join(held)}." if held else ""
 
 
 def _pointing(rows: list[dict]) -> str:

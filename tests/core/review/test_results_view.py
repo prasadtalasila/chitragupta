@@ -8,6 +8,7 @@ import pytest
 
 from chitragupta.core import config, review
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft import unit
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.refusals import Refusal, UsageRefused
 from chitragupta.core.results import INVOCATIONS
@@ -402,27 +403,33 @@ class TestCoverage:
     @pytest.mark.parametrize(
         ("body", "queries", "sentence"),
         [
-            ("# A\n", ["penguins"], "The top 5 results of each search hold no paper."),
+            ("# A\n", ["penguins"], "The top 5 results of the search give no paper."),
             (
                 "# A\n",
                 ["overview"],
-                "The top 5 results of each search hold 1 paper; it is not cited.",
+                "The top 5 results of the search give 1 paper; it is not cited.",
             ),
             (
                 f"A [@{OVERVIEW}].\n",
                 ["overview"],
-                "The top 5 results of each search hold 1 paper; it is cited.",
+                "The top 5 results of the search give 1 paper; it is cited.",
             ),
-            ("# A\n", BOTH, "The top 5 results of each search hold 2 papers; none is cited."),
+            (
+                "# A\n",
+                BOTH,
+                "Together, the top 5 results of each search give 2 different papers; "
+                "none is cited.",
+            ),
             (
                 f"A [@{OVERVIEW}].\n",
                 BOTH,
-                "The top 5 results of each search hold 2 papers; 1 is cited.",
+                "Together, the top 5 results of each search give 2 different papers; 1 is cited.",
             ),
             (
                 f"A [@{OVERVIEW}; @{SYNC}].\n",
                 BOTH,
-                "The top 5 results of each search hold 2 papers; all are cited.",
+                "Together, the top 5 results of each search give 2 different papers; "
+                "all are cited.",
             ),
         ],
     )
@@ -445,9 +452,21 @@ class TestCoverage:
     def test_a_report_of_the_first_result_alone_reads_right(self):
         draft = self._filed(f"A [@{SYNC}].\n", *BOTH, k=1)
         assert said(draft, "coverage") == (
-            "The top result of each search gives 2 papers; 1 is cited."
+            "Together, the top result of each search gives 2 different papers; 1 is cited."
         )
         assert found(draft, "coverage")[0]["note"] == "not cited; the top result of: overview"
+
+    def test_one_search_alone_is_not_added_up(self):
+        draft = self._filed(f"A [@{SYNC}].\n", "synchronisation", k=1)
+        assert said(draft, "coverage") == "The top result of the search gives 1 paper; it is cited."
+        draft = self._filed("# A\n", "twins")
+        edited(draft, "coverage", lambda report: report.update(candidates_total=3))
+        assert said(draft, "coverage") == (
+            "The top 5 results of the search give 3 papers; none is cited."
+        )
+        assert said(self._filed("# A\n", "penguins", "whales"), "coverage") == (
+            "Together, the top 5 results of each search give no paper."
+        )
 
     def test_more_than_one_but_not_all_is_plural(self):
         draft = self._filed("# A\n", *BOTH)
@@ -457,7 +476,7 @@ class TestCoverage:
 
         edited(draft, "coverage", seven)
         assert said(draft, "coverage") == (
-            "The top 5 results of each search hold 9 papers; 7 are cited."
+            "Together, the top 5 results of each search give 9 different papers; 7 are cited."
         )
 
     def test_its_findings_name_the_paper_and_the_search(self):
@@ -875,7 +894,11 @@ class TestDigest:
     @pytest.mark.parametrize(
         ("sentence", "part", "note"),
         [
-            ("Penguins swim south.", "1 with no support found in a paper", "few of its words"),
+            (
+                "Penguins swim south.",
+                "1 with no support found in a paper",
+                "few of its words are in any one passage of the paper it cites",
+            ),
             (NEARLY, "1 nearly copied", "nearly copied from p. 2; missing: many"),
             (REWORDED, "1 in other words than the paper's", "not copied word for word"),
         ],
@@ -915,12 +938,20 @@ class TestDigest:
         assert said(self._filed(f"Penguins swim. [@{FACTORY}]\n"), "digest") == (
             "None of 2 words could be checked."
         )
+        others = "No other sentence was nearly copied, reworded or without support."
         body = f"{COPIED} [@{OVERVIEW}, p. 2]\n\nPenguins swim. [@{FACTORY}]\n"
-        assert said(self._filed(body), "digest") == f"{NONE_LISTED} 2 words could not be checked."
+        assert said(self._filed(body), "digest") == f"2 words could not be checked. {others}"
         body = f"{COPIED} [@{OVERVIEW}, p. 2]\n\n<!-- own: mine -->\nPenguins swim.\n"
         assert said(self._filed(body), "digest") == (
-            f"{NONE_LISTED} 2 words are marked as the author's own."
+            f"2 words are marked as the author's own. {others}"
         )
+
+    def test_nothing_is_claimed_of_words_never_looked_at(self):
+        own = "<!-- own: mine -->\nPenguins swim south in winter.\n"
+        marked = "5 words are marked as the author's own."
+        assert said(self._filed(own), "digest") == marked
+        body = f"{own}\nPenguins swim. [@{FACTORY}]\n"
+        assert said(self._filed(body), "digest") == f"{marked} 2 words could not be checked."
 
 
 class TestUnion:
@@ -945,7 +976,7 @@ class TestUnion:
         lost, outside = found(path, "union")
         assert (lost["citekey"], lost["note"]) == (
             SYNC,
-            "cited only by ch-data, which the book leaves out",
+            "cited by ch-data, which the book leaves out",
         )
         assert (outside["citekey"], outside["note"]) == (
             FACTORY,
@@ -956,8 +987,9 @@ class TestUnion:
         write_record(book, "ch-model", [OVERVIEW])
         path = self._filed(book, "ch-model", unresolved=["gone.tex"])
         assert said(path, "union") == (
-            "No paper lost in assembly. 1 of 2 chapters or sections was not compared, so papers "
-            "cited outside them could not be worked out. 1 included file was not read."
+            "No paper is known to be lost in assembly. 1 of 2 chapters or sections was not "
+            "compared, so papers cited outside them could not be worked out. "
+            "1 included file was not read."
         )
         path = self._filed(book, unresolved=["gone.tex", "lost.tex"])
         write_record(book, "ch-model", [OVERVIEW]).unlink()
@@ -965,6 +997,38 @@ class TestUnion:
         assert said(path, "union") == (
             "None of 2 chapters or sections could be compared. 2 included files were not read."
         )
+
+    @pytest.mark.parametrize("unread", [False, True])
+    def test_a_paper_that_may_still_be_in_the_book_is_not_called_lost(self, book, unread):
+        write_record(book, "ch-data", [SYNC, OVERVIEW])
+        text = f"## What a model is\n\nA claim [@{SYNC}; @{OVERVIEW}].\n"
+        if unread:
+            write_record(book, "ch-model", [FACTORY])
+        else:
+            unit.draft_path(book, "ch-model").write_text(text, encoding="utf-8")
+        path = self._filed(book, "ch-model", unresolved=["gone.tex"] if unread else [])
+        assert said(path, "union").startswith(
+            "2 papers may be lost in assembly, or be in a part of the book not compared or read."
+        )
+        assert {row["note"] for row in found(path, "union")} == {
+            "cited by ch-data, which the book leaves out; it may still be in a part not compared "
+            "or read"
+        }
+
+    def test_papers_from_outside_are_told_apart_from_a_loss_in_doubt(self, book):
+        write_record(book, "ch-model", [OVERVIEW])
+        write_record(book, "ch-data", [SYNC])
+        beside = {"cover.tex": f"\\cite{{{FACTORY}}}\n"}
+        path = self._filed(book, "ch-model", beside=beside, unresolved=["gone.tex"])
+        assert said(path, "union") == (
+            "1 paper may be lost in assembly, or be in a part of the book not compared or read. "
+            "1 is cited outside any chapter or section. 1 included file was not read."
+        )
+
+    def test_a_chapter_left_out_and_not_compared_cannot_hold_the_paper(self, book):
+        write_record(book, "ch-data", [SYNC])
+        path = self._filed(book)
+        assert said(path, "union").startswith("1 paper lost in assembly. 1 of 2 chapters")
 
     def test_one_chapter_not_compared_is_singular(self, book):
         path = self._filed(book)
@@ -994,13 +1058,13 @@ class TestWhereDigestAndUnionShow:
 
     def test_union_in_no_other_file(self, isolated_config):
         write_book_spec(config.DRAFTS_DIR / "twins", SPEC_MD)
-        unit = config.DRAFTS_DIR / "twins" / "ch-model.md"
-        unit.write_text("Words.\n", encoding="utf-8")
+        chapter = config.DRAFTS_DIR / "twins" / "ch-model.md"
+        chapter.write_text("Words.\n", encoding="utf-8")
         no_outline = drafted_as("Words.\n", "book.tex")
         unmirrored = config.CONTENT_DIR / "loose" / "book.tex"
         unmirrored.parent.mkdir()
         unmirrored.write_text("Words.\n", encoding="utf-8")
-        for path in (unit, no_outline, unmirrored):
+        for path in (chapter, no_outline, unmirrored):
             assert "union" not in checks(path)
 
 
@@ -1015,7 +1079,9 @@ def test_the_sample_surveys_filed_reports_read_as_written(isolated_config):
             "None of 5 quotes could be checked. "
             "The quotations in the draft's own text were not looked at."
         ),
-        "coverage": "The top 5 results of each search hold 5 papers; all are cited.",
+        "coverage": (
+            "Together, the top 5 results of each search give 5 different papers; all are cited."
+        ),
         "verbatim": (
             "11 runs of 8 or more words are shared with a paper, 3 of them not word for word. "
             "Passages reworded from a paper were not looked for."
