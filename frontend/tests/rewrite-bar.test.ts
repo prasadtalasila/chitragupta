@@ -10,8 +10,9 @@ import { answer } from "./corpus-data";
 import { bar, button, CHAPTER, deferred, DRAFT, ID, mine, names, OPENED, opened, press, REFUSED, refusal, select, selected, sentTo, setUp, tearDown, text, view, world } from "./rewrite-dom";
 
 const ASK = "/api/agent/rewrite";
-const ACTIONS = ["Tighten", "Clarify", "Add citation", "Ask for…", "Edit actions"];
+const ACTIONS = ["Tighten", "Clarify", "Add citation", "Ask for…"];
 const CARRY = ["Copy to…", "Move to…"];
+const EDIT = "Edit actions";
 const BUSY = "The agent is busy. Wait for it, or stop it.";
 
 const reason = () => text(document.querySelector("[data-rewrite-blocked]"));
@@ -24,7 +25,7 @@ describe("the rewrite actions in the selection bar", () => {
   it("stand before Copy and Move in Edit view, after the words without the citations", async () => {
     await opened();
     await select("drifts slowly [@sample_dt_sync_2023]");
-    expect(names(bar())).toEqual([...ACTIONS, ...CARRY]);
+    expect(names(bar())).toEqual([...ACTIONS, ...CARRY, EDIT]);
     expect(text(document.querySelector("[data-rewrite-count]"))).toBe("2 words");
     await select("slowly");
     expect(text(document.querySelector("[data-rewrite-count]"))).toBe("1 word");
@@ -33,7 +34,7 @@ describe("the rewrite actions in the selection bar", () => {
   it("stand alone for a LaTeX draft, whose Read view opens no bar", async () => {
     await opened("edit", { draft: CHAPTER });
     await select("drifts slowly");
-    expect(names(bar())).toEqual(ACTIONS);
+    expect(names(bar())).toEqual([...ACTIONS, EDIT]);
     expect(document.querySelector("[data-selection-count]")).toBeNull();
     tearDown();
     await opened("split", { draft: CHAPTER });
@@ -110,7 +111,7 @@ describe("the rewrite actions in the selection bar", () => {
     world.replies[ASK] = [() => refusal(REFUSED)];
     await press(bar(), "Tighten");
     expect(text(said())).toBe(REFUSED);
-    expect(names(bar())).toEqual([...ACTIONS, ...CARRY]);
+    expect(names(bar())).toEqual([...ACTIONS, ...CARRY, EDIT]);
     expect(selected()).toBe("ends here");
     expect(useRewriteStore().asked).toEqual([]);
     await select("ends");
@@ -166,20 +167,20 @@ describe("the rewrite actions in the selection bar", () => {
     agent.pending = [];
     agent.session = { ...SESSION, binding: { draft: DRAFT, new: false, snapshot: "s", gate: "unchecked" } };
     await settle();
-    expect(names(bar())).toEqual([...ACTIONS, ...CARRY]);
+    expect(names(bar())).toEqual([...ACTIONS, ...CARRY, EDIT]);
   });
 
   it("offer My actions only once one is saved, and what is left when the actions cannot be read", async () => {
     world.rows.push(mine("Numbers first"));
     await opened();
     await select("ends here");
-    expect(names(bar())).toEqual(["Tighten", "Clarify", "Add citation", "My actions ▾", "Ask for…", "Edit actions", ...CARRY]);
+    expect(names(bar())).toEqual([...ACTIONS, "My actions ▾", ...CARRY, EDIT]);
     tearDown();
     setUp();
     world.replies["/api/draft/actions/list"] = [() => refusal("content/style/actions.json is damaged and cannot be read.")];
     await opened();
     await select("ends here");
-    expect(names(bar())).toEqual(["Ask for…", "Edit actions", ...CARRY]);
+    expect(names(bar())).toEqual(["Ask for…", ...CARRY, EDIT]);
     expect(text(said())).toBe("content/style/actions.json is damaged and cannot be read.");
   });
 

@@ -102,7 +102,7 @@ export async function opened(start: Mode = "edit", props: Record<string, unknown
   agent.$patch({ session: { ...SESSION } });
   await vi.waitFor(() => expect(document.querySelector(start === "read" ? "[data-read] h1" : ".cm-content")).not.toBeNull());
   await settle();
-  return { agent, mode };
+  return { agent, mode, observer };
 }
 
 export function view(): EditorView {

@@ -183,7 +183,7 @@ describe("the bar by keyboard and by ear", () => {
   it("announces a reason once it is there, and not again while it stays the same", async () => {
     await opened();
     await select("ends here.\n\nThen");
-    const status = bar()!.querySelector("[role=status]")!;
+    const status = bar()!.querySelector("[data-rewrite] [role=status]")!;
     expect(status.textContent).toBe("");
     await new Promise((done) => setTimeout(done, 150));
     expect(status.textContent).toBe("Select words within one paragraph.");
@@ -191,7 +191,7 @@ describe("the bar by keyboard and by ear", () => {
     const watching = new MutationObserver((found) => changes.push(...found));
     watching.observe(status, { childList: true, characterData: true, subtree: true });
     await select("here.\n\nThen more");
-    expect(bar()!.querySelector("[role=status]")).toBe(status);
+    expect(bar()!.querySelector("[data-rewrite] [role=status]")).toBe(status);
     expect(changes).toEqual([]);
     await select("ends here");
     expect(status.textContent).toBe("");
