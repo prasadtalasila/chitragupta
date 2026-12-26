@@ -317,7 +317,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await chooseOverview(page);
   await caption(page, r, "Pick a paragraph into the section the cursor is in", 2);
   await tap(page, "article[data-passage][aria-current] [data-pick]");
-  await page.waitForFunction(() => document.querySelector("[data-outline-section] [data-section][aria-current]")?.textContent?.includes("1 pick"));
+  await page.waitForFunction(() => document.querySelector("[data-outline-section]:has([data-section][aria-current])")?.textContent?.includes("1 pick"));
   await caption(page, r, "The pick is recorded in the outline, with its citekey", 3);
   await quietConsole(page);
 
@@ -431,16 +431,16 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await masked(page, async () => {
     await go(page, "#/corpus/ledger", '[data-results-grid] [role="row"][data-citekey]');
     await caption(page, r, "Corpus › Ledger: every paper the sync found in your .bib", 2.5);
-    await tap(page, '[data-results-grid] [role="row"][data-citekey="sample_dt_sync_2023"]');
-    await page.waitForSelector("[data-split-second] button");
+    await tap(page, '[data-results-grid] [role="row"][data-citekey="sample_dt_sync_2023"] [role="gridcell"]');
+    await page.waitForSelector("[data-detail-popup] button");
     await caption(page, r, "One paper's record: its parse, its PDF, its drafts", 3);
     await go(page, "#/corpus/search", 'input[aria-label="Find papers"]');
     await caption(page, r, "Corpus › Find", 1.5);
     await typeSlowly(page, 'input[aria-label="Find papers"]', "digital twin");
     await page.keyboard.press("Enter");
     await page.waitForSelector(`[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);
-    await tap(page, `[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"]`);
-    await page.waitForSelector("[data-split-second]");
+    await tap(page, `[data-results-grid] [role="row"][data-citekey="${OVERVIEW}"] [role="gridcell"]`);
+    await page.waitForSelector("[data-detail-popup]");
     await caption(page, r, "Matches, with the details of the one you choose", 3);
     await go(page, `#/paper/${OVERVIEW}`, "[data-draft-chooser] option:nth-child(2)");
     await caption(page, r, "The reader: a paper's text, paragraph by paragraph", 2.5);
@@ -456,7 +456,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await go(page, "#/corpus/topics/graph?pin=digital%20twin&sel=digital%20twin", "[data-topic-canvas] canvas");
   await quietConsole(page);
   await caption(page, r, "Topics › Graph: how the topics link, with the evidence for each edge", 4);
-  await go(page, "#/corpus/topics/path?pin=digital%20twin&pin=interoperability%20standards&ask=path-semantic", "[data-split-first] [data-answer-card]");
+  await go(page, "#/corpus/topics/path?pin=digital%20twin&pin=interoperability%20standards&ask=path-semantic", "[data-answer-card]");
   await caption(page, r, "Topics › Path: how one topic leads to another", 3.5);
   await go(page, "#/corpus/topics/disagreements", "[data-answer-card]");
   await caption(page, r, "Topics › Disagreements: where two signals about the topics differ", 3.5);
