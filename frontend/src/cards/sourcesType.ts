@@ -41,7 +41,7 @@ export function useSourcesType(source: SourcesSource): { type: CardType<SourceRo
       { key: "edited", label: "Edited", test: being("edited"), settled: true },
       { key: "accepted", label: "Done", test: being("accepted") },
     ],
-    rows: () => context.rows().map(({ card, state, settled }) => ({ id: keyOf(card), line: card.line, worst: WORST[state], card, state, settled })),
+    rows: () => context.rows().map(({ card, state, settled }) => ({ id: keyOf(card), line: card.line, worst: WORST[state], card, state, settled, hide: card.state === "accepted" ? undefined : card.id })),
     active: () => context.checking || context.running || context.accepted !== null || context.payload?.provenance_report === "missing",
     attrs: (row) => ({ "data-source-card": row.id, "data-state": row.state, class: row.state === "edited" && "rounded border border-dashed px-1" }),
     status: () => statusOf(context),

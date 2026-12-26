@@ -47,6 +47,7 @@ describe("the Verbatim card type", () => {
       ["accepted", "Done"],
     ]);
     expect(type.rows().map((row) => [row.id, row.worst])).toEqual([0, 2.6, 2.55, 2.55, 2.3, 2.3].map((worst, index) => [keyFor(CARDS[index]!), worst]));
+    expect(type.rows().map((row) => row.hide)).toEqual([undefined, ...CARDS.slice(1).map((one) => one.id)]);
     expect(type.filters.map((filter) => type.rows().filter(filter.test).length)).toEqual([4, 1, 1]);
     expect(editor.track).toHaveBeenCalledWith("Verbatim", CARDS.map((one) => ({ id: keyFor(one), line: one.line, span: one.span })));
   });

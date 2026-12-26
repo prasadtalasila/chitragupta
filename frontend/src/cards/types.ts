@@ -5,7 +5,7 @@ export type View = "edit" | "read";
 // `worst` is one scale across every type, so rows of different types sort together: the higher, the earlier.
 // `group`: rows sharing it sit on one card titled `title`, never merged with nearby rows; `quiet` rows say something
 // but are not counted. `settled`: the author has dealt with it for now, and it is one muted line that says so, not
-// counted, until it is pressed.
+// counted, until it is pressed. `hide`: the core's id for the words it is about, on a row that can be hidden for now.
 export interface CardRow {
   id: string;
   line: number;
@@ -14,6 +14,7 @@ export interface CardRow {
   title?: string;
   quiet?: boolean;
   settled?: string | null;
+  hide?: string;
 }
 
 export interface CardFilter<R extends CardRow = CardRow> {

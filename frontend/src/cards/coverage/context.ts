@@ -103,7 +103,7 @@ export function coverageContext(source: CoverageSource) {
     return (state.payload?.cards ?? []).flatMap((card) => {
       const title = `${where(card)} · ${card.to_judge.length} to judge`;
       const base = { line: card.line, card, group: card.id };
-      const judged = card.to_judge.map((row) => ({ ...base, id: `${card.id}:${row.citekey}`, title, worst: 1 / row.best_rank, kind: "judge" as const, candidate: row, rejection: null }));
+      const judged = card.to_judge.map((row) => ({ ...base, id: `${card.id}:${row.citekey}`, hide: `${card.id}:${row.citekey}`, title, worst: 1 / row.best_rank, kind: "judge" as const, candidate: row, rejection: null }));
       const rejected = card.rejected.map((row) => ({ ...base, id: `${card.id}:rejected:${row.citekey}`, title, worst: 0, kind: "rejected" as const, candidate: null, rejection: row }));
       const done = judged.length ? [] : [{ ...base, id: `${card.id}:done`, worst: 0, kind: "done" as const, quiet: true, candidate: null, rejection: null }];
       return [...judged, ...done, ...rejected];

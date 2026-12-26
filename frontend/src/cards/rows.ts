@@ -1,6 +1,7 @@
 import { computed } from "vue";
 
 import { type Group, groupRows, type Placed } from "./groups";
+import { useHiddenRows } from "./hidden";
 import type { CardsState } from "./state";
 import type { Anchor, CardFilter, CardRow, CardType, Status, View } from "./types";
 
@@ -10,6 +11,7 @@ export interface Dot {
 }
 
 export interface RowSource {
+  draft: string;
   view: View;
   types: CardType[];
   anchor: (row: CardRow, type: CardType) => Anchor;
@@ -25,14 +27,15 @@ export function useCardRows(props: RowSource, state: CardsState) {
   const available = (type: CardType) => type.views.includes(props.view);
   const on = (type: CardType) => available(type) && !state.off.includes(type.name);
   const chosen = (type: CardType) => type.filters.filter((filter) => state.filter[type.name]?.includes(filter.key));
+  const hidden = useHiddenRows(() => props.draft, () => props.types.filter(on));
   const pressed = (type: CardType, filter: CardFilter) => chosen(type).includes(filter) || (!chosen(type).length && filter === type.filters[0]);
   const shownOf = (type: CardType) => {
     const tests = chosen(type).length ? chosen(type) : [type.filters[0]!];
-    return type.rows().filter((row) => tests.some((filter) => filter.test(row)));
+    return hidden.rowsOf(type).filter((row) => tests.some((filter) => filter.test(row)));
   };
   const open = (row: CardRow) => !row.quiet && !row.settled;
   const counted = (type: CardType) => shownOf(type).filter(open).length;
-  const capsule = (type: CardType, filter: CardFilter) => `${filter.label} ${capped(type.rows().filter((row) => filter.test(row) && (filter.settled ? !row.quiet : open(row))).length)}`;
+  const capsule = (type: CardType, filter: CardFilter) => `${filter.label} ${capped(hidden.rowsOf(type).filter((row) => filter.test(row) && (filter.settled ? !row.quiet : open(row))).length)}`;
   const only = (type: CardType) => `${type.views.map((view) => VIEWS[view]).join(" and ")} view only`;
   // The filters pressed besides the default, and in an additive type the default when it was taken off.
   const changed = (type: CardType) => {
@@ -67,7 +70,7 @@ export function useCardRows(props: RowSource, state: CardsState) {
     state.off = on(type) ? [...state.off, type.name] : state.off.filter((name) => name !== type.name);
   }
 
-  return { available, on, pressed, shownOf, counted, capsule, only, any, shown, count, changedFilters, statuses, groups, dots, pick, toggleType };
+  return { available, on, pressed, shownOf, counted, capsule, only, any, shown, count, changedFilters, statuses, hidden, groups, dots, pick, toggleType };
 }
 
 export type CardRows = ReturnType<typeof useCardRows>;

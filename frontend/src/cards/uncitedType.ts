@@ -40,7 +40,7 @@ export function useUncitedType(source: UncitedSource): CardType<UncitedRow> {
       { key: "in-block", label: "Nearby", test: being("in-block") },
       { key: "accepted", label: "Done", test: being("accepted") },
     ],
-    rows: () => context.rows().map(({ card, edited, settled }) => ({ id: keyOf(card), line: card.line, worst: WORST[card.state], card, state: card.state, edited, settled })),
+    rows: () => context.rows().map(({ card, edited, settled }) => ({ id: keyOf(card), line: card.line, worst: WORST[card.state], card, state: card.state, edited, settled, hide: card.state === "accepted" ? undefined : card.id })),
     active: () => context.refiling || context.accepted !== null || context.problem !== null || Boolean(context.payload?.note),
     none: () => Boolean(context.payload?.note),
     attrs: (row) => ({ "data-uncited-card": row.id, "data-state": row.state, "data-edited": row.edited || undefined, class: row.edited && "rounded border border-dashed px-1" }),

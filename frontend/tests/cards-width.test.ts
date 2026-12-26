@@ -128,7 +128,7 @@ describe("the cards panel's width", () => {
   });
 
   it("points each view's handle at its own cards column", async () => {
-    const Both = { render: () => (["edit", "read"] as const).map((view) => h("section", { [`data-${view}-side`]: "" }, h(CardPanel, { view, types: [kind("Notes", notes())], anchor: () => ({ top: 0, at: 0 }), revision: 0, scroller: null }))) };
+    const Both = { render: () => (["edit", "read"] as const).map((view) => h("section", { [`data-${view}-side`]: "" }, h(CardPanel, { draft: "a.md", view, types: [kind("Notes", notes())], anchor: () => ({ top: 0, at: 0 }), revision: 0, scroller: null }))) };
     localStorage.setItem(cardsKey("read"), JSON.stringify({ hidden: false }));
     const both = mount(Both, { attachTo: document.body });
     await settle();

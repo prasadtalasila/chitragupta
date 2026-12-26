@@ -63,7 +63,7 @@ const isOf = (found: HTMLElement, citekey: string) => found.textContent!.include
 export const row = (citekey: string, within: ParentNode = document) => [...within.querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => isOf(found, citekey))!;
 export const shown = () => [...document.querySelectorAll<HTMLElement>("[data-source-card]")].map((found) => found.querySelector("[data-row-toggle] .truncate, [data-settled]")!.textContent!.trim());
 export const text = (found: Element | null = document.body) => found!.textContent!.replace(/\s+/g, " ").trim();
-export const buttons = (within: Element) => [...within.querySelectorAll("button")].map((found) => found.textContent!.trim());
+export const buttons = (within: Element) => [...within.querySelectorAll('button:not([aria-label="Hide for now"])')].map((found) => found.textContent!.trim());
 export const button = (within: Element, name: string) => [...within.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent!.trim() === name)!;
 export const chips = () => [...document.querySelectorAll(`[aria-label="Sources"] [data-chip]`)].map((found) => text(found));
 

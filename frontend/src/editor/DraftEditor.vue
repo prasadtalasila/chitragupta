@@ -246,7 +246,7 @@ defineExpose({
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
       <FeedbackAsk v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
     </div>
-    <CardPanel view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
+    <CardPanel :draft="draft" view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
     </CardPanel>
     <SeeSource />
