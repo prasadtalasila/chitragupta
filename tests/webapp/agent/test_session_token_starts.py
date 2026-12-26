@@ -4,6 +4,7 @@ import logging
 import pytest
 
 from chitragupta.core import config, tokens
+from chitragupta.core.draft.dossier import _runs
 from chitragupta.webapp.agent._session_kit import Busy, Working
 from tests.webapp.agent.test_session import _drained
 from tests.webapp.agent.test_session_tokens import (
@@ -60,6 +61,41 @@ def test_a_turn_on_a_bound_draft_starts_before_the_prompt_is_sent(tmp_path):
         (tokens.start_run, ("codex", "s1", DRAFT, ENVIRON, tmp_path)),
         ("send", "go"),
     ]
+
+
+def _named_calls(gate=None):
+    seen = []
+
+    async def run(fn, *_args):
+        seen.append(fn)
+        if fn is tokens.start_run and gate is not None:
+            await gate.wait()
+
+    return seen, run
+
+
+def test_the_authorship_run_opens_after_the_token_start(tmp_path):
+    seen, run = _named_calls()
+    found, adapter, _run = _made(tmp_path, run=run)
+    _turn(found, adapter)
+    assert seen[:2] == [tokens.start_run, _runs.mark_run]
+
+
+def test_a_conversation_closed_during_the_token_start_opens_no_authorship_run(tmp_path):
+    async def body():
+        gate = asyncio.Event()
+        seen, run = _named_calls(gate)
+        found, _adapter, _run = _made(tmp_path, run=run)
+        await found.start()
+        prompting = asyncio.create_task(found.prompt("go"))
+        await asyncio.sleep(0.05)
+        await found.close()
+        gate.set()
+        with pytest.raises(Busy):
+            await prompting
+        return seen
+
+    assert asyncio.run(body()) == [tokens.start_run]
 
 
 def test_a_turn_with_no_draft_starts_with_none(tmp_path):

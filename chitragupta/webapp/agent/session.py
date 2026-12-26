@@ -121,12 +121,12 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
     async def _ready(self, adapter: Adapter, choice: Choice) -> None:
         await self.models.settle(adapter, choice, started=self.turn > 0)
         self._still(adapter)
+        await self._start_turn()
+        self._still(adapter)
         binding = self.binder.state()
         if binding is not None:
             await self._runs.start(binding["draft"], *self._where())
             self._still(adapter)
-        await self._start_turn()
-        self._still(adapter)
 
     # Closed, renewed or broken during an await: nobody would read the answer, and a prompt would
     # start the old agent again.

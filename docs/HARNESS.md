@@ -115,7 +115,9 @@ and leaves every other file as it was. Codex then needs its hooks
 trusted again.
 
 **A session with no hook reads as a lower bound**, printed with `≥`: the
-calls after its last `mark` are missing. On Codex and OpenCode a `mark`
+calls after its last `mark` are missing. The `≥` goes if the next line is
+a `start` that shows nothing was spent after that mark, as the webapp's
+next turn can. On Codex and OpenCode a `mark`
 run as a session's first command records 0, because neither harness has
 logged a count by then.
 

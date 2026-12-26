@@ -2212,7 +2212,10 @@ skill launched.
   cannot be read, or its transcript changed while it was read.
 - **After the session's last mark**, its draft keeps what the session
   spent up to the next end-of-turn checkpoint; anything later is
-  `unattributed`. A session that never marked is `unattributed`.
+  `unattributed`. An earlier mark has no such tail: when the session later
+  marks another draft, the closing reply after the earlier draft's mark
+  goes to no draft, or to the later draft if no `start` line came between.
+  A session that never marked is `unattributed`.
 
 A `*` after a total means it includes what the same session did before
 the run started: a mark with no start line or earlier mark before it in
@@ -2263,10 +2266,11 @@ the upgrade can charge its earlier subagents a second time.
 
 A `≥` before a total is a lower bound: no hook closed the session after
 its last mark, or the row holds a subagent's figure, which stops at its
-mark, so a call or two are missing. In
-the JSON, `irregular` marks a session whose running total went down
-between two of its lines; that step counts as 0. `--by session` lists
-the sessions newest first, every other grouping the largest total first.
+mark, so a call or two are missing. A `start` line right after the last
+mark drops the `≥` if nothing was spent between the two. In the JSON,
+`irregular` marks a session whose running total went down between two of
+its lines; that step counts as 0. `--by session` lists the sessions
+newest first, every other grouping the largest total first.
 Nothing shows money; `cost_usd` stays in the log.
 
 ### 📦 `chitragupta draft carry`

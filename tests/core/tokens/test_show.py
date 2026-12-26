@@ -599,3 +599,20 @@ def test_a_codex_mark_that_is_the_last_line_keeps_its_own_flag(log, counted):
     log(_line(1, 100, "mark", A, "s", harness="codex", subagents=counted))
     row = _rows(_show.build_tokens_show(None, "draft"))[A]
     assert row["subagents_unknown"] is not counted
+
+
+@pytest.mark.parametrize("after, bound", [(130, True), (90, False)])
+def test_a_start_with_no_checkpoint_before_it_leaves_a_lower_bound_only_if_work_was_missed(
+    log, after, bound
+):
+    log(_line(1, 90, "mark", A, "s"), _line(2, after, "start", B))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _rows(payload)[A]["total"] == 90
+    assert _rows(payload)[A]["lower_bound"] is bound
+
+
+def test_a_start_after_the_checkpoint_that_closed_the_last_mark_leaves_no_lower_bound(log):
+    log(_line(1, 90, "mark", A, "s"), _line(2, 100), _line(3, 130, "start", B))
+    payload = _show.build_tokens_show(None, "draft")
+    assert _totals(payload) == {A: 100, "unattributed": 30}
+    assert _rows(payload)[A]["lower_bound"] is False

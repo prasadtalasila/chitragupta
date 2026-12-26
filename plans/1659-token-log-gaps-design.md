@@ -67,7 +67,10 @@ cases still get it wrong by more than the owner's 10% limit.
 - A conversation's first webapp turn keeps its `*`: the session has no id
   when the turn starts. The figure is right; the note is over-cautious.
 - When the bound draft changes between turns, what a background subagent
-  of the earlier turn spends after that turn's checkpoint goes to no draft.
+  of the earlier turn spends after that turn's mark goes to no draft.
+- When a later mark in the session names another draft, the closing reply
+  after the earlier draft's mark goes to no draft: start A, mark A at 100,
+  checkpoint 130, start B, mark B shows A at 100 and 30 `unattributed`.
 - A Codex subagent whose rollout cannot be read for one reading, and can
   for the next, is counted twice across the two lines.
 - A Codex rollout that names no session puts the `†` on every session

@@ -81,6 +81,8 @@ class _Walk:
         if mark is not None or _spent(chunk):
             self.chunks.append(chunk)
             self.closed.append((index, chunk))
+        if mark is None and self.tail is not None and _spent(chunk):
+            self.tail.lower_bound = True
         self.opened = "start" if mark is None else "mark"
         self.tail = chunk if mark is not None and index == self.last_mark else None
 
