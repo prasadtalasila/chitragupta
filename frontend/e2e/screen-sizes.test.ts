@@ -5,10 +5,12 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, hasHorizontalScroll, launch, seriousViolations, visiblePanes } from "./harness";
+import { clickTool } from "./page-checks";
 
 const TOOLBAR = '[role="toolbar"][aria-label="Draft"]';
 const READ = "[data-read-side] [data-read]";
 const SURVEY = "content/drafts/dt-overview/survey.md";
+const ORDER = ["split", "revise", "hand", "gate", "stamp", "tint", "carry"];
 const TREE = '[role="tree"][aria-label="Drafts"]';
 
 async function sized(page: Page, width: number, height: number, tier: string): Promise<void> {
@@ -93,16 +95,46 @@ describe("a phone, a tablet and a wide screen", () => {
     await page.click(`${TOOLBAR} [data-more]`);
     await page.waitForSelector("[data-more-item]", { visible: true });
     const items = await page.$$eval("[data-more-item]", (all) => all.map((found) => [found.getAttribute("data-more-item"), found.getBoundingClientRect().height] as const));
-    expect(items.map(([id]) => id)).toEqual(["tint", "stamp", "hand", "carry", "revise"]);
+    expect(items.map(([id]) => id)).toEqual(["split", ...ORDER.slice(1 - items.length)]);
     for (const [, height] of items) expect(height).toBeGreaterThanOrEqual(44);
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => document.activeElement?.matches("[data-more]"));
   });
 
+  it.each([
+    [390, 844, "narrow"],
+    [768, 1024, "narrow"],
+    [1024, 768, "medium"],
+    [1366, 768, "wide"],
+    [1920, 1080, "wide"],
+  ] as const)("keeps the toolbar to one row in the order of use at %i x %i", async (width, height, tier) => {
+    await sized(page, width, height, tier);
+    await go(page, "#/drafts/dt-overview/survey", `${READ} h1`);
+    await page.waitForSelector(`${TOOLBAR} [data-mode="read"]`);
+    await page.waitForFunction((at) => {
+      const bar = document.querySelector(at)!;
+      return bar.scrollWidth <= bar.clientWidth;
+    }, {}, TOOLBAR);
+    const row = await page.$$eval(`${TOOLBAR} [data-tool-id]`, (all) => all.map((found) => found.getAttribute("data-tool-id")));
+    const tops = await page.$$eval(`${TOOLBAR} [data-tool]`, (all) => all.map((found) => found.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+    const split = (await page.$(`${TOOLBAR} [data-mode="split"]`)) !== null;
+    let menu: (string | null)[] = [];
+    if (await page.$(`${TOOLBAR} [data-more]`)) {
+      await page.click(`${TOOLBAR} [data-more]`);
+      await page.waitForSelector("[data-more-item]", { visible: true });
+      menu = await page.$$eval("[data-more-item]", (all) => all.map((found) => found.getAttribute("data-more-item")));
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("[data-more-item]"));
+    }
+    if (width !== 390) expect(row.length).toBeGreaterThan(0);
+    expect([...(split ? ["split"] : menu.splice(0, 1)), ...row, ...menu]).toEqual(ORDER);
+  });
+
   it("opens the Revise form from the menu on a phone", async () => {
-    await page.click(`${TOOLBAR} [data-more]`);
-    await page.locator('[data-more-item="revise"]').click();
+    await sized(page, 320, 844, "narrow");
+    await clickTool(page, "revise");
     await page.waitForSelector("[data-revise-form]", { visible: true });
     expect(await hasHorizontalScroll(page)).toBe(false);
     await page.keyboard.press("Escape");

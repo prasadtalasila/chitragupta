@@ -22,11 +22,11 @@ const lane = schedule(
   (_q, outcome) => {
     state.value = "ready";
     if (outcome.ok) {
-      log.payload(outcome.value);
+      log.payload(outcome.value, false);
       rows.value = outcome.value.view === "items" ? outcome.value.rows.slice(0, SHOWN) : [];
       problem.value = outcome.value.view === "no_ledger" ? outcome.value.message : null;
     } else {
-      log.refused("corpus ledger", outcome.error);
+      log.refused("corpus ledger", outcome.error, false);
       rows.value = [];
       problem.value = loadProblem(outcome.error, "list") ?? OFFLINE;
     }

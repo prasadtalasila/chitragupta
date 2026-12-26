@@ -10,6 +10,7 @@ import {
   openWide, OVERVIEW, PAPERS, READ, scrollToTop, SECOND, selectLong, shot, SHOTS, size, SLOW, SURVEY, TOOLBAR, VIEW, WEB,
 } from "./docs-shots";
 import { type App, textOf } from "./harness";
+import { clickTool } from "./page-checks";
 import { plantCopiedSentencesAndAFiledRestatement } from "./verbatim-plant";
 
 describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample project", () => {
@@ -30,10 +31,10 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "home-desktop");
   });
 
-  it("the draft workspace in Read, with a Gate run in the console", { timeout: SLOW }, async () => {
+  it("the draft workspace in Read, with a citation check on the result line", { timeout: SLOW }, async () => {
     await go(page, `#/drafts/dt-overview/staleness-chapter`, `${READ} h1`);
     await page.waitForSelector(`${READ} [data-citekey]`);
-    await page.locator(`${TOOLBAR} [data-gate]`).click();
+    await clickTool(page, "gate");
     await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
     await shot(page, WEB, "draft-read-desktop");
   });
@@ -159,8 +160,8 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
 
   it("the toolbar after Hand to agent, its Agent writes menu open", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} [data-hand]`);
-    await page.locator("[data-hand]").click();
+    await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} :is([data-hand], [data-more])`);
+    await clickTool(page, "hand");
     await textOf(page, "[data-agent-grant]", "Writes:");
     await page.waitForSelector("[data-agent-grant] [data-gate]");
     await page.locator("[data-agent-menu]").click();
@@ -206,7 +207,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]');
     await page.locator('[role="tab"]::-p-text(Draft)').click();
     await page.waitForSelector(`${READ} h1`, { visible: true });
-    await page.locator(`${TOOLBAR} [data-gate]`).click();
+    await clickTool(page, "gate");
     await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
     if (await page.$('[data-console-toggle][aria-expanded="false"]')) await page.click("[data-console-toggle]");
     await page.waitForSelector('[data-console-toggle][aria-expanded="true"]');

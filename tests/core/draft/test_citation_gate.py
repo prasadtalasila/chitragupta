@@ -674,13 +674,21 @@ class TestBuildGate:
         assert [event["file"] for event in emitted] == payload["files"]
         assert {event["kind"] for event in emitted} == {citation_gate.CHECKED}
         assert payload["files"] == [
-            {"path": str(good), "ok": True, "citations": 1, "unknown": [], "outside": None},
+            {
+                "path": str(good),
+                "ok": True,
+                "citations": 1,
+                "unknown": [],
+                "outside": None,
+                "said": "The one citation is in your corpus.",
+            },
             {
                 "path": str(bad),
                 "ok": False,
                 "citations": 1,
                 "unknown": [{"line": 2, "citekey": "fabricated2024", "status": None}],
                 "outside": None,
+                "said": "The one citation is not a parsed paper in your corpus: fabricated2024",
             },
         ]
         assert citation_gate.gate_verdict(payload) == 1

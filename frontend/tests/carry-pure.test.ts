@@ -24,9 +24,9 @@ describe("the carry's words", () => {
   });
 
   it("sums up what travelled, leaving out a figure the target already shows and counts it never had", () => {
-    expect(summary(plan())).toBe("3 blocks · 1 figure marker · 2 citekeys · 1 paper reopened · gate passed");
+    expect(summary(plan())).toBe("3 blocks · 1 figure marker · 2 citekeys · 1 paper reopened · citations checked");
     const one = plan({ text: "One.\n", citekeys: [plan().citekeys[0]!], reopened: [], files: [{ kind: "figure", ref: "a", action: "dropped", target: "a" }, { kind: "image", ref: "b", action: "copied", target: "b" }] });
-    expect(summary(one)).toBe("1 block · 1 citekey · gate passed");
+    expect(summary(one)).toBe("1 block · 1 citekey · citations checked");
     expect(summary(plan({ files: [1, 2].map((n) => ({ kind: "figure", ref: `f${n}`, action: "copied", target: `f${n}` })), reopened: [...plan().reopened, ...plan().reopened] }))).toContain("2 figure markers · 2 citekeys · 2 papers reopened");
     expect(summary(plan({ files: [{ kind: "figure", ref: "c", action: "omitted", target: "c" }] }))).not.toContain("figure");
   });

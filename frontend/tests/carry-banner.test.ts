@@ -36,7 +36,7 @@ function click(selector: string): void {
 describe("the banner on a carry's target", () => {
   it("says what was carried and from where, with what is left for the author", async () => {
     await banner(carried({ left_for_you: ["Renumber the heading: “1.” sits among 3.x", "Define “DT” before its first use here"] }));
-    expect(text('[role="status"]')).toBe("Copied “1. Introduction” from survey.md. 3 blocks · 1 figure marker · 2 citekeys · 1 paper reopened · gate passed");
+    expect(text('[role="status"]')).toBe("Copied “1. Introduction” from survey.md. 3 blocks · 1 figure marker · 2 citekeys · 1 paper reopened · citations checked");
     expect(text("[data-left-for-you] legend")).toBe("Left for you · 2 items");
     expect(document.querySelectorAll('[data-left-for-you] input[type="checkbox"]')).toHaveLength(2);
   });

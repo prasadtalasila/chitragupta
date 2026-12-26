@@ -32,6 +32,6 @@ describe("the activity route", () => {
   it("logs one summary line to the console, not every report", async () => {
     await getActivity({ stale: false, limit: 50 });
     const [entry] = useConsoleStore().entries;
-    expect(entry?.text).toBe("1 of 23 drafts · 4 with stale reviews · 1 failing the gate");
+    expect(entry?.text).toBe("1 of 23 drafts · 4 with stale reviews · 1 failing the citation check");
   });
 });

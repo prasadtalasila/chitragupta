@@ -72,7 +72,7 @@ describe("the Read renderer", () => {
     expect(chips[0]!.querySelector("button")?.textContent).toBe(`${OVERVIEW}, Digital Twins`);
     expect(chips[0]!.querySelector(".draft-cite-tip")?.textContent).toBe("Digital Twins");
     expect(chips[1]!.hasAttribute("data-unknown")).toBe(true);
-    expect(chips[1]!.querySelector("button")?.textContent).toBe(`${SYNC}, not in the ledger`);
+    expect(chips[1]!.querySelector("button")?.textContent).toBe(`${SYNC}, not a parsed paper in your corpus`);
     expect(chips[2]!.querySelector(".draft-cite-tip")?.textContent).toBe(FACTORY);
     expect(root.textContent).toContain("; see ");
     expect(root.textContent).toContain(", p. 3]");
@@ -194,7 +194,7 @@ describe("a bracketed citation's keys, by pandoc's grammar", () => {
     const root = dom("Text [@KEY_Müller; @KEY_b].\n", context({}, {}, ["KEY_Müller"]));
     expect([...root.querySelectorAll("[data-citekey]")].map((found) => found.getAttribute("data-citekey"))).toEqual(["KEY_Müller", "KEY_b"]);
     expect(root.querySelector('[data-citekey="KEY_Müller"]')!.hasAttribute("data-unknown")).toBe(true);
-    expect(root.querySelector('[data-citekey="KEY_Müller"] .sr-only')!.textContent).toBe(", not in the ledger");
+    expect(root.querySelector('[data-citekey="KEY_Müller"] .sr-only')!.textContent).toBe(", not a parsed paper in your corpus");
   });
 
   it("reads a bracket whose first key starts with such a letter as a citation", () => {

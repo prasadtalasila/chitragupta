@@ -120,17 +120,17 @@ The dialog of **Accept** lists the chapter's sources as grounding
 papers, and none is ticked until you tick it.
 
 The row's ⋯ menu holds **Open rendered**, **Edit the draft**, **Changes
-since the last snapshot**, **Unit contract**, **Run gate**, **Show
-agenda**, **Render this chapter**, **Copy section to another draft…**
-and **Dossier**. An accepted chapter keeps its digest and not its text,
-so there is no diff against the accepted text.
+since the last snapshot**, **Unit contract**, **Check citations**,
+**Show agenda**, **Render this chapter**, **Copy section to another
+draft…** and **Dossier**. An accepted chapter keeps its digest and not
+its text, so there is no diff against the accepted text.
 
 To work on several chapters at once:
 
-- **Gate part** and **Accept ready (n)** act on one part, and **Gate
-  all** and **Agenda all** on the book. *Ready* counts the drafted and
+- **Check part** and **Accept ready (n)** act on one part, and **Check
+  all citations** and **Agenda all** on the book. *Ready* counts the drafted and
   stale chapters whose gate does not fail.
-- Ticking rows turns on a bar with **Gate**, **Agenda** and **Accept
+- Ticking rows turns on a bar with **Check citations**, **Agenda** and **Accept
   selected**.
 
 Accepting several is one dialog that lists every unit: a unit already

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronUp } from "lucide-vue-next";
 import { useResizeObserver } from "@vueuse/core";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 import { Button } from "@/components/ui/button";
 import { CONSOLE_MIN, useLayoutStore } from "@/stores/layout";
@@ -27,6 +27,19 @@ watch(
   () => [store.entries.length, store.last?.text, open.value],
   () => (log.value!.scrollTop = log.value!.scrollHeight),
   { flush: "post" },
+);
+
+watch(
+  () => store.revealed,
+  async (id) => {
+    if (id === null) return;
+    store.revealed = null;
+    // The log is unhidden after this watcher runs, and a hidden entry takes no focus.
+    await nextTick();
+    const entry = log.value!.querySelector<HTMLElement>(`[data-entry="${id}"]`);
+    entry?.scrollIntoView({ block: "nearest" });
+    entry?.focus({ preventScroll: true });
+  },
 );
 
 onMounted(() => (column.value = root.value!.closest<HTMLElement>("[data-work-column]")));
@@ -110,7 +123,7 @@ function onPointerdown(event: PointerEvent): void {
       :style="narrow ? undefined : { height: `${layout.consoleShownHeight}px` }"
     >
       <p v-if="!store.entries.length" class="text-muted-foreground">Nothing has run yet.</p>
-      <article v-for="entry in store.entries" :key="entry.id" class="border-b py-1 last:border-b-0" :data-failed="entry.failed || undefined">
+      <article v-for="entry in store.entries" tabindex="-1" :key="entry.id" :data-entry="entry.id" class="border-b py-1 last:border-b-0" :data-failed="entry.failed || undefined">
         <p class="font-semibold">
           <span v-if="entry.failed" class="sr-only">Failed: </span>
           <template v-if="entry.command !== null">$ {{ entry.command }}</template>

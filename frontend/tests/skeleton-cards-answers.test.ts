@@ -43,7 +43,7 @@ describe("what the author answers on a card", () => {
     await shown();
     const asked = vi.spyOn(useConfirmStore(), "open").mockResolvedValue(null);
     await click(card("heading").querySelector<HTMLElement>("[data-use-drafts]")!);
-    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/rename-heading/apply", { draft: DRAFT, old: "The age", new: "How old" }, { action: "Use the draft's heading" });
+    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/rename-heading/apply", { draft: DRAFT, old: "The age", new: "How old" }, { action: "Use the draft's heading", open: false });
     expect(doc()).toBe(TEXT);
   });
 

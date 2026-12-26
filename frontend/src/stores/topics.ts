@@ -49,7 +49,7 @@ function viewOf<T extends DiscoverPayload>(view: T["view"]) {
 }
 
 function discovered(ask: Ask): Promise<DiscoverPayload> {
-  return logged("corpus discover", discover(ask));
+  return logged("corpus discover", discover(ask), { open: false });
 }
 
 function keyOf(ask: unknown): string {

@@ -157,7 +157,7 @@ describe("the choices and the review", () => {
     expect(text('[data-review="writes"]')).toContain("The target is snapshotted first");
     expect(text('[data-review="math"] h3')).toBe("Mathematics · 1 math.md row");
     expect(text('[data-review="math"] li')).toBe("`tau` → \\tau");
-    expect([...document.querySelectorAll('[data-review="checks"] li')].map((found) => found.textContent!.trim())).toEqual(["✓ The gate passes: 6 citations", "! “DT” is used before it is defined."]);
+    expect([...document.querySelectorAll('[data-review="checks"] li')].map((found) => found.textContent!.trim())).toEqual(["✓ The citation check passes: 6 citations", "! “DT” is used before it is defined."]);
     expect(text("[data-carry-footer]")).toBe("Writes: staleness-chapter.md, and 2 dossier files");
   });
 
@@ -182,7 +182,7 @@ describe("the choices and the review", () => {
     await press("Next →");
     expect(text("[data-twin]")).toBe("(no .txt twin)");
     expect(text('[data-review="text"] h3')).toBe("Text · 1 block");
-    expect(text('[data-review="citations"] h3')).toBe("Citations · 1 citekey, all in the ledger");
+    expect(text('[data-review="citations"] h3')).toBe("Citations · 1 citekey, all in your corpus");
     expect(text('[data-review="writes"] h3')).toBe("Dossier writes in staleness-chapter.md and survey.md");
     expect(text('[data-review="writes"]')).toContain("survey/evidence.md created");
     expect(text('[data-review="writes"]')).toContain("Both drafts are snapshotted first");
@@ -204,7 +204,7 @@ describe("applying a carry", () => {
     expect([open.value, done.mock.calls[0]![0].carry]).toEqual([false, "20261214-101500-ab12"]);
     const logged = useConsoleStore().entries.at(-1)!;
     expect(logged.command).toBe(`chitragupta draft carry ${SURVEY} ${CHAPTER} --section '${ONE}' --end`);
-    expect(logged.text).toBe("Carry 20261214-101500-ab12: 3 blocks · 1 figure marker · 2 citekeys · 1 paper reopened · gate passed.\nSnapshots: 001-carry-before-20261214-101500-cd34.");
+    expect(logged.text).toBe("Carry 20261214-101500-ab12: 3 blocks · 1 figure marker · 2 citekeys · 1 paper reopened · citations checked.\nSnapshots: 001-carry-before-20261214-101500-cd34.");
   });
 
   it("puts a carry where outline.md declares a section with nothing written after it at the end", async () => {

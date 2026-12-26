@@ -59,6 +59,7 @@ describe("the paper chooser", () => {
     await typed("twin");
     expect(said()).toContain("could not load (500: boom)");
     expect(useConsoleStore().last).toMatchObject({ title: "corpus ledger", failed: true });
+    expect(useLayoutStore().consoleShown).toBe(false);
     next = () => Promise.reject(new TypeError("network"));
     await typed("twi");
     expect(said()).toContain("The server is not answering.");
@@ -76,6 +77,7 @@ describe("Pick from Prepare › Retrieval", () => {
     expect(asked(fetcher, "/api/draft/retrieve/search")[0]).toContain("unit=passage");
     expect(document.querySelector("[data-confirm-query]")).toBeNull();
     expect(useConsoleStore().last!.command).toBe("draft retrieve search");
+    expect(useLayoutStore().consoleShown).toBe(false);
     expect(hits().map((found) => found.dataset.citekey)).toEqual([OVERVIEW, "sample_dt_sync_2023", "sample_dt_factory_2022"]);
     expect(hits().map((found) => found.querySelector("[data-hit-paper]")!.textContent)).toEqual([
       "Digital Twins: Definitions, Distinctions, and a Short Taxonomy",

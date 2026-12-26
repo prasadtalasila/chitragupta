@@ -3,7 +3,7 @@ export const TEXT = "# T\n😀 Obviously the twin is comprised of parts.\nWe uti
 export const ENVELOPE = { command: "c", version: "1", notes: [] };
 export const CONFIRMED = { title: "Dismiss?", text: "t", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
 export const ROW = { rule: "Microsoft.Wordiness", match: "utilize", sentence: "we utilize it.", reason: "house usage", date: "2026-12-14", by: "person" };
-export const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 0, unknown: [], outside: null }] };
+export const GATE = { ...ENVELOPE, verb: "draft gate", problem: null, files: [{ path: DRAFT, ok: true, citations: 0, unknown: [], outside: null, said: "The draft cites nothing yet." }] };
 
 function edit(label: string, line: number, column: number, end_column: number, text: string) {
   return { label, line, column, end_column, text };

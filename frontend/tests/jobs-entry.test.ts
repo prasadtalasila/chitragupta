@@ -6,6 +6,7 @@ import { adoptToken } from "@/api/client";
 import { useConsoleStore } from "@/stores/console";
 import { useJobsStore } from "@/stores/jobs";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
+import { useOutcomeStore } from "@/stores/outcome";
 import { useStepsStore } from "@/stores/steps";
 
 import { answer, ledgerAnswer, OVERVIEW, ROWS } from "./corpus-data";
@@ -80,5 +81,13 @@ describe("the steps after a job", () => {
     fetcher.mockClear();
     useJobsStore().ended(job({ ...ENDED, outcome: "result" }));
     await vi.waitFor(() => expect(fetcher.mock.calls.map(([path]) => String(path))).toEqual([`/api/draft/dossier/status?draft=${encodeURIComponent(DRAFT)}&steps=true`]));
+  });
+
+  it("drops every draft's last result, which the corpus it was about may have outdated", () => {
+    vi.stubGlobal("fetch", vi.fn((path: string) => answer(ledgerAnswer(path))));
+    const outcomes = useOutcomeStore();
+    outcomes.say(DRAFT, { state: "ok", text: "All 4 citations are in your corpus.", expect: "e", entry: null, unknown: [] });
+    useJobsStore().ended(job({ ...ENDED, outcome: "result" }));
+    expect(outcomes.last).toEqual({});
   });
 });

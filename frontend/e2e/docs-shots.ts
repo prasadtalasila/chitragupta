@@ -128,10 +128,12 @@ export async function logged(page: Page, said: string): Promise<void> {
 }
 
 // No host path may reach a picture: the console is cleared after a command that prints one (render, a verbatim
-// scan, the ledger's PDF paths), and Doctor is shown but not run.
+// scan, the ledger's PDF paths), and Doctor is shown but not run. It is left folded, as a new browser starts it.
 export async function clearConsole(page: Page): Promise<void> {
+  if (await page.$('[data-console-toggle][aria-expanded="false"]')) await page.click("[data-console-toggle]");
   await clickText(page, "[data-console]", "Clear", true);
   await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("Nothing has run yet."), {}, LOG);
+  await foldConsole(page);
 }
 
 export async function dismissToast(page: Page): Promise<void> {

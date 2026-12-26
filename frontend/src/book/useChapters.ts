@@ -104,7 +104,7 @@ export function useChapters(book: () => string) {
           .filter((line) => line.units.some((unit) => refused.has(unit)))
           .flatMap((line) => [
             { label: `Open ${label(line)}`, run: () => void open(line) },
-            { label: `Show the gate result for ${label(line)}`, run: () => void gated(`Gate: ${label(line)}`, [line]) },
+            { label: `Show the citation check for ${label(line)}`, run: () => void gated(`Citations: ${label(line)}`, [line]) },
           ]),
       };
     });

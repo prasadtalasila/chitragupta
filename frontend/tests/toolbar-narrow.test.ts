@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { tintOf } from "@/document/tint";
 import { useAgentStore } from "@/stores/agent";
-import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
 import type { Mode } from "@/workspace/modes";
@@ -13,6 +12,7 @@ import { withToken } from "./agent-server";
 import { binding, buttonNamed, FAILING, PASSING, posted, served } from "./draft-dom";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { stepsEntry } from "./steps-data";
+import { sizeTools } from "./toolbar-dom";
 
 beforeEach(() => {
   stubResizeObserver();
@@ -21,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
   tintOf(PASSING).on = false;
   unmountAll();
+  vi.restoreAllMocks();
 });
 
 interface Props {
@@ -34,9 +35,9 @@ interface Props {
 }
 
 async function narrow(props: Props = {}, bound: string | null = null) {
-  const { pinia } = await mountWithApp(DraftToolbar, { draft: PASSING, mode: "read", fits: false, entry: null, ...props });
-  useLayoutStore(pinia).setWidth(390);
-  const agent = useAgentStore(pinia);
+  sizeTools(0);
+  await mountWithApp(DraftToolbar, { draft: PASSING, mode: "read", fits: false, entry: null, ...props });
+  const agent = useAgentStore();
   agent.$patch({ session: { ...SESSION, binding: bound ? binding(bound) : null } });
   await settle();
 }
@@ -58,14 +59,13 @@ async function pick(id: string): Promise<void> {
   await settle();
 }
 
-describe("the draft's toolbar below 900px", () => {
-  it("is Read, Edit, the gate and a menu with the rest, and Side by side only where it fits", async () => {
+describe("the draft's toolbar where no tool fits beside the view", () => {
+  it("is Read, Edit and a menu with the rest, and Side by side only where it fits", async () => {
     served();
     await narrow({ carry: () => undefined, entry: { ...stepsEntry(), stage: "draft" } });
-    expect(bar()).toEqual(["Read", "Edit", "Gate?, unknown", "More actions"]);
-    expect(document.body.textContent).not.toContain("Needs more width");
+    expect(bar()).toEqual(["Read", "Edit", "More actions"]);
     await open();
-    expect(items().map((said) => said.replace(/[^A-Za-z ….].*$/, "").trim())).toEqual(["Agent text", "Stamp", "Hand to agent", "Carry…", "Revise…"]);
+    expect(items().map((said) => said.replace(/[?○✓–].*$/, "").trim())).toEqual(["⫼ Side by side", "Revise…", "Hand to agent", "Check citations", "Stamp", "Contributors", "Carry…"]);
     unmountAll();
     await narrow({ fits: true });
     expect(bar()[0]).toBe("⫼ Side by side");
@@ -75,8 +75,9 @@ describe("the draft's toolbar below 900px", () => {
     served();
     const said = (found: Element) => found.textContent!.replace(/\s+/g, " ").trim();
     const entry: StepsEntry = { ...stepsEntry(), stage: "draft" };
-    await narrow({ fits: true, carry: () => undefined, entry }, bound);
-    useLayoutStore().setWidth(1440);
+    sizeTools(null);
+    await mountWithApp(DraftToolbar, { draft: PASSING, mode: "read", fits: true, carry: () => undefined, entry });
+    useAgentStore().$patch({ session: { ...SESSION, binding: bound ? binding(bound) : null } });
     await settle();
     const wide = [...document.querySelectorAll("[data-tool]")].map(said);
     document.querySelector<HTMLElement>("[data-agent-menu]")?.click();

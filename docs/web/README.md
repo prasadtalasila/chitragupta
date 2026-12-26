@@ -12,8 +12,8 @@ page says where to start and lists its pages.
 [APPROVAL-MODEL.md](../APPROVAL-MODEL.md) says what the agent may do.
 
 ![A draft open on its Content step: the step menu on the left, the
-draft in Read with its toolbar in the middle, the console under both
-showing a gate run, the Agent pane on the right and the status bar at
+draft in Read with its toolbar in the middle, a citation check's result
+under the toolbar, the console folded below, the Agent pane on the right and the status bar at
 the bottom](../images/web/draft-read-desktop.png)
 
 ## 🧭 Start here

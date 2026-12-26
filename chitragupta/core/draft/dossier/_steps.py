@@ -135,13 +135,7 @@ def _gate_task(facts: _Facts) -> tuple[TaskState, str]:
         return "unknown", facts.gate_problem
     if facts.gate is None:
         return "pending", "No draft to gate."
-    if facts.gate["ok"]:
-        return (
-            "done",
-            f"The gate passes on {_plural(facts.gate['citations'], 'citation', 'citations')}.",
-        )
-    keys = ", ".join(dict.fromkeys(entry["citekey"] for entry in facts.gate["unknown"]))
-    return "pending", f"The gate fails on {keys}."
+    return ("done" if facts.gate["ok"] else "pending"), facts.gate["said"]
 
 
 def _agenda_task(facts: _Facts) -> tuple[TaskState, str]:

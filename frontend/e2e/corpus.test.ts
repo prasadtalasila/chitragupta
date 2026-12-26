@@ -10,7 +10,7 @@ const VIEW = '[data-pane="view"]';
 const ICONS = 'nav[aria-label="Corpus, icons"]';
 
 const READY: readonly (readonly [string, string, string])[] = [
-  ["ledger", "Ledger", '[data-results-grid] [role="row"][data-citekey]'],
+  ["ledger", "All papers", '[data-results-grid] [role="row"][data-citekey]'],
   ["search", "Find", 'input[aria-label="Find papers"]'],
   ["topics-table", "Topics · Table", "[data-topic-row]"],
   ["topics-graph", "Topics · Graph", "[data-topic-canvas] canvas"],

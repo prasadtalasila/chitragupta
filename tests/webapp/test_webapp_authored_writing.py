@@ -271,3 +271,12 @@ def test_the_carry_dialog_shows_the_refusals_own_words():
     labels = (REPO_ROOT / "frontend" / "src" / "carry" / "labels.ts").read_text("utf-8")
     assert f'export const WRITING = "{_authored.WRITING}";' in labels
     assert f'export const ROLLING = "{_authored.ROLLING}";' in labels
+
+
+def test_stamp_says_a_hand_edit_is_no_longer_noticed(client):
+    asked = confirm(client, "/api/draft/dossier/stamp", {"draft": SURVEY}).json()
+    assert asked["text"] == (
+        f"This records `{SURVEY}`'s current text and corpus in its scope.md as the point the "
+        "agent starts from. If you edited the draft by hand since the last stamp, the agent's "
+        "next revision will not notice those edits."
+    )

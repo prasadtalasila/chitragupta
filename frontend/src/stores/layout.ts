@@ -50,7 +50,7 @@ export const useLayoutStore = defineStore("layout", {
     screen: "landing" as Screen,
     widths: savedWidths(),
     folds: savedFolds(),
-    consoleOpen: readItem(local(), CONSOLE_OPEN_KEY) !== "false",
+    consoleOpen: readItem(local(), CONSOLE_OPEN_KEY) === "true",
     // On the narrow tier the console is a fold bar until a person opens it there; never saved.
     narrowConsoleOpen: false,
     consoleHeight: Math.max(CONSOLE_MIN, parseWidth(readItem(local(), CONSOLE_HEIGHT_KEY), CONSOLE_HEIGHT)),
@@ -139,13 +139,14 @@ export const useLayoutStore = defineStore("layout", {
     holdYield(held: boolean): void {
       this.heldYield = held ? this.yielded : null;
     },
-    setConsoleOpen(open: boolean): void {
+    // `save`: the person's own choice, kept for next time; a run that opens it is not one.
+    setConsoleOpen(open: boolean, save = true): void {
       if (this.tier === "narrow") {
         this.narrowConsoleOpen = open;
         return;
       }
       this.consoleOpen = open;
-      writeItem(local(), CONSOLE_OPEN_KEY, String(open));
+      if (save) writeItem(local(), CONSOLE_OPEN_KEY, String(open));
     },
     setConsoleHeight(px: number): void {
       this.consoleHeight = Math.min(this.consoleMax, Math.max(CONSOLE_MIN, Math.round(px)));

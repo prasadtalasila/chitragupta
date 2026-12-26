@@ -189,8 +189,9 @@ ROUTES = (
         drafted(),
         said(
             "Stamp the dossier?",
-            "This records `{draft}`'s current fingerprint and corpus in its scope.md, so "
-            "status stops reporting it as changed.",
+            "This records `{draft}`'s current text and corpus in its scope.md as the point the "
+            "agent starts from. If you edited the draft by hand since the last stamp, the agent's "
+            "next revision will not notice those edits.",
         ),
         watched,
         writes=the_draft,
