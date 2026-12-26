@@ -171,6 +171,25 @@ describe("what a topic's popup offers, on a copy of the sample project", () => {
     expect(bar.bottom).toBeLessThan(body.top);
   });
 
+  it("keeps the filter typed beside a marked row over a new width, and places the row again after a reload", async () => {
+    await sized(page, LAPTOP);
+    await page.evaluate((to) => (location.hash = to), `${TABLE}?sel=${encodeURIComponent(TWIN)}&show=row`);
+    await focusIsOn(page, `${ROW} button`);
+    await page.reload();
+    await focusIsOn(page, `${ROW} button`);
+    await page.type("[data-topic-search] input", "anomaly");
+    const typed = `${TABLE}?sel=digital+twin&q=anomaly&show=row`;
+    await page.waitForFunction((to) => location.hash === to, {}, typed);
+    for (const at of [{ ...TABLET, width: 1000 }, PHONE, LAPTOP]) {
+      await sized(page, at);
+      await still(300);
+      expect([await hashOf(page), await page.$(ROW), await page.$(POPUP)]).toEqual([typed, null, null]);
+    }
+    await page.reload();
+    await focusIsOn(page, `${ROW} button`);
+    expect(await hashOf(page)).toBe(`${TABLE}?sel=digital+twin&show=row`);
+  });
+
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
     expect(app.problems).toEqual([]);
   });

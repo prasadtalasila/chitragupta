@@ -1,5 +1,5 @@
 import { computed, type ComputedRef, onMounted, watch } from "vue";
-import { type LocationQuery, type LocationQueryRaw, useRoute, useRouter } from "vue-router";
+import { type LocationQuery, type LocationQueryRaw, type RouteLocationNormalizedLoaded, type Router, useRoute, useRouter } from "vue-router";
 
 import { keepsChoice } from "@/panes/usePopupPaper";
 import { isTextEntry } from "@/shell/panes";
@@ -35,10 +35,30 @@ export function useOtherView(): ComputedRef<{ name: string; open(chosen: string)
   });
 }
 
+function arrivalOf(router: Router, { path, query }: Pick<RouteLocationNormalizedLoaded, "path" | "query">): string {
+  return JSON.stringify([router.options.history.state.position, path, query.sel, query.show]);
+}
+
+// The arrival last handled, kept for the router and not the view, which a new width mounts again. It is forgotten once
+// the address leaves it: the browser may come back to the entry, or another entry may take its position.
+const arrivals = new WeakMap<Router, { key: string | null }>();
+
+function handledBy(router: Router): { key: string | null } {
+  const known = arrivals.get(router);
+  if (known) return known;
+  const handled: { key: string | null } = { key: null };
+  arrivals.set(router, handled);
+  router.afterEach((to) => {
+    if (arrivalOf(router, to) !== handled.key) handled.key = null;
+  });
+  return handled;
+}
+
 // `chosen`: what the view could mark, or null. Until the address follows a new choice, `sel` tells them apart.
 export function useShown(chosen: () => string | null, select: (one: string | null) => void) {
   const route = useRoute();
   const router = useRouter();
+  const handled = handledBy(router);
   const marked = computed(() => {
     const mark = MARKS[layoutOf(corpusView(route.meta.view))];
     const one = chosen();
@@ -64,24 +84,14 @@ export function useShown(chosen: () => string | null, select: (one: string | nul
     },
     // Runs `act` once for each arrival, when the view is `ready` to place it, and never again for a later setting.
     onArrival(ready: () => boolean, act: () => void): void {
-      let due = false;
+      const here = computed(() => arrivalOf(router, route));
       const check = () => {
-        if (!due || !ready()) return;
-        due = false;
+        if (marked.value === null || !ready() || handled.key === here.value) return;
+        handled.key = here.value;
         act();
       };
-      onMounted(() => {
-        due = marked.value !== null;
-        check();
-      });
-      watch(
-        [marked, ready],
-        ([now], [before]) => {
-          if (now !== before) due = now !== null;
-          check();
-        },
-        { flush: "post" },
-      );
+      onMounted(check);
+      watch([marked, ready, here], check, { flush: "post" });
     },
   };
 }

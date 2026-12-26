@@ -156,13 +156,14 @@ describe("a topic's popup", () => {
     await at("table");
     const asked = serve((ask) => Promise.resolve({ ...rings(ask), rings: [] } as DiscoverPayload));
     await click(inside("Look around"));
-    expect(section("topic-around")!.textContent).toContain("No topic is linked to this one.");
+    const said = () => section("topic-around")!.querySelector('[role="status"]')?.textContent;
+    expect(said()).toBe("No topic is linked to this one.");
     await click(inside("2 steps"));
     expect(section("topic-around")!.textContent).not.toContain("2 steps away");
     asked.mockImplementation((ask) => Promise.resolve(rings({ ...ask, hops: "1" })));
     await click(inside("1 step"));
     await click(inside("2 steps"));
-    expect(section("topic-around")!.textContent).toContain("No topic is 2 steps away.");
+    expect(said()).toBe("No topic is 2 steps away.");
   });
 
   it("says while it looks around, and why it could not, with Try again", async () => {
@@ -193,6 +194,27 @@ describe("a topic's popup", () => {
     expect([topics.settings.sel, chosen(), router.currentRoute.value.query]).toEqual([label, label, { sel: label }]);
     expect([topics.section, topics.reach, topics.settings.hops]).toEqual([null, "2", "2"]);
     expect(expanded()).toEqual(["false", "false"]);
+  });
+
+  it.each(["1 step", "another topic"])("drops the 2-step answer that comes after %s was chosen", async (next) => {
+    const { topics } = await at("table");
+    let late: () => void = () => {};
+    serve((ask) => (ask.hops === "2" && ask.phrase === TWIN ? new Promise((done) => (late = () => done(rings(ask)))) : Promise.resolve({ ...rings(ask), rings: [{ hop: 1, topics: [{ label: STANDARDS }] }] })));
+    await click(inside("Look around"));
+    await click(inside("2 steps"));
+    if (next === "1 step") await click(inside(next));
+    else {
+      topics.select(ANOMALY);
+      await settled();
+      topics.reach = "1";
+      await click(inside("Look around"));
+    }
+    const shown = () => [...section("topic-around")!.querySelectorAll("li button")].map((found) => found.textContent);
+    expect(shown()).toEqual([STANDARDS]);
+    late();
+    await settled();
+    expect(shown()).toEqual([STANDARDS]);
+    expect([topics.around.state, topics.around.value?.rings]).toEqual(["ready", [{ hop: 1, topics: [{ label: STANDARDS }] }]]);
   });
 
   it("keeps the steps apart from how far the pins reach", async () => {

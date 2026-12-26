@@ -32,7 +32,7 @@ const far = computed(() => ring(2));
           <span class="text-muted-foreground ms-2 text-xs">{{ links.get(topic.label)?.join(" · ") }}</span>
         </li>
       </ul>
-      <p v-else>No topic is linked to this one.</p>
+      <p v-else role="status">No topic is linked to this one.</p>
     </template>
     <p v-if="topics.around.state === 'loading'" role="status">Looking around…</p>
     <div v-else-if="topics.around.state !== 'ready'" class="flex flex-col items-start gap-2">
@@ -46,7 +46,7 @@ const far = computed(() => ring(2));
           <li v-for="topic in far" :key="topic.label"><button type="button" class="py-0.5 text-start underline underline-offset-4" @click="topics.select(topic.label)">{{ topic.label }}</button></li>
         </ul>
       </template>
-      <p v-else>No topic is 2 steps away.</p>
+      <p v-else role="status">No topic is 2 steps away.</p>
     </template>
   </section>
 </template>

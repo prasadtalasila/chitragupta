@@ -209,7 +209,7 @@ function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Re
 }
 
 // What the details show, in the order they are preferred: null when there is nothing to show.
-function details(settings: TopicsSettings, { group, expanded }: { group: Ref<string | null>; expanded: Ref<string[]> }, { cut, answered, askedFor }: Pick<ReturnType<typeof loads>, "cut" | "answered" | "askedFor">) {
+function details(settings: TopicsSettings, { group, expanded, section }: { group: Ref<string | null>; expanded: Ref<string[]>; section: Ref<Section | null> }, { cut, answered, askedFor }: Pick<ReturnType<typeof loads>, "cut" | "answered" | "askedFor">) {
   // True in the Path and Disagreements views, which show the answer themselves.
   const answersBeside = ref(false);
   // The answer whose details were closed: the graph keeps its path until another is asked for.
@@ -240,6 +240,7 @@ function details(settings: TopicsSettings, { group, expanded }: { group: Ref<str
   function leave(): void {
     dismissed.value = null;
     group.value = null;
+    section.value = null;
   }
   // The graph also draws a group open while the papers of one of its topics show, so closing it closes those.
   const groupOpen = computed(() => {
@@ -274,5 +275,5 @@ export const useTopicsStore = defineStore("topics", () => {
   const loaded = loads(settings, section, reach);
   const { adopted } = prune(settings, loaded.graph);
 
-  return { settings, sort, viewport, expanded, group, capped, section, reach, ...loaded, ...setters(settings, group, capped, adopted), ...details(settings, { group, expanded }, loaded) };
+  return { settings, sort, viewport, expanded, group, capped, section, reach, ...loaded, ...setters(settings, group, capped, adopted), ...details(settings, { group, expanded, section }, loaded) };
 });
