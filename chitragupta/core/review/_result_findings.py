@@ -7,14 +7,10 @@ from typing import TypedDict
 
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES
 from chitragupta.core.review._digest_render import _excerpt
-from chitragupta.core.review._quotation_render import _near
+from chitragupta.core.review._quotation_render import _near, which
+from chitragupta.core.review._result_phrases import reason, top
 from chitragupta.core.review._result_words import author, share
-from chitragupta.core.review.verbatim_check._scan_notes import (
-    _flags,
-    _page_range,
-    _tier_note,
-    _words_note,
-)
+from chitragupta.core.review.verbatim_check._scan_notes import _page_range
 
 
 class CheckFinding(TypedDict):
@@ -26,7 +22,7 @@ class CheckFinding(TypedDict):
     # The draft's own words, or empty where the report holds none. Coverage gives the paper's
     # title and authorship the author.
     text: str
-    # What the report says of it, in the aid's words.
+    # What the report says of it.
     note: str | None
 
 
@@ -46,30 +42,56 @@ def _provenance(row: dict) -> CheckFinding:
     match = f"best match on p.{page}" if page else "best match on an unknown page"
     note = f"{row['band']}: {match if row['passage'] else 'no passage shares its words'}"
     if row["note"] is not None:
-        note = f"source unavailable: {row['note']}"
+        note = f"source unavailable: {reason(row['note'])}"
     return _finding(row, row["claim"], note)
 
 
 def _support(row: dict) -> CheckFinding:
-    note = f"scored {row['score']:.0%}" if row["note"] is None else f"not scored: {row['note']}"
+    page = (row.get("passage") or {}).get("page")
+    note = f"support score {row['score']:.0%}{f', from p.{page}' if page else ''}"
+    if row["note"] is not None:
+        note = f"not scored: {reason(row['note'])}"
     return _finding(row, row["claim"], note)
 
 
-def _quotation(row: dict) -> CheckFinding:
-    return _finding(row, row["quote"], f"not found verbatim; {_near(row)}")
+def _quotation(report: dict, rows: list[dict]) -> list[CheckFinding]:
+    absent = [_finding(row, row["quote"], f"not found verbatim; {_near(row)}") for row in rows]
+    return absent + [
+        _finding({"id": each["id"], "citekey": each["citekey"]}, "", _unchecked(each))
+        for each in report["quotes"]
+        if each["verdict"] == "unverifiable"
+    ]
 
 
-def _coverage(row: dict) -> CheckFinding:
-    note = "cited, but none of these searches found it"
+def _unchecked(quote: dict) -> str:
+    # A report from before prose quotations gives no origin: all its quotes are the dossier's.
+    what = "quotation in the draft" if quote.get("origin") == "prose" else "quote in the dossier"
+    why = reason(quote["reason"] or "no reason was filed")
+    return f"{what}{which(quote['index'], quote['of'])} could not be checked: {why}"
+
+
+def _coverage(report: dict, rows: list[dict]) -> list[CheckFinding]:
+    return [_paper(row, top(report["k"])) for row in rows]
+
+
+def _paper(row: dict, depth: str) -> CheckFinding:
+    note = f"cited, but not in {depth} of any search"
     if row["status"] == UNCITED_CANDIDATES:
         # A report from before the queries were kept beside each paper has none.
         queries = [hit["query"] for hit in row.get("queries") or ()]
-        note = f"not cited; found by: {'; '.join(queries)}" if queries else "not cited"
+        where = "" if depth == "the top result" else "in "
+        note = f"not cited; {where}{depth} of: {'; '.join(queries)}" if queries else "not cited"
     return _finding(row, row["title"] or "", note)
 
 
+_LIKENESS = {"exact": "the same on", "skip-gram": "nearly the same on"}
+
+
 def _verbatim(row: dict) -> CheckFinding:
-    note = ", ".join([_words_note(row), _page_range(row), _tier_note(row), *_flags(row)])
+    like = _LIKENESS.get(row["tier"], "close in meaning to")
+    note = f"{row['span_words']} words, {like} {_page_range(row)} of the paper"
+    note += "" if row["cites_source"] else ", its paragraph does not cite the paper"
+    note += ", touches quotation marks" if row["quoted"] else ""
     return _finding(row, row["draft_text"], note)
 
 
@@ -96,13 +118,21 @@ def _digest(row: dict) -> CheckFinding:
     # The summary opens with the sentence, which `text` already gives in full.
     said = row["summary"].removeprefix(f'"{_excerpt(text)}" -- ')
     keys = [str(key) for key in row["citekeys"]]
-    return _finding(row, text, f"{row['class']}: {said}", keys[0] if keys else None)
+    if row["class"] == "unsupported-text":
+        said = "few of its words are in the paper it cites" if keys else said
+        said = f"no support found: {said}"
+    elif row["class"] == "copy-mismatch":
+        said = f"nearly copied from {said.removeprefix('nearly on ')}"
+    elif row["class"] == "unquoted-text":
+        said = "not copied word for word"
+    return _finding(row, text, said, keys[0] if keys else None)
 
 
 def _union(row: dict) -> CheckFinding:
-    note = "cited outside any unit"
+    note = "cited outside any chapter or section"
     if row["status"] == "dropped":
-        note = f"lost in assembly with {', '.join(str(unit) for unit in row['units'])}"
+        units = ", ".join(str(unit) for unit in row["units"])
+        note = f"cited only by {units}, which the book leaves out"
     return _finding(row, "", note)
 
 
@@ -114,7 +144,7 @@ _KINDS = (
 )
 
 
-def _authorship(rows: list[dict]) -> list[CheckFinding]:
+def _authorship(_: dict, rows: list[dict]) -> list[CheckFinding]:
     return [_author(row, rows) for row in rows if row["kept"]]
 
 
@@ -133,8 +163,6 @@ def _author(row: dict, rows: list[dict]) -> CheckFinding:
 _ROW: dict[str, Callable[[dict], CheckFinding]] = {
     "provenance": _provenance,
     "support": _support,
-    "quotation": _quotation,
-    "coverage": _coverage,
     "verbatim": _verbatim,
     "uncited": _uncited,
     "synthesis": _synthesis,
@@ -143,5 +171,14 @@ _ROW: dict[str, Callable[[dict], CheckFinding]] = {
 }
 
 
-def findings(aid: str, rows: list[dict]) -> list[CheckFinding]:
-    return _authorship(rows) if aid == "authorship" else [_ROW[aid](row) for row in rows]
+_WHOLE: dict[str, Callable[[dict, list[dict]], list[CheckFinding]]] = {
+    "quotation": _quotation,
+    "coverage": _coverage,
+    "authorship": _authorship,
+}
+
+
+def findings(aid: str, report: dict, rows: list[dict]) -> list[CheckFinding]:
+    if aid in _WHOLE:
+        return _WHOLE[aid](report, rows)
+    return [_ROW[aid](row) for row in rows]

@@ -7,19 +7,13 @@ from collections.abc import Callable
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import PERSON
 from chitragupta.core.review._authorship_render import AGENTS, NO_RUNS, RUN_OPEN
-from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
+from chitragupta.core.review._result_digest import digest
+from chitragupta.core.review._result_phrases import joined, none_of, number, top, was
+from chitragupta.core.review._result_verbatim import verbatim
 
 OLDER = "Filed by an older version. Run it again."
 NO_DATA = "The report's data file is missing. Run it again."
 UNREAD = "The filed report was not read: {reason}."
-
-
-def _n(count: int, noun: str) -> str:
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
-
-
-def _joined(*sentences: str) -> str:
-    return " ".join(each for each in sentences if each)
 
 
 def _provenance(_: dict, rows: list[dict]) -> str:
@@ -27,14 +21,9 @@ def _provenance(_: dict, rows: list[dict]) -> str:
     if not rows:
         return "No citation to check."
     if unread == len(rows):
-        return _none_of(unread, "citation", "checked")
+        return none_of(unread, "citation", "checked")
     tail = f", {unread} with no readable source text" if unread else ""
-    return f"{_n(len(rows), 'citation')} checked{tail}."
-
-
-def _none_of(count: int, noun: str, done: str) -> str:
-    who = f"The only {noun}" if count == 1 else f"None of {count} {noun}s"
-    return f"{who} could {'not ' if count == 1 else ''}be {done}."
+    return f"{number(len(rows), 'citation')} checked{tail}."
 
 
 def _support(report: dict, rows: list[dict]) -> str:
@@ -42,9 +31,9 @@ def _support(report: dict, rows: list[dict]) -> str:
     if not rows:
         return "No claim to score."
     if not scored:
-        return _none_of(unscored, "claim", "scored")
+        return none_of(unscored, "claim", "scored")
     tail = f", {unscored} could not be" if unscored else ""
-    return f"{_n(scored, 'claim')} scored{tail}."
+    return f"{number(scored, 'claim')} scored{tail}."
 
 
 # None: a report from before the draft's own quotations were read.
@@ -56,7 +45,7 @@ _PROSE_CAVEAT = {
 
 def _quotation(report: dict, _: list[dict]) -> str:
     caveat = _PROSE_CAVEAT.get(report.get("prose_universe"), "")
-    return _joined(_quotes(report), caveat)
+    return joined(_quotes(report), caveat)
 
 
 def _quotes(report: dict) -> str:
@@ -65,7 +54,7 @@ def _quotes(report: dict) -> str:
     if not total:
         return "No quote to check."
     if unchecked == total:
-        return _none_of(total, "quote", "checked")
+        return none_of(total, "quote", "checked")
     if total == 1:
         return f"The only quote was {'' if found else 'not '}found in its source."
     where = " in their source"
@@ -76,63 +65,17 @@ def _quotes(report: dict) -> str:
 
 
 def _coverage(report: dict, _: list[dict]) -> str:
-    total, cited = report["candidates_total"], report["cited_candidates_total"]
+    """The aid runs the recorded searches again to its own depth, so the papers it holds are not
+    all that the author's searches found.
+    """
+    total, cited, k = report["candidates_total"], report["cited_candidates_total"], report["k"]
+    head = f"The {top(k).removeprefix('the ')} of each search {'gives' if k == 1 else 'hold'}"
     if not total:
-        return "Your searches found no paper."
+        return f"{head} no paper."
     if total == 1:
-        return f"The only paper your searches found is {'' if cited else 'not '}cited."
-    head = f"{cited} of" if cited else "None of"
-    verb = "are" if cited > 1 else "is"
-    return f"{head} the {total} papers your searches found {verb} cited."
-
-
-def _verbatim(report: dict, rows: list[dict]) -> str:
-    gaps = [each for each in report["tiers_not_run"] if isinstance(each, dict)]
-    wording = [gap for gap in gaps if gap.get("tier") in LEXICAL_TIERS]
-    meaning = [gap for gap in gaps if gap not in wording]
-    return _joined(
-        _runs(rows, all(gap.get("partial") for gap in wording)),
-        _limit(report, rows),
-        _wording_gap(wording, rows),
-        _meaning_gap(meaning),
-    )
-
-
-def _runs(rows: list[dict], compared: bool) -> str:
-    restated = sum(1 for row in rows if row["tier"] == "embedding")
-    runs = len(rows) - restated
-    if not rows and not compared:
-        return "No words were compared with a paper."
-    shared = f"{_n(runs, 'run') if runs else 'No run'} of words shared with a paper"
-    tail = f", and {_n(restated, 'passage')} close in meaning to one" if restated else ""
-    return f"{shared}{tail}."
-
-
-def _limit(report: dict, rows: list[dict]) -> str:
-    limit, left_out = report["limit"], report["suppressed"]
-    cut = limit is not None and len(rows) >= limit
-    return _joined(
-        f"The report stops at the {limit} longest." if cut else "",
-        f"The allowlist left out {left_out} more." if left_out else "",
-    )
-
-
-def _wording_gap(gaps: list[dict], rows: list[dict]) -> str:
-    if not gaps:
-        return ""
-    if all(gap.get("partial") for gap in gaps):
-        return "The word-matching tiers did not compare everything."
-    return "The word-matching tiers did not run." if rows else ""
-
-
-def _meaning_gap(gaps: list[dict]) -> str:
-    if not gaps:
-        return ""
-    if any(not gap.get("partial") for gap in gaps):
-        return "The meaning-based tier did not run."
-    if any(gap.get("earlier") for gap in gaps):
-        return "The meaning-based tier did not run on this text."
-    return "The meaning-based tier did not compare everything."
+        return f"{head} 1 paper; it is {'' if cited else 'not '}cited."
+    which = "all are" if cited == total else f"{cited} are" if cited > 1 else "1 is"
+    return f"{head} {total} papers; {which if cited else 'none is'} cited."
 
 
 def _uncited(report: dict, _: list[dict]) -> str:
@@ -142,7 +85,7 @@ def _uncited(report: dict, _: list[dict]) -> str:
         if uncited and report["standing"] == "ordinary"
         else ""
     )
-    return _joined(_sentences(total, uncited), unlisted)
+    return joined(_sentences(total, uncited), unlisted)
 
 
 def _sentences(total: int, uncited: int) -> str:
@@ -197,47 +140,45 @@ def _authorship(report: dict, rows: list[dict]) -> str:
         line = line[0].upper() + line[1:]
     notes = [str(note) for note in report.get("notes") or ()]
     opened = RUN_OPEN.partition(":")[0]
-    return _joined(
+    return joined(
         f"{line}.",
         "No agent run is on record." if NO_RUNS in notes else "",
         "An agent run was open." if any(note.startswith(opened) for note in notes) else "",
     )
 
 
-def _digest(report: dict, _: list[dict]) -> str:
-    total, flagged = report["words_total"], report["words_flagged"]
-    unchecked = report["words_unverifiable"]
-    if not total:
-        return "No prose to check."
-    verb = "is" if flagged == 1 else "are"
-    return _joined(
-        f"{flagged} of {_n(total, 'word')} {verb} neither verified as copied nor supported by a "
-        "source.",
-        f"{unchecked} could not be checked." if unchecked else "",
-    )
+_PIECE = "chapter or section"
 
 
 def _union(report: dict, rows: list[dict]) -> str:
     unchecked, unread = len(report["units_unchecked"]), len(report["includes_unresolved"])
     total = len(report["units_checked"]) + unchecked
     if not total:
-        return "No unit to compare."
-    outside = sum(1 for row in rows if row["status"] == "appeared")
-    lost = len(rows) - outside
-    head = f"{_n(lost, 'paper') if lost else 'No paper'} lost in assembly"
-    head += f", {outside} cited outside any unit." if outside else "."
-    not_compared = f"{unchecked} of {_n(total, 'unit')} {_was(unchecked)} not compared."
-    if unchecked == total:
-        head, not_compared = _none_of(total, "unit", "compared"), ""
-    return _joined(
-        head,
-        not_compared if unchecked else "",
-        f"{_n(unread, 'included file')} {_was(unread)} not read." if unread else "",
+        return f"No {_PIECE} to compare."
+    return joined(
+        "" if unchecked == total else _assembled(rows),
+        _not_compared(unchecked, total, report["appeared_determinable"]),
+        f"{number(unread, 'included file')} {was(unread)} not read." if unread else "",
     )
 
 
-def _was(count: int) -> str:
-    return "was" if count == 1 else "were"
+def _assembled(rows: list[dict]) -> str:
+    outside = sum(1 for row in rows if row["status"] == "appeared")
+    lost = len(rows) - outside
+    head = f"{number(lost, 'paper') if lost else 'No paper'} lost in assembly"
+    return head + (f", {outside} cited outside any {_PIECE}." if outside else ".")
+
+
+def _not_compared(unchecked: int, total: int, determined: bool) -> str:
+    whole = f"{total} chapters or sections"
+    if unchecked == total:
+        return (
+            none_of(1, _PIECE, "compared") if total == 1 else f"None of {whole} could be compared."
+        )
+    if not unchecked:
+        return ""
+    tail = "" if determined else ", so papers cited outside them could not be worked out"
+    return f"{unchecked} of {whole} {was(unchecked)} not compared{tail}."
 
 
 SENTENCES: dict[str, Callable[[dict, list[dict]], str]] = {
@@ -245,10 +186,10 @@ SENTENCES: dict[str, Callable[[dict, list[dict]], str]] = {
     "support": _support,
     "quotation": _quotation,
     "coverage": _coverage,
-    "verbatim": _verbatim,
+    "verbatim": verbatim,
     "uncited": _uncited,
     "synthesis": _synthesis,
     "authorship": _authorship,
-    "digest": _digest,
+    "digest": digest,
     "union": _union,
 }

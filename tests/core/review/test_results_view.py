@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -10,7 +11,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.refusals import Refusal, UsageRefused
 from chitragupta.core.results import INVOCATIONS
-from chitragupta.core.review import _aids, entailment
+from chitragupta.core.review import _aids, _result_shape, entailment, overlap_embed
+from chitragupta.core.review._result_phrases import REASONS
 from chitragupta.core.review.results_view import CHECKS, SLOW, build_results
 from tests.conftest import add_item, drafted_as, plant_sidecar, write_book_spec
 from tests.core.draft.authorship.helpers import writing_as
@@ -162,25 +164,16 @@ class TestTheFiledReport:
         assert set(check["files"]) == {"md", "json"} and check["modified"]
 
     @pytest.mark.parametrize(
-        ("aid", "field"),
-        [
-            ("support", "scored"),
-            ("quotation", "unverifiable"),
-            ("coverage", "candidates_total"),
-            ("verbatim", "tiers_not_run"),
-            ("uncited", "sentences_total"),
-            ("synthesis", "multi_source"),
-            ("authorship", "rows"),
-        ],
+        ("aid", "field"), [(aid, field) for aid in CHECKS for field in _result_shape.needed(aid)]
     )
-    def test_each_check_needs_the_fields_its_sentence_counts(self, aid, field):
-        draft = drafted_as("# A\n")
-        report = {"draft": str(draft), "findings": []}
-        path = review.report_path(draft, aid, "json")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(report), encoding="utf-8")
+    def test_each_field_a_sentence_counts_is_needed(self, aid, field, monkeypatch, paper):
+        monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
+        paper(OVERVIEW, "overview of twins")
+        draft = drafted_as(f"{MIRROR[:-1]} [@{OVERVIEW}].\n")
+        filed(draft, aid, *([["overview"]] if aid == "coverage" else []))
+        assert said(draft, aid) not in (None, OLDER)
+        edited(draft, aid, lambda report: report.pop(field))
         assert said(draft, aid) == OLDER
-        assert field not in report
 
     def test_a_field_of_another_kind_is_read_as_an_older_release(self):
         draft = drafted_as(f"{MIRROR}\n")
@@ -265,7 +258,7 @@ class TestProvenance:
         assert (rows[OVERVIEW]["line"], rows[OVERVIEW]["section"]) == (3, "A")
         assert rows[OVERVIEW]["note"] == "supported: best match on p.2"
         assert rows[SYNC]["note"] == "no support found: no passage shares its words"
-        assert rows[FACTORY]["note"].startswith("source unavailable: ")
+        assert rows[FACTORY]["note"] == "source unavailable: not found in the corpus"
 
 
 class TestSupport:
@@ -295,8 +288,10 @@ class TestSupport:
     def test_its_findings_never_give_a_score_to_a_claim_not_scored(self, monkeypatch):
         draft = self._filed(monkeypatch, f"{MIRROR[:-1]} [@{OVERVIEW}; @{FACTORY}].\n")
         unscored, scored = found(draft, "support")
-        assert unscored["note"].startswith("not scored: ")
-        assert (scored["note"], scored["text"]) == ("scored 50%", MIRROR)
+        assert unscored["note"] == "not scored: not found in the corpus"
+        assert (scored["note"], scored["text"]) == ("support score 50%, from p.2", MIRROR)
+        edited(draft, "support", lambda report: report["findings"][1].pop("passage"))
+        assert found(draft, "support")[1]["note"] == "support score 50%"
 
 
 class TestQuotation:
@@ -350,37 +345,84 @@ class TestQuotation:
         assert (row["line"], row["section"]) == (None, None)
         assert row["note"].startswith("not found verbatim; its words appear on no page")
 
+    def test_quotes_not_checked_follow_with_the_reason(self):
+        draft = self._filed(
+            f'It says "{MATCHED[:-1]}" [@{FACTORY}].\n\n'
+            f'And "made up words in here" [@{OVERVIEW}].\n'
+        )
+        absent, unchecked = found(draft, "quotation")
+        assert absent["text"] == "made up words in here"
+        assert (unchecked["citekey"], unchecked["text"], unchecked["line"]) == (FACTORY, "", None)
+        assert unchecked["note"] == (
+            "quotation in the draft could not be checked: not found in the corpus"
+        )
+
+    def test_a_report_that_gives_no_reason_for_a_quote_is_of_an_older_release(self):
+        draft = self._filed(f'It says "{MATCHED[:-1]}" [@{FACTORY}].\n')
+        edited(draft, "quotation", lambda report: report["quotes"][0].pop("reason"))
+        assert said(draft, "quotation") == OLDER
+
+    def test_a_dossier_quote_not_checked_says_which_and_why_in_plain_words(self):
+        for folder in ("drafts", "review", "dossiers"):
+            shutil.copytree(SAMPLE / folder, config.CONTENT_DIR / folder, dirs_exist_ok=True)
+        draft = config.DRAFTS_DIR / "dt-overview" / "survey.md"
+        rows = found(draft, "quotation")
+        assert len(rows) == 5
+        assert {row["note"] for row in rows} == {
+            "quote in the dossier could not be checked: the paper's text is known only page by "
+            "page, with no sure reading order"
+        }
+
+        def second(report):
+            report["quotes"][0].update(index=2, of=3)
+
+        edited(draft, "quotation", second)
+        assert found(draft, "quotation")[0]["note"].startswith(
+            "quote in the dossier (quote 2 of 3)"
+        )
+
+
+@pytest.mark.parametrize("opening", [opening for opening, _ in REASONS])
+def test_each_reason_put_in_plain_words_is_one_an_aid_gives(opening):
+    core = Path(review.__file__).parents[1]
+    files = ("draft/passages.py", "review/claim_support.py", "review/_quotation_match.py")
+    source = "".join((core / name).read_text(encoding="utf-8") for name in files)
+    assert opening in re.sub(r'"\n\s*f?"', "", source)
+
+
+BOTH = ["overview", "synchronisation"]
+
 
 class TestCoverage:
-    def _filed(self, body, *queries):
+    def _filed(self, body, *queries, **options):
         draft = drafted_as(body)
-        filed(draft, "coverage", list(queries))
+        filed(draft, "coverage", list(queries), **options)
         return draft
 
     @pytest.mark.parametrize(
         ("body", "queries", "sentence"),
         [
-            ("# A\n", ["penguins"], "Your searches found no paper."),
-            ("# A\n", ["overview"], "The only paper your searches found is not cited."),
+            ("# A\n", ["penguins"], "The top 5 results of each search hold no paper."),
+            (
+                "# A\n",
+                ["overview"],
+                "The top 5 results of each search hold 1 paper; it is not cited.",
+            ),
             (
                 f"A [@{OVERVIEW}].\n",
                 ["overview"],
-                "The only paper your searches found is cited.",
+                "The top 5 results of each search hold 1 paper; it is cited.",
             ),
-            (
-                "# A\n",
-                ["overview", "synchronisation"],
-                "None of the 2 papers your searches found is cited.",
-            ),
+            ("# A\n", BOTH, "The top 5 results of each search hold 2 papers; none is cited."),
             (
                 f"A [@{OVERVIEW}].\n",
-                ["overview", "synchronisation"],
-                "1 of the 2 papers your searches found is cited.",
+                BOTH,
+                "The top 5 results of each search hold 2 papers; 1 is cited.",
             ),
             (
                 f"A [@{OVERVIEW}; @{SYNC}].\n",
-                ["overview", "synchronisation"],
-                "2 of the 2 papers your searches found are cited.",
+                BOTH,
+                "The top 5 results of each search hold 2 papers; all are cited.",
             ),
         ],
     )
@@ -393,16 +435,38 @@ class TestCoverage:
             "No search is recorded for this draft, so there is nothing to compare its citations "
             "with."
         )
+        filed(draft, "coverage", ["overview"])
+        assert checks(draft)["coverage"]["needs"] is None
+        for fmt in ("md", "json"):
+            review.report_path(draft, "coverage", fmt).unlink()
         log_retrieval(draft, "search", "overview", 5, 1, 10)
         assert {check["needs"] for check in checks(draft).values()} == {None}
+
+    def test_a_report_of_the_first_result_alone_reads_right(self):
+        draft = self._filed(f"A [@{SYNC}].\n", *BOTH, k=1)
+        assert said(draft, "coverage") == (
+            "The top result of each search gives 2 papers; 1 is cited."
+        )
+        assert found(draft, "coverage")[0]["note"] == "not cited; the top result of: overview"
+
+    def test_more_than_one_but_not_all_is_plural(self):
+        draft = self._filed("# A\n", *BOTH)
+
+        def seven(report):
+            report.update(candidates_total=9, cited_candidates_total=7)
+
+        edited(draft, "coverage", seven)
+        assert said(draft, "coverage") == (
+            "The top 5 results of each search hold 9 papers; 7 are cited."
+        )
 
     def test_its_findings_name_the_paper_and_the_search(self):
         draft = self._filed(f"A [@{SYNC}].\n", "overview", "overview twins")
         uncited, outside = found(draft, "coverage")
         assert (uncited["citekey"], uncited["text"]) == (OVERVIEW, "An overview")
-        assert uncited["note"] == "not cited; found by: overview; overview twins"
+        assert uncited["note"] == "not cited; in the top 5 results of: overview; overview twins"
         assert (outside["citekey"], outside["text"]) == (SYNC, "")
-        assert outside["note"] == "cited, but none of these searches found it"
+        assert outside["note"] == "cited, but not in the top 5 results of any search"
 
     def test_an_older_report_names_no_search(self):
         draft = self._filed("# A\n", "overview")
@@ -429,97 +493,190 @@ class TestVerbatim:
         edited(draft, "verbatim", lambda report: report.update(tiers_not_run=[], **fields))
         return draft
 
-    def test_a_tier_that_did_not_run_is_said_beside_the_count(self):
+    def _restated(self, body, count, **fields):
+        draft = self._filed(body)
+
+        def change(report):
+            row = {**report["findings"][0], "tier": "embedding", "score": 0.8}
+            kept = report["findings"] if fields.pop("keep", True) else []
+            report.update({"tiers_not_run": [], "findings": kept + [row] * count, **fields})
+
+        edited(draft, "verbatim", change)
+        return draft
+
+    def test_what_was_not_looked_for_is_said_beside_the_count(self):
         draft = self._filed(f"It says {RUN} here [@{OVERVIEW}].\n")
         assert said(draft, "verbatim") == (
-            "1 run of words shared with a paper. The meaning-based tier did not run."
+            "1 run of 8 or more words is shared with a paper. "
+            "Passages reworded from a paper were not looked for."
         )
         assert said(self._filed("Nothing copied.\n"), "verbatim") == (
-            "No run of words shared with a paper. The meaning-based tier did not run."
+            "No run of 8 or more words is shared with a paper. "
+            "Passages reworded from a paper were not looked for."
         )
+
+    def test_the_length_is_the_reports_own(self):
+        draft = self._filed(
+            "It says alpha bexo gamov delka epsilo zenith etaro thelos.\n", min_run=9
+        )
+        assert said(draft, "verbatim").startswith("No run of 9 or more words is shared")
 
     def test_several_runs_are_plural(self):
         draft = self._reported(f"It says {RUN} here.\n\nAgain {RUN} there.\n")
-        assert said(draft, "verbatim") == "2 runs of words shared with a paper."
+        assert said(draft, "verbatim") == "2 runs of 8 or more words are shared with a paper."
 
-    def test_a_restated_passage_is_not_called_shared_words(self):
-        def restated(count):
-            def change(report):
-                row = {**report["findings"][0], "tier": "embedding", "score": 0.8}
-                report.update(tiers_not_run=[], findings=report["findings"] + [row] * count)
-
-            return change
-
-        draft = self._filed(f"It says {RUN} here.\n")
-        edited(draft, "verbatim", restated(1))
+    def test_a_run_with_words_changed_is_not_called_the_same(self):
+        near = " ".join(w if n % 2 else f"z{n}" for n, w in enumerate(RUN.split(), 1))
+        draft = self._reported(f"It says {near} here.\n")
         assert said(draft, "verbatim") == (
-            "1 run of words shared with a paper, and 1 passage close in meaning to one."
+            "1 run of 8 or more words is shared with a paper, but not word for word."
         )
-        edited(draft, "verbatim", restated(1))
-        assert said(draft, "verbatim").endswith("and 2 passages close in meaning to one.")
+        (row,) = found(draft, "verbatim")
+        assert row["note"].startswith("11 words, nearly the same on p.1")
+        other = " ".join(f"y{n}" if n % 2 else w for n, w in enumerate(RUN.split(), 1))
+        draft = self._reported(f"It says {near} here.\n\nAgain {other} there.\n")
+        assert said(draft, "verbatim") == (
+            "2 runs of 8 or more words are shared with a paper, none of them word for word."
+        )
+        draft = self._reported(f"It says {near} here.\n\nAgain {RUN} there.\n")
+        assert said(draft, "verbatim") == (
+            "2 runs of 8 or more words are shared with a paper, 1 of them not word for word."
+        )
+
+    def test_a_reworded_passage_is_counted_apart_with_its_bound(self):
+        assert overlap_embed.SECTION_LIMIT == 1
+        body = f"It says {RUN} here.\n"
+        assert said(self._restated(body, 1), "verbatim") == (
+            "1 run of 8 or more words is shared with a paper. "
+            "1 passage is close in meaning to a paper; at most one is listed for each section."
+        )
+        assert "2 passages are close in meaning" in said(self._restated(body, 2), "verbatim")
+        row = found(self._restated(body, 1), "verbatim")[1]
+        assert row["note"] == (
+            "12 words, close in meaning to p.1 of the paper, its paragraph does not cite the paper"
+        )
 
     @pytest.mark.parametrize(
-        ("entry", "caveat"),
+        ("gaps", "caveat"),
         [
             (
-                {"tier": "embedding", "partial": True},
-                "The meaning-based tier did not compare everything.",
+                [{"tier": "embedding", "partial": True}],
+                "Not every cited paper and section was searched for reworded passages.",
             ),
             (
-                {"tier": "embedding", "partial": True, "earlier": True},
-                "The meaning-based tier did not run on this text.",
+                [{"tier": "embedding", "partial": True, "earlier": True}],
+                "Reworded passages are from an earlier run, kept where the draft's words are "
+                "unchanged.",
             ),
             (
-                {"tier": "exact", "partial": True},
-                "The word-matching tiers did not compare everything.",
+                [
+                    {
+                        "tier": "embedding",
+                        "partial": True,
+                        "earlier": True,
+                        "changed": 1,
+                        "capped": 1,
+                    }
+                ],
+                "Reworded passages are from an earlier run, kept where the draft's words are "
+                "unchanged; 1 was left out since its words changed. That run stopped at its "
+                "longest finding, so it may have missed others.",
             ),
-            ({"tier": "embedding"}, "The meaning-based tier did not run."),
+            (
+                [
+                    {"tier": "embedding", "partial": True},
+                    {"tier": "embedding", "partial": True, "earlier": True, "changed": 2}
+                    | {"capped": 5},
+                ],
+                "Not every cited paper and section was searched for reworded passages. "
+                "Reworded passages are from an earlier run, kept where the draft's words are "
+                "unchanged; 2 were left out since their words changed. That run stopped at its 5 "
+                "longest findings, so it may have missed others.",
+            ),
+            (
+                [{"tier": "exact", "partial": True}],
+                "Some text could not be read, so copied words may be missing.",
+            ),
+            ([{"tier": "embedding"}], "Passages reworded from a paper were not looked for."),
         ],
     )
-    def test_what_was_not_compared_is_said(self, entry, caveat):
+    def test_what_was_not_compared_is_said(self, gaps, caveat):
         draft = self._filed("Nothing copied.\n")
-        edited(
-            draft,
-            "verbatim",
-            lambda report: report.update(tiers_not_run=[{"reason": "r", **entry}]),
+        gaps = [{"reason": "r", **gap} for gap in gaps]
+        edited(draft, "verbatim", lambda report: report.update(tiers_not_run=gaps))
+        assert said(draft, "verbatim") == (
+            f"No run of 8 or more words is shared with a paper. {caveat}"
         )
-        assert said(draft, "verbatim") == f"No run of words shared with a paper. {caveat}"
+
+    def test_a_real_refile_carries_the_earlier_runs_cap_and_changes(self):
+        draft = self._restated(f"It says {RUN} here.\n", 1, limit=2)
+
+        def elsewhere(report):
+            report["findings"][1].update(draft_text="gone words", char_start=0, char_end=5)
+
+        edited(draft, "verbatim", elsewhere)
+        _aids.builder("verbatim")(draft, write=True, lexical=True)
+        assert said(draft, "verbatim") == (
+            "1 run of 8 or more words is shared with a paper. Reworded passages are from an "
+            "earlier run, kept where the draft's words are unchanged; 1 was left out since its "
+            "words changed. That run stopped at its 2 longest findings, so it may have missed "
+            "others."
+        )
 
     def test_a_scan_that_compared_nothing_counts_nothing(self):
         for key in (OVERVIEW, SYNC):
             (config.PARSED_DIR / f"{key}.txt").unlink()
         draft = self._filed("Nothing copied.\n")
         assert said(draft, "verbatim") == (
-            "No words were compared with a paper. The meaning-based tier did not run."
+            "Copied words could not be looked for. "
+            "Passages reworded from a paper were not looked for."
         )
 
-    def test_a_restatement_beside_unread_words_says_which_tier_ran(self):
-        draft = self._filed(f"It says {RUN} here.\n")
-
-        def change(report):
-            row = {**report["findings"][0], "tier": "embedding", "score": 0.8}
-            gaps = [{"tier": "exact", "reason": "r", "partial": False}]
-            report.update(tiers_not_run=gaps, findings=[row])
-
-        edited(draft, "verbatim", change)
-        assert said(draft, "verbatim").endswith(
-            "1 passage close in meaning to one. The word-matching tiers did not run."
+    def test_a_cut_list_makes_no_claim_of_no_run(self):
+        body = f"It says {RUN} here.\n"
+        assert said(self._restated(body, 1, keep=False, limit=1), "verbatim") == (
+            "1 passage is close in meaning to a paper; at most one is listed for each section. "
+            "The report stops at its longest finding, so others may be missing."
         )
-
-    def test_what_a_limit_or_the_allowlist_left_out_is_said(self):
         draft = self._reported(f"It says {RUN} here.\n\nAgain {RUN} there.\n", limit=2)
         assert said(draft, "verbatim") == (
-            "2 runs of words shared with a paper. The report stops at the 2 longest."
+            "2 runs of 8 or more words are shared with a paper. "
+            "The report stops at its 2 longest findings, so others may be missing."
         )
-        draft = self._reported("Nothing.\n", limit=2, suppressed=1)
+        assert said(self._reported("Nothing.\n", limit=2), "verbatim") == (
+            "No run of 8 or more words is shared with a paper."
+        )
+
+    def test_a_limit_of_none_at_all_lists_nothing_and_says_so(self):
+        draft = drafted_as(f"It says {RUN} here.\n")
+        filed(draft, "verbatim", limit=0)
         assert said(draft, "verbatim") == (
-            "No run of words shared with a paper. The allowlist left out 1 more."
+            "The report was told to list nothing. "
+            "Passages reworded from a paper were not looked for."
         )
+
+    def test_what_the_allowlist_or_the_declared_terms_cover_is_said(self):
+        for count, tail in (
+            (1, "1 match was left out: the allowlist or the project's declared terms cover it."),
+            (
+                2,
+                "2 matches were left out: the allowlist or the project's declared terms cover "
+                "them.",
+            ),
+        ):
+            draft = self._reported("Nothing.\n", suppressed=count)
+            assert said(draft, "verbatim") == (
+                f"No run of 8 or more words is listed as shared with a paper. {tail}"
+            )
 
     def test_its_findings_quote_the_draft_and_give_the_page(self):
         (row,) = found(self._filed(f"# A\n\nIt says {RUN} here.\n"), "verbatim")
         assert (row["text"], row["citekey"], row["line"]) == (RUN, OVERVIEW, 3)
-        assert row["note"] == "12 words, p.1, tier=exact, UNCITED SOURCE"
+        assert row["note"] == (
+            "12 words, the same on p.1 of the paper, its paragraph does not cite the paper"
+        )
+        (row,) = found(self._filed(f'It says "{RUN}" [@{OVERVIEW}].\n'), "verbatim")
+        assert row["note"] == "12 words, the same on p.1 of the paper, touches quotation marks"
 
 
 class TestUncited:
@@ -688,43 +845,82 @@ class TestAuthorship:
         assert found(draft, "authorship")[1]["note"] == "50%: 1 word; 1 declared, not recorded"
 
 
+SOURCE = (
+    "Layered twins separate the physical entity from its models. "
+    "Each layer exposes one interface to the next."
+)
+COPIED = "Layered twins separate the physical entity from its models."
+NEARLY = "Layered twins separate the physical entity from its many models."
+REWORDED = "Twins separate the physical entity, by layers, using machines, sensors and people."
+NONE_LISTED = "No sentence was nearly copied, reworded or without support."
+
+
 class TestDigest:
+    @pytest.fixture(autouse=True)
+    def _source(self, _corpus):
+        plant_sidecar(OVERVIEW, [{"text": SOURCE, "page": 2, "label": "text"}])
+
     def _filed(self, body):
         draft = scoped(drafted_as(body), "digest")
         filed(draft, "digest")
         return draft
 
+    def _cited(self, *sentences):
+        return self._filed("# A\n\n" + "\n\n".join(f"{s} [@{OVERVIEW}, p. 2]" for s in sentences))
+
+    def test_a_digest_of_exact_copies(self):
+        assert said(self._cited(COPIED), "digest") == NONE_LISTED
+        assert said(self._filed("# A\n"), "digest") == "No prose to check."
+
     @pytest.mark.parametrize(
-        ("body", "sentence"),
+        ("sentence", "part", "note"),
         [
-            ("# A\n", "No prose to check."),
-            (
-                f"{MATCHED} [@{OVERVIEW}, p. 2]\n",
-                "0 of 14 words are neither verified as copied nor supported by a source.",
-            ),
-            (
-                f"Penguins swim. [@{FACTORY}]\n",
-                "0 of 2 words are neither verified as copied nor supported by a source. "
-                "2 could not be checked.",
-            ),
-            (
-                "Penguins swim.\n",
-                "2 of 2 words are neither verified as copied nor supported by a source.",
-            ),
-            (
-                "Penguins.\n",
-                "1 of 1 word is neither verified as copied nor supported by a source.",
-            ),
+            ("Penguins swim south.", "1 with no support found in a paper", "few of its words"),
+            (NEARLY, "1 nearly copied", "nearly copied from p. 2; missing: many"),
+            (REWORDED, "1 in other words than the paper's", "not copied word for word"),
         ],
     )
-    def test_the_sentence_counts_words(self, body, sentence):
-        assert said(self._filed(body), "digest") == sentence
+    def test_each_class_is_counted_as_what_it_is(self, sentence, part, note):
+        draft = self._cited(sentence)
+        assert said(draft, "digest") == f"Sentences not copied word for word: {part}."
+        assert note in [row["note"] for row in found(draft, "digest")][0]
 
-    def test_its_findings_give_the_class_and_the_reason(self):
+    def test_the_classes_stand_side_by_side(self):
+        draft = self._cited(COPIED, "Penguins swim south.", "Dogs bark at night.", NEARLY, REWORDED)
+        assert said(draft, "digest") == (
+            "Sentences not copied word for word: 2 with no support found in a paper, 1 nearly "
+            "copied, 1 in other words than the paper's."
+        )
+
+    def test_a_sentence_under_no_citation_says_so(self):
         rows = found(self._filed("# A\n\nPenguins swim.\n"), "digest")
         assert rows[0]["text"] == "Penguins swim."
         assert (rows[0]["section"], rows[0]["line"], rows[0]["citekey"]) == ("A", 3, None)
-        assert rows[0]["note"] == "unsupported-text: no citation covers it"
+        assert rows[0]["note"] == "no support found: no citation covers it"
+
+    def test_a_loose_reference_is_said_and_listed(self):
+        draft = self._cited(f"{COPIED} As Fig. 7 shows, twins differ.")
+        dangling = [r for r in found(draft, "digest") if "Fig. 7" in (r["note"] or "")]
+        assert dangling[0]["note"] == "names Fig. 7, which the digest does not contain"
+        assert said(draft, "digest").endswith("1 phrase points to something not in the digest.")
+
+    def test_a_repeated_passage_is_said_and_listed(self):
+        draft = self._cited(COPIED, COPIED)
+        assert said(draft, "digest") == f"{NONE_LISTED} 1 sentence repeats earlier text."
+        assert found(draft, "digest")[0]["note"] == "already copied at line 3"
+        draft = self._cited(COPIED, COPIED, COPIED)
+        assert said(draft, "digest").endswith("2 sentences repeat earlier text.")
+
+    def test_words_not_checked_and_the_authors_own_are_said(self):
+        assert said(self._filed(f"Penguins swim. [@{FACTORY}]\n"), "digest") == (
+            "None of 2 words could be checked."
+        )
+        body = f"{COPIED} [@{OVERVIEW}, p. 2]\n\nPenguins swim. [@{FACTORY}]\n"
+        assert said(self._filed(body), "digest") == f"{NONE_LISTED} 2 words could not be checked."
+        body = f"{COPIED} [@{OVERVIEW}, p. 2]\n\n<!-- own: mine -->\nPenguins swim.\n"
+        assert said(self._filed(body), "digest") == (
+            f"{NONE_LISTED} 2 words are marked as the author's own."
+        )
 
 
 class TestUnion:
@@ -743,29 +939,42 @@ class TestUnion:
         write_record(book, "ch-model", [OVERVIEW])
         write_record(book, "ch-data", [SYNC])
         path = self._filed(book, "ch-model", beside={"cover.tex": f"\\cite{{{FACTORY}}}\n"})
-        assert said(path, "union") == "1 paper lost in assembly, 1 cited outside any unit."
+        assert said(path, "union") == (
+            "1 paper lost in assembly, 1 cited outside any chapter or section."
+        )
         lost, outside = found(path, "union")
-        assert (lost["citekey"], lost["note"]) == (SYNC, "lost in assembly with ch-data")
-        assert (outside["citekey"], outside["note"]) == (FACTORY, "cited outside any unit")
+        assert (lost["citekey"], lost["note"]) == (
+            SYNC,
+            "cited only by ch-data, which the book leaves out",
+        )
+        assert (outside["citekey"], outside["note"]) == (
+            FACTORY,
+            "cited outside any chapter or section",
+        )
 
     def test_what_was_not_compared_is_said(self, book):
         write_record(book, "ch-model", [OVERVIEW])
         path = self._filed(book, "ch-model", unresolved=["gone.tex"])
         assert said(path, "union") == (
-            "No paper lost in assembly. 1 of 2 units was not compared. "
-            "1 included file was not read."
+            "No paper lost in assembly. 1 of 2 chapters or sections was not compared, so papers "
+            "cited outside them could not be worked out. 1 included file was not read."
         )
         path = self._filed(book, unresolved=["gone.tex", "lost.tex"])
         write_record(book, "ch-model", [OVERVIEW]).unlink()
         filed(path, "union")
         assert said(path, "union") == (
-            "None of 2 units could be compared. 2 included files were not read."
+            "None of 2 chapters or sections could be compared. 2 included files were not read."
         )
+
+    def test_one_chapter_not_compared_is_singular(self, book):
+        path = self._filed(book)
+        edited(path, "union", lambda report: report["units_unchecked"].pop())
+        assert said(path, "union") == "The only chapter or section could not be compared."
 
     def test_an_outline_of_no_unit_has_nothing_to_compare(self, book):
         path = self._filed(book)
         edited(path, "union", lambda report: report.update(units_checked=[], units_unchecked=[]))
-        assert said(path, "union") == "No unit to compare."
+        assert said(path, "union") == "No chapter or section to compare."
 
 
 class TestWhereDigestAndUnionShow:
@@ -806,8 +1015,11 @@ def test_the_sample_surveys_filed_reports_read_as_written(isolated_config):
             "None of 5 quotes could be checked. "
             "The quotations in the draft's own text were not looked at."
         ),
-        "coverage": "5 of the 5 papers your searches found are cited.",
-        "verbatim": ("11 runs of words shared with a paper. The meaning-based tier did not run."),
+        "coverage": "The top 5 results of each search hold 5 papers; all are cited.",
+        "verbatim": (
+            "11 runs of 8 or more words are shared with a paper, 3 of them not word for word. "
+            "Passages reworded from a paper were not looked for."
+        ),
         "uncited": "8 of 23 sentences cite nothing.",
         "synthesis": "4 of 7 citing paragraphs rest on one paper.",
         "authorship": None,

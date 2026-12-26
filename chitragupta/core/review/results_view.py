@@ -104,7 +104,9 @@ def _placed(draft: Path, found: list[CheckFinding], stale: bool) -> list[CheckFi
     ]
 
 
-def _read(draft: Path, aid: str, on_disk: bool) -> tuple[str | None, list[dict]]:
+def _read(
+    draft: Path, aid: str, on_disk: bool, asked: bool
+) -> tuple[str | None, list[CheckFinding]]:
     source = _read_aid_json(draft, aid)
     if source.reason is not None:
         path = review.report_path(draft, aid, "json")
@@ -115,12 +117,17 @@ def _read(draft: Path, aid: str, on_disk: bool) -> tuple[str | None, list[dict]]
     rows = _result_shape.rows(aid, source.data)
     if rows is None:
         return _result_words.OLDER, []
-    return _result_words.SENTENCES[aid](source.data, rows), rows
+    said = _result_words.SENTENCES[aid](source.data, rows)
+    return said, findings(aid, source.data, rows) if asked else []
+
+
+def _needs(draft: Path, aid: str, on_disk: bool) -> str | None:
+    return NO_SEARCH if aid == "coverage" and not on_disk and not _searched(draft) else None
 
 
 def _check(draft: Path, aid: str, report: ReportFile | None, asked: bool) -> CheckResult:
     on_disk = report is not None and filed(report)
-    said, rows = _read(draft, aid, on_disk)
+    said, found = _read(draft, aid, on_disk, asked)
     stale = report is not None and report["stale"]
     return CheckResult(
         aid=aid,
@@ -128,9 +135,9 @@ def _check(draft: Path, aid: str, report: ReportFile | None, asked: bool) -> Che
         modified=report["modified"] if report else None,
         stale=stale,
         slow=aid in SLOW,
-        needs=NO_SEARCH if aid == "coverage" and not _searched(draft) else None,
+        needs=_needs(draft, aid, on_disk),
         files=_files(draft, aid) if on_disk else {},
-        findings=_placed(draft, findings(aid, rows), stale) if asked else [],
+        findings=_placed(draft, found, stale),
     )
 
 

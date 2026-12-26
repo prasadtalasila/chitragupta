@@ -20,18 +20,18 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
         | {"note": _TEXT},
     ),
     "quotation": (
-        {"quotes_total": int, "found": int, "absent": int, "unverifiable": int},
+        {"quotes_total": int, "found": int, "absent": int, "unverifiable": int} | {"quotes": list},
         "findings",
         {"id": str, "citekey": str, "quote": str, "near_miss_page": _LINE}
         | {"near_miss_score": (int, float)},
     ),
     "coverage": (
-        {"candidates_total": int, "cited_candidates_total": int},
+        {"k": int, "candidates_total": int, "cited_candidates_total": int},
         "findings",
         {"id": str, "citekey": str, "title": _TEXT, "status": str},
     ),
     "verbatim": (
-        {"limit": _LINE, "suppressed": int, "tiers_not_run": list},
+        {"min_run": int, "limit": _LINE, "suppressed": int, "tiers_not_run": list},
         "findings",
         {"id": str, "line": int, "citekey": str, "draft_text": str, "tier": str}
         | {"span_words": int, "matched_words": int, "score": (int, float, type(None))}
@@ -55,17 +55,22 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
         | {"author": str},
     ),
     "digest": (
-        {"words_total": int, "words_flagged": int, "words_unverifiable": int},
+        {"words_total": int, "words_own": int, "words_unverifiable": int},
         "items",
         {"id": str, "class": str, "section": _TEXT, "citekeys": list, "line": int}
         | {"summary": str, "detail": dict},
     ),
     "union": (
-        {"units_checked": list, "units_unchecked": list, "includes_unresolved": list},
+        {"units_checked": list, "units_unchecked": list, "includes_unresolved": list}
+        | {"appeared_determinable": bool},
         "findings",
         {"id": str, "citekey": str, "status": str, "units": list},
     ),
 }
+
+
+# The quotes the report could not check are among all it looked at, not among its findings.
+_QUOTE = {"id": str, "citekey": str, "verdict": str, "reason": _TEXT, "index": int, "of": int}
 
 
 def _holds(data: object, fields: dict) -> bool:
@@ -79,5 +84,12 @@ def rows(aid: str, report: dict) -> list[dict] | None:
     fields, name, row = _SHAPES[aid]
     if not _holds(report, {**fields, name: list}):
         return None
+    if aid == "quotation" and not all(_holds(each, _QUOTE) for each in report["quotes"]):
+        return None
     found = report[name]
     return found if all(_holds(each, row) for each in found) else None
+
+
+def needed(aid: str) -> list[str]:
+    fields, name, _ = _SHAPES[aid]
+    return [*fields, name]
