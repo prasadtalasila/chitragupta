@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, textOf, widthOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, seriousViolations, textOf, widthOf } from "./harness";
 
 const OVERVIEW = "sample_dt_overview_2024";
 const CORPUS = "#/corpus/search";
@@ -130,6 +130,25 @@ describe("the screens and their pane widths", () => {
       await page.evaluate((to) => (location.hash = to), hash);
       await page.waitForSelector(`[data-screen="${NAMES[hash]}"] [data-screen-heading]`);
       expect(await hasHorizontalScroll(page)).toBe(false);
+    }
+    await atWidth(page, 1440, "wide");
+  });
+
+  it.each([
+    [1440, "wide"],
+    [1024, "medium"],
+    [375, "narrow"],
+  ] as const)("sets each screen's own heading larger than the other panes' at %ipx", async (width, tier) => {
+    await atWidth(page, width, tier);
+    for (const hash of SCREENS) {
+      await page.evaluate((to) => (location.hash = to), hash);
+      await page.waitForSelector(`[data-screen="${NAMES[hash]}"] h1[data-screen-heading]`, { visible: true });
+      const sizes = await page.$$eval('[id$="-pane-title"]', (all) =>
+        all.filter((found) => found.checkVisibility()).map((found) => [found.matches("[data-screen-heading]"), getComputedStyle(found).fontSize] as const),
+      );
+      expect(sizes.filter(([lead]) => lead)).toEqual([[true, "18px"]]);
+      expect(sizes.filter(([lead, size]) => !lead && size !== "14px")).toEqual([]);
+      expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1440, "wide");
   });

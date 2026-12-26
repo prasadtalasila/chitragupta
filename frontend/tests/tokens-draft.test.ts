@@ -40,7 +40,7 @@ describe("the draft's Cost › Tokens", () => {
     stepButton("tokens").click();
     await settle();
     expect(router.currentRoute.value.query.step).toBe("tokens");
-    expect(document.querySelector('[data-pane="step"] h2')?.textContent).toBe("Tokens · Twins at a glance");
+    expect(document.querySelector('[data-pane="step"] [data-screen-heading]')?.textContent).toBe("Tokens · Twins at a glance");
     expect(tiles()).toEqual(["≥ 3.64M tokens spent on this draft", "3 sessions · 3 harnesses", "52.0k output tokens (1%)"]);
     expect(sessionRows()).toEqual([
       ["2026-12-11 14:31", "Claude Code", "claude-sonnet-5-5", "high", "draft-reviser", "384,016", "3,000", "387,016", ""],

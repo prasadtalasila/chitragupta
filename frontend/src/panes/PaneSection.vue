@@ -20,11 +20,12 @@ const count = computed(() => (props.pane === "paper" ? marks.count : null));
   >
     <div class="flex shrink-0 items-center gap-2 border-b px-3 py-2">
       <slot name="start" />
-      <h2
+      <component
+        :is="lead ? 'h1' : 'h2'"
         :id="`${pane}-pane-title`"
-        class="text-sm font-semibold"
+        :class="['font-semibold', lead ? 'text-lg leading-snug' : 'text-sm']"
         v-bind="lead ? { tabindex: -1, 'data-screen-heading': '' } : {}"
-      >{{ title }}</h2>
+      >{{ title }}</component>
       <p v-if="count !== null" data-match-count class="text-muted-foreground text-xs">{{ marksLine(count) }}</p>
       <slot name="end" />
     </div>

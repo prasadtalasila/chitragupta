@@ -92,7 +92,7 @@ describe("the review page at 1440px", () => {
     expect(row("agenda").textContent).toContain("2d ago");
     expect(row("quotation").textContent).toContain("not run");
     expect(row("agenda").getAttribute("aria-current")).toBe("true");
-    expect(document.querySelector('[data-pane="report"] h2')?.textContent).toBe("Agenda");
+    expect(document.querySelector('[data-pane="report"] [data-screen-heading]')?.textContent).toBe("Agenda");
     await vi.waitFor(() => expect(document.querySelector('[data-pane="report"] [data-read]')?.textContent).toContain("Three open items."));
     expect(button("Edit")).toBeUndefined();
   });

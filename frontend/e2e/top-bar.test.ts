@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, hasHorizontalScroll, launch, stop, textOf } from "./harness";
+import { type App, hasHorizontalScroll, launch, paneFocused, stop, textOf } from "./harness";
 import { placeholderRoom, topBarOverlaps } from "./page-checks";
 
 const SURVEY = "content/drafts/dt-overview/survey.md";
@@ -51,6 +51,17 @@ describe("the top bar under a long title", () => {
     const [genre, title] = await page.$$eval('nav[aria-label="Breadcrumb"] li > :last-child', (all) => all.map((found) => found.scrollWidth - found.clientWidth));
     expect(genre).toBe(0);
     expect(title).toBeGreaterThan(0);
+  });
+
+  it("follows the skip link to the content with one to the Agent pane", async () => {
+    await page.reload();
+    await textOf(page, CRUMB, TITLE);
+    await page.waitForSelector("[data-pane-focus]");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe("Skip to the Agent pane");
+    await page.keyboard.press("Enter");
+    await paneFocused(page, "agent");
   });
 
   it("keeps them clear at 900px with Query chosen", async () => {
