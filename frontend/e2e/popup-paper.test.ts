@@ -135,9 +135,12 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     const [x, y] = [handle.left + handle.width / 2, handle.top + 200];
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 120, y, { steps: 6 });
+    for (const [by, least] of [[60, 30], [120, 60]] as const) {
+      await page.mouse.move(x - by, y, { steps: 3 });
+      await page.waitForFunction((popup, was) => document.querySelector(popup)!.getBoundingClientRect().width < was, {}, READING, first - least);
+      await fillsView(page);
+    }
     await page.mouse.up();
-    await page.waitForFunction((popup, was) => document.querySelector(popup)!.getBoundingClientRect().width < was - 60, {}, READING, first);
     const dragged = await fillsView(page);
     await sized(page, { ...LAPTOP, width: 1300 });
     await page.waitForFunction((popup, was) => document.querySelector(popup)!.getBoundingClientRect().width < was, {}, READING, dragged);

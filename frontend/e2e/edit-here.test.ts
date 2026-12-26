@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { type App, FIREFOX, hasHorizontalScroll, launch, seriousViolations } from "./harness";
 import { byMouse, byTouch, LAPTOP, longPress, type Press, sized } from "./popup-kit";
-import { type Box, box, CHOSEN, chosen, EDIT_HERE, middle, openDraft, overlap, PHONE, READ, rested, words } from "./read-kit";
+import { type Box, box, CHOSEN, chosen, cursorLine, EDIT_HERE, middle, openDraft, overlap, PHONE, READ, rested, words } from "./read-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const SURVEY = "#/drafts/dt-overview/survey";
@@ -26,16 +26,6 @@ async function wellPlaced(page: Page): Promise<void> {
   expect([button.left >= pane.left, button.right <= pane.right, button.top >= pane.top, button.bottom <= pane.bottom]).toEqual([true, true, true, true]);
   expect(Math.abs(button.top - Math.max(block.top, pane.top))).toBeLessThanOrEqual(1);
   expect(await page.evaluate((x, y) => document.elementFromPoint(x, y)?.closest("button")?.textContent, ...middle(button))).toBe("Edit here");
-}
-
-async function cursorLine(page: Page): Promise<string> {
-  const found = await page.waitForFunction(() => {
-    const at = document.getSelection()?.anchorNode;
-    if (!at || !document.querySelector("[data-edit-side] .cm-content")?.contains(document.activeElement)) return null;
-    const line = (at instanceof Element ? at : at.parentElement!).closest("[data-edit-side] .cm-line");
-    return line?.checkVisibility() ? line.textContent : null;
-  });
-  return (await found.jsonValue())!;
 }
 
 describe("Edit here, on a copy of the sample project", () => {

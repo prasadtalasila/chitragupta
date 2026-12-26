@@ -1,4 +1,4 @@
-// How long after a press, and how near to it in pixels, another counts as the rest of the same double-click or tap.
+// How long after a press, and how near to it in pixels, another counts as part of the same one.
 const SOON = 500;
 const NEAR = 24;
 

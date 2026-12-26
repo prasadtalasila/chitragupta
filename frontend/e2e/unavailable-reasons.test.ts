@@ -14,11 +14,10 @@ const WIDTHS = [
 ] as const;
 
 async function readsWell(page: Page): Promise<void> {
-  for (const dark of [false, true]) {
-    await page.evaluate((on) => document.documentElement.classList.toggle("dark", on), dark);
-    expect(await seriousViolations(page), dark ? "dark" : "light").toEqual([]);
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
+    expect(await seriousViolations(page), theme).toEqual([]);
   }
-  await page.evaluate(() => document.documentElement.classList.remove("dark"));
   expect(await hasHorizontalScroll(page)).toBe(false);
 }
 

@@ -57,7 +57,7 @@ describe("details in a popup, on a copy of the sample project", () => {
 
   afterAll(() => app?.close());
 
-  it.each([TABLET, LAPTOP])("opens and closes a topic group at $width px by $hand", async (at) => {
+  it.each([TABLET, { ...TABLET, hand: "mouse", press: byMouse }, LAPTOP])("opens and closes a topic group at $width px by $hand", async (at) => {
     await sized(page, at);
     const group = `g:${GROUP}`;
     await open(page, TOPICS, group);

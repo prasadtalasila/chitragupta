@@ -103,7 +103,7 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
     else line.value = next;
   }
 
-  // The rest of a double-click on the text is not a press on the button it brought, nor on the editor this opens.
+  // A second quick press on the text is not a press on the button it brought, nor on the editor this opens.
   function edit(at: number): void {
     if (presses.repeated()) return;
     presses.opened();

@@ -182,8 +182,8 @@ export function topPassage(page: Page, within: string): Promise<string | null> {
   });
 }
 
-export async function sized(page: Page, { width, height, tier }: { width: number; height: number; tier: string }): Promise<void> {
-  await page.setViewport({ width, height });
+export async function sized(page: Page, { width, height, tier, hasTouch }: { width: number; height: number; tier: string; hasTouch?: boolean }): Promise<void> {
+  await page.setViewport({ width, height, hasTouch });
   await page.waitForSelector(`body [data-tier="${tier}"]`);
 }
 

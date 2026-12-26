@@ -47,7 +47,17 @@ export function words(page: Page, selector: string, index = 0): Promise<[number,
 export const rested = (page: Page, ms = 600) => page.evaluate((wait) => new Promise((done) => setTimeout(done, wait)), ms);
 export const chosen = (page: Page) => page.$$eval(CHOSEN, (found) => found.map((each) => Number((each as HTMLElement).dataset.line)));
 
-export async function openDraft(page: Page, hash: string, size: { width: number; height: number; tier: string }): Promise<void> {
+export async function cursorLine(page: Page): Promise<string> {
+  const found = await page.waitForFunction(() => {
+    const at = document.getSelection()?.anchorNode;
+    if (!at || !document.querySelector("[data-edit-side] .cm-content")?.contains(document.activeElement)) return null;
+    const line = (at instanceof Element ? at : at.parentElement!).closest("[data-edit-side] .cm-line");
+    return line?.checkVisibility() ? line.textContent : null;
+  });
+  return (await found.jsonValue())!;
+}
+
+export async function openDraft(page: Page, hash: string, size: { width: number; height: number; tier: string; hasTouch?: boolean }): Promise<void> {
   await page.evaluate((to) => {
     localStorage.clear();
     location.hash = to;
