@@ -19,6 +19,7 @@ STARTUP = "runs at the server's start or in an agent's setup, before any core ca
 RUNTIME = "the webapp's runtime folder or scope file, outside the project's corpus and drafts"
 SIGN_OFF = "reads one spec or unit file for a sign-off card's digest, never the ledger"
 WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run on the executor"
+NAMED = "names one archive, only in a server run outside the root: lists drafts, reads manifests"
 CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
 CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
@@ -191,8 +192,8 @@ REGISTER = {
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/draft_writes.py",
-        "chitragupta.core.draft.dossier._archive.default_archive_name",
-    ): PURE,
+        "chitragupta.core.draft.dossier._archive_name.free_archive_name",
+    ): NAMED,
     ("_routes/project_reads.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.lines.module_form"): PURE,

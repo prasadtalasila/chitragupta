@@ -54,7 +54,13 @@ def _digested(root, monkeypatch):
     assert done.returncode == 0, done.stderr
 
 
+def _snapshotted(root, monkeypatch):
+    done = run_cli(root, "draft", "dossier", "snapshot", SURVEY, "--label", "first")
+    assert done.returncode == 0, done.stderr
+
+
 SETUPS = {
+    "snapshotted": _snapshotted,
     "digested": _digested,
     "loose": _loose,
     "no_ledger": _no_ledger,
@@ -125,6 +131,8 @@ def both(case, client, recorder, project, monkeypatch, tmp_path):
         _restore(start, project)
         cli_side, cli_changes = _side(project, lambda: cli(case))
         _restore(project, start)
+        for archive in project.glob("drafts-*.tar.gz"):
+            archive.unlink()
         recorder.taken()
         response, changes = _side(project, lambda: request(client, case))
         calls = recorder.taken()

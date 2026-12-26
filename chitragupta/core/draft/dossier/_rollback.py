@@ -81,13 +81,13 @@ def take_skill_snapshot(draft: Path, skill: str | None) -> Snapshot | None:
     )
 
 
-def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
+def held_files(snap: Snapshot, draft: Path, *, cannot: str = "rolled back to") -> dict[Path, Path]:
     """Keyed by the live path it was copied from, each checked to land inside the draft's directory
     or its dossier.
     """
     copied = snap.path / DOSSIER_COPY
     if not copied.is_dir():
-        raise VersionError(f"{snap.path.name} holds no dossier, so it cannot be rolled back to.")
+        raise VersionError(f"{snap.path.name} holds no dossier, so it cannot be {cannot}.")
     held = {}
     for source in sorted(snap.path.rglob("*")):
         if source.is_symlink():
@@ -100,15 +100,15 @@ def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
             root, relative = dossier_dir(draft), relative.relative_to(DOSSIER_COPY)
         if not config.resolves_inside(root / relative, root):
             raise OutsideProject(
-                f"{root / relative} resolves outside {root}; nothing was rolled back. "
-                "Remove the symlink, then roll back again."
+                f"{root / relative} resolves outside {root}, so {snap.path.name} cannot be "
+                f"{cannot}. Remove the symlink, then try again."
             )
         held[root / relative] = source
     return held
 
 
 def snapshot_files(draft: Path, ref: str) -> dict[Path, Path]:
-    return _held(resolve(draft, ref), draft)
+    return held_files(resolve(draft, ref), draft)
 
 
 def _inside(draft: Path, path: Path) -> None:
@@ -177,7 +177,7 @@ def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
             f"was rolled back. Roll back {snap.draft_name} instead, or "
             f"carry the text you want from it into {draft.name}."
         )
-    held = _held(snap, draft)
+    held = held_files(snap, draft)
     return RollbackPlan(snap.path.name, held, sorted(_live(draft) - set(held)))
 
 

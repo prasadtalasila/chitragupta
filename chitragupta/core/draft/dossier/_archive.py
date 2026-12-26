@@ -4,7 +4,6 @@ back.
 
 import tarfile
 from dataclasses import dataclass, field
-from datetime import date
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, results
@@ -15,13 +14,15 @@ from chitragupta.core.draft.dossier import (
     DossierError,
     _archive_authorship,
     _archive_tokens,
+    _archive_version,
     draft_relpath,
 )
 from chitragupta.core.draft.dossier._archive_checks import checked_members
+from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.tokens import _log
 
 
@@ -120,10 +121,25 @@ def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
     return relative
 
 
-def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Path, int]:
-    """The renders need `with_rendered`."""
-    _archive_authorship.record_authors(bundle_members(names, False))
-    members = bundle_members(names, with_rendered)
+def _version_bundle(
+    names: list[str], with_rendered: bool, at: str
+) -> tuple[list[tuple[Path, str]], dict[str, str]]:
+    if with_rendered:
+        raise UsageRefused("--at does not go with --with-rendered: a version holds no renders.")
+    snap, members = _archive_version.version_members(_archive_version.one_name(names), at)
+    return members, {_archive_version.VERSION_HEADER: snap.ref}
+
+
+def export(
+    names: list[str], out: Path, with_rendered: bool = False, at: str | None = None
+) -> tuple[Path, int]:
+    """The renders need `with_rendered`. `at` bundles one version, and nothing written after it."""
+    header: dict[str, str] = {}
+    if at is None:
+        _archive_authorship.record_authors(bundle_members(names, False))
+        members = bundle_members(names, with_rendered)
+    else:
+        members, header = _version_bundle(names, with_rendered, at)
     if not members:
         raise DossierError(
             "Nothing to export"
@@ -139,10 +155,10 @@ def export(names: list[str], out: Path, with_rendered: bool = False) -> tuple[Pa
                 "Replace it with the file it points to, then export again."
             )
     out.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(out, "w:gz") as archive:
+    with tarfile.open(out, "w:gz", format=tarfile.PAX_FORMAT, pax_headers=header) as archive:
         for path, name in members:
             archive.add(path, arcname=name)
-        carried = _archive_tokens.add_member(archive, [name for _, name in members])
+        carried = at is None and _archive_tokens.add_member(archive, [name for _, name in members])
     return out, len(members) + bool(carried)
 
 
@@ -198,24 +214,25 @@ class DossierExportPayload(Envelope, results.Noted):
     tokens_lines: int
 
 
-def default_archive_name(names: list[str]) -> Path:
-    label = "-".join(name.replace("/", "-") for name in names) or "all"
-    return Path(f"drafts-{label}-{date.today().isoformat()}.tar.gz")
-
-
 EXPORT = Invocation(
     "draft dossier export",
     Positional("names"),
     Option("out", "--out", kind="path"),
+    Option("at", "--at"),
     Flag("with_rendered", "--with-rendered"),
 )
 
 
 @results.command(EXPORT)
 def build_dossier_export(
-    names: list[str], *, out: "str | None" = None, with_rendered: bool = False
+    names: list[str],
+    *,
+    out: "str | None" = None,
+    with_rendered: bool = False,
+    at: "str | None" = None,
 ) -> DossierExportPayload:
-    written, count = export(names, Path(out) if out else default_archive_name(names), with_rendered)
+    named = Path(out) if out else free_archive_name(names, at)
+    written, count = export(names, named, with_rendered, at)
     return DossierExportPayload(
         archive=str(written),
         count=count,

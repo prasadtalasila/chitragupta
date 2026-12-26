@@ -1,13 +1,14 @@
 import asyncio
 import dataclasses
 import threading
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
-from chitragupta.core.draft import render_output
-from chitragupta.core.draft.dossier._archive import default_archive_name
+from chitragupta.core.draft import dossier, render_output
+from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
@@ -279,11 +280,27 @@ def _route(path):
 
 def test_the_archive_takes_the_clis_default_name_at_the_root_from_anywhere(root, monkeypatch):
     route = _route("/api/draft/dossier/export")
-    named = default_archive_name(["dt"]).as_posix()
+    named = free_archive_name(["dt"]).as_posix()
     assert route.arguments(route.body(names=["dt"])) == {"names": ["dt"], "with_rendered": False}
-    (root / "content" / "drafts").mkdir(parents=True, exist_ok=True)
     monkeypatch.chdir(root / "content" / "drafts")
     assert route.arguments(route.body(names=["dt"]))["out"] == f"../../{named}"
+    (root / named).write_bytes(b"")
+    later = named.replace(".tar.gz", "-2.tar.gz")
+    assert route.arguments(route.body(names=["dt"]))["out"] == f"../../{later}"
+
+
+def test_the_archive_of_one_version_is_named_for_it_from_anywhere(root, monkeypatch):
+    route = _route("/api/draft/dossier/export")
+    monkeypatch.setattr(config, "DRAFTS_DIR", root / "content" / "drafts")
+    draft = root / DRAFT
+    draft.write_text("one", encoding="utf-8")
+    dossier.init(draft, "survey")
+    dossier.take(draft, trigger="manual", label="first", with_dossier=True)
+    asked = {"names": ["a"], "with_rendered": False, "at": "first"}
+    assert route.arguments(route.body(names=["a"], at="first")) == asked
+    monkeypatch.chdir(root / "content" / "drafts")
+    named = f"../../drafts-a-v001-{date.today().isoformat()}.tar.gz"
+    assert route.arguments(route.body(names=["a"], at="first")) == {**asked, "out": named}
 
 
 @pytest.mark.parametrize("name", ["../drafts", "../../../etc", "/etc"])

@@ -73,7 +73,7 @@ VIEWS = (
         "/api/draft/dossier/export",
         "draft dossier export",
         "Export",
-        _same("names", "with_rendered"),
+        _same("names", "with_rendered", "at"),
         ("archive",),
     ),
     WriteView("/api/draft/registry/build", "draft registry build", "Build", _same("book")),

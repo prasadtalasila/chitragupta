@@ -156,6 +156,34 @@ class TestCli:
         assert dossier_cli.main(["restore", str(archive), "--force"]) == 0
         assert draft.is_file()
 
+    def test_export_at_backs_up_one_version(self, draft, tmp_path, capsys):
+        dossier_cli.main(["init", str(draft), "--genre", "survey"])
+        dossier_cli.main(["snapshot", str(draft), "--label", "first"])
+        kept = draft.read_bytes()
+        draft.write_text("# later\n", encoding="utf-8")
+        archive = tmp_path / "b.tar.gz"
+        argv = ["export", "dt-for-engineers/survey", "--at", "first", "--out", str(archive)]
+        assert dossier_cli.main(argv) == 0
+        assert dossier_cli.main(["restore", str(archive), "--force"]) == 0
+        assert draft.read_bytes() == kept
+
+    @pytest.mark.parametrize(
+        "argv, code, said",
+        [
+            (["--at", "first"], 2, "name exactly one"),
+            (["dt-for-engineers", "--at", "first"], 2, "names none"),
+            (["dt-for-engineers/survey", "--at", "first", "--with-rendered"], 2, "--with-rendered"),
+            (["dt-for-engineers/survey", "--at", "nope"], 1, "has no version 'nope'"),
+        ],
+    )
+    def test_export_at_refuses_in_one_line(self, draft, capsys, argv, code, said):
+        dossier_cli.main(["init", str(draft), "--genre", "survey"])
+        dossier_cli.main(["snapshot", str(draft), "--label", "first"])
+        capsys.readouterr()
+        assert dossier_cli.main(["export", *argv]) == code
+        err = capsys.readouterr().err
+        assert err.startswith("[error] ") and said in err and err.count("\n") == 1
+
     def test_rollback_is_a_dry_run_until_force(self, draft, capsys):
         dossier_cli.main(["init", str(draft), "--genre", "survey"])
         dossier_cli.main(["snapshot", str(draft), "--label", "sent"])

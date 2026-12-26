@@ -14,6 +14,12 @@ def _add_export_parser(sub) -> None:
     p_export.add_argument("names", nargs="*", help="Draft names to include (default: everything)")
     p_export.add_argument("--out", help="Archive path (default: drafts-<name>-<date>.tar.gz)")
     p_export.add_argument(
+        "--at",
+        metavar="REF",
+        help="Back up only this version of the one draft named: its number, label or directory "
+        "name (see `versions`). Not with --with-rendered",
+    )
+    p_export.add_argument(
         "--with-rendered",
         action="store_true",
         help="Include content/rendered/, and the .tex/.pdf renders "

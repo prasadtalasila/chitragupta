@@ -9,7 +9,8 @@ from typing import Annotated
 from pydantic import StringConstraints, model_validator
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive import build_dossier_export, default_archive_name
+from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.draft_diff._command import build_diff
 from chitragupta.core.draft.registry._commands import build_registry_build
@@ -100,18 +101,21 @@ def _diff(output_format: str) -> Callable[[Diff], dict]:
 class Export(Body):
     names: Many = ()
     with_rendered: bool = False
+    at: Text | None = None
 
 
-# The archive's default name lands in the working directory, as the CLI's does.
+# The core's default name lands in the working directory, so a server running elsewhere names the
+# archive at the root itself.
 def _export(body: Export) -> dict:
     for name in body.names:
         confined(str(config.DOSSIERS_DIR / name), "names", DOSSIERS)
-    named = default_archive_name(list(body.names)).as_posix()
-    out = confined(named, "out")
+    names, root, out = list(body.names), confined(".", "out"), None
+    if root != ".":
+        out = free_archive_name(names, body.at, Path(root)).as_posix()
     return {
-        "names": list(body.names),
+        "names": names,
         "with_rendered": body.with_rendered,
-        **given(out=None if out == named else out),
+        **given(at=body.at, out=out),
     }
 
 
