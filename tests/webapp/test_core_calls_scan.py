@@ -189,6 +189,11 @@ REGISTER = {
     ("agent/_feedback.py", "chitragupta.core.draft.authorship.run_now"): FEEDBACK,
     ("_executor.py", "chitragupta.core._journal.recover"): STARTED,
     ("_executor.py", "chitragupta.core._journal_recovery.findings"): STARTED,
+    ("_executor.py", "chitragupta.core.draft.dossier._archive_name.sweep_uploads"): STARTED,
+    (
+        "_routes/backup_upload.py",
+        "chitragupta.core.draft.dossier._archive_name.upload_holder",
+    ): PURE,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/output_files.py",

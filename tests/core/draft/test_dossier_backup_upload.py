@@ -1,12 +1,13 @@
 import errno
 import os
+import time
 
 import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import DossierError, _archive_name, _archive_tokens
 from chitragupta.core.draft.dossier._archive import restore
-from chitragupta.core.draft.dossier._archive_name import keep_upload
+from chitragupta.core.draft.dossier._archive_name import keep_upload, sweep_uploads, upload_holder
 from chitragupta.core.draft.dossier._backups import check_upload
 from tests.archive_kit import cut, huge, tar_of, tar_with
 
@@ -146,3 +147,47 @@ def test_a_token_log_past_its_limit_is_not_read(sent, monkeypatch):
         "tokens.jsonl in the archive is larger than 16 MB. In a terminal, "
         "`draft dossier restore` takes a larger one."
     )
+
+
+DAY = 86_400
+OLD = f".upload-{'0' * 32}.tmp"
+
+
+def _aged(path, seconds):
+    path.write_bytes(b"part")
+    when = time.time() - seconds
+    os.utime(path, (when, when))
+    return path
+
+
+def test_only_an_old_upload_that_was_never_finished_is_swept(root):
+    _aged(root / OLD, DAY + 60)
+    others = [
+        _aged(root / f".upload-{'1' * 32}.tmp", DAY - 60),
+        _aged(root / ".upload-notes.tmp", 2 * DAY),
+        _aged(root / f"x{OLD}", 2 * DAY),
+        _aged(root / "drafts-a.tar.gz", 2 * DAY),
+    ]
+    folder = root / f".upload-{'2' * 32}.tmp"
+    folder.mkdir()
+    os.utime(folder, (1, 1))
+    sweep_uploads()
+    assert sorted(root.iterdir()) == sorted([*others, folder])
+
+
+def test_the_sweep_follows_no_link(root, tmp_path_factory):
+    kept = _aged(tmp_path_factory.mktemp("elsewhere") / "mine", 2 * DAY)
+    link = root / OLD
+    try:
+        link.symlink_to(kept)
+        os.utime(link, (1, 1), follow_symlinks=False)
+    except (OSError, NotImplementedError):
+        pytest.skip("links not supported here")
+    sweep_uploads()
+    assert link.is_symlink() and kept.exists()
+
+
+def test_a_new_holder_is_one_the_sweep_knows(root):
+    _aged(upload_holder(), 2 * DAY)
+    sweep_uploads()
+    assert list(root.iterdir()) == []

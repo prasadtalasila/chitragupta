@@ -19,6 +19,7 @@ from chitragupta.core import config, results
 from chitragupta.core._journal import recover
 from chitragupta.core._journal_recovery import findings
 from chitragupta.core._journal_steps import CHANGED
+from chitragupta.core.draft.dossier._archive_name import sweep_uploads
 from chitragupta.core.refusals import Conflict
 
 THREAD_NAME = "chitragupta-core"
@@ -107,10 +108,18 @@ def finish_journals() -> None:
             )
 
 
+def clear_uploads() -> None:
+    try:
+        sweep_uploads()
+    except OSError as exc:
+        log.warning("An unfinished upload could not be removed at start-up: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Before any request, and not on the core thread, which a restarted lifespan has shut down.
     finish_journals()
+    clear_uploads()
     app.state.spares.prime()
     try:
         yield

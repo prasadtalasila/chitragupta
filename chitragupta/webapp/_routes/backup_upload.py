@@ -8,7 +8,6 @@ request ends.
 import asyncio
 import contextlib
 import functools
-import secrets
 from collections.abc import Iterator
 from concurrent.futures import Future
 from pathlib import Path
@@ -18,8 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
-from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive_name import keep_upload
+from chitragupta.core.draft.dossier._archive_name import keep_upload, upload_holder
 from chitragupta.core.draft.dossier._backups import check_upload
 from chitragupta.core.refusals import Conflict, EnvironmentRefused, Refusal
 from chitragupta.webapp import _executor, _spare
@@ -79,7 +77,9 @@ async def upload(request: Request) -> JSONResponse:
         return refusal
     sent = validated(request, Sent)
     draft = None if sent.draft is None else confined(sent.draft, "draft", DRAFTS)
-    held = config.PROJECT_ROOT / f".upload-{secrets.token_hex(16)}.tmp"
+    # Here too, though the check asks again: not after 200 MB have been sent.
+    _executor.refuse_if_moved(request.app.state.core)
+    held = upload_holder()
     check = None
     try:
         with _saving():

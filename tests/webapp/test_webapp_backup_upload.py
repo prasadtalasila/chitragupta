@@ -4,6 +4,7 @@ import errno
 import http.client
 import io
 import json
+import os
 import socket
 import tarfile
 import threading
@@ -11,11 +12,13 @@ import time
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from chitragupta.core import config
+from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _guards, _server, _spare
 from chitragupta.webapp._app import build_app
-from tests.archive_kit import cut, huge, tar_of
+from tests.archive_kit import cut, huge, tar_of, tar_with
 from tests.webapp.authored import BASE, HEADERS, SURVEY
 from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
@@ -123,6 +126,9 @@ def _cut_off(path):
         (tar_of, ["drafts/a.md", "/etc/cron.d/x"], "'/etc/cron.d/x' escapes"),
         (tar_of, ["drafts/a.md", "papers/x.pdf"], "'papers/x.pdf' is not under"),
         (tar_of, ["dossiers/a/scope.md"], "This backup holds no drafts."),
+        (tar_of, ["drafts/z", "drafts/z/b.md"], "'drafts/z' is a file and a folder"),
+        (tar_of, ["drafts/" + "x" * 300], f"'drafts/{'x' * 53}'... is too long a name"),
+        (tar_with, [{"drafts/a.md": b"", "tokens.jsonl": b"?"}], "tokens.jsonl line 1 in the"),
         (huge, [], "It unpacks to more than 2 GB"),
     ],
 )
@@ -161,6 +167,38 @@ def test_it_needs_the_token_and_the_origin(project, client, backup):
     assert client.post(UPLOAD, headers={"Origin": BASE}, **asked).status_code == 401
     assert client.post(UPLOAD, headers=AUTH, **asked).status_code == 403
     assert _root() == before
+
+
+def test_a_changed_config_file_is_said_before_the_file_is_read(app, monkeypatch):
+    def moved(_core):
+        raise Conflict("config.toml changed")
+
+    async def unread():
+        raise AssertionError("the body was read")
+
+    monkeypatch.setattr(_executor, "refuse_if_moved", moved)
+    before = _root()
+    status, body = asyncio.run(_posted(app, unread, 10))
+    assert (status, body["refusal"]["message"]) == (409, "config.toml changed")
+    assert _root() == before
+
+
+def test_a_start_sweeps_what_a_killed_webapp_left(project, app):
+    old = project / f".upload-{'0' * 32}.tmp"
+    old.write_bytes(b"part")
+    os.utime(old, (1, 1))
+    with TestClient(app, base_url=BASE):
+        assert not old.exists()
+
+
+def test_a_sweep_that_fails_is_logged_and_the_webapp_starts(app, monkeypatch, caplog):
+    def denied():
+        raise PermissionError(errno.EACCES, "Permission denied")
+
+    monkeypatch.setattr(_executor, "sweep_uploads", denied)
+    with TestClient(app, base_url=BASE) as started:
+        assert started.get("/api/status", headers=AUTH).status_code == 200
+    assert "An unfinished upload could not be removed" in caplog.text
 
 
 async def _posted(app, receive, length):
