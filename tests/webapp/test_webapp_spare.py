@@ -213,8 +213,30 @@ def test_serve_ends_the_child_when_its_input_closes_before_the_answer_is_taken(t
     out = io.BytesIO()
     with sent:
         _spare_worker.serve((), sent, out, leave)
-    assert left == [_spare_worker.ORPHANED]
-    assert _spare_worker.read_frame(io.BytesIO(out.getvalue()))[0] == "ok"
+    assert set(left) == {_spare_worker.ORPHANED}
+    assert out.getvalue() == b""
+
+
+def test_an_orphan_whose_call_ends_while_its_programs_are_stopped_still_leaves_orphaned(
+    tmp_path, monkeypatch
+):
+    gate = tmp_path / "gate"
+    returned = threading.Event()
+    left = []
+
+    def stopping():
+        gate.write_text("go", encoding="utf-8")
+        returned.wait(WAIT)
+
+    monkeypatch.setattr(_spare_worker, "_stop_started", stopping)
+    sent, _ = _piped(_spare_worker.framed((builders.__name__, "held", {"gate": str(gate)})))
+    out = io.BytesIO()
+    with sent:
+        _spare_worker.serve((), sent, out, left.append)
+    seen = list(left)
+    returned.set()
+    assert seen == [_spare_worker.ORPHANED]
+    assert out.getvalue() == b""
 
 
 def _until(check, seconds=WAIT / 3):
@@ -360,7 +382,6 @@ def _reaped(pid):
             os.kill(pid, 9)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in render never starts there")
 def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
     pidfile = tmp_path / "grandchild"
     child = _spare.start(WARM, _jobs.environment())
@@ -378,7 +399,6 @@ def test_a_spare_whose_server_is_gone_ends_the_render_it_started(tmp_path):
         _reaped(grandchild)
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in render never starts there")
 def test_close_ends_a_running_call_and_the_render_it_started_without_a_kill(tmp_path):
     pidfile = tmp_path / "grandchild"
     spares = _spare.Spares(WARM)
@@ -434,9 +454,9 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
 
 def test_serve_imports_the_warm_modules_then_answers_one_call(monkeypatch):
     monkeypatch.delitem(sys.modules, "tests.webapp._spare_builders")
-    sent, _ = _piped(_spare_worker.framed((builders.__name__, "missing", {})))
+    sent, held = _piped(_spare_worker.framed((builders.__name__, "missing", {})), held=True)
     out = io.BytesIO()
-    with sent:
+    with sent, held:
         _spare_worker.serve(WARM, sent, out, lambda _code: None)
     assert "tests.webapp._spare_builders" in sys.modules
     kind, (module, name, args, state) = _spare_worker.read_frame(io.BytesIO(out.getvalue()))

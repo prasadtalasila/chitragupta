@@ -168,7 +168,7 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     state.accepted = { citekey: card.citekey, line: card.line, ids };
     await load(true);
-    if (state.accepted) hold();
+    hold();
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {

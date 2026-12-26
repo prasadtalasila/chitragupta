@@ -63,14 +63,29 @@ def encoded(answer: tuple[str, Any]) -> bytes:
         return pickle.dumps(raised(RuntimeError(UNPICKLABLE.format(error=exc))))
 
 
-def _orphaned(fd: int, answered: threading.Event, leave: Callable[[int], object]) -> None:
+class _Fate:
+    """The first of the answer and the server's going decides, under one lock: stopping a call's
+    programs can end the call, and its answer must not then win (Windows' tree kill is slow).
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._decided: str | None = None
+
+    def decide(self, outcome: str) -> bool:
+        with self._lock:
+            self._decided = self._decided or outcome
+            return self._decided == outcome
+
+
+def _orphaned(fd: int, fate: _Fate, leave: Callable[[int], object]) -> None:
     # The server writes nothing after the request and keeps stdin open until it has read the answer,
     # so a read that returns before the answer is written means it died; after, the child is left to
     # exit by the normal path, its atexit handlers included. The raw fd, never the buffered reader:
     # a lock this thread held would abort the interpreter's own shutdown.
     with contextlib.suppress(OSError):
         os.read(fd, 1)
-    if not answered.is_set():
+    if fate.decide("orphaned"):
         _stop_started()
         leave(ORPHANED)
 
@@ -93,14 +108,16 @@ def serve(
     asked = read_frame(reader)
     if asked is None:
         return
-    answered = threading.Event()
-    watch = (reader.fileno(), answered, leave)
+    fate = _Fate()
+    watch = (reader.fileno(), fate, leave)
     threading.Thread(target=_orphaned, args=watch, name=WATCHER, daemon=True).start()
     answer = packed(encoded(answer_of(*asked)))
     # Before the write: the server may read the answer and close stdin before the flush returns.
-    answered.set()
-    writer.write(answer)
-    writer.flush()
+    if fate.decide("answered"):
+        writer.write(answer)
+        writer.flush()
+    else:
+        leave(ORPHANED)
 
 
 @contextlib.contextmanager

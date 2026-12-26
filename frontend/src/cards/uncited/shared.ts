@@ -119,7 +119,7 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     state.accepted = { line: card.line, id: card.id };
     await load();
-    if (state.accepted) hold();
+    hold();
   }
 
   async function unaccept(id: string): Promise<void> {
