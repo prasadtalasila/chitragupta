@@ -18,7 +18,7 @@ import {
 import { panesShown } from "./page-checks";
 
 const ICONS = 'nav[aria-label="Draft steps, icons"]';
-const STEPS = `${ICONS} button[aria-label="Steps"]`;
+const STEPS = `${ICONS} button[aria-label="Show the draft steps"]`;
 
 describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
   let app: App;

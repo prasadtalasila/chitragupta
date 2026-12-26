@@ -134,9 +134,14 @@ describe("the Topics views", () => {
   it("repaints from the tokens when the theme changes, and lets cytoscape go on leaving the view", async () => {
     await topicsAt("/corpus/topics/graph");
     const cy = last();
-    useThemeStore().cycle();
+    useThemeStore().toggle();
     await settled();
     expect(cy.styles).toHaveLength(2);
+    useThemeStore().$patch({ mode: "system", systemDark: false });
+    await settled();
+    useThemeStore().$patch({ systemDark: true });
+    await settled();
+    expect(cy.styles).toHaveLength(4);
     await switchTo("table");
     expect(cy.destroyed).toBe(true);
   });

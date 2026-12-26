@@ -12,6 +12,7 @@ import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
+import { useSidePane } from "@/shell/useSidePane";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { usePointsStore } from "@/stores/points";
@@ -40,6 +41,7 @@ const rendered = useRenderedStore();
 const tokens = useTokensStore();
 const shell = useShellStore();
 const layout = useLayoutStore();
+const sidePane = useSidePane();
 const agent = useAgentStore();
 const points = usePointsStore();
 const shown = ref<InstanceType<typeof StepView> | null>(null);
@@ -146,9 +148,9 @@ function select(id: string): void {
   setQuery({ step: id, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined) });
 }
 
-function openGroup(group: Group | null): void {
-  only.value = group;
-  shell.corpusDrawerOpen = true;
+function openGroup(group: Group): void {
+  if (!sidePane.beside.value) only.value = group;
+  void sidePane.open(group);
 }
 
 function addStep(id: string): void {

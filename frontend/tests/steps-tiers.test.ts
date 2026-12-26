@@ -24,11 +24,11 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 describe("the draft steps at 1024px", () => {
-  it("draws one icon per shown group, opens that group's steps in a sheet that a choice closes, and the whole menu from Steps", async () => {
+  it("draws one icon per shown group, opens that group's steps in a sheet that a choice closes, and the whole menu from the arrow", async () => {
     const { router } = await stepsAt(observer, 1024);
     expect(useLayoutStore().tier).toBe("medium");
     const icons = document.querySelector('nav[aria-label="Draft steps, icons"]')!;
-    expect([...icons.querySelectorAll("button")].map((found) => found.getAttribute("aria-label"))).toEqual(["Steps", "Prepare", "Draft", "Review", "Cost", "Backup"]);
+    expect([...icons.querySelectorAll("button")].map((found) => found.getAttribute("aria-label"))).toEqual(["Show the draft steps", "Prepare", "Draft", "Review", "Cost", "Backup"]);
     expect(icons.querySelector('[aria-current="true"]')?.getAttribute("aria-label")).toBe("Draft");
     const review = button("Review");
     review.focus();
@@ -40,14 +40,14 @@ describe("the draft steps at 1024px", () => {
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(false);
     expect(router.currentRoute.value.query.step).toBe("style");
-    button("Steps").click();
+    button("Show the draft steps").click();
     await settle();
     expect(menu(document.querySelector('[role="dialog"]')!)).toHaveLength(5);
   });
 
   it("opens the palette from the sheet, closing the sheet first", async () => {
     await stepsAt(observer, 1024);
-    button("Steps").click();
+    button("Show the draft steps").click();
     await settle();
     button("Advanced").click();
     await settle();

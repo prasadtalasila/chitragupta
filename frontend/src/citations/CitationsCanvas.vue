@@ -129,7 +129,7 @@ watch(
   { immediate: true },
 );
 watch(
-  () => theme.mode,
+  () => theme.dark,
   () => cy!.style(painted()),
 );
 

@@ -99,7 +99,7 @@ describe("the docs button", () => {
     expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Help");
     docs.click();
     await settle();
-    expect(router.currentRoute.value.query.help).toBe("");
+    expect(router.currentRoute.value.query.help).toBe("here");
   });
 });
 
@@ -117,8 +117,12 @@ describe("AppShell's Help and shortcut keys", () => {
     expect(dialog()).toBeNull();
     expect(key({ key: "F1", code: "F1" }, textBox()).defaultPrevented).toBe(true);
     await settle();
-    expect(router.currentRoute.value.query.help).toBe("");
+    expect(router.currentRoute.value.query.help).toBe("here");
     expect(dialog()?.textContent).toContain("Help");
+    await router.replace({ query: { step: "outline", help: "readme" } });
+    key({ key: "F1" });
+    await settle();
+    expect(router.currentRoute.value.query.help).toBe("readme");
   });
 
   it("opens the shortcut list with Ctrl+/ from a text box, closing Help", async () => {
@@ -141,7 +145,7 @@ describe("AppShell's Help and shortcut keys", () => {
     key({ key: "F1" });
     await settle();
     expect(useShellStore().shortcutsOpen).toBe(false);
-    expect(router.currentRoute.value.query.help).toBe("");
+    expect(router.currentRoute.value.query.help).toBe("here");
   });
 
   it("leaves Esc to an open Help sheet or shortcut list", async () => {

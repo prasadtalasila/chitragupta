@@ -11,6 +11,7 @@ import { mountWithApp, unmountAll } from "./helpers";
 
 const CONTENTS = [
   { title: "Home", slug: "readme" },
+  { title: "Outline and retrieval", slug: "web-outline-and-retrieval" },
   { title: "Writing", children: [{ title: "Book", children: [{ title: "Outline", slug: "book-outline" }] }] },
 ];
 
@@ -20,6 +21,9 @@ const PAGES: Record<string, string> = {
     ' and <a href="#/?help=readme" data-help="readme" data-at="more">more</a>' +
     ' or <a href="https://example.org" target="_blank" rel="noopener noreferrer">a site</a>' +
     ' or <a href="#/?help=book-outline" data-help="book-outline">the outline page</a>.</p><h2 id="help-more">More</h2>',
+  "help/web-outline-and-retrieval.html":
+    '<h1 id="help--outline">Outline and retrieval</h1><h2 id="help--step-1-declare-your-own-structure">Declare</h2>' +
+    '<p><a href="#/?help=readme" data-help="readme" data-at="more">home, more</a> <a href="#/?help=web-outline-and-retrieval" data-help="web-outline-and-retrieval" data-at="-outline">up</a></p>',
   "help/book-outline.html": '<h1 id="help-outline">Outline</h1><h2 id="help--the-plan">🗺 The plan</h2>',
 };
 
@@ -54,7 +58,7 @@ function click(element: Element): MouseEvent {
 
 async function openAt(help: string | null, pane = "agent") {
   const mounted = await mountWithApp(HelpSheet);
-  await mounted.router.replace({ query: { pane, help } });
+  await mounted.router.replace({ query: { step: "outline", pane, help } });
   await settle();
   return mounted;
 }
@@ -103,7 +107,7 @@ describe("HelpSheet", () => {
     const { router } = await openAt("");
     expect(click(link("Home")).defaultPrevented).toBe(true);
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ pane: "agent", help: "readme" });
+    expect(router.currentRoute.value.query).toEqual({ step: "outline", pane: "agent", help: "readme" });
     expect(client.getAssetText).toHaveBeenCalledWith("help/readme.html");
     const article = sheet().querySelector("article") as HTMLElement;
     expect(article.querySelector("h1")?.textContent).toBe("Home");
@@ -181,7 +185,7 @@ describe("HelpSheet", () => {
     const { router } = await openAt("", "paper");
     button("Close").click();
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ pane: "paper" });
+    expect(router.currentRoute.value.query).toEqual({ step: "outline", pane: "paper" });
   });
 
   it("opens the shortcut list in its place", async () => {
@@ -190,5 +194,69 @@ describe("HelpSheet", () => {
     await settle();
     expect(useShellStore().shortcutsOpen).toBe(true);
     expect(router.currentRoute.value.query.help).toBeUndefined();
+  });
+});
+
+describe("This page and All help", () => {
+  const HERE = "help--step-1-declare-your-own-structure";
+
+  async function openHere() {
+    const mounted = await mountWithApp(HelpSheet);
+    await mounted.router.replace({ query: { step: "outline", help: "here" } });
+    await settle();
+    return mounted;
+  }
+
+  function pressed(): string[] {
+    return [...sheet().querySelectorAll('[role="group"][aria-label="Help shown"] [aria-pressed="true"]')].map((found) => found.textContent!.trim());
+  }
+
+  it("opens the guide at the current step's section, with no way back to the contents but All help", async () => {
+    await openHere();
+    expect(pressed()).toEqual(["This page"]);
+    expect(client.getAssetText).toHaveBeenCalledWith("help/web-outline-and-retrieval.html");
+    expect(document.activeElement?.id).toBe(HERE);
+    expect(button("Contents")).toBeUndefined();
+  });
+
+  it("shows the full contents one press away, and comes back to the section", async () => {
+    const { router } = await openHere();
+    button("All help").click();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ step: "outline", help: "" });
+    expect(pressed()).toEqual(["All help"]);
+    expect(sheet().querySelector('nav[aria-label="Help contents"]')).not.toBeNull();
+    button("This page").click();
+    await settle();
+    expect(router.currentRoute.value.query.help).toBe("here");
+    expect(document.activeElement?.id).toBe(HERE);
+  });
+
+  it("opens a link to another guide page under All help, at its heading", async () => {
+    const { router } = await openHere();
+    click(link("home, more"));
+    await settle();
+    expect(router.currentRoute.value.query.help).toBe("readme");
+    expect(pressed()).toEqual(["All help"]);
+    expect(button("Contents")).toBeDefined();
+    expect(document.activeElement?.id).toBe("help-more");
+  });
+
+  it("moves within the guide page without leaving This page", async () => {
+    await openHere();
+    click(link("up"));
+    await settle();
+    expect(pressed()).toEqual(["This page"]);
+    expect(document.activeElement?.id).toBe("help--outline");
+  });
+
+  it("returns to the section from the same guide page opened under All help", async () => {
+    await openAt("web-outline-and-retrieval");
+    expect(pressed()).toEqual(["All help"]);
+    expect(document.activeElement).toBe(sheet().querySelector("article"));
+    button("This page").click();
+    await settle();
+    expect(document.activeElement?.id).toBe("help--step-1-declare-your-own-structure");
+    expect(client.getAssetText).toHaveBeenCalledTimes(1);
   });
 });

@@ -18,6 +18,7 @@ const props = defineProps<{ screen: Screen; sideTitle?: string }>();
 const layout = useLayoutStore();
 const shell = useShellStore();
 const spec = computed(() => SCREENS[props.screen]);
+const drawer = computed(() => (layout.tier === "medium" || layout.yielded) && spec.value.side !== null);
 const side = ref<InstanceType<typeof SidePanel> | null>(null);
 const agent = ref<InstanceType<typeof SidePanel> | null>(null);
 
@@ -30,6 +31,10 @@ watch(
   },
   { flush: "sync" },
 );
+// The tier can stay the same while a yielded pane gets its room back, which removes the drawer without closing it.
+watch(drawer, (drawn) => {
+  if (!drawn) shell.corpusDrawerOpen = false;
+});
 function restore(event: Event): void {
   if (!opener?.isConnected) return;
   event.preventDefault();
@@ -67,7 +72,7 @@ function restore(event: Event): void {
     <slot name="narrow"><slot name="flex" /></slot>
     <template v-if="spec.second" #second><slot name="flex" /></template>
   </NarrowTabs>
-  <Sheet v-if="(layout.tier === 'medium' || layout.yielded) && spec.side" v-model:open="shell.corpusDrawerOpen">
+  <Sheet v-if="drawer" v-model:open="shell.corpusDrawerOpen">
     <SheetContent side="left" class="gap-0 p-0" @close-auto-focus="restore">
       <SheetTitle class="sr-only">{{ sideTitle }}</SheetTitle>
       <SheetDescription class="sr-only">{{ sideTitle }}, in a drawer.</SheetDescription>

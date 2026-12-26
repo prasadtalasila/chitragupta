@@ -12,6 +12,7 @@ import PaneSection from "@/panes/PaneSection.vue";
 import RunsView from "@/runs/RunsView.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
+import { useSidePane } from "@/shell/useSidePane";
 import { useShellStore } from "@/stores/shell";
 import TokensPage from "@/tokens/TokensPage.vue";
 import TopicsView from "@/topics/TopicsView.vue";
@@ -22,6 +23,7 @@ const QueryView = defineAsyncComponent(() => import("@/query/QueryView.vue"));
 
 const route = useRoute();
 const shell = useShellStore();
+const side = useSidePane();
 const only = ref<CorpusGroup | null>(null);
 const view = computed(() => corpusView(route.meta.view));
 const title = computed(() => {
@@ -37,8 +39,8 @@ watch(
 );
 
 function openGroup(group: CorpusGroup): void {
-  only.value = group;
-  shell.corpusDrawerOpen = true;
+  if (!side.beside.value) only.value = group;
+  void side.open(group);
 }
 </script>
 

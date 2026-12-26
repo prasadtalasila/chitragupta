@@ -115,7 +115,7 @@ onMounted(() => {
 
 watch(elements, redraw);
 watch(
-  () => theme.mode,
+  () => theme.dark,
   () => cy!.style(styleOf(paletteOf(host.value!))),
 );
 

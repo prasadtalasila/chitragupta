@@ -12,7 +12,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import { useThemeStore } from "@/stores/theme";
 
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, stubResizeObserver, systemTheme, unmountAll } from "./helpers";
 
 async function settle() {
   await flushPromises();
@@ -52,7 +52,7 @@ describe("TopBar", () => {
     expect(text).not.toContain("reading only");
     if (width === 1440) {
       expect(header.querySelector("[role=status] .sr-only")).toBeNull();
-      expect(button("Theme: system")).toBeDefined();
+      expect(button("Use the dark theme")).toBeDefined();
     }
   });
 
@@ -97,14 +97,14 @@ describe("TopBar", () => {
     useLayoutStore().setWidth(375);
     await nextTick();
     const header = document.querySelector("header") as HTMLElement;
-    expect(button("Theme: system")).toBeUndefined();
+    expect(button("Use the dark theme")).toBeUndefined();
     expect(header.querySelector("[role=status] .sr-only")?.textContent).toBe("Connecting");
     button("Menu").click();
     await settle();
     expect(useShellStore().menuOpen).toBe(true);
     const sheet = document.querySelector('[role="dialog"]') as HTMLElement;
     expect(sheet.textContent).not.toContain("reading only");
-    expect(sheet.querySelector('[aria-label="Theme: system"]')).not.toBeNull();
+    expect(sheet.querySelector('[aria-label="Use the dark theme"]')).not.toBeNull();
     button("Close").click();
     await settle();
     expect(useShellStore().menuOpen).toBe(false);
@@ -112,17 +112,21 @@ describe("TopBar", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("is named for the current mode, cycles on click and shows its name in a tooltip on focus", async () => {
+  it.each([
+    [false, "Use the dark theme", "Use the light theme"],
+    [true, "Use the light theme", "Use the dark theme"],
+  ])("is named for the theme a press gives, and shows its name in a tooltip on focus (dark system: %s)", async (dark, first, then) => {
+    systemTheme(dark);
     await mountWithApp(ThemeToggle);
     const toggle = document.querySelector("button") as HTMLButtonElement;
-    expect(toggle.getAttribute("aria-label")).toBe("Theme: system");
+    expect(toggle.getAttribute("aria-label")).toBe(first);
     toggle.click();
     await nextTick();
-    expect(useThemeStore().mode).toBe("light");
-    expect(toggle.getAttribute("aria-label")).toBe("Theme: light");
+    expect(useThemeStore().dark).toBe(!dark);
+    expect(toggle.getAttribute("aria-label")).toBe(then);
     toggle.focus();
     await settle();
-    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Theme: light");
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toBe(then);
   });
 });
 

@@ -118,7 +118,7 @@ describe("the book's states and tiers", () => {
     const { router } = await bookAt(1024);
     expect(useLayoutStore().tier).toBe("medium");
     const dots = [...document.querySelectorAll('nav[aria-label="Book pipeline, dots"] button')];
-    expect(dots.map((found) => found.getAttribute("aria-label"))).toEqual(["Outline, changed since sign-off", "Chapters, pending", "Assemble, blocked", "Read, pending"]);
+    expect(dots.map((found) => found.getAttribute("aria-label"))).toEqual(["Show the book pipeline", "Outline, changed since sign-off", "Chapters, pending", "Assemble, blocked", "Read, pending"]);
     button("Chapters, pending").click();
     await settle();
     expect(router.currentRoute.value.query).toMatchObject({ stop: "chapters" });
