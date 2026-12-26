@@ -157,6 +157,200 @@ def test_codex_missing_file(tmp_path):
         _codex.reading(tmp_path / "none.jsonl")
 
 
+def _rollout(folder, thread, root, parent, out, *more, date="2026-12-31T10-00-00"):
+    path = folder / f"rollout-{date}-{thread}.jsonl"
+    meta = {"id": thread, "session_id": root, "parent_thread_id": parent}
+    rows = [{"type": "session_meta", "payload": meta}, *more, _token_count(100, 50, out)]
+    _write(path, rows)
+    return path
+
+
+def _tree(tmp_path):
+    folder = tmp_path / "sessions" / "2026" / "12" / "31"
+    root = _rollout(folder, "root", "root", None, 5)
+    _rollout(folder, "child", "root", "root", 7)
+    _rollout(folder, "grandchild", "root", "child", 2)
+    _rollout(folder, "other", "other", None, 90)
+    return root
+
+
+def test_codex_adds_the_threads_of_its_tree(tmp_path):
+    got = _codex.reading(_tree(tmp_path))
+    assert got.usage["output"] == 14
+    assert (got.usage["fresh"], got.usage["cache_read"]) == (150, 150)
+    assert (got.subagents, got.agent, got.own) == (True, None, None)
+
+
+def test_codex_reads_a_child_by_its_first_meta_row(tmp_path):
+    root = _tree(tmp_path)
+    copied = {"id": "root", "session_id": "root", "parent_thread_id": None}
+    _rollout(root.parent, "child", "root", "root", 7, {"type": "session_meta", "payload": copied})
+    got = _codex.reading(root)
+    assert (got.usage["output"], got.usage["fresh"], got.subagents) == (14, 150, True)
+
+
+def test_codex_counts_a_child_in_the_next_days_folder(tmp_path):
+    root = _rollout(tmp_path / "sessions" / "2026" / "12" / "31", "root", "root", None, 5)
+    after = tmp_path / "sessions" / "2027" / "01" / "01"
+    _rollout(after, "child", "root", "root", 7, date="2027-01-01T00-01-00")
+    assert _codex.reading(root).usage["output"] == 12
+
+
+def test_codex_opens_no_rollout_from_long_before_the_root(tmp_path, monkeypatch):
+    root = _tree(tmp_path)
+    month = tmp_path / "sessions" / "2026" / "12"
+    near = _rollout(month / "30", "near", "near", None, 1)
+    old = _rollout(month / "29", "old", "old", None, 1)
+    opened = []
+    real = _codex.meta
+    monkeypatch.setattr(_codex, "meta", lambda path: opened.append(path) or real(path))
+    _codex.reading(root)
+    assert near in opened
+    assert old not in opened
+
+
+def test_codex_reads_beside_a_rollout_outside_the_day_folders(tmp_path):
+    root = _rollout(tmp_path, "root", "root", None, 5)
+    _rollout(tmp_path, "child", "root", "root", 7)
+    assert _codex.reading(root).usage["output"] == 12
+
+
+def test_codex_names_the_calling_thread_and_its_subtree(tmp_path):
+    got = _codex.reading(_tree(tmp_path), thread="child")
+    assert (got.agent, got.own["output"], got.usage["output"]) == ("child", 9, 14)
+
+
+def test_codex_keeps_the_roots_model_and_effort(tmp_path):
+    folder = tmp_path / "sessions" / "2026" / "12" / "31"
+    turns = [
+        {"type": "turn_context", "payload": {"model": model, "effort": effort}}
+        for model, effort in (("big", "high"), ("small", "low"))
+    ]
+    root = _rollout(folder, "root", "root", None, 5, turns[0])
+    _rollout(folder, "child", "root", "root", 7, turns[1])
+    got = _codex.reading(root, thread="child")
+    assert (got.model, got.effort) == ("big", "high")
+
+
+def test_codex_without_a_session_id_says_subagents_are_unknown(tmp_path):
+    root = _rollout(tmp_path, "root", None, None, 5)
+    _rollout(tmp_path, "child", None, "root", 7)
+    got = _codex.reading(root)
+    assert (got.usage["output"], got.subagents) == (5, False)
+
+
+def test_codex_a_child_that_vanishes_leaves_subagents_unknown(tmp_path, monkeypatch):
+    root = _tree(tmp_path)
+    child = root.with_name(root.name.replace("root", "child"))
+    real = _codex._scan
+
+    def scan(path):
+        if path == child:
+            raise FileNotFoundError(path)
+        return real(path)
+
+    monkeypatch.setattr(_codex, "_scan", scan)
+    got = _codex.reading(root, thread="child")
+    assert (got.usage["output"], got.subagents) == (7, False)
+    assert (got.agent, got.own) == (None, None)
+
+
+def test_codex_a_child_whose_total_is_not_a_number_leaves_subagents_unknown(tmp_path):
+    root = _tree(tmp_path)
+    bad = _token_count(100, 50, 7)
+    bad["payload"]["info"]["total_token_usage"]["output_tokens"] = "many"
+    child = root.with_name(root.name.replace("root", "child"))
+    with child.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(bad) + "\n")
+    got = _codex.reading(root)
+    assert (got.usage["output"], got.subagents) == (7, False)
+
+
+def test_codex_a_rollout_whose_first_row_cannot_be_read_leaves_subagents_unknown(tmp_path):
+    root = _tree(tmp_path)
+    (root.parent / "rollout-2026-12-31T11-00-00-odd.jsonl").mkdir()
+    got = _codex.reading(root)
+    assert (got.usage["output"], got.subagents) == (14, False)
+
+
+def _meta_row(thread, root, parent):
+    meta = {"id": thread, "session_id": root, "parent_thread_id": parent}
+    return {"type": "session_meta", "payload": meta}
+
+
+@pytest.mark.parametrize(
+    "first_rows",
+    [
+        ['{"type":"session_me'],
+        ['{"type":"session_me', _meta_row("root", "root", None)],
+        ['{"type":"session_me', _meta_row("child", "root", "root")],
+        [_meta_row("late", None, "root")],
+        [_meta_row("late", None, "zchild")],
+    ],
+    ids=["no meta", "copied root meta", "copied child meta", "no session", "no session, nested"],
+)
+def test_codex_a_rollout_that_may_be_a_subagents_leaves_subagents_unknown(tmp_path, first_rows):
+    root = _rollout(tmp_path, "root", "root", None, 5)
+    _rollout(tmp_path, "child", "root", "root", 7)
+    _rollout(tmp_path, "zchild", "root", "root", 2)
+    assert _codex.reading(root).subagents is True
+    late = tmp_path / "rollout-2026-12-31T10-00-00-late.jsonl"
+    _write(late, [*first_rows, _token_count(100, 50, 7)])
+    assert _codex.reading(root).subagents is False
+
+
+@pytest.mark.parametrize("parent", [None, "elsewhere"])
+def test_codex_an_unrelated_old_rollout_leaves_subagents_counted(tmp_path, parent):
+    root = _tree(tmp_path)
+    _rollout(root.parent, "old", None, parent, 90)
+    got = _codex.reading(root)
+    assert (got.usage["output"], got.subagents) == (14, True)
+
+
+def test_codex_a_child_whose_launcher_has_no_rollout_is_counted_and_flagged(tmp_path):
+    root = _tree(tmp_path)
+    _rollout(root.parent, "orphan", "root", "gone", 3)
+    got = _codex.reading(root, thread="child")
+    assert (got.usage["output"], got.subagents) == (17, False)
+    assert (got.agent, got.own) == (None, None)
+
+
+def test_codex_parent_links_that_loop_do_not_hang(tmp_path):
+    root = _tree(tmp_path)
+    _rollout(root.parent, "a", "root", "b", 3)
+    _rollout(root.parent, "b", "root", "a", 4)
+    got = _codex.reading(root, thread="a")
+    assert (got.usage["output"], got.agent, got.own) == (21, None, None)
+
+
+def test_codex_a_child_read_as_its_own_session_counts_only_itself(tmp_path):
+    root = _tree(tmp_path)
+    got = _codex.reading(root.with_name(root.name.replace("root", "child")))
+    assert (got.usage["output"], got.subagents, got.agent) == (7, False, None)
+
+
+def test_codex_meta_stops_at_the_first_meta_row(tmp_path, monkeypatch):
+    path = _tree(tmp_path)
+    seen = []
+
+    def rows(target):
+        for row in real(target):
+            seen.append(row)
+            yield row
+
+    real = _codex.json_lines
+    monkeypatch.setattr(_codex, "json_lines", rows)
+    assert _codex.meta(path) == _codex.Meta("root", "root", None)
+    assert len(seen) == 1
+
+
+@pytest.mark.parametrize("row", [{"type": "session_meta", "payload": 3}, {"type": "event_msg"}])
+def test_codex_meta_of_a_rollout_that_names_no_thread_is_none(tmp_path, row):
+    path = tmp_path / "rollout-a-b.jsonl"
+    _write(path, [row])
+    assert _codex.meta(path) is None
+
+
 def _db(path: Path) -> None:
     con = sqlite3.connect(path)
     con.execute(

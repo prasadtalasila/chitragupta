@@ -17,6 +17,8 @@ class Session(NamedTuple):
     harness: Harness
     id: str
     log: Path
+    # The Codex subagent thread this process runs in; None on the root thread.
+    thread: str | None = None
 
 
 class Lost(NamedTuple):
@@ -33,9 +35,27 @@ def _claude_log(environ: Mapping[str, str], session_id: str) -> Path | None:
     return next(iter(sorted((base / "projects").glob(f"*/{session_id}.jsonl"))), None)
 
 
+def _codex_rollout(folder: Path, thread: str) -> Path | None:
+    return next(iter(sorted(folder.glob(f"**/rollout-*-{thread}.jsonl"))), None)
+
+
 def _codex_log(environ: Mapping[str, str], thread: str) -> Path | None:
     base = Path(environ.get("CODEX_HOME") or _home(environ) / ".codex")
-    return next(iter(sorted((base / "sessions").glob(f"**/rollout-*-{thread}.jsonl"))), None)
+    return _codex_rollout(base / "sessions", thread)
+
+
+def _codex_session(environ: Mapping[str, str], thread: str, rollout: Path) -> Session:
+    """A subagent's rollout gives its root session, or its own while the root's is not found."""
+    try:
+        meta = _codex.meta(rollout)
+    except OSError:
+        meta = None
+    if meta is None or meta.root in (None, meta.id):
+        return Session("codex", thread, rollout)
+    root = _codex_rollout(_codex.sessions(rollout), meta.root) or _codex_log(environ, meta.root)
+    if root is None:
+        return Session("codex", meta.id, rollout)
+    return Session("codex", meta.root, root, meta.id)
 
 
 # A webapp agent's shell gets the person's XDG directories back, but its session is in the
@@ -85,7 +105,7 @@ def current(environ: Mapping[str, str], root: Path) -> Session | Lost | None:
     if running == "codex":
         thread = environ["CODEX_THREAD_ID"]
         found = _codex_log(environ, thread)
-        return Session("codex", thread, found) if found else Lost("codex", thread)
+        return _codex_session(environ, thread, found) if found else Lost("codex", thread)
     if running == "opencode":
         return _opencode_current(environ, root)
     if running == "claude-code":
@@ -118,13 +138,18 @@ def named(
         found = _codex_log(environ, session_id)
     else:
         found = _claude_log(environ, session_id)
-    return Session(harness, session_id, found) if found else None
+    if found is None:
+        return None
+    if harness == "codex":
+        return _codex_session(environ, session_id, found)
+    return Session(harness, session_id, found)
 
 
 def read(session: Session, needle: str | None = None) -> Reading:
-    """`needle`, a draft's file name, finds the subagent running the command; Codex has its own."""
+    """`needle`, any text the running command holds, such as a draft's file name, finds the
+    subagent running it; a Codex session names its own."""
     if session.harness == "claude-code":
         return _claude.reading(session.log, needle)
     if session.harness == "codex":
-        return _codex.reading(session.log)
+        return _codex.reading(session.log, session.thread)
     return _opencode.reading(session.log, session.id, needle)

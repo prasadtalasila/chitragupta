@@ -207,6 +207,14 @@ def test_marked_since_ignores_other_sessions_and_checkpoints(tmp_path):
     assert _log.marked_since("codex", "t1", 0, target) is False
 
 
+def test_a_subagents_mark_is_not_the_sessions(tmp_path):
+    target = tmp_path / "tokens.jsonl"
+    _lines(target, {**MARK, "agent": "a1"})
+    assert _log.marked_since("codex", "t1", 0, target) is False
+    _lines(target, {**MARK, "agent": None})
+    assert _log.marked_since("codex", "t1", 0, target) is True
+
+
 def test_marked_since_reads_from_the_start_when_the_log_shrank(tmp_path):
     target = tmp_path / "tokens.jsonl"
     _lines(target, MARK)

@@ -9,6 +9,7 @@ from chitragupta.core.draft.dossier._archive import export, restore
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._retrieval import mark_revision
+from chitragupta.core.draft.dossier._runs import mark_run, run_session
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback
 from chitragupta.core.draft.dossier._stage_command import (
     build_dossier_stage,
@@ -18,7 +19,10 @@ from chitragupta.core.draft.dossier._steps import steps_entry
 from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, list_versions, take
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
-from tests.core.draft.authorship.helpers import journal
+from chitragupta.core.tokens import _log
+from chitragupta.core.tokens._mark import build_tokens_mark
+from tests.core.draft.authorship.helpers import journal, shares_of
+from tests.core.tokens.test_mark import _in_claude
 from tests.skeleton_kit import (
     INTEROP,
     OVERVIEW,
@@ -227,6 +231,37 @@ class TestToExpanding:
             [],
         )
         assert dossier_stage_verdict(again) == 0
+
+    def test_expanding_again_in_a_later_session_starts_a_run(self, tmp_path, monkeypatch):
+        draft = baselined()
+        first = build_dossier_stage(str(draft), "expanding")
+        _in_claude(tmp_path, monkeypatch)
+        again = build_dossier_stage(str(draft), "expanding")
+        (row,) = _log.rows()
+        assert (row["kind"], row["session"]) == ("start", "cc1")
+        assert draft.as_posix().endswith(row["draft"])
+        assert again["snapshot"] == first["snapshot"]
+
+    def test_expanding_again_in_the_same_session_keeps_the_agents_prose_its_own(
+        self, tmp_path, monkeypatch
+    ):
+        draft = baselined()
+        _in_claude(tmp_path, monkeypatch)
+        build_dossier_stage(str(draft), "expanding")
+        draft.write_text("Ladders climb slowly upward.\n", encoding="utf-8")
+        build_dossier_stage(str(draft), "expanding")
+        draft.write_text("Ladders climb slowly upward.\n\nRivers bend.\n", encoding="utf-8")
+        mark_run(draft, "end", "skeleton-expander", run_session())
+        assert shares_of(draft) == (0, 6)
+        assert [row["kind"] for row in _log.rows()] == ["start"]
+
+    def test_expanding_again_after_the_run_ended_starts_another(self, tmp_path, monkeypatch):
+        draft = baselined()
+        _in_claude(tmp_path, monkeypatch)
+        build_dossier_stage(str(draft), "expanding")
+        build_tokens_mark(str(draft), "skeleton-expander")
+        build_dossier_stage(str(draft), "expanding")
+        assert [row["kind"] for row in _log.rows()] == ["start", "mark", "start"]
 
     def test_a_deleted_skeleton_snapshot_is_refused_by_name(self):
         draft = skeleton()

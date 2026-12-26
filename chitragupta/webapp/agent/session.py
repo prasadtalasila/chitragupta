@@ -60,7 +60,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.binder.publish = self._publish
         self._seq = itertools.count(1)
         self.turn, self.running, self.resumed, self.stopped = 0, False, False, False
-        self._closing = self._broken = self._rolling = False
+        self._closing = self._broken = self._rolling = self._readying = False
         self.background: tuple[str, ...] = ()
         self.buffer = EventBuffer()
         self.pending: dict[str, Pending] = {}
@@ -74,7 +74,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self._resume: str | None = None
         self._marks: set[asyncio.Task] = set()
         self._feedback_calls: set[str] = set()
-        self._last_mark: asyncio.Task | None = None
+        self._last_mark = self._marked_draft = None
         self._summaries: dict[str, Asked] = {}
         self._threads: dict[str, Thread] = {}
         self._runs = TurnRuns(run)
@@ -96,7 +96,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         # Inline, not on the core executor: a queued read must not let this turn's marks in first.
         self._log_at = tokens.log_size()
         # Running before the first await, so a second prompt or a rollback is refused meanwhile.
-        self.running = True
+        self.running = self._readying = True
         self._asks(asked)
         adapter = self.adapter
         try:
@@ -104,10 +104,11 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         except BaseException:
             self._asks_no_more(asked)
             if self.adapter is adapter and not self._closing:
-                self.running = False
+                self.running = self._readying = False
                 # A page that attached meanwhile was told a turn runs.
                 self._publish(self.session_event(), keep=False)
             raise
+        self._readying = False
         self.turn += 1
         self.buffer, self._text = EventBuffer(), ""
         said = text if asked is None else asked.label
@@ -121,14 +122,17 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
     async def _ready(self, adapter: Adapter, choice: Choice) -> None:
         await self.models.settle(adapter, choice, started=self.turn > 0)
         self._still(adapter)
+        await self._start_turn()
+        self._still(adapter)
         binding = self.binder.state()
         if binding is not None:
             await self._runs.start(binding["draft"], *self._where())
             self._still(adapter)
 
-    # Closed or renewed during an await: a prompt would start the old agent again.
+    # Closed, renewed or broken during an await: nobody would read the answer, and a prompt would
+    # start the old agent again.
     def _still(self, adapter: Adapter) -> None:
-        if self._closing or self.adapter is not adapter:
+        if self._closing or self._broken or self.adapter is not adapter:
             raise Busy
 
     # Whether the bound draft may still be written by this session: every write route reads this.
@@ -170,6 +174,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.binder.forget()
         self.scope_file.reset()
         self.buffer, self._text, self.turn = EventBuffer(), "", 0
+        self._marked_draft = None
         self._summaries.clear()
         self._tools_back()
         self.adapter = self._spawn(self.scope_file)
@@ -212,7 +217,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self.background = ()
         for call in list(self._once):
             self._drop_once(call)
-        self.running = False
+        self.running = self._readying = False
 
     async def _read(self, adapter: Adapter) -> None:
         try:
@@ -272,7 +277,8 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         elif kind == "turn_end" or (kind == "error" and event["fatal"]):
             if kind == "turn_end":
                 event["resume"] = self.adapter.resume
-            self.running = False
+            # An unprompted turn can end while a prompt waits to be sent.
+            self.running = self._readying
             for call in list(self._once):
                 self._drop_once(call)
             self.binder.boundary("poll")

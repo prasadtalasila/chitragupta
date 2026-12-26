@@ -6,7 +6,7 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._journal_steps import refuse_in_flight
-from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft import authorship, citation_gate
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
     STEERING_MD,
@@ -19,6 +19,7 @@ from chitragupta.core.draft.dossier._points_command import (
     PointsReport,
     points_report,
 )
+from chitragupta.core.draft.dossier._runs import mark_run, run_session
 from chitragupta.core.draft.dossier._stage_cuts import record_cuts
 from chitragupta.core.draft.dossier._stage import (
     Stage,
@@ -125,6 +126,10 @@ def _to_expanding(draft: Path) -> tuple[str, list[str], list[str]]:
     """
     stage, edited = expandable(draft)
     if edited and stage == "expanding":
+        where = run_session()
+        # A second start would record what this run has written so far as the person's.
+        if not authorship.session_run_open(draft, where):
+            mark_run(draft, "start", None, where)
         return edited.path.name, [], []
     report = points_report(draft)
     if not report["entries"]:

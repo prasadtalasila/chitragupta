@@ -22,6 +22,7 @@ from chitragupta.core.draft.authorship._record import (
     person_step,
     run_now,
     saved,
+    session_run_open,
     start,
 )
 from chitragupta.core.draft.authorship._store import recorded
@@ -54,6 +55,7 @@ __all__ = [
     "run_now",
     "run_open",
     "saved",
+    "session_run_open",
     "start",
     "undoing",
 ]

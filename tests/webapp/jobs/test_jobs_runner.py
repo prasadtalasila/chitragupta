@@ -127,6 +127,12 @@ def test_the_environment_puts_the_servers_package_first_and_names_the_project(pr
     assert _jobs.environment()["PYTHONPATH"] == package
 
 
+@pytest.mark.parametrize("name", ["CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "OPENCODE"])
+def test_a_job_does_not_inherit_an_agents_session(project, monkeypatch, name):
+    monkeypatch.setenv(name, "1")
+    assert name not in _jobs.environment()
+
+
 @pytest.mark.parametrize(
     "verb, options, tail",
     [
