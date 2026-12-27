@@ -182,6 +182,10 @@ it asks for:
 | How are two topics connected? | two topics, linked by shared papers or by meaning |
 | Why are two topics not linked? | two topics |
 
+![Ask about topics: the question "What do two topics share?", digital
+twin and anomaly detection chosen, a note that a filter from Topics is
+on, and the two papers they share](../images/discovery/ask.png)
+
 The answer comes when you choose from the list or press `Enter`; there is
 no button for it. A phrase that is no topic may be read as the nearest
 one, and the page says which. When none is near, it lists the papers a
