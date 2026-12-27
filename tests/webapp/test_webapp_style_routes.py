@@ -72,6 +72,28 @@ def test_the_style_check_reads_style_md(project, client):
     assert answer.json()["verb"] == "draft dossier style"
 
 
+@vale_only
+def test_the_style_read_answers_with_the_conflict_lines_it_cannot_read(project, client):
+    _styled(client)
+    with (dossier_dir(project / SURVEY) / "style.md").open("a", encoding="utf-8") as handle:
+        handle.write("stray\n")
+    answer = client.get("/api/draft/dossier/style", params={"draft": SURVEY}, headers=AUTH)
+    assert answer.status_code == 200, answer.text
+    (line,) = answer.json()["unreadable"]
+    assert line.endswith("expected a conflict field, got 'stray'.")
+    assert answer.json()["rows"]
+
+
+def test_the_style_confirmation_says_what_is_replaced_and_what_is_kept(project, client):
+    said = confirm(client, "/api/draft/dossier/style/from", {"draft": SURVEY, "from_spec": PAPERS})
+    text = said.json()["text"]
+    assert "replacing what it held" not in text
+    assert "The measured numbers are replaced" in text
+    assert "ranges you edited, the observed patterns and the conflicts a skill found are kept" in (
+        text
+    )
+
+
 def _hashed(citekey):
     con = ledger.connect()
     try:

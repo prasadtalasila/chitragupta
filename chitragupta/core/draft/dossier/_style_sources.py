@@ -88,6 +88,11 @@ def label_of(names: list[str], single: int) -> str:
     return joined(parts)
 
 
+def _named(con, name: str, slug: str | None) -> str:
+    """The collection's own name for one chosen by its slug."""
+    return collection_filter.display_of(con, slug) if slug and name == slug else name
+
+
 def _unusable(con, keys: list[str]) -> list[str]:
     said, missing, unparsed = [], [], []
     for key in keys:
@@ -136,7 +141,10 @@ def choose(con, specs: Specs) -> Chosen:
     refused = [*unknown, *empty, *_unusable(con, sorted(papers))]
     if refused:
         raise (UsageRefused if unknown else StyleError)("\n".join(refused))
-    label = label_of(list(names.values()), len(single))
+    called = list(names.values())
+    if len(called) > 1 or single:
+        called = [_named(con, name, slug) for slug, name in names.items()]
+    label = label_of(called, len(single))
     return Chosen(label, sorted(papers), sorted(single) if names else [])
 
 
@@ -162,6 +170,9 @@ def chosen_of(con, doc: StyleDoc) -> StyleChosen:
     names, count = found
     told = len(doc.single) == count and set(doc.single) <= set(doc.papers)
     return StyleChosen(
-        collections=[StyleCollection(name=name, slug=_slug(con, name)) for name in names],
+        collections=[
+            StyleCollection(name=_named(con, name, slug), slug=slug)
+            for name, slug in ((name, _slug(con, name)) for name in names)
+        ],
         papers=doc.single if told else None,
     )

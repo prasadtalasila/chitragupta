@@ -304,18 +304,20 @@ def test_style_from_an_unknown_collection_is_refused(draft, capsys, as_json):
 def test_style_from_given_twice_names_every_bad_choice(draft, capsys):
     ledger.connect().close()
     dossier.init(draft, "survey")
-    argv = ["style", str(draft), "--from", 'collection "nope"', "--from", "no_paper_2020"]
+    argv = ["style", str(draft), "--from", 'collection "nope"', "--from", "sample_missing_2020"]
     assert dossier_cli.main(argv) == 2
     err = capsys.readouterr().err
     assert "no collection 'nope'" in err
-    assert "no_paper_2020 is not in the ledger" in err
+    assert "sample_missing_2020 is not in the ledger" in err
 
 
 def test_init_style_from_given_twice_names_every_bad_choice(draft, capsys):
     ledger.connect().close()
-    argv = ["init", str(draft), "--genre", "survey", "--style-from", "a_2020"]
-    assert dossier_cli.main([*argv, "--style-from", "b_2021"]) == 1
-    assert "a_2020, b_2021 are not in the ledger" in capsys.readouterr().err
+    argv = ["init", str(draft), "--genre", "survey", "--style-from", "sample_missing_2020"]
+    assert dossier_cli.main([*argv, "--style-from", "sample_missing_2021"]) == 1
+    assert (
+        "sample_missing_2020, sample_missing_2021 are not in the ledger" in capsys.readouterr().err
+    )
     assert not dossier.dossier_dir(draft).exists()
 
 

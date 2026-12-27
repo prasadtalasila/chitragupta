@@ -205,8 +205,10 @@ def test_create_takes_several_style_sources_as_one_choice(target, init_fake):
 
 
 def test_create_with_a_bad_source_among_several_leaves_nothing(target, init_fake):
-    with pytest.raises(DossierError, match="no_paper_2020 is not in the ledger"):
-        build_dossier_init(str(target), "survey", title="T", style_from=[KEYS[0], "no_paper_2020"])
+    with pytest.raises(DossierError, match="sample_missing_2020 is not in the ledger"):
+        build_dossier_init(
+            str(target), "survey", title="T", style_from=[KEYS[0], "sample_missing_2020"]
+        )
     assert not target.exists() and not dossier.dossier_dir(target).exists()
 
 

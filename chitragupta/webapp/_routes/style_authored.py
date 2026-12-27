@@ -73,8 +73,9 @@ ROUTES = (
         _naming(
             "from_spec",
             "Measure the style?",
-            "This measures the writing style of {from_spec} into `{draft}`'s style.md, "
-            "replacing what it held, and records the papers in its scope.md.",
+            "This measures the writing style of {from_spec} into `{draft}`'s style.md "
+            "and records the papers in its scope.md. The measured numbers are replaced. The "
+            "ranges you edited, the observed patterns and the conflicts a skill found are kept.",
         ),
         watched,
         the_draft,

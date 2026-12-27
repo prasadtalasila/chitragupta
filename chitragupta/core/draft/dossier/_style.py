@@ -25,6 +25,7 @@ from chitragupta.core.draft.dossier._style_doc import (
     aggregate,
     parse,
     read_doc,
+    read_for_check,
     render,
     table_conflicts,
 )
@@ -171,21 +172,27 @@ class DossierStylePayload(Envelope, results.Noted):
     check: bool
     copied: dict[str, list[str]]
     note_states: dict[str, str]
+    unreadable: list[str]
 
 
 class StyleCheckResult(TypedDict):
     copied: dict[str, list[str]]
     notes: dict[str, str]
+    unreadable: list[str]
+
+
+def dossier_style_verdict(payload: DossierStylePayload) -> int:
+    return 1 if payload["unreadable"] else 0
 
 
 def check(draft: Path) -> StyleCheckResult:
     """Wording of a listed paper found in `style.md`, and each paper's note as fresh, stale or
-    missing.
+    missing, and the conflict lines that cannot be read.
     """
     target = dossier_dir(draft) / STYLE_MD
     if not target.is_file():
         raise StyleError(f"{target} does not exist -- run `dossier style --from` first.")
-    text, doc = read_doc(target)
+    text, doc, unreadable = read_for_check(target)
     keys = doc.papers
     copied: dict[str, list[str]] = {}
     notes: dict[str, str] = {}
@@ -199,7 +206,7 @@ def check(draft: Path) -> StyleCheckResult:
                 copied[key] = runs
             found = style_notes.read(con, key)
             notes[key] = "missing" if found is None else "stale" if found["stale"] else "fresh"
-    return StyleCheckResult(copied=copied, notes=notes)
+    return StyleCheckResult(copied=copied, notes=notes, unreadable=unreadable)
 
 
 _scan = check
@@ -222,14 +229,14 @@ def build_dossier_style(
             'Pass --from <spec> to measure (`collection "<name>"` or a comma-separated '
             "citekey list; repeat it to mix them), or --check to scan style.md; not both."
         )
-    found = StyleCheckResult(copied={}, notes={})
+    found = StyleCheckResult(copied={}, notes={}, unreadable=[])
     notices: list[str] = []
     if check:
         found = _scan(Path(draft))
         path = dossier_dir(Path(draft)) / STYLE_MD
     else:
         path, notices = remeasure(Path(draft), specs)
-    doc = parse(path.read_text(encoding="utf-8"))
+    _text, doc, _unreadable = read_for_check(path)
     if not check:
         record_style(Path(draft), f"- style: {source_line(doc)}")
     with ledger.reading() as con:
@@ -246,4 +253,5 @@ def build_dossier_style(
         check=check,
         copied=found["copied"],
         note_states=found["notes"],
+        unreadable=found["unreadable"],
     )

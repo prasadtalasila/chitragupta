@@ -282,7 +282,7 @@ class TestDossier:
         _keys(
             document,
             *("path", "source", "papers", "chosen", "rows", "observed", "conflicts"),
-            *("edited", "check", "copied", "note_states"),
+            *("edited", "check", "copied", "note_states", "unreadable"),
         )
         assert record.changed() == []
 
@@ -323,6 +323,32 @@ class TestDossier:
         assert dossier_cli.main(["style", *argv]) == 0
         out = capsys.readouterr().out
         assert f"[copied] {key}: clock drift between the physical asset and its twin" in out
+        assert f"[note missing] {key}" in out
+
+    def test_style_check_prints_an_unreadable_conflict_and_exits_1(
+        self, dossier_draft, capsys, monkeypatch
+    ):
+        key = "sample_dt_sync_2023"
+        add_item(key)
+        monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
+        monkeypatch.setattr(
+            style_profile,
+            "measure",
+            lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
+        )
+        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        dossier.init(dossier_draft, "survey")
+        assert dossier_cli.main(["style", str(dossier_draft), "--from", key]) == 0
+        argv = [str(dossier_draft), "--check"]
+        assert dossier_cli.main(["style", *argv]) == 0
+        with (dossier.dossier_dir(dossier_draft) / "style.md").open("a", encoding="utf-8") as file:
+            file.write("stray\n")
+        capsys.readouterr()
+        document = assert_same_dict("draft dossier style", argv, capsys)
+        (line,) = document["unreadable"]
+        assert dossier_cli.main(["style", *argv]) == 1
+        out = capsys.readouterr().out
+        assert f"  [unreadable] {line}\n" in out
         assert f"[note missing] {key}" in out
 
     @pytest.mark.parametrize("force", [[], ["--force"]])

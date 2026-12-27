@@ -2,13 +2,17 @@
 
 import re
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypeVar
 
 from chitragupta.core import config
 from chitragupta.core.draft import style_profile
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.style_profile import FEATURES, REPAIR, Measures
+
+_T = TypeVar("_T")
 
 MIN_PAPERS = 3
 NONE = "-"
@@ -193,8 +197,13 @@ def _table(lines: list[tuple[int, str]]) -> list[Row]:
     return rows
 
 
-def _conflicts(lines: list[tuple[int, str]]) -> list[dict[str, str]]:
+def _conflicts(lines: list[tuple[int, str]]) -> tuple[list[dict[str, str]], list[str]]:
+    """The conflicts, and one sentence per line that is not a field of one. The fields under an
+    unreadable first line are unreadable too, or they would change the conflict above it.
+    """
     conflicts: list[dict[str, str]] = []
+    unreadable: list[str] = []
+    under = False
     for number, line in lines:
         if not line.strip() or line == "The standards always win.":
             continue
@@ -203,38 +212,50 @@ def _conflicts(lines: list[tuple[int, str]]) -> list[dict[str, str]]:
         if (
             not sep
             or (not indented and key not in ("feature", "pattern"))
-            or (indented and not conflicts)
+            or (indented and not under)
         ):
-            raise StyleError(f"style.md line {number}: expected a conflict field, got {line!r}.")
-        if indented:
+            unreadable.append(f"style.md line {number}: expected a conflict field, got {line!r}.")
+            under = under and indented
+        elif indented:
             conflicts[-1][key] = rest
         else:
             conflicts.append({key: rest})
-    return conflicts
+            under = True
+    return conflicts, unreadable
 
 
-def parse(text: str) -> StyleDoc:
-    """Raises `StyleError` naming the line it cannot read."""
+def _parse_leaving_out(text: str) -> tuple[StyleDoc, list[str]]:
     sections = _split(text)
     header = _header(sections[""])
     counted = _SOURCE_COUNT.match(header["source"])
     body = [line for _, line in sections[_HEADINGS[1]]]
-    return StyleDoc(
+    rows = _table(sections[_HEADINGS[0]])
+    conflicts, unreadable = _conflicts(sections[_HEADINGS[2]])
+    doc = StyleDoc(
         source=counted.group(1) if counted else header["source"],
         papers=[p for p in header["papers"].split(", ") if p],
-        rows=_table(sections[_HEADINGS[0]]),
+        rows=rows,
         observed="\n".join(body).strip("\n"),
-        conflicts=_conflicts(sections[_HEADINGS[2]]),
+        conflicts=conflicts,
         measured_with=header["measured-with"],
         single=[p for p in header.get("chosen-singly", "").split(", ") if p],
     )
+    return doc, unreadable
 
 
-def read_doc(target: Path) -> tuple[str, StyleDoc]:
+def parse(text: str) -> StyleDoc:
+    """Raises `StyleError` naming the line it cannot read."""
+    doc, unreadable = _parse_leaving_out(text)
+    if unreadable:
+        raise StyleError(unreadable[0])
+    return doc
+
+
+def _read(target: Path, parsed: Callable[[str], _T]) -> tuple[str, _T]:
     """A file that cannot be read says how to recover."""
     try:
         text = target.read_text(encoding="utf-8")
-        return text, parse(text)
+        return text, parsed(text)
     except (StyleError, UnicodeDecodeError) as exc:
         problem = (
             "is not valid UTF-8" if isinstance(exc, UnicodeDecodeError) else str(exc).rstrip(".")
@@ -243,3 +264,15 @@ def read_doc(target: Path) -> tuple[str, StyleDoc]:
             f"{target} cannot be read: {problem}. Fix the line it names, or delete "
             "style.md and re-run `dossier style --from`."
         ) from exc
+
+
+def read_doc(target: Path) -> tuple[str, StyleDoc]:
+    return _read(target, parse)
+
+
+def read_for_check(target: Path) -> tuple[str, StyleDoc, list[str]]:
+    """Leaves out the conflict lines it cannot read and names them. Never for a caller that writes
+    the file again, which would lose them.
+    """
+    text, (doc, unreadable) = _read(target, _parse_leaving_out)
+    return text, doc, unreadable

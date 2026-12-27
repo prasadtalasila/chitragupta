@@ -71,6 +71,12 @@
         "type": "string"
       }
     },
+    "unreadable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -93,6 +99,7 @@
     "check",
     "copied",
     "note_states",
+    "unreadable",
     "notes"
   ],
   "additionalProperties": false,
