@@ -5,7 +5,7 @@ export const PANE_NAMES: Readonly<Record<SidePane, string>> = {
   rail: "draft steps",
   subway: "book pipeline",
   menu: "corpus menu",
-  files: "files list",
+  files: "files",
   agent: "Agent pane",
 };
 

@@ -249,8 +249,8 @@ describe("the screens and their pane widths", () => {
     expect(Math.round(await widthOf(page, '[data-pane="files"]'))).toBeGreaterThanOrEqual(200);
     expect(await violationsUnderThePointer(page, "[data-dossier-file]:not([aria-current])")).toEqual([]);
     await atWidth(page, 1024, "medium");
-    await page.waitForSelector('[aria-label="Show the files list"]');
-    expect(await violationsUnderThePointer(page, '[aria-label="Show the files list"]')).toEqual([]);
+    await page.waitForSelector('[aria-label="Show the files"]');
+    expect(await violationsUnderThePointer(page, '[aria-label="Show the files"]')).toEqual([]);
     expect(await page.$('[data-pane="files"]')).toBeNull();
     await atWidth(page, 375, "narrow");
     const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));

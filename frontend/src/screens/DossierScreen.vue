@@ -109,7 +109,7 @@ function showFiles(): void {
     <template #strip>
       <button
         type="button"
-        aria-label="Show the files list"
+        aria-label="Show the files"
         class="group hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-center gap-2 py-2 outline-none focus-visible:ring-2"
         @click="showFiles"
       >
