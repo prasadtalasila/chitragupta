@@ -36,7 +36,7 @@ describe("Continue as one tree at 1440px", () => {
     expect([...document.querySelectorAll('[role="treeitem"][data-kind="draft"]')]).toHaveLength(2);
     expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}?step=checks`]]);
     expect(marks(FAILING_TITLE)).toEqual([["drift", `#/drafts/${FAILING_KEY}/-/dossier`]]);
-    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the reviews of ${PASSING_TITLE}`);
+    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the checks of ${PASSING_TITLE}`);
     expect(actions(FAILING_TITLE).querySelector("[data-drift-mark]")?.getAttribute("aria-label")).toBe(`drift: the dossier of ${FAILING_TITLE}`);
     for (const title of [PASSING_TITLE, FAILING_TITLE]) expect(actions(title).querySelector(`button[aria-label="More for ${title}"]`)).not.toBeNull();
   });

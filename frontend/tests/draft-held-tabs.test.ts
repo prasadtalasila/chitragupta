@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, watch } from "vue";
 
 import { buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
@@ -163,6 +163,35 @@ describe("a draft an agent of another tab holds", () => {
     await shown();
     expect([pressed(), reason(), find("[data-kept-text]")]).toEqual([[bound ? "read" : "edit"], bound ? THERE : null, null]);
     expect(disk.files[NOTHING]).toContain("Mine.");
+  });
+
+  it.each([
+    ["the draft", "step=content&mode=edit", "/api/draft/text", THERE],
+    ["a file of its dossier", "step=scope&mode=edit", "/api/draft/dossier/file", "The agent may change scope.md while it writes this draft from another tab. Take the draft back there to edit it."],
+  ])("stays in Read when a slow save of %s, answered before another tab handed the draft over, says it is free", async (_, query, route, why) => {
+    timed();
+    let release!: () => void;
+    await draftAt(observer, query, { [`${route}?`]: REPLIES[`${route}?`]!, [route]: (path, body) => {
+      const found = REPLIES[route]!(path, body);
+      return new Promise((done) => (release = () => done(found)));
+    } });
+    await type("Mine. ");
+    await press("[data-editor-save]");
+    disk.elsewhere = true;
+    window.dispatchEvent(new StorageEvent("storage", { key: "chitragupta.hold" }));
+    await shown();
+    expect([pressed(), reason()]).toEqual([["read"], why]);
+    const holds = useHoldsStore();
+    const said: boolean[] = [];
+    const stop = watch(() => holds.elsewhere[DRAFT]!, (held) => said.push(held), { flush: "sync" });
+    release();
+    await shown();
+    await shown();
+    expect([pressed(), reason(), inactive("edit"), said]).toEqual([["read"], why, true, []]);
+    stop();
+    disk.elsewhere = false;
+    await later();
+    expect(reason()).toBeNull();
   });
 
   it("forgets a hold that ends while no page of the draft is open", async () => {

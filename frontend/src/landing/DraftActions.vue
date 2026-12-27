@@ -25,7 +25,7 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
 <template>
   <div v-if="mode === 'menu'" data-draft-actions class="ms-auto flex shrink-0 items-center gap-1" @click.stop @keydown.stop>
     <RouterLink v-if="drifted" data-drift-mark :to="links.dossier" title="The dossier no longer matches the corpus" :aria-label="`drift: the dossier of ${title}`" :class="[CHIP, DRIFT]">drift</RouterLink>
-    <RouterLink v-if="staleNote" data-stale-mark :to="links.reviews" :title="staleNote" :aria-label="`${stale} stale: the reviews of ${title}`" :class="[CHIP, DRIFT]">{{ stale }} stale</RouterLink>
+    <RouterLink v-if="staleNote" data-stale-mark :to="links.reviews" :title="staleNote" :aria-label="`${stale} stale: the checks of ${title}`" :class="[CHIP, DRIFT]">{{ stale }} stale</RouterLink>
     <span v-else-if="reviews" data-stale-mark title="Every report is newer than the draft" :class="CURRENT">current</span>
     <Popover>
       <PopoverTrigger as-child>

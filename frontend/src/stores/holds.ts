@@ -36,11 +36,12 @@ export const useHoldsStore = defineStore("holds", () => {
     }
   }
 
-  // What a save's answer says of it, which is newer than any read still on its way.
+  // What a save's answer says of it. It only locks: a slow save's "free" may be older than another tab's hand-over.
   function told(draft: string, bound: boolean): void {
+    if (!bound) return;
     const turn = turnOf(draft);
     asked.set(draft, turn);
-    hear(draft, turn, bound, false);
+    hear(draft, turn, true, false);
   }
 
   // Only this tab's own session says that its hold is over. Where another tab took the session, the draft counts as
