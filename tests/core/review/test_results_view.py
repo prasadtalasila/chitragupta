@@ -241,7 +241,9 @@ class TestProvenance:
     def test_a_source_with_no_text_is_counted(self):
         draft = drafted_as(f"{MIRROR[:-1]} [@{OVERVIEW}; @{FACTORY}].\n")
         filed(draft, "provenance")
-        assert said(draft, "provenance") == ("2 citations checked, 1 with no readable source text.")
+        assert said(draft, "provenance") == (
+            "2 citations looked at, 1 with no readable source text."
+        )
         draft = drafted_as(f"{MIRROR[:-1]} [@{FACTORY}].\n")
         filed(draft, "provenance")
         assert said(draft, "provenance") == "The only citation could not be checked."

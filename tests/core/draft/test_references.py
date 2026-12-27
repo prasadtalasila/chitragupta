@@ -747,6 +747,16 @@ class TestApply:
         assert text.count("References") == 1
         assert "[1] old" not in text and "`sample_dt_overview_2024`" in text
 
+    def test_a_draft_that_starts_with_its_section_gets_no_blank_lines_above_it(
+        self, isolated_config
+    ):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(
+            "## References\n\n[1] old\n\n## Appendix\n\nA claim [@sample_dt_overview_2024].\n"
+        )
+        references.build_references(str(draft))
+        assert draft.read_text().startswith("## References\n\n[1] ")
+
     def test_a_tex_draft_is_refused_and_left_unchanged(self, isolated_config):
         draft = _cited_draft(isolated_config, "chapter.tex")
         body = "A claim \\citep{sample_dt_overview_2024}.\n"

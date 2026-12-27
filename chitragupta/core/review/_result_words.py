@@ -23,8 +23,9 @@ def _provenance(_: dict, rows: list[dict]) -> str:
         return "No citation to check."
     if unread == len(rows):
         return none_of(unread, "citation", "checked")
-    tail = f", {unread} with no readable source text" if unread else ""
-    return f"{number(len(rows), 'citation')} checked{tail}."
+    if unread:
+        return f"{number(len(rows), 'citation')} looked at, {unread} with no readable source text."
+    return f"{number(len(rows), 'citation')} checked."
 
 
 def _support(report: dict, rows: list[dict]) -> str:

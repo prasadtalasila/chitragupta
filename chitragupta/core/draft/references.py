@@ -177,7 +177,9 @@ def _written(raw: list[str], replaced: tuple[int, int], keys: list[str], heading
     ending = "\r\n" if any(line.endswith("\r\n") for line in raw) else "\n"
     section = section.rstrip().replace("\n", ending)
     before, after = raw[: replaced[0]], _after(raw[replaced[1] :], ending)
-    return "".join(["".join(before).rstrip(), ending * 2, section, ending, *after]).encode("utf-8")
+    head = "".join(before).rstrip()
+    above = [head, ending * 2] if head else []
+    return "".join([*above, section, ending, *after]).encode("utf-8")
 
 
 def _after(raw: list[str], ending: str) -> list[str]:

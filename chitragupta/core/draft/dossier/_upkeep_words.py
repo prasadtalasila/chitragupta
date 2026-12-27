@@ -31,7 +31,7 @@ def renamed(applied: "Iterable[Renamed]", refused: dict[str, str]) -> str:
 
 
 def renamable(count: int, refused: int) -> str:
-    said = [f"{counted(count, 'citekey')} {'was' if count == 1 else 'were'} renamed."]
+    said = [f"Sync recorded {counted(count, 'rename')}."]
     left = [f"{counted(refused, 'recorded rename')} cannot be applied."]
     return " ".join((said if count else []) + (left if refused else [])) or NO_RENAME
 

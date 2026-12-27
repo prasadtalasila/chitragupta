@@ -187,7 +187,7 @@ class TestRenames:
         )
         con.commit()
         con.close()
-        assert state(draft, "renames") == ("2 citekeys were renamed.", True)
+        assert state(draft, "renames") == ("Sync recorded 2 renames.", True)
         assert one(draft, "renames")["lines"] == [
             "old_2023 becomes new_2023. Its PDF changed, so check its quotes after.",
             "old_2023b becomes other_2023.",
