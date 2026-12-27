@@ -109,7 +109,7 @@ ROUTES = (
         said(
             "Fix the style finding?",
             "This rewrites the places of {id} in `{draft}` where Vale offers a fix, after a "
-            "snapshot when the draft has a dossier, and gates the draft after.",
+            "snapshot when the draft has a dossier, and checks its citations after.",
         ),
         watched,
         writes=the_draft,

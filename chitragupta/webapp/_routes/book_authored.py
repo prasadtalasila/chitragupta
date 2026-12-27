@@ -149,7 +149,7 @@ def _many_said(arguments: dict[str, Any]) -> Confirmation:
     return Confirmation(
         f"Accept {len(units)} units?",
         f"This records that YOU accepted these units of `{named}`, each on its own record "
-        "and digest. The citation gate runs on each first; a unit it refuses is left as it was "
+        "and digest. The citations of each are checked first; a unit it refuses is left as it was "
         "and the others go on.",
         details,
     )

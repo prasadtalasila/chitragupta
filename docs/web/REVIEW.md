@@ -79,8 +79,8 @@ report.
 ## 🗓 Activity: every draft at once
 
 **Activity** in the top bar, or the address `#/activity`, lists every
-draft on one screen: when it last changed, its step, its gate, its open
-agenda items, and a chip per filed review report. A chip is blue when
+draft on one screen: when it last changed, its step, its citations, its
+open agenda items, and a chip per filed review report. A chip is blue when
 the report is newer than the draft, and amber, with its date, when it is
 older. A draft's name opens its steps; a report's chip opens that
 report. **Changed since**, **Draft**, **Only drafts with stale reviews**

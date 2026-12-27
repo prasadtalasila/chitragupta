@@ -110,7 +110,7 @@ def test_a_bad_or_unconfirmed_body_is_refused_and_starts_nothing(app, commands, 
 
 def test_an_unconfirmed_flag_is_named_in_the_refusal(app, commands):
     refused = _run(app, lambda client: client.post("/api/corpus/sync", json={"remove_stale": True}))
-    assert "`remove_stale` changes what the ledger keeps; confirm it first" in refused.text
+    assert "`remove_stale` changes what your corpus keeps; confirm it first" in refused.text
 
 
 @pytest.mark.parametrize(

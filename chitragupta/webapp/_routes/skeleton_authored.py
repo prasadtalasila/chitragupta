@@ -43,7 +43,7 @@ class DroppedPick(OnDraft):
 
 
 STAGE_WORDS = {
-    "skeleton": "This checks that every point of `{draft}` is supported, runs the citation gate, "
+    "skeleton": "This checks that every point of `{draft}` is supported, checks its citations, "
     "keeps a snapshot labelled skeleton and records that the skeleton is ready for you.",
     "expanding": "This keeps a snapshot of `{draft}` labelled skeleton-edited, records the points "
     "you cut in its steering.md and records that the full draft is being written. If it cannot "
@@ -81,7 +81,7 @@ def _dropped_said(arguments: dict[str, Any]) -> Confirmation:
     names = {name: arguments[name] for name in ("heading", "citekey", "digest")}
     return Confirmation(
         "Drop this pick?",
-        "This takes one pick out of outline.md. The paper stays in your library, and other picks "
+        "This takes one pick out of outline.md. The paper stays in your corpus, and other picks "
         "from it stay.",
         (plan_drop(Path(arguments["draft"]), **names).entry,),
     )

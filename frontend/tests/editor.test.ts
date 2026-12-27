@@ -68,7 +68,7 @@ describe("CodeMirror", () => {
     const content = parent.querySelector(".cm-content") as HTMLElement;
     expect(content.getAttribute("spellcheck")).toBe("true");
     expect([...document.querySelectorAll("style")].some((found) => found.nonce === "n0nce" || found.getAttribute("nonce") === "n0nce")).toBe(true);
-    editor.show([{ line: 9, message: "past the end", severity: "warning", source: "gate" }, { line: 0, message: "before", severity: "error", source: "gate" }]);
+    editor.show([{ line: 9, message: "past the end", severity: "warning", source: "citations" }, { line: 0, message: "before", severity: "error", source: "citations" }]);
     editor.goto(2);
     expect(editor.text()).toBe("# One\ntwo\nthree");
     expect(changed).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe("the draft editor", () => {
     expect(JSON.parse(String(init.body))).toEqual({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
     await vi.waitFor(() => expect(document.querySelectorAll('[aria-label="Findings"] li')).toHaveLength(2));
     expect(fetcher.mock.calls.filter(([path]) => String(path).startsWith("/api/draft/style"))).toHaveLength(2);
-    named("Line 2 · gate: sample_absent_2020 is not a parsed paper in your corpus.").click();
+    named("Line 2 · citations: sample_absent_2020 is not a parsed paper in your corpus.").click();
     expect(document.body.textContent).toContain("Saved on disk");
     const view = EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!;
     view.dispatch({ changes: { from: 0, insert: "x" } });
