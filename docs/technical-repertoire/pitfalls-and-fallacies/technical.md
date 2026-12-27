@@ -113,7 +113,7 @@ revision.
 | [PF41](../catalogue/pitfalls-and-fallacies.md#pf41) | A habit seen in one author belongs to that author | Frequent "we" looked like one author's mark until Hav (10.2) and OS (25.9) showed it too |
 | [PF42](../catalogue/pitfalls-and-fallacies.md#pf42) | Reading the prose is enough | In Hav, prose alone suggests that invented characters hold the book together. Two of 21 chapters have such a story, and the thread is the code that returns. In A&L jokes, cases and contradictions are in captions and glossaries |
 | [PF43](../catalogue/pitfalls-and-fallacies.md#pf43) | A shared voice is even in structure and uneven only in small habits | True of L&S and OS. In A&L structure and habits change together: how a section ends predicts whether it says "you" |
-| [PF44](../catalogue/pitfalls-and-fallacies.md#pf44) | Few questions in the text means few questions | Five technical books move them into exercises or boxes. With its boxes counted in, OS rises from 2.1% to 3.2% |
+| [PF44](../catalogue/pitfalls-and-fallacies.md#pf44) | Few questions in the text means few questions | Six technical books move them into exercises or boxes. With its boxes counted in, OS rises from 2.1% to 3.2% |
 | [PF45](../catalogue/pitfalls-and-fallacies.md#pf45) | A reviewed book is a safe model for its sums | OS names two rounds of review and separate accuracy checks, and more than a hundred slips were noted. A&L has slips in five of twelve worked examples. Copy the form, and recompute the content |
 | [PF47](../catalogue/pitfalls-and-fallacies.md#pf47) | Pronouns measure warmth | OS says "we" more than any other book, and it means a class doing sums. L&S hardly says "you", and addresses the reader by job, as the designer |
 
