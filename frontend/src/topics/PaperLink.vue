@@ -4,7 +4,7 @@ import { useRouter } from "vue-router";
 import { usePopupPaper } from "@/panes/usePopupPaper";
 import { paperLink } from "@/usage/links";
 
-const props = defineProps<{ citekey: string }>();
+const props = defineProps<{ citekey: string; title?: string }>();
 const router = useRouter();
 const { read } = usePopupPaper();
 
@@ -17,5 +17,6 @@ function followed(event: MouseEvent): void {
 </script>
 
 <template>
-  <a :href="router.resolve(paperLink(citekey)).href" class="font-mono underline underline-offset-4" @click="followed">{{ citekey }}</a>
+  <a :href="router.resolve(paperLink(citekey)).href" :class="['underline underline-offset-4', !title && 'font-mono']" @click="followed">{{ title ?? citekey }}</a>
+  <span v-if="title" class="text-muted-foreground block font-mono text-xs break-all">{{ citekey }}</span>
 </template>
