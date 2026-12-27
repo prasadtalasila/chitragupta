@@ -394,8 +394,8 @@ there is a draft ([web/QUERY.md](web/QUERY.md)). They rank by keywords,
 or by meaning where there is an embedding index, over the whole corpus or
 one collection.
 
-The agent can summarise the passages in under 200 words, and says when
-the evidence is thin. A query can be saved with its results and summary,
+The agent can summarise the passages in 100 to 600 words, as you choose,
+and says when the evidence is thin. A query can be saved with its results and summary,
 run again, copied, and sent to a section of a draft's outline
 ([CLI.md](CLI.md#-chitragupta-draft-query)).
 

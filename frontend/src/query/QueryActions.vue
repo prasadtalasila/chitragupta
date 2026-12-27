@@ -8,6 +8,7 @@ import { useQueryKeepStore } from "@/stores/queryKeep";
 import { useQuerySummaryStore } from "@/stores/querySummary";
 
 import SendDialog from "./SendDialog.vue";
+import SummaryLength from "./SummaryLength.vue";
 import { parseQueryUrl, toQueryUrl } from "./url";
 import { counted, pickable } from "./words";
 
@@ -36,6 +37,7 @@ async function save(): Promise<void> {
       <Button size="sm" variant="outline" :aria-disabled="summary.saved || undefined" @click="save">{{ summary.saved ? "Saved ✓" : "Save" }}</Button>
       <Button size="sm" variant="outline" @click="keep.copy()">{{ query.copied ? "Copied ✓" : "Copy" }}</Button>
       <Button size="sm" variant="outline" :aria-disabled="!sends || undefined" class="aria-disabled:opacity-50" @click="sending = sends">Send to section…</Button>
+      <SummaryLength />
       <!-- aria-disabled, not disabled: focus stays on the button while the agent works. -->
       <Button
         size="sm"

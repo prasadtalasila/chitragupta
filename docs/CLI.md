@@ -1954,11 +1954,11 @@ papers with their best passages, and the queries you keep.
 | `run <text> [--k N]` | rank papers by keywords (BM25) and print up to three passages of each, numbered. `--k` counts papers (default 10) | 1 without a ledger; 2 for a `--k` below 1 |
 | `run <text> --semantic` | rank by meaning with the embedding index, reranked when `[enrich].rerank` is on. Needs the `enrich` extra and the `embed` stage | 1 when either is missing: it never falls back to keywords |
 | `run <text> --collection NAME` | search only that collection and the ones beneath it, with or without `--semantic`. A slug path or a display path, as `corpus ledger --collections` lists them | 2 when it names no collection, or several |
-| `run <text> --prompt` | also print the prompt that asks an agent for a summary of these passages | as `run` |
+| `run <text> --prompt [--words N]` | also print the prompt that asks an agent for a summary of these passages, of at most `N` words: 100 to 600, 200 without it | 2 for an `N` outside that range, or `--words` without `--prompt` |
 | `run <text> --save` | also keep the query and its results in `content/queries/`, and print its id | as `run` |
 | `list [--find TEXT]` | the saved queries, newest first, with whether the corpus changed since | 0 |
 | `show <id> [--copy]` | one saved query as it was saved; `--copy` prints it as plain text, each passage quoted and cited | 1 if it is gone or damaged; 2 for a string that is no id |
-| `summary <id>` | file a summary, read from standard input, with a saved query, and check it: over 200 words, or a citekey its passages do not have, is reported and still kept | as `show` |
+| `summary <id> [--words N]` | file a summary, read from standard input, with a saved query, and check it: over `N` words (200 without it), or a citekey its passages do not have, is reported and still kept | as `show` |
 | `delete <id>` | delete one, its summary included. A damaged file can be deleted too | as `show` |
 | `send <id> --draft D --heading H [--passages N…]` | print the lines that would go under that section's `queries:` and `picks:`. `N` are the numbers `show` prints; without them the query goes alone | 1 for a changed paper, or a heading that is absent or there twice; 2 for a passage that cannot be picked |
 | `send … --apply` | write those lines to `outline.md` in one write. It only adds lines, and never the summary | as `send` |

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.cli import draft
-from chitragupta.cli.draft.query import render_run, render_show
+from chitragupta.cli.draft._query_render import render_run, render_show
 from chitragupta.core import config
 from chitragupta.core.draft.query import build_query_run
 from tests.cli._same_dict import assert_same_dict
