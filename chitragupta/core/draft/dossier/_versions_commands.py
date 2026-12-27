@@ -8,6 +8,7 @@ from typing import TypedDict
 
 from chitragupta.core import config, failures, results
 from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.draft.authorship._store import open_path
 from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import append_revision
 from chitragupta.core.draft.dossier._versions import (
@@ -44,10 +45,16 @@ SNAPSHOT = Invocation(
 )
 
 
+# A snapshot taken by hand ends an agent's run, so it is never skipped during one. The file alone
+# tells: one that cannot be read may stand for a run.
+def _run_may_be_open(draft: Path) -> bool:
+    return open_path(draft).exists()
+
+
 def unchanged_since(draft: Path) -> Snapshot | None:
     """The version `dossier snapshot` would name instead of taking one."""
     snap = latest_kept(list_versions(draft))
-    if snap is None or not draft.is_file():
+    if snap is None or not named_by_hand(snap) or _run_may_be_open(draft) or not draft.is_file():
         return None
     raw = draft.read_bytes()
     same = holds(snap, draft, raw, digest(_as_read_text(raw, draft)), with_dossier=True)
@@ -58,7 +65,8 @@ def compared_files(draft: Path) -> list[Path]:
     """What decides that, beside the draft and its dossier's files."""
     text = _as_read_text(draft.read_bytes(), draft) if draft.is_file() else ""
     snap = latest_kept(list_versions(draft))
-    return [*(path for _, path in figure_files(draft, text)), *([snap.manifest] if snap else [])]
+    figures = [path for _, path in figure_files(draft, text)]
+    return [*figures, open_path(draft), *([snap.manifest] if snap else [])]
 
 
 def check_label(draft: str, label: str) -> None:
@@ -76,7 +84,11 @@ def build_dossier_snapshot(
     if new_revision:
         refuse_in_flight("The snapshot", [dossier_dir(path) / RETRIEVAL_MD])
     snap, taken = take_or_held(
-        path, trigger=MANUAL, label=label, with_dossier=True, skips_unchanged=True
+        path,
+        trigger=MANUAL,
+        label=label,
+        with_dossier=True,
+        skips_after=None if _run_may_be_open(path) else named_by_hand,
     )
     named = draft_relpath(path)
     said = f"Snapshot {snap.path.name} of {named}" if taken else _none_taken(snap)
@@ -96,7 +108,7 @@ def build_dossier_snapshot(
 # A picture a draft shows is in no version, so its change goes unseen and the words claim nothing of
 # it. The retrieval log is kept but never compared: it is no note.
 def unchanged_words(snap: Snapshot) -> str:
-    return f"No text, TikZ figure or dossier note has changed since {named_as(snap)}"
+    return f"No text, TikZ figure or dossier note has changed since {snap.ref}, {snap.label}"
 
 
 def _none_taken(snap: Snapshot) -> str:
@@ -129,10 +141,8 @@ def taken_by(snap: Snapshot) -> str:
     return made.group(1) if made else snap.trigger
 
 
-def named_as(snap: Snapshot) -> str:
-    """Its number, and the label a person gave it."""
-    label = (snap.label or snap.revision_label) if taken_by(snap) == snap.trigger else ""
-    return f"{snap.ref}, {label}" if label else snap.ref
+def named_by_hand(snap: Snapshot) -> bool:
+    return taken_by(snap) == MANUAL
 
 
 class VersionEntry(TypedDict):

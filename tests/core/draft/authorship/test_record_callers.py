@@ -11,7 +11,7 @@ from chitragupta.core.draft.dossier._rollback import (
     take_cli_snapshot,
     take_webapp_snapshot,
 )
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import MANUAL, list_versions, take
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from tests.core.draft.authorship.helpers import (
     by_author,
@@ -109,6 +109,23 @@ def test_a_snapshot_with_a_new_revision_keeps_the_sessions_open_run(isolated_con
     mark_run(draft, "end", "survey-writer", HERE)
 
     assert shares_of(draft) == (1, 2)
+
+
+def test_a_snapshot_by_hand_ends_a_run_that_began_with_nothing_changed(isolated_config, shell):
+    draft = make_draft("one\n")
+    shell(None)
+    build_dossier_snapshot(str(draft), "sent to Ana")
+    shell(HERE)
+    mark_revision(draft, "again")
+    assert len(list_versions(draft)) == 1 and _store.read_open(draft) is not None
+
+    shell(None)
+    assert build_dossier_snapshot(str(draft), "before mine")["taken"] is True
+    assert _store.read_open(draft) is None
+    write(draft, "one two three\n")
+    mark_run(draft, "end", "draft-reviser", HERE)
+
+    assert shares_of(draft) == (3, 0)
 
 
 @pytest.mark.parametrize(

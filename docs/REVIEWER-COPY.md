@@ -31,9 +31,11 @@ top-level files to
 ([Rolling back to any version](DRAFT-ITERATION.md#-rolling-back-to-any-version)).
 
 - **Snapshots are numbered** `001`, `002`, and so on. None is taken when
-  the draft, its figures and its dossier are the same as in the latest one:
-  the command says so and names that version. Your label is then not kept, so
-  use the version's number with `--against` and `rollback`.
+  the latest is one you named yourself and holds the same draft, figures and
+  dossier: the command says so and names that version. Your new label is then
+  not kept, so use the one it has. After a version a skill, `mark-revision` or
+  the webapp left, and while an agent's run is open on the draft, yours is
+  always taken.
 - **A version keeps no pictures**, such as a `.png` the draft shows, and
   nothing beside the draft but those `.tex` and `.txt` files. A changed
   picture is no new version, and a rollback does not bring the old one back.

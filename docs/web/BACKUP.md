@@ -71,8 +71,9 @@ says what each one keeps.
    earlier ones.
 4. Confirm.
 
-When the draft, its figures and its dossier are the same as in the latest
-version, there is nothing to take. The dialog says so as it opens, names that
+When the latest version is one you named and nothing it keeps has changed,
+there is nothing to take, unless an agent's run is open on the draft. The
+dialog says so as it opens, names that
 version, and keeps its button off. With the box ticked, the button reads
 **Start a revision pass**, and starts one under your label without a new
 version.

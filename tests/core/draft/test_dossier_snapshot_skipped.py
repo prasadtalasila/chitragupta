@@ -4,7 +4,8 @@ import shlex
 import pytest
 
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.authorship import _files
+from chitragupta.core.draft.authorship import _files, _store
+from chitragupta.core.draft.carry import apply, undo
 from chitragupta.core.draft.dossier import _retrieval, _rollback, _versions, dossier_dir
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.dossier._versions_commands import (
@@ -70,22 +71,56 @@ def test_a_taken_snapshot_that_starts_a_pass_says_both(draft):
     assert payload["said"] == f"Snapshot 001-a of {named}. A new revision pass was started: a."
 
 
-@pytest.mark.parametrize(
-    ("take", "named"),
-    [
-        (lambda draft: _retrieval.mark_revision(draft), "001"),
-        (lambda draft: _retrieval.mark_revision(draft, "shorten"), "001, shorten"),
-        (_rollback.take_bind_snapshot, "001"),
-    ],
-    ids=["no label", "a revision's", "the webapp's own"],
-)
-def test_the_version_is_named_as_the_list_names_it(draft, take, named):
+def _relabelled(trigger):
+    def take(draft):
+        build_dossier_snapshot(str(draft), "one")
+        _json(_versions.latest(draft), trigger=trigger)
+
+    return take
+
+
+OTHERS = {
+    "mark-revision": lambda draft: _retrieval.mark_revision(draft),
+    "mark-revision, labelled": lambda draft: _retrieval.mark_revision(draft, "shorten"),
+    "a finished skill": lambda draft: _rollback.take_skill_snapshot(draft, "survey-writer"),
+    "a skill with no name": lambda draft: _rollback.take_skill_snapshot(draft, None),
+    "the webapp's hand-over": _rollback.take_bind_snapshot,
+    "a webapp write": lambda draft: _rollback.take_webapp_snapshot(draft, "15"),
+    "the terminal's style fix": lambda draft: _rollback.take_cli_snapshot(draft, "style-fix"),
+    "a carry": lambda draft: apply.snapshot(draft, "20261227-101500"),
+    "an Undo": lambda draft: apply.snapshot(draft, "20261227-101500", undo.UNDO_PREFIX),
+    "a rollback": lambda draft: (
+        build_dossier_snapshot(str(draft), "one"),
+        _rollback.build_dossier_rollback(str(draft), "one", force=True),
+    ),
+    "a skeleton": _relabelled("skeleton"),
+    "an edited skeleton": _relabelled("skeleton-edited"),
+    "an unknown trigger": _relabelled("another"),
+}
+
+
+@pytest.mark.parametrize("take", OTHERS.values(), ids=OTHERS)
+def test_a_snapshot_is_taken_after_a_version_no_person_named(draft, take):
     take(draft)
-    said = build_dossier_snapshot(str(draft), "x")["said"]
-    assert (
-        said
-        == f"No text, TikZ figure or dossier note has changed since {named}. No new version was taken."
-    )
+    before = _taken(draft)
+    assert before and unchanged_since(draft) is None
+
+    payload = build_dossier_snapshot(str(draft), "sent to Ana")
+
+    assert payload["taken"] is True and _taken(draft) == [*before, "sent to Ana"]
+    assert _versions.resolve(draft, "sent to Ana").number == payload["number"]
+
+
+@pytest.mark.parametrize(
+    "held", ['{"id": "r1", "harness": "codex", "session": "s", "turn": 1}', "{"]
+)
+def test_a_snapshot_is_taken_while_a_run_is_open_or_may_be(draft, held):
+    build_dossier_snapshot(str(draft), "one")
+    path = _store.open_path(draft)
+    path.parent.mkdir(exist_ok=True)
+    _edit(path, held)
+    assert unchanged_since(draft) is None
+    assert build_dossier_snapshot(str(draft), "two")["taken"] is True
 
 
 @pytest.mark.parametrize("label", ["Sent to supervisor", "123"])
@@ -209,14 +244,22 @@ def test_nothing_is_the_same_as_a_draft_that_is_not_there(draft):
     build_dossier_snapshot(str(draft), "one")
     draft.unlink()
     assert unchanged_since(draft) is None
-    assert compared_files(draft) == [_versions.latest(draft).manifest]
+    assert compared_files(draft) == [_store.open_path(draft), _versions.latest(draft).manifest]
 
 
 def test_what_is_compared_is_the_figures_and_the_latest_version(draft):
     figures = [draft.parent / f"{LOOP}{form}" for form in (".tex", ".txt")]
-    assert compared_files(draft) == figures
+    ran = _store.open_path(draft)
+    assert compared_files(draft) == [*figures, ran]
     snap = _versions.take(draft, trigger="mark-revision")
-    assert compared_files(draft) == [*figures, snap.manifest]
+    assert compared_files(draft) == [*figures, ran, snap.manifest]
+
+
+def test_mark_revision_and_a_finished_skill_skip_after_any_version(draft):
+    _rollback.take_bind_snapshot(draft)
+    _retrieval.mark_revision(draft)
+    assert _rollback.take_skill_snapshot(draft, "survey-writer") is None
+    assert len(_taken(draft)) == 1
 
 
 def test_mark_revision_keeps_a_version_when_only_a_figure_changed(draft):

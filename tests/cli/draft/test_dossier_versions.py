@@ -3,10 +3,11 @@ from datetime import datetime
 
 import pytest
 
+from chitragupta.cli.draft import diff as diff_cli
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _retrieval, _versions
+from chitragupta.core.draft.dossier import _retrieval, _runs, _versions
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import versioned_draft as _draft
 
@@ -45,6 +46,20 @@ def test_snapshot_command_says_when_nothing_changed_and_exits_0(isolated_config,
         "No text, TikZ figure or dossier note has changed since 001, a. No new version was taken. "
         "A new revision pass was started: b.\n"
     )
+
+
+def test_a_label_given_after_a_skill_finished_is_one_a_diff_can_name(isolated_config, capsys):
+    draft = _draft()
+    dossier.init(draft, "survey")
+    _runs.finish_skill(draft, "survey-writer", ("codex", "s1"))
+    assert len(_versions.list_versions(draft)) == 1
+
+    assert dossier_cli.main(["snapshot", str(draft), "--label", "sent to Ana"]) == 0
+    assert "Snapshot 002-sent-to-ana of" in capsys.readouterr().out
+
+    draft.write_text("# Another\n", encoding="utf-8")
+    assert diff_cli.main([str(draft), "--against", "sent to Ana"]) == 0
+    assert "sent to Ana" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("bad", ["2024", "!!!"])

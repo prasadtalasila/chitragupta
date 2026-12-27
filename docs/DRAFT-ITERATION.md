@@ -429,7 +429,7 @@ up what one snapshot holds, with the authorship record up to it
 | --- | --- | --- | --- | --- |
 | What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose. With `--new-revision` it starts a revision pass too | A safety copy before something is overwritten, or a skill's result | A backup you can keep elsewhere and restore from |
 | Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, a carry, a rollback or a finished skill, on its own | You |
-| When it is taken | Skipped if the draft, its figures and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Same. It then names that snapshot, and `--new-revision` still starts the pass | Always, but a skill's is skipped as `mark-revision`'s is | When you run it |
+| When it is taken | Skipped if the draft, its figures and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Skipped in the same case, but only when that latest snapshot is one you named and no agent's run is open on the draft. It then names that snapshot, and `--new-revision` still starts the pass | Always, but a skill's is skipped as `mark-revision`'s is | When you run it |
 | Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Naming a draft: those its markers name. Naming a topic or nothing: every file under `drafts/` |
 | Dossier top-level files | Yes | Yes | Yes | Yes |
 | Dossier subfolders (`versions/`, `carries/`, `authorship/`) | No | No | No | Yes |

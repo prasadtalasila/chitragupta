@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft import authorship
+from chitragupta.core.draft.dossier import _runs, _versions, dossier_dir
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.webapp._routes import _authored
 from tests.webapp._tree import tree_state
@@ -91,6 +92,30 @@ def test_a_confirmed_pass_takes_no_version_and_the_answer_says_so(held, client):
     assert "| revision | before edits |" in log
 
 
+def test_after_a_skill_finished_the_snapshot_is_taken_and_a_diff_can_name_it(project, client):
+    _runs.finish_skill(project / SURVEY, "survey-writer", ("codex", "s1"))
+    assert len(_versions_of(project)) == 1
+    body = {"draft": SURVEY, "label": "sent to Ana"}
+    assert _said(client, body)["blocked"] is False
+    assert confirmed(client, SNAPSHOT, body).json()["payload"]["taken"] is True
+    asked = {"draft": SURVEY, "against": "sent to Ana"}
+    diff = client.post("/api/draft/diff", json=asked, headers=HEADERS)
+    assert diff.status_code == 200, diff.text
+    assert diff.json()["old"]["label"] == "sent to Ana"
+
+
+def test_an_open_run_is_ended_by_a_snapshot_the_dialog_never_blocks(held, client, monkeypatch):
+    monkeypatch.setattr(_runs, "run_session", lambda: None)
+    _runs.mark_run(held / SURVEY, "start", None, ("codex", "s1"))
+    assert _said(client, LABEL)["blocked"] is False
+    assert confirmed(client, SNAPSHOT, LABEL).json()["payload"]["taken"] is True
+    assert not authorship.run_open(held / SURVEY)
+
+
+def _run(project):
+    _runs.mark_run(project / SURVEY, "start", None, ("codex", "s1"))
+
+
 def _figure(project):
     (project / SURVEY).parent.joinpath("figures", "sync-loop.txt").write_text("new\n", "utf-8")
 
@@ -99,7 +124,7 @@ def _version(project):
     _versions.take(project / SURVEY, trigger="manual", label="another", with_dossier=True)
 
 
-@pytest.mark.parametrize("change", [_figure, _version])
+@pytest.mark.parametrize("change", [_figure, _version, _run])
 def test_a_change_to_what_was_compared_refuses_the_write(held, client, change):
     draft = held / SURVEY
     (draft.parent / "figures").mkdir(exist_ok=True)

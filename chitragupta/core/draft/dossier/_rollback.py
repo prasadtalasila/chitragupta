@@ -77,7 +77,7 @@ def take_skill_snapshot(draft: Path, skill: str | None) -> Snapshot | None:
         label=_label(kind, None, prefix=""),
         with_dossier=True,
         records=False,
-        skips_unchanged=True,
+        skips_after=lambda _: True,
     )
 
 

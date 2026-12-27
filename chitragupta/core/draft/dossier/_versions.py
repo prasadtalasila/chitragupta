@@ -10,6 +10,7 @@ import re
 import shutil
 import time
 import unicodedata
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -229,7 +230,7 @@ class _Asked(TypedDict, total=False):
     ends_run: bool
     in_session: bool
     records: bool
-    skips_unchanged: bool
+    skips_after: Callable[[Snapshot], bool] | None
 
 
 def take(draft: Path, **asked: Unpack[_Asked]) -> Snapshot | None:
@@ -248,10 +249,10 @@ def take_or_held(
     ends_run: bool = True,
     in_session: bool = True,
     records: bool = True,
-    skips_unchanged: bool = False,
+    skips_after: Callable[[Snapshot], bool] | None = None,
 ) -> tuple[Snapshot, bool]:
     """The version, and whether it was taken now: `mark-revision` is skipped when unchanged since
-    the latest, which is then the answer, and `manual` only with `skips_unchanged`.
+    the latest, which is then the answer, and `manual` only where `skips_after` says yes to it.
     `with_dossier` also keeps the dossier's files, for a rollback.
     The draft's authorship is recorded first; a caller that records it itself passes
     `records=False`. `in_session` is false for the webapp, whatever session it was started from.
@@ -270,9 +271,9 @@ def take_or_held(
     fingerprint = digest(_as_read_text(raw, draft))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger in LABELLED else ""
-    skippable = skips_unchanged or trigger == MARK_REVISION
-    held = latest_kept(versions) if skippable else None
-    if held and holds(held, draft, raw, fingerprint, with_dossier=with_dossier):
+    skips = (lambda _: True) if trigger == MARK_REVISION else skips_after
+    held = latest_kept(versions) if skips else None
+    if held and skips(held) and holds(held, draft, raw, fingerprint, with_dossier=with_dossier):
         return held, False
     unplaced = Snapshot(
         number=0,
