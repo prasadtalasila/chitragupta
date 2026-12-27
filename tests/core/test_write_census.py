@@ -272,7 +272,7 @@ GUARDED = frozenset(
         "draft/dossier/_style.py::remeasure",
         "draft/dossier/_versions_commands.py::build_dossier_snapshot",
         "draft/query/_send.py::send",
-        "draft/references.py::_apply",
+        "draft/references.py::build_references",
         "draft/spec/_edit.py::build_spec_write",
         "draft/spec/_seed.py::_append",
         "draft/style_actions.py::build_style_fix",

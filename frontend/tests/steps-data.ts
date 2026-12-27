@@ -38,6 +38,8 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
     drifted: false,
     stage: null,
     skeleton: false,
+    language: null,
+    references_heading: null,
     gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023" },
     gate_problem: null,
     agenda: {
@@ -191,7 +193,8 @@ const WRITTEN: Record<string, unknown> = {
     gate: null,
   },
   "/api/review/agenda/accept": { payload: FILED, snapshot: null, gate: null },
-  "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["k1", "k2"] }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
+  "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["sample_dt_overview_2024", KEY], said: "Wrote the section References. It lists the 2 papers the draft cites." }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
+  "/api/draft/dossier/set-language": { payload: { ...ENVELOPE, verb: "draft dossier set-language", language: "en-US", scope: "content/dossiers/dt-overview/survey/scope.md" }, snapshot: null, gate: null },
   "/api/review/agenda": FILED,
   "/api/review/agenda/baseline": FILED,
   "/api/draft/render": RENDERED,

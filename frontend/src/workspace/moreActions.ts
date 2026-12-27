@@ -5,6 +5,8 @@ export interface MenuAction {
   heading?: string;
   // The last action under that name: a rule parts it from the tools after it.
   last?: boolean;
+  // A rule parts it from the tools before it.
+  apart?: boolean;
   mark?: { icon: string; words: string } | null;
   pressed?: boolean;
   disabled?: boolean;

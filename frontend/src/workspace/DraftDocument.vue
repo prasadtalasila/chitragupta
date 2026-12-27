@@ -44,7 +44,7 @@ type ReaderApi = Scrolling & {
   topAt(line: number): number;
   scroller(): HTMLElement;
 };
-type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; selected(): { first: number; last: number } | null; cursorLine(): number | null };
+type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; fingerprint(): string; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited. `skeleton`: the draft holds points.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean }>();
@@ -73,7 +73,7 @@ if (!props.name && !steps.drafts[props.draft]) void steps.refresh(props.draft);
 const tinted = computed(() => tintOf(props.draft));
 // The ranges name the text they were read from; once it changes they would tint the wrong words.
 watch(text, (now, before) => {
-  if (before !== null && now !== before) tinted.value.on = false;
+  if (!props.name && before !== null && now !== before) tinted.value.on = false;
 });
 // Two halves of the pane's minimum each, or tabs.
 const fits = computed(() => width.value >= 2 * PAPER_MIN);
@@ -203,7 +203,13 @@ function onKeydown(event: KeyboardEvent): void {
 
 const follow = useFollow(sideBySide);
 
-defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
+// After a write from this page, which waits for unsaved text: an editor that has loaded reads the file again, and Read
+// shows what it read.
+function refresh(): void {
+  void (editor.value?.fingerprint() ? editor.value.drop() : load());
+}
+
+defineExpose({ fits, reload: () => load(), refresh, editAt, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
 </script>
 
 <template>

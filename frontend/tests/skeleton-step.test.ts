@@ -30,7 +30,7 @@ describe("the Skeleton step of a skeleton", () => {
     await at({ stage: "skeleton" });
     await vi.waitFor(() => expect(strip().textContent!.replace(/\s+/g, " ")).toContain("3 points·1 cut·1 moved·1 new7 to settle"));
     expect(document.querySelector("[data-document]")!.getAttribute("data-mode")).toBe("edit");
-    expect(menu()[1]).toBe("Draft: ◐Skeleton, 7 to settle: ○Content, not written: References: Render");
+    expect(menu()[1]).toBe("Draft: ◐Skeleton, 7 to settle: ○Content, not written: Render");
     expect(document.querySelector('[data-pane="step"] [data-stage-chip]')!.closest("[data-skeleton-strip]")).not.toBeNull();
     document.querySelector<HTMLElement>('[data-mode="read"][data-tool]')!.click();
     await settle();

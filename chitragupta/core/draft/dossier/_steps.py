@@ -34,6 +34,7 @@ from chitragupta.core.draft.dossier._steps_facts import (
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.style_language import language_of
+from chitragupta.core.references_section import own_heading
 
 UNRECORDED = "Not recorded by any file."
 # What only the full draft can finish.
@@ -274,6 +275,12 @@ def _keeps_skeleton(draft: Path | None) -> bool:
         return False
 
 
+def _references_heading(draft: Path | None) -> str | None:
+    if draft is None or citation_gate.is_latex(draft):
+        return None
+    return own_heading(draft.read_text(encoding="utf-8"))
+
+
 def steps_entry(draft_or_dossier: Path) -> StepsEntry:
     report = status(draft_or_dossier)
     draft = report.draft or Path(draft_or_dossier)
@@ -298,4 +305,6 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
         agenda=facts.agenda,
         stage=report.stage,
         skeleton=_keeps_skeleton(report.draft),
+        language=language_of(draft),
+        references_heading=_references_heading(report.draft),
     )

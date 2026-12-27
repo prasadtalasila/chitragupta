@@ -557,3 +557,21 @@ def test_the_sample_projects_survey(isolated_config):
     assert states(entry, "evidence") == {"retrieve": "done", "score": "done"}
     assert states(entry, "draft") == {"write": "done", "map": "done"}
     assert states(entry, "output")["stamp"] == "done"
+
+
+class TestWhatThePageStartsFrom:
+    def test_the_language_is_the_recorded_tag_or_none(self, draft):
+        dossier.init(draft, "survey")
+        assert entry_of(draft)["language"] is None
+        set_language(draft, "en-GB")
+        assert entry_of(draft)["language"] == "en-GB"
+
+    def test_the_references_heading_is_the_drafts_own_or_none(self, draft):
+        draft.write_text("# D\n\nText.\n", encoding="utf-8")
+        assert entry_of(draft)["references_heading"] is None
+        draft.write_text("# D\n\nText.\n\n## 6. References\n", encoding="utf-8")
+        assert entry_of(draft)["references_heading"] == "6. References"
+
+    def test_a_dossier_whose_draft_is_gone_has_no_references_heading(self, draft):
+        draft.unlink()
+        assert entry_of(draft)["references_heading"] is None

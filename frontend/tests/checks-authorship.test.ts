@@ -243,11 +243,13 @@ describe("the Contributors tint", () => {
   });
 
   it("stays on after another step's write", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, { steps: stepsAnswer() }, "?step=references");
+    const { fetcher } = await stepsAt(observer, 1440, { steps: stepsAnswer() }, "?step=scope");
+    await vi.waitFor(() => expect(find("[data-change-language]:not([disabled])")).not.toBeNull());
     tintOf(DRAFT).on = true;
-    await vi.waitFor(() => expect(find("[data-run-form] form button[type=submit]")).not.toBeNull());
     const before = calls(fetcher, "steps=true");
-    find("[data-run-form] form button[type=submit]").click();
+    find("[data-change-language]").click();
+    await vi.waitFor(() => expect(find("[data-suggest]")).not.toBeNull());
+    find("[data-suggest]").click();
     await vi.waitFor(() => expect(go()).not.toBeNull(), { timeout: 2000 });
     go().click();
     await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));

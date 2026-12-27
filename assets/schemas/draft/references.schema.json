@@ -23,6 +23,9 @@
         "type": "string"
       }
     },
+    "said": {
+      "type": "string"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -36,6 +39,7 @@
     "version",
     "path",
     "citekeys",
+    "said",
     "notes"
   ],
   "additionalProperties": false

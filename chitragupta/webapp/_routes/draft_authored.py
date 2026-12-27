@@ -11,17 +11,19 @@ from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
-from chitragupta.core.draft.dossier._language import build_dossier_set_language
+from chitragupta.core.draft.dossier._language import build_dossier_set_language, check_language
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback, plan_rollback
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot, check_label
-from chitragupta.core.draft.references import build_references
+from chitragupta.core.draft.references import build_references, papers_cited, plan_references
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
-from chitragupta.core.refusals import Conflict
+from chitragupta.core.reference_entries import MissingCitekey
+from chitragupta.core.references_section import is_reference_title
+from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
 from chitragupta.webapp._routes._reads import Many, Text
@@ -64,7 +66,7 @@ class MaybeLabelled(OnDraft):
 
 
 class Language(OnDraft):
-    language: Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")]
+    language: Text
 
 
 class Pruned(OnDraft):
@@ -112,6 +114,47 @@ def _snapshot_said(arguments: dict[str, Any]) -> Confirmation:
     if arguments["new_revision"]:
         text += " It also starts a new revision pass in the retrieval log."
     return Confirmation("Take a snapshot?", text)
+
+
+# Refused before the dialog can write, as the core would refuse it after.
+def _language_said(arguments: dict[str, Any]) -> Confirmation:
+    try:
+        check_language(arguments["language"])
+    except ValueError as exc:
+        raise Refusal(str(exc)) from exc
+    return Confirmation(
+        "Set the language?",
+        f"This records {arguments['language']} as `{arguments['draft']}`'s language in its "
+        "scope.md, which draft style and the skills then write to.",
+    )
+
+
+def _references_said(arguments: dict[str, Any]) -> Confirmation:
+    draft, heading = arguments["draft"], arguments["heading"]
+    try:
+        plan = plan_references(draft, heading)
+    except MissingCitekey as exc:
+        raise NotFound(
+            f"`{draft}` cites what is not in your corpus: {', '.join(exc.citekeys)}. Sync the "
+            "corpus or correct the citation first."
+        ) from exc
+    if not plan.citekeys:
+        raise Refusal(f"`{draft}` cites no paper, so there are no references to write.")
+    where = (
+        f"in place of `{plan.replaces}` and everything under it, up to the next heading"
+        if plan.replaces
+        else "at the end of the draft"
+    )
+    text = (
+        f"This lists {papers_cited(plan.citekeys)} `{draft}` cites, from the ledger, under "
+        f"`## {heading}`, {where}. The rest of the text stays, and the draft is gated after."
+    )
+    if not is_reference_title(heading):
+        text += (
+            f" A later run will not find a section called `{heading}` and will add another: it "
+            "looks for References, Bibliography or Works cited, numbered or not."
+        )
+    return Confirmation("Write the references?", text)
 
 
 def drafted_version(body: Versioned) -> dict[str, Any]:
@@ -255,11 +298,7 @@ ROUTES = (
         Referenced,
         build_references,
         lambda b: {"draft": draft_of(b), "heading": b.heading or "References"},
-        said(
-            "Write the references?",
-            "This rewrites `{draft}`'s {heading} section from the ledger, for the citekeys "
-            "it cites, and gates the draft after.",
-        ),
+        _references_said,
         watched,
         the_draft,
         the_draft,
@@ -270,11 +309,7 @@ ROUTES = (
         Language,
         build_dossier_set_language,
         lambda b: {"draft": draft_of(b), "language": b.language},
-        said(
-            "Set the language?",
-            "This records {language} as `{draft}`'s language in its scope.md, which draft "
-            "style and the skills then write to.",
-        ),
+        _language_said,
         watched,
         writes=the_draft,
     ),

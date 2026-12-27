@@ -24,6 +24,7 @@ import MoreMenu from "./MoreMenu.vue";
 import { TOOL_NAMES } from "./toolNames";
 import { useHand } from "./useHand";
 import { useOneRow } from "./useOneRow";
+import { useReferences } from "./useReferences";
 
 // Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
 const AuthorToggles = defineAsyncComponent(() => import("./AuthorToggles.vue"));
@@ -35,8 +36,9 @@ const SAVE_FIRST = "Save first: the agent reads the saved file";
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean }>();
-const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
+// `references`: the draft itself is shown, and none of its dossier's files.
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean }>();
+const emit = defineEmits<{ mode: [mode: Mode]; changed: []; wrote: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
 const shell = useShellStore();
@@ -45,7 +47,7 @@ const outcomes = useOutcomeStore();
 const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const more = ref<InstanceType<typeof MoreMenu> | null>(null);
-const busy = ref<"gate" | "stamp" | null>(null);
+const busy = ref<"gate" | "stamp" | "references" | null>(null);
 const menuOpen = ref(false);
 const rollbackLoaded = ref(false);
 let rollbackAsked = false;
@@ -61,6 +63,7 @@ const writtenTask = computed(() => taskOf("draft", "write"));
 const prose = computed(() => props.entry?.stage === "draft" || props.entry?.stage === "revised" || (props.entry?.stage === null && writtenTask.value?.state === "done"));
 const revising = ref(false);
 const stampTask = computed(() => taskOf("output", "stamp"));
+const references = useReferences(props, busy, () => taskOf("output", "references"), () => emit("wrote"));
 
 interface Tool {
   id: "revise" | "hand" | "gate" | "stamp" | "tint" | "carry";
@@ -88,7 +91,7 @@ const { row, inMenu, measuring } = useOneRow(all, {
   bar,
   items,
   keyOf: (tool) => [tool.id, bound.value, ...tool.actions.flatMap((action) => [action.label, action.mark?.icon, action.note])].join(" "),
-  forced: () => !props.fits,
+  forced: () => !props.fits || Boolean(props.references),
   lost: () => (more.value ? more.value.focus() : tools().at(-1)!.focus()),
 });
 // A form left open as its tool went to the menu must not open by itself when the tool comes back.
@@ -97,7 +100,7 @@ watch(row, (shown) => {
   if (!shown.some((tool) => tool.id === "hand")) menuOpen.value = false;
 });
 const split = computed<MenuAction[]>(() => (props.fits ? [] : [{ id: "split", label: "⫼ Side by side", pressed: props.mode === "split", disabled: true, note: NEEDS_WIDTH }]));
-const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => tool.actions)]);
+const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => tool.actions), ...references.action.value]);
 
 function taskOf(stage: string, id: string): StepTask | null {
   return props.entry?.stages.find((found) => found.id === stage)?.tasks.find((task) => task.id === id) ?? null;
@@ -248,7 +251,7 @@ onUpdated(roving);
           <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
         </template>
       </div>
-      <MoreMenu v-if="rest.length || measuring" ref="more" :actions="rest">
+      <MoreMenu v-if="rest.length || measuring" ref="more" :actions="rest" :pending="references.pending.value">
         <p v-if="bound && !writes && inMenu.some((tool) => tool.id === 'hand')" data-agent-note class="text-muted-foreground px-3 pb-1 text-xs">The agent writes <DraftName :draft="bound" /></p>
         <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
       </MoreMenu>

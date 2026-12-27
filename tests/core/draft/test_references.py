@@ -757,6 +757,60 @@ class TestApply:
         assert draft.read_text() == body
 
 
+class TestOwnHeading:
+    @pytest.mark.parametrize(
+        "text,heading",
+        [
+            ("# D\n\n## 6. References\n\n[1] X.\n", "6. References"),
+            ("# D\n\n# Works cited\n", "Works cited"),
+            ("# D\n\nBibliography\n====\n", "Bibliography"),
+            ("# D\n\n## Sources\n", None),
+        ],
+    )
+    def test_is_the_sections_heading_without_its_marks(self, text, heading):
+        assert references_section.own_heading(text) == heading
+
+
+class TestPlanReferences:
+    def test_it_holds_what_would_be_written_and_writes_nothing(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        body = "A claim [@sample_dt_overview_2024].\n\n# 6. References\n\n[1] old\n"
+        draft.write_text(body)
+        plan = references.plan_references(str(draft), "6. References")
+        assert plan.citekeys == ["sample_dt_overview_2024"]
+        assert plan.replaces == "# 6. References"
+        assert "## 6. References" in plan.text and "[1] old" not in plan.text
+        assert draft.read_text() == body
+
+    def test_a_draft_with_no_section_has_none_to_replace(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text("A claim [@sample_dt_overview_2024].\n")
+        assert references.plan_references(str(draft), "References").replaces is None
+
+
+class TestSaid:
+    def test_it_names_the_heading_and_counts_the_papers(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text("A claim [@sample_dt_overview_2024].\n")
+        said = references.build_references(str(draft), "6. References")["said"]
+        assert said == "Wrote the section 6. References. It lists the one paper the draft cites."
+
+    def test_it_counts_more_than_one(self, isolated_config, ledger_con):
+        for key in ("sample_dt_overview_2024", "sample_dt_sync_2023"):
+            ledger.upsert_reference(ledger_con, make_reference(citekey=key))
+        ledger_con.commit()
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("One [@sample_dt_overview_2024], two [@sample_dt_sync_2023].\n")
+        said = references.build_references(str(draft))["said"]
+        assert said == "Wrote the section References. It lists the 2 papers the draft cites."
+
+    def test_nothing_cited_is_nothing_written(self, isolated_config):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("Just prose.\n")
+        said = references.build_references(str(draft))["said"]
+        assert said == "The draft cites no paper, so no references were written."
+
+
 def _cited_draft(isolated_config, name="draft.md"):
     con = ledger.connect()
     ledger.upsert_reference(

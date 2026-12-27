@@ -56,6 +56,9 @@ primary button, named for the write, posts anything. -->
           @keydown.enter.prevent="store.go()"
         />
       </label>
+      <div v-if="field?.suggest" role="group" :aria-label="`Suggested for ${field.label}`" class="flex flex-wrap gap-2">
+        <Button v-for="value in field.suggest" :key="value" size="sm" variant="outline" data-suggest @click="store.type(value)">{{ value }}</Button>
+      </div>
       <label v-if="flag" class="flex min-h-11 items-center gap-2 text-sm">
         <!-- The label is the touch target, so the narrow tier's 44px inputs do not apply to the box. -->
         <input type="checkbox" class="size-4 min-h-4! min-w-4! shrink-0" :name="flag.name" :checked="flag.name in store.body" @change="store.mark(($event.target as HTMLInputElement).checked)" />

@@ -10,7 +10,7 @@ import { clickTool } from "./page-checks";
 const TOOLBAR = '[role="toolbar"][aria-label="Draft"]';
 const READ = "[data-read-side] [data-read]";
 const SURVEY = "content/drafts/dt-overview/survey.md";
-const ORDER = ["split", "revise", "hand", "gate", "stamp", "tint", "carry"];
+const ORDER = ["split", "revise", "hand", "gate", "stamp", "tint", "carry", "references"];
 const TREE = '[role="tree"][aria-label="Drafts"]';
 
 async function sized(page: Page, width: number, height: number, tier: string): Promise<void> {

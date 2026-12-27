@@ -35,6 +35,61 @@ def test_a_language_that_is_no_tag_is_422(project, client):
     assert confirm(client, "/api/draft/dossier/set-language", body).status_code == 422
 
 
+def test_a_tag_the_core_would_refuse_is_refused_in_its_words_before_the_write(project, client):
+    body = {"draft": SURVEY, "language": "EN-gb"}
+    said = confirm(client, "/api/draft/dossier/set-language", body)
+    assert said.status_code == 422
+    assert "is not a BCP-47 language tag" in said.json()["refusal"]["message"]
+
+
+REFERENCES = "/api/draft/references"
+
+
+def _said(client, **body):
+    answer = confirm(client, REFERENCES, {"draft": SURVEY, **body})
+    assert answer.status_code == 200, answer.text
+    return answer.json()["text"]
+
+
+def _drafted(project, heading):
+    text = f"# D\n\nTwins [@{OVERVIEW}].\n{heading}"
+    (project / SURVEY).write_text(text, encoding="utf-8")
+
+
+def test_the_references_confirmation_says_what_the_section_replaces(project, client):
+    _drafted(project, "\n# 6. References\n\nold\n")
+    said = _said(client, heading="6. References")
+    assert "under `## 6. References`" in said
+    assert "in place of `# 6. References` and everything under it, up to the next heading" in said
+    assert "will not find" not in said
+
+
+def test_the_references_confirmation_says_a_new_section_goes_at_the_end(project, client):
+    _drafted(project, "")
+    said = _said(client)
+    assert "the one paper" in said and "under `## References`" in said and "at the end" in said
+
+
+def test_the_references_confirmation_warns_of_a_heading_no_later_run_finds(project, client):
+    _drafted(project, "")
+    assert "will not find a section called `Sources`" in _said(client, heading="Sources")
+
+
+def test_the_references_confirmation_names_a_citation_the_corpus_lacks(project, client):
+    (project / SURVEY).write_text("# D\n\nNo [@sample_absent_2020].\n", encoding="utf-8")
+    answer = confirm(client, REFERENCES, {"draft": SURVEY})
+    assert answer.status_code == 404
+    said = answer.json()["refusal"]["message"]
+    assert said.startswith(f"`{SURVEY}` cites what is not in your corpus: sample_absent_2020.")
+
+
+def test_no_references_are_offered_for_a_draft_that_cites_nothing(project, client):
+    (project / SURVEY).write_text("# D\n\nText.\n", encoding="utf-8")
+    answer = confirm(client, REFERENCES, {"draft": SURVEY})
+    assert answer.status_code == 422
+    assert "cites no paper" in answer.json()["refusal"]["message"]
+
+
 def test_acronyms_apply_answers_with_the_cores_payload(project, client):
     answer = confirmed(client, "/api/draft/dossier/acronyms-suggest/apply", {"draft": SURVEY})
     assert answer.status_code == 200, answer.text

@@ -111,6 +111,13 @@ REGISTER = {
         "_routes/draft_authored.py",
         "chitragupta.core.draft.dossier._versions_commands.check_label",
     ): AUTHORED,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.references.plan_references"): AUTHORED,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.references.papers_cited"): PURE,
+    (
+        "_routes/draft_authored.py",
+        "chitragupta.core.references_section.is_reference_title",
+    ): PURE,
+    ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._language.check_language"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,

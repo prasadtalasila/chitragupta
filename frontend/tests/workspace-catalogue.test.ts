@@ -21,6 +21,7 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+  "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
   "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
 };
 
@@ -68,7 +69,6 @@ describe("the step catalogue", () => {
       "Outline",
       "Skeleton",
       "Content",
-      "References",
       "Render",
       "Checks",
       "Style",
@@ -81,6 +81,11 @@ describe("the step catalogue", () => {
     expect(GUIDED_IDS).not.toContain("carries");
     expect(new Set(CATALOGUE.map((step) => step.id)).size).toBe(CATALOGUE.length);
     expect(stepOf("nothing")).toBeNull();
+  });
+
+  it("sends the references and a paper's summary to Content, and the language to Scope", () => {
+    expect(["references", "tldr", "language"].map((id) => stepOf(id)!.id)).toEqual(["content", "content", "scope"]);
+    expect([homes().get("POST /api/draft/references"), homes().get("POST /api/draft/dossier/set-language")]).toEqual([["step content"], ["step scope"]]);
   });
 
   it("holds one Backup step", () => {
@@ -152,6 +157,8 @@ describe("the ticks", () => {
     ["only old steps", ["restore", "snapshot", "mark-revision"], ["versions"]],
     ["an unknown step", ["gone", "redline", "constructor"], ["versions"]],
     ["Retrieval", ["content", "retrieval"], ["outline", "content"]],
+    ["References and TL;DR", ["scope", "references", "tldr"], ["scope", "content"]],
+    ["Language", ["language", "content"], ["scope", "content"]],
     ["none of them", ["brief", "content"], ["content", "brief"]],
     ["nothing", [], []],
   ])("moves a saved tick to the page that took it over: %s", (_, kept, ticked) => {

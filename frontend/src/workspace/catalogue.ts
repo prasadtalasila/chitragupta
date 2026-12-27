@@ -63,7 +63,7 @@ export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
 };
 
 export const CATALOGUE: readonly Step[] = [
-  step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"] }),
+  step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"], also: ["POST /api/draft/dossier/set-language"] }),
   step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], {
     ...GUIDED,
     marks: ["outline"],
@@ -80,13 +80,11 @@ export const CATALOGUE: readonly Step[] = [
     file: "sections.md",
     marks: ["draft.map"],
   }),
-  step("language", "prepare", "Language", "runs", ["POST /api/draft/dossier/set-language"], { marks: ["scope.language"] }),
   step("skeleton", "draft", "Skeleton", "skeleton", [], {
     ...GUIDED,
     also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton"],
   }),
-  step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"] }),
-  step("references", "draft", "References", "runs", ["POST /api/draft/references"], { ...GUIDED, marks: ["output.references"] }),
+  step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"], also: ["POST /api/draft/references"] }),
   step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
   // The carry routes are the dialog's and this view's own, as the picks are, so no generic runs view hosts them.
   step("carries", "draft", "Carries", "carries", []),
@@ -100,7 +98,6 @@ export const CATALOGUE: readonly Step[] = [
     "POST /api/figure/look/draft",
     "POST /api/figure/new",
   ]),
-  step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
   step("checks", "review", "Checks", "checks", [], {
     ...GUIDED,
     also: ["GET /api/review/results", ...Object.values(CHECK_RUNS).flat(), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
@@ -173,6 +170,9 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   authorship: { label: "Authorship", opens: { step: "checks", check: "authorship" } },
   "declare-author": { label: "Declare author", opens: { step: "checks", check: "authorship" } },
   retrieval: { label: "Retrieval", opens: { step: "outline", retrieval: "open" } },
+  references: { label: "References", opens: { step: "content" } },
+  tldr: { label: "TL;DR", opens: { step: "content" } },
+  language: { label: "Language", opens: { step: "scope" } },
   evidence: { opens: { step: "outline", retrieval: "open" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },

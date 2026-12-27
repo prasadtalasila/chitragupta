@@ -1300,6 +1300,26 @@
         },
         "skeleton": {
           "type": "boolean"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "references_heading": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1317,7 +1337,9 @@
         "gate_problem",
         "agenda",
         "stage",
-        "skeleton"
+        "skeleton",
+        "language",
+        "references_heading"
       ],
       "additionalProperties": false
     },

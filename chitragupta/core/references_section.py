@@ -56,6 +56,21 @@ def setext_rows(text: str) -> dict[int, int]:
     return {row: level for row in range(len(blanked)) if (level := setext_level(blanked, row))}
 
 
+def heading_text(line: str) -> str:
+    return re.sub(r"^#+\s*", "", line.strip())
+
+
+def own_heading(text: str) -> str | None:
+    lines = text.splitlines(keepends=True)
+    index = section_start(lines)
+    return None if index is None else heading_text(lines[index])
+
+
+def is_reference_title(heading: str) -> bool:
+    """Whether a later run finds the section under this heading, or adds another."""
+    return _TITLE_RE.fullmatch(heading.strip()) is not None
+
+
 def has_section(text: str) -> bool:
     return section_start(text.splitlines(keepends=True)) is not None
 

@@ -7,8 +7,8 @@ on [1]. Each entry ends in its citekey in a code span, which the gate blanks, so
 looks like citing it.
 """
 
-import re
 from pathlib import Path
+from typing import NamedTuple
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config, results
@@ -19,7 +19,7 @@ from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.corpus import ledger
 from chitragupta.core.reference_entries import entries
 from chitragupta.core.draft.references_renumber import renumber
-from chitragupta.core.references_section import section_end, section_start
+from chitragupta.core.references_section import heading_text, section_end, section_start
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 
@@ -59,7 +59,7 @@ def numbered_markdown(text: str, con, heading: str | None = None) -> str:
     tail = ""
     if index is not None:
         if heading is None:
-            heading = re.sub(r"^#+\s*", "", lines[index].strip())
+            heading = heading_text(lines[index])
         # Only the References section is dropped, not an appendix after it.
         tail = "".join(lines[section_end(lines, index) :])
         text = "".join(lines[:index]).rstrip() + "\n"
@@ -92,6 +92,7 @@ def write_numbered(path: Path, out_dir: Path, text: str | None = None) -> Path:
 class ReferencesPayload(Envelope, results.Noted):
     path: str
     citekeys: list[str]  # in citeproc's order; none means nothing was written
+    said: str
 
 
 INVOCATION = Invocation(
@@ -101,20 +102,19 @@ INVOCATION = Invocation(
 )
 
 
-@results.command(INVOCATION)
-def build_references(draft: str, heading: str = "References") -> ReferencesPayload:
+class Plan(NamedTuple):
+    path: Path
+    citekeys: list[str]  # none: `text` is the draft unchanged
+    text: str
+    replaces: str | None  # the present section's heading line, as the draft writes it
+
+
+def plan_references(draft: str, heading: str) -> Plan:
     """Raises `NotFound` with exit code 2 when `draft` names no file, `UsageRefused` for a `.tex`
-    draft, and `NotFound` for a cited key the ledger lacks.
+    draft, and `MissingCitekey` for a cited key the ledger lacks.
     """
     require_files("references", [draft])
-    try:
-        return _apply(Path(draft), heading)
-    except KeyError as exc:
-        raise NotFound(str(exc)) from exc
-
-
-def _apply(path: Path, heading: str) -> ReferencesPayload:
-    path = config.require_inside_content(path)
+    path = config.require_inside_content(Path(draft))
     if citation_gate.is_latex(path):
         raise UsageRefused(
             f"{path} is a LaTeX draft: `draft references` writes a Markdown section, and the "
@@ -123,7 +123,7 @@ def _apply(path: Path, heading: str) -> ReferencesPayload:
     text = path.read_text(encoding="utf-8")
     keys = used_citekeys(text)
     if not keys:
-        return ReferencesPayload(path=str(path), citekeys=[])
+        return Plan(path, [], text, None)
 
     with ledger.reading() as con:
         section = build_section(keys, con, heading)
@@ -139,5 +139,24 @@ def _apply(path: Path, heading: str) -> ReferencesPayload:
     new_text = head.rstrip() + "\n\n" + section.rstrip() + "\n"
     if tail.strip():
         new_text = new_text.rstrip() + "\n\n" + tail.lstrip("\n")
-    write_draft_file("The references section", path, new_text)
-    return ReferencesPayload(path=str(path), citekeys=keys)
+    return Plan(path, keys, new_text, None if idx is None else lines[idx].strip())
+
+
+def papers_cited(citekeys: list[str]) -> str:
+    return "the one paper" if len(citekeys) == 1 else f"the {len(citekeys)} papers"
+
+
+NOTHING_CITED = "The draft cites no paper, so no references were written."
+
+
+@results.command(INVOCATION)
+def build_references(draft: str, heading: str = "References") -> ReferencesPayload:
+    try:
+        path, keys, text, _ = plan_references(draft, heading)
+    except KeyError as exc:
+        raise NotFound(str(exc)) from exc
+    if not keys:
+        return ReferencesPayload(path=str(path), citekeys=[], said=NOTHING_CITED)
+    write_draft_file("The references section", path, text)
+    said = f"Wrote the section {heading}. It lists {papers_cited(keys)} the draft cites."
+    return ReferencesPayload(path=str(path), citekeys=keys, said=said)

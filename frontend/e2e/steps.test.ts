@@ -28,7 +28,7 @@ const WORDS: Readonly<Record<string, string>> = {
   unknown: "unknown",
 };
 
-const MAPPED: Readonly<Record<string, string>> = { scope: "scope", outline: "outline", content: "draft.write", references: "output.references", render: "output.render", style: "check.prose" };
+const MAPPED: Readonly<Record<string, string>> = { scope: "scope", outline: "outline", content: "draft.write", render: "output.render", style: "check.prose" };
 
 async function groups(page: Page): Promise<string[]> {
   return page.$$eval(`${MENU} [data-group] h3`, (found) => found.map((heading) => heading.textContent ?? ""));

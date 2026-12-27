@@ -19,9 +19,11 @@ describe("tier-4 writes on the draft's steps", () => {
     return document.querySelector("[data-confirm-write]") as HTMLElement;
   }
 
-  async function submit(): Promise<void> {
-    await vi.waitFor(() => expect(document.querySelector("[data-run-form] form button[type=submit]")).not.toBeNull());
-    (document.querySelector("[data-run-form] form button[type=submit]") as HTMLButtonElement).click();
+  async function references(): Promise<void> {
+    await vi.waitFor(() => expect(document.querySelector("[data-more]")).not.toBeNull());
+    document.querySelector<HTMLElement>("[data-more]")!.click();
+    await settle();
+    document.querySelector<HTMLElement>('[data-more-item="references"]')!.click();
   }
 
   async function go(): Promise<void> {
@@ -38,7 +40,7 @@ describe("tier-4 writes on the draft's steps", () => {
     unmountAll();
     observer = stubLanding();
     const next = await stepsAt(observer, 1440, {}, "?step=references");
-    await submit();
+    await references();
     await go();
     await vi.waitFor(() => expect(calls(next.fetcher, "/api/draft/references")).toBe(1));
   });
@@ -60,7 +62,7 @@ describe("tier-4 writes on the draft's steps", () => {
 
   it("sends nothing when a confirmation is cancelled", async () => {
     const { fetcher } = await stepsAt(observer, 1440, {}, "?step=references");
-    await submit();
+    await references();
     await vi.waitFor(() => expect(dialog()).not.toBeNull());
     (dialog().querySelector("[data-confirm-cancel]") as HTMLButtonElement).click();
     await settle();
