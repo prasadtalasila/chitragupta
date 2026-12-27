@@ -64,7 +64,7 @@ hooks as `python` ([HOOKS.md](HOOKS.md#-the-launcher-contract)).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty commands), `chitragupta.review` (all eighteen; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty-one commands), `chitragupta.review` (all nineteen; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
 | 2 | **`.venv-full/bin/python`**: venv with the base install | `chitragupta.corpus sync` (`bibtexparser`), `chitragupta webapp` (`fastapi`, `uvicorn`) |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` extra | `chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -1154,28 +1154,33 @@ own cited citekeys. Entries are IEEE-style, numbered by first appearance
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--heading HEADING` | `References` | Heading text, e.g. `"6. References"` to match a draft's own numbered headings |
+| `--heading HEADING` | `References` | Heading text, e.g. `"6. References"` to match a draft's own numbered headings. A blank one, or one with a line break or control character, exits 2 |
 
-The section is found by a `#` heading or a setext one (a title
-underlined with `===` or `---`), and ends at the next heading of either
-kind, so an appendix after it is kept. A name the bib file braces whole,
-such as `{World Health Organization}`, is one author and prints as
-written, never as initials. `and` separates names in any case. A draft
-that cites nothing is left as it is. A `.tex` draft exits 2 and is not
-changed: the document that inputs it owns its bibliography. A cited key
-the ledger does not hold exits 1. A ledger row with no `bib_fields`,
-from a very old sync, gives title and year only until the next
-`corpus sync`.
+The section is found by a `#` heading or a setext one (a title underlined
+with `===` or `---`), and ends at the next heading of either kind, so an
+appendix after it is kept. Closing hashes and attributes are kept, such as
+the `{-}` of `References {-}`. When a draft has several reference sections,
+only the first is replaced. A key cited only inside the section being
+replaced is left out of the new list. The draft keeps its own line endings,
+and nothing is written if it changed while the command ran. A name the bib
+file braces whole, such as `{World Health Organization}`, is one author and
+prints as written, never as initials. `and` separates names in any case. A
+draft that cites nothing outside its reference section is left as it is,
+with a line that says so. A `.tex` draft exits 2 and is not changed: the
+document that inputs it owns its bibliography. A cited key the ledger does
+not hold exits 1. A ledger row with no `bib_fields`, from a very old sync,
+gives title and year only until the next `corpus sync`.
 
 ### 🧾 `chitragupta draft evidence`
 
-Render the **evidence sidecar** beside a draft: each cited source, and
-the verbatim spans its dossier marked quotable, grouped by the section
-that leans on them. `content/drafts/dt/survey.md` produces
-`content/rendered/dt/survey.evidence.{md,tex,pdf}`; the Markdown is
-always written. A sidecar is **never committed** (`.gitignore` excludes
-`content/rendered/**/*.evidence.*`), because it carries verbatim
-wording from copyrighted sources.
+Render the **evidence sidecar** beside a draft: each cited source, and the
+verbatim spans its dossier marked quotable, grouped by the section that
+leans on them. `content/drafts/dt/survey.md` produces
+`content/rendered/dt/survey.evidence.{md,tex,pdf}`; the Markdown is always
+written, and left untouched when its text is unchanged. A sidecar is
+**never committed** (`.gitignore` excludes
+`content/rendered/**/*.evidence.*`), because it carries verbatim wording
+from copyrighted sources.
 
 It prints only `quote:` fields, never `claim:` or a legacy `support:`
 ([DOSSIER.md](DOSSIER.md)). It reads the draft's own citations, both
@@ -1205,7 +1210,7 @@ read-only.
 | `status <draft>` | What each file holds, the section count, and whether the corpus moved since; with an `outline.md`, which declared queries ran, returned nothing (`no evidence`) or were never issued. **Exits 1** when the draft has no dossier, printing the `init` command. With no readable ledger it leaves the drift check out |
 | `status <draft> --steps` | The genre's steps as a checklist, and the draft's stage where it has one ([DOSSIER.md](DOSSIER.md#-the-drafts-steps-dossier-status---steps)) |
 | `status --all` | Corpus drift over every dossier: broken citations, renamed citekeys, recorded collections that no longer resolve, and new candidates ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-drift-across-every-dossier)). Always exits 0, because drift is the normal state of a live corpus |
-| `sections <draft>` | Heading -> line range, for editing one section instead of the file |
+| `sections <draft>` | Heading -> line range, for editing one section instead of the file. `--json` also gives what `sections.md` holds, as `recorded`; when that file cannot be read, a note says why and the headings still print |
 | `sections <draft> --citekeys [--write]` | The `sections.md` table derived from the draft: each heading with the citekeys cited under it. `--write` replaces the dossier's `sections.md` |
 | `outline <draft> [--check]` | Read and validate `outline.md` (sections are `##`-or-deeper headings). **Exits 1** if there's no `outline.md`, or a section declares nothing (no `brief:`, `claim:`, `queries:` or `picks:`) |
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md`. Not a [skeleton of points](#-a-skeleton-of-points-first) |
@@ -1216,7 +1221,7 @@ read-only.
 | `drop-pick <draft> --heading H --citekey K --digest D [--apply]` | Remove one pick's line from section `H` of `outline.md`, and its `picks:` label when nothing is left under it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the section has no such pick or holds it twice, **2** for a digest of the wrong shape |
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
 | `apply-renames <draft>` | Swap every citekey sync recorded as renamed for its replacement, in the draft, `evidence.md`, `sections.md` and `rejected.md`, and log it in `revisions.md`. Writes every file or none. A key whose renames form a cycle, or whose replacement is not citable, is left and named, and the command **exits 1** ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-swapping-a-renamed-citekey)) |
-| `snapshot <draft> --label TEXT` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken |
+| `snapshot <draft> --label TEXT [--new-revision]` | Keep the draft, its figures and its dossier's top-level files as a named version (`002-sent-to-supervisor`) for `draft diff --against` and `rollback`. Always taken. `--new-revision` then records the revision boundary that `mark-revision` records, under the same label. If only that row cannot be written, the version is kept, and the message gives the `mark-revision` command that adds it |
 | `versions <draft>` | Every snapshot, newest first: number, time, who took it, its label, and `(no dossier)` for one that cannot be rolled back to |
 | `rollback <draft> <version> [--force]` | Put the draft, its figures and its dossier's top-level files back as a version holds them, after a `before-rollback-*` snapshot of the present state. **Dry run unless `--force`**. Refuses a version with no dossier copy, or one taken of another file (`survey.md`'s for `survey.tex`) |
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
@@ -1227,21 +1232,28 @@ read-only.
 | `check-evidence <draft>` | Advisory: a citekey with **more than one block** (readers get only the first), a block that repeats `claim:`, `relevance:` or `support:` (only the first is read), and a `claim:` that reads like one of its block's `quote:` lines with the words moved |
 | `discover [query]` | Read-only, across every dossier: which drafts kept, rejected or cited a paper. With no argument it lists every (draft, paper) pair ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)) |
 | `prune <draft> [--citekey KEY] [--apply]` | List the `evidence.md` blocks for citekeys the draft no longer cites; with `--apply`, remove them, from `evidence.md` only. **Exits 1** if a named citekey was refused (still cited, unrecorded, `sections.md`-only, or with more than one block) |
+| `upkeep <draft> [--job JOB]` | What there is to do to keep the dossier in step, one sentence for each of five jobs: `corpus`, `renames`, `unused`, `wording` and `acronyms`. `--job` runs one of them and lists each thing it found. Writes nothing: each job's own command does |
 | `list` | Every dossier on this machine |
 | `export [<name> ...]` | Bundle drafts, dossiers and the filed `.md` and `.json` reviews to a `.tar.gz`, all of them when no name is given ([MIGRATION.md](MIGRATION.md)) |
+| `export <name> --at REF` | Bundle one version of one draft: its draft, figures and dossier files as that snapshot holds them ([what it holds](MIGRATION.md#one-version-alone)) |
+| `backups [<draft>]` | The `drafts-*.tar.gz` files in the project directory, newest first: name, when it was made, size, and what it holds. With a draft, only those that hold it. A damaged or unsafe file is listed with the reason. Reads names only and extracts nothing |
 | `restore <archive> [--force]` | Unpack a bundle. **Dry run unless `--force`** |
-| `style <draft> --from SPEC` | Measure the example papers named by `SPEC` into `style.md`: five features, one row each. Re-running rewrites the measured rows and keeps `## Observed`, the skill's conflicts and any `low`/`high` you edited. **Exits 1**, writing nothing, for an unknown, unsafe or unparsed citekey, or when Vale is missing |
-| `style <draft> --check` | Scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Read-only; exits 0 |
+| `style <draft> --from SPEC [--from SPEC ...]` | Measure the example papers the `SPEC`s name into `style.md`: five features, one row each. Re-running rewrites the measured rows and keeps `## Observed`, the skill's conflicts and any `low`/`high` you edited. **Exits 1**, writing nothing, for an unknown, unsafe or unparsed citekey, or when Vale is missing |
+| `style <draft> --check` | Scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Read-only. **Exits 1** when a line under Conflicts cannot be read, listing each with its line number; otherwise 0 |
 | `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With the four pick options, also the line the pick would add. Writes nothing |
 | `pick <draft> --heading H --citekey K --passage N --digest D --apply` | File that passage of `K` under section `H` of `outline.md`, as one line in its `picks:`; a repeated pick adds nothing. With no outline yet, a person's first pick writes it from the draft's headings; an agent's is refused. **Exits 2** for a missing option, a digest of the wrong shape, or a whole page; **1** for an index past the last passage or a paper whose text changed since the digest was read |
 
-`SPEC` is `collection "<name>"` or a comma-separated citekey list.
+`SPEC` is `collection "<name>"` or a comma-separated citekey list. Repeat
+`--from`, or `init`'s `--style-from`, to mix collections and single papers:
+a paper named twice is measured once. A collection or paper that cannot be
+used is named before anything is measured, and an unknown collection exits
+2.
 
 | Flag | Applies to | What it does |
 | --- | --- | --- |
 | `--genre GENRE` | `init` | Required: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research`, `digest`, `research-paper` (which also gets a `paper.md`) |
 | `--outline` | `init` | Also create `outline.md` |
-| `--style-from SPEC` | `init` | Learn the writing style from example papers: writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
+| `--style-from SPEC` | `init` | Repeatable. Learn the writing style from example papers: writes `style.md` unless one exists, adds a `- style:` line to `scope.md`, and fills an unset `language:` from the papers' dialect. Refused for the `digest` genre |
 | `--style-like DRAFT` | `init` | Learn the style from the papers another draft's `style.md` was learnt from. Needs `--title`; not with `--style-from` |
 | `--figure-conventions` | `init` | Opt in to figure conventions, safe on an existing dossier: writes `figure-conventions.md` unless one exists and a line in `scope.md`. Only for `survey`, `thesis-chapter` and `textbook-chapter`, as `scope.md` or else `--genre` names it ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `--title TITLE` | `init` | Also write the draft file, headed by this title, and the dossier, all or nothing: an existing draft or dossier is refused. An empty title exits 2 |
@@ -1250,6 +1262,8 @@ read-only.
 | `--skeleton` | `init` | Plan a [skeleton](#-a-skeleton-of-points-first): records `- stage: skeleton-planned`. Only for `survey`, `thesis-chapter` and `textbook-chapter`, as `scope.md` or else `--genre` names it. Works on an existing dossier while its draft is missing or holds only a title and headings; otherwise exits 1 |
 | `--settle ID same`, `--settle ID cut` | `points` | Record the author's answer about one possible rewording, in `skeleton-settled.json`: the same point, or the old one was cut. Repeatable. Only at stage `skeleton` |
 | `--label TEXT` | `mark-revision`, `snapshot` | A name. Optional on `mark-revision`, which otherwise numbers it (`revision 1`, ...). Required on `snapshot`: not all digits, unique within the draft, with at least one ASCII letter or digit |
+| `--new-revision` | `snapshot` | Also start a new revision pass in `retrieval.md`. Refused before the version is taken while an unfinished carry, Undo or rollback still has that file to write |
+| `--job JOB` | `upkeep` | `corpus`, `renames`, `unused`, `wording` or `acronyms`: only this job, with its findings. Only `--job corpus` runs the draft's recorded searches |
 | `--check` | `outline`, `brief` | Report shape problems, or what resolves, without printing the content |
 | `--section NAME` | `brief` | Take the citekeys from that `sections.md` row, matched without numbering; an ambiguous name matches nothing |
 | `--score` | `check-evidence` | Also print each warning's overlap score. Off by default, so there is nothing to reword against |
@@ -1261,7 +1275,8 @@ read-only.
 | `--at SNAPSHOT` | `declare-author` | Only up to this snapshot: its number, label or folder name. Not with `--unrecorded` |
 | `--unrecorded` | `declare-author` | Only the change that is not recorded yet |
 | `--citekey KEY` | `prune` | Only this citekey. Repeatable |
-| `--out FILE` | `export` | Archive path (default `drafts-<name>-<date>.tar.gz`) |
+| `--out FILE` | `export` | Archive path, written even over an existing file. The default is `drafts-<name>-<date>.tar.gz`, or `drafts-<name>-v001-<date>.tar.gz` with `--at`, and gains `-2`, `-3` and so on while a file has that name |
+| `--at REF` | `export` | Only this version of the one draft named: its number, label or folder name. Not with `--with-rendered`. No name, several names or a topic folder exits 2 |
 | `--with-rendered` | `export` | Include `content/rendered/` and the non-Markdown review renders (large) |
 | `--heading H`, `--citekey K`, `--passage N`, `--digest D` | `pick` | The outline section, the paper, and the passage's index and digest (at least the first 8 hex digits) as `draft paper` prints them. All four or none |
 | `--heading H`, `--citekey K`, `--digest D` | `drop-pick` | The outline section, the paper, and the pick's 12-digit digest as `dossier outline --json` gives it. All required |
@@ -1272,6 +1287,8 @@ chitragupta draft dossier init content/drafts/survey.md --genre survey --outline
 chitragupta draft dossier sections content/drafts/survey.md --citekeys --write
 chitragupta draft dossier brief content/drafts/survey.md --section "2. Failure modes" --check
 chitragupta draft dossier export digital-twins-for-software-engineers --with-rendered
+chitragupta draft dossier export survey --at "sent to supervisor"
+chitragupta draft dossier backups content/drafts/survey.md
 chitragupta draft dossier restore drafts-all-2026-08-06.tar.gz --force
 chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor" --force
 ```
@@ -1280,12 +1297,21 @@ chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor"
 files under `review/`, the figures a named draft's markers name, and the
 `content/tokens.jsonl` lines naming its drafts. It does **not** hold
 `content/ledger.sqlite` (regenerate it with `corpus sync`) or
-`papers/bibliography.bib`. Export refuses a symlinked file, naming it.
-Restore refuses the whole archive if any entry is a link or device node,
-escapes the extraction directory, or sits outside those directories.
+`papers/bibliography.bib`, nor the authorship files that belong to one
+machine. Export refuses a symlinked file, naming it.
+
+Restore reads the whole archive before it writes the first file, and
+refuses all of it, in one sentence, when it is cut off or damaged, when an
+entry is a link or device node, escapes the extraction directory or sits
+outside those directories, or when a file here is in the way of a folder
+or the other way round. It also stops at more than 1,000,000 files, a name
+over 4,096 characters or a path more than 256 folders deep. There is no
+limit on the unpacked size. `backups` stops at 200,000 files and 2 GB
+unpacked, and says that `restore` takes larger ones.
 
 `restore` appends the token lines and the authorship entries this
-project lacks, never overwriting either
+project lacks, never overwriting either, and records each restored text as
+a return to it, so every word keeps its author
 ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). `restore
 --force` is refused while an unfinished carry, Undo or rollback still has
 a file it would write to place; the refusal names the journal, and the
@@ -1676,7 +1702,7 @@ verbs act on an id, named as the first word; a refusal exits 2:
 | Verb | What it does |
 | --- | --- |
 | `fix <draft> <id> [--with TEXT]` | Applies the fix the finding offers (a replacement, or removing the words). A group id fixes each occurrence not dismissed; a `review` group is refused, listing its occurrence ids to fix one at a time. Where several replacements are offered, `--with` picks one, or the occurrence is skipped and named. It refuses an id with no fix, an id no longer found, and any edit that touches a citation. It takes a snapshot first when the draft has a dossier, writes the draft once, then runs the gate and prints each changed line before and after. With a dossier, each place it changed is also a row in `style-fixed.md`, which `draft preferences` counts |
-| `dismiss <draft> <occurrence-id> [--reason TEXT]` | Sets one occurrence aside in the dossier's `style-dismissed.md`, which the draft must have. The listing then leaves it out and the group line says `(1 dismissed)`. A dismissal lapses when its sentence is edited |
+| `dismiss <draft> <occurrence-id> [--reason TEXT] [--language TAG]` | Sets one occurrence aside in the dossier's `style-dismissed.md`, which the draft must have. The listing then leaves it out and the group line says `(1 dismissed)`. A dismissal lapses when its sentence is edited. `--language` finds an id that `draft style --language` listed. Only a check in that language lists such a dismissal |
 | `restore <draft> <occurrence-id>` | Removes the dismissal |
 
 | Flag | Default | What it does |
@@ -2346,6 +2372,43 @@ says what each column means.
 | `--stale` | off | Only drafts with a review report older than the draft |
 | `--limit N` | 50 | At most this many rows, newest change first; `total` in `--json` counts every row that matched |
 
+### 📋 `chitragupta review results`
+
+What every check of one draft last found: one sentence for each filed
+report, with its age. Not an aid: it reads the reports on file, runs
+nothing and files nothing. The webapp's Checks and Figures pages show the
+same sentences.
+
+```text
+$ chitragupta review results content/drafts/dt-overview/survey.md
+Checks of content/drafts/dt-overview/survey.md, from the reports on disk. Nothing was run.
+
+  provenance: 20 citations checked. (filed 2026-12-27)
+  uncited: 8 of 23 sentences cite nothing. (filed 2026-12-27, older than the draft)
+  ...
+  authorship: Not run yet.
+
+Each report is evidence for you to weigh, never a verdict.
+```
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--aid AID` | -- | Also list this check's findings, each with its line, section and citekey. A check this draft does not have exits 2, naming those it has |
+
+It lists `provenance`, `support`, `quotation`, `coverage`, `verbatim`,
+`uncited`, `synthesis` and `authorship`. It adds `figure` for a draft with
+figures, `digest` in a digest, and `union` for a book's assembled
+`book.tex` or `book.md`. A report that none of these made is listed under
+"Also filed". The agenda is not in the list, since it merges the others.
+
+Each sentence counts what the report holds and says what it did not look
+at. A report an older release filed, or one that is damaged, says so in
+place of a count. Under `--json`, `slow` marks a check that takes long,
+`needs` says why one cannot run as it is, such as a coverage check with no
+search recorded, and `chosen` says that the report was filed with options a
+run with the defaults would not repeat. `files` leaves out a PDF or LaTeX
+render older than its report.
+
 ### 🔖 `chitragupta review sources`
 
 Every citation's Source card, read from the filed `provenance` and
@@ -2870,6 +2933,27 @@ a warning.
 outside a session). Each comment has `id`, `kind`, `line`, `span`, `quote`
 (as the draft spells it), `text` and `warnings`. The id is the same for the
 same comment.
+
+### 🗂 `chitragupta figure list`
+
+Lists a draft's TikZ figures in the draft's order: each file, the line that
+places it, and whether its house style block is up to date. It also lists
+a figure file the draft does not name, a name with no file, and whether
+the draft uses figure conventions. It compiles nothing and writes nothing.
+
+```text
+$ chitragupta figure list content/drafts/dt-overview/survey.md
+Figures of content/drafts/dt-overview/survey.md:
+  content/drafts/dt-overview/figures/flow.tex  (line 104)
+      The house style is up to date.
+  content/drafts/dt-overview/figures/loop.tex  (not in the draft)
+      The house style is up to date.
+  figures/lost  (line 106): it has no .tex file
+Figure conventions: This draft does not use them.
+```
+
+Under `--json`, `look` is the picture [`figure look`](#-chitragupta-figure-look)
+made, or `null` when there is none of the figure as it is now.
 
 ### 🎨 `chitragupta figure sync`
 

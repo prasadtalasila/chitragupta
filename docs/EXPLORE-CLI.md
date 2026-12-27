@@ -182,7 +182,7 @@ This prints every topic the paper belongs to, with scores.
 | only the topics the model found | `chitragupta corpus discover --origins emergent` |
 | which papers each seed phrase matched | `chitragupta corpus topics [--topic "PHRASE"]` ([CLI.md](CLI.md#-chitragupta-corpus-topics)) |
 | what your drafts did with a topic's papers | `chitragupta draft dossier discover --topics` ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)) |
-| the whole graph, drawn | the webapp's Corpus › Topics › Graph ([web/EXPLORE.md](web/EXPLORE.md)) |
+| the whole graph, drawn | the webapp's Corpus › Topics, then **Graph** ([web/EXPLORE.md](web/EXPLORE.md)) |
 | what your corpus cites and what cites it | `chitragupta corpus citations` ([CLI.md](CLI.md#-chitragupta-corpus-citations)) |
 | any of the above, machine-readable | add `--json` |
 

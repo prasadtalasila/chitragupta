@@ -251,6 +251,18 @@ project resets them, so read a stale mark as "run this again to be sure",
 never as a finding. [CLI.md](CLI.md#-chitragupta-review-activity) has the
 filters; `--json` prints what the webapp's Activity screen shows.
 
+## 🧾 What every check last found (`review results`)
+
+`python -m chitragupta.review results <draft>` says in one sentence what
+each filed report of a draft counted, and how old the report is. It is not
+an aid: it runs nothing and files nothing. `--aid uncited` also lists that
+check's findings. The webapp's Checks page
+([web/REVIEW.md](web/REVIEW.md#-the-checks-page)) is drawn from it.
+
+A sentence is a count and never a verdict, and it says what the report did
+not look at: a tier that did not run, a source with no readable text, a list
+cut at a limit. [CLI.md](CLI.md#-chitragupta-review-results) has the rest.
+
 ## 🃏 The evidence beside each sentence (`review sources`)
 
 `python -m chitragupta.review sources <draft>` puts the findings of
