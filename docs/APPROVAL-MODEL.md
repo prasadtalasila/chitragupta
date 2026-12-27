@@ -101,6 +101,11 @@ Only a person changes the scope file:
 3. To move the grant, press Hand to agent on another draft's toolbar,
    and confirm a dialog naming both drafts.
 
+Handing over a draft with unsaved text asks to save it first. While a draft
+is handed over, the webapp shows it and the four dossier files a person may
+edit in Read only, in every tab, until **Take back**
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-while-the-agent-holds-the-draft)).
+
 The Agent pane's header shows "Writes:" and the bound draft, or *Reads
 only*. The first bind takes a `dossier snapshot`, and `draft gate` runs
 after every change to the draft, so a bad session can be
@@ -507,7 +512,8 @@ Only commands write `outline.md`
 (the person's picks) and `versions/` (what a rollback trusts). Any other
 write asks.
 
-You may edit `outline.md` yourself in Prepare › Outline. Its save goes
+You may edit `outline.md` yourself in Prepare › Outline, while the draft
+is not handed over. Its save goes
 through `/api/draft/dossier/file`, which refuses while the bound agent
 has a turn or a background subagent running, or a card waiting, and
 while its rollback runs. A pick

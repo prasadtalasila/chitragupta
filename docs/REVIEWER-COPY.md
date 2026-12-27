@@ -53,7 +53,8 @@ chitragupta draft dossier versions content/drafts/dt-overview/survey.md
 ```
 
 Snapshots live in the dossier, inside the project. To keep a copy outside
-it, use `chitragupta draft dossier export` ([MIGRATION.md](MIGRATION.md)).
+it, use `chitragupta draft dossier export`, with `--at` for one version
+alone ([MIGRATION.md](MIGRATION.md)).
 
 ## 🔍 Compare two versions
 

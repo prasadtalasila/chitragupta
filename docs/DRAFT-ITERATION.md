@@ -260,6 +260,11 @@ a menu, **Agent writes ▾**, on the bound draft's toolbar only. Its
 **Roll back…** undoes everything the agent did to that draft since the
 bind.
 
+While the draft is bound, the webapp shows it, its skeleton and the four
+dossier files a person may edit in Read only, in every tab. **Take back**
+gives Edit back
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-while-the-agent-holds-the-draft)).
+
 **At the bind**, before the agent can write, the server takes a
 `webapp-bind-<date>-<time>-<hex>` snapshot of the draft, its figures and
 the dossier's top-level files. Binding the same draft again in the same
@@ -415,11 +420,14 @@ has the commands, what a bundle holds, and how to move a project.
 ### 🔀 Snapshot, mark-revision and export compared
 
 A snapshot and `mark-revision` are **undo and compare points inside the
-project**; an export is a **backup outside it**.
+project**; an export is a **backup outside it**. The last column is a
+whole draft's export. `dossier export <draft> --at <version>` instead backs
+up what one snapshot holds, with the authorship record up to it
+([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 | | `dossier mark-revision` | `dossier snapshot --label` | Automatic snapshots | `dossier export` |
 | --- | --- | --- | --- | --- |
-| What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose | A safety copy before something is overwritten, or a skill's result | A backup you can keep elsewhere and restore from |
+| What it is for | Starts a revision pass: a boundary in `retrieval.md` and a version to compare against | A named milestone you choose. With `--new-revision` it starts a revision pass too | A safety copy before something is overwritten, or a skill's result | A backup you can keep elsewhere and restore from |
 | Who runs it | A reviser skill, once per pass; you can run it too | You | The webapp, a carry, a rollback or a finished skill, on its own | You |
 | When it is taken | Skipped if the draft and the dossier's files (`retrieval.md` aside) are unchanged since the latest snapshot, and it holds the dossier | Always | See below | When you run it |
 | Figure `.tex` and `.txt` | Those a marker in the draft names, at that moment | Same | Same | Naming a draft: those its markers name. Naming a topic or nothing: every file under `drafts/` |
@@ -487,8 +495,8 @@ writing one of the files, or left one it cannot finish.
 
 `--force` overwrites what you wrote, so the terminal policy asks a
 person every time an agent runs it, as for `dossier restore --force`.
-In the webapp it is **Backup › Roll back**, whose confirmation lists
-each file it overwrites.
+In the webapp it is **Roll back…** on **Backup › Versions**, whose
+confirmation lists each file it overwrites.
 
 ### 🔁 Rollback and restore compared
 
@@ -500,7 +508,7 @@ unpacks a backup file into the project.
 | Reads | A snapshot in the dossier's `versions/` | A `.tar.gz` that `dossier export` made |
 | Writes | One draft, its figures and its dossier's top-level files | Everything in the archive: one draft or many, whole dossiers, review reports |
 | Safety copy of what it overwrites | A `before-rollback-*` snapshot, always | None from the command. The webapp first takes a snapshot of each overwritten draft that has a dossier |
-| Who wrote each word | Goes back to what it was at that version | Adds the archive's authorship entries that the project lacks |
+| Who wrote each word | Goes back to what it was at that version | The same, from the archive's authorship entries, which are added to the project's |
 | After the project is lost | No help: the snapshots are lost with it | Works, if the archive is kept elsewhere |
 
 Both are a dry run unless `--force`, and neither deletes a file made

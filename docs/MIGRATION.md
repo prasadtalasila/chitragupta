@@ -84,8 +84,14 @@ chitragupta draft dossier export
 # One draft or one topic, plus its rendered PDFs
 chitragupta draft dossier export digital-twins-for-software-engineers --with-rendered
 
+# One version of one draft, by its number or label
+chitragupta draft dossier export digital-twins/survey --at "sent to supervisor"
+
 # Choose the archive's name and place
 chitragupta draft dossier export --out ~/backups/drafts.tar.gz
+
+# See the backup files in the project folder, and what each holds
+chitragupta draft dossier backups
 
 # Restore: the first command only reports, the second writes
 chitragupta draft dossier restore drafts-all-2026-10-05.tar.gz
@@ -100,14 +106,33 @@ chitragupta draft dossier restore drafts-all-2026-10-05.tar.gz --force
 relative to `content/`, so a bundle restores into a project whose
 `[content].dir` has another name. The default name is
 `drafts-<names>-<date>.tar.gz`, or `drafts-all-<date>.tar.gz`, in the
-current directory.
+current directory. While a file has that name, the new one gets `-2`, `-3`
+and so on, so no backup replaces another. A name you give with `--out` is
+written as you say, even over an existing file.
 
 Naming a topic, or nothing, bundles every file under it. Naming one
 draft bundles that draft's file, the figures its markers name, its
 dossier and its review reports. A symlinked file is refused, since
-`restore` refuses an archive with a link in it. How this differs from a
-snapshot is in [Snapshot, mark-revision and export
+`restore` refuses an archive with a link in it. A dossier's record of who
+wrote what goes along, less the files in it that belong to one machine.
+How this differs from a snapshot is in [Snapshot, mark-revision and export
 compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
+
+### One version alone
+
+`--at REF` bundles one draft as one of its snapshots holds it. `REF` is
+what `dossier rollback` takes: a number, a label or a folder name. The
+bundle holds that version's draft, its figures and its dossier's top-level
+files, under the paths the live ones have, so any release can restore it.
+It leaves out the other versions, the review reports, the renders, the
+token log and everything written after that version.
+
+It also holds the authorship record up to that version. **Do not take a
+one-version bundle as safe to send because the version is.** That record
+holds words that were written and then deleted before the version was
+taken, and `evidence.md` quotes copyrighted papers. To share only the text,
+send a render. When the record cannot be read, or does not hold that
+version's text, the bundle leaves it out and says so.
 
 ### What stays out of the bundle
 
@@ -127,11 +152,16 @@ compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
 
 - Without `--force` it only lists the new files and the files it would
   overwrite. Read the list first: a restore can overwrite a newer draft.
-- If any entry is a link or device file, has an absolute path, climbs
-  out with `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and
-  `review/`, it refuses the whole archive and writes nothing.
-- It sets no limit on an archive's size or file count, so restore only
-  archives you made or trust
+- It reads the whole archive first. If the file is cut off or damaged, or
+  any entry is a link or device file, has an absolute path, climbs out with
+  `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and `review/`,
+  it refuses the whole archive and writes nothing.
+- It refuses, before its first write, an archive with a file where this
+  project has a folder, or a folder where it has a file.
+- Every restored word keeps its author. The text is recorded as a return to
+  what the record knows, never as the next writer's work.
+- It limits how many files an archive may hold, and not how large they are,
+  so restore only archives you made or trust
   ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#archive-restore-denial-of-service-limits)).
 
 ## 🗄 A full backup
