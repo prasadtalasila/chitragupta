@@ -31,6 +31,7 @@ from chitragupta.core.draft.carry.plan import why_not
 from chitragupta.core.draft.carry.selection import lf
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import snapshot_files
+from chitragupta.core.failures import decoded
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.results import collecting_sink
@@ -146,7 +147,7 @@ def _logs(drafts: list[Path], record: dict, done: tuple[list[str], list[str]]) -
         title = f"undid carry {record['id']} ({record['kind']}) {side}: {what}"
         log, text = dossier_edits.logged(draft, title, lines)
         raw = log.read_bytes() if log.is_file() else None
-        whole = dossier_edits.appended("" if raw is None else raw.decode("utf-8"), text)
+        whole = dossier_edits.appended("" if raw is None else decoded(raw, log), text)
         held = "" if raw is None else digest_of(raw)
         steps[Write(anchored(log), whole.encode("utf-8"))] = held
     return steps
@@ -188,7 +189,7 @@ def _undone(target: Path, carry: str) -> Undone:
     steps += [Delete(anchored(live)) for live in [*created, path]]
     logs = _logs(drafts, record, (restored, deleted))
     held = {step.path: found for step, found in logs.items()}
-    texts = {live: lf(copy.read_bytes().decode("utf-8")) for live, copy in restore.items()}
+    texts = {live: lf(decoded(copy.read_bytes(), copy)) for live, copy in restore.items()}
     with undoing({live: text for live, text in texts.items() if live in drafts}) as authorship:
         labels = [Write(anchored(found), raw) for found, raw in authorship.items()]
         done = run(

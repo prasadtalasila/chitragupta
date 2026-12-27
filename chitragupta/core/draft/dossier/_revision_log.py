@@ -11,6 +11,7 @@ from chitragupta.core.draft import quotes
 from chitragupta.core.draft.authorship._accepted import Accepted, replays
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
 from chitragupta.core.draft.draft_diff._sections import cuts
+from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import Conflict
 
 _WORDS = 8
@@ -56,7 +57,7 @@ def _entry(found: list[tuple[Accepted, tuple[int, str] | None]]) -> str:
 
 def _append(path: Path, entry: str) -> None:
     kept = path.read_bytes()
-    held = kept.decode("utf-8")
+    held = decoded(kept, path)
     eol = "\r\n" if "\r\n" in held else "\n"
     ended = held[len(held.rstrip("\r\n")) :].count("\n")
     gap = eol * max(0, 2 - ended) if held else ""

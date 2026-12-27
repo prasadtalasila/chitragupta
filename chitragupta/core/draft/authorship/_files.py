@@ -72,7 +72,7 @@ def pending_files(draft: Path) -> list[Path]:
 
 def text_of(path: Path) -> str:
     """As every fingerprint reads it; an absent file is an empty draft."""
-    return _as_read_text(path.read_bytes()) if path.is_file() else ""
+    return _as_read_text(path.read_bytes(), path) if path.is_file() else ""
 
 
 @contextlib.contextmanager

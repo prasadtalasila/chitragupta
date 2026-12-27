@@ -257,6 +257,8 @@ def build_style(
             payloads.append(check(draft, language))
         except OSError as exc:
             warnings.append(f"{draft}: {exc}")
+        except UnicodeDecodeError:
+            raise
         except ValueError as exc:
             raise UsageRefused(str(exc)) from exc
     warnings += sorted({payload["vale_error"] for payload in payloads} - {None})

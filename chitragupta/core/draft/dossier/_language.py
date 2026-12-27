@@ -5,6 +5,7 @@ prose against it.
 import re
 from pathlib import Path
 
+from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._journal_steps import write_unchanged
@@ -27,7 +28,7 @@ def read_scope(path: Path) -> tuple[str, str, bytes]:
     `write_text` would turn a CRLF `scope.md` into LF.
     """
     held = path.read_bytes()
-    raw = held.decode("utf-8")
+    raw = decoded(held, path)
     return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n", held
 
 
@@ -88,6 +89,8 @@ SET_LANGUAGE = Invocation(
 def build_dossier_set_language(draft: str, language: str) -> DossierSetLanguagePayload:
     try:
         scope = set_language(Path(draft), language)
+    except UnicodeDecodeError:
+        raise
     except ValueError as exc:
         raise Refusal(str(exc)) from exc
     except FileNotFoundError as exc:

@@ -41,6 +41,11 @@ _BY_ERRNO[errno.EPERM] = _BY_ERRNO[errno.EACCES]
 _TEMP = re.compile(r"\.tmp-\d+-[0-9a-f]{32}$")
 
 
+def decoded(raw: bytes, path: Path | None = None) -> str:
+    """For bytes a caller must keep as they are: `_file_read` finds `path` here."""
+    return raw.decode("utf-8")
+
+
 def explained(exc: BaseException) -> Refusal | None:
     if isinstance(exc, UnicodeDecodeError):
         return EnvironmentRefused(_not_utf8(exc))
@@ -61,12 +66,15 @@ def _not_utf8(exc: UnicodeDecodeError) -> str:
 
 
 def _file_read(trace: TracebackType | None) -> Path | None:
-    # A decode error does not name its file; the innermost `Path.read_text` on the stack does.
+    # A decode error does not name its file; the innermost `Path.read_text` or `decoded` on the
+    # stack does.
     found = None
     while trace is not None:
         frame = trace.tb_frame
         reader = frame.f_locals.get("self")
         if frame.f_code.co_name == "read_text" and isinstance(reader, Path):
             found = reader
+        elif frame.f_code is decoded.__code__:
+            found = frame.f_locals["path"]
         trace = trace.tb_next
     return found

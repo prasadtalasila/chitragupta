@@ -175,7 +175,7 @@ def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier:
     if with_dossier:
         _copy_dossier(draft, staging)
     (staging / snap.draft_name).write_bytes(raw)
-    for ref, figure in figure_files(draft, _as_read_text(raw)):
+    for ref, figure in figure_files(draft, _as_read_text(raw, draft)):
         (staging / ref).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(figure, staging / ref)
     manifest = {
@@ -280,7 +280,7 @@ def take(
         where = _runs.run_session() if in_session else None
         authorship.at_snapshot(draft, where, ends_run=ends_run)
     raw = draft.read_bytes()
-    fingerprint = digest(_as_read_text(raw))
+    fingerprint = digest(_as_read_text(raw, draft))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger in LABELLED else ""
     skippable = skips_unchanged or trigger == MARK_REVISION

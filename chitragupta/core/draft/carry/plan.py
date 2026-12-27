@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Literal, TypedDict
 
+from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry import (
@@ -121,7 +122,7 @@ def _checked(draft: Path) -> str:
     why = why_not(draft)
     if why is not None:
         raise CarryRefused(why)
-    return draft.read_bytes().decode("utf-8")
+    return decoded(draft.read_bytes(), draft)
 
 
 def _where(request: Request, line: int) -> CarryPosition:

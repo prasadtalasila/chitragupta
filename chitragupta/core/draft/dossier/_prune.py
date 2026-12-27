@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier._citekeys import (
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.core.draft.dossier._upkeep_words import prunable, pruned
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.failures import decoded
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
 
@@ -74,7 +75,7 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
             doomed.append(spans[key])
 
     if apply and doomed:
-        lines = (held or b"").decode("utf-8").splitlines(keepends=True)
+        lines = decoded(held or b"", path).splitlines(keepends=True)
         kept = [line for index, line in enumerate(lines) if not _within(index, doomed)]
         write_unchanged("The prune", path, held, "".join(kept).encode("utf-8"))
     return report

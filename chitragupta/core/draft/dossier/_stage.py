@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Literal, cast, get_args
 
 from chitragupta.core._journal_steps import write_unchanged
+from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core.draft.dossier import (
     SCOPE_MD,
@@ -94,12 +95,12 @@ def with_stage(text: str, stage: Stage) -> str:
 
 def read_scope(dossier: Path) -> str:
     # `read_text` would translate a CRLF file's line ends.
-    return (dossier / SCOPE_MD).read_bytes().decode("utf-8")
+    return decoded((dossier / SCOPE_MD).read_bytes(), dossier / SCOPE_MD)
 
 
 def set_stage(dossier: Path, stage: Stage, held: bytes | None = None) -> None:
     """`held`: the bytes of `scope.md` a caller read earlier, so an edit since then is refused."""
-    kept = read_scope(dossier) if held is None else held.decode("utf-8")
+    kept = read_scope(dossier) if held is None else decoded(held, dossier / SCOPE_MD)
     text = with_stage(kept, stage)
     write_unchanged("The stage", dossier / SCOPE_MD, kept.encode("utf-8"), text.encode("utf-8"))
 

@@ -13,6 +13,7 @@ from chitragupta.core.draft.dossier._create import _STEERING_TEMPLATE
 from chitragupta.core.draft.dossier._points_command import PointEntry, PointsReport
 from chitragupta.core.draft.dossier._points_compare import normal
 from chitragupta.core.draft.dossier._points_markers import LABELS
+from chitragupta.core.failures import decoded
 
 _LABEL_OF = {kind: label for label, kind in LABELS.items()}
 _HEADING = "## Cut from the skeleton ({})"
@@ -63,7 +64,7 @@ def record_cuts(
     """
     steering = dossier / STEERING_MD
     kept = read_held(steering)
-    text = _STEERING_TEMPLATE if kept is None else kept.decode("utf-8")
+    text = _STEERING_TEMPLATE if kept is None else decoded(kept, steering)
     ending = "\r\n" if "\r\n" in text else "\n"
     back = [*report["entries"], *(p["was"] for p in [*report["kept"], *report["moved"]])]
     stale = {_cut_line(entry) for entry in back}

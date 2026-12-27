@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Literal, NamedTuple, TypedDict
 
+from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
@@ -80,6 +81,8 @@ def _findings(
     """Without Vale, an id is refused for that."""
     try:
         report = style_check.check(draft, language, propose=False)
+    except UnicodeDecodeError:
+        raise
     except (OSError, ValueError) as exc:
         raise UsageRefused(str(exc)) from exc
     found = any(
@@ -122,7 +125,7 @@ def plan_style_fix(draft: Path, ident: str, with_: str | None = None) -> StyleFi
     """What a fix would change in the draft as it is now."""
     findings = _findings(draft, ident)
     # Bytes, not `read_text`: a CRLF draft keeps its line endings.
-    text = draft.read_bytes().decode("utf-8")
+    text = decoded(draft.read_bytes(), draft)
     return StyleFixPlan(text, *style_fix.plan(findings, ident, with_))
 
 

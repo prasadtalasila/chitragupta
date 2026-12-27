@@ -17,6 +17,7 @@ from chitragupta.core import config, results
 from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.config_path import require_files
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.failures import decoded
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.corpus import ledger
 from chitragupta.core.reference_entries import entries
@@ -152,7 +153,7 @@ def plan_references(draft: str, heading: str) -> Plan:
     heading = check_heading(heading)
     held = path.read_bytes()
     # Split with its own line endings, and read without them: the lines are the same ones.
-    raw = held.decode("utf-8").splitlines(keepends=True)
+    raw = decoded(held, path).splitlines(keepends=True)
     lines = [re.sub(r"\r\n?$", "\n", line) for line in raw]
     start = section_start(lines)
     first = len(raw) if start is None else start

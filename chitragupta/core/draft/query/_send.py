@@ -17,6 +17,7 @@ from chitragupta.core.draft.query import _store
 from chitragupta.core.draft.query._papers import passages_of
 from chitragupta.core.draft.query._passages import QueryPassage
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.failures import decoded
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import Conflict, UsageRefused, WriteScopeRefused
@@ -52,7 +53,7 @@ def send(draft: Path, heading: str, query: str, picks: list[Pick], *, apply: boo
         raise Conflict(NO_OUTLINE)
     if skeleton and apply and not scope.load().unrestricted:
         raise WriteScopeRefused(NO_OUTLINE_FOR_AGENT.format(draft=draft_relpath(draft)))
-    text = skeleton_text(draft) if held is None else held.decode("utf-8")
+    text = skeleton_text(draft) if held is None else decoded(held, outline)
     added = add_lines(text, heading, query, picks)
     written = apply and bool(added.queries or added.picks)
     if written:
