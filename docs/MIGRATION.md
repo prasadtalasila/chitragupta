@@ -158,8 +158,11 @@ version's text, the bundle leaves it out and says so.
   it refuses the whole archive and writes nothing.
 - It refuses, before its first write, an archive with a file where this
   project has a folder, or a folder where it has a file.
-- Every restored word keeps its author. The text is recorded as a return to
-  what the record knows, never as the next writer's work.
+- A restored word keeps the author that the record gives it, in the bundle
+  or in this project. When neither record knows the text, the new words
+  count as yours. If this project had no record of the draft, you can still
+  [declare their author](CLI.md#-declaring-an-author). If it had one, the
+  restore has recorded those words as yours, and that cannot be declared.
 - It limits how many files an archive may hold, and not how large they are,
   so restore only archives you made or trust
   ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#archive-restore-denial-of-service-limits)).

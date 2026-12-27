@@ -507,8 +507,8 @@ unpacks a backup file into the project.
 | --- | --- | --- |
 | Reads | A snapshot in the dossier's `versions/` | A `.tar.gz` that `dossier export` made |
 | Writes | One draft, its figures and its dossier's top-level files | Everything in the archive: one draft or many, whole dossiers, review reports |
-| Safety copy of what it overwrites | A `before-rollback-*` snapshot, always | None from the command. The webapp first takes a snapshot of each overwritten draft that has a dossier |
-| Who wrote each word | Goes back to what it was at that version | The same, from the archive's authorship entries, which are added to the project's |
+| Safety copy of what it overwrites | A `before-rollback-*` snapshot, always | None from the command. The webapp first takes a snapshot of each draft file it overwrites that has a dossier: the draft, its figures and the dossier's top-level files, not the review reports or earlier versions. With the draft file gone, none |
+| Who wrote each word | Goes back to what it was at that version | What the authorship entries give, the archive's being added to the project's. A text neither knows counts its new words as the restorer's |
 | After the project is lost | No help: the snapshots are lost with it | Works, if the archive is kept elsewhere |
 
 Both are a dry run unless `--force`, and neither deletes a file made

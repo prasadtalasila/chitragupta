@@ -675,38 +675,37 @@ printed for them:
   `422`; no body takes a selector of another row (`apply`, `force`,
   `check`, `outline`, `write`). A write that rewrites a draft or its
   evidence (`apply-renames`, `prune --apply`, `references`, `restore
-  --force`) first takes a snapshot of the draft with its dossier, and the
-  ones that change a draft gate it after and return the gate's result; a
-  failing gate is shown, never undone. A write that snapshots, gates or
-  otherwise writes a draft, `draft style fix` included, or writes a file
-  of its dossier or its `figures/` folder that the bound agent may also
-  write, answers `409` while an agent bound to that draft has a turn or a
-  background subagent running, or a card waiting, as a Save does. A
-  `figures/` folder is held by an agent bound to any draft beside it. The
-  writes this leaves open touch no file of the bound draft's scope, or
-  one that only its own lock or an append guards: the book's spec and
+  --force`) first takes a snapshot of the draft with its dossier, when both
+  are on disk, and the ones that change a draft gate it after and return
+  the gate's result; a failing gate is shown, never undone. A write that
+  snapshots, gates or otherwise writes a draft, `draft style fix` included,
+  or writes a file of its dossier or its `figures/` folder that the bound
+  agent may also write, answers `409` while an agent bound to that draft
+  has a turn or a background subagent running, or a card waiting, as a Save
+  does. A `figures/` folder is held by an agent bound to any draft beside
+  it. The writes this leaves open touch no file of the bound draft's scope,
+  or one that only its own lock or an append guards: the book's spec and
   unit records, the project's summaries, style notes and acronyms,
   `declare-author`, the agenda's acceptances and the retrieval log. Each
   write that waits for the agent, and Save, the dossier-file save, carry,
-  query send and skeleton keep, also answers `409` while the bound session's
-  rollback runs. A write that passed that check just before the rollback
-  began still lands first; the rollback then saves it in its
+  query send and skeleton keep, also answers `409` while the bound
+  session's rollback runs. A write that passed that check just before the
+  rollback began still lands first; the rollback then saves it in its
   before-rollback snapshot and restores over it. A write that snapshots
-  first is refused before the snapshot while an unfinished carry, Undo
-  or rollback journal names one of the draft's files, so a refused write
-  leaves no snapshot behind. `draft actions save` and
-  `delete` take no `expect`: they change only
-  `content/style/actions.json`, under a lock (the first change deletes
-  the copy an earlier release kept in `content/`), and the click in the
-  form is the confirmation. `draft
+  first is refused before the snapshot while an unfinished carry, Undo or
+  rollback journal names one of the draft's files, so a refused write
+  leaves no snapshot behind. `draft actions save` and `delete` take no
+  `expect`: they change only `content/style/actions.json`, under a lock
+  (the first change deletes the copy an earlier release kept in
+  `content/`), and the click in the form is the confirmation. `draft
   preferences accept`, `decline` and `remove` take none either: they change
   only `content/style/preferences.json`, under a lock, and take an id,
   never a word or a rule. Nor do a saved query's save and delete, which
-  write only its own file in `content/queries/`. The page's **Yes**,
-  **Not now**, **Remove** and **Undo** are the confirmation. The two
-  sign-offs' words are the agent's sign-off card's, made by the same
-  function. The page posts each of the others only through its one
-  confirmation dialog, whose focus starts on Cancel.
+  write only its own file in `content/queries/`. The page's **Yes**, **Not
+  now**, **Remove** and **Undo** are the confirmation. The two sign-offs'
+  words are the agent's sign-off card's, made by the same function. The
+  page posts each of the others only through its one confirmation dialog,
+  whose focus starts on Cancel.
 - **A backup file from the person's computer is checked before it is
   kept.** `POST /api/draft/dossier/backups/upload` takes the file's bytes,
   after the same `Host`, `Origin` and token checks as every route. It counts

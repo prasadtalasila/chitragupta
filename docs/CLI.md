@@ -713,7 +713,8 @@ target already holds a name that would shadow the installed package.
 ### 🩺 `chitragupta doctor`
 
 Probes and reports: OS binaries, the optional `pdflatex` and `ripgrep`,
-the enrich extra, torch against the GPU driver, a competing
+the enrich extra, torch against the GPU driver (`[gpu-mismatch]`: torch
+cannot see the GPU, or cannot load a library it needs), a competing
 distribution, the hook launchers and a launcher config that registers
 no citation-gate hook, the terminal policy each harness's
 config carries, the security log and any hook failure it records,
@@ -1261,7 +1262,7 @@ used is named before anything is measured, and an unknown collection exits
 | `--prepare FILE.json` | `init` | With `--title`, else exit 2: `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. An unknown key, or a value `init` would refuse, exits 2; `"language": ""` means settle it later |
 | `--skeleton` | `init` | Plan a [skeleton](#-a-skeleton-of-points-first): records `- stage: skeleton-planned`. Only for `survey`, `thesis-chapter` and `textbook-chapter`, as `scope.md` or else `--genre` names it. Works on an existing dossier while its draft is missing or holds only a title and headings; otherwise exits 1 |
 | `--settle ID same`, `--settle ID cut` | `points` | Record the author's answer about one possible rewording, in `skeleton-settled.json`: the same point, or the old one was cut. Repeatable. Only at stage `skeleton` |
-| `--label TEXT` | `mark-revision`, `snapshot` | A name. Optional on `mark-revision`, which otherwise numbers it (`revision 1`, ...). Required on `snapshot`: not all digits, unique within the draft, with at least one ASCII letter or digit |
+| `--label TEXT` | `mark-revision`, `snapshot` | A name. Optional on `mark-revision`, which otherwise numbers it (`revision 1`, ...). Required on `snapshot`: holding a Latin letter, accented or not, or two groups of digits such as `2026-12`, and unique within the draft. A number alone is refused |
 | `--new-revision` | `snapshot` | Also start a new revision pass in `retrieval.md`. Refused before the version is taken while an unfinished carry, Undo or rollback still has that file to write |
 | `--job JOB` | `upkeep` | `corpus`, `renames`, `unused`, `wording` or `acronyms`: only this job, with its findings. Only `--job corpus` runs the draft's recorded searches |
 | `--check` | `outline`, `brief` | Report shape problems, or what resolves, without printing the content |
@@ -1310,9 +1311,11 @@ limit on the unpacked size. `backups` stops at 200,000 files and 2 GB
 unpacked, and says that `restore` takes larger ones.
 
 `restore` appends the token lines and the authorship entries this
-project lacks, never overwriting either, and records each restored text as
-a return to it, so every word keeps its author
-([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). `restore
+project lacks, never overwriting either
+([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). A restored
+text that the record knows is recorded as a return to it, so its words keep
+their authors. One it does not know counts its new words as yours
+([MIGRATION.md](MIGRATION.md#how-restore-protects-you)). `restore
 --force` is refused while an unfinished carry, Undo or rollback still has
 a file it would write to place; the refusal names the journal, and the
 next carry, Undo or rollback on the draft, or the next webapp start,

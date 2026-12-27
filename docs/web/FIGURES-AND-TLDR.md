@@ -70,8 +70,9 @@ place it. A name in the draft with no figure file is listed too.
 the **Layout**, and press **Draw it…**. It runs `figure new` after a
 confirmation.
 
-**Layout check** runs `review figure` over every figure in the draft. It
-works like the checks on the [Checks page](REVIEW.md#-the-checks-page),
+**Layout check** shows once the draft has a figure. It runs `review figure`
+over every figure in the draft. It works like the checks on the [Checks
+page](REVIEW.md#-the-checks-page),
 with **Run again**, **Read the report** and **Download ▾**. It is marked
 as older when the draft or a figure changed after it.
 

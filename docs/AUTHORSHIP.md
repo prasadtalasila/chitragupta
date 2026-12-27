@@ -672,7 +672,8 @@ does the journal.
 - **`dossier export` records first**, and leaves out this machine's own
   files. `dossier restore` adds the lines a journal here lacks and drops
   none, then records each restored text as a `restore`, so its words keep
-  their authors.
+  their authors. A text that neither journal knows is recorded as an `edit`
+  by the person who restores, or not at all while the draft has no journal.
 - **A backup of one version** (`dossier export --at`) holds only the
   entries that led to that version's text, and what a person declared about
   it before the snapshot. Nothing later is in it. **It is still not

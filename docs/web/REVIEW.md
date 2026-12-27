@@ -36,6 +36,9 @@ window you see the list, then one check, with **‹ All checks** to go back.
 | This kind of document | Digest, in a verbatim digest only | `review digest` |
 | | Union, only for a draft named `book.md` or `book.tex` in a book's folder | `review union` |
 
+For a book that **Assemble** made, run `review union` in a terminal: its
+file is in `content/rendered/`, which this page does not open.
+
 The check of a draft's figures, `review figure`, is on
 [**Draft › Figures**](FIGURES-AND-TLDR.md#-figures-the-figures-step). The
 prose has [a page of its own](#-style-the-prose-and-the-papers-to-write-like).
@@ -88,14 +91,14 @@ their findings beside the text, as
 ### 🖊 Who wrote what
 
 **Review › Checks › Authorship** shows one row for each author, with the
- words, equations, code blocks and figures each wrote, how many are kept,
- and their share. Text that changed with no record of who changed it counts
- as a person's. **Declare author…** says who wrote it: **Author** starts as
- `agents`, and you type over it to name a person. **Up to snapshot** limits
- it to one version and the text before it, and a tick box to the change
- that is not recorded yet. A confirmation says how many units change
- author, and the report is filed again after ([what a declaration
- does](../CLI.md#-declaring-an-author)).
+words, equations, code blocks and figures each wrote, how many are kept,
+and their share. Text that changed with no record of who changed it counts
+as a person's. **Declare author…** says who wrote it: **Author** starts as
+`agents`, and you type over it to name a person. **Up to snapshot** limits
+it to one version and the text before it, and a tick box to the change
+that is not recorded yet. A confirmation says how many units change
+author, and the report is filed again after ([what a declaration
+does](../CLI.md#-declaring-an-author)).
 
 **Contributors**, in the draft's toolbar outside Edit, tints the words an
 agent run wrote that no one has changed since, and the equations, code
@@ -157,14 +160,14 @@ follow: the writing standards always win.
 ## 🗓 Activity: every draft at once
 
 **Activity** in the top bar, or the address `#/activity`, lists every draft
- on one screen: when it last changed, its step, its gate, its open agenda
- items, and a chip per filed review report. A chip is blue when the report
- is newer than the draft, and amber, with its date, when it is older. A
- draft's name opens its steps. A report's chip opens it on **Checks**, on
- **Figures** or, for the agenda, on **Report**. **Changed since**,
- **Draft**, **Only drafts with stale reviews** and **Limit** narrow the
- list once you press **Show**, and each filter set shows as a chip whose ✕
- removes it. Below 900px the filters are behind a **Filters** button.
+on one screen: when it last changed, its step, its gate, its open agenda
+items, and a chip per filed review report. A chip is blue when the report
+is newer than the draft, and amber, with its date, when it is older. A
+draft's name opens its steps. A report's chip opens it on **Checks**, on
+**Figures** or, for the agenda, on **Report**. **Changed since**,
+**Draft**, **Only drafts with stale reviews** and **Limit** narrow the
+list once you press **Show**, and each filter set shows as a chip whose ✕
+removes it. Below 900px the filters are behind a **Filters** button.
 
 Nothing on it re-runs a review. In a terminal it is `review activity`.
 

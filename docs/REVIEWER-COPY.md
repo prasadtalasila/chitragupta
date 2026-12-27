@@ -32,9 +32,9 @@ top-level files to
 
 - **Snapshots are numbered** `001`, `002`, and so on. A named one is
   always taken, even when the draft has not changed since the last.
-- **The label is required.** It must contain an unaccented letter or a
-  digit, must not be all digits (so `--against 3` always means version
-  3), and must not repeat an earlier label.
+- **The label is required.** It must hold a Latin letter, accented or not,
+  or two groups of digits, such as `2026-12`. A number alone is refused (so
+  `--against 3` always means version 3), and so is a label used before.
 - **Others are taken for you**: an unlabelled one by every
   `dossier mark-revision` when the draft or its dossier changed, and
   others by the webapp, carries, rollbacks, `draft style fix` and

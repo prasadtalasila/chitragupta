@@ -175,8 +175,9 @@ to the skeleton: points are never shown as if they were prose.
 
 ### Cut, reorder and settle
 
-Press **Take back** first, since the agent still holds the draft. The step
-then opens in Edit. Delete a point's paragraph to cut it, move it to
+Press **Take back** first, since the agent still holds the draft. If the
+step was open meanwhile, it stays in Read: press **Edit**. Otherwise it
+opens in Edit. Delete a point's paragraph to cut it, move it to
 reorder it, then save. The line above the text counts the points, and what
 you cut, moved and added since the agent wrote them: click a count to
 list them. **N to settle** counts the **Skeleton** cards beside the text:
@@ -250,7 +251,8 @@ draft: **Draft changed since last render.**, **Up to date.** or **Not
 rendered yet.** It compares the files' modification times. An older file
 is tagged *old*, and the step reads *out of date* in the steps list.
 
-- **Re-render ▾** (**Render ▾** the first time) offers two choices.
+- **Re-render ▾** offers two choices. It reads **Render ▾** the first time,
+  and **Re-render now ▾** when the files are older than the draft.
   **Defaults** renders all four files at once. **Customize…** opens the
   `draft render` options first, and closes the form when you press
   **Render**. Fragment, Index terms and Omit solutions apply to the LaTeX

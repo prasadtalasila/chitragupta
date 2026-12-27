@@ -60,9 +60,9 @@ says what each one keeps.
 ## 📸 Take a snapshot
 
 1. Press **Take a snapshot…**.
-2. Type a **Label**, the milestone's name. It must hold an unaccented
-   letter, or a digit beside other characters, and must not repeat an
-   earlier label.
+2. Type a **Label**, the milestone's name. It must hold a Latin letter,
+   accented or not, or two groups of digits, such as `2026-12`. A number
+   alone is refused, and so is a label used before.
 3. Tick **Also start a new revision pass** if you are about to revise. The
    retrieval log then counts the searches of the next pass apart from the
    earlier ones.
@@ -165,17 +165,29 @@ From a file in the list, press **Restore…**. From a file on your computer:
 
 A confirmation then says how many files are new, and names each file that
 would be overwritten. Nothing is written until you confirm. The webapp
-first takes a snapshot of each draft it overwrites that has a dossier, so
-you can roll back. Every word keeps the author the record gives it.
+first takes a snapshot of each draft file it overwrites that has a dossier.
+Rolling back to it brings back the draft, its figures and the dossier's
+top-level files. It does not bring back review reports, earlier versions or
+rendered files that the restore overwrote. Every word keeps the author the
+record gives it.
 
 If you cancel at the confirmation, the file stays in the list. The webapp
 takes a file of up to 200 MB. It refuses one that is damaged, unsafe or no
-backup, and one that does not hold this draft, naming the drafts it does
-hold. `draft dossier restore`, in a terminal, takes larger ones.
+backup, one that does not hold this draft, naming the drafts it does hold,
+and one that takes over 60 seconds to check. `draft dossier restore`, in a
+terminal, takes larger ones.
+
+A restore is also refused, and changes nothing, while the agent works on a
+draft it would overwrite, while a carry, Undo or rollback is unfinished on
+one of its files, and when a file stands where the backup has a folder, or
+the other way round.
 
 **When the draft itself is gone**, use **Restore from a file…** above the
 Continue list on Home. It takes a backup that holds any drafts, and a new
-project can start from one.
+project can start from one. If the draft's dossier is still there, the
+restore overwrites its files and takes no snapshot first. Read the list
+before you confirm, and copy the draft's folder in `content/dossiers/` if
+you want to keep it.
 
 ## 🧳 Moving a project
 

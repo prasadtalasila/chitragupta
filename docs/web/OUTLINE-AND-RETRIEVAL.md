@@ -33,10 +33,10 @@ draft is [handed to the agent](DRAFT-ITERATION.md#-while-the-agent-holds-the-dra
 Edit and Side by side are off, and the outline is read only.
 
 **Retrieval** opens a pane beside the outline, where you find the passages
- for it. The same button closes the pane. What you typed in the outline,
- your search and the paper you had open stay as they were. Where the two do
- not fit side by side, Retrieval covers the outline, and the button brings
- the outline back.
+for it. The same button closes the pane. What you typed in the outline,
+your search and the paper you had open stay as they were. Where the two do
+not fit side by side, Retrieval covers the outline, and the button brings
+the outline back.
 
 Picks start folded, so the sections stay in view:
 

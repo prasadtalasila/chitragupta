@@ -267,8 +267,8 @@ each file. `chitragupta draft dossier` works with one by hand:
   in `outline.md`. Each is a dry run unless `--apply`, which only a
   person can approve.
 - `export` and `restore` back a draft up, whole or one version of it, and
-  bring it back with each word's author; `backups` lists the backup files
-  ([MIGRATION.md](MIGRATION.md)). They also carry it to a co-author
+  bring it back with the record of who wrote it; `backups` lists the backup
+  files ([MIGRATION.md](MIGRATION.md)). They also carry it to a co-author
   ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)).
 - `rollback <draft> <version>` puts the draft, its figures and its
   dossier back as a snapshot holds them, after keeping the present state

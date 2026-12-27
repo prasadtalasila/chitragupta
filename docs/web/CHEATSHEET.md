@@ -88,7 +88,7 @@ Fill `papers/` outside the webapp first
 | --- | --- |
 | Check every citekey | **Check citations** |
 | Build the References section | **References…**, in the **⋯** menu of **Draft › Content** |
-| Make a PDF, Word or LaTeX file | **Draft › Render**, then **Re-render ▾** and **Defaults** |
+| Make a PDF, Word or LaTeX file | **Draft › Render**, then **Render ▾** or **Re-render ▾**, and **Defaults** |
 | Give a reviewer the exact words behind the citations | **Evidence for reviewers**, on **Draft › Render** |
 | Start or check a figure | **Draft › Figures** (*Advanced*) |
 
