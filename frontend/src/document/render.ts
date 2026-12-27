@@ -268,6 +268,9 @@ export function createRenderer(): MarkdownIt {
     token.attrs = token.attrs!.filter(([name]) => name !== "data-line");
     return fence(tokens, index, options, env, self).replace(/^<pre/, () => `<pre data-line="${line}"`);
   };
+  // A table wider than the pane scrolls in a box of its own, which Tab reaches: the block is in the tab order only at times.
+  md.renderer.rules.table_open = (tokens, index) => `<div data-line="${tokens[index]!.attrGet("data-line")}"><div class="help-table" tabindex="0"><table>\n`;
+  md.renderer.rules.table_close = () => "</table></div></div>\n";
   return md;
 }
 

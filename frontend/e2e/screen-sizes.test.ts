@@ -150,7 +150,7 @@ describe("a phone, a tablet and a wide screen", () => {
     const widths = await page.$eval(READ, (pane) => {
       const style = getComputedStyle(pane);
       const room = pane.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const table = pane.querySelector(":scope > table")!;
+      const table = pane.querySelector(":scope > [data-line] > .help-table > table")!;
       return { room, table: table.getBoundingClientRect().width, cap: getComputedStyle(table).maxWidth, text: pane.querySelector(":scope > p")!.getBoundingClientRect().width };
     });
     expect(widths.cap).toBe("none");

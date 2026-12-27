@@ -155,6 +155,12 @@ describe("the Read renderer", () => {
     expect(rendered.wanted).toEqual(["figures/c.jpg", "figures/u.txt"]);
   });
 
+  it("puts a table in a box that scrolls and Tab reaches, inside the block that carries its line", () => {
+    const drawn = html("One.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n");
+    expect(drawn).toContain('<div data-line="3"><div class="help-table" tabindex="0"><table>');
+    expect(drawn).toContain("</table></div></div>");
+  });
+
   it("marks each block with its first line, aligns table cells by class, and holds no style attribute", () => {
     const root = dom(`# Title\n\n| a | b | c |\n|:-|-:|:-:|\n| 1 | 2 | 3 |\n\n| x |\n|---|\n| y |\n\n- one\n- two\n\n\`\`\`\ncode\n\`\`\`\n\n$x$ and $$\\color{red}{y}$$`);
     expect(root.querySelector("h1")?.dataset.line).toBe("1");
