@@ -71,6 +71,11 @@ def build_verb_parser(verb: str) -> argparse.ArgumentParser:
         )
     if verb == "dismiss":
         parser.add_argument("--reason", metavar="TEXT", help="why, kept beside the dismissal")
+        parser.add_argument(
+            "--language",
+            metavar="TAG",
+            help="find the id in this dialect, as `draft style --language` listed it",
+        )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -106,7 +111,7 @@ def _build(
     if verb == "fix":
         return build_style_fix(args.draft, args.id, args.with_)
     if verb == "dismiss":
-        return build_style_dismiss(args.draft, args.id, args.reason)
+        return build_style_dismiss(args.draft, args.id, args.reason, args.language)
     return build_style_restore(args.draft, args.id)
 
 

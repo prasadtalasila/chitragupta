@@ -97,6 +97,9 @@ REGISTER = {
     ("_routes/review_writes.py", "chitragupta.core.review.uncited_cards.filed_genre"): REFILED,
     ("_routes/review_writes.py", "chitragupta.core.review.filed_formats"): REFILED,
     ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_actions.plan_style_fix"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_edits.applied"): PURE,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_occurrences.sentence_at"): PURE,
     ("_routes/style_authored.py", "chitragupta.core.draft.style_notes.note_places"): AUTHORED,
     (
         "_routes/style_authored.py",

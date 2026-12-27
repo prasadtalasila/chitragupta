@@ -34,6 +34,17 @@
       "default": null,
       "default_from": null,
       "help": "why, kept beside the dismissal"
+    },
+    {
+      "dest": "language",
+      "flag": "--language",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "find the id in this dialect, as `draft style --language` listed it"
     }
   ]
 }

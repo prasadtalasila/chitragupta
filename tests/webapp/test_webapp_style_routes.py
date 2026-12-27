@@ -1,11 +1,14 @@
 import shutil
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, style_dismissed
+from chitragupta.core.draft import dossier, style_actions, style_dismissed
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style_notes import build_style_notes_show
+from chitragupta.webapp._routes import style_authored
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
 from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
 from tests.webapp.conftest import AUTH
@@ -218,11 +221,87 @@ def test_a_fix_rewrites_the_draft_and_the_finding_goes(project, client):
 
 
 @vale_only
+def test_a_fix_says_how_many_places_it_changes_now_and_what_each_becomes(project, client):
+    group = _styled_draft(project, client)["id"].split(".")[0]
+    added = "\nObviously it holds, and obviously it works.\n"
+    (project / STYLED).write_text(DEFECT + added, encoding="utf-8")
+    said = confirm(client, "/api/draft/style/fix", {"draft": STYLED, "id": group})
+    assert said.status_code == 200, said.text
+    assert "changes 2 places in" in said.json()["text"]
+    assert said.json()["details"] == [
+        "Line 5: “obviously” is deleted: “This is true.”",
+        "Line 7: “obviously” is deleted: “Obviously it holds, and it works.”",
+    ]
+
+
+@vale_only
+def test_a_single_fix_says_the_words_it_puts_in(project, client):
+    text = "# Styled\n\n## One\n\nWe utilize it. It holds.\n"
+    (project / STYLED).write_text(text, encoding="utf-8")
+    dossier.init(project / STYLED, "survey")
+    (found,) = _findings(client)
+    body = {"draft": STYLED, "id": found["occurrences"][0]["id"]}
+    said = confirm(client, "/api/draft/style/fix", body).json()
+    assert "changes 1 place in" in said["text"]
+    assert said["details"] == ["Line 5: “utilize” becomes “use”: “We use it.”"]
+
+
+@vale_only
+def test_a_group_fix_names_the_places_it_leaves(project, client):
+    text = "# Styled\n\n## One\n\nIt is very very good.\n"
+    (project / STYLED).write_text(text, encoding="utf-8")
+    dossier.init(project / STYLED, "survey")
+    edits = [
+        SimpleNamespace(
+            edit={"line": 5, "column": 7, "end_column": 11, "text": ""},
+            finding={"match": "very"},
+            occurrence={"fix": {"kind": "remove"}},
+        )
+    ]
+    plan = style_actions.StyleFixPlan(text, edits, [SimpleNamespace(id="a.1", reason="it meets")])
+    with patch.object(style_authored, "plan_style_fix", lambda *_args, **_kwargs: plan):
+        said = style_authored.fix_said({"draft": STYLED, "id": "a", "with_": None})
+    assert said.details == (
+        "Line 5: “very” is deleted: “It is very good.”",
+        "One place stays as it is: it meets.",
+    )
+
+
+@vale_only
+def test_a_finding_of_another_language_is_dismissed_in_that_language(project, client):
+    text = "# Styled\n\n## One\n\nThe colour is right.\n"
+    (project / STYLED).write_text(text, encoding="utf-8")
+    dossier.init(project / STYLED, "survey")
+
+    def found(**query):
+        params = {"drafts": STYLED, **query}
+        answer = client.get("/api/draft/style", params=params, headers=AUTH).json()
+        return answer["drafts"][0]
+
+    american = {"language": "en-US"}
+    (finding,) = found(**american)["findings"]
+    body = {"draft": STYLED, "id": finding["occurrences"][0]["id"]}
+    assert confirmed(client, "/api/draft/style/dismiss", body).status_code == 400
+    answer = confirmed(client, "/api/draft/style/dismiss", {**body, **american})
+    assert answer.status_code == 200, answer.text
+    own = found()
+    assert (own["findings"], own["lapsed"]) == ([], [])
+    assert found(**american)["findings"][0]["dismissed"] == 1
+    assert confirmed(client, "/api/draft/style/restore", body).status_code == 200
+    assert found(**american)["findings"][0]["dismissed"] == 0
+
+
+def _refused(client, route, body):
+    ask = confirm if route == "fix" else confirmed
+    return ask(client, f"/api/draft/style/{route}", body)
+
+
+@vale_only
 def test_an_unknown_id_is_refused_with_the_cores_message(project, client):
     _styled_draft(project, client)
     body = {"draft": STYLED, "id": "ffffff.0000"}
     for route in ("dismiss", "restore", "fix"):
-        answer = confirmed(client, f"/api/draft/style/{route}", body)
+        answer = _refused(client, route, body)
         assert 400 <= answer.status_code < 500, (route, answer.text)
         assert "ffffff.0000" in answer.text
 
@@ -230,7 +309,7 @@ def test_an_unknown_id_is_refused_with_the_cores_message(project, client):
 def test_a_missing_draft_is_refused_not_a_server_error(project, client):
     body = {"draft": "content/drafts/dt-overview/gone.md", "id": "abc123.0000"}
     for route in ("dismiss", "fix"):
-        answer = confirmed(client, f"/api/draft/style/{route}", body)
+        answer = _refused(client, route, body)
         assert 400 <= answer.status_code < 500, (route, answer.text)
 
 

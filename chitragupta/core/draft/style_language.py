@@ -50,13 +50,17 @@ def resolve_language(draft: Path, override: str | None = None) -> tuple[str | No
     return None, "nothing"
 
 
+def rules_left_out(language: str | None) -> list[str]:
+    """The dialect rules a check in `language` does not run."""
+    wanted = DIALECT_RULES.get(language or "", ())
+    if isinstance(wanted, str):
+        wanted = (wanted,)
+    return [rule for rule in _ALL_DIALECT_RULES if rule not in wanted]
+
+
 def rule_filter(language: str | None) -> str:
     """Written as exclusions so a rule added later is on by default; an inclusion list would
     silently disable a forgotten one.
     """
-    wanted = DIALECT_RULES.get(language or "", ())
-    if isinstance(wanted, str):
-        wanted = (wanted,)
-    excluded = [rule for rule in _ALL_DIALECT_RULES if rule not in wanted]
-    excluded += PROFILE_RULES
+    excluded = [*rules_left_out(language), *PROFILE_RULES]
     return " and ".join(f'.Name != "{rule}"' for rule in excluded)
