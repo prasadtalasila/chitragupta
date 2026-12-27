@@ -1,4 +1,5 @@
 import { expect, vi } from "vitest";
+import { nextTick } from "vue";
 
 import type { BackupEntry, DossierBackupsPayload } from "@/api/generated/draft/dossier/backups";
 
@@ -50,6 +51,7 @@ export function press(button: HTMLButtonElement): void {
 }
 
 export async function idle(): Promise<void> {
+  await nextTick();
   await vi.waitFor(() => expect(find("[data-versions]").hasAttribute("aria-busy")).toBe(false));
   await settle();
 }

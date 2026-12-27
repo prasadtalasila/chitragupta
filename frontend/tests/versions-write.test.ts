@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
@@ -56,6 +57,7 @@ describe("a write from the Versions step", () => {
   async function confirmed(): Promise<void> {
     await ready();
     find("[data-confirm-go]").click();
+    await nextTick();
     await vi.waitFor(() => expect(find("[data-versions]").hasAttribute("aria-busy")).toBe(false));
     await settle();
   }

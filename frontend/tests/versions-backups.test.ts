@@ -120,7 +120,7 @@ describe("backing up", () => {
     await vi.waitFor(() => expect(fresh()).toEqual([MADE.archive]));
     expect(bodies(EXPORT)).toEqual([{ names: [NAME], at: "001" }]);
     expect(find("[data-backup][data-new] td").textContent).toBe(`${MADE.archive}, new`);
-    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+    await vi.waitFor(() => expect(scrolled).toHaveBeenCalledWith({ block: "nearest" }));
     expect(row().textContent).toBe("Back up…");
     expect(document.activeElement).toBe(row());
     expect(useShellStore().said).toBe("Done: Back up");

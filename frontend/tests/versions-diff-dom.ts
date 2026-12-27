@@ -1,4 +1,5 @@
 import { expect, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { useAgentStore } from "@/stores/agent";
 
@@ -39,6 +40,7 @@ export async function at(observer: ReturnType<typeof stubResizeObserver>, plan: 
 export async function press(button: HTMLButtonElement): Promise<void> {
   button.focus();
   button.click();
+  await nextTick();
   await vi.waitFor(() => expect(find("[data-versions]").hasAttribute("aria-busy")).toBe(false));
   await vi.dynamicImportSettled();
   await settle();
@@ -46,9 +48,11 @@ export async function press(button: HTMLButtonElement): Promise<void> {
 
 export function held(fetcher: Awaited<ReturnType<typeof at>>["fetcher"], route: string): () => void {
   const answered = fetcher.getMockImplementation()!;
-  let release: () => void = () => undefined;
-  fetcher.mockImplementation((path) => (path === route ? new Promise<void>((free) => (release = free)).then(() => answered(path)) : answered(path)));
-  return () => release();
+  const waiting: (() => void)[] = [];
+  let released = 0;
+  const turn = () => (released ? Promise.resolve(void (released -= 1)) : new Promise<void>((free) => waiting.push(free)));
+  fetcher.mockImplementation((path) => (path === route ? turn().then(() => answered(path)) : answered(path)));
+  return () => (waiting.length ? waiting.shift()!() : void (released += 1));
 }
 
 const rollback = { draft: DRAFT, version: "001", saved_as: "002", restored: [] };
