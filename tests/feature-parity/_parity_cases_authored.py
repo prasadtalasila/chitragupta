@@ -121,6 +121,7 @@ CASES = (
         "{archive}",
         "--force",
         setup="export",
+        differs="restore",
     ),
     _dossier(
         112,

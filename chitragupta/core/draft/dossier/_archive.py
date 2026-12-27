@@ -6,18 +6,19 @@ import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from chitragupta.core import config, results
+from chitragupta.core import config, events, results
 from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
-from chitragupta.core import review
 from chitragupta.core.draft.dossier import (
     FEEDBACK_JSON,
     DossierError,
     _archive_authorship,
+    _archive_saved,
     _archive_tokens,
     _archive_version,
     draft_relpath,
 )
 from chitragupta.core.draft.dossier._archive_checks import checked_archive
+from chitragupta.core.draft.dossier._archive_match import match_target, matches
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._archive_targets import refuse_blocked
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
@@ -25,38 +26,6 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.tokens import _log
-
-
-def _matches(relative: PurePosixPath, names: list[str]) -> bool:
-    if not names:
-        return True
-    text = relative.as_posix()
-    stem = relative.with_suffix("").as_posix()
-    return any(text == name or stem == name or text.startswith(f"{name}/") for name in names)
-
-
-def _strip_aid_suffix(relative: PurePosixPath) -> PurePosixPath:
-    """`survey.provenance.md` -> `survey`. Only if the suffix is in `review.AIDS`, so a draft named
-    `survey.v2.md` keeps its `.v2`.
-    """
-    stem = relative.with_suffix("")
-    if stem.suffix.lstrip(".") in review.AIDS:
-        return stem.with_suffix("")
-    return stem
-
-
-def _strip_sidecar_suffix(relative: PurePosixPath) -> PurePosixPath:
-    """`survey.evidence.pdf` -> `survey`. Exactly `.evidence`, for the reason `_strip_aid_suffix`
-    gives.
-    """
-    # Deferred: `chitragupta/core/evidence_appendix.py` imports this package. Spelling "evidence"
-    # here instead would let the writer, this matcher and .gitignore drift.
-    from chitragupta.core import evidence_appendix
-
-    stem = relative.with_suffix("")
-    if stem.suffix.lstrip(".") == evidence_appendix.SUFFIX:
-        return stem.with_suffix("")
-    return relative
 
 
 def bundle_members(names: list[str], with_rendered: bool) -> list[tuple[Path, str]]:
@@ -93,7 +62,7 @@ def _root_members(
         relative = PurePosixPath(path.relative_to(root).as_posix())
         if _archive_authorship.of_this_machine(f"{label}/{relative}"):
             continue
-        if _matches(_match_target(label, relative), names):
+        if matches(match_target(label, relative), names):
             members[path] = f"{label}/{relative.as_posix()}"
             if label == "drafts" and names and _archive_authorship.a_draft(relative):
                 for figure in _figures_of(path):
@@ -110,20 +79,6 @@ def _figures_of(draft: Path) -> list[Path]:
     return [figure for _, figure in figure_files(draft, text)]
 
 
-def _match_target(label: str, relative: PurePosixPath) -> PurePosixPath:
-    """A dossier is one directory deeper than its draft, so match its parent. Reports and the
-    evidence sidecar carry an extra suffix, so strip exactly that one, not "two suffixes", which
-    breaks `survey.v2.md`.
-    """
-    if label == "dossiers":
-        return relative.parent
-    if label == "review":
-        return _strip_aid_suffix(relative)
-    if label == "rendered":
-        return _strip_sidecar_suffix(relative)
-    return relative
-
-
 def _version_bundle(
     names: list[str], with_rendered: bool, at: str
 ) -> tuple[list[tuple[Path, str]], dict[str, bytes], dict[str, str]]:
@@ -136,13 +91,20 @@ def _version_bundle(
 
 
 def export(
-    names: list[str], out: Path, with_rendered: bool = False, at: str | None = None
+    names: list[str],
+    out: Path,
+    with_rendered: bool = False,
+    at: str | None = None,
+    record: bool = True,
 ) -> tuple[Path, int]:
-    """The renders need `with_rendered`. `at` bundles one version, and nothing written after it."""
+    """The renders need `with_rendered`. `at` bundles one version, and nothing written after it.
+    `record`: false where the caller records the authors of the text itself.
+    """
     header: dict[str, str] = {}
     authors: dict[str, bytes] = {}
     if at is None:
-        _archive_authorship.record_authors(bundle_members(names, False))
+        if record:
+            _archive_authorship.record_authors(bundle_members(names, False))
         members = bundle_members(names, with_rendered)
     else:
         members, authors, header = _version_bundle(names, with_rendered, at)
@@ -177,6 +139,9 @@ class RestorePlan:
     overwrite: list[Path] = field(default_factory=list)
     joined: list[Path] = field(default_factory=list)
     performed: bool = False
+    # What is saved first, and the backup file that then holds it.
+    save: list[str] = field(default_factory=list)
+    saved: str | None = None
     tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
 
 
@@ -198,8 +163,10 @@ def restore_targets(archive: Path) -> list[Path]:
         return [config.CONTENT_DIR / each.name for each in members if each.isfile()]
 
 
-def restore(archive: Path, force: bool = False) -> RestorePlan:
-    """A dry run unless `force`: restoring overwrites the working copy."""
+def restore(archive: Path, force: bool = False, snapshots: bool = False) -> RestorePlan:
+    """A dry run unless `force`: restoring overwrites the working copy. `snapshots`: see
+    `_archive_saved.names_to_save`.
+    """
     plan = RestorePlan(archive=archive)
     with checked_archive(archive) as (tar, checked):
         log = next((member for member in checked if member.name == _archive_tokens.MEMBER), None)
@@ -212,8 +179,10 @@ def restore(archive: Path, force: bool = False) -> RestorePlan:
             target = config.CONTENT_DIR / member.name
             held = plan.joined if _archive_authorship.is_journal(member.name) else plan.overwrite
             (held if target.exists() else plan.new).append(target)
+        plan.save = _archive_saved.names_to_save(plan.overwrite, snapshots)
         if force:
             refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
+            plan.saved = _archive_saved.save(plan.save) if plan.save else None
             _archive_authorship.unpack(tar, members, plan.joined)
             if plan.tokens.add:
                 _log.append_rows(plan.tokens.add)
@@ -259,6 +228,7 @@ class DossierRestorePayload(Envelope, results.Noted):
     archive: str
     content_dir: str
     performed: bool
+    saved: str | None
     new: list[str]
     overwrite: list[str]
     joined: list[str]
@@ -272,13 +242,18 @@ RESTORE = Invocation(
 
 
 @results.command(RESTORE)
-def build_dossier_restore(archive: str, *, force: bool = False) -> DossierRestorePayload:
+def build_dossier_restore(
+    archive: str, *, force: bool = False, snapshots: bool = False
+) -> DossierRestorePayload:
     path = Path(archive)
-    plan = restore(path, force)
+    plan = restore(path, force, snapshots)
+    if plan.save and not force:
+        events.note(_archive_saved.will_save(plan.save))
     return DossierRestorePayload(
         archive=str(path),
         content_dir=draft_relpath(config.CONTENT_DIR),
         performed=plan.performed,
+        saved=plan.saved,
         new=[draft_relpath(target) for target in plan.new],
         overwrite=[draft_relpath(target) for target in plan.overwrite],
         joined=[draft_relpath(target) for target in plan.joined],

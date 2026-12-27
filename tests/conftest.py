@@ -217,6 +217,7 @@ def isolated_config(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     for name, value in {
         "AUTHOR_ID": "person",
+        "PROJECT_ROOT": tmp_path,
         "DOCLING_IMAGES": False,
         "DOCLING_IMAGE_SCALE": 2.0,
         "DOCLING_FORMULAS": False,

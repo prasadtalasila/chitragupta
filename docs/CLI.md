@@ -1237,8 +1237,8 @@ read-only.
 | `list` | Every dossier on this machine |
 | `export [<name> ...]` | Bundle drafts, dossiers and the filed `.md` and `.json` reviews to a `.tar.gz`, all of them when no name is given ([MIGRATION.md](MIGRATION.md)) |
 | `export <name> --at REF` | Bundle one version of one draft: its draft, figures and dossier files as that snapshot holds them ([what it holds](MIGRATION.md#one-version-alone)) |
-| `backups [<draft>]` | The `drafts-*.tar.gz` files in the project directory, newest first: name, when it was made, size, and what it holds. With a draft, only those that hold it. A damaged or unsafe file is listed with the reason. Reads names only and extracts nothing |
-| `restore <archive> [--force]` | Unpack a bundle. **Dry run unless `--force`** |
+| `backups [<draft>]` | The `drafts-*.tar.gz` files in the project directory, newest first: name, when it was made, size, and what it holds. With a draft, only those that hold it or its dossier. A damaged or unsafe file is listed with the reason. Reads names only and extracts nothing |
+| `restore <archive> [--force]` | Unpack a bundle. **Dry run unless `--force`**. What it would overwrite is saved first, in a new `drafts-before-restore-<date>.tar.gz`; `saved` in `--json` names it |
 | `style <draft> --from SPEC [--from SPEC ...]` | Measure the example papers the `SPEC`s name into `style.md`: five features, one row each. Re-running rewrites the measured rows and keeps `## Observed`, the skill's conflicts and any `low`/`high` you edited. **Exits 1**, writing nothing, for an unknown, unsafe or unparsed citekey, or when Vale is missing |
 | `style <draft> --check` | Scan `style.md` for 8-word runs copied from the listed papers, and report each paper's `style-notes` entry as fresh, stale or missing. Read-only. **Exits 1** when a line under Conflicts cannot be read, listing each with its line number; otherwise 0 |
 | `pick [<draft>]` | Where a pick can go: `outline.md`'s sections with their pick counts (or, with no outline yet, the sections its skeleton would hold), and the draft files that have no dossier. With the four pick options, also the line the pick would add. Writes nothing |
@@ -1307,8 +1307,10 @@ entry is a link or device node, escapes the extraction directory or sits
 outside those directories, or when a file here is in the way of a folder
 or the other way round. It also stops at more than 1,000,000 files, a name
 over 4,096 characters or a path more than 256 folders deep. There is no
-limit on the unpacked size. `backups` stops at 200,000 files and 2 GB
-unpacked, and says that `restore` takes larger ones.
+limit on the unpacked size. The copy of what it would overwrite is made
+after those checks, and if that fails nothing is restored. `backups` stops
+at 200,000 files and 2 GB unpacked, and says that `restore` takes larger
+ones.
 
 `restore` appends the token lines and the authorship entries this
 project lacks, never overwriting either

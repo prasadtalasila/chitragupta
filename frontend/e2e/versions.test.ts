@@ -208,12 +208,16 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
     await page.click("[data-restore-send]:not([disabled])");
     await page.waitForSelector(READY);
     expect(existsSync(join(app.project, SURVEY))).toBe(false);
+    expect(await words(page, CONFIRM)).toContain("What is here now of dt-overview/survey is saved first, in a new backup file in the project folder.");
     await page.click(READY);
     await page.waitForSelector("[data-home-restored]");
-    expect(await words(page, "[data-home-restored]")).toContain("Done: Restore");
+    const [saved] = backups(app.project).filter((name) => name.startsWith("drafts-before-restore-"));
+    expect(await words(page, "[data-home-restored]")).toContain(`Done: RestoreWhat was here of dt-overview/survey was saved first, in ${saved}.`);
     expect(draft()).toBe(atSnapshot);
     await go(page, AT, "[data-read] [data-line]");
     expect(await words(page, "[data-read]")).not.toContain(EDITED.trim());
+    await go(page, `${AT}?step=versions`, `[data-backup="${saved}"]`);
+    expect(await words(page, `[data-backup="${saved}"]`)).toContain("dossier only");
     expect(app.problems).toEqual([]);
   });
 });

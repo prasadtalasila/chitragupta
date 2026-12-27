@@ -9,7 +9,9 @@ def _tree(root):
     for path in sorted(root.rglob("*")):
         if ".sqlite" in path.name:
             continue
-        found[path.relative_to(root).as_posix()] = path.read_bytes() if path.is_file() else None
+        saved = path.name.startswith("drafts-before-restore-")  # their times differ
+        body = path.read_bytes() if path.is_file() else None
+        found[path.relative_to(root).as_posix()] = b"" if saved else body
     return found
 
 

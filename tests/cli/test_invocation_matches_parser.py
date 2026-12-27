@@ -22,7 +22,10 @@ READ_FROM_A_FILE = {"draft dossier init": {"scope", "sections"}}
 
 PARSED_BY_HAND = frozenset({"draft gate"})
 
-SENT_BY_A_ROUTE = {"draft carry": {"expect", "plan_digest"}}
+SENT_BY_A_ROUTE = {
+    "draft carry": {"expect", "plan_digest"},
+    "draft dossier restore": {"snapshots"},
+}
 
 
 def _actions(verb):

@@ -667,7 +667,7 @@ class TestScanWrite:
         cmd_scan(str(draft), write=True, formats=["md"])
 
         text = (config.REVIEW_DIR / "dt" / "survey.verbatim.md").read_text()
-        assert str(config.VERBATIM_ALLOWLIST_PATH) in text
+        assert "content/verbatim_allowlist.toml" in text
         assert "1 finding(s) suppressed" in text
 
     def test_report_caveats_when_limit_truncated_before_bucketing(self, ledger_con, tmp_path):

@@ -126,10 +126,13 @@ def test_versions_are_claimed_only_where_the_draft_has_a_version_folder(draft, m
     assert _holds(draft) == ["the draft"]
 
 
-def test_a_backup_of_dossiers_alone_holds_no_drafts(draft):
+def test_a_backup_of_a_dossier_alone_says_so(draft):
     _tar("drafts-a.tar.gz", "dossiers/topic/survey/scope.md")
+    assert _holds() == _holds(draft) == ["dossier only"]
+    _tar("drafts-a.tar.gz", "dossiers/topic/survey/scope.md", "drafts/topic/other.md")
+    assert _holds(draft) == ["this draft's dossier and 1 draft"]
+    _tar("drafts-a.tar.gz", "review/topic/survey.agenda.md")
     assert _holds() == ["no drafts"]
-    assert _holds(draft) == []
 
 
 @pytest.mark.parametrize("value", ["1", "0001", "000", "first", "001\n", "٠٠١", ""])

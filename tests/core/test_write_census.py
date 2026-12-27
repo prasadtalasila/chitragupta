@@ -112,6 +112,7 @@ REGISTER = {
     "draft/dossier/_archive_name.py::_claimed": "person",
     "draft/dossier/_archive_name.py::keep_upload": "person",
     "draft/dossier/_archive_name.py::sweep_uploads": "temp",
+    "draft/dossier/_archive_saved.py::save": (32,),
     "draft/dossier/_create.py::init": (11, 12),
     "draft/dossier/_init_create.py::_claim": (113, 114),
     "draft/dossier/_init_create.py::_claim_dossier": (113, 114),

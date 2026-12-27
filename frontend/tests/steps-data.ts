@@ -168,7 +168,7 @@ export const ROLLED = {
 
 export const EXPORTED = { ...ENVELOPE, verb: "draft dossier export", archive: "../p/drafts-made.tar.gz", count: 6, size: 2048, tokens_lines: 0 };
 export const RESTORED = {
-  payload: { ...ENVELOPE, verb: "draft dossier restore", archive: "drafts-made.tar.gz", content_dir: "content", performed: true, new: [], overwrite: [DRAFT], joined: [], tokens_add: 0, tokens_present: 0 },
+  payload: { ...ENVELOPE, verb: "draft dossier restore", archive: "drafts-made.tar.gz", content_dir: "content", performed: true, saved: null, new: [], overwrite: [DRAFT], joined: [], tokens_add: 0, tokens_present: 0 },
   snapshot: "webapp-32-20261226-113000-a1b2",
   gate: { ...GATE, verb: "draft gate" },
 };

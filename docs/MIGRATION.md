@@ -152,6 +152,11 @@ version's text, the bundle leaves it out and says so.
 
 - Without `--force` it only lists the new files and the files it would
   overwrite. Read the list first: a restore can overwrite a newer draft.
+- With `--force` it first saves each draft it would touch, with its dossier
+  and its `.md` and `.json` reports, in one new file in the project folder,
+  `drafts-before-restore-<date>.tar.gz`, and names it. Restore that file to
+  go back; a file that only the first restore brought stays. If it cannot
+  be made, nothing is restored. Rendered files are not in it.
 - It reads the whole archive first. If the file is cut off or damaged, or
   any entry is a link or device file, has an absolute path, climbs out with
   `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and `review/`,

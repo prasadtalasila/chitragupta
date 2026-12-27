@@ -21,7 +21,13 @@ from tests.webapp.conftest import AUTH
 ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
 CUT = f"**Point:** A budget.\nIt is set [@{SYNC}].\n"
 SKELETON = f"# Fresh\n\n## One\n\n**Point:** Kept.\nState moves [@{SYNC}].\n\n{CUT}"
-SNAPSHOTS = ("webapp-", "-before-rollback-", "-cli-style-fix-", "/authorship")
+SNAPSHOTS = (
+    "drafts-before-restore-",
+    "webapp-",
+    "-before-rollback-",
+    "-cli-style-fix-",
+    "/authorship",
+)
 
 
 def _fresh(root):

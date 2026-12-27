@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config, review
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier import _archive_saved, draft_relpath
 from chitragupta.core.draft.dossier._archive import (
     build_dossier_restore,
     restore,
@@ -111,9 +111,10 @@ def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
 
 
 def _restore_said(arguments: dict[str, Any]) -> Confirmation:
-    plan = restore(Path(arguments["archive"]))
+    plan = restore(Path(arguments["archive"]), snapshots=True)
     joined = " Authorship journals keep every line they have here." if plan.joined else ""
-    lines = [f"It overwrites {draft_relpath(target)}." for target in plan.overwrite]
+    lines = [_archive_saved.will_save(plan.save)] if plan.save else []
+    lines += [f"It overwrites {draft_relpath(target)}." for target in plan.overwrite]
     return Confirmation(
         "Restore over the drafts?",
         f"This unpacks `{arguments['archive']}` under content/: {len(plan.new)} new files and "
@@ -181,7 +182,7 @@ ROUTES = (
         32,
         Restore,
         build_dossier_restore,
-        lambda b: {"archive": _archive(b), "force": True},
+        lambda b: {"archive": _archive(b), "force": True, "snapshots": True},
         _restore_said,
         _planned,
         _overwritten_drafts,

@@ -6,5 +6,10 @@ from chitragupta.core import events
 @pytest.fixture
 def notes(monkeypatch):
     found = []
-    monkeypatch.setattr(events, "note", found.append)
+
+    def keep(text):
+        if not text.startswith("What was here of "):
+            found.append(text)
+
+    monkeypatch.setattr(events, "note", keep)
     return found

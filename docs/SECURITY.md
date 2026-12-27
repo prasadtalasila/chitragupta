@@ -181,6 +181,12 @@ that holds a sparse file, a name both as a file and as a folder (letter case
 aside), or a file where the project has a folder, and one that would write
 outside `content/` through a link.
 
+What a restore would overwrite is saved first, by the core and so for the
+command and the webapp alike: in a new `drafts-before-restore-*.tar.gz`,
+or, for a draft with a dossier in the webapp, in a snapshot. The file takes
+a name that is free, and is moved there only once it is whole. If it cannot
+be made, the restore is refused before its first write.
+
 ### Parameterised local-tool invocation
 
 The Python implementation invokes local commands through argument
@@ -1137,7 +1143,8 @@ stops after 60 seconds.
 
 A path-valid archive can therefore still consume excessive disk space or
 runtime when restored with `--force`, and a disk that fills up can stop a
-restore part way.
+restore part way. What it overwrote is then in the file or the snapshot
+made first.
 
 Operator guidance: restore only trusted archives, keep the default dry
 run first, and preflight unusually large bundles before extraction. When

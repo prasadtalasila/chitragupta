@@ -9,6 +9,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
     DossierError,
     _archive,
+    _archive_saved,
     _init_style,
     _draft_fingerprint,
     _language,
@@ -313,12 +314,13 @@ class TestBuildDossierRestore:
             "archive": str(out),
             "content_dir": dossier.draft_relpath(config.CONTENT_DIR),
             "performed": False,
+            "saved": None,
             "new": [],
             "overwrite": [dossier.draft_relpath(draft)],
             "joined": [],
             "tokens_add": 0,
             "tokens_present": 0,
-            "notes": [],
+            "notes": [_archive_saved.will_save(["dt-for-engineers/survey"])],
         }
 
     def test_force_restores(self, draft, tmp_path):

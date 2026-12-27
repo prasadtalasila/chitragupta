@@ -6,13 +6,12 @@ import stat
 import time
 from collections.abc import Callable
 from datetime import datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier import (
     DossierError,
-    _archive_authorship,
     dossier_dir,
     draft_name,
 )
@@ -22,6 +21,7 @@ from chitragupta.core.draft.dossier._archive_checks import (
     why_unreadable,
 )
 from chitragupta.core.draft.dossier._archive_name import names_a_backup
+from chitragupta.core.draft.dossier._archive_saved import dossiers_in, drafts_in, listed
 from chitragupta.core.draft.dossier._archive_version import VERSION_HEADER
 from chitragupta.core.draft.dossier._versions import SNAPSHOT_JSON, VERSIONS_DIR
 from chitragupta.core.envelope import Envelope
@@ -33,8 +33,6 @@ _VERSION = re.compile(r"(?!000)[0-9]{3}|[1-9][0-9]{3,8}")
 _VERSION_FOLDER = re.compile(
     rf"dossiers/(.+)/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
 )
-# A refusal names at most this many drafts.
-_NAMED = 20
 # Whatever shape a file someone sent has, one that is kept was checked within this many seconds.
 _IN_TIME = 60
 _SLOW = (
@@ -58,33 +56,34 @@ class DossierBackupsPayload(Envelope, results.Noted):
     backups: list[BackupEntry]
 
 
-def _drafts(names: list[str]) -> list[str]:
-    """Each once: a draft may be there as both `.md` and `.tex`."""
-    paths = [
-        PurePosixPath(name).relative_to("drafts") for name in names if name.startswith("drafts/")
-    ]
-    return sorted(
-        {path.with_suffix("").as_posix() for path in paths if _archive_authorship.a_draft(path)}
-    )
+def _counted(count: int, what: str) -> str:
+    return f"{count} {what}{'s' if count > 1 else ''}"
 
 
-def _counted(count: int) -> str:
-    return "no drafts" if not count else f"{count} draft{'s' if count > 1 else ''}"
-
-
-def _holds(drafts: list[str], version: str | None, versioned: set[str], name: str | None) -> str:
+def _holds(
+    drafts: list[str],
+    dossiers: list[str],
+    version: str | None,
+    versioned: set[str],
+    name: str | None,
+) -> str:
     if version:
         return f"version {version} only"
+    if not drafts and dossiers:
+        many = _counted(len(dossiers), "dossier") if len(dossiers) > 1 else "dossier"
+        return f"{many} only"
     if name is None:
-        return _counted(len(drafts))
+        return _counted(len(drafts), "draft") if drafts else "no drafts"
+    if name not in drafts:
+        return f"this draft's dossier and {_counted(len(drafts), 'draft')}"
     others = len(drafts) - 1
     if others:
-        return f"this draft and {others} other{'s' if others > 1 else ''}"
+        return f"this draft and {_counted(others, 'other')}"
     return "the draft and all its versions" if name in versioned else "the draft"
 
 
 def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry | None:
-    """None when the file has gone since it was found."""
+    """None when the file has gone since it was found, or holds nothing of `name`."""
     # A file's name need not be text, and one that is not can be neither sent nor given back.
     shown = os.fsencode(path.name).decode("utf-8", "backslashreplace")
     entry = BackupEntry(
@@ -107,13 +106,15 @@ def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry |
         return {**entry, "problem": str(unsafe)}
     except UNREADABLE as error:
         return {**entry, "problem": f"It cannot be read: {why_unreadable(error)}"}
-    drafts = _drafts(names)
+    drafts, dossiers = drafts_in(names), dossiers_in(names)
+    if name is not None and name not in drafts + dossiers:
+        return None
     versioned = {found[1] for each in names if (found := _VERSION_FOLDER.fullmatch(each))}
     header = headers.get(VERSION_HEADER, "")
     # The header is believed only where the names bear it out.
     alone = len(drafts) == 1 and not versioned
     version = header if alone and _VERSION.fullmatch(header) else None
-    holds = _holds(drafts, version, versioned, name)
+    holds = _holds(drafts, dossiers, version, versioned, name)
     return {**entry, "drafts": drafts, "version": version, "holds": holds}
 
 
@@ -132,12 +133,6 @@ def _found() -> list[tuple[Path, os.stat_result]]:
     return sorted(found, key=lambda each: (each[1].st_mtime_ns, each[0].name), reverse=True)
 
 
-def _listed(drafts: list[str]) -> str:
-    more = len(drafts) - _NAMED
-    named = ", ".join(drafts[:_NAMED])
-    return named if more <= 0 else f"{named} and {more} more"
-
-
 def check_upload(
     archive: str, draft: str | None, *, clock: Callable[[], float] = time.monotonic
 ) -> None:
@@ -149,17 +144,18 @@ def check_upload(
             raise DossierError(_SLOW)
 
     try:
-        drafts = _drafts(file_names(Path(archive), check_log=True, tick=tick)[0])
+        names = file_names(Path(archive), check_log=True, tick=tick)[0]
     except UNREADABLE as error:
         raise DossierError(
             f"This file cannot be read as a backup: {why_unreadable(error)}"
         ) from error
+    drafts = sorted({*drafts_in(names), *dossiers_in(names)})
     tick()
     if not drafts:
         raise DossierError("This backup holds no drafts.")
     name = None if draft is None else draft_name(Path(draft))
     if name is not None and name not in drafts:
-        raise DossierError(f"This backup does not hold {name}. It holds: {_listed(drafts)}.")
+        raise DossierError(f"This backup does not hold {name}. It holds: {listed(drafts)}.")
 
 
 BACKUPS = Invocation("draft dossier backups", Positional("draft", kind="path"), slow=True)
@@ -177,9 +173,5 @@ def build_dossier_backups(draft: str | None = None) -> DossierBackupsPayload:
     entries = [_entry(path, facts, name) for path, facts in _found()]
     return DossierBackupsPayload(
         name=name,
-        backups=[
-            entry
-            for entry in entries
-            if entry and (name is None or entry["problem"] or name in entry["drafts"])
-        ],
+        backups=[entry for entry in entries if entry],
     )

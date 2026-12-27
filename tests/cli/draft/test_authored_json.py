@@ -368,6 +368,7 @@ class TestDossier:
             "archive",
             "content_dir",
             "performed",
+            "saved",
             "new",
             "overwrite",
             "joined",

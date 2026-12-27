@@ -180,14 +180,19 @@ terminal, takes larger ones.
 A restore is also refused, and changes nothing, while the agent works on a
 draft it would overwrite, while a carry, Undo or rollback is unfinished on
 one of its files, and when a file stands where the backup has a folder, or
-the other way round.
+the other way round. A snapshot or a rollback waits while the agent works
+on the draft.
 
 **When the draft itself is gone**, use **Restore from a file…** above the
 Continue list on Home. It takes a backup that holds any drafts, and a new
-project can start from one. If the draft's dossier is still there, the
-restore overwrites its files and takes no snapshot first. Read the list
-before you confirm, and copy the draft's folder in `content/dossiers/` if
-you want to keep it.
+project can start from one.
+
+A snapshot needs a draft and its dossier. Where one of the two is missing,
+what the restore would overwrite is saved first in a backup file of its
+own, `drafts-before-restore-<date>.tar.gz`. The confirmation says so, and
+the result names the file. It is then in the draft's **Backup files**,
+where it says *dossier only* if it holds no draft, and **Restore…** brings
+it back. If that file cannot be written, nothing is restored.
 
 ## 🧳 Moving a project
 

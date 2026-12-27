@@ -115,8 +115,10 @@ def test_a_long_list_of_drafts_is_cut(sent):
 
 @pytest.mark.parametrize("draft", [None, SURVEY])
 def test_a_backup_with_no_draft_is_refused(sent, draft):
-    tar_of(sent, "dossiers/dt-overview/survey/scope.md")
+    tar_of(sent, "review/dt-overview/survey.agenda.md")
     assert _refused(sent, draft) == "This backup holds no drafts."
+    tar_of(sent, "dossiers/dt-overview/survey/scope.md")
+    check_upload(str(sent), draft)
 
 
 def test_a_backup_that_cannot_be_read_says_why(sent):
@@ -209,14 +211,14 @@ def test_a_check_that_takes_too_long_stops_where_it_is(sent, monkeypatch, shape)
 
 def test_a_backup_is_taken_only_if_its_whole_check_was_in_time(sent, monkeypatch):
     tar_of(sent, "drafts/a.md")
-    now, drafts = [0], _backups._drafts
+    now, drafts = [0], _backups.drafts_in
 
     def slow(names):
         now[0] += 61
         return drafts(names)
 
     check_upload(str(sent), None, clock=lambda: now[0])
-    monkeypatch.setattr(_backups, "_drafts", slow)
+    monkeypatch.setattr(_backups, "drafts_in", slow)
     with pytest.raises(DossierError) as refused:
         check_upload(str(sent), None, clock=lambda: now[0])
     assert str(refused.value) == SLOW

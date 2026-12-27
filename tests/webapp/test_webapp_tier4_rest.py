@@ -493,3 +493,35 @@ def test_an_unrecorded_finding_cannot_be_unaccepted(project, client):
     )
     assert answer.status_code >= 400
     assert "acceptance record" in answer.json()["refusal"]["message"]
+
+
+def test_a_restore_over_a_dossier_whose_draft_is_gone_saves_it_first_and_it_comes_back(
+    project, client
+):
+    archive = build_dossier_export(["dt-overview/survey"])["archive"].rsplit("/", 1)[-1]
+    folder = dossier_dir(project / SURVEY)
+    (folder / "evidence.md").write_bytes(b"## Written since\r\n")
+    (project / SURVEY).unlink()
+    before = {path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()}
+    planned = (
+        "What is here now of dt-overview/survey is saved first, in a new backup file in the "
+        "project folder."
+    )
+    assert confirm(client, RESTORE, {"archive": archive}).json()["details"][0] == planned
+    assert len(list(project.glob("drafts-*"))) == 1
+    found = confirmed(client, RESTORE, {"archive": archive}).json()
+    saved = found["payload"]["saved"]
+    assert saved.startswith("drafts-before-restore-")
+    assert any(saved in note for note in found["payload"]["notes"])
+    assert found["snapshot"] is None
+    listed = client.get(f"/api/draft/dossier/backups?draft={SURVEY}", headers=HEADERS).json()
+    assert {each["archive"]: each["holds"] for each in listed["backups"]}[saved] == "dossier only"
+    assert confirmed(client, RESTORE, {"archive": saved}).status_code == 200
+    assert {path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()} == before
+
+
+def test_a_restore_over_a_draft_keeps_its_snapshot_and_makes_no_second_copy(project, client):
+    archive = build_dossier_export(["dt-overview/survey"])["archive"].rsplit("/", 1)[-1]
+    found = confirmed(client, RESTORE, {"archive": archive}).json()
+    assert (found["payload"]["saved"], len(list(project.glob("drafts-*")))) == (None, 1)
+    assert found["snapshot"].startswith("webapp-32-")
