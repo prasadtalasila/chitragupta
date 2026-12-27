@@ -81,6 +81,22 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
+  it("brings the last card's buttons whole into view with the wheel, though the text has no more to scroll", async () => {
+    const seen = () => page.$$eval("[data-edit-side] [data-card-group]", (groups) => {
+      const last = groups.at(-1)!;
+      return last.getBoundingClientRect().bottom <= last.closest("ul")!.parentElement!.getBoundingClientRect().bottom;
+    });
+    expect(await seen()).toBe(false);
+    await page.hover("[data-edit-side] [data-cards] > :last-child");
+    await page.mouse.wheel({ deltaY: 5000 });
+    await page.waitForFunction(() => {
+      const last = [...document.querySelectorAll("[data-edit-side] [data-card-group]")].at(-1)!;
+      return last.getBoundingClientRect().bottom <= last.closest("ul")!.parentElement!.getBoundingClientRect().bottom;
+    }, WAIT);
+    await page.mouse.wheel({ deltaY: -5000 });
+    expect(await page.$eval("[data-skeleton-more]", (more) => more.closest("[data-skeleton-strip]") !== null)).toBe(true);
+  });
+
   it("settles the rewording in the dossier", async () => {
     await kit.press(page, kit.card("reworded"), "Same point");
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, kit.card("reworded"));

@@ -35,6 +35,12 @@ describe("the skeleton's stage", () => {
     expect(more.querySelector("fieldset")!.disabled).toBe(false);
   });
 
+  it("is in the strip above the points, and takes no row under the editor and its cards", async () => {
+    await at({ stage: "skeleton" });
+    expect(document.querySelector("[data-skeleton-more]")!.closest("[data-skeleton-strip]")).not.toBeNull();
+    expect(document.querySelectorAll("[data-skeleton-more]")).toHaveLength(1);
+  });
+
   it("waits for a save, and says so", async () => {
     buffers.set(bufferKey(DRAFT), { text: "# Mine\n", expect: "e".repeat(64) });
     await at({ stage: "skeleton" });

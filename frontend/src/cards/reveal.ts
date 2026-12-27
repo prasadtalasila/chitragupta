@@ -39,6 +39,27 @@ export function useCardScroll(list: Ref<HTMLElement | null>, active: () => boole
     if (active() && held && held === document.activeElement) moveBy(offBy((held as HTMLElement).getBoundingClientRect(), box()!.getBoundingClientRect()));
   }
 
+  // The box has no scroll for a wheel or a finger to turn: they turn the text's, and past its end move the cards alone
+  // until the last one shows whole.
+  function turn(px: number): void {
+    const text = scroller();
+    const last = list.value!.lastElementChild;
+    if (!active() || !text || !last) return;
+    const further = Math.max(0, last.getBoundingClientRect().bottom + RING - box()!.getBoundingClientRect().bottom);
+    const now = scrollTop.value + lift.value;
+    text.scrollTop = now + px;
+    scrollTop.value = text.scrollTop;
+    lift.value = Math.max(0, Math.min(now + px, now + further) - text.scrollTop);
+  }
+  useEventListener(box, "wheel", (event: WheelEvent) => event.ctrlKey || turn(event.deltaY), { passive: true });
+  let finger = 0;
+  useEventListener(box, "touchstart", (event: TouchEvent) => (finger = event.touches[0]!.clientY), { passive: true });
+  useEventListener(box, "touchmove", (event: TouchEvent) => {
+    const { clientY } = event.touches[0]!;
+    turn(finger - clientY);
+    finger = clientY;
+  }, { passive: true });
+
   // Under the text the box scrolls by itself, and it is the same box beside it.
   watch(active, (wide) => {
     lift.value = 0;

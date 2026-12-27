@@ -10,6 +10,7 @@ import { figuresAt, flow, looked, LIST, LOOK, pictured, reset, RESULTS, row, ser
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
 import { button, ENVELOPE, find, pageAt, press, refused, type Reply, shown, unfold, words, wrote } from "./pages-dom";
+import { stepsAnswer, stepsEntry } from "./steps-data";
 import { DRAFT } from "./steps-data";
 
 vi.mock("@/api/commands", async (original) => ({ ...(await original<typeof import("@/api/commands")>()), validatorFor: async () => () => true }));
@@ -184,8 +185,9 @@ describe("answers on Figures that come at an odd time", () => {
 });
 
 describe("the skeleton's stage", () => {
-  it("reads the steps again once it moved", async () => {
-    const { asked } = await pageAt(observer, "step=skeleton", { "/api/draft/dossier/stage": () => wrote({ verb: "draft dossier stage", stage: "expanding" }) });
+  it.each(["skeleton", "expanding"] as const)("reads the steps again once it moved from %s", async (from) => {
+    const plan = { steps: stepsAnswer(stepsEntry({ stage: from, skeleton: true })) };
+    const { asked } = await pageAt(observer, "step=skeleton", { "/api/draft/dossier/stage": () => wrote({ verb: "draft dossier stage", stage: "expanding" }) }, plan);
     await unfold("[data-skeleton-more]");
     const stage = find<HTMLSelectElement>("[data-skeleton-more] select");
     stage.value = "expanding";

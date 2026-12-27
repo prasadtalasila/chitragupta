@@ -4,20 +4,16 @@ import { computed, ref } from "vue";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { writeProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
-import { SAVE_FIRST } from "@/carry/labels";
 import { Button } from "@/components/ui/button";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { GENRES } from "@/landing/genres";
-import RunsView from "@/runs/RunsView.vue";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
-import type { Run } from "@/workspace/catalogue";
 import type { Mode } from "@/workspace/modes";
 
+import SkeletonMore from "./SkeletonMore.vue";
 import SkeletonRecord from "./SkeletonRecord.vue";
 import SkeletonStrip from "./SkeletonStrip.vue";
-
-const STAGE: Run = "POST /api/draft/dossier/stage";
 
 // `bare`: the draft holds no prose yet, so a skeleton can still be asked for.
 const props = defineProps<{ draft: string; entry: StepsEntry | null; mode: Mode; bare: boolean }>();
@@ -28,7 +24,6 @@ const problem = ref<string | null>(null);
 const stage = computed(() => props.entry?.stage ?? null);
 // A draft whose prose is written has no stage left to record by hand.
 const staged = computed(() => props.entry !== null && stage.value !== "draft" && stage.value !== "revised");
-const more = ref(false);
 const askable = computed(() => props.bare && stage.value === null && GENRES.some(({ id, skeleton }) => skeleton && id === props.entry?.genre));
 
 async function plan(): Promise<void> {
@@ -48,7 +43,10 @@ defineExpose({ reload: () => shown.value?.reload() });
   <div class="flex h-full min-h-0 flex-col gap-2">
     <p v-if="!entry" role="status" class="text-sm">Loading the draft's steps…</p>
     <div v-else-if="stage === 'skeleton'" class="flex min-h-0 flex-1 flex-col gap-2">
-      <SkeletonStrip :draft="draft" :dirty="dirty" :expect="shown?.fingerprint() ?? ''" @kept="emit('changed')" />
+      <SkeletonStrip :draft="draft" :dirty="dirty" :expect="shown?.fingerprint() ?? ''" @kept="emit('changed')">
+        <!-- Not under the editor, where it would cut the last card off. -->
+        <SkeletonMore :draft="draft" :dirty="dirty" @wrote="emit('changed')" />
+      </SkeletonStrip>
       <DraftDocument ref="shown" :draft="draft" :mode="mode" skeleton class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')" @dirty="dirty = $event">
         <template #toolbar="{ fits, carry, carryBlocked, expect, editInView }">
           <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
@@ -68,12 +66,6 @@ defineExpose({ reload: () => shown.value?.reload() });
         <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
       </template>
     </section>
-    <details v-if="staged" data-skeleton-more class="shrink-0 text-sm" @toggle="more = ($event.target as HTMLDetailsElement).open">
-      <summary class="text-muted-foreground w-fit cursor-pointer">More</summary>
-      <fieldset v-if="more" :disabled="dirty" :aria-describedby="dirty ? 'stage-waits' : undefined" class="mt-2 max-w-md">
-        <p v-if="dirty" id="stage-waits" class="text-muted-foreground pb-2 text-xs">{{ SAVE_FIRST }}</p>
-        <RunsView :runs="[STAGE]" :fixed="{ draft }" title="Skeleton stage" @wrote="emit('changed')" />
-      </fieldset>
-    </details>
+    <SkeletonMore v-if="staged && stage !== 'skeleton'" :draft="draft" :dirty="dirty" @wrote="emit('changed')" />
   </div>
 </template>

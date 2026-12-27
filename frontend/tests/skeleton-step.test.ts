@@ -63,7 +63,7 @@ describe("the Skeleton step of a skeleton", () => {
   it("says one point, and that nothing is left once nothing is", async () => {
     vi.mocked(getPoints).mockResolvedValue(points(NOTHING_LEFT));
     await at({ stage: "skeleton" });
-    await vi.waitFor(() => expect(strip().textContent!.replace(/\s+/g, " ")).toContain("1 pointExpand"));
+    await vi.waitFor(() => expect(strip().textContent!.replace(/\s+/g, " ")).toContain("1 pointMoreExpand"));
     expect(document.querySelector("[data-to-settle]")).toBeNull();
     expect(menu()[1]).toContain("◐Skeleton, ready to expand");
   });
