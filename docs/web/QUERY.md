@@ -23,7 +23,7 @@ reader with your words marked; `F3` and `Shift+F3` step through them and
 
 ![Corpus › Query: a query with its collection menu and Semantic switch,
 the Save, Copy, Send to section and Summarise with agent buttons, the
-agent's summary, and one paper with its passage and
+Summary length slider, the agent's summary, and one paper with its passage and
 page](../images/web/query-desktop.png)
 
 Each paper shows up to three passages, with their pages. **Semantic**

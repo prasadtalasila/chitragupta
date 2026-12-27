@@ -17,7 +17,7 @@ import { type Family, type Hops, ORIGINS } from "@/topics/query";
 
 import AskAnswer from "./AskAnswer.vue";
 import PickField from "./PickField.vue";
-import { askOf, type AskState, FOUND, isPair, lacks, originsOf, parseAsk, type Question, QUESTIONS, toAskQuery } from "./query";
+import { askOf, type AskState, FOUND, isPair, lacks, originsOf, parseAsk, type Question, QUESTIONS, toAskQuery, topicsOf } from "./query";
 
 const REACHES: readonly { hops: Hops; title: string }[] = [
   { hops: "1", title: "1 step" },
@@ -36,22 +36,28 @@ const { reading, back } = usePopupPaper();
 
 // The address is the one state of the page.
 const state = computed(() => parseAsk(route.query));
-const missing = computed(() => lacks(state.value));
 const graph = loaded<TopicGraph>(() => {
   const origins = originsOf(state.value);
   return { key: origins ?? "", run: () => getTopicGraph(origins) };
 });
 const ready = computed(() => graph.value !== null);
+const labels = computed(() => new Set(graph.value?.topics.map((topic) => topic.label)));
+const hidden = computed(() => ORIGINS.filter((origin) => !state.value.origins.includes(origin)));
+// The core reads a name it lacks as the nearest topic, which for these questions would answer about another one.
+const absent = computed(() => {
+  const name = topicsOf(state.value).find((topic) => !labels.value.has(topic));
+  if (name === undefined) return null;
+  return hidden.value.length ? `“${name}” is not among the topics shown: the filter from Topics may leave it out.` : `“${name}” is not a topic.`;
+});
+const missing = computed(() => lacks(state.value) ?? absent.value);
 const answer = loaded<DiscoverPayload>(() => {
   if (!ready.value || missing.value !== null) return null;
   const ask = askOf(state.value);
   return { key: JSON.stringify(ask), run: () => logged("corpus discover", discover(ask), { open: false }) };
 });
 
-const labels = computed(() => new Set(graph.value!.topics.map((topic) => topic.label)));
 const topics = computed(() => [...labels.value].map((value) => ({ value })));
 const papers = computed(() => Object.entries(ledger.titles).map(([value, title]) => ({ value, title })));
-const hidden = computed(() => ORIGINS.filter((origin) => !state.value.origins.includes(origin)));
 
 function set(change: Partial<AskState>): void {
   void router.replace({ path: route.path, query: toAskQuery({ ...state.value, ...change }) });

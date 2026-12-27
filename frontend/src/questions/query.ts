@@ -93,6 +93,12 @@ export function lacks(state: AskState): string | null {
   return `Choose ${which} ${PAIRS[state.question]}.`;
 }
 
+// The topics the question names; none for the two that take a subject or a paper.
+export function topicsOf(state: AskState): string[] {
+  if (state.question === "around") return [state.a];
+  return isPair(state.question) ? [state.a, state.b] : [];
+}
+
 // The core walks a path over every topic and refuses `origins` with it.
 export function askOf(state: AskState): Ask {
   const origins = originsOf(state);

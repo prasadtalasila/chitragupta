@@ -127,6 +127,16 @@ describe("the Nodes filter set on Topics", () => {
     expect([...one("#ask-a-suggest").querySelectorAll("option")].map((option) => option.value)).toContain("topic-0");
   });
 
+  it.each([
+    [`ask=around&a=topic-0&origins=seed`, "“topic-0” is not among the topics shown: the filter from Topics may leave it out."],
+    [`ask=share&${pair(TWIN, "topic-0")}&origins=seed`, "“topic-0” is not among the topics shown: the filter from Topics may leave it out."],
+    [`ask=why&${pair("twins", TWIN)}`, "“twins” is not a topic."],
+  ])("asks nothing about a topic that is not there, which the core would read as the nearest one: %s", async (query, words) => {
+    const { fetched } = await pageAt(on(query));
+    expect(said()).toBe(words);
+    expect(fetched.asks).toEqual([]);
+  });
+
   it("marks a step through a topic it leaves out, since a path is walked over every topic", async () => {
     const through = { ...DATA.pathSemantic, hops: [{ a: TWIN, b: "topic-0", family: "semantic", strength: 0.7, index: 0, evidence: [] }] };
     await pageAt(on(`ask=connect&by=semantic&${pair(TWIN, STANDARDS)}&origins=seed`), 1440, () => {

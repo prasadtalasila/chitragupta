@@ -162,7 +162,7 @@ def _sound(held: Any) -> bool:
         return False
 
 
-def _date_limit(held: Any) -> None:
+def _default_limit(held: Any) -> None:
     """A summary filed before its check held its limit was asked for the default."""
     check = held.get("summary") if isinstance(held, dict) else None
     check = check.get("check") if isinstance(check, dict) else None
@@ -180,7 +180,7 @@ def load(id: str) -> SavedQuery:  # pylint: disable=redefined-builtin
         raise QueryUnreadable(DAMAGED.format(id=id)) from exc
     if isinstance(held, dict) and isinstance(held.get("v"), int) and held["v"] > VERSION:
         raise QueryFromLater(LATER.format(id=id))
-    _date_limit(held)
+    _default_limit(held)
     if not _sound(held):
         raise QueryUnreadable(DAMAGED.format(id=id))
     return SavedQuery(**{**held, "id": id})  # type: ignore[typeddict-item]
