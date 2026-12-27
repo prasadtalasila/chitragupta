@@ -108,7 +108,9 @@ def test_a_name_no_file_can_have_refuses_the_whole_archive(archive, draft):
     named = tarfile.TarInfo("drafts/ab.md")
     named.pax_headers = {"path": "drafts/a\0b.md"}
     tar_of(archive, "drafts/topic/survey.md", named)
-    with pytest.raises(DossierError, match=r"'drafts/a\\x00b.md' is not a file name"):
+    with pytest.raises(
+        DossierError, match=r"'drafts/a\\x00b.md' has a backslash or a control character"
+    ):
         build_dossier_restore(str(archive), force=True)
     assert draft.read_bytes() == b"two\n"
 

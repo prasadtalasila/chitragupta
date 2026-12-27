@@ -10,7 +10,12 @@ from collections.abc import Callable, Iterator, Mapping
 from io import BufferedReader
 from pathlib import Path, PurePosixPath
 
-from chitragupta.core.draft.dossier import DossierError, _archive_gzip, _archive_tokens
+from chitragupta.core.draft.dossier import (
+    DossierError,
+    _archive_gzip,
+    _archive_portable,
+    _archive_tokens,
+)
 from chitragupta.core.draft.dossier._archive_bounds import OWN, SENT, Bounds
 from chitragupta.core.refusals import NotFound
 
@@ -81,8 +86,7 @@ def _checked_name(member: tarfile.TarInfo, bounds: Bounds) -> str:
         )
     if member.name == _archive_tokens.MEMBER and member.isfile():
         return member.name
-    if "\0" in member.name:
-        raise DossierError(f"{member.name!r} is not a file name. {_WHOLE}")
+    _archive_portable.refuse_unfit(member.name)
     if name.is_absolute() or ".." in name.parts:
         raise DossierError(f"{member.name!r} escapes the extraction directory. {_WHOLE}")
     if not name.parts or name.parts[0] not in ARCHIVE_ROOTS:
@@ -131,6 +135,7 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
     """
     files: dict[str, str] = {}
     length = parts = 0
+    one_case = _archive_portable.ignores_case()
     for count, member in enumerate(archive, start=1):
         _check_global(archive.pax_headers)
         length += sys.getsizeof(member.name)
@@ -146,8 +151,11 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
         member.name = name  # One text for all that keep it.
         # Case aside: macOS and Windows would take the two for one.
         mine = name if member.isfile() else ""
-        if bool(files.setdefault(name.casefold(), mine)) != bool(mine):
+        before = files.setdefault(name.lower(), mine)
+        if bool(before) != bool(mine):
             raise _both(name)
+        if one_case and before != mine:
+            _archive_portable.refuse_twins(name, before)
         _emptied(member)
         yield name, member
     _check_folders(files, bounds)

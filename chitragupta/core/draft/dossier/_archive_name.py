@@ -73,9 +73,9 @@ def keep_upload(held: str, sent: str) -> str:
     return kept.name
 
 
-def upload_holder() -> Path:
-    """Where one upload is held until it is checked."""
-    return config.PROJECT_ROOT / f".upload-{secrets.token_hex(16)}.tmp"
+def upload_holder(folder: Path | None = None) -> Path:
+    """Where one upload, or one backup being written, is held until it is whole."""
+    return (folder or config.PROJECT_ROOT) / f".upload-{secrets.token_hex(16)}.tmp"
 
 
 def sweep_uploads() -> None:

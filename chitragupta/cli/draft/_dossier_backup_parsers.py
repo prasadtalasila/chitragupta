@@ -13,7 +13,11 @@ def add_backup_parsers(sub) -> None:
 def _add_export_parser(sub) -> None:
     p_export = sub.add_parser("export", help="Back up drafts and dossiers to a tar.gz")
     p_export.add_argument("names", nargs="*", help="Draft names to include (default: everything)")
-    p_export.add_argument("--out", help="Archive path (default: drafts-<name>-<date>.tar.gz)")
+    p_export.add_argument(
+        "--out",
+        help="Archive path (default: drafts-<name>-<date>.tar.gz, with -v001 after the name for "
+        "--at, and -2 before .tar.gz if that name is taken)",
+    )
     p_export.add_argument(
         "--at",
         metavar="REF",

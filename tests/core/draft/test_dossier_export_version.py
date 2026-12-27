@@ -230,7 +230,10 @@ def test_at_with_no_snapshots_says_so(isolated_config, tmp_path):
     path = config.DRAFTS_DIR / "new.md"
     path.parent.mkdir(parents=True)
     path.write_text("x", encoding="utf-8")
-    with pytest.raises(VersionError, match="new.md has no snapshots yet"):
+    with pytest.raises(VersionError, match="new.md has no snapshots yet") as said:
         _archive.export(["new"], tmp_path / "b.tar.gz", at="1")
+    assert "`dossier snapshot`" in str(said.value) and "--against" not in str(said.value)
+    with pytest.raises(VersionError, match="`dossier snapshot`"):
+        _archive.build_dossier_export(["new"], at="1")
     with pytest.raises(DossierError, match="Nothing to export"):
         _archive.export(["nowhere"], tmp_path / "b.tar.gz")

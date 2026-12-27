@@ -125,7 +125,7 @@ def _cut_off(path):
         (tar_of, [_link()], "'drafts/a.md' is not a regular file"),
         (tar_of, ["drafts/a.md", "/etc/cron.d/x"], "'/etc/cron.d/x' escapes"),
         (tar_of, ["drafts/a.md", "papers/x.pdf"], "'papers/x.pdf' is not under"),
-        (tar_of, ["review/a.agenda.md"], "This backup holds no drafts."),
+        (tar_of, ["rendered/a.pdf"], "This backup holds no drafts."),
         (tar_of, ["drafts/z", "drafts/z/b.md"], "'drafts/z' is a file and a folder"),
         (tar_of, ["drafts/" + "x" * 300], f"'drafts/{'x' * 53}'... is too long a name"),
         (tar_with, [{"drafts/a.md": b"", "tokens.jsonl": b"?"}], "tokens.jsonl line 1 in the"),

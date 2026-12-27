@@ -131,8 +131,20 @@ def test_a_backup_of_a_dossier_alone_says_so(draft):
     assert _holds() == _holds(draft) == ["dossier only"]
     _tar("drafts-a.tar.gz", "dossiers/topic/survey/scope.md", "drafts/topic/other.md")
     assert _holds(draft) == ["this draft's dossier and 1 draft"]
-    _tar("drafts-a.tar.gz", "review/topic/survey.agenda.md")
-    assert _holds() == ["no drafts"]
+    _tar("drafts-a.tar.gz", "rendered/topic/survey.pdf")
+    assert (_holds(), _holds(draft)) == (["no drafts"], [])
+
+
+@pytest.mark.parametrize(
+    "names",
+    [("review/topic/survey.agenda.md",), ("review/topic/survey.accepted.json",)]
+    + [("drafts/topic/figures/loop.tex", "drafts/topic/figures/loop.png")],
+)
+def test_a_backup_of_other_files_alone_is_listed_with_the_draft_they_are_of(draft, names):
+    _tar("drafts-a.tar.gz", *names)
+    other = _draft("elsewhere/survey")
+    said = f"no drafts, {len(names)} other file{'s' if len(names) > 1 else ''}"
+    assert (_holds(), _holds(draft), _holds(other)) == ([said], [said], [])
 
 
 @pytest.mark.parametrize("value", ["1", "0001", "000", "first", "001\n", "٠٠١", ""])

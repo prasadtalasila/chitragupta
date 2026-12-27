@@ -146,7 +146,7 @@ def _warn_unplaced(outcome: Outcome) -> None:
         )
 
 
-def _live(draft: Path) -> set[Path]:
+def live_files(draft: Path) -> set[Path]:
     """The dossier folder exists: it holds `versions/`, where the rolled-back-to version is."""
     text = _as_read_text(draft.read_bytes(), draft)
     files = {draft, *(figure for _, figure in figure_files(draft, text))}
@@ -178,7 +178,7 @@ def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
             f"carry the text you want from it into {draft.name}."
         )
     held = held_files(snap, draft)
-    return RollbackPlan(snap.path.name, held, sorted(_live(draft) - set(held)))
+    return RollbackPlan(snap.path.name, held, sorted(live_files(draft) - set(held)))
 
 
 def _names(paths: list[Path]) -> list[str]:

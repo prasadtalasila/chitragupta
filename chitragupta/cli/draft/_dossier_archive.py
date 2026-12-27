@@ -78,10 +78,7 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
         f"  {len(overwrite)} existing file(s) "
         f"{'overwritten' if performed else 'would be OVERWRITTEN'}\n"
     )
-    for path in overwrite[:_SHOWN]:
-        yield out(f"    {path}\n")
-    if len(overwrite) > _SHOWN:
-        yield out(f"    ... and {len(overwrite) - _SHOWN} more\n")
+    yield from _listed([_printable(path) for path in overwrite])
     if payload["joined"]:
         yield out(
             f"  {len(payload['joined'])} authorship journal(s) "

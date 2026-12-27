@@ -5,7 +5,12 @@ from pathlib import Path, PurePosixPath
 from chitragupta.core import config, events
 from chitragupta.core.draft.dossier import _archive_authorship, dossier_dir
 from chitragupta.core.draft.dossier._rollback import held_files
-from chitragupta.core.draft.dossier._versions import Snapshot, VersionError, resolve
+from chitragupta.core.draft.dossier._versions import (
+    Snapshot,
+    VersionError,
+    list_versions,
+    resolve,
+)
 from chitragupta.core.refusals import Refusal, UsageRefused
 
 # In the tar's global header, never a member: `restore` refuses a member it does not know.
@@ -39,8 +44,17 @@ def _draft_of(name: str) -> Path:
     return next(iter(found.values()))
 
 
+def _resolved(draft: Path, ref: str) -> Snapshot:
+    if not list_versions(draft):
+        raise VersionError(
+            f"{draft.name} has no snapshots yet, so --at has no version to back up. Take one with "
+            "`dossier snapshot` first."
+        )
+    return resolve(draft, ref)
+
+
 def version_of(name: str, ref: str) -> Snapshot:
-    return resolve(_draft_of(name), ref)
+    return _resolved(_draft_of(name), ref)
 
 
 def _member_name(live: Path) -> str:
@@ -52,7 +66,7 @@ def _member_name(live: Path) -> str:
 def version_members(name: str, ref: str) -> tuple[Snapshot, list[tuple[Path, str]]]:
     """(the snapshot's copy, the live file's name inside the archive)."""
     draft = _draft_of(name)
-    snap = resolve(draft, ref)
+    snap = _resolved(draft, ref)
     if snap.draft_name != draft.name:
         raise VersionError(
             f"{snap.path.name} is a snapshot of {snap.draft_name}, not of {draft.name}, so it "

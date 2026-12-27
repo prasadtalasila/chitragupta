@@ -85,6 +85,10 @@ REGISTER = {
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier._archive.restore"): AUTHORED,
     (
         "_routes/project_authored.py",
+        "chitragupta.core.draft.dossier._archive_authorship.a_draft",
+    ): PURE,
+    (
+        "_routes/project_authored.py",
         "chitragupta.core.draft.dossier._archive_saved.will_save",
     ): PURE,
     (

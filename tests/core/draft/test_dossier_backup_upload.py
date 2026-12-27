@@ -115,8 +115,15 @@ def test_a_long_list_of_drafts_is_cut(sent):
 
 @pytest.mark.parametrize("draft", [None, SURVEY])
 def test_a_backup_with_no_draft_is_refused(sent, draft):
-    tar_of(sent, "review/dt-overview/survey.agenda.md")
+    tar_of(sent, "rendered/dt-overview/survey.pdf")
     assert _refused(sent, draft) == "This backup holds no drafts."
+    tar_of(sent, "review/dt-overview/survey.agenda.md")
+    check_upload(str(sent), draft)
+    tar_of(sent, "review/other/survey.agenda.md")
+    if draft is None:
+        check_upload(str(sent), draft)
+    else:
+        assert _refused(sent, draft) == "This backup holds nothing of dt-overview/survey."
     tar_of(sent, "dossiers/dt-overview/survey/scope.md")
     check_upload(str(sent), draft)
 

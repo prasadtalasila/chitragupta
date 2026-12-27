@@ -6,7 +6,7 @@ import stat
 import time
 from collections.abc import Callable
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TypedDict
 
 from chitragupta.core import config, results
@@ -65,6 +65,7 @@ def _holds(
     dossiers: list[str],
     version: str | None,
     versioned: set[str],
+    others: list[str],
     name: str | None,
 ) -> str:
     if version:
@@ -72,14 +73,28 @@ def _holds(
     if not drafts and dossiers:
         many = _counted(len(dossiers), "dossier") if len(dossiers) > 1 else "dossier"
         return f"{many} only"
+    if not drafts and others:
+        return f"no drafts, {_counted(len(others), 'other file')}"
     if name is None:
         return _counted(len(drafts), "draft") if drafts else "no drafts"
     if name not in drafts:
         return f"this draft's dossier and {_counted(len(drafts), 'draft')}"
-    others = len(drafts) - 1
-    if others:
-        return f"this draft and {_counted(others, 'other')}"
+    more = len(drafts) - 1
+    if more:
+        return f"this draft and {_counted(more, 'other')}"
     return "the draft and all its versions" if name in versioned else "the draft"
+
+
+def _others(names: list[str], name: str | None) -> list[str]:
+    """What a backup of no draft and no dossier holds instead, as one saved before a restore may:
+    with `name`, the reports of that draft and the files in the `figures/` beside it.
+    """
+    found = [each for each in names if each.startswith(("drafts/", "review/"))]
+    if name is None:
+        return found
+    beside = f"drafts/{PurePosixPath(name).parent / 'figures'}/"
+    report = f"review/{name}."
+    return [each for each in found if each.startswith((beside, report))]
 
 
 def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry | None:
@@ -107,14 +122,15 @@ def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry |
     except UNREADABLE as error:
         return {**entry, "problem": f"It cannot be read: {why_unreadable(error)}"}
     drafts, dossiers = drafts_in(names), dossiers_in(names)
-    if name is not None and name not in drafts + dossiers:
+    others = [] if drafts or dossiers else _others(names, name)
+    if name is not None and name not in drafts + dossiers and not others:
         return None
     versioned = {found[1] for each in names if (found := _VERSION_FOLDER.fullmatch(each))}
     header = headers.get(VERSION_HEADER, "")
     # The header is believed only where the names bear it out.
     alone = len(drafts) == 1 and not versioned
     version = header if alone and _VERSION.fullmatch(header) else None
-    holds = _holds(drafts, dossiers, version, versioned, name)
+    holds = _holds(drafts, dossiers, version, versioned, others, name)
     return {**entry, "drafts": drafts, "version": version, "holds": holds}
 
 
@@ -151,10 +167,13 @@ def check_upload(
         ) from error
     drafts = sorted({*drafts_in(names), *dossiers_in(names)})
     tick()
-    if not drafts:
-        raise DossierError("This backup holds no drafts.")
     name = None if draft is None else draft_name(Path(draft))
-    if name is not None and name not in drafts:
+    if not drafts:
+        if not _others(names, None):
+            raise DossierError("This backup holds no drafts.")
+        if not _others(names, name):
+            raise DossierError(f"This backup holds nothing of {name}.")
+    elif name is not None and name not in drafts:
         raise DossierError(f"This backup does not hold {name}. It holds: {listed(drafts)}.")
 
 

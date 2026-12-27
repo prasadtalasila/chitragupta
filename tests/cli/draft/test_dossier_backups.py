@@ -8,6 +8,7 @@ import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
+from tests.archive_kit import tar_with
 from tests.cli._same_dict import assert_same_dict
 
 MADE = 1_700_000_000
@@ -55,18 +56,26 @@ def test_a_damaged_backup_shows_its_reason(draft, capsys):
 
 
 def test_no_name_reaches_the_terminal_raw(draft, capsys):
-    name = "a\x1b[2J\n  drafts-forged.tar.gz\u202e"
+    name = "a\u2028  drafts-forged.tar.gz\u202e"
     with tarfile.open("drafts-a.tar.gz", "w:gz") as tar:
         tar.addfile(tarfile.TarInfo(f"drafts/{name}.md"), io.BytesIO())
     shutil.copyfile("drafts-a.tar.gz", "drafts-\udcff.tar.gz")
     assert dossier_cli.main(["backups"]) == 0
     text = capsys.readouterr().out
     text.encode()
-    assert r"    a\x1b[2J\n  drafts-forged.tar.gz\u202e" in text.splitlines()
+    assert r"    a\u2028  drafts-forged.tar.gz\u202e" in text.splitlines()
     assert all(line.isprintable() for line in text.splitlines())
     assert dossier_cli.main(["backups", "--json"]) == 0
     listed = json.loads(capsys.readouterr().out)["backups"]
     assert [name] in [entry["drafts"] for entry in listed]
+
+
+def test_a_path_a_restore_names_never_reaches_the_terminal_raw(draft, capsys):
+    (config.DRAFTS_DIR / "a\u202eb.md").write_bytes(b"mine\n")
+    tar_with("drafts-a.tar.gz", {"drafts/a\u202eb.md": b"theirs\n"})
+    assert dossier_cli.main(["restore", "drafts-a.tar.gz"]) == 0
+    text = capsys.readouterr().out
+    assert r"a\u202eb.md" in text and "\u202e" not in text
 
 
 def test_no_backup_says_how_to_make_one(draft, capsys):

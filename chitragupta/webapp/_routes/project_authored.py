@@ -3,13 +3,13 @@
 """
 
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config, review
-from chitragupta.core.draft.dossier import _archive_saved, draft_relpath
+from chitragupta.core.draft.dossier import _archive_authorship, _archive_saved, draft_relpath
 from chitragupta.core.draft.dossier._archive import (
     build_dossier_restore,
     restore,
@@ -18,7 +18,6 @@ from chitragupta.core.draft.dossier._archive import (
 from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
 from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
 from chitragupta.core.figure._layout import layout_names
-from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.agenda._accept import accepted_path
@@ -104,9 +103,9 @@ def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
     return tuple(
         str(target)
         for target in restore_targets(Path(arguments["archive"]))
-        if target.suffix in DRAFT_SUFFIXES
-        and target.exists()
+        if target.exists()
         and target.resolve().is_relative_to(drafts_dir)
+        and _archive_authorship.a_draft(PurePosixPath(target.relative_to(config.CONTENT_DIR)))
     )
 
 

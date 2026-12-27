@@ -307,6 +307,7 @@ class TestBuildDossierRestore:
     def test_a_dry_run_lists_new_and_overwritten_files(self, draft, tmp_path):
         out = tmp_path / "b.tar.gz"
         _archive.export([], out)
+        draft.write_text("mine", encoding="utf-8")
         payload = _archive.build_dossier_restore(str(out))
         command = f"python -m chitragupta.draft dossier restore {shlex.quote(str(out))} --json"
         assert payload == {
@@ -320,7 +321,7 @@ class TestBuildDossierRestore:
             "joined": [],
             "tokens_add": 0,
             "tokens_present": 0,
-            "notes": [_archive_saved.will_save(["dt-for-engineers/survey"])],
+            "notes": [_archive_saved.will_save(["drafts/dt-for-engineers/survey.md"])],
         }
 
     def test_force_restores(self, draft, tmp_path):

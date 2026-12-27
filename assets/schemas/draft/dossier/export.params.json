@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "Archive path (default: drafts-<name>-<date>.tar.gz)"
+      "help": "Archive path (default: drafts-<name>-<date>.tar.gz, with -v001 after the name for --at, and -2 before .tar.gz if that name is taken)"
     },
     {
       "dest": "at",

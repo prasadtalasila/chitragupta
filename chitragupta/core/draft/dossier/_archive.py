@@ -2,6 +2,7 @@
 back.
 """
 
+import os
 import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -12,9 +13,12 @@ from chitragupta.core.draft.dossier import (
     FEEDBACK_JSON,
     DossierError,
     _archive_authorship,
+    _archive_portable,
     _archive_saved,
+    _archive_times,
     _archive_tokens,
     _archive_version,
+    _archive_write,
     draft_relpath,
 )
 from chitragupta.core.draft.dossier._archive_checks import checked_archive
@@ -95,16 +99,12 @@ def export(
     out: Path,
     with_rendered: bool = False,
     at: str | None = None,
-    record: bool = True,
 ) -> tuple[Path, int]:
-    """The renders need `with_rendered`. `at` bundles one version, and nothing written after it.
-    `record`: false where the caller records the authors of the text itself.
-    """
+    """The renders need `with_rendered`. `at` bundles one version, and nothing written after it."""
     header: dict[str, str] = {}
     authors: dict[str, bytes] = {}
     if at is None:
-        if record:
-            _archive_authorship.record_authors(bundle_members(names, False))
+        _archive_authorship.record_authors(bundle_members(names, False))
         members = bundle_members(names, with_rendered)
     else:
         members, authors, header = _version_bundle(names, with_rendered, at)
@@ -122,13 +122,19 @@ def export(
                 "only files. "
                 "Replace it with the file it points to, then export again."
             )
+        if why := _archive_portable.unfit(name, windows=False):
+            raise DossierError(
+                f"{draft_relpath(config.CONTENT_DIR)}/{name!r} {why}, and no backup with such a "
+                "name can be restored. Rename the file, then export again."
+            )
     out.parent.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(out, "w:gz", format=tarfile.PAX_FORMAT, pax_headers=header) as archive:
-        for path, name in members:
-            archive.add(path, arcname=name)
-        for name, lines in authors.items():
-            _archive_tokens.add_bytes(archive, name, lines)
-        carried = at is None and _archive_tokens.add_member(archive, [name for _, name in members])
+    with _archive_write.held_for(out) as held:
+        with _archive_write.packed(held, members, header) as archive:
+            for name, lines in authors.items():
+                _archive_tokens.add_bytes(archive, name, lines)
+            named = [name for _, name in members]
+            carried = at is None and _archive_tokens.add_member(archive, named)
+        os.replace(held, out)
     return out, len(members) + len(authors) + bool(carried)
 
 
@@ -139,19 +145,22 @@ class RestorePlan:
     overwrite: list[Path] = field(default_factory=list)
     joined: list[Path] = field(default_factory=list)
     performed: bool = False
-    # What is saved first, and the backup file that then holds it.
+    # The files saved first, by their names in a backup, and the backup file that then holds them.
     save: list[str] = field(default_factory=list)
     saved: str | None = None
     tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
 
 
 def _restored(checked: list[tarfile.TarInfo]) -> list[tarfile.TarInfo]:
-    """But for the token log. An older release's archive may hold files of its own machine."""
+    """But for the token log. An older release's archive may hold files of its own machine, and no
+    backup may bring or replace what `review feedback` is about to delete.
+    """
     return [
         member
         for member in checked
         if member.name != _archive_tokens.MEMBER
         and not _archive_authorship.of_this_machine(member.name)
+        and not (member.name.startswith("dossiers/") and member.name.endswith(f"/{FEEDBACK_JSON}"))
     ]
 
 
@@ -165,7 +174,7 @@ def restore_targets(archive: Path) -> list[Path]:
 
 def restore(archive: Path, force: bool = False, snapshots: bool = False) -> RestorePlan:
     """A dry run unless `force`: restoring overwrites the working copy. `snapshots`: see
-    `_archive_saved.names_to_save`.
+    `_archive_saved.to_save`.
     """
     plan = RestorePlan(archive=archive)
     with checked_archive(archive) as (tar, checked):
@@ -179,13 +188,18 @@ def restore(archive: Path, force: bool = False, snapshots: bool = False) -> Rest
             target = config.CONTENT_DIR / member.name
             held = plan.joined if _archive_authorship.is_journal(member.name) else plan.overwrite
             (held if target.exists() else plan.new).append(target)
-        plan.save = _archive_saved.names_to_save(plan.overwrite, snapshots)
+        differing = _archive_saved.changed(tar, members, plan.overwrite)
+        plan.save = _archive_saved.to_save(
+            differing, plan.overwrite, snapshots=snapshots, taken=force
+        )
         if force:
             refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
             plan.saved = _archive_saved.save(plan.save) if plan.save else None
-            _archive_authorship.unpack(tar, members, plan.joined)
-            if plan.tokens.add:
-                _log.append_rows(plan.tokens.add)
+            _archive_times.renew(members, set(differing))
+            with _archive_saved.told_if_stopped(plan.saved):
+                _archive_authorship.unpack(tar, members, plan.joined)
+                if plan.tokens.add:
+                    _log.append_rows(plan.tokens.add)
             plan.performed = True
     return plan
 
