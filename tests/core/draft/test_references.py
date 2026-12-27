@@ -858,7 +858,7 @@ class TestHeadingGiven:
 class TestOtherSections:
     def _plan(self, isolated_config, rest, heading):
         draft = _cited_draft(isolated_config)
-        draft.write_text(f"{CLAIM}\n{rest}")
+        draft.write_bytes(f"{CLAIM}\n{rest}".encode())
         return references.plan_references(str(draft), heading)
 
     @pytest.mark.parametrize(
