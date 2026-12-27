@@ -103,13 +103,18 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
   it.each([
     [1440, "wide"],
     [390, "narrow"],
-  ])("fits the page and has no serious or critical axe-core violation at %i px, with a report open and in each dialog", async (width, tier) => {
+  ])("scrolls nothing sideways and has no serious or critical axe-core violation at %i px, with a report open and in each dialog", async (width, tier) => {
     const clean = async (where: string) => {
       expect(await hasHorizontalScroll(page), where).toBe(false);
-      expect(await seriousViolations(page), where).toEqual([]);
+      for (const theme of ["dark", "light"]) {
+        await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
+        expect(await seriousViolations(page), `${where}, ${theme}`).toEqual([]);
+      }
     };
     await atWidth(page, width, tier);
     await page.waitForSelector("[data-backup] [data-backup-restore]");
+    if (await page.$("[data-change-close]")) await page.click("[data-change-close]");
+    await gone(page, "[data-change-report]");
     await page.click(`${row} [data-version-diff]:not([disabled])`);
     await page.waitForSelector("[data-change-report] [data-line]");
     await clean("the report");
@@ -142,7 +147,9 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
       const send = window.fetch;
       window.fetch = (...asked) => {
         const answer = send(...asked);
-        if (String(asked[0]).includes(path)) void answer.then(() => "answered", (error: Error) => error.name).then((end) => (document.body.dataset.uploadEnded = end));
+        if (!String(asked[0]).includes(path)) return answer;
+        window.fetch = send;
+        void answer.then(() => "answered", (error: Error) => error.name).then((end) => (document.body.dataset.uploadEnded = end));
         return answer;
       };
     }, UPLOAD);
