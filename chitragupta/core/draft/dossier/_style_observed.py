@@ -8,8 +8,10 @@ from typing import TypedDict
 from chitragupta.core.citekey_safety import citekey_problem
 
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-_BULLET = re.compile(r"^[-*]\s+")
-_SEEN = re.compile(r"^(?:[-*]\s+)?seen-in:(.*)$", re.IGNORECASE)
+_MARK = r"(?:[-*+]|\d{1,3}[.)])\s+"
+_BULLET = re.compile(rf"^{_MARK}")
+_START = re.compile(rf"\s*(?:{_MARK}|pattern:)", re.IGNORECASE)
+_SEEN = re.compile(rf"(?:{_MARK})?seen-in:(.*)$", re.IGNORECASE)
 _PATTERN = re.compile(r"^pattern:\s*", re.IGNORECASE)
 
 
@@ -29,15 +31,18 @@ class StyleConflict(TypedDict):
 
 
 def _entries(text: str) -> list[list[str]]:
+    """A bullet nested deeper than its entry's first line belongs to that entry."""
     entries: list[list[str]] = []
-    after_blank = True
+    after_blank, depth = True, 0
     for line in _COMMENT.sub("", text).splitlines():
         if not line.strip():
             after_blank = True
             continue
-        starts = _BULLET.match(line) or (after_blank and not line[0].isspace())
-        if not entries or (starts and not _SEEN.match(line)):
+        indent = len(line) - len(line.lstrip())
+        starts = _START.match(line) and indent <= depth or after_blank and not indent
+        if not entries or (starts and not _SEEN.match(line.strip())):
             entries.append([])
+            depth = indent
         entries[-1].append(line)
         after_blank = False
     return entries
@@ -53,7 +58,9 @@ def _observed(lines: list[str]) -> ObservedPattern:
     first, *rest = [line.strip() for line in lines]
     words = [_PATTERN.sub("", _BULLET.sub("", first)), *rest]
     seen = _SEEN.match(words[-1]) if words[0] and rest else None
-    papers = _papers(seen.group(1)) if seen else []
+    # A second `seen-in:` or bullet leaves it open which words the papers belong to.
+    mixed = "seen-in:" in " ".join(words[:-1]).lower() or any(map(_BULLET.match, rest[:-1]))
+    papers = _papers(seen.group(1)) if seen and not mixed else []
     if papers:
         return ObservedPattern(pattern=" ".join(words[:-1]), seen_in=papers)
     shown = words if words[0] else [line.rstrip() for line in lines]
