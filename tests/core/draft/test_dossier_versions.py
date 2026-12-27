@@ -636,7 +636,7 @@ def test_a_refused_label_adds_no_boundary(isolated_config):
     log = dossier_dir(draft) / "retrieval.md"
     before = log.read_bytes()
 
-    with pytest.raises(VersionError, match="all digits"):
+    with pytest.raises(VersionError, match="is all digits, which would be read"):
         build_dossier_snapshot(str(draft), "123", new_revision=True)
 
     assert log.read_bytes() == before

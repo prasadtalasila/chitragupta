@@ -52,35 +52,41 @@ def upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
     return _leading_to(entries, waiting)
 
 
-def _taken(snap: Snapshot) -> str:
-    """As an entry's `at`, for the manifest holds local time. Past every entry when unreadable."""
+def _taken(snap: Snapshot, text_at: str) -> str:
+    """As an entry's `at`. Past every entry when unreadable, as a manifest's from an older release
+    is on a machine in another time zone: it has no offset, and may then come out as before
+    `text_at`, when the text it holds was recorded.
+    """
     try:
         # The later of the two moments an hour the clocks repeat could mean.
-        local = datetime.fromisoformat(snap.taken_at).replace(fold=1)
-        return local.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        said = datetime.fromisoformat(snap.taken_at).replace(fold=1)
+        at = said.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     except (ValueError, TypeError, OSError, OverflowError):
         return "~"
+    return "~" if said.tzinfo is None and at < text_at else at
 
 
 def _with_declared(entries: list[Entry], found: set[str], last: str, snap: Snapshot) -> set[str]:
     """And what was declared of the text at `last` before the snapshot. Such an entry holds no
     words, nor does one that joins lines of work on that same text.
     """
-    until = _taken(snap)
+    until = _taken(snap, next(str(one.get("at", "")) for one in entries if one["id"] == last))
     same, kept, left = {last}, set(found), False
     for entry in entries:
-        if entry["id"] in kept or str(entry.get("at", "")) > until:
+        if entry["id"] in kept:
             continue
-        if entry["kind"] in (DECLARE, MERGE) and entry["prev"] and same.issuperset(entry["prev"]):
+        late = str(entry.get("at", "")) > until
+        rests = bool(entry["prev"]) and same.issuperset(entry["prev"])
+        if entry["kind"] in (DECLARE, MERGE) and rests and not late:
             same.add(entry["id"])
             kept.add(entry["id"])
         elif entry["kind"] == DECLARE:
             left = left or not kept.isdisjoint(entry["covers"])
     if left:
         events.note(
-            f"This backup leaves out a declaration of who wrote words of {snap.path.name}: it "
-            "follows changes that version's text does not show. Restored elsewhere, those words "
-            "show the author recorded before it."
+            f"This backup leaves out a declaration of who wrote words of {snap.path.name}: it was "
+            "made after that version, or follows changes its text does not show. Restored "
+            "elsewhere, those words show the author recorded before it."
         )
     return kept
 

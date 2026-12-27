@@ -44,6 +44,11 @@ from tests.core.draft.authorship.helpers import (
 
 NAME = "book/ch"
 HALF = "one two three four five sixty seventy eighty ninety hundred\n"
+DROPPED = (
+    "This backup leaves out a declaration of who wrote words of 001-first: it was made after "
+    "that version, or follows changes its text does not show. Restored elsewhere, those words "
+    "show the author recorded before it."
+)
 LEFT_OUT = (
     "The authorship record does not hold the text of 001-first, so this backup leaves it out."
 )
@@ -221,6 +226,32 @@ def test_a_declaration_made_after_the_version_is_left_out(isolated_config, zone,
 
     assert by_author(labelled(draft, [])) == {"person": 10}
     assert _kinds(draft) == ["edit"]
+    assert notes == [DROPPED]
+
+
+def _in_zone(monkeypatch, name):
+    if not hasattr(time, "tzset"):
+        pytest.skip("this system sets no time zone for one process")
+    monkeypatch.setenv("TZ", name)
+    time.tzset()
+
+
+@pytest.mark.parametrize("old", [False, True])
+def test_a_version_exported_in_another_zone_keeps_the_declaration(
+    isolated_config, zone, bundle, notes, monkeypatch, old
+):
+    _in_zone(monkeypatch, "XXX-9")
+    draft = make_draft(f"{TEN}\n")
+    declare(draft, Claim("ana"))
+    snap = _snap(draft)
+    if old:
+        held = json.loads(snap.manifest.read_text(encoding="utf-8"))
+        held["taken_at"] = held["taken_at"][:19]
+        snap.manifest.write_text(json.dumps(held), encoding="utf-8")
+    _in_zone(monkeypatch, "XXX-12")
+    _back_on_an_empty_project(bundle)
+
+    assert by_author(labelled(draft, [])) == {"declared:ana": 10}
     assert notes == []
 
 
@@ -255,11 +286,7 @@ def test_a_declaration_past_words_that_were_cut_is_left_out_and_said(
     out, _ = _archive.export([NAME], bundle, at="1")
 
     assert not [name for name, data in _members(out).items() if b"zebra" in data]
-    assert notes == [
-        "This backup leaves out a declaration of who wrote words of 001-first: it follows "
-        "changes that version's text does not show. Restored elsewhere, those words show the "
-        "author recorded before it."
-    ]
+    assert notes == [DROPPED]
 
 
 def test_a_manifest_with_no_readable_time_keeps_the_declaration(isolated_config, bundle):

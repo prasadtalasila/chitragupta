@@ -130,8 +130,8 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
         )
     if slug.isdigit():
         raise VersionError(
-            f"The label {label!r} is all digits, which `--against` would read as a "
-            "version number. Give it a word."
+            f"The label {label!r} is all digits, which would be read as a version "
+            "number. Give it a word."
         )
     for snap in versions:
         if snap.label and label_slug(snap.label) == slug:
@@ -289,7 +289,8 @@ def take(
     unplaced = Snapshot(
         number=0,
         label=label,
-        taken_at=datetime.now().isoformat(timespec="seconds"),
+        # With its offset, or a backup read in another time zone would take it for another moment.
+        taken_at=datetime.now().astimezone().isoformat(timespec="seconds"),
         trigger=trigger,
         revision_label=revision_label,
         fingerprint=fingerprint,
