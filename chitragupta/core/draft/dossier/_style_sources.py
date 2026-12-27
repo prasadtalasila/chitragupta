@@ -115,6 +115,13 @@ def _unusable(con, keys: list[str]) -> list[str]:
     return said
 
 
+def _called(con, names: dict[str, str], single: set[str]) -> list[str]:
+    """A source given alone keeps the words it was given in."""
+    if len(names) == 1 and not single:
+        return list(names.values())
+    return [_named(con, name, slug) for slug, name in names.items()]
+
+
 def choose(con, specs: Specs) -> Chosen:
     """Every choice and key is checked before anything is measured, and every bad one named."""
     names: dict[str, str] = {}
@@ -141,10 +148,7 @@ def choose(con, specs: Specs) -> Chosen:
     refused = [*unknown, *empty, *_unusable(con, sorted(papers))]
     if refused:
         raise (UsageRefused if unknown else StyleError)("\n".join(refused))
-    called = list(names.values())
-    if len(called) > 1 or single:
-        called = [_named(con, name, slug) for slug, name in names.items()]
-    label = label_of(called, len(single))
+    label = label_of(_called(con, names, single), len(single))
     return Chosen(label, sorted(papers), sorted(single) if names else [])
 
 
