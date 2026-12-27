@@ -22,14 +22,21 @@ dossier. For a draft without one:
 2. Confirm. Neither changes the draft, and neither writes over an outline
    that exists.
 
-Prepare › Outline then splits the pane: a paper on the left, the outline
-on the right. For each section, the outline shows its brief, claims,
-queries and how many picks it has, and above them the problems `draft
-dossier outline` reports.
+Prepare › Outline then shows the outline over the whole width. For each
+section, it shows the brief, claims, queries and how many picks it has,
+and above them the problems `draft dossier outline` reports.
 
-The outline's header has **Sections**, **⫼ Side by side**, **Read** and
-**Edit**. You edit `outline.md` like any other dossier file, and it is
-checked again after each save.
+The buttons above it are **⫼ Side by side**, **Read**, **Edit** and
+**Sections**, with **Retrieval** at the right. You edit `outline.md` like
+any other dossier file, and it is checked again after each save. While the
+draft is [handed to the agent](DRAFT-ITERATION.md#-while-the-agent-holds-the-draft),
+Edit and Side by side are off, and the outline is read only.
+
+**Retrieval** opens a pane beside the outline, where you find the passages
+ for it. The same button closes the pane. What you typed in the outline,
+ your search and the paper you had open stay as they were. Where the two do
+ not fit side by side, Retrieval covers the outline, and the button brings
+ the outline back.
 
 Picks start folded, so the sections stay in view:
 
@@ -49,8 +56,8 @@ Picks start folded, so the sections stay in view:
 Folding never changes `outline.md`, and is not remembered: the picks are
 folded again when you next open the outline.
 
-Click a section to make it the cursor. Every Pick files into the cursor
-section.
+In **Sections**, click a section to make it the cursor. Every Pick files
+into the cursor section.
 
 ### 🔀 When a heading differs from the draft
 
@@ -70,40 +77,52 @@ The first two wait while the outline has unsaved edits.
 
 ## 📌 Step 2: pick passages from a paper
 
-1. On **Prepare › Outline**, find a paper by citekey, author or title.
-2. Press **Pick → *section*** on a passage. It files at once: a toast
+1. On **Prepare › Outline**, press **Retrieval**, then **One paper**.
+2. Find a paper by citekey, author or title, and press its name. **Change
+   paper** goes back to the search.
+3. Press **Pick → *section*** on a passage. It files at once: a toast
    says where, the console's bar shows `draft dossier pick`, and the
    outline counts the pick.
 
-![Prepare › Outline: a paper's passages on the left, the outline on the
-right with its cursor section showing one pick, a toast saying where it
-was filed, and the console's bar with the
+![Prepare › Outline: the outline on the left with its cursor section
+showing one pick, a paper's passages in the Retrieval pane on the right, a
+toast saying where the pick was filed, and the console's bar with the
 command](../images/web/outline-desktop.png)
 
 ## 🔎 Step 3: search the corpus for a section
 
-**Prepare › Retrieval**, under Advanced, runs `draft retrieve search`
-over paragraphs, with no confirmation.
+**Search all papers**, the Retrieval pane's first tab, runs `draft
+retrieve search` over paragraphs, with no confirmation.
 
 1. Type in the **Query** box, or choose one of the cursor section's
    queries, and press **Search**.
 2. Each paragraph found shows its paper, page and text, with **Pick**,
-   **Read the paper** and **Evidence**.
+   **Read the paper** and **Evidence**, which shows the passages of that
+   paper that fit the query.
 3. If the query is new to the section, **Add to *section*'s queries**
    writes it into `outline.md` after a confirmation, where the skill
    will run it word for word.
 
-A search here is not logged. **Record a search in the dossier's log**,
-above it, runs one that is.
+A search is not logged unless you tick **Record this search in the
+dossier's log**. The search, and any evidence you then open, is written
+to `retrieval.md`, and each asks you first. The line under the box says
+what the log and `evidence.md` hold so far.
 
-![Prepare › Retrieval: a search for "digital twin simulation" with one
-paragraph found, its Pick, Read the paper and Evidence buttons, Add to
-queries below the box, and the outline on the
-right](../images/web/retrieval-desktop.png)
+**More** holds the other options of the two commands, such as how many
+results to show, and whole papers instead of paragraphs.
+
+![Prepare › Outline with Retrieval open: the outline on the left, and on
+the right a search for "digital twin simulation" with one paragraph found,
+its Pick, Read the paper and Evidence buttons, and Add to queries below
+the box](../images/web/retrieval-desktop.png)
 
 A search made before there was a draft can come here too: **Send to
 section** on the [Query page](QUERY.md#-step-4-send-it-to-a-draft) adds
-its query and passages to a section in one go.
+its query and passages to a section in one go. **Open outline**, in the
+message that follows, shows them with Retrieval open.
+
+To log evidence for a citekey you type yourself, use `draft retrieve
+evidence --citekey <key> --log <draft>` in a terminal.
 
 ## ⏸ When the outline has unsaved edits
 
@@ -111,8 +130,6 @@ Pick and Add wait while the outline has unsaved edits, and Pick also
 while no section is chosen. The reason stands beside the button, or once
 above the paragraphs that a search found. Save the outline, or
 press **Discard outline changes**, which asks first and drops the edits.
-
-Where two halves of 380px do not fit, the split becomes two tabs.
 
 ![Prepare › Outline with unsaved outline edits: "Save or discard the
 outline first" and Discard outline changes above the outline, and a

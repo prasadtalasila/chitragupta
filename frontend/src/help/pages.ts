@@ -57,10 +57,9 @@ export const CORPUS_HELP: Readonly<Record<string, HelpPlace>> = {
 const STEPS = ui("-side-pane-a-drafts-steps");
 const SCOPE = writing("-step-2-create-it-and-the-dossier-comes-with-it");
 const OUTPUT = writing("-step-6-gate-references-render");
-const AIDS = review("-the-aids-as-steps");
-const DOSSIER = iterating("-step-2-leave-the-dossier-alone");
-const VERSIONS = backup("-compare-two-versions");
-const RENAMES = iterating("-re-grounding-renamed-citekeys-and-the-copy-edit-pass");
+const AIDS = review("-the-checks-page");
+const VERSIONS = backup("-the-versions-page");
+const UPKEEP = iterating("-working-notes-and-upkeep");
 
 export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   scope: SCOPE,
@@ -71,12 +70,12 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   carries: iterating("-carrying-a-section-to-another-draft"),
   figures: figures("-figures-the-figures-step"),
   checks: AIDS,
-  style: iterating("style"),
+  style: review("-style-the-prose-and-the-papers-to-write-like"),
   report: review("-the-agenda-as-one-worklist"),
   tokens: STEPS,
   versions: VERSIONS,
-  "working-notes": DOSSIER,
-  upkeep: RENAMES,
+  "working-notes": UPKEEP,
+  upkeep: UPKEEP,
 };
 
 const RETRIEVAL = outline("-step-3-search-the-corpus-for-a-section");

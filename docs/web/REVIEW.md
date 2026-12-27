@@ -13,38 +13,89 @@ terminal twins say what each aid measures and how to read its report.
 
 ## 🔑 No review aid is a gate
 
-A step that finds nothing is not a clean bill of health, and a step that
+A check that finds nothing is not a clean bill of health, and a check that
 finds something blocks nothing. The draft saves, renders and backs up
 whatever a report says.
 
-## 🧩 The aids, as steps
+## 🧩 The Checks page
 
-The **Review** group holds the aids. Style, Text overlap and Report are
-guided steps; the rest are under Advanced, **+ Add a step**.
+**Review › Checks** holds the checks of a draft, grouped by the question
+each answers. Choose one on the left to see it on the right. In a narrow
+window you see the list, then one check, with **‹ All checks** to go back.
 
-| Step | What its buttons run |
-| --- | --- |
-| Style (guided) | `draft style`, its `fix`, `dismiss` and `restore` |
-| Text overlap (guided) | `review verbatim overlap`: the draft's paragraphs citing one source, against that source's text |
-| Report (guided) | `review agenda`: show, file, recheck against a baseline, accept a finding |
-| Style notes | `draft style-notes show` |
-| Verbatim | the whole `review verbatim` family |
-| Provenance | `review provenance`, to read, to file, or to check the changed sentences |
-| Figure, Coverage, Quotation, Support, Synthesis, Uncited, Union | the `review` aid of that name, to read or to file |
-| Digest | `review digest`, to read, to file, or to recheck against a baseline |
-| Authorship | `review authorship`, to read or to file |
+| Question | Check | Aid |
+| --- | --- | --- |
+| Do the sources hold? | Provenance: which passage in the source supports each citation | `review provenance` |
+| | Support: whether the source says what the sentence claims (slow) | `review support` |
+| | Quotation: whether each quote is in the source it cites | `review quotation` |
+| | Coverage: whether your searches found papers the draft leaves out | `review coverage` |
+| Is the wording mine? | Verbatim: whether any wording is copied from a paper (slow) | `review verbatim` |
+| Is the argument supported? | Uncited: which sentences cite nothing | `review uncited` |
+| | Synthesis: which paragraphs rest on one paper | `review synthesis` |
+| Who wrote it? | Authorship: which words are yours, a co-author's or an agent's | `review authorship` |
+| This kind of document | Digest, in a verbatim digest only | `review digest` |
+| | Union, only for a draft named `book.md` or `book.tex` in a book's folder | `review union` |
 
-A read prints its answer to the console. **File the report** writes what
-a terminal's `--write` writes under `content/review/`: the report and
-its JSON sibling. The report then opens read-only below the buttons,
-with **Download**. [What every report looks
-like](../REVIEW.md#-what-every-report-looks-like) applies unchanged.
+The check of a draft's figures, `review figure`, is on
+[**Draft › Figures**](FIGURES-AND-TLDR.md#-figures-the-figures-step). The
+prose has [a page of its own](#-style-the-prose-and-the-papers-to-write-like).
+
+Opening the page runs nothing. It reads the reports on file, as `review
+results` does in a terminal. In the list, *old* marks a report older than
+the draft, *not run* a check with none, and *failed* a run that ended with
+an error.
+
+![Review › Checks on Verbatim: the checks on the left, grouped by
+question, and on the right one sentence of what the filed report counted,
+then its findings, each with its section and Show in
+draft](../images/web/verbatim-desktop.png)
+
+An open check shows one sentence of what its report counted, then each
+finding. The sentence says what the report did not look at. It is a count,
+never a verdict.
+
+- **Show in draft** goes to the finding's line in Read. Your browser's
+  Back returns to the check.
+- **Run**, or **Run again**, runs the check with its usual options and
+  replaces its report. It goes on if you leave the page.
+- **Run all but slow** runs the others one after another. Press **Stop** to
+  end it after the check that is running. It files no PDF, which is most of
+  the wait.
+- **Read the report** opens the whole report on the page.
+- **Download ▾** offers the files the report has: PDF, Markdown, LaTeX and
+  JSON. **Make the PDF** is there when the PDF is missing or older than the
+  report.
+- **More** holds the check with its options, and the other commands of its
+  family. A line beside the buttons says when the report on file was given
+  options of its own, since **Run again** would drop them.
+
+Coverage needs a search to compare with. When the draft has none recorded,
+the check says so and asks for a query.
+
+**Other reports** lists what is on file for the draft and comes from none
+of its checks, such as one an older release made.
+
+A report is filed under `content/review/`, as a terminal's `--write` does,
+and [what every report looks
+like](../REVIEW.md#-what-every-report-looks-like) applies unchanged. A link
+can narrow a check and its report to one paper: **Paper: …** above the
+findings says so, and pressing it shows all of them again.
 
 Style, Provenance, Support, Coverage, Uncited and Verbatim also put
 their findings beside the text, as
 [cards](DRAFT-ITERATION.md#-the-cards-beside-the-text).
 
 ### 🖊 Who wrote what
+
+**Review › Checks › Authorship** shows one row for each author, with the
+ words, equations, code blocks and figures each wrote, how many are kept,
+ and their share. Text that changed with no record of who changed it counts
+ as a person's. **Declare author…** says who wrote it: **Author** starts as
+ `agents`, and you type over it to name a person. **Up to snapshot** limits
+ it to one version and the text before it, and a tick box to the change
+ that is not recorded yet. A confirmation says how many units change
+ author, and the report is filed again after ([what a declaration
+ does](../CLI.md#-declaring-an-author)).
 
 **Contributors**, in the draft's toolbar outside Edit, tints the words an
 agent run wrote that no one has changed since, and the equations, code
@@ -66,27 +117,54 @@ repeat. Work recorded while no name was set is under **person**.
 toggle for each author above the
 text](../images/web/authorship-authors-desktop.png)
 
-## 📋 The review page
+## 🎨 Style: the prose, and the papers to write like
 
-**Open reviews** in a draft's ⋯ menu on Home, or the address
-`#/drafts/<key>/-/reviews`, opens its review page: one row per review
-kind, each with the age of its filed report or "not run". The agenda
-opens first once it has run. **.md** and **.json** switch between a
-report and its JSON sibling. Both are read-only, since the next run of
-the aid rewrites them. A kind never run names the command that files its
-report.
+**Review › Style** has two tabs.
+
+**Check this draft** runs `draft style` when you press **Check**. It lists
+each finding with its sentence:
+
+- **Delete "…"** or **Replace with "…"** changes the draft's file, after a
+  confirmation that names each place and what it becomes. **Fix all *n*
+  places** does the same for every place of one finding.
+- **Dismiss…** takes an optional reason. The finding moves to **Dismissed**
+  at the foot of the page, with **Restore**.
+- **Show in draft** goes to its line.
+
+When the draft changes, the fixes wait until you check again. **More** has
+**Check in another language**, for this page's checks only. The Style cards
+in Edit show the same findings while you type
+([Style](DRAFT-ITERATION.md#style)).
+
+**Papers to write like** is the style learnt from example papers
+([`style.md`](../DOSSIER.md#stylemd-the-style-learnt-from-example-papers)):
+
+1. Press **Choose papers…**. Search for a collection or a paper, and press
+   its name to add it. Its **✕** removes it again. Mix as many of both as
+   you like. A paper chosen twice counts once, and a range needs at least
+   three.
+2. Press **Measure**, and confirm. **Measured by the code** then shows the
+   range of each feature in those papers.
+3. Hand the draft to the agent, and press **Ask the agent to read them**.
+   The request goes into the Agent pane's box. Read it, and press Send.
+   **Seen by the agent** then lists the patterns it found and the papers
+   each was seen in. The line under them counts its notes on the papers:
+   up to date, out of date or missing.
+
+**Where they clash with your standards** lists what the drafts will not
+follow: the writing standards always win.
 
 ## 🗓 Activity: every draft at once
 
-**Activity** in the top bar, or the address `#/activity`, lists every
-draft on one screen: when it last changed, its step, its gate, its open
-agenda items, and a chip per filed review report. A chip is blue when
-the report is newer than the draft, and amber, with its date, when it is
-older. A draft's name opens its steps; a report's chip opens that
-report. **Changed since**, **Draft**, **Only drafts with stale reviews**
-and **Limit** narrow the list once you press **Show**, and each filter
-set shows as a chip whose ✕ removes it. Below 900px the filters are
-behind a **Filters** button.
+**Activity** in the top bar, or the address `#/activity`, lists every draft
+ on one screen: when it last changed, its step, its gate, its open agenda
+ items, and a chip per filed review report. A chip is blue when the report
+ is newer than the draft, and amber, with its date, when it is older. A
+ draft's name opens its steps. A report's chip opens it on **Checks**, on
+ **Figures** or, for the agenda, on **Report**. **Changed since**,
+ **Draft**, **Only drafts with stale reviews** and **Limit** narrow the
+ list once you press **Show**, and each filter set shows as a chip whose ✕
+ removes it. Below 900px the filters are behind a **Filters** button.
 
 Nothing on it re-runs a review. In a terminal it is `review activity`.
 
@@ -98,6 +176,7 @@ want first. **Review › Report** shows it finding by finding:
 
 - **Show the agenda** prints the agenda the filed reports make now,
   without filing it.
+- **Read the report** opens the filed agenda's text on the page.
 - **Rerun the agenda** files a fresh agenda from the filed reports.
 - **Recheck the agenda**, once one is filed, runs `review agenda
   --baseline` against it. This re-runs the aids, and reports each
@@ -159,18 +238,18 @@ and a preview still open fills in when it ends.
 
 ## 📖 Provenance and verbatim reuse
 
-**Review › Provenance** gives, for each citation, the passage in the
-cited source that supports it, and its score. **Review › Verbatim**
-scans the draft against the whole corpus:
+On the Checks page, **Provenance** gives, for each citation, the passage
+in the cited source that supports it. **Verbatim** compares the draft with
+the whole corpus. Its **More** has the rest of the family:
 
 | Button | What it does |
 | --- | --- |
-| **Scan** | prints the findings |
-| **File scan report** | files them |
-| **Overlap** | the Text overlap step, for one source |
+| **Run with options…** | the scan, with the shortest run to look for and other limits |
+| **Print to the console** | the same scan, printed and not filed |
+| **Text overlap…** | the draft's paragraphs citing one source, against that source's text |
 | **Locate…** | takes a citekey and a phrase, and gives the PDF page the phrase is on |
 | **Recheck** | compares the draft with a filed report |
-| **Re-file the verbatim report** | runs the scan again and replaces the filed report |
+| **Re-file the verbatim report** | runs the quick half of the scan again and replaces the filed report |
 | **Verbatim cards** | prints what the cards beside the text show |
 
 An **Accept** on a Verbatim card, and **Run verbatim…** beside the
@@ -178,10 +257,6 @@ cards, can replace the filed scan report. Copy the report before you use
 it as a `recheck` baseline.
 [PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards) says why, and what
 none of the checks can see.
-
-![Review › Verbatim: the filed scan's Markdown, TeX, PDF and JSON files,
-each with Download and the PDF with Open, above the scan report shown
-read-only](../images/web/verbatim-desktop.png)
 
 ## 💬 An opinion on one section
 

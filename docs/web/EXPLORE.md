@@ -206,7 +206,8 @@ Each result in Usage links to the evidence:
 | a draft's name, or **Open draft** | the draft |
 | **§ section · line** | the citing paragraph, with ▲ and ▼ to step through that paper's citations |
 | **Evidence block**, **Rejected row**, **Retrieval log** | that place in the dossier |
-| **Support review** | the report, filtered to the paper |
+| **Checks** | the draft's [Checks page](REVIEW.md#-the-checks-page) |
+| **Support review** | the Support check there, narrowed to the paper |
 
 Each target shows **← Usage results**, which returns to the same
 question.

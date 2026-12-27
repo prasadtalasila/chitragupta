@@ -57,7 +57,9 @@ menu](../images/web/home-desktop.png)
 draft](WRITING-A-DRAFT.md)). **Continue** lists what you have. Where
 the two do not fit side by side, in a window under about 1340px with
 the Agent pane at its usual width, Continue takes the whole width and
-**+ New draft** above it opens the cards.
+**+ New draft** above it opens the cards. **Restore from a file…** puts
+drafts back from a [backup
+file](BACKUP.md#restore-from-a-backup-file).
 
 The **Continue** tree lists each draft once, by genre and folder, and
 each book. A draft's row opens a dialog with [**Agent**, **Read** and
@@ -65,9 +67,9 @@ each book. A draft's row opens a dialog with [**Agent**, **Read** and
 the [Book screen](WRITING-A-BOOK.md). The row's ⋯
 menu opens the draft, its
 [**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and
-its [**Reviews**](REVIEW.md#-the-review-page). Beside it, *drift* marks
-a drifted dossier and opens it, *N stale* marks reviews older than the
-draft and opens them, and *current* says that none is. Below 900px a tap
+its [**Checks**](REVIEW.md#-the-checks-page). Beside it, *drift* marks
+a drifted dossier and opens it, *N stale* counts the reports older than
+the draft and opens them, and *current* says that none is. Below 900px a tap
 on the row opens a sheet with the same choices. A dossier folder whose
 draft is not on disk is under **Show folders without a draft**.
 
@@ -75,11 +77,11 @@ draft is not on disk is under **Show folders without a draft**.
 | --- | --- |
 | `#/drafts/<key>?step=&mode=&section=` | the draft, in **Read** on its **Content** step unless the link names others |
 | `#/drafts/<key>/-/dossier` | its dossier |
-| `#/drafts/<key>/-/reviews` | its review reports |
 
 The key is the dossier's path under `content/dossiers/`, such as
-`dt-overview/survey`. A document with no dossier goes back Home: start
-it from a card to make one.
+`dt-overview/survey`. A link to a step or a page that an earlier release
+had, such as `#/drafts/<key>/-/reviews`, opens the one that took it over. A
+document with no dossier goes back Home: start it from a card to make one.
 
 ## 🪜 Side pane: a draft's steps
 
@@ -88,19 +90,37 @@ draft, and a draft starts with the guided ones:
 
 | Group | Guided steps | Further steps |
 | --- | --- | --- |
-| Prepare | Scope, Outline | Sections, Retrieval, Language |
-| Draft | Skeleton, Content, References, Render | Carries, Evidence sidecar, Figures, Redline, TL;DR |
-| Review | Style, Text overlap, Report | Style notes, Figure, Verbatim, Coverage, Provenance, Quotation, Support, Synthesis, Uncited, Union, Authorship, Digest |
+| Prepare | Scope, Outline | none |
+| Draft | Skeleton, Content, Render | Figures, Carries |
+| Review | Checks, Style, Report | none |
 | Cost | Tokens | none |
-| Backup | Snapshot, Versions, Roll back, Restore, Reviewer copy | Declare author, Mark revision, Export |
-| Dossier | none | Status, Brief, Check evidence, Acronyms, Prune, Skeleton stage, Style sample, Steering, Figure conventions |
+| Backup | Versions | none |
+| Dossier | none | Working notes, Upkeep |
+
+| Step | What you do there |
+| --- | --- |
+| Scope | read and edit `scope.md`, and set the draft's language |
+| Outline | plan the sections, and [find passages for them](OUTLINE-AND-RETRIEVAL.md) |
+| Skeleton | cut and reorder [the points before the prose](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first) |
+| Content | read and edit the draft |
+| Render | make [the PDF, Markdown, LaTeX and Word files](WRITING-A-DRAFT.md#-step-6-gate-references-render), and the evidence for reviewers |
+| Figures | see, start and check [the draft's figures](FIGURES-AND-TLDR.md#-figures-the-figures-step) |
+| Carries | see and undo [the sections carried into this draft](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft) |
+| Checks | run [every check](REVIEW.md#-the-checks-page), and read what each last found |
+| Style | [check the prose](REVIEW.md#-style-the-prose-and-the-papers-to-write-like), and choose papers to write like |
+| Report | work through [the findings of every check in one list](REVIEW.md#-the-agenda-as-one-worklist) |
+| Tokens | see what the draft cost (below) |
+| Versions | [snapshot, compare, roll back, back up and restore](BACKUP.md) |
+| Working notes | read [the section map, the kept evidence and the steering notes](DRAFT-ITERATION.md#-working-notes-and-upkeep) |
+| Upkeep | [keep the dossier in step](DRAFT-ITERATION.md#-working-notes-and-upkeep) with the draft and the corpus |
 
 To change which steps show, press **Advanced**, then **+ Add a step**.
-Tick a step to show it and untick it to hide it, a guided one included;
-the search finds a step by its name or its command, and **Reset to
-guided** puts the list back. This browser keeps the ticks, per draft. A
-link can name a step that is not ticked; it then shows marked *Not in
-your steps*, with **Add**.
+Tick a step to show it and untick it to hide it, a guided one included.
+The search finds a step by its name, by a command it runs, or by the name
+of a step it took over, such as "Snapshot". **Reset to guided** puts the
+list back. This browser keeps the ticks, per draft. A link can name a step
+that is not ticked; it then shows marked *Not in your steps*, with
+**Add**.
 
 ![+ Add a step open under Advanced: a search box above the steps, listed
 by group, each with a box to tick, the guided ones ticked and marked
@@ -108,28 +128,22 @@ by group, each with a box to tick, the guided ones ticked and marked
 
 Each step's mark comes from `draft dossier status --steps`: ✓ done, ▸
 current, ○ pending, – not used, ◌ not tracked, for a step that leaves no
-file to read, and ? unknown. ◐ is filled in, not run yet, for Scope,
-Outline and Retrieval, and ready to expand for Skeleton. **!** on Render
-means its files are out of date. A step without a mark is one the status
-does not report.
+file to read, and ? unknown. ◐ is filled in, not run yet, for Scope and
+Outline, and ready to expand for Skeleton. **!** on Render means its files
+are out of date. A step without a mark is one the status does not report.
+The References section has no step: its mark is on **References…** in
+Content's ⋯ menu.
 
 What a step shows:
 
-- **A file**: Content is the draft; Scope, Sections and Steering are the
-  dossier's own files. Each has the
-  [toolbar](DRAFT-ITERATION.md#-the-toolbar).
-- **A row of commands**, one button each, with its options as words in a
-  form below. A read prints its answer to the console. A write that
-  names a file opens it read-only below the row and offers **Download**,
-  or **Open** for a PDF. A write to what you authored asks first, in a
-  dialog whose focus starts on Cancel.
-- **A view of its own**: [Outline and
-  Retrieval](OUTLINE-AND-RETRIEVAL.md),
-  [Skeleton](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first),
-  [Render](WRITING-A-DRAFT.md#-step-6-gate-references-render),
-  [Report](REVIEW.md#-the-agenda-as-one-worklist),
-  [Versions](BACKUP.md#-compare-two-versions) and
-  [Carries](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft).
+- **A file**: Content is the draft, and Scope is the dossier's
+  `scope.md`. Each has the [toolbar](DRAFT-ITERATION.md#-the-toolbar).
+- **A page of its own**, for each of the others. Results show on the page.
+  A write to what you authored asks first, in a dialog whose focus starts
+  on Cancel.
+- **More**, at the foot of a page, holds the options and commands its
+  buttons do not cover, each with a form. Their answers print to the
+  console, unless the command files a report the page shows.
 - **Tokens**: what the harness sessions spent on this draft, as `draft
   tokens show --draft <draft> --by session` reports it, with one row per
   session. The step menu shows the total beside the step's name. A total

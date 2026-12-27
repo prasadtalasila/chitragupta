@@ -6,17 +6,44 @@ it](../REVIEWER-COPY.md) and
 
 Status: **how-to.**
 
-Keep earlier versions of a draft, see what changed between them, and
-bundle drafts up. This page assumes a draft with a dossier ([Write a
-draft](WRITING-A-DRAFT.md)). **Declare author**, **Mark revision** and
-**Export** are under Advanced; the other steps of the **Backup** group
-are guided.
+Keep earlier versions of a draft, see what changed since one, go back to
+one, and keep copies outside the project. All of it is on one page,
+**Backup › Versions**. This page assumes a draft with a dossier ([Write a
+draft](WRITING-A-DRAFT.md)).
+
+## 🗂 The Versions page
+
+The page has two lists. **Versions in this project** holds the draft's
+snapshots, newest first. **Backup files** holds the copies you can keep
+somewhere else.
+
+![Versions: two snapshots, newest first, each with who took it, its
+label, Diff, Roll back and Back up, and the Backup files list below
+them](../images/web/versions-desktop.png)
+
+| Button | What it does | Command |
+| --- | --- | --- |
+| **Take a snapshot…** | keeps the draft as it is now, under a label | `draft dossier snapshot` |
+| **Diff**, on a version | shows what changed since it | `draft diff --against` |
+| **Roll back…**, on a version | puts the draft back as it was then | `draft dossier rollback --force` |
+| **Back up…**, on a version | writes that version alone to a file | `draft dossier export --at` |
+| **Back up everything…** | writes the draft and all its versions to a file | `draft dossier export` |
+| **Download**, on a file | saves the backup file from your browser | none |
+| **Restore…**, on a file | puts back what the file holds | `draft dossier restore --force` |
+| **Restore from a file…** | takes a backup file from your computer, then restores it | `draft dossier restore --force` |
+
+One of these runs at a time. While it does, the others are off and a line
+says to wait. The new row in a list is shaded until you leave the page. If
+something fails, the page says why.
+
+In a terminal, `draft dossier versions` and `draft dossier backups` print
+the two lists.
 
 ## 🎯 Why keep snapshots at all
 
-A snapshot is the baseline a reviewer copy is drawn against, and a point
-you can roll back to. Each holds the draft, its figures and its
-dossier's top-level files.
+A snapshot is the version a comparison is drawn against, and a point you
+can roll back to. Each holds the draft, its figures and its dossier's
+top-level files.
 
 The webapp also takes snapshots of its own, before something is
 overwritten: when you hand a draft to the agent, before a rollback,
@@ -24,79 +51,126 @@ before a Save over a file someone else changed, before a confirmed write
 to the draft or its dossier, and before a carry or its Undo. A skill
 leaves one when it finishes. An agent turn leaves none.
 
-A snapshot lives inside the project; an export is a backup you keep
-elsewhere. The terminal twin's table ([Snapshot, mark-revision and
-export
+A snapshot lives inside the project, so it is lost with the project. A
+backup file is a copy you can keep elsewhere. The terminal twin's table
+([Snapshot, mark-revision and export
 compared](../DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared))
 says what each one keeps.
 
 ## 📸 Take a snapshot
 
-**Backup › Snapshot** asks for a **Label**: the milestone's name,
-required, and not all digits. After a confirmation it runs `draft
-dossier snapshot --label`, and the console shows the snapshot's number
-and name.
+1. Press **Take a snapshot…**.
+2. Type a **Label**, the milestone's name. It must hold an unaccented
+   letter, or a digit beside other characters, and must not repeat an
+   earlier label.
+3. Tick **Also start a new revision pass** if you are about to revise. The
+   retrieval log then counts the searches of the next pass apart from the
+   earlier ones.
+4. Confirm. The snapshot is taken even when nothing changed since the last
+   one.
 
-![Backup › Snapshot: the Label box holding "before the review" and the
-Snapshot button, and the console showing the draft dossier snapshot
-command with the new snapshot, 001-before-the-review, and its
-number](../images/web/snapshot-desktop.png)
+![Backup › Versions: the dialog that asks for a snapshot's label, holding
+"before the review", with the tick box that also starts a new revision
+pass](../images/web/snapshot-desktop.png)
 
-**Backup › Mark revision** runs `draft dossier mark-revision`: a
-revision boundary in `retrieval.md` and a numbered snapshot, skipped
-when neither the draft nor its dossier changed.
-
-## ⏪ Roll back to a version
-
-**Backup › Roll back** asks for a **Version**, and suggests this draft's
-snapshots. Its confirmation lists every file it would overwrite. After
-you confirm, it takes a `before-rollback-*` snapshot of the present
-state, writes the draft, its figures and its dossier files back as the
-version holds them, and gates the draft. Nothing is deleted, and the
-before-rollback snapshot is itself a version you can roll back to. A
-snapshot with no dossier copy is refused.
+*Taken by* reads `manual` or `mark-revision` for yours, and names the
+webapp's own, such as `webapp-bind`, `webapp-edit` or `before-rollback`,
+or the skill that finished, such as `skill-draft-reviser`.
 
 ## 🔍 Compare two versions
 
-**Backup › Versions** runs `draft dossier versions` and lists every
-snapshot, newest first: its number, when it was taken, who took it and
-its label. *Taken by* reads `manual` or `mark-revision` for yours, and
-names the webapp's own, such as `webapp-bind`, `webapp-edit` or
-`before-rollback`, or the skill that finished, such as
-`skill-draft-reviser`. Each row's **Diff** opens Reviewer copy, and
-**Roll back…** opens Roll back, with that version filled in.
+Press **Diff** on a version. A report opens above the list, headed
+"Changes since 001" and the version's label. It lists the sections added,
+removed, moved or changed, the citekeys added and dropped, and the figures
+changed, from that version to the saved draft. Text you have typed and not
+saved is not compared, and the report says so.
 
-![Versions: two snapshots, newest first, each with who took it, its
-label, Diff, Roll back and Declare author](../images/web/versions-desktop.png)
+**Close** puts the report away. A snapshot, a rollback, a restore or a
+change the agent makes closes it too, since it would be out of date.
 
-**Declare author…** runs `draft dossier declare-author`: it says who
-wrote text that nothing recorded
-([CLI.md](../CLI.md#-declaring-an-author)). The button at the top covers
-the whole draft; the one on a row, the text up to that version.
-**Author** starts as `agents`; type over it to name a person. The
-confirmation says how many units change author.
-
-**Draft › Redline**, under Advanced, runs `draft diff` and writes the
-change report: sections added, removed, moved or changed, citekeys added
-and dropped, and figures changed, against the latest snapshot or the one
-you name. Its *Against* field, and Reviewer copy's, suggests the
-snapshots the Versions table shows.
+In the Book screen, **Changes since the last snapshot** in a chapter's ⋯
+menu opens this page with the newest version's report.
 
 ## 🖍 Read the redline
 
-**Backup › Reviewer copy** runs `draft diff --format pdf`. It writes the
-change report and a redline PDF built from both versions, listed below
-the button with **Open** and **Download**.
+**Make the PDF**, in the report, builds a redline from both versions. When
+it is ready, **Open the PDF** and **Download** take its place. It needs
+pandoc, LaTeX and latexdiff. Without them the page says so, and you still
+have the report. The first terminal twin shows how to read one.
+
+To compare the draft with any other file, use `draft diff --against
+<file>` in a terminal.
+
+## ⏪ Roll back to a version
+
+1. Press **Roll back…** on the version.
+2. Read the list. It names every file that will be written, and each file
+   made since, which stays.
+3. Confirm. A `before-rollback` snapshot of the present state is taken
+   first, so you can undo the rollback by rolling back to it. The
+   citations are checked after, and the page says if one is missing.
+
+A version marked "(no dossier)", which an old release took, has no **Roll
+back…** and no **Back up…**.
 
 ## 💾 Backing up drafts: export and restore
 
-**Backup › Export** runs `draft dossier export`: one `.tar.gz` of
-drafts, their dossiers and their review reports, with **Download** below
-the button.
+### Make a backup file
 
-**Backup › Restore** runs `draft dossier restore --force` on an archive
-you name. Its confirmation shows what the restore would write, and
-nothing is written until you confirm.
+- **Back up…**, on a version, writes that version alone. It asks nothing,
+  since it only adds a file.
+- **Back up everything…** writes the draft, its figures, its dossier with
+  all its versions, and its review reports. Tick **Include the rendered
+  PDFs (large)** to add those.
+
+Each file goes to the project folder under a name with the date, such as
+`drafts-dt-overview-survey-v001-2026-12-27.tar.gz`. A second one on the
+same day gets `-2` in its name, so no backup replaces another. Press
+**Download**, and keep the copy on another disk or computer.
+
+The list shows the `drafts-*.tar.gz` files in the project folder that hold
+this draft. *Holds* says what is inside: "the draft and all its versions",
+"version 001 only", or "this draft and 3 others". A file that cannot be
+read is listed with the reason, and has no buttons.
+
+### Before you send a backup to someone
+
+**A backup of one version is not safe to send just because the version
+is.** It leaves out the other versions, the review reports, the token log
+and everything written after that version. It does hold:
+
+- the dossier's notes as they were then, with the exact words you kept
+  from copyrighted papers;
+- the record of who wrote what, up to that version. That record keeps
+  words that were written and then deleted before the version was taken.
+
+To share only the text, send the rendered file from **Draft › Render**.
+[AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md#-sharing-a-draft-between-co-authors)
+says what the record holds.
+
+### Restore from a backup file
+
+From a file in the list, press **Restore…**. From a file on your computer:
+
+1. Press **Restore from a file…**.
+2. Drop the file on the dialog, or press **Choose a file…**, then
+   **Continue**.
+3. The webapp checks the file and keeps it in the project folder. Nothing
+   is restored yet.
+
+A confirmation then says how many files are new, and names each file that
+would be overwritten. Nothing is written until you confirm. The webapp
+first takes a snapshot of each draft it overwrites that has a dossier, so
+you can roll back. Every word keeps the author the record gives it.
+
+If you cancel at the confirmation, the file stays in the list. The webapp
+takes a file of up to 200 MB. It refuses one that is damaged, unsafe or no
+backup, and one that does not hold this draft, naming the drafts it does
+hold. `draft dossier restore`, in a terminal, takes larger ones.
+
+**When the draft itself is gone**, use **Restore from a file…** above the
+Continue list on Home. It takes a backup that holds any drafts, and a new
+project can start from one.
 
 ## 🧳 Moving a project
 

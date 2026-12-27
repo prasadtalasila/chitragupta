@@ -14,10 +14,10 @@ check` finding means.
 
 ## 🔭 TL;DR: reading and writing a paper's summary
 
-- **Draft › TL;DR**, under Advanced, runs `draft tldr show` for a
-  citekey you name. It shows the written summary, or the authors'
-  abstract where nobody wrote one, with its source and whether it is
-  stale. A paper's details in All papers show either one too.
+- **A paper's details**, on the Corpus screen (**Find** or **All
+  papers**), show the written summary, or the authors' abstract where
+  nobody wrote one, with its source and whether it is stale. This is
+  `draft tldr show`.
 - **Write summary**, in a paper's header in the reader
   (`#/paper/<citekey>`), runs `draft tldr write` with the words you
   type, after a confirmation.
@@ -28,7 +28,8 @@ Neither generates a summary; the first terminal twin says why.
 
 The reader (`#/paper/<citekey>`) shows each of a paper's figures, with
 its caption and page, where it sits in the text, and typesets its
-equations. `draft figures <citekey>` prints the same figures.
+equations. To list the figures of a paper by its citekey, with the text to
+cite each by, run `draft figures <citekey>` in a terminal.
 
 - Figures need the enrichment layer with
   [`[enrich].docling_images`](../CONFIG.md#-docling_images) on. Without
@@ -51,21 +52,37 @@ equations. `draft figures <citekey>` prints the same figures.
 
 ## 🎨 Figures: the Figures step
 
-**Draft › Figures**, under Advanced, holds the figure commands in one
-row:
+**Draft › Figures**, under Advanced, lists the draft's own figures, in the
+draft's order. Read draws them in place too. For each figure the page
+shows its picture, whether its house style is up to date, and what the
+last layout check found on it:
 
-| Button | Command |
-| --- | --- |
-| Figures | `draft figures`: the figures one paper has in the corpus, by its citekey |
-| Check | `figure check`: the house rules, finding by finding |
-| Sync | `figure sync --check`: which figure files carry a stale style block |
-| Sync the figures | `figure sync`, after a confirmation: rewrites the stale blocks |
-| Look | `figure look`: one figure alone on its page, as it will print |
-| Look in the draft | `figure look --draft`: the same, on the draft's own page |
-| Draw the figure | `figure new`, after a confirmation: a figure started from a layout's scaffold |
+| Button | What it does | Command |
+| --- | --- | --- |
+| **Show in draft** | goes to the figure's line in Read | none |
+| **Look** | draws the figure as it will print. It shows while the page has no picture of the figure as it is now | `figure look` |
+| **Update the style…** | rewrites an old or missing house style block, after a confirmation. It shows when there is one to update | `figure sync` |
 
-A file a button writes opens below the row, with **Open** or
-**Download**. Read draws the draft's figures in place.
+A figure file the draft does not name shows the line to put in the text to
+place it. A name in the draft with no figure file is listed too.
+
+**New figure…** starts one from a layout: give it a one-word name, choose
+the **Layout**, and press **Draw it…**. It runs `figure new` after a
+confirmation.
+
+**Layout check** runs `review figure` over every figure in the draft. It
+works like the checks on the [Checks page](REVIEW.md#-the-checks-page),
+with **Run again**, **Read the report** and **Download ▾**. It is marked
+as older when the draft or a figure changed after it.
+
+**Figure conventions** says whether the draft uses them. In a survey, a
+thesis chapter or a textbook chapter, **Use figure conventions…** switches
+them on after a confirmation. The agent then learns what the source
+figures of your kept evidence have in common, and **Read them** shows it.
+
+**More** holds the rest: one figure checked against every rule (`figure
+check`), which figures need the house style, updating several at once, and
+the page of the draft that a figure is on (`figure look --draft`).
 
 ## 🖍 Drawing a figure: the `figure-drawer` skill
 
@@ -73,8 +90,8 @@ A file a button writes opens below the row, with **Open** or
 2. Ask in the Agent pane, for example "add a figure showing the data
    flow". `figure-drawer` starts the figure with `figure new`, draws it
    and checks it. A card asks you before any write outside the draft.
-3. Run **Review › Figure**, under Advanced, for `review figure` on the
-   result.
+3. Look at the result on **Draft › Figures**, and press **Run again**
+   under **Layout check**.
 
 ## ✍ Hand-drawn figures
 

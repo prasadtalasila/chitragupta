@@ -50,6 +50,24 @@ In a `.tex` draft the click marks one line. `Esc`, or a click elsewhere in
 the text, clears the mark. On a touch screen, **Edit** in the toolbar
 opens at the first line in view.
 
+### 🔒 While the agent holds the draft
+
+From **Hand to agent** until **Take back**, you read the draft and do not
+edit it, so the agent and you never write over each other. **Edit** and
+**Side by side** are off, and a line under the toolbar says why, with
+**Take back** at its end. The same holds for the skeleton and for
+`scope.md`, `outline.md`, `sections.md` and `steering.md`, and in every
+other tab of the webapp.
+
+- Read shows the file as it is on disk, and looks again every two seconds.
+  It keeps your place.
+- Handing over a draft with text you have not saved asks **Save your
+  changes first?**, naming the files. Nothing is handed over until they
+  are saved.
+- If the draft was handed over some other way, such as by a card you
+  answered with *For this draft*, your unsaved text is kept. After Take
+  back, **Open it in Edit** brings it back.
+
 ## 🧰 The toolbar
 
 Every step that shows a file has these buttons, in this order:
@@ -63,19 +81,21 @@ Every step that shows a file has these buttons, in this order:
 | Stamp | runs `draft dossier stamp`, after a confirmation |
 | Contributors | tints who wrote what, outside Edit ([Review a draft](REVIEW.md#-who-wrote-what)) |
 | Carry… | on a Markdown draft's Content step, [carries a section to another draft](#-carrying-a-section-to-another-draft) |
+| References… | on the Content step, always in the **⋯** menu: [writes the References section](WRITING-A-DRAFT.md#-step-6-gate-references-render) |
 
 The mode you are in is filled in, with a bold label, and so is
-Contributors while the tint is on. Check citations and Stamp show their
-mark from the draft's steps.
+Contributors while the tint is on. Check citations, Stamp and References…
+show their mark from the draft's steps. A small sign on **⋯** means that
+the References section is still to be written.
 
 The toolbar is one row at every width. The buttons it has no room for
 are in the **⋯** menu at its end, in the same order.
 
 ### 💬 The result line
 
-**Check citations**, **Save** and **Stamp** say their result in one line
-under the toolbar, such as "All 4 citations are in your corpus." A
-refusal shows there too.
+**Check citations**, **Save**, **Stamp** and **References…** say their
+result in one line under the toolbar, such as "All 4 citations are in your
+corpus." A refusal shows there too.
 
 - **Show it** goes to the first citation that is missing. Press it again
   for the next one.
@@ -93,10 +113,11 @@ gate on it:
 
 - A failing gate does not undo the save. The file is kept, and the
   failing citekey shows at its line, so you can fix it and save again.
-- Save is refused while the agent bound to the draft has a turn or a
-  background subagent running, or a card waiting. Once its turn has
-  ended, **Stop** stays in the Agent pane while a subagent runs on, and
-  ends it. Save is refused, too, while a rollback of the draft runs.
+- There is no Save [while the agent holds the
+  draft](#-while-the-agent-holds-the-draft). Once its turn has ended,
+  **Stop** stays in the Agent pane while a subagent runs on, and ends it.
+  A save that meets the agent at work, or a rollback of the draft, is
+  refused.
 - Save is refused when the file changed on disk since Edit read it.
   **Compare** shows both texts, **Discard mine** loads the one on disk,
   and **Keep mine**, then **Replace it**, replaces it.
@@ -109,8 +130,7 @@ gate on it:
   your own editor wrote it), Save takes a snapshot first.
 - Save writes the draft with LF line endings, even one that had CRLF.
 
-After a save to a draft the agent is bound to, **Tell the agent** puts a
-note in the prompt box. **Discard**, beside Save while there is unsaved
+**Discard**, beside Save while there is unsaved
 text, asks first, then loads the saved file again. A dossier file saves
 the same way, without the gate, and is refused the same way while a
 carry, Undo or rollback still has that file to place.
@@ -187,6 +207,9 @@ the cards sit in a list under the text instead, and **▾ Close** folds
 it.
 
 #### Style
+
+**Review › Style** [lists the same findings on a page of their
+own](REVIEW.md#-style-the-prose-and-the-papers-to-write-like).
 
 `draft style` runs when Edit opens a draft and after each save. Each
 finding's words are underlined in its severity's colour. The filters are
@@ -470,7 +493,9 @@ like, then press Send.
 on the left, each with what it holds, and the chosen file beside the
 Agent pane. `scope.md`, `sections.md`, `outline.md` and `steering.md`
 open in Read or Edit, with Save. The rest open read-only, because the
-pipeline writes them. **Open the draft ▸** goes back.
+pipeline writes them. **Open the draft ▸** goes back. The same files are
+also on the draft's steps: Scope, Outline and [Working
+notes](#-working-notes-and-upkeep).
 
 Of the dossier, only `outline.md`, `scope.md`'s argument fields and
 `style.md`'s ranges are yours to edit, as the second terminal twin says.
@@ -484,8 +509,9 @@ your change by comparing the draft with its last stamp, and
 ## 🔁 Step 3: hand it back
 
 1. Bind the draft: **Hand to agent** on its toolbar, or **Agent** in
-   Home's Open dialog. The agent may then write this draft, its dossier
-   and its figures.
+   Home's Open dialog. Save first if it asks you to. The agent may then
+   write this draft, its dossier and its figures, and [you read the
+   draft](#-while-the-agent-holds-the-draft) until you take it back.
 2. Ask in the Agent pane, in plain words, for example "tighten the
    methods section and keep every citation".
 3. `draft-reviser` runs the revision loop the first terminal twin
@@ -496,7 +522,8 @@ your change by comparing the draft with its last stamp, and
 Once the draft is handed over, **Hand to agent** becomes the menu
 **Agent writes ▾**:
 
-- **Take back** unbinds the agent, which then only reads.
+- **Take back** unbinds the agent, which then only reads, and gives Edit
+  back to you.
 - **Roll back…** saves the present state as a snapshot, then puts the
   draft, its figures and its dossier files back as they were at the
   bind. It can itself be undone. The agent is not told until you press
@@ -509,8 +536,8 @@ drafts.
 [Rolling back a webapp
 session](../DRAFT-ITERATION.md#-rolling-back-a-webapp-session) says what
 a rollback restores, what it leaves and when it is refused. To roll back
-to any other version, use **Backup › Roll back** ([Back up a
-draft](BACKUP.md#-roll-back-to-a-version)).
+to any other version, use **Roll back…** on **Backup › Versions** ([Back
+up a draft](BACKUP.md#-roll-back-to-a-version)).
 
 ## 📦 Carrying a section to another draft
 
@@ -546,8 +573,37 @@ Undo or rollback on that draft, or the next webapp start, finishes.
 [CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
 when a carry is refused.
 
+## 🗒 Working notes and Upkeep
+
+Two steps of the **Dossier** group, both under Advanced, look after what
+the draft was written from.
+
+**Working notes** has three tabs:
+
+- **Sections** is `sections.md`: each heading, with the papers cited under
+  it. **Write it from the draft…** replaces the file with what the draft
+  holds now, so anything you added to it goes.
+- **Evidence** is `evidence.md`, read only. **Section** shows the evidence
+  of one section, by what `sections.md` lists for it. To change the file,
+  ask the agent, or open it in a text editor.
+- **Steering** is `steering.md`, the instructions the agent recorded.
+
+**Upkeep** lists five jobs. Each says what it does and whether there is
+anything to do:
+
+| Job | What it does | Button | Command |
+| --- | --- | --- | --- |
+| Corpus changes | finds papers the draft relies on that have left the corpus, and new papers its searches would find | **Check** | `draft dossier status` |
+| Renamed citekeys | swaps citekeys a sync recorded as renamed, in the draft and its dossier | **Apply…** | `draft dossier apply-renames` |
+| Unused evidence | removes notes in `evidence.md` on papers the draft does not cite | **Prune…** | `draft dossier prune --apply` |
+| Evidence wording | warns when a claim in `evidence.md` reads like its own quote | **Check** | `draft dossier check-evidence` |
+| Acronyms | suggests acronyms your vocabulary lacks | **Check**, then **Add them…** | `draft dossier acronyms-suggest` |
+
+**Show** lists what a job found. A button that ends in "…" asks before it
+writes. In a terminal, `draft dossier upkeep` prints the same list.
+
 ## 📚 Re-grounding, renamed citekeys and the copy-edit pass
 
-These are the agent's work: ask for them in the Agent pane. **Dossier ›
-Acronyms** runs `acronyms-suggest` and `apply-renames`, and **Prepare ›
-Sections** writes `sections.md`.
+Re-grounding and the copy-edit pass are the agent's work: ask for them in
+the Agent pane. [Upkeep](#-working-notes-and-upkeep) finds what the corpus
+changed, and swaps renamed citekeys.

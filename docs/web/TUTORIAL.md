@@ -137,8 +137,9 @@ the sentence, so that check is yours.
 
 Keep a copy first, so that you can go back to it:
 
-1. In the steps on the left, under **Backup**, press **Snapshot**.
-2. Type `before my edit` as the label, press **Snapshot**, and confirm.
+1. In the steps on the left, under **Backup**, press **Versions**, then
+   **Take a snapshot…**.
+2. Type `before my edit` as the label, and press **Take a snapshot**.
 
 Now make a change:
 
@@ -163,7 +164,7 @@ sentence in place.
 
 1. Under **Backup**, press **Versions**. The list has your snapshot,
    *before my edit*, and the webapp's own above it.
-2. On the row *before my edit*, press **Roll back…**, then **Roll back**.
+2. On the row *before my edit*, press **Roll back…**.
 3. A dialog lists each file it will write. Press **Roll back** in it.
 4. Under **Draft**, press **Content**. Your sentence is gone.
 
@@ -175,15 +176,16 @@ chapter as another version.
 This step sends the chapter to your coding agent and uses its allowance.
 
 1. On the chapter's toolbar, press **Hand to agent**. The Agent pane now
-   names the chapter as the one draft it may write.
+   names the chapter as the one draft it may write. You can read the
+   chapter meanwhile, but not edit it.
 2. Under **Message the agent**, type `Shorten section 3.1 to three
    sentences and keep both citations.`
 3. Press **Send**, and watch the steps go by. If a card asks for
    permission, read what it wants to do and answer it.
 4. When it finishes, read the section again and press **Check
    citations**.
-5. Press **Agent writes ▾**, then **Take back**, so that the agent can no
-   longer write the chapter.
+5. Press **Agent writes ▾**, then **Take back**. The agent can no longer
+   write the chapter, and you can edit it again.
 
 If you do not like the result, roll back as in step 8.
 

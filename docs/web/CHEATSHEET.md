@@ -5,7 +5,7 @@
 Status: **reference.**
 
 Where to click, by what you want to do. A step such as **Backup ›
-Snapshot** is in the menu on the left of an open draft. One marked
+Versions** is in the menu on the left of an open draft. One marked
 *Advanced* must be ticked first: press **Advanced**, then **+ Add a
 step**. [Keyboard shortcuts](KEYBOARD-SHORTCUTS.md) has the keys.
 
@@ -63,9 +63,11 @@ Fill `papers/` outside the webapp first
 | Start one | a card under **Start a draft** on Home |
 | Get the points before the prose | choose **A skeleton** in that dialog |
 | Plan its sections | **Prepare › Outline** |
+| Find passages for a section | **Retrieval**, on that page |
+| Set its language | **Change…**, on **Prepare › Scope** |
 | Let the agent write it | **Hand to agent**, then `Ctrl+Enter` to send |
 | Stop the agent | `Ctrl+.` |
-| Stop the agent writing to the draft | **Agent writes ▾ › Take back** |
+| Stop the agent writing to the draft, and edit it again | **Agent writes ▾ › Take back** |
 | Open a draft again | **Continue**, on Home |
 
 ## 📝 Change a draft
@@ -85,8 +87,10 @@ Fill `papers/` outside the webapp first
 | To | Do this |
 | --- | --- |
 | Check every citekey | **Check citations** |
-| Build the References section | **Draft › References** |
-| Make a PDF, Word or LaTeX file | **Draft › Render**, then **Re-render** |
+| Build the References section | **References…**, in the **⋯** menu of **Draft › Content** |
+| Make a PDF, Word or LaTeX file | **Draft › Render**, then **Re-render ▾** and **Defaults** |
+| Give a reviewer the exact words behind the citations | **Evidence for reviewers**, on **Draft › Render** |
+| Start or check a figure | **Draft › Figures** (*Advanced*) |
 
 ## 🔍 Review
 
@@ -98,8 +102,12 @@ Every review is advice. Only the gate can stop a draft.
 | Open the paper at that place | **Open paper** in that preview, or `Shift`+click the citekey |
 | See the findings beside the text | the cards, or `Ctrl+Shift+7` when they are hidden |
 | Put a finding away without judging it | **×** on its card, and **Show** above the cards to bring it back |
+| Run a check, or read what it found | **Review › Checks** |
+| Run most of them at once | **Run all but slow**, on that page |
+| Find copied wording | **Verbatim**, on that page |
+| See who wrote what, or declare an author | **Authorship**, on that page |
 | Check the prose | **Review › Style** |
-| Find copied wording | **Review › Verbatim** (*Advanced*) |
+| Follow the style of papers you like | **Papers to write like**, on that page |
 | See every finding in one list | **Review › Report** |
 | See which reviews are out of date | **Activity**, in the top bar |
 
@@ -107,11 +115,22 @@ Every review is advice. Only the gate can stop a draft.
 
 | To | Do this |
 | --- | --- |
-| Keep a named version | **Backup › Snapshot** |
-| List the versions | **Backup › Versions** |
-| Make a redline PDF | **Diff**, on a version's row |
+| Keep a named version | **Backup › Versions**, then **Take a snapshot…** |
+| See what changed since a version | **Diff**, on its row |
+| Make a redline PDF | **Make the PDF**, in that report |
 | Go back to a version | **Roll back…**, on its row |
-| Back up drafts to a file | **Backup › Export** (*Advanced*) |
+| Back up one version to a file | **Back up…**, on its row |
+| Back up the draft with all its versions | **Back up everything…**, on the same page |
+| Restore from a backup file | **Restore…** on its row, or **Restore from a file…** |
+| Bring back a draft that is gone | **Restore from a file…**, on Home |
+
+## 🗂 Look after a draft's dossier
+
+| To | Do this |
+| --- | --- |
+| Read the kept evidence of one section | **Dossier › Working notes** (*Advanced*), then **Evidence** |
+| See what the corpus changed under a draft | **Dossier › Upkeep** (*Advanced*) |
+| Swap renamed citekeys | **Apply…**, on that page |
 
 ## 🧾 What the marks mean
 

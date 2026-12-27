@@ -40,8 +40,8 @@ library](IMPORT-LIBRARY.md)).
 | Write a book | [Write a book](WRITING-A-BOOK.md) |
 | Read, edit and roll back a draft | [Iterating on a draft](DRAFT-ITERATION.md) |
 | TL;DR summaries and figures | [TL;DR and figures](FIGURES-AND-TLDR.md) |
-| Run the review aids | [Review a draft](REVIEW.md) |
-| Snapshot, restore and export | [Back up a draft](BACKUP.md) |
+| Run the checks | [Review a draft](REVIEW.md) |
+| Snapshot, compare, back up and restore | [Back up a draft](BACKUP.md) |
 | Explore the topic graph and the citations | [Explore the graph](EXPLORE.md) |
 
 ## ▶ Start the webapp
@@ -55,8 +55,8 @@ only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
 
 Each button runs one of the CLI's commands ([where each
-lives](../CLI.md#-where-each-command-lives-in-the-webapp)). Handing a
-draft to the agent, saving a file you edited, and asking the agent for a
-[summary](QUERY.md#-step-2-summarise) or a
-[rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI
+lives](../CLI.md#-where-each-command-lives-in-the-webapp)). Handing a draft
+to the agent, saving a file you edited, taking in a backup file from your
+computer, and asking the agent for a [summary](QUERY.md#-step-2-summarise)
+or a [rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI
 command.
