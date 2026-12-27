@@ -52,6 +52,14 @@ export const useAgentStore = defineStore("agent", {
       if (!this.session || this.session.state === "starting") return "loading";
       return this.items.length ? "conversation" : "empty";
     },
+    // The draft this tab's agent holds. A superseded tab hears no more of its session, so it knows of none.
+    holding(): string | null {
+      return this.superseded ? null : (this.session?.binding?.draft ?? null);
+    },
+    // Whether this tab may hand a draft over now.
+    canHand(): boolean {
+      return this.session !== null && !this.superseded && !this.choosing;
+    },
     waiting(): boolean {
       return this.pending.length > 0;
     },

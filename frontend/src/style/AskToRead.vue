@@ -32,7 +32,7 @@ async function ask(): Promise<void> {
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <p v-if="why" id="ask-why" class="text-muted-foreground text-xs">{{ why }}</p>
-    <Button v-if="agent.session && !holds" data-style-hand size="sm" variant="outline" :disabled="agent.choosing || waits !== null" :aria-describedby="waits ? 'ask-why' : undefined" @click="handOrAsk">Hand to agent</Button>
+    <Button v-if="agent.session && !holds" data-style-hand size="sm" variant="outline" :disabled="!agent.canHand || waits !== null" :aria-describedby="waits ? 'ask-why' : undefined" @click="handOrAsk">Hand to agent</Button>
     <Button data-ask-read size="sm" :variant="needed ? 'default' : 'outline'" :disabled="why !== null" :aria-describedby="why ? 'ask-why' : undefined" @click="ask">Ask the agent to read them</Button>
     <p v-if="problem" role="alert" class="text-destructive basis-full">{{ problem }}</p>
     <HandMoveDialog v-model:open="moving" v-model:unsaved="unsaved" :draft="draft" :bound="bound" @confirm="hand" @saved="handOrAsk" />

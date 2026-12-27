@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
+import { useHoldsStore } from "@/stores/holds";
 
-import { disk, draftAt, editing, editor, HELD, inactive, later, NOTHING, own, pressed, readText, reason, reset, ticks, timed, type } from "./held-dom";
+import { disk, draftAt, editing, editor, HELD, hold, inactive, later, NOTHING, own, pressed, readText, REPLIES, reason, reset, ticks, timed, type } from "./held-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
 import { button, find, press, shown, words } from "./pages-dom";
@@ -57,6 +59,60 @@ describe("a draft an agent of another tab holds", () => {
     expect((await editor()).state.doc.toString()).toBe("Mine. # Twins\n\nOne.\n\nTwo.\n");
     await vi.waitFor(() => expect(words(find("[data-edit-side]"))).toContain("Your text is kept here, unsaved."));
     expect(find("[data-kept-text]")).toBeNull();
+  });
+
+  const THERE = "The agent is writing this draft from another tab. Take it back there to edit it.";
+
+  it("follows the tab that took this one's conversation over, and is given Edit back when that one takes the draft back", async () => {
+    timed();
+    await draftAt(observer, "step=content");
+    await hold();
+    disk.elsewhere = true;
+    useAgentStore().$patch({ superseded: true });
+    await nextTick();
+    expect([reason(), inactive("edit"), find("[data-take-back-here]")]).toEqual([THERE, true, null]);
+    await shown();
+    expect([reason(), find("[data-agent-menu]"), find<HTMLButtonElement>("[data-hand]").disabled]).toEqual([THERE, null, true]);
+    disk.elsewhere = false;
+    await later();
+    expect([reason(), inactive("edit")]).toEqual([null, false]);
+  });
+
+  it("stays in Read when a new conversation starts here while the other tab's agent still holds the draft", async () => {
+    timed();
+    await draftAt(observer, "step=content");
+    await hold();
+    disk.elsewhere = true;
+    useAgentStore().$patch({ superseded: true });
+    void useAgentStore().takeOver();
+    expect(inactive("edit")).toBe(true);
+    await shown();
+    own(null);
+    await shown();
+    expect([reason(), inactive("edit"), pressed()]).toEqual([THERE, true, ["read"]]);
+    disk.elsewhere = false;
+    await later();
+    expect(inactive("edit")).toBe(false);
+  });
+
+  it("keeps the newer answer when an older one says the draft is free", async () => {
+    const waiting: (() => void)[] = [];
+    let slow = false;
+    await draftAt(observer, "step=content", { "/api/draft/text?": (path, body) => {
+      const found = REPLIES["/api/draft/text?"]!(path, body);
+      return slow ? new Promise((done) => waiting.push(() => done(found))) : found;
+    } });
+    slow = true;
+    const holds = useHoldsStore();
+    const older = holds.read(DRAFT);
+    disk.elsewhere = true;
+    const newer = holds.read(DRAFT);
+    waiting[1]!();
+    await newer;
+    waiting[0]!();
+    await older;
+    await shown();
+    expect(reason()).toBe(THERE);
   });
 
   it("says the draft is held before this tab's own session is known, and who holds it once it is", async () => {

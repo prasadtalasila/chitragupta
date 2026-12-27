@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import ReadCards from "@/cards/ReadCards.vue";
 import { buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
 import { useOutcomeStore } from "@/stores/outcome";
@@ -94,6 +95,31 @@ describe("a draft the agent holds", () => {
       await shown();
       expect([pressed(), editing(), reason()]).toEqual([["read"], null, HELD]);
     }
+  });
+
+  it("answers a card's Rephrase that comes after the hand-over with the reason", async () => {
+    const { wrapper } = await draftAt(observer, "step=content");
+    await hold();
+    wrapper.findComponent(ReadCards).vm.$emit("rephrase", { type: "Sources", id: "x" });
+    await shown();
+    expect([toast(), pressed(), editing()]).toEqual([HELD, ["read"], null]);
+    await hold(null);
+    expect(editing()).toBeNull();
+  });
+
+  it.each(["step=content", "step=scope", "step=working-notes", "step=working-notes&tab=steering"])("takes the draft back from the line that says why Edit is off, also while a turn runs: %s", async (query) => {
+    const { bodies } = await draftAt(observer, query);
+    await hold();
+    useAgentStore().$patch({ running: true });
+    await shown();
+    const back = find("[data-take-back-here]");
+    expect([words(back), back.parentElement!.contains(find("[data-held]"))]).toEqual(["Take back", true]);
+    back.focus();
+    await press("[data-take-back-here]");
+    expect(bodies("/api/agent/scope").at(-1)).toMatchObject({ draft: null });
+    await hold(null);
+    expect(find("[data-take-back-here]")).toBeNull();
+    expect(document.activeElement).toBe(find("[data-tool][data-mode=read]"));
   });
 
   it("shows a finding's line in Read, where its citation cannot be put right", async () => {

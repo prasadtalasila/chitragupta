@@ -76,7 +76,7 @@ const awaited = computed(() => (load.value?.state ?? "loading") === "loading");
 const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (entry.value ? ownTitle(draft.value, entry.value.title) : awaited.value));
 const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
-const handed = computed(() => agent.session?.binding?.draft === draft.value);
+const handed = computed(() => agent.holding === draft.value);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
 const asides = computed(() => ({

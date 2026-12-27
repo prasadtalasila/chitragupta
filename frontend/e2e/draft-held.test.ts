@@ -20,10 +20,7 @@ const locked = (page: Page, line: string) =>
   page.waitForFunction((said) => document.querySelector("[data-held]")?.textContent === said && document.querySelector('[data-mode=read][aria-pressed="true"]'), {}, line);
 
 async function takeBack(page: Page): Promise<void> {
-  if (await page.$("[data-agent-menu]")) {
-    await page.locator("[data-agent-menu]").click();
-    await page.locator("[data-take-back]").click();
-  } else await clickTool(page, "take-back");
+  await page.locator("[data-take-back-here]").click();
   await page.waitForFunction(() => !document.querySelector("[data-held]"));
 }
 
@@ -95,6 +92,24 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     await takeBack(page);
     await other.waitForFunction(() => !document.querySelector("[data-held]"), SOON);
     await other.close();
+  });
+
+  it("stays in Read in a tab whose duplicate took its conversation over, until the duplicate takes the draft back", async () => {
+    await open(page, "step=content", "[data-read]");
+    await clickTool(page, "hand");
+    await locked(page, HELD);
+    const copied = await page.evaluate(() => Object.entries({ ...sessionStorage }));
+    const other = await page.browserContext().newPage();
+    await other.evaluateOnNewDocument((entries) => entries.forEach(([name, value]) => sessionStorage.setItem(name, value)), copied);
+    await other.goto(page.url());
+    await locked(other, HELD);
+    await locked(page, "The agent is writing this draft from another tab. Take it back there to edit it.");
+    expect(await page.$("[data-take-back-here]")).toBeNull();
+    await takeBack(other);
+    await page.waitForFunction(() => !document.querySelector("[data-held]"), SOON);
+    await other.close();
+    await page.reload();
+    await page.waitForSelector("[data-hand]:enabled, [data-more]");
   });
 
   it("asks to save first, and holds the dossier's files to Read as well", async () => {

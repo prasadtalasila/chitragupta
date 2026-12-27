@@ -102,7 +102,12 @@ watch(hold.held, (now) => {
 });
 onKept(() => {
   const now = unsavedFiles(props.draft).includes(props.name ?? null);
-  if (now !== dirty.value) emit("dirty", (dirty.value = now));
+  if (now === dirty.value) return;
+  emit("dirty", (dirty.value = now));
+  if (now || opened.value) return;
+  // The kept text was saved, or let go, with no editor open to say so.
+  void load(true);
+  emit("saved", null);
 });
 
 const cited = ref<number[] | null>(null);
@@ -162,6 +167,7 @@ function editInView(event: MouseEvent): void {
 // Read view's Rephrase: Edit view selects the card's sentence once it is shown and its cards are placed.
 const claim = ref<Claim | null>(null);
 function rephrase(asked: Claim): void {
+  if (hold.held.value) return hold.tell(props.name);
   claim.value = asked;
   if (props.mode === "read") emit("mode", "edit");
   tab.value = "edit";
@@ -195,7 +201,7 @@ async function refresh(): Promise<void> {
   if (!(await editor.value?.moved())) await load();
 }
 
-defineExpose({ fits, reload: () => load(), refresh, editAt, editInView, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
+defineExpose({ fits, opened, reload: () => load(), refresh, editAt, editInView, drop: async () => (editor.value ? editor.value.drop() : void buffers.delete(bufferKey(props.draft, props.name))), fingerprint: () => editor.value?.fingerprint() || expect.value });
 </script>
 
 <template>

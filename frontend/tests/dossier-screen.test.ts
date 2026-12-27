@@ -20,8 +20,6 @@ const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, heigh
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 
-const held = { elsewhere: false };
-
 type Plan = { files?: () => Promise<unknown>; list?: () => Promise<unknown> };
 
 function listing() {
@@ -35,7 +33,7 @@ function serve(plan: Plan = {}) {
       if (plan.files) return plan.files();
       return answer({ draft: DRAFT, dossier: "content/dossiers/dt-overview/survey", files: NAMES.map((name) => ({ name, editable: EDITABLE.has(name), modified: "2026-12-01T00:00:00Z" })) });
     }
-    if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64), ...(held.elsewhere ? { agent_bound: true } : {}) });
+    if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
     if (path.startsWith("/api/draft/dossier/file?")) {
       const name = new URL(path, "http://x").searchParams.get("name")!;
       return answer({ draft: DRAFT, name, text: `# ${name}\n`, expect: "e".repeat(64), editable: EDITABLE.has(name) });
@@ -56,7 +54,6 @@ beforeEach(() => {
 
 afterEach(() => {
   unmountAll();
-  held.elsewhere = false;
   vi.restoreAllMocks();
 });
 
@@ -87,34 +84,6 @@ async function choose(name: string) {
   await vi.dynamicImportSettled();
   await settle();
 }
-
-describe("the dossier page of a draft the agent holds", () => {
-  const edit = () => document.querySelector<HTMLElement>("[data-mode=edit]")!;
-  const reason = () => document.querySelector("[data-held]")?.textContent;
-
-  it("reads an editable file, says why, and gives Edit back", async () => {
-    held.elsewhere = true;
-    const { router } = await dossierAt(1440, `${AT}/scope.md?mode=edit`);
-    expect(reason()).toBe("The agent may change scope.md while it writes this draft. Take the draft back to edit it.");
-    expect([edit().getAttribute("aria-disabled"), edit().getAttribute("aria-describedby"), router.currentRoute.value.query.mode]).toEqual(["true", "draft-held", undefined]);
-    edit().click();
-    await settle();
-    expect(document.querySelector("[data-edit-side]")).toBeNull();
-    held.elsewhere = false;
-    window.dispatchEvent(new Event("focus"));
-    await settle();
-    expect([reason(), edit().getAttribute("aria-disabled")]).toEqual([undefined, null]);
-    edit().click();
-    await vi.waitFor(() => expect(document.querySelector("[data-edit-side] .cm-content")).not.toBeNull());
-  });
-
-  it("gives no reason beside a file nobody edits here", async () => {
-    held.elsewhere = true;
-    await dossierAt(1440, `${AT}/evidence.md`);
-    expect(reason()).toBeUndefined();
-    expect(text()).toContain("Read only: the pipeline writes this file");
-  });
-});
 
 describe("the dossier page at 1440px", () => {
   it("lists the dossier's files with what each holds and opens scope.md first", async () => {

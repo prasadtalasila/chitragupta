@@ -20,6 +20,7 @@ import { useShellStore } from "@/stores/shell";
 import { type Mode, NEEDS_WIDTH } from "./modes";
 import { HELD_ID, useHold } from "./hold";
 import HandMoveDialog from "./HandMoveDialog.vue";
+import HeldNote from "./HeldNote.vue";
 import type { MenuAction } from "./moreActions";
 import MoreMenu from "./MoreMenu.vue";
 import { TOOL_NAMES } from "./toolNames";
@@ -43,8 +44,7 @@ const props = defineProps<{ draft: string; name?: string | null; mode: Mode; fit
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; moved: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
-const { why } = useHold(() => props.draft);
-const held = computed(() => why(props.name ?? null));
+const { held } = useHold(() => props.draft);
 const shut = computed(() => (held.value ? { "aria-disabled": true, "aria-describedby": HELD_ID } : {}));
 const shell = useShellStore();
 const log = useConsoleStore();
@@ -83,7 +83,7 @@ const all = computed<Tool[]>(() => [
           { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
           { id: "roll-back", label: "Roll back…", last: true, run: openRollback },
         ]
-      : [{ id: "hand", label: "Hand to agent", disabled: !agent.session || agent.choosing, run: handOrAsk }],
+      : [{ id: "hand", label: "Hand to agent", disabled: !agent.canHand, run: handOrAsk }],
   },
   { id: "gate", actions: [{ id: "gate", label: TOOL_NAMES.gate.label, title: TOOL_NAMES.gate.command, mark: gateTask.value && TASK_MARKS[gateTask.value.state], disabled: busy.value !== null, run: () => void runGate() }] },
   { id: "stamp", actions: [{ id: "stamp", label: TOOL_NAMES.stamp.label, title: TOOL_NAMES.stamp.command, mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() }] },
@@ -240,7 +240,7 @@ onUpdated(roving);
           </PopoverContent>
         </Popover>
         <template v-else-if="tool.id === 'hand'">
-          <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.session || agent.choosing" @click="handOrAsk">Hand to agent</Button>
+          <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.canHand" @click="handOrAsk">Hand to agent</Button>
           <span v-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
         </template>
         <Button v-else-if="tool.id === 'gate'" data-tool data-gate size="sm" variant="outline" :title="TOOL_NAMES.gate.command" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
@@ -272,7 +272,7 @@ onUpdated(roving);
         <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
       </MoreMenu>
     </div>
-    <p v-if="held" :id="HELD_ID" data-held class="text-muted-foreground text-xs">{{ held }}</p>
+    <HeldNote v-if="held" :draft="draft" :name="name" />
     <AuthorToggles v-if="namesPeople(tint) && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>

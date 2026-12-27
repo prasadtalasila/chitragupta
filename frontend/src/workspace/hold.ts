@@ -25,7 +25,7 @@ export function useHold(draft: () => string | null) {
   const agent = useAgentStore();
   const holds = useHoldsStore();
   const shell = useShellStore();
-  const mine = computed(() => draft() !== null && agent.session?.binding?.draft === draft());
+  const mine = computed(() => draft() !== null && agent.holding === draft());
   const elsewhere = computed(() => holds.elsewhere[draft() ?? ""]);
   const held = computed(() => mine.value || elsewhere.value === true);
   // Until it is, a page asked for in Edit waits: it would open an editor only to take it down.
@@ -33,6 +33,7 @@ export function useHold(draft: () => string | null) {
   // On a reload the server's answer comes before this tab's own session, which is the likelier holder.
   const why = (name: string | null = null) => (held.value ? reasonOf(!mine.value && agent.session !== null, name) : null);
   return {
+    mine,
     held,
     known,
     why,
@@ -75,10 +76,16 @@ export function useHoldWatch(draft: () => string | null, first = true): void {
   if (first) watch(draft, look, { immediate: true });
   useEventListener(window, "focus", look);
   useEventListener(window, "storage", (event: StorageEvent) => event.key === HOLD_KEY && void look());
-  // What was said of the draft while this tab held it was of this tab.
+  // Only this tab's own session says that its hold is over. Where another tab took the session, the draft counts as
+  // held until the server answers.
   watch(
-    () => agent.session?.binding?.draft,
-    (_, before) => before && (holds.elsewhere[before] = false),
+    () => agent.holding,
+    (_, before) => {
+      if (!before) return;
+      const lost = agent.superseded || agent.session === null;
+      holds.elsewhere[before] = lost;
+      if (lost) void look();
+    },
     { flush: "sync" },
   );
   useEvery(() => holds.elsewhere[draft() ?? ""] === true, look);

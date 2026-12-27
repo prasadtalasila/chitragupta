@@ -22,7 +22,7 @@ export function useHand(draft: () => string, planned: () => boolean) {
   const problem = ref("");
   const moving = ref(false);
   const unsaved = ref<(string | null)[]>([]);
-  const bound = computed(() => agent.session?.binding?.draft ?? null);
+  const bound = computed(() => agent.holding);
 
   async function unstarted(found: string): Promise<boolean | null> {
     if (planned()) return true;

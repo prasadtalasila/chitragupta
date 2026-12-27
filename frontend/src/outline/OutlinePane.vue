@@ -6,7 +6,8 @@ import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { usePointsStore } from "@/stores/points";
 import { onKept, unsavedFiles } from "@/editor/unsaved";
 import DraftDocument from "@/workspace/DraftDocument.vue";
-import { HELD_ID, useEvery, useHold } from "@/workspace/hold";
+import HeldNote from "@/workspace/HeldNote.vue";
+import { useEvery, useHold } from "@/workspace/hold";
 import type { Mode } from "@/workspace/modes";
 
 import DiscardOutline from "./DiscardOutline.vue";
@@ -54,7 +55,12 @@ useEvery(() => hold.held.value && props.outline.absent.value, () => props.outlin
 watch(hold.held, () => {
   if (now.value !== "sections") view.value = now.value;
 }, { immediate: true });
-onKept(() => draft.value && props.outline.setDirty(unsavedFiles(draft.value).includes(OUTLINE_MD)));
+onKept(() => {
+  const [was, now] = [props.outline.dirty.value, unsavedFiles(draft.value!).includes(OUTLINE_MD)];
+  props.outline.setDirty(now);
+  // Saved from the save-first question, with no copy of the file open to say so.
+  if (was && !now && !opened.value) void props.outline.reload();
+});
 
 function absent(picks: readonly { citekey: string }[]): number {
   return missing(picks.map(({ citekey }) => citekey), ledger.keys);
@@ -89,7 +95,7 @@ defineExpose({ press });
       <h3 id="outline-title" class="text-sm font-semibold">Outline</h3>
       <OutlineViews v-if="draft && !outline.absent.value" v-model="view" :half="half" :held="hold.held.value" class="ms-auto" @press="press" />
     </div>
-    <p v-if="hold.held.value && !outline.absent.value" :id="HELD_ID" data-held class="text-muted-foreground text-xs">{{ hold.why(OUTLINE_MD) }}</p>
+    <HeldNote v-if="draft && hold.held.value && !outline.absent.value" :draft="draft" :name="OUTLINE_MD" />
     <p v-if="!draft" class="text-muted-foreground text-sm">Choose a draft to see its outline.</p>
     <p v-else-if="outline.problem.value" role="alert" class="text-sm">{{ outline.problem.value }}</p>
     <OutlineAbsent v-else-if="outline.absent.value" :outline="outline" />

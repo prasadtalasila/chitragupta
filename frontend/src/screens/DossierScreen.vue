@@ -20,6 +20,7 @@ import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 import UsageBack from "@/usage/UsageBack.vue";
 import DraftDocument from "@/workspace/DraftDocument.vue";
+import HeldNote from "@/workspace/HeldNote.vue";
 import { HELD_ID, useHold, useHoldWatch } from "@/workspace/hold";
 import { type Mode, modeOf } from "@/workspace/modes";
 
@@ -63,9 +64,9 @@ function open(name: string): void {
   void router.replace({ path: draftUrl(key.value, "dossier", name), query: layout.tier === "narrow" ? { pane: "file" } : {} });
 }
 
-// Unsaved edits are asked about first; the editor would otherwise keep them out of sight.
+// Unsaved edits in an open editor are asked about first: it would keep them out of sight. With none open they are kept already.
 function choose(name: string): void {
-  if (dirty.value && name !== current.value) asking.value = name;
+  if (dirty.value && shown.value?.opened && name !== current.value) asking.value = name;
   else open(name);
 }
 
@@ -126,7 +127,7 @@ function showFiles(): void {
             <ToggleButton data-mode="edit" class="aria-disabled:opacity-50" :pressed="mode === 'edit'" :aria-disabled="held ? true : undefined" :aria-describedby="held ? HELD_ID : undefined" @click="edit">Edit</ToggleButton>
           </div>
         </template>
-        <p v-if="held" :id="HELD_ID" data-held class="text-muted-foreground pb-2 text-xs">{{ held }}</p>
+        <HeldNote v-if="held" :draft="draft" :name="current" class="pb-2" />
         <p v-if="problem" role="alert">{{ problem }}</p>
         <p v-else-if="!files" role="status">Loading the dossier's files…</p>
         <p v-else-if="!current" role="status">This dossier has no files yet.</p>

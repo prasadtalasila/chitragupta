@@ -17,10 +17,10 @@ Range.prototype.getBoundingClientRect = () => RECT as DOMRect;
 export const HELD = "The agent is writing this draft. Take it back to edit it.";
 export const NOTHING = "";
 const TEXTS: Record<string, string> = { [NOTHING]: "# Twins\n\nOne.\n\nTwo.\n", "scope.md": "# Scope\n\nBroad.\n", "outline.md": "# Outline\n\n## One\n", "sections.md": "# Sections\n", "steering.md": "# Steering\n" };
-export const disk = { files: { ...TEXTS }, elsewhere: false, conflict: "" };
+export const disk = { files: { ...TEXTS }, elsewhere: false, conflict: null as string | null };
 
 export function reset(): void {
-  Object.assign(disk, { files: { ...TEXTS }, elsewhere: false, conflict: "" });
+  Object.assign(disk, { files: { ...TEXTS }, elsewhere: false, conflict: null });
 }
 
 const fingerprint = (text: string) => [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 0xffffffff, 7).toString(16).padStart(64, "0");

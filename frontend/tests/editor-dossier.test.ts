@@ -121,6 +121,22 @@ describe("the editor on a dossier file", () => {
     await settle();
   });
 
+  it("leaves the kept text where it is when it is taken down before it has loaded", async () => {
+    dossierServer(() => new Promise(() => undefined));
+    buffers.set(bufferKey(DRAFT, "scope.md"), { text: "Kept.\n", expect: "e".repeat(64) });
+    const shown = ref(true);
+    await mountWithApp({ setup: () => () => (shown.value ? h(DraftEditor, { draft: DRAFT, name: "scope.md" }) : null) });
+    shown.value = false;
+    await settle();
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(buffers.get(bufferKey(DRAFT, "scope.md"))?.text).toBe("Kept.\n");
+    buffers.clear();
+    const leaving = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
+  });
+
   it("offers Discard only with unsaved changes, asks naming the file, keeps them on Cancel, and reloads the saved text on Discard", async () => {
     const fetcher = dossierServer(() => new Promise(() => undefined));
     buffers.set(bufferKey(DRAFT, "scope.md"), { text: "Kept.\n", expect: "e".repeat(64) });

@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bufferKey, buffers } from "@/editor/buffers";
 
 import { FAILING, FAILING_TITLE } from "./draft-dom";
-import { disk, draftAt, editor, hold, NOTHING, reset, ticks, type } from "./held-dom";
+import { disk, draftAt, editor, hold, NOTHING, readText, reset, ticks, type } from "./held-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { button as named, landingAt, settle, stubLanding, treeItem } from "./landing-dom";
-import { all, button, find, press, shown, words } from "./pages-dom";
+import { all, button, find, press, refused, shown, words } from "./pages-dom";
 import { DRAFT } from "./steps-data";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -87,7 +87,7 @@ describe("Hand to agent with unsaved text", () => {
   });
 
   it("says nothing is unsaved once the kept text is saved, though the hand-over is then cancelled", async () => {
-    await draftAt(observer, "step=scope");
+    const { asked } = await draftAt(observer, "step=scope");
     await hold("content/drafts/dt-overview/other.md");
     await press("[data-tool][data-mode=edit]");
     await type("Mine. ");
@@ -98,11 +98,29 @@ describe("Hand to agent with unsaved text", () => {
     await press('[data-step-id="content"]');
     await press('[data-step-id="scope"]');
     expect(words(find("[data-kept-text]"))).toContain("You have unsaved text here.");
+    const steps = asked("steps=true").length;
     await press("[data-hand]");
     await press("[data-save-hand]");
     await vi.waitFor(() => expect(words(find("[role=dialog] h2"))).toBe("Hand this draft to the agent?"));
     await press(button("Cancel"));
+    expect(readText()).toContain("Mine. # Scope Broad.");
+    expect(asked("steps=true").length).toBeGreaterThan(steps);
     expect([disk.files["scope.md"], find("[data-kept-text]")]).toEqual(["Mine. # Scope\n\nBroad.\n", null]);
+  });
+
+  it("shows the kept text, once saved, when the agent then refuses the draft", async () => {
+    await draftAt(observer, "step=content&mode=edit", { "/api/agent/scope": () => refused("This draft is open for writing in another tab", 409, "conflict") });
+    await type("Mine. ");
+    await press('[data-step-id="scope"]');
+    await press('[data-step-id="content"]');
+    await press("[data-tool][data-mode=read]");
+    await press('[data-step-id="scope"]');
+    await press('[data-step-id="content"]');
+    expect(readText()).not.toContain("Mine.");
+    await press("[data-hand]");
+    await press("[data-save-hand]");
+    await vi.waitFor(() => expect(readText()).toContain("Mine."));
+    expect([find("[data-held]"), find("[data-kept-text]")]).toEqual([null, null]);
   });
 
   it("asks on the strip of an unwritten draft too, and hands nothing over when that is cancelled", async () => {

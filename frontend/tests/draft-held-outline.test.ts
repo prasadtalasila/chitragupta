@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { sameLine } from "@/document/place";
 import { bufferKey, buffers } from "@/editor/buffers";
+import { useAgentStore } from "@/stores/agent";
 import { useHoldsStore } from "@/stores/holds";
 import { useLayoutStore } from "@/stores/layout";
 
+import { SESSION } from "./agent-dom";
 import { answer } from "./corpus-data";
+import { binding } from "./draft-dom";
 import { asked, FIRST, NOTES, outlinePayload, outlineServer, SURVEY } from "./outline-data";
 import { split } from "./outline-dom";
 import { settle } from "./paper-dom";
@@ -45,6 +48,30 @@ describe("the outline of a draft the agent holds", () => {
       await hold(false);
       expect([pressed(), off(), reason()]).toEqual([["read"], [null, null, null, null], null]);
     }
+  });
+
+  it("takes the draft back from its own line, and not for another tab's agent", async () => {
+    outlineServer();
+    await split("closed");
+    await hold(true);
+    expect(document.querySelector("[data-take-back-here]")).toBeNull();
+    await hold(false);
+    const agent = useAgentStore();
+    agent.$patch({ session: { ...SESSION, binding: binding(SURVEY) } });
+    await settle();
+    const bind = vi.spyOn(agent, "bind").mockResolvedValue();
+    document.querySelector<HTMLElement>("[data-take-back-here]")!.click();
+    expect(bind).toHaveBeenCalledWith(null);
+  });
+
+  it("reads Sections again once kept text is saved from the save-first question", async () => {
+    const fetcher = outlineServer();
+    buffers.set(bufferKey(SURVEY, "outline.md"), { text: "# Mine\n", expect: "e".repeat(64) });
+    await split("closed");
+    const before = asked(fetcher, "/api/draft/dossier/outline").length;
+    buffers.delete(bufferKey(SURVEY, "outline.md"));
+    await settle();
+    expect(asked(fetcher, "/api/draft/dossier/outline").length).toBe(before + 1);
   });
 
   it("keeps Sections, which follows what the agent writes", async () => {

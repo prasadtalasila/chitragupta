@@ -8,10 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { openEditors } from "@/editor/unsaved";
+import { useRenderedStore } from "@/stores/rendered";
+import { useStepsStore } from "@/stores/steps";
 
 // `files`: what is not saved, as `unsavedFiles` names it.
 const props = defineProps<{ draft: string; files: readonly (string | null)[] }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
+const steps = useStepsStore();
+const rendered = useRenderedStore();
 const busy = ref(false);
 const problem = ref<string | null>(null);
 const nameOf = (file: string | null) => file ?? "The draft";
@@ -41,6 +45,8 @@ async function save(): Promise<void> {
     }
   }
   busy.value = false;
+  void steps.refresh(props.draft);
+  void rendered.refresh(props.draft);
   if (!problem.value) emit("saved");
 }
 </script>

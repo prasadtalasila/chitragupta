@@ -54,7 +54,7 @@ export function useCarry(sides: Sides) {
   const editLines = ref<Lines | null>(null);
 
   const blocked = computed(() => (sides.dirty.value || unsaved(sides.draft()) ? SAVE_FIRST : null));
-  const moveBlocked = computed(() => (agent.session?.binding?.draft === sides.draft() ? moveHeld(agent) : null));
+  const moveBlocked = computed(() => (agent.holding === sides.draft() ? moveHeld(agent) : null));
   const result = computed(() => (store.result?.target === sides.draft() ? store.result : null));
   const chipLine = computed(() => {
     const chip = store.chips[sides.draft()];
