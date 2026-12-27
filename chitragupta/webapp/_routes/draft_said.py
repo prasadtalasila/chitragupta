@@ -82,7 +82,8 @@ def references_said(arguments: dict[str, Any]) -> Confirmation:
     )
     text = (
         f"This lists {papers_cited(plan.citekeys)} `{draft}` cites, from your corpus, under "
-        f"`## {plan.heading}`, {where}. The rest of the text stays, and the draft's citations are checked after."
+        f"`## {plan.heading}`, {where}. The rest of the text stays, and the draft's citations are "
+        "checked after."
     )
     if plan.more:
         text += (
