@@ -480,7 +480,7 @@ The detectors that extend the enforced half, each at a binary bar.
    findings. `pylint` covers the Names rules and unused imports;
    `ruff`'s `E501` and the formatter enforce short lines.
    [TECHNICAL-DEBT.md](TECHNICAL-DEBT.md#-tier-5-continuous-integration-and-the-linters)
-   has the baselines.
+   names what none of them catches.
 3. **A `# noqa`-free policy.** `ruff`'s `BLE` makes a blind `except` a
    finding, and `RUF100` makes every `# noqa: BLE001` a checked claim
    rather than a comment nothing reads.
