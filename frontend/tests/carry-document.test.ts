@@ -39,7 +39,7 @@ const SECTIONS_OF: Record<string, SectionEntry[]> = {
 };
 
 function sectionsOf(text: string) {
-  return answer({ verb: "draft dossier sections", command: "c", version: "1", draft: SURVEY, citekeys: false, sections: SECTIONS_OF[text]!, table: null, written: null, unattributed: [], notes: [] });
+  return answer({ verb: "draft dossier sections", command: "c", version: "1", draft: SURVEY, citekeys: false, sections: SECTIONS_OF[text]!, table: null, written: null, unattributed: [], recorded: [], notes: [] });
 }
 
 function told(text: string) {

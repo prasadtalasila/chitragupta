@@ -28,7 +28,7 @@ describe("the feedback routes", () => {
   });
 
   it("reads a draft's sections", async () => {
-    const found = { ...ENVELOPE, verb: "draft dossier sections", draft: DRAFT, citekeys: false, sections: [{ title: "One", level: 2, start: 3, end: 5, lines: 3 }], table: null, written: null, unattributed: [] };
+    const found = { ...ENVELOPE, verb: "draft dossier sections", draft: DRAFT, citekeys: false, sections: [{ title: "One", level: 2, start: 3, end: 5, lines: 3 }], table: null, written: null, unattributed: [], recorded: [] };
     vi.stubGlobal("fetch", vi.fn(() => answer(found)));
     expect((await getSections(DRAFT)).sections[0]!.title).toBe("One");
     expect(vi.mocked(fetch).mock.lastCall![0]).toBe(`/api/draft/dossier/sections?draft=${encodeURIComponent(DRAFT)}`);
