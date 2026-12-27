@@ -382,12 +382,10 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "Draft › Render: Markdown, LaTeX and PDF outputs", 2);
   await tap(page, `${VIEW} [data-rerender]`);
   await masked(page, async () => {
-    await tap(page, `${VIEW} [data-render-form] button[type=submit]`);
+    await tap(page, '[data-choice="defaults"]');
     await fast(page, r, "Rendering", async () => {
-      await page.waitForFunction(
-        () => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4,
-        { timeout: LONG_WAIT },
-      );
+      await page.waitForSelector(`${VIEW} [data-render-progress]`);
+      await page.waitForSelector(`${VIEW} [data-render-progress]`, { hidden: true, timeout: LONG_WAIT });
     });
   });
   await tap(page, `${VIEW} [aria-label="View staleness-chapter.pdf"]`);

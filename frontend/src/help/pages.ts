@@ -70,7 +70,6 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   content: iterating("-read-edit-and-side-by-side"),
   render: OUTPUT,
   carries: iterating("-carrying-a-section-to-another-draft"),
-  "evidence-sidecar": OUTPUT,
   figures: figures("-figures-the-figures-step"),
   checks: AIDS,
   style: iterating("style"),

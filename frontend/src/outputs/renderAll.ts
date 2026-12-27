@@ -15,6 +15,8 @@ export async function renderAll(
   body: Record<string, unknown>,
   post: (format: RenderFormat, body: Record<string, unknown>) => Promise<unknown>,
   onPill: (pills: readonly Pill[]) => void,
+  // Asked after each format: a yes leaves the rest unrendered.
+  stop: (pills: readonly Pill[]) => boolean = () => false,
 ): Promise<readonly Pill[]> {
   let pills: Pill[] = RENDER_ORDER.map((format) => ({ format, state: "waiting" }));
   const set = (format: RenderFormat, pill: Omit<Pill, "format">) => {
@@ -29,6 +31,7 @@ export async function renderAll(
     } catch (error) {
       set(format, { state: "failed", problem: writeProblem(error) });
     }
+    if (stop(pills)) break;
   }
   return pills;
 }

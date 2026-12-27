@@ -1,4 +1,4 @@
-import type { RenderedFile, RenderedFiles } from "@/api/generated/api/rendered-files";
+import type { EvidenceFiles, RenderedFile, RenderedFiles } from "@/api/generated/api/rendered-files";
 
 import { DRAFT } from "./steps-data";
 
@@ -14,5 +14,13 @@ export function missing(format: string): RenderedFile {
 
 export function rendered(fields: Partial<RenderedFiles> = {}): RenderedFiles {
   const files = fields.files ?? ["pdf", "md", "tex", "docx"].map((format) => renderedFile(format));
-  return { draft: DRAFT, folder: FOLDER, draft_modified: "2026-12-11T10:40:00Z", files, stale: files.some((file) => file.stale), ...fields };
+  return { draft: DRAFT, folder: FOLDER, draft_modified: "2026-12-11T10:40:00Z", files, stale: files.some((file) => file.stale), evidence: evidence(), ...fields };
+}
+
+export function evidenceFile(format: string, fields: Partial<RenderedFile> = {}): RenderedFile {
+  return renderedFile(format, { path: `${FOLDER}/survey.evidence.${format}`, ...fields });
+}
+
+export function evidence(fields: Partial<EvidenceFiles> = {}): EvidenceFiles {
+  return { files: ["pdf", "md", "tex", "docx"].map(missing), papers: 5, quotes: 6, genre_emits: true, ...fields };
 }

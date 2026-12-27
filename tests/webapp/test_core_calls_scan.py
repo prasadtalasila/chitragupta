@@ -167,6 +167,13 @@ REGISTER = {
     ("_routes/render_files.py", "chitragupta.core.mtime.iso_at"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.draft_relpath"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.rendered_markdown.with_math"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.citation_gate.is_latex"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.dossier.dossier_dir"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.dossier.recorded_genre"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.genre_emits"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.newest_source"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.quoted_spans"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.sidecar_path"): RENDER_FILES,
     (
         "_routes/picks.py",
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",

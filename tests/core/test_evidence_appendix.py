@@ -1,3 +1,5 @@
+import os
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -7,7 +9,7 @@ import pytest
 from chitragupta.core.draft import citation_gate, references
 from chitragupta.core import envelope, evidence_appendix
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier import GENRES, dossier_dir
 from chitragupta.core.refusals import NotFound
 
 from tests.conftest import content_draft, make_reference, pandoc_available, reported
@@ -392,6 +394,42 @@ class TestWrite:
             "the gated source must not be rewritten"
         )
 
+    @pytest.mark.parametrize(
+        ("source", "kept"), [(None, True), ("draft", False), ("evidence.md", False)]
+    )
+    def test_the_same_text_is_left_alone_unless_a_source_is_newer(
+        self, isolated_config, source, kept
+    ):
+        con = ledger.connect()
+        seed(con, "doe_a_2024")
+        con.close()
+        draft = content_draft(isolated_config, "drafts/topic/survey.md")
+        draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
+        dossier = write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
+        out_path = evidence_appendix.write(draft, isolated_config.CONTENT_DIR / "rendered")
+        for path in (draft, dossier / "evidence.md", out_path):
+            os.utime(path, ns=(10**18, 10**18))
+        if source:
+            newer = draft if source == "draft" else dossier / source
+            os.utime(newer, ns=(2 * 10**18, 2 * 10**18))
+
+        evidence_appendix.write(draft, isolated_config.CONTENT_DIR / "rendered")
+
+        assert (out_path.stat().st_mtime_ns == 10**18) is kept
+
+    def test_other_text_is_written_over_a_newer_sidecar(self, isolated_config):
+        con = ledger.connect()
+        seed(con, "doe_a_2024")
+        con.close()
+        draft = content_draft(isolated_config, "drafts/topic/survey.md")
+        draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
+        write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
+        out_dir = isolated_config.CONTENT_DIR / "rendered"
+        out_dir.mkdir(parents=True)
+        (out_dir / "survey.evidence.md").write_text("by hand", encoding="utf-8")
+        text = evidence_appendix.write(draft, out_dir).read_text(encoding="utf-8")
+        assert '> "the span"' in text
+
     def test_a_private_use_character_in_a_quote_is_written_as_a_marker(
         self, isolated_config, emitted
     ):
@@ -719,3 +757,19 @@ class TestAPathNamingNoFile:
             evidence_appendix.build_evidence(str(missing))
 
         assert raised.value.exit_code == 2
+
+
+@pytest.mark.parametrize("genre", GENRES)
+def test_the_genres_that_make_none_are_those_dossier_md_says(genre):
+    rows = re.findall(
+        r"^\| `([a-z-]+)` \| \*\*no\*\* \|",
+        (REPO_ROOT / "docs" / "DOSSIER.md").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    skills = {"digest": "review-digest"}
+    said = skills.get(genre, f"{genre}-writer") in rows
+    assert evidence_appendix.genre_emits(genre) is not said
+
+
+def test_a_genre_nobody_recorded_may_have_one():
+    assert evidence_appendix.genre_emits(None) is True

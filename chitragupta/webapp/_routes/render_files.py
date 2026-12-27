@@ -8,8 +8,9 @@ from typing import Annotated, TypedDict
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
-from chitragupta.core import config
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core import config, evidence_appendix
+from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.dossier import dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.rendered_markdown import with_math
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp import _executor
@@ -27,12 +28,23 @@ class RenderedFile(TypedDict):
     stale: bool
 
 
+class EvidenceFiles(TypedDict):
+    """`papers` and `quotes` count what a file made now would hold. `genre_emits` is whether the
+    draft's genre has a skill that makes one."""
+
+    files: list[RenderedFile]
+    papers: int
+    quotes: int
+    genre_emits: bool
+
+
 class RenderedFiles(TypedDict):
     draft: str
     folder: str
     draft_modified: str
     files: list[RenderedFile]
     stale: bool
+    evidence: EvidenceFiles
 
 
 class RenderedMarkdown(TypedDict):
@@ -51,11 +63,15 @@ def _draft(draft: str) -> Path:
     return path
 
 
+def _absent(fmt: str) -> RenderedFile:
+    return RenderedFile(format=fmt, path=None, size=None, modified=None, stale=False)
+
+
 # Nanoseconds, not the ISO second the page shows: a render in the same second
 # as the save is not stale.
 def _file(path: Path, fmt: str, draft_ns: int) -> RenderedFile:
     if not path.is_file():
-        return RenderedFile(format=fmt, path=None, size=None, modified=None, stale=False)
+        return _absent(fmt)
     stat = path.stat()
     return RenderedFile(
         format=fmt,
@@ -63,6 +79,29 @@ def _file(path: Path, fmt: str, draft_ns: int) -> RenderedFile:
         size=stat.st_size,
         modified=iso_at(path),
         stale=stat.st_mtime_ns < draft_ns,
+    )
+
+
+# Every other format is made from the Markdown, so one older than it is of an earlier text.
+def _evidence_file(draft: Path, folder: Path, fmt: str, source_ns: int) -> RenderedFile:
+    markdown, path = (evidence_appendix.sidecar_path(draft, folder, each) for each in ("md", fmt))
+    if not (markdown.is_file() and path.is_file()):
+        return _absent(fmt)
+    if path.stat().st_mtime_ns < markdown.stat().st_mtime_ns:
+        return _absent(fmt)
+    return _file(path, fmt, source_ns)
+
+
+def _evidence(draft: Path, folder: Path) -> EvidenceFiles:
+    dossier = dossier_dir(draft)
+    text = draft.read_text(encoding="utf-8")
+    spans = evidence_appendix.quoted_spans(text, dossier, latex=citation_gate.is_latex(draft))
+    source_ns = evidence_appendix.newest_source(draft)
+    return EvidenceFiles(
+        files=[_evidence_file(draft, folder, fmt, source_ns) for fmt in FORMATS],
+        papers=len(spans),
+        quotes=sum(map(len, spans.values())),
+        genre_emits=evidence_appendix.genre_emits(recorded_genre(dossier)),
     )
 
 
@@ -77,6 +116,7 @@ def _files(draft: str) -> RenderedFiles:
         draft_modified=iso_at(path),
         files=files,
         stale=any(entry["stale"] for entry in files),
+        evidence=_evidence(path, folder),
     )
 
 

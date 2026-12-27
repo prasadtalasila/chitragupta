@@ -1,5 +1,8 @@
 import type { Payload } from "@/api/commands";
 
+export const LABELS: Readonly<Record<string, string>> = { pdf: "PDF", md: "Markdown", tex: "LaTeX", docx: "Word" };
+export const VIEWABLE: readonly string[] = ["pdf", "md", "tex"];
+
 // Every file path the payload names under the view's keys, in the payload's own order; a dotted key reaches into a nested object.
 export function filesOf(payload: Payload, keys: readonly string[]): string[] {
   return keys.flatMap((key) => {

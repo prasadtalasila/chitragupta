@@ -88,6 +88,11 @@ describe("the step catalogue", () => {
     expect([homes().get("POST /api/draft/references"), homes().get("POST /api/draft/dossier/set-language")]).toEqual([["step content"], ["step scope"]]);
   });
 
+  it("sends the evidence file to Render", () => {
+    expect(stepOf("evidence-sidecar")!.id).toBe("render");
+    expect(homes().get("POST /api/draft/evidence")).toEqual(["step render"]);
+  });
+
   it("holds one Backup step", () => {
     expect(CATALOGUE.filter((step) => step.group === "backup").map((step) => [step.id, step.guided])).toEqual([
       ["versions", true],

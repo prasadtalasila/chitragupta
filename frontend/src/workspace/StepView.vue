@@ -41,7 +41,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <OutlineSplit v-else-if="step.view === 'outline'" :draft="draft" :entry="entry" class="min-h-0 flex-1" @changed="emit('changed')" />
     <NotWritten v-else-if="held" :draft="draft" :stage="held" @go="emit('select', 'skeleton')" @kept="emit('changed')" />
     <SkeletonStep v-else-if="step.view === 'skeleton'" :key="`skeleton ${draft}`" ref="shown" :draft="draft" :entry="entry" :mode="mode" :bare="bare" class="min-h-0 flex-1" @mode="emit('mode', $event)" @changed="emit('changed')" />
-    <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
+    <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <VersionsView v-else-if="step.view === 'versions'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
     <ChecksView v-else-if="step.view === 'checks'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />

@@ -85,10 +85,9 @@ export const CATALOGUE: readonly Step[] = [
     also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton"],
   }),
   step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"], also: ["POST /api/draft/references"] }),
-  step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
+  step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"], also: ["POST /api/draft/evidence"] }),
   // The carry routes are the dialog's and this view's own, as the picks are, so no generic runs view hosts them.
   step("carries", "draft", "Carries", "carries", []),
-  step("evidence-sidecar", "draft", "Evidence sidecar", "runs", ["POST /api/draft/evidence"]),
   step("figures", "draft", "Figures", "runs", [
     "GET /api/draft/figures",
     "GET /api/figure/check",
@@ -173,6 +172,7 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   references: { label: "References", opens: { step: "content" } },
   tldr: { label: "TL;DR", opens: { step: "content" } },
   language: { label: "Language", opens: { step: "scope" } },
+  "evidence-sidecar": { label: "Evidence sidecar", opens: { step: "render" } },
   evidence: { opens: { step: "outline", retrieval: "open" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },

@@ -134,8 +134,9 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
   it("Draft › Render's files with the PDF in the viewer", { timeout: 4 * SLOW }, async () => {
     await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] [data-rerender]`);
     await page.locator(`${VIEW} [data-rerender]`).click();
-    await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
-    await page.waitForFunction(() => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4, { timeout: 4 * SLOW });
+    await page.locator('[data-choice="defaults"]').click();
+    await page.waitForSelector(`${VIEW} [data-render-progress]`);
+    await page.waitForSelector(`${VIEW} [data-render-progress]`, { hidden: true, timeout: 4 * SLOW });
     const chapter = join(app.project, "content", "drafts", "dt-overview", "staleness-chapter.md");
     const later = new Date(Date.now() + 60_000);
     utimesSync(chapter, later, later);

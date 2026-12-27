@@ -21,6 +21,9 @@
     },
     "stale": {
       "type": "boolean"
+    },
+    "evidence": {
+      "$ref": "#/$defs/EvidenceFiles"
     }
   },
   "required": [
@@ -28,10 +31,40 @@
     "folder",
     "draft_modified",
     "files",
-    "stale"
+    "stale",
+    "evidence"
   ],
   "additionalProperties": false,
   "$defs": {
+    "EvidenceFiles": {
+      "title": "EvidenceFiles",
+      "type": "object",
+      "description": "`papers` and `quotes` count what a file made now would hold. `genre_emits` is whether the draft's genre has a skill that makes one.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RenderedFile"
+          }
+        },
+        "papers": {
+          "type": "integer"
+        },
+        "quotes": {
+          "type": "integer"
+        },
+        "genre_emits": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "files",
+        "papers",
+        "quotes",
+        "genre_emits"
+      ],
+      "additionalProperties": false
+    },
     "RenderedFile": {
       "title": "RenderedFile",
       "type": "object",

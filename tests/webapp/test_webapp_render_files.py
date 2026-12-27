@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from tests.webapp.authored import HEADERS, SURVEY, UNIT_DRAFT
+from tests.webapp.authored import HEADERS, SURVEY, SURVEY_DOSSIER, TRUST, TUTORIAL, UNIT_DRAFT
 
 RENDERED = "content/rendered/dt-overview"
 ORDER = ["pdf", "md", "tex", "docx"]
@@ -77,6 +77,94 @@ def test_a_draft_not_on_disk_is_404(project, client):
 
 def test_the_route_takes_no_other_parameter(project, client):
     assert _get(client, write="1").status_code == 422
+
+
+NOW = 2_000_000_000 * 10**9
+SECOND = 10**9
+
+
+@pytest.fixture
+def sidecar(project):
+    """The survey's sources all of one time, and a way to put an evidence file down beside them."""
+    for source in (SURVEY, f"{SURVEY_DOSSIER}/evidence.md"):
+        _set_mtime(project / source, NOW)
+
+    def put(fmt, seconds):
+        path = project / RENDERED / f"survey.evidence.{fmt}"
+        path.write_text("evidence", encoding="utf-8")
+        _set_mtime(path, NOW + seconds * SECOND)
+
+    return put
+
+
+def _evidence(client, draft=SURVEY):
+    return _files(client, draft)["evidence"]
+
+
+def _shown(evidence):
+    return {
+        entry["format"]: entry["stale"] for entry in evidence["files"] if entry["path"] is not None
+    }
+
+
+def test_the_evidence_counts_what_the_draft_cites_and_keeps_words_from(project, client):
+    found = _evidence(client)
+    assert (found["papers"], found["quotes"], found["genre_emits"]) == (5, 5, True)
+    assert [entry["format"] for entry in found["files"]] == ORDER
+    assert _shown(found) == {}
+    kept = project / SURVEY_DOSSIER / "evidence.md"
+    first = "## `sample_dt_overview_2024`\n\nquote: One span.\nquote: Another span.\n"
+    kept.write_text(f"{first}\n## `sample_absent_2020`\n\nquote: Not cited.\n", encoding="utf-8")
+    found = _evidence(client)
+    assert (found["papers"], found["quotes"]) == (1, 2)
+
+
+def test_a_draft_with_no_dossier_has_no_quotes_and_a_genre_nobody_knows(project, client):
+    (project / "content/drafts/loose.md").write_text("# D\n\nText.\n", encoding="utf-8")
+    found = _evidence(client, "content/drafts/loose.md")
+    assert (found["papers"], found["quotes"], found["genre_emits"]) == (0, 0, True)
+
+
+def test_a_latex_draft_is_read_by_its_own_citations(project, client):
+    assert _evidence(client, TRUST)["papers"] > 0
+
+
+def test_a_genre_whose_skill_makes_no_evidence_file_says_so(project, client):
+    assert _evidence(client, TUTORIAL)["genre_emits"] is False
+
+
+def test_an_evidence_file_as_new_as_its_sources_is_current(project, client, sidecar):
+    sidecar("md", 0)
+    sidecar("pdf", 1)
+    found = _evidence(client)
+    assert _shown(found) == {"pdf": False, "md": False}
+    assert found["files"][0]["path"] == f"{RENDERED}/survey.evidence.pdf"
+
+
+@pytest.mark.parametrize("source", [SURVEY, f"{SURVEY_DOSSIER}/evidence.md"])
+def test_an_evidence_file_older_than_either_source_is_stale(project, client, sidecar, source):
+    sidecar("md", 1)
+    sidecar("pdf", 1)
+    _set_mtime(project / source, NOW + 2 * SECOND)
+    answer = _files(client)
+    assert _shown(answer["evidence"]) == {"pdf": True, "md": True}
+
+
+def test_a_stale_evidence_file_does_not_make_the_render_stale(project, client, sidecar):
+    for fmt in ("pdf", "md"):
+        _set_mtime(project / RENDERED / f"survey.{fmt}", NOW)
+    sidecar("md", -1)
+    assert _files(client)["stale"] is False
+
+
+@pytest.mark.parametrize("markdown", [2, None])
+def test_an_evidence_pdf_older_than_its_markdown_is_never_offered(
+    project, client, sidecar, markdown
+):
+    sidecar("pdf", 1)
+    if markdown is not None:
+        sidecar("md", markdown)
+    assert "pdf" not in _shown(_evidence(client))
 
 
 def _markdown(client, draft=SURVEY):
