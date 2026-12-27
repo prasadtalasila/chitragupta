@@ -18,6 +18,7 @@ from chitragupta.cli.draft._dossier_init_parser import add_init_parser
 from chitragupta.cli.draft._dossier_outline_edits import add_outline_edit_parsers
 from chitragupta.cli.draft._dossier_run import BUILDS, RENDERS, run
 from chitragupta.cli.draft._dossier_stage import add_skeleton_draft_parsers
+from chitragupta.cli.draft._dossier_upkeep import add_upkeep_parser
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.progname import prog_for
 
@@ -210,6 +211,13 @@ def _add_list_parser(sub) -> None:
     p_list.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
+def _add_look_parsers(sub) -> None:
+    _add_check_evidence_parser(sub)
+    add_upkeep_parser(sub)
+    add_discover_parser(sub)
+    _add_list_parser(sub)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} dossier",
@@ -236,9 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_outline_edit_parsers(sub)
     _add_set_language_parser(sub)
     _add_acronyms_suggest_parser(sub)
-    _add_check_evidence_parser(sub)
-    add_discover_parser(sub)
-    _add_list_parser(sub)
+    _add_look_parsers(sub)
     add_backup_parsers(sub)
     _add_style_parser(sub)
     return parser

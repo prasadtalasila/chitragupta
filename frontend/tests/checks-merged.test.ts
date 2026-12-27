@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOGUE, CHECK_RUNS, MERGED, stepOf } from "@/workspace/catalogue";
-import { QUESTIONS } from "@/checks/questions";
+import { FIGURE, QUESTIONS } from "@/checks/questions";
 import { placeOf } from "@/document/focus";
 
 import { checksServer, find, open, press, shown } from "./checks-dom";
@@ -49,13 +49,13 @@ describe("a link to a check's old step", () => {
 describe("the Checks step", () => {
   it("comes first in Review, guided, and takes over twelve steps", () => {
     const review = CATALOGUE.filter((step) => step.group === "review").map((step) => step.id);
-    expect(review).toEqual(["checks", "style", "report", "figure"]);
+    expect(review).toEqual(["checks", "style", "report"]);
     expect(stepOf("checks")).toMatchObject({ label: "Checks", view: "checks", guided: true, runs: [], marks: [] });
     expect(Object.entries(MERGED).filter(([, found]) => found.opens.step === "checks").map(([id, found]) => [id, found.opens.check])).toEqual(expect.arrayContaining(Object.entries(OLD)));
   });
 
   it("asks a question of every check whose runs it holds, and runs each by one of them", () => {
-    const asked = QUESTIONS.flatMap((group) => group.checks);
+    const asked = [...QUESTIONS.flatMap((group) => group.checks), FIGURE];
     expect(asked.map((each) => each.aid).sort()).toEqual(Object.keys(CHECK_RUNS).sort());
     for (const each of asked) expect(CHECK_RUNS[each.aid]).toContain(each.run);
   });

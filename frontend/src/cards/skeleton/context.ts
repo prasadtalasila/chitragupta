@@ -141,7 +141,7 @@ export function skeletonContext(source: SkeletonSource) {
   function dropped(citekey: string, prunable: boolean): void {
     source.editor!.dropClaim(SKELETON_NAME, own.dropping!.id);
     own.dropping = null;
-    own.note = prunable ? `Nothing cites ${citekey} now, so its evidence.md block can be pruned (Dossier › Prune).` : null;
+    own.note = prunable ? `Nothing cites ${citekey} now, so its evidence.md block can be pruned (Dossier › Upkeep).` : null;
     void steps.refresh(source.draft);
     void store.refresh(source.draft);
   }

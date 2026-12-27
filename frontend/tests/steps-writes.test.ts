@@ -50,8 +50,8 @@ describe("the output steps' writes", () => {
     expect(useConsoleStore().last!.failed).toBe(false);
   });
 
-  it("reads the steps again after a write of a step that is a row of commands", async () => {
-    const { wrapper, fetcher } = await stepsAt(observer, 1440, {}, "?step=figures");
+  it("reads the steps again after a command of the Report step wrote", async () => {
+    const { wrapper, fetcher } = await stepsAt(observer, 1440, {}, "?step=report");
     const before = calls(fetcher, "steps=true");
     wrapper.findComponent(RunsView).vm.$emit("wrote");
     await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));

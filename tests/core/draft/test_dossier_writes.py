@@ -144,6 +144,7 @@ class TestBuildDossierPrune:
             "draft": dossier.draft_relpath(draft),
             "apply": False,
             "results": {"cut_2023": _prune.WOULD_REMOVE},
+            "said": "evidence.md has notes on 1 paper the draft does not cite.",
             "notes": [],
         }
         assert verdicts.exit_code("draft dossier prune", payload) == 0

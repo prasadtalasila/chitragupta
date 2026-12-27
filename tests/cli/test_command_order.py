@@ -59,7 +59,7 @@ ORDER = {
         "verbatim-cards",
         "feedback",
     ],
-    "figure": ["sync", "new", "look", "check"],
+    "figure": ["list", "sync", "new", "look", "check"],
 }
 
 

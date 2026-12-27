@@ -29,7 +29,7 @@ NEW_DRAFT = "New draft on Home (`draft dossier init`)"
 CREATED_BY = {
     "scope.md": NEW_DRAFT,
     "outline.md": "Write the outline (`draft dossier skeleton`)",
-    "sections.md": "Write sections.md (`draft dossier sections`)",
+    "sections.md": "Write it from the draft (`draft dossier sections`)",
     "steering.md": NEW_DRAFT,
 }
 Name = Literal["scope.md", "outline.md", "sections.md", "steering.md"]
@@ -42,6 +42,7 @@ ORDER = (
     "retrieval.md",
     "steering.md",
     "revisions.md",
+    "figure-conventions.md",
     "README.md",
 )
 Readable = Literal[
@@ -53,6 +54,7 @@ Readable = Literal[
     "retrieval.md",
     "steering.md",
     "revisions.md",
+    "figure-conventions.md",
     "README.md",
 ]
 MOVED = "This file changed on disk since you opened it, perhaps by the agent or in a terminal."

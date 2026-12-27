@@ -120,12 +120,12 @@ describe("the draft's steps, on a copy of the sample project", () => {
 
   it("adds a step with + Add a step, brings the Dossier group with a Dossier step, hides an unticked guided step, and resets", async () => {
     await openPalette(page);
-    await tick(page, "status");
+    await tick(page, "upkeep");
     await tick(page, "scope");
     await page.waitForFunction((menu) => [...document.querySelectorAll(`${menu} [data-group] h3`)].some((found) => found.textContent === "Dossier"), {}, MENU);
     expect(await page.$(`${MENU} [data-step-id="scope"]`)).toBeNull();
     const kept = await page.evaluate((key) => localStorage.getItem(key), `chitragupta.steps.${SURVEY}`);
-    expect(JSON.parse(kept!)).toContain("status");
+    expect(JSON.parse(kept!)).toContain("upkeep");
     await page.type(`${PALETTE} [data-palette-search]`, "verbatim locate");
     expect(await page.$$eval(`${PALETTE} label:has([data-tick])`, (found) => found.map((label) => label.textContent?.trim()))).toEqual(["Checksguided"]);
     await page.click(`${PALETTE} [data-reset-guided]`);
@@ -135,9 +135,11 @@ describe("the draft's steps, on a copy of the sample project", () => {
     expect(await page.$(`${MENU} [data-step-id="scope"]`)).not.toBeNull();
   });
 
-  it("shows a step the link names though it is not ticked, and runs its read to the console", async () => {
-    await goTo(page, "status");
+  it("shows a step the link names though it is not ticked, and runs a read of its More to the console", async () => {
+    await goTo(page, "upkeep");
     expect(await page.$eval("[data-not-ticked]", (found) => found.textContent ?? "")).toContain("Not in your steps");
+    await page.locator(`${VIEW} [data-upkeep-more] summary`).click();
+    await page.locator(`${VIEW} [data-run="GET /api/draft/dossier/status"]`).click();
     await page.waitForSelector(`${VIEW} [data-run-form] button[type=submit]`);
     await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await logged(page, "chitragupta draft dossier status");

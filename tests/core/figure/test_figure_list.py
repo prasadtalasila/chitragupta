@@ -1,0 +1,177 @@
+import os
+
+import pytest
+
+from chitragupta.core import config
+from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier._figure_conventions import switch_on
+from chitragupta.core.figure._block import load_house
+from chitragupta.core.figure._list import build_figure_list
+from chitragupta.core.figure._look import look
+from chitragupta.core.refusals import NotFound
+from tests.conftest import FIGURE_PICTURE as PICTURE
+
+TEXT = "# A\n\n<!-- figure: figures/flow -->\n\n<!-- figure: figures/gone -->\n"
+
+
+@pytest.fixture
+def draft(isolated_config, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
+    path = config.DRAFTS_DIR / "dt" / "survey.md"
+    (path.parent / "figures").mkdir(parents=True)
+    path.write_text(TEXT, encoding="utf-8")
+    return path
+
+
+def drawn(draft, name="flow", text=None, twin=False):
+    path = draft.parent / "figures" / f"{name}.tex"
+    path.write_text(load_house().text + PICTURE if text is None else text, encoding="utf-8")
+    if twin:
+        path.with_suffix(".txt").write_text("ascii", encoding="utf-8")
+    return path
+
+
+def listed(draft):
+    return build_figure_list(draft)["figures"]
+
+
+class TestTheFigures:
+    def test_one_the_draft_names_with_its_line_and_twin(self, draft):
+        drawn(draft, twin=True)
+        assert listed(draft) == [
+            {
+                "path": "content/drafts/dt/figures/flow.tex",
+                "name": "figures/flow",
+                "line": 3,
+                "marker": "<!-- figure: figures/flow -->",
+                "twin": "content/drafts/dt/figures/flow.txt",
+                "sync": "current",
+                "said": "The house style is up to date.",
+                "look": None,
+            }
+        ]
+
+    def test_a_marker_with_no_file_is_named_with_its_line(self, draft):
+        drawn(draft)
+        payload = build_figure_list(draft)
+        assert payload["missing"] == [{"name": "figures/gone", "line": 5}]
+        assert payload["draft"] == "content/drafts/dt/survey.md"
+        assert payload["folder"] == "content/drafts/dt/figures"
+        assert "pipeline" in payload["layouts"]
+
+    def test_a_marker_shown_in_code_names_no_figure(self, draft):
+        draft.write_text(f"# A\n\n```\n{TEXT}```\n", encoding="utf-8")
+        payload = build_figure_list(draft)
+        assert (payload["figures"], payload["missing"]) == ([], [])
+
+    def test_one_beside_the_draft_that_no_draft_there_names_comes_last(self, draft):
+        drawn(draft)
+        drawn(draft, "alone")
+        drawn(draft, "theirs")
+        draft.with_name("other.md").write_text("<!-- figure: figures/theirs -->\n", "utf-8")
+        assert [(e["name"], e["line"]) for e in listed(draft)] == [
+            ("figures/flow", 3),
+            ("figures/alone", None),
+        ]
+
+    def test_one_named_twice_is_listed_once(self, draft):
+        draft.write_text(TEXT + "\n<!-- figure: figures/flow -->\n", encoding="utf-8")
+        drawn(draft)
+        assert [e["line"] for e in listed(draft)] == [3]
+
+    def test_a_latex_draft_names_its_figures_by_input_and_by_comment(self, draft):
+        tex = draft.with_name("chapter.tex")
+        tex.write_text(
+            "\\section{A}\n\\input{figures/flow.tex}\n% figure: figures/flow\n"
+            "\\input{elsewhere}\n\\input{figures/none.tex}\n% figure: figures/gone\n",
+            encoding="utf-8",
+        )
+        drawn(draft)
+        payload = build_figure_list(tex)
+        assert [(e["name"], e["line"]) for e in payload["figures"]] == [("figures/flow", 2)]
+        assert payload["missing"] == [{"name": "figures/gone", "line": 6}]
+        assert (
+            payload["figures"][0]["marker"] == "\\input{figures/flow.tex}\n% figure: figures/flow"
+        )
+
+    def test_a_draft_that_is_not_there_is_refused(self, draft):
+        with pytest.raises(NotFound, match="No such draft"):
+            build_figure_list(draft.with_name("none.md"))
+
+    def test_a_file_outside_the_drafts_is_refused(self, draft, tmp_path):
+        other = tmp_path / "x.md"
+        other.write_text("x", encoding="utf-8")
+        with pytest.raises(dossier.DossierError):
+            build_figure_list(other)
+
+    def test_with_no_figures_folder_there_is_nothing(self, draft):
+        (draft.parent / "figures").rmdir()
+        draft.write_text("# A\n", encoding="utf-8")
+        payload = build_figure_list(draft)
+        assert (payload["figures"], payload["missing"]) == ([], [])
+
+
+class TestTheHouseStyle:
+    @pytest.mark.parametrize(
+        ("text", "sync", "said"),
+        [
+            (PICTURE, "missing", "The house style is not in this figure yet."),
+            ("no picture", "no-picture", "This file holds no picture."),
+        ],
+    )
+    def test_its_state_in_words(self, draft, text, sync, said):
+        drawn(draft, text=text)
+        (found,) = listed(draft)
+        assert (found["sync"], found["said"]) == (sync, said)
+
+    def test_an_edited_block_and_a_file_that_is_not_text(self, draft):
+        path = drawn(draft, text=load_house().text.replace("0.95pt", "0.9pt", 1) + PICTURE)
+        assert listed(draft)[0]["said"] == (
+            "Someone edited the house style in this figure, so an update leaves it as it is."
+        )
+        path.write_bytes(b"\xff\xfe\xff")
+        assert listed(draft)[0]["said"] == "It was not checked: not UTF-8."
+
+
+class TestThePicture:
+    def test_it_is_named_while_it_is_of_the_figure_as_it_is(self, draft, fake_tex):
+        path = drawn(draft)
+        look(path)
+        assert listed(draft)[0]["look"] == "content/rendered/dt/figures/flow.look.png"
+        path.write_text(PICTURE, encoding="utf-8")
+        assert listed(draft)[0]["look"] is None
+
+
+class TestTheConventions:
+    def test_a_draft_with_no_genre_is_not_offered_them(self, draft):
+        assert build_figure_list(draft)["conventions"] == {
+            "name": None,
+            "offered": False,
+            "said": "A survey, a thesis chapter or a textbook chapter can use them.",
+        }
+
+    def test_a_survey_can_switch_them_on(self, draft):
+        dossier.init(draft, "survey")
+        assert build_figure_list(draft)["conventions"] == {
+            "name": None,
+            "offered": True,
+            "said": "This draft does not use them.",
+        }
+
+    def test_once_on_it_says_whether_the_agent_has_learnt_any(self, draft):
+        dossier.init(draft, "survey")
+        switch_on(draft, "survey")
+        found = build_figure_list(draft)["conventions"]
+        assert found["name"] == "figure-conventions.md" and not found["offered"]
+        assert found["said"] == "Switched on. The agent has not learnt any yet."
+        path = dossier.dossier_dir(draft) / "figure-conventions.md"
+        path.write_text(path.read_text("utf-8") + "\n## 1. First\n\nx\n", encoding="utf-8")
+        said = build_figure_list(draft)["conventions"]["said"]
+        assert said == "Learnt from the source figures of 1 section."
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a symlink")
+def test_a_link_out_of_the_drafts_folder_is_not_listed(draft, tmp_path):
+    (tmp_path / "x.tex").write_text(PICTURE, encoding="utf-8")
+    (draft.parent / "figures" / "flow.tex").symlink_to(tmp_path / "x.tex")
+    assert listed(draft) == []

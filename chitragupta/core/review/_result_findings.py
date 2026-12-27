@@ -3,14 +3,17 @@ words where the report holds them, and the aid's words about them.
 """
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import TypedDict
 
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES
 from chitragupta.core.review._digest_render import _excerpt
 from chitragupta.core.review._quotation_render import _near, which
 from chitragupta.core.review._result_authors import declared, shown
 from chitragupta.core.review._result_phrases import reason, top
 from chitragupta.core.review._result_words import in_doubt, share
+from chitragupta.core.review.figure_layout._report import finding_text
 from chitragupta.core.review.verbatim_check._scan_notes import _page_range
 
 
@@ -165,6 +168,13 @@ def _author(row: dict, rows: list[dict]) -> CheckFinding:
     )
 
 
+def _figure(_: dict, rows: list[dict]) -> list[CheckFinding]:
+    return [
+        _finding({"id": str(index)}, draft_relpath(Path(row["figure"])), finding_text(row))
+        for index, row in enumerate(rows)
+    ]
+
+
 _ROW: dict[str, Callable[[dict], CheckFinding]] = {
     "provenance": _provenance,
     "support": _support,
@@ -179,6 +189,7 @@ _WHOLE: dict[str, Callable[[dict, list[dict]], list[CheckFinding]]] = {
     "quotation": _quotation,
     "coverage": _coverage,
     "authorship": _authorship,
+    "figure": _figure,
     "union": _union,
 }
 

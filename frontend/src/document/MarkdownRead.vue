@@ -27,6 +27,7 @@ const props = defineProps<{
   // The text is an outline: its sections and picks fold, its picks at first.
   outline?: boolean;
   lower?: number;
+  fields?: boolean;
   chosen?: number | null;
 }>();
 const emit = defineEmits<{ edit: [line: number]; chosen: [line: number | null]; scrolled: []; matched: [count: number] }>();
@@ -39,7 +40,7 @@ const root = ref<HTMLElement | null>(null);
 const cites = citeListeners(citeHost, root);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
-const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active, lower: props.lower }));
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active, lower: props.lower, fields: props.fields }));
 const aimed = ref<{ line: number | null; key: string } | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {

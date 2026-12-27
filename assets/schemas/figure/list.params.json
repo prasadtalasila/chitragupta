@@ -1,0 +1,17 @@
+{
+  "leaf": "figure list",
+  "help": "a draft's figures, each with its house style's state and its picture",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    }
+  ]
+}

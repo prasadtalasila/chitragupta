@@ -8,6 +8,7 @@ from chitragupta.core import config
 from chitragupta.core.draft.authorship import PERSON
 from chitragupta.core.review._authorship_render import AGENTS, NO_RUNS, RUN_OPEN
 from chitragupta.core.review._result_digest import digest
+from chitragupta.core.review._result_figure import figure
 from chitragupta.core.review._result_phrases import joined, none_of, number, top, was
 from chitragupta.core.review._result_verbatim import verbatim
 
@@ -211,6 +212,7 @@ SENTENCES: dict[str, Callable[[dict, list[dict]], str]] = {
     "uncited": _uncited,
     "synthesis": _synthesis,
     "authorship": _authorship,
+    "figure": figure,
     "digest": digest,
     "union": _union,
 }

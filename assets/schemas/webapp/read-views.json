@@ -117,6 +117,17 @@
     "optional": []
   },
   {
+    "path": "/api/draft/dossier/upkeep",
+    "leaf": "draft dossier upkeep",
+    "fields": {
+      "draft": "draft",
+      "job": "job"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/dossier/sections",
     "leaf": "draft dossier sections",
     "fields": {
@@ -615,6 +626,16 @@
     "path": "/api/doctor",
     "leaf": "doctor",
     "fields": {},
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/figure/list",
+    "leaf": "figure list",
+    "fields": {
+      "draft": "draft"
+    },
     "only": {},
     "single": [],
     "optional": []

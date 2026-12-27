@@ -18,6 +18,8 @@ export interface ReadContext {
   untitled?: boolean;
   // How many more levels down headings are announced, where the text sits under a heading of the page.
   lower?: number;
+  // The text is kept evidence: each of its fields starts a line, its name set apart.
+  fields?: boolean;
 }
 
 interface Env extends MarkdownEnv {
@@ -34,6 +36,7 @@ const MARKER = /^<!--\s*figure:\s*(\S+?)\s*-->\s*$/;
 const CITEKEY = new RegExp(`@(${PANDOC_KEY})`, "gu");
 const OPENS = new RegExp(`@${PANDOC_KEY}`, "u");
 const BARE = new RegExp(`${NOT_EMAIL}@(${PANDOC_KEY})`, "uy");
+const FIELD = /^(relevance|claim|quote|support|figures \([^)]*\)):\s*/;
 const EXPLICIT = /\s*\{#([^\s}]+)[^}]*\}\s*$/;
 
 export function twinOf(path: string): string {
@@ -171,6 +174,20 @@ function announceLower(state: StateCore): void {
   }
 }
 
+function evidenceFields(state: StateCore): void {
+  if (!(state.env as Env).context.fields) return;
+  for (const { children } of state.tokens) {
+    children?.forEach((child, index) => {
+      const before = children[index - 1];
+      const found = child.type === "text" && (!before || before.type === "softbreak") ? FIELD.exec(child.content) : null;
+      if (!found) return;
+      if (before) before.type = "hardbreak";
+      child.type = "draft_field";
+      child.meta = { name: found[1]!, rest: child.content.slice(found[0].length) };
+    });
+  }
+}
+
 function figureBody(path: string, env: Env, block: boolean): string {
   const found = env.context.figures[path];
   if (found === undefined) {
@@ -207,7 +224,12 @@ export function createRenderer(): MarkdownIt {
   md.core.ruler.after("inline", "draft_anchors", autoAnchors);
   md.core.ruler.after("inline", "draft_levels", announceLower);
   md.core.ruler.after("inline", "draft_places", locateCites);
+  md.core.ruler.push("draft_fields", evidenceFields);
   md.core.ruler.push("draft_lines", alignAndNumber);
+  md.renderer.rules.draft_field = (tokens, index) => {
+    const { name, rest } = tokens[index]!.meta as { name: string; rest: string };
+    return `<span class="draft-field">${escapeHtml(name)}</span> ${escapeHtml(rest)}`;
+  };
   md.renderer.rules.draft_hidden = () => "";
   md.renderer.rules.draft_cites = (tokens, index, _options, env) => {
     const inside = tokens[index]!.content;

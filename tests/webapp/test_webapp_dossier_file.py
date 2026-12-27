@@ -226,3 +226,15 @@ def test_a_journal_naming_another_file_refuses_nothing(project, client):
     found = _read(client)
     unfinished(project / SURVEY_DOSSIER / "outline.md")
     assert _save(client, found["text"] + "\nMore.\n", found["expect"]).status_code == 200
+
+
+def test_the_figure_conventions_are_read_and_never_saved(project, client):
+    refused = _get(client, "figure-conventions.md")
+    assert refused.status_code == 404
+    path = project / SURVEY_DOSSIER / "figure-conventions.md"
+    path.write_text("# Figure conventions\n", encoding="utf-8")
+    found = _read(client, "figure-conventions.md")
+    assert (found["text"], found["editable"]) == ("# Figure conventions\n", False)
+    names = [entry["name"] for entry in _files(client).json()["files"]]
+    assert names[-2:] == ["figure-conventions.md", "README.md"]
+    assert _save(client, "x", found["expect"], "figure-conventions.md").status_code == 422

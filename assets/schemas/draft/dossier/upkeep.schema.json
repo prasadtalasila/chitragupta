@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:draft/dossier/upkeep",
+  "title": "DossierUpkeepPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "draft dossier upkeep",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UpkeepJob"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "jobs",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "UpkeepJob": {
+      "title": "UpkeepJob",
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string"
+        },
+        "said": {
+          "type": "string"
+        },
+        "found": {
+          "type": "boolean"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocked": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "said",
+        "found",
+        "lines",
+        "blocked"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

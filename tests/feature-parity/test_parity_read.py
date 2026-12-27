@@ -37,7 +37,7 @@ from chitragupta.webapp._routes.read_views import VIEWS
 from tests.webapp.conftest import AUTH
 
 WA1_ROWS = {4, 10, 13, 23, 29, 33, 42, 44, 50, 57, 58, 69}
-DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55, 107, 133, 153, 161}
+DRAFTING_ROWS = {17, 19, 24, 26, 28, 35, 40, 45, 48, 54, 55, 107, 133, 153, 161, 164}
 REVIEW_ROWS = {
     61,
     62,
@@ -60,7 +60,7 @@ REVIEW_ROWS = {
     135,
     162,
 }
-PROJECT_ROWS = {5, 89, 92, 96}
+PROJECT_ROWS = {5, 89, 92, 96, 163}
 PAPER_ROWS = {104, 105}
 STYLE_ROWS = {99, 102, 110}
 TOPIC_ROWS = {6}
@@ -114,7 +114,7 @@ def test_every_read_row_and_every_view_has_a_case():
     rows = WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS
     rows = rows | TOPIC_ROWS | CITATION_ROWS | QUERY_ROWS | PREFERENCE_ROWS
     assert {case.row for case in CASES} == rows
-    assert len({case.path for case in CASES}) == 62
+    assert len({case.path for case in CASES}) == 64
     assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
 
 

@@ -5,7 +5,6 @@ import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import type { Focus } from "@/document/focus";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import RenderView from "@/outputs/RenderView.vue";
-import RunsView from "@/runs/RunsView.vue";
 import TokensPanel from "@/tokens/TokensPanel.vue";
 import VersionsView from "@/versions/VersionsView.vue";
 
@@ -20,13 +19,15 @@ const NotWritten = defineAsyncComponent(() => import("@/skeleton/NotWritten.vue"
 const SkeletonStep = defineAsyncComponent(() => import("@/skeleton/SkeletonStep.vue"));
 const ChecksView = defineAsyncComponent(() => import("@/checks/ChecksView.vue"));
 const StyleView = defineAsyncComponent(() => import("@/style/StyleView.vue"));
+const FiguresView = defineAsyncComponent(() => import("@/figures/FiguresView.vue"));
+const WorkingNotes = defineAsyncComponent(() => import("@/notes/WorkingNotes.vue"));
+const UpkeepView = defineAsyncComponent(() => import("@/upkeep/UpkeepView.vue"));
 const CarriesPanel = defineAsyncComponent(() => import("@/carry/CarriesPanel.vue"));
 
 const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null; stage?: StepsEntry["stage"]; bare?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; select: [step: string] }>();
 const shown = ref<{ reload(): Promise<void> | undefined; refresh?(): Promise<void> } | null>(null);
 const held = computed(() => (props.step.id === "content" && unwritten(props.stage) ? props.stage! : null));
-const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
 
 function moved(): void {
   void shown.value!.refresh!();
@@ -48,8 +49,10 @@ defineExpose({ reload: () => shown.value?.reload() });
     <ChecksView v-else-if="step.view === 'checks'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
     <StyleView v-else-if="step.view === 'style'" :key="`style ${draft}`" ref="shown" :draft="draft" :stage="stage" @changed="emit('changed')" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
-    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
-    <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
+    <FiguresView v-else-if="step.view === 'figures'" :key="`figures ${draft}`" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <WorkingNotes v-else-if="step.view === 'notes'" :key="`notes ${draft}`" ref="shown" :draft="draft" :entry="entry" :mode="mode" @mode="emit('mode', $event)" @changed="emit('changed')" />
+    <UpkeepView v-else-if="step.view === 'upkeep'" :key="`upkeep ${draft}`" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <DraftDocument v-else :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, editInView }">
         <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
         <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />

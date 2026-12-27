@@ -209,6 +209,16 @@ def look(figure: Path, out_dir: Path | None = None, page: Page | None = None) ->
     return _current(figure, key, out_dir) or _build(figure, source, key, out_dir, on)
 
 
+def picture_of(figure: Path) -> Path | None:
+    """The PNG `look` made of the figure as it is now, and nothing is made here."""
+    try:
+        source = figure.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return None
+    found = _current(figure, digest(source, page_for(figure)[0]), None)
+    return found and found.png
+
+
 class LookFiles(TypedDict):
     action: str
     pdf: str

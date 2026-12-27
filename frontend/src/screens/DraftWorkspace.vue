@@ -106,6 +106,7 @@ watch(
   (asked) => {
     const merged = typeof asked === "string" ? mergedOf(asked) : null;
     if (merged) setQuery({ against: undefined, version: undefined, ...merged.opens });
+    if (asked === "checks" && route.query.check === "figure") setQuery({ step: "figures", check: undefined });
   },
   { immediate: true },
 );
@@ -150,7 +151,7 @@ function select(id: string): void {
   const line = focus.value?.key ? {} : { line: undefined };
   // Retrieval lies over the outline where both do not fit, so choosing Outline shows the outline.
   const beside = id === "retrieval" ? {} : { retrieval: undefined };
-  setQuery({ step: id, ...beside, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
+  setQuery({ step: id, part: undefined, ...beside, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
 }
 
 function openGroup(group: Group): void {

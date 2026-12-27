@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { vi } from "vitest";
+import { createMemoryHistory, createRouter } from "vue-router";
 
 import type { RenderedFiles } from "@/api/generated/api/rendered-files";
 import { postWrite } from "@/api/outputs";
@@ -18,10 +19,13 @@ export function leave(): void {
 }
 
 export function page() {
+  const history = createMemoryHistory();
+  history.replace("/drafts/dt-overview/survey");
+  const router = createRouter({ history, routes: [{ path: "/:rest(.*)*", component: { render: () => null } }] });
   const wrapper = mount(RenderView, {
     props: { draft: DRAFT },
     attachTo: document.body,
-    global: { stubs: { RouterLink: { props: ["to"], template: "<a :href='to'><slot /></a>" } } },
+    global: { plugins: [router] },
   });
   mounted.push(wrapper);
   return wrapper;

@@ -339,6 +339,10 @@
   --author: var(--author-6);
 }
 
+.draft-field {
+  color: var(--muted-foreground);
+  font-size: 0.85em;
+}
 .draft-cite-tip {
   position: absolute;
   bottom: 100%;

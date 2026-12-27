@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute } from "vue-router";
 
 import type { EvidenceFiles, RenderedFile } from "@/api/generated/api/rendered-files";
 import ChoiceMenu from "@/components/ChoiceMenu.vue";
 import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
-import { draftUrl, keyOf } from "@/lib/draftUrls";
-import { useLandingStore } from "@/stores/landing";
 
 import { LABELS, nameOf, VIEWABLE } from "./files";
 import { clock, sizeOf } from "./stamps";
@@ -16,13 +14,10 @@ const props = defineProps<{ draft: string; evidence: EvidenceFiles; making: bool
 const emit = defineEmits<{ make: [format: string]; view: [file: RenderedFile]; download: [file: RenderedFile] }>();
 
 const FORMATS = Object.entries(LABELS).map(([id, label]) => ({ id, label }));
-const landing = useLandingStore();
+const route = useRoute();
 const present = computed(() => props.evidence.files.filter((file) => file.path));
 const folded = computed(() => !props.evidence.genre_emits);
-const link = computed(() => {
-  const key = keyOf(props.draft, landing.dossiers);
-  return key && draftUrl(key, "dossier", "evidence.md");
-});
+const link = computed(() => ({ path: route.path, query: { ...route.query, step: "working-notes", tab: "evidence" } }));
 const makeLabel = computed(() => (props.making ? "Making it…" : present.value.length ? "Make it again" : "Make it"));
 
 function counted(count: number, one: string): string {
@@ -37,7 +32,7 @@ function counted(count: number, one: string): string {
       <p>Lists each cited paper you kept exact words from, with those words. Give it to a supervisor or examiner who wants to check your sources. It holds copyrighted wording, so do not publish it.</p>
       <p v-if="evidence.problem" data-evidence-problem role="alert" class="text-destructive break-words whitespace-pre-line">{{ evidence.problem }}</p>
       <p v-else-if="!evidence.quotes" data-evidence-none class="text-muted-foreground">
-        Nothing is quoted yet from the papers this draft cites: add a <code class="text-xs">quote:</code> line under a paper in <RouterLink v-if="link" :to="link" class="text-foreground underline underline-offset-2">evidence.md</RouterLink><template v-else>evidence.md</template>.
+        Nothing is quoted yet from the papers this draft cites: add a <code class="text-xs">quote:</code> line under a paper in evidence.md, which <RouterLink :to="link" class="text-foreground underline underline-offset-2">Working notes › Evidence</RouterLink> shows.
       </p>
       <template v-if="evidence.problem || evidence.quotes">
         <p v-if="present.some((file) => file.stale)" data-evidence-old class="text-amber-800 dark:text-amber-300">Out of date: the draft, its kept evidence or its sections changed after this file was made.</p>

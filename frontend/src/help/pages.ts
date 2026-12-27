@@ -65,7 +65,6 @@ const RENAMES = iterating("-re-grounding-renamed-citekeys-and-the-copy-edit-pass
 export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   scope: SCOPE,
   outline: outline("-step-1-declare-your-own-structure"),
-  sections: RENAMES,
   skeleton: writing("-if-you-asked-for-a-skeleton-first"),
   content: iterating("-read-edit-and-side-by-side"),
   render: OUTPUT,
@@ -74,17 +73,10 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   checks: AIDS,
   style: iterating("style"),
   report: review("-the-agenda-as-one-worklist"),
-  figure: AIDS,
   tokens: STEPS,
   versions: VERSIONS,
-  status: STEPS,
-  brief: STEPS,
-  "check-evidence": STEPS,
-  acronyms: RENAMES,
-  prune: STEPS,
-  stage: STEPS,
-  steering: DOSSIER,
-  "figure-conventions": SCOPE,
+  "working-notes": DOSSIER,
+  upkeep: RENAMES,
 };
 
 const RETRIEVAL = outline("-step-3-search-the-corpus-for-a-section");

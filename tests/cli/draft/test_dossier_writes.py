@@ -150,6 +150,7 @@ class TestStdoutIsWhatThePayloadRenders:
             "applied",
             "refused",
             "dropped",
+            "said",
             "notes",
         ]
         assert list(document["applied"][0]) == ["old", "new", "same_pdf", "files"]

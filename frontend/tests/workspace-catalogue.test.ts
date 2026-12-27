@@ -21,6 +21,7 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+  "GET /api/draft/figures": "The paper reader shows a paper's figures among its passages.",
   "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
   "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
 };
@@ -118,7 +119,7 @@ describe("the step catalogue", () => {
   it("marks a step from the stage or task it maps to, and nothing for the rest", () => {
     const entry = stepsEntry();
     const words = (id: string) => markOf(stepOf(id)!, entry)?.words ?? null;
-    expect([words("scope"), words("outline"), words("content"), words("report"), words("style"), words("brief")]).toEqual([
+    expect([words("scope"), words("outline"), words("content"), words("report"), words("style"), words("upkeep")]).toEqual([
       "done",
       "not used",
       "pending",
@@ -156,7 +157,7 @@ describe("the ticks", () => {
   it("reads the ticked ids in the catalogue's order, or the guided steps", () => {
     const key = ticksKey("d.md");
     expect(key).toBe("chitragupta.steps.d.md");
-    expect(readTicks(storage({ [key]: '["brief","scope","gone"]' }), "d.md")).toEqual(["scope", "brief"]);
+    expect(readTicks(storage({ [key]: '["carries","scope","gone"]' }), "d.md")).toEqual(["scope", "carries"]);
     expect(readTicks(storage(), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(storage({ [key]: "{}" }), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(storage({ [key]: "not json" }), "d.md")).toEqual(GUIDED_IDS);
@@ -172,7 +173,7 @@ describe("the ticks", () => {
     ["References and TL;DR", ["scope", "references", "tldr"], ["scope", "content"]],
     ["Language", ["language", "content"], ["scope", "content"]],
     ["Style notes and Style sample", ["content", "style-notes", "style-sample"], ["content", "style"]],
-    ["none of them", ["brief", "content"], ["content", "brief"]],
+    ["none of them", ["upkeep", "content"], ["content", "upkeep"]],
     ["nothing", [], []],
   ])("moves a saved tick to the page that took it over: %s", (_, kept, ticked) => {
     expect(readTicks(storage({ [ticksKey("d.md")]: JSON.stringify(kept) }), "d.md")).toEqual(ticked);

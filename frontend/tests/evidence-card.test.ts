@@ -3,12 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Refusal } from "@/api/client";
 import * as outputs from "@/api/outputs";
 import * as files from "@/outputs/files";
-import { useLandingStore } from "@/stores/landing";
 import { useShellStore } from "@/stores/shell";
 
 import { bodies, find, heldWrites, leave, page, press, renderPage, settled, words } from "./render-dom";
 import { evidence, evidenceFile, missing, rendered } from "./rendered-data";
-import { dossierList } from "./runs-data";
 import { DRAFT, EVIDENCE } from "./steps-data";
 
 vi.mock("@/api/outputs", () => ({ postWrite: vi.fn(), getOutput: vi.fn(() => Promise.resolve(new Blob(["# Evidence"]))) }));
@@ -130,11 +128,9 @@ describe("Evidence for reviewers", () => {
 
   it("says nothing is quoted yet, and where to add a quote, with no button to press", async () => {
     await shown(evidence({ papers: 0, quotes: 0, files: made().files }));
-    expect(words(CARD)).toContain("Nothing is quoted yet from the papers this draft cites: add a quote: line under a paper in evidence.md.");
-    expect(document.querySelectorAll(`${CARD} button, ${CARD} a`)).toHaveLength(0);
-    useLandingStore().dossiers = dossierList(["dt-overview/survey"]).dossiers;
-    await settled();
-    expect(find(`${CARD} a`).getAttribute("href")).toBe("/drafts/dt-overview/survey/-/dossier/evidence.md");
+    expect(words(CARD)).toContain("Nothing is quoted yet from the papers this draft cites: add a quote: line under a paper in evidence.md, which Working notes › Evidence shows.");
+    expect(document.querySelectorAll(`${CARD} button`)).toHaveLength(0);
+    expect(find(`${CARD} a`).getAttribute("href")).toBe("/drafts/dt-overview/survey?step=working-notes&tab=evidence");
   });
 
   it("is folded for a genre whose skill makes none, and still works", async () => {

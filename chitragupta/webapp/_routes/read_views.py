@@ -86,6 +86,7 @@ VIEWS = (
     ReadView("/api/draft/dossier/status", "draft dossier status", _same("all", "draft", "steps")),
     ReadView("/api/draft/dossier/versions", "draft dossier versions", _same("draft")),
     ReadView("/api/draft/dossier/backups", "draft dossier backups", _same("draft")),
+    ReadView("/api/draft/dossier/upkeep", "draft dossier upkeep", _same("draft", "job")),
     ReadView("/api/draft/dossier/sections", "draft dossier sections", _same("draft", "citekeys")),
     ReadView("/api/draft/dossier/points", "draft dossier points", _same("draft")),
     ReadView("/api/draft/dossier/outline", "draft dossier outline", _same("draft", "check")),
@@ -177,6 +178,7 @@ VIEWS = (
     ReadView("/api/review/agenda", "review agenda", _same("draft")),
     ReadView("/api/review/digest", "review digest", _same("draft")),
     ReadView("/api/doctor", "doctor", {}),
+    ReadView("/api/figure/list", "figure list", _same("draft")),
     ReadView("/api/figure/sync/check", "figure sync", _same("paths")),
     ReadView("/api/figure/check", "figure check", _same("figure", "page", "width", "layout")),
 )

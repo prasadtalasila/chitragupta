@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.cli import figure as cli
-from chitragupta.cli.figure import check, look, new, sync
+from chitragupta.cli.figure import check, listing, look, new, sync
 from chitragupta.core import events
 from chitragupta.core.draft.render import RenderRefused
 from chitragupta.core.draft.render_output._errors import MissingBinary
@@ -275,7 +275,13 @@ class TestRefusals:
             cli.main(argv[verb])
 
     def test_every_verb_is_dispatched_to_its_module(self):
-        assert cli.VERBS == {"sync": sync, "new": new, "look": look, "check": check}
+        assert cli.VERBS == {
+            "list": listing,
+            "sync": sync,
+            "new": new,
+            "look": look,
+            "check": check,
+        }
 
     def test_the_figure_look_lines_use_renders_own_prefixes(self, capsys):
         look._render_refused({"message": "m", "tool_missing": True})

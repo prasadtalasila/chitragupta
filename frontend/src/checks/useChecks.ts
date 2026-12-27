@@ -6,7 +6,7 @@ import { writeProblem } from "@/api/problems";
 import { getResults } from "@/api/results";
 import { focusOf } from "@/document/focus";
 
-import { checkOf } from "./questions";
+import { listed } from "./questions";
 
 // The draft's checks and the open one's findings. `alone`: one check at a time in place of the list, so none opens by itself.
 export function useChecks(draft: string, alone: () => boolean) {
@@ -35,7 +35,7 @@ export function useChecks(draft: string, alone: () => boolean) {
   // An answer newer than any still on its way, which is then dropped.
   function show(wanted: string | null, answer: readonly CheckResult[]): void {
     asked += 1;
-    const found = answer.filter((each) => checkOf(each.aid));
+    const found = answer.filter((each) => listed(each.aid));
     if (wanted !== null) held.value = found.find((each) => each.aid === wanted)!;
     first.value ??= (found.find((each) => each.said !== null) ?? found[0]!).aid;
     checks.value = found;

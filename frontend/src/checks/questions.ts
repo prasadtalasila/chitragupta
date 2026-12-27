@@ -44,7 +44,10 @@ export const QUESTIONS: readonly { asks: string; checks: readonly Check[] }[] = 
   },
 ];
 
-const CHECKS = QUESTIONS.flatMap((group) => group.checks);
+const LISTED = QUESTIONS.flatMap((group) => group.checks);
+
+// On the Figures page, and not among the checks of the text.
+export const FIGURE: Check = { aid: "figure", label: "Layout check", asks: "Do boxes overlap, do labels run long, or does an arrowhead sit in the middle of a line?", finds: "Figure", run: "POST /api/review/figure/write" };
 
 // A report kind no check has: its word, capitalised.
 export function kindLabel(kind: string): string {
@@ -57,5 +60,9 @@ export function waitFor(aid: string, several: boolean): string {
 }
 
 export function checkOf(aid: string): Check | undefined {
-  return CHECKS.find((each) => each.aid === aid);
+  return [...LISTED, FIGURE].find((each) => each.aid === aid);
+}
+
+export function listed(aid: string): boolean {
+  return LISTED.some((each) => each.aid === aid);
 }

@@ -111,6 +111,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         "start, check and look at one figure, and keep the house block current"
         " -- sync, check, new, look",
         {
+            "list": "a draft's figures, each with its house style's state and its picture",
             "sync": "stamp, refresh and report the block in figure files",
             "new": "start a figure from a layout's scaffold",
             "look": "see one figure as it will print",

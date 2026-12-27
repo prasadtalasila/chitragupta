@@ -21,6 +21,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier declare-author": "author at unrecorded",
         "review activity": "since draft stale limit",
         "review results": "aid",
+        "draft dossier upkeep": "job",
         "draft dossier discover": "paper title draft contested topic topics verdict group_by limit",
         "draft dossier export": "out with_rendered at",
         "draft dossier init": "genre figure_conventions topic prepare",

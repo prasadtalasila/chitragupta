@@ -24,6 +24,8 @@
 "review feedback" = "only an agent's handoff file feeds it, and a tour runs no agent"
 "review verbatim-cards" = "no tour shows the Verbatim cards yet; tests and the webapp run it"
 "review results" = "the webapp tour shows what it gives, on Checks"
+"draft dossier upkeep" = "no tour shows the Upkeep page yet; tests run it"
+"figure list" = "no tour shows the Figures page yet; tests run it"
 "draft dossier backups" = "no tour lists its backup files yet; tests run it"
 "draft dossier points" = "no tour writes a skeleton yet; tests run it"
 "draft dossier stage" = "no tour writes a skeleton yet; tests run it"

@@ -20,9 +20,11 @@ from chitragupta.core.review import _units
 from chitragupta.core.review._paths import report_dir, report_name
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
 from chitragupta.core.review._result_authors import CheckAuthor, authors
+from chitragupta.core.review._result_figure import figures_changed
 from chitragupta.core.review._result_findings import CheckFinding, findings
 from chitragupta.core.review.agenda._identity import section_anchor
 from chitragupta.core.review.agenda._sources import _read_aid_json
+from chitragupta.core.review.figure_layout import figures_in
 
 __all__ = [
     "CheckAuthor",
@@ -98,9 +100,11 @@ def _assembled(draft: Path) -> bool:
         return False
 
 
-def _shown(draft: Path) -> list[str]:
+def _shown(draft: Path, on_disk: list[ReportFile]) -> list[str]:
+    on_file = any(report["kind"] == "figure" and filed(report) for report in on_disk)
+    figure = ["figure"] if on_file or figures_in(draft) else []
     digest = ["digest"] if _units.genre_of(draft) == "digest" else []
-    return [*CHECKS, *digest, *(["union"] if _assembled(draft) else [])]
+    return [*CHECKS, *figure, *digest, *(["union"] if _assembled(draft) else [])]
 
 
 def _recorded(draft: Path) -> list[str]:
@@ -166,7 +170,9 @@ def _check(
 ) -> CheckResult:
     on_disk = report is not None and filed(report)
     read = _read(draft, aid, on_disk, asked, recorded)
-    stale = report is not None and report["stale"]
+    stale = report is not None and (
+        report["stale"] or (aid == "figure" and on_disk and figures_changed(draft))
+    )
     return CheckResult(
         aid=aid,
         said=read.said,
@@ -200,10 +206,10 @@ INVOCATION = Invocation("review results", Positional("draft", kind="path"), Opti
 @results.command(INVOCATION)
 def build_results(draft: Path, *, aid: str | None = None) -> ReviewResultsPayload:
     path = review.reviewable(draft)
-    shown = _shown(path)
+    on_disk = report_files(path)
+    shown = _shown(path, on_disk)
     if aid is not None and aid not in shown:
         raise UsageRefused(f"{path.name} has no {aid} check; it has {', '.join(shown)}.")
-    on_disk = report_files(path)
     reports = {report["kind"]: report for report in on_disk}
     recorded = _recorded(path)
     return ReviewResultsPayload(

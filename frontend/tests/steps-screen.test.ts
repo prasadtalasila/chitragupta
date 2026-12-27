@@ -67,22 +67,22 @@ describe("the step menu at 1440px", () => {
   });
 
   it("shows a step the link names though it is not ticked, and adds it", async () => {
-    await stepsAt(observer, 1440, {}, "?step=brief");
-    expect(menu().at(-1)).toBe("Dossier: Brief");
+    await stepsAt(observer, 1440, {}, "?step=upkeep");
+    expect(menu().at(-1)).toBe("Dossier: Upkeep");
     expect(document.querySelector("[data-not-ticked]")?.textContent).toContain("Not in your steps");
-    button("Add Brief to your steps").click();
+    button("Add Upkeep to your steps").click();
     await settle();
     expect(document.querySelector("[data-not-ticked]")).toBeNull();
-    expect(JSON.parse(localStorage.getItem(`chitragupta.steps.${DRAFT}`)!)).toContain("brief");
-    expect(menu().at(-1)).toBe("Dossier: Brief");
+    expect(JSON.parse(localStorage.getItem(`chitragupta.steps.${DRAFT}`)!)).toContain("upkeep");
+    expect(menu().at(-1)).toBe("Dossier: Upkeep");
   });
 
   it("reads another draft's own ticks when the workspace moves to it", async () => {
-    localStorage.setItem("chitragupta.steps.content/drafts/dt-overview/other.md", '["brief"]');
+    localStorage.setItem("chitragupta.steps.content/drafts/dt-overview/other.md", '["upkeep"]');
     const { router } = await stepsAt(observer);
     await router.replace("/drafts/dt-overview/other");
     await settle();
-    expect(menu()).toEqual(["Draft: ○Content, pending", "Dossier: Brief"]);
+    expect(menu()).toEqual(["Draft: ○Content, pending", "Dossier: Upkeep"]);
   });
 
   it("falls back to the draft for a step no catalogue names", async () => {
@@ -98,17 +98,6 @@ describe("a step's view", () => {
     expect(document.querySelector("[data-step-view]")?.getAttribute("data-step-view")).toBe("document");
     expect(document.querySelector('[role="toolbar"][aria-label="Draft"]')).not.toBeNull();
     expect(document.querySelector("[data-run-form]")).toBeNull();
-  });
-
-  it("runs a read from its form and prints it to the console", async () => {
-    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=acronyms");
-    expect([...document.querySelectorAll("[data-run]")].map((found) => found.getAttribute("data-run"))).toEqual([
-      "GET /api/draft/dossier/acronyms-suggest",
-      "POST /api/draft/dossier/acronyms-suggest/apply",
-      "POST /api/draft/dossier/apply-renames",
-    ]);
-    (document.querySelector('[data-run="GET /api/draft/dossier/acronyms-suggest"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(calls(fetcher, "/api/draft/dossier/acronyms-suggest")).toBe(1));
   });
 
   it("files the agenda again and rechecks it against the filed one, and has no recheck before one is filed", async () => {
@@ -241,10 +230,9 @@ describe("the draft workspace's modes", () => {
   });
 
   it("keeps a step a link names in the new words, and a mode the link names", async () => {
-    const { router } = await stepsAt(observer, 1440, {}, "?step=sections&mode=split");
-    expect(router.currentRoute.value.query.step).toBe("sections");
+    const { router } = await stepsAt(observer, 1440, {}, "?step=working-notes&mode=split");
+    expect(router.currentRoute.value.query.step).toBe("working-notes");
     expect(document.querySelector("[data-document]")?.getAttribute("data-mode")).toBe("split");
-    expect(stepButton("sections").getAttribute("aria-current")).toBe("page");
-    expect([...document.querySelectorAll("[data-run]")].map((found) => found.textContent)).toEqual(["Sections", "Write sections.md"]);
+    expect(stepButton("working-notes").getAttribute("aria-current")).toBe("page");
   });
 });

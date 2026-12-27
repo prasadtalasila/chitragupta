@@ -4,6 +4,7 @@ source figures. The file's existence is the switch; the skill writes its blocks.
 
 import re
 from pathlib import Path
+from typing import TypedDict
 
 from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
 from chitragupta.core.draft.dossier import (
@@ -32,6 +33,32 @@ _SKELETON = """# Figure conventions
 
 def is_on(dossier: Path) -> bool:
     return (dossier / FIGURE_CONVENTIONS_MD).is_file()
+
+
+class FigureConventions(TypedDict):
+    # The dossier file's name while they are on.
+    name: str | None
+    # Whether this draft can switch them on.
+    offered: bool
+    said: str
+
+
+def conventions_of(draft: Path) -> FigureConventions:
+    dossier = dossier_dir(draft)
+    if not is_on(dossier):
+        offered = recorded_genre(dossier) in GENRES
+        said = (
+            "This draft does not use them."
+            if offered
+            else "A survey, a thesis chapter or a textbook chapter can use them."
+        )
+        return FigureConventions(name=None, offered=offered, said=said)
+    text = (dossier / FIGURE_CONVENTIONS_MD).read_text(encoding="utf-8")
+    learnt = len(re.findall(r"^## ", text, re.MULTILINE))
+    said = "Switched on. The agent has not learnt any yet."
+    if learnt:
+        said = f"Learnt from the source figures of {learnt} section{'' if learnt == 1 else 's'}."
+    return FigureConventions(name=FIGURE_CONVENTIONS_MD, offered=False, said=said)
 
 
 def check_genre(draft: Path, genre: str) -> None:

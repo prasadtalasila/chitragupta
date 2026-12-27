@@ -3,7 +3,7 @@ import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/ste
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "skeleton" | "outline" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries" | "checks" | "style";
+export type StepView = "document" | "skeleton" | "outline" | "agenda" | "render" | "figures" | "tokens" | "versions" | "carries" | "checks" | "style" | "notes" | "upkeep";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -60,7 +60,11 @@ export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
   authorship: filed("authorship"),
   digest: ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"],
   union: filed("union"),
+  figure: filed("figure"),
 };
+
+// The Checks page's own: Figures has the check on figures.
+const CHECKED = Object.keys(CHECK_RUNS).filter((aid) => aid !== "figure");
 
 export const CATALOGUE: readonly Step[] = [
   step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"], also: ["POST /api/draft/dossier/set-language"] }),
@@ -76,30 +80,30 @@ export const CATALOGUE: readonly Step[] = [
       "POST /api/draft/retrieve/evidence/log",
     ],
   }),
-  step("sections", "prepare", "Sections", "document", ["GET /api/draft/dossier/sections", "POST /api/draft/dossier/sections/write"], {
-    file: "sections.md",
-    marks: ["draft.map"],
-  }),
   step("skeleton", "draft", "Skeleton", "skeleton", [], {
     ...GUIDED,
-    also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton"],
+    also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton", "POST /api/draft/dossier/stage"],
   }),
   step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"], also: ["POST /api/draft/references"] }),
   step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"], also: ["POST /api/draft/evidence"] }),
+  step("figures", "draft", "Figures", "figures", [], {
+    also: [
+      "GET /api/figure/list",
+      "GET /api/figure/check",
+      "GET /api/figure/sync/check",
+      "POST /api/figure/sync/write",
+      "POST /api/figure/look",
+      "POST /api/figure/look/draft",
+      "POST /api/figure/new",
+      ...CHECK_RUNS.figure!,
+      "POST /api/draft/dossier/figure-conventions",
+    ],
+  }),
   // The carry routes are the dialog's and this view's own, as the picks are, so no generic runs view hosts them.
   step("carries", "draft", "Carries", "carries", []),
-  step("figures", "draft", "Figures", "runs", [
-    "GET /api/draft/figures",
-    "GET /api/figure/check",
-    "GET /api/figure/sync/check",
-    "POST /api/figure/sync/write",
-    "POST /api/figure/look",
-    "POST /api/figure/look/draft",
-    "POST /api/figure/new",
-  ]),
   step("checks", "review", "Checks", "checks", [], {
     ...GUIDED,
-    also: ["GET /api/review/results", ...Object.values(CHECK_RUNS).flat(), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
+    also: ["GET /api/review/results", ...CHECKED.flatMap((aid) => CHECK_RUNS[aid]!), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
   }),
   step("style", "review", "Style", "style", [], {
     ...GUIDED,
@@ -119,7 +123,6 @@ export const CATALOGUE: readonly Step[] = [
     marks: ["check.agenda", "check"],
     also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept"],
   }),
-  step("figure", "review", "Figure", "runs", filed("figure")),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], {
     ...GUIDED,
@@ -134,18 +137,20 @@ export const CATALOGUE: readonly Step[] = [
       "POST /api/draft/dossier/restore/force",
     ],
   }),
-  step("status", "dossier", "Status", "runs", ["GET /api/draft/dossier/status"]),
-  step("brief", "dossier", "Brief", "runs", ["GET /api/draft/dossier/brief"]),
-  step("check-evidence", "dossier", "Check evidence", "runs", ["GET /api/draft/dossier/check-evidence"]),
-  step("acronyms", "dossier", "Acronyms", "runs", [
-    "GET /api/draft/dossier/acronyms-suggest",
-    "POST /api/draft/dossier/acronyms-suggest/apply",
-    "POST /api/draft/dossier/apply-renames",
-  ]),
-  step("prune", "dossier", "Prune", "runs", ["POST /api/draft/dossier/prune/apply"]),
-  step("stage", "dossier", "Skeleton stage", "runs", ["POST /api/draft/dossier/stage"]),
-  step("steering", "dossier", "Steering", "document", [], { file: "steering.md" }),
-  step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
+  step("working-notes", "dossier", "Working notes", "notes", [], {
+    also: ["GET /api/draft/dossier/sections", "POST /api/draft/dossier/sections/write", "GET /api/draft/dossier/brief"],
+  }),
+  step("upkeep", "dossier", "Upkeep", "upkeep", [], {
+    also: [
+      "GET /api/draft/dossier/upkeep",
+      "GET /api/draft/dossier/status",
+      "POST /api/draft/dossier/apply-renames",
+      "POST /api/draft/dossier/prune/apply",
+      "GET /api/draft/dossier/check-evidence",
+      "GET /api/draft/dossier/acronyms-suggest",
+      "POST /api/draft/dossier/acronyms-suggest/apply",
+    ],
+  }),
 ];
 
 // A step that is gone, or a stage of the screen before the workspace: its link, its saved tick and its old label lead to
@@ -182,6 +187,16 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   "evidence-sidecar": { label: "Evidence sidecar", opens: { step: "render" } },
   "style-notes": { label: "Style notes", opens: { step: "style", tab: "papers" } },
   "style-sample": { label: "Style sample", opens: { step: "style", tab: "papers" } },
+  figure: { label: "Figure", opens: { step: "figures" } },
+  "figure-conventions": { label: "Figure conventions", opens: { step: "figures" } },
+  sections: { label: "Sections", opens: { step: "working-notes" } },
+  brief: { label: "Brief", opens: { step: "working-notes", tab: "evidence" } },
+  steering: { label: "Steering", opens: { step: "working-notes", tab: "steering" } },
+  status: { label: "Status", opens: { step: "upkeep" } },
+  "check-evidence": { label: "Check evidence", opens: { step: "upkeep" } },
+  acronyms: { label: "Acronyms", opens: { step: "upkeep" } },
+  prune: { label: "Prune", opens: { step: "upkeep" } },
+  stage: { label: "Skeleton stage", opens: { step: "skeleton" } },
   evidence: { opens: { step: "outline", retrieval: "open" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },

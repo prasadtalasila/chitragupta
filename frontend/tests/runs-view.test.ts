@@ -9,7 +9,7 @@ import * as authored from "@/authored/confirm";
 import RunsView from "@/runs/RunsView.vue";
 import { isText, labelFor, resolve, sent } from "@/runs/runs";
 import { useConsoleStore } from "@/stores/console";
-import { CHECK_RUNS, type Run, stepOf } from "@/workspace/catalogue";
+import { CHECK_RUNS, type Run } from "@/workspace/catalogue";
 
 import { DRAFT, KEY } from "./steps-data";
 
@@ -149,8 +149,8 @@ describe("a step's runs", () => {
     expect(outputs.postWrite).not.toHaveBeenCalled();
   });
 
-  it("switches figure conventions on only through the confirmation", async () => {
-    const wrapper = await shown(stepOf("figure-conventions")!.runs);
+  it("runs a write that asks only through the confirmation", async () => {
+    const wrapper = await shown(["POST /api/draft/dossier/figure-conventions"]);
     vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
     await button(wrapper, "Switch on figure conventions").trigger("click");
     await settled();

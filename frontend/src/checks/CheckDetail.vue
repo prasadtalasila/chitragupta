@@ -21,7 +21,7 @@ import type { CheckRuns } from "./runs";
 
 type File = (aid: string, run: Run, body: Record<string, unknown>) => Promise<Payload | null>;
 
-const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; authors: readonly CheckAuthor[] | null; reading: boolean; runs: CheckRuns; paper?: string; alone: boolean; file: File; refile: (aid: string, run: Run, body: Record<string, unknown>) => Promise<void> }>();
+const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; authors: readonly CheckAuthor[] | null; reading: boolean; runs: CheckRuns; paper?: string; alone: boolean; old?: string; file: File; refile?: (aid: string, run: Run, body: Record<string, unknown>) => Promise<void> }>();
 const emit = defineEmits<{ run: []; make: []; back: [] }>();
 const more = ref(false);
 const whole = ref(false);
@@ -87,7 +87,7 @@ async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payloa
 async function again(): Promise<void> {
   begin();
   formRuns.value = true;
-  await props.refile(props.check.aid, props.check.run, { draft: props.draft, formats: ["md"] });
+  await props.refile!(props.check.aid, props.check.run, { draft: props.draft, formats: ["md"] });
   formRuns.value = false;
 }
 
@@ -107,7 +107,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     </div>
     <div>
       <p data-check-said class="font-semibold">{{ result.said ?? "Not run yet." }}</p>
-      <p v-if="result.stale" data-check-old class="text-xs text-amber-700 dark:text-amber-300">older than the draft</p>
+      <p v-if="result.stale" data-check-old class="text-xs text-amber-700 dark:text-amber-300">{{ old ?? "older than the draft" }}</p>
     </div>
     <OnlyPaper v-if="only" :only="only" />
     <p v-if="only && filed && named && !named.length" data-none-named role="status" class="text-muted-foreground">No finding here names {{ only }}</p>

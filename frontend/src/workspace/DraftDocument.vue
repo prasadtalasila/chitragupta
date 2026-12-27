@@ -16,6 +16,7 @@ import { useShellWidth } from "@/composables/useShellWidth";
 import { useChosenBlock } from "@/document/chosenBlock";
 import EditHere from "@/document/EditHere.vue";
 import { type Focus, startAt } from "@/document/focus";
+import { EVIDENCE_MD } from "@/dossier/descriptions";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { tintOf } from "@/document/tint";
 import { PAPER_MIN } from "@/layout/tiers";
@@ -258,6 +259,7 @@ defineExpose({ fits, reload: () => load(), refresh, editAt, editInView, drop: ()
               :tint="!name && tinted.on ? tinted.ranges : undefined"
               :shown="tinted.shown"
               :outline="name === OUTLINE_MD"
+              :fields="name === EVIDENCE_MD"
               :chosen="chosen.line.value"
               @chosen="chosen.choose"
               @edit="editAt"

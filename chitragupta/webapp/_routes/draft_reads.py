@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_e
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.dossier._style import build_dossier_style
+from chitragupta.core.draft.dossier._upkeep import JOBS, build_dossier_upkeep
 from chitragupta.core.draft.dossier._versions_commands import (
     NOT_YET_PRINTED,
     build_dossier_versions,
@@ -59,6 +60,10 @@ class Brief(Draft):
 
 class Evidence(Draft):
     score: bool = False
+
+
+class Upkeep(Draft):
+    job: Literal[tuple(JOBS)] | None = None  # type: ignore[valid-type]
 
 
 class Discover(Query):
@@ -151,6 +156,12 @@ ROUTES = (
         Evidence,
         build_dossier_check_evidence,
         lambda q: {"draft": draft(q), "score": q.score},
+    ),
+    ReadRoute(
+        "/api/draft/dossier/upkeep",
+        Upkeep,
+        build_dossier_upkeep,
+        lambda q: {"draft": draft(q), "job": q.job},
     ),
     ReadRoute(
         "/api/draft/dossier/discover",

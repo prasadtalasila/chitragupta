@@ -20,9 +20,10 @@ export function draftUrl(key: string, view?: DraftView, item?: string): string {
   return `${base}/-/${view}${item ? `/${encodeURIComponent(item)}` : ""}`;
 }
 
-// Where a filed report is read: the agenda in the Report step, every other on the Checks page. No kind: that page.
+// Where a filed report is read: the agenda in the Report step, the figures' on Figures, every other on Checks. No kind: Checks.
 export function reportStep(kind?: string): { step: string; check?: string } {
   if (kind === "agenda") return { step: "report" };
+  if (kind === "figure") return { step: "figures" };
   return kind ? { step: "checks", check: kind } : { step: "checks" };
 }
 

@@ -251,6 +251,8 @@ ROWS = (
     Row(160, "draft dossier drop-pick", 4, _when(apply=True), flags=("--apply",), **_HUMAN),
     Row(161, "draft dossier backups", 1, **_RD),
     Row(162, "review results", 1, **_RD),
+    Row(163, "figure list", 1, **_RD),
+    Row(164, "draft dossier upkeep", 1, **_RD),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

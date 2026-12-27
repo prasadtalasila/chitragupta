@@ -32,6 +32,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._citekeys import section_citekeys
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected, kept
+from chitragupta.core.draft.dossier._upkeep_words import renamed
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
@@ -136,6 +137,11 @@ def _write_all(texts: dict[Path, str], held: dict[Path, bytes]) -> None:
         raise
     for path, temp in temps.items():
         os.replace(temp, path)
+
+
+def planned(draft: Path) -> tuple[list[tuple[str, str, bool]], dict[str, str]]:
+    """Each `(old, new, same PDF)` an apply would swap, and why it would leave the others."""
+    return _plan(_texts(draft)[0])
 
 
 def _plan(texts: dict[Path, str]) -> tuple[list[tuple[str, str, bool]], dict[str, str]]:
@@ -248,6 +254,7 @@ class DossierApplyRenamesPayload(Envelope, results.Noted):
     refused: dict[str, str]
     dropped: list[str]
     draft: str
+    said: str
 
 
 NOT_YET_PRINTED = ("draft",)
@@ -268,7 +275,11 @@ def build_dossier_apply_renames(draft: str) -> DossierApplyRenamesPayload:
         for item in applied.renamed
     ]
     return DossierApplyRenamesPayload(
-        applied=entries, refused=refused, dropped=applied.dropped, draft=draft
+        applied=entries,
+        refused=refused,
+        dropped=applied.dropped,
+        draft=draft,
+        said=renamed(applied.renamed, refused),
     )
 
 

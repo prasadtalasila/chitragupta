@@ -227,7 +227,7 @@ class TestDossier:
             "draft dossier prune", [str(dossier_draft), *flags], capsys, between=record.between
         )
         changed = record.changed()
-        _keys(document, "draft", "apply", "results")
+        _keys(document, "draft", "apply", "results", "said")
         assert document["command"] == shlex.join(
             ["python", "-m", "chitragupta.draft", "dossier", "prune", str(dossier_draft)]
             + [w for w in flags if w != "--apply"]

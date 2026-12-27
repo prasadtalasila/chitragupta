@@ -97,6 +97,10 @@ def _finding_lines(found: list[dict]) -> list[str]:
     return lines
 
 
+def finding_text(finding: dict) -> str:
+    return _finding_lines([finding])[0].removeprefix("  - ")
+
+
 def figure_lines(shown: dict, index: int) -> list[str]:
     """Index `index` of `shown`, the payload with `extras()` added."""
     figure = shown["figures"][index]

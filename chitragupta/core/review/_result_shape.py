@@ -54,6 +54,7 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
         dict.fromkeys(("words", "equations", "code", "figures", "kept", "share", "declared"), int)
         | {"author": str},
     ),
+    "figure": ({"figures": list}, "findings", {"figure": str, "kind": str}),
     "digest": (
         {"words_total": int, "words_own": int, "words_unverifiable": int},
         "items",

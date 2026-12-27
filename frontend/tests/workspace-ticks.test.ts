@@ -45,8 +45,8 @@ describe("adding steps", () => {
     await openPalette();
     expect([...palette().querySelectorAll("legend")].map((found) => found.textContent)).toEqual(["Prepare", "Draft", "Review", "Cost", "Backup", "Dossier"]);
     expect(palette().querySelectorAll("input[type=checkbox]:checked")).toHaveLength(10);
-    await tick("status");
-    expect(menu().at(-1)).toBe("Dossier: Status");
+    await tick("upkeep");
+    expect(menu().at(-1)).toBe("Dossier: Upkeep");
     await tick("scope");
     expect(menu()[0]).toBe("Prepare: –Outline, not used");
     expect(JSON.parse(localStorage.getItem(`chitragupta.steps.${DRAFT}`)!)).not.toContain("scope");
@@ -54,7 +54,7 @@ describe("adding steps", () => {
 
   it("finds a step by its words or a command it runs, and resets to the guided steps", async () => {
     await openPalette();
-    await tick("status");
+    await tick("upkeep");
     const search = palette().querySelector<HTMLInputElement>("[data-palette-search]")!;
     search.value = "verbatim locate";
     search.dispatchEvent(new Event("input"));
@@ -112,10 +112,10 @@ describe("adding steps", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("denied");
     });
-    await stepsAt(observer, 1440, {}, "?step=brief");
-    button("Add Brief to your steps").click();
+    await stepsAt(observer, 1440, {}, "?step=upkeep");
+    button("Add Upkeep to your steps").click();
     await settle();
-    expect(menu().at(-1)).toBe("Dossier: Brief");
+    expect(menu().at(-1)).toBe("Dossier: Upkeep");
     expect(document.querySelector("[data-not-ticked]")).toBeNull();
     vi.restoreAllMocks();
   });

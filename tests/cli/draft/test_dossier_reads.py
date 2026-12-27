@@ -5,8 +5,9 @@ import pytest
 
 from chitragupta.cli.draft import _dossier_reads
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.core import config
 from chitragupta.core.draft import acronyms, dossier
-from chitragupta.core.draft.dossier import _versions
+from chitragupta.core.draft.dossier import _upkeep, _versions
 from chitragupta.core.draft.dossier._scope_fill import fill_scope
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
@@ -54,6 +55,7 @@ ARGVS = {
     "brief": [["brief", "{d}", "--section", "First"], ["brief", "{d}", "x_2024", "--check"]],
     "acronyms-suggest": [["acronyms-suggest", "{d}"]],
     "check-evidence": [["check-evidence", "{d}"], ["check-evidence", "{d}", "--score"]],
+    "upkeep": [["upkeep", "{d}"], ["upkeep", "{d}", "--job", "acronyms"]],
 }
 
 
@@ -239,10 +241,29 @@ class TestJson:
             "path",
             "acronyms",
             "refused",
+            "said",
             "notes",
         ]
         assert document["command"] == _command("acronyms-suggest", str(filled))
         assert document["acronyms"] == {"DTaaS": "Digital Twin as a Service."}
+
+    def test_upkeep_text_is_rendered_from_its_document(self, filled, capsys):
+        document = assert_same_dict("draft dossier upkeep", [str(filled)], capsys)
+        assert [job["job"] for job in document["jobs"]] == list(_upkeep.JOBS)
+
+    def test_upkeep_lists_what_one_job_found_and_why_it_cannot_be_written(
+        self, filled, capsys, monkeypatch
+    ):
+        monkeypatch.setattr(config, "ACRONYMS_PATH", config.ACRONYMS_DEFAULT_PATH)
+        argv = [str(filled), "--job", "acronyms"]
+        assert_same_dict("draft dossier upkeep", argv, capsys)
+        dossier_cli.main(["upkeep", *argv])
+        assert capsys.readouterr().out == (
+            "  acronyms  1 acronym is not in your vocabulary yet.\n"
+            "      DTaaS: Digital Twin as a Service.\n"
+            "      [style].acronyms is not set in config.toml, so you have no acronyms file to "
+            "add to.\n"
+        )
 
     def test_check_evidence_text_is_rendered_from_its_document(self, filled, capsys):
         argv = [str(filled), "--score"]

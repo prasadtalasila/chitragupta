@@ -16,6 +16,7 @@ from chitragupta.core.draft.dossier._citekeys import (
     evidence_block_spans,
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
+from chitragupta.core.draft.dossier._upkeep_words import prunable, pruned
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound
@@ -79,10 +80,18 @@ def prune_evidence(draft: Path, citekeys: "set[str] | None", apply: bool) -> dic
     return report
 
 
+def _said(outcomes: dict[str, str], apply: bool, named: bool) -> str:
+    left = {key: why for key, why in outcomes.items() if why not in (REMOVED, WOULD_REMOVE)}
+    gone = len(outcomes) - len(left)
+    head = pruned(gone) if apply and gone else prunable(gone, 0 if named else len(left))
+    return " ".join([head, *(f"{key}: {why}." for key, why in left.items() if named)])
+
+
 class DossierPrunePayload(Envelope, results.Noted):
     draft: str
     apply: bool
     results: dict[str, str]
+    said: str
 
 
 PRUNE = Invocation(
@@ -101,7 +110,12 @@ def build_dossier_prune(
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
     outcomes = prune_evidence(path, set(citekeys) if citekeys else None, apply)
-    return DossierPrunePayload(draft=draft_relpath(path), apply=apply, results=outcomes)
+    return DossierPrunePayload(
+        draft=draft_relpath(path),
+        apply=apply,
+        results=outcomes,
+        said=_said(outcomes, apply, bool(citekeys)),
+    )
 
 
 def dossier_prune_verdict(payload: DossierPrunePayload) -> int:
