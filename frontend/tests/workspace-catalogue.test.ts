@@ -93,6 +93,13 @@ describe("the step catalogue", () => {
     expect(homes().get("POST /api/draft/evidence")).toEqual(["step render"]);
   });
 
+  it("holds the learnt style and the paper notes in Style, on its second tab", () => {
+    expect(stepOf("style")).toMatchObject({ label: "Style", view: "style", guided: true, runs: [], marks: ["check.prose"] });
+    expect(["style-notes", "style-sample"].map((id) => mergedOf(id)!.opens)).toEqual([{ step: "style", tab: "papers" }, { step: "style", tab: "papers" }]);
+    const own = ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore", "GET /api/draft/style-notes/show", "GET /api/draft/dossier/style", "POST /api/draft/dossier/style/from"];
+    expect(own.map((run) => homes().get(run))).toEqual(own.map(() => ["step style"]));
+  });
+
   it("holds one Backup step", () => {
     expect(CATALOGUE.filter((step) => step.group === "backup").map((step) => [step.id, step.guided])).toEqual([
       ["versions", true],
@@ -164,6 +171,7 @@ describe("the ticks", () => {
     ["Retrieval", ["content", "retrieval"], ["outline", "content"]],
     ["References and TL;DR", ["scope", "references", "tldr"], ["scope", "content"]],
     ["Language", ["language", "content"], ["scope", "content"]],
+    ["Style notes and Style sample", ["content", "style-notes", "style-sample"], ["content", "style"]],
     ["none of them", ["brief", "content"], ["content", "brief"]],
     ["nothing", [], []],
   ])("moves a saved tick to the page that took it over: %s", (_, kept, ticked) => {

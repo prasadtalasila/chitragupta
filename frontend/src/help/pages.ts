@@ -74,7 +74,6 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   checks: AIDS,
   style: iterating("style"),
   report: review("-the-agenda-as-one-worklist"),
-  "style-notes": AIDS,
   figure: AIDS,
   tokens: STEPS,
   versions: VERSIONS,
@@ -84,7 +83,6 @@ export const STEP_HELP: Readonly<Record<string, HelpPlace>> = {
   acronyms: RENAMES,
   prune: STEPS,
   stage: STEPS,
-  "style-sample": STEPS,
   steering: DOSSIER,
   "figure-conventions": SCOPE,
 };

@@ -49,7 +49,7 @@ describe("a link to a check's old step", () => {
 describe("the Checks step", () => {
   it("comes first in Review, guided, and takes over twelve steps", () => {
     const review = CATALOGUE.filter((step) => step.group === "review").map((step) => step.id);
-    expect(review).toEqual(["checks", "style", "report", "style-notes", "figure"]);
+    expect(review).toEqual(["checks", "style", "report", "figure"]);
     expect(stepOf("checks")).toMatchObject({ label: "Checks", view: "checks", guided: true, runs: [], marks: [] });
     expect(Object.entries(MERGED).filter(([, found]) => found.opens.step === "checks").map(([id, found]) => [id, found.opens.check])).toEqual(expect.arrayContaining(Object.entries(OLD)));
   });

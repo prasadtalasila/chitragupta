@@ -84,6 +84,16 @@ def test_the_style_read_answers_with_the_conflict_lines_it_cannot_read(project, 
     assert answer.json()["rows"]
 
 
+def test_a_style_not_learnt_yet_is_told_apart_from_a_damaged_one(project, client):
+    def refusal():
+        answer = client.get("/api/draft/dossier/style", params={"draft": SURVEY}, headers=AUTH)
+        return answer.status_code, answer.json()["refusal"]["reason"]
+
+    assert refusal() == (404, "not_found")
+    (dossier_dir(project / SURVEY) / "style.md").write_text("# Style\n", encoding="utf-8")
+    assert refusal() == (422, "refused")
+
+
 def test_the_style_confirmation_says_what_is_replaced_and_what_is_kept(project, client):
     said = confirm(client, "/api/draft/dossier/style/from", {"draft": SURVEY, "from_spec": PAPERS})
     text = said.json()["text"]

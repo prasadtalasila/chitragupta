@@ -3,7 +3,7 @@ import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/ste
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "skeleton" | "outline" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries" | "checks";
+export type StepView = "document" | "skeleton" | "outline" | "runs" | "agenda" | "render" | "tokens" | "versions" | "carries" | "checks" | "style";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -101,16 +101,24 @@ export const CATALOGUE: readonly Step[] = [
     ...GUIDED,
     also: ["GET /api/review/results", ...Object.values(CHECK_RUNS).flat(), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
   }),
-  step("style", "review", "Style", "runs", ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore"], {
+  step("style", "review", "Style", "style", [], {
     ...GUIDED,
     marks: ["check.prose"],
+    also: [
+      "GET /api/draft/style",
+      "POST /api/draft/style/fix",
+      "POST /api/draft/style/dismiss",
+      "POST /api/draft/style/restore",
+      "GET /api/draft/dossier/style",
+      "POST /api/draft/dossier/style/from",
+      "GET /api/draft/style-notes/show",
+    ],
   }),
   step("report", "review", "Report", "agenda", ["GET /api/review/agenda", "POST /api/review/agenda", "POST /api/review/agenda/baseline"], {
     ...GUIDED,
     marks: ["check.agenda", "check"],
     also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept"],
   }),
-  step("style-notes", "review", "Style notes", "runs", ["GET /api/draft/style-notes/show"]),
   step("figure", "review", "Figure", "runs", filed("figure")),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
   step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], {
@@ -136,7 +144,6 @@ export const CATALOGUE: readonly Step[] = [
   ]),
   step("prune", "dossier", "Prune", "runs", ["POST /api/draft/dossier/prune/apply"]),
   step("stage", "dossier", "Skeleton stage", "runs", ["POST /api/draft/dossier/stage"]),
-  step("style-sample", "dossier", "Style sample", "runs", ["GET /api/draft/dossier/style", "POST /api/draft/dossier/style/from"]),
   step("steering", "dossier", "Steering", "document", [], { file: "steering.md" }),
   step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
 ];
@@ -173,6 +180,8 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   tldr: { label: "TL;DR", opens: { step: "content" } },
   language: { label: "Language", opens: { step: "scope" } },
   "evidence-sidecar": { label: "Evidence sidecar", opens: { step: "render" } },
+  "style-notes": { label: "Style notes", opens: { step: "style", tab: "papers" } },
+  "style-sample": { label: "Style sample", opens: { step: "style", tab: "papers" } },
   evidence: { opens: { step: "outline", retrieval: "open" } },
   draft: { opens: { step: "content" } },
   check: { opens: { step: "report" } },

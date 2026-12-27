@@ -1,6 +1,8 @@
+import { NO_PICKS, type Pick as StylePick, specsOf, tooMany } from "@/style/picks";
+
 import type { Genre } from "../genres";
 
-export type StyleMode = "collection" | "papers" | "draft";
+export type StyleMode = "papers" | "draft";
 
 export interface SectionRow {
   heading: string;
@@ -28,8 +30,7 @@ export interface NewDraftForm {
   sections: SectionRow[];
   styleOn: boolean;
   styleMode: StyleMode;
-  styleCollection: string | null;
-  stylePapers: string[];
+  stylePicks: StylePick[];
   styleDraft: string | null;
   figures: boolean;
 }
@@ -41,7 +42,7 @@ export type NewDraftBody = {
   topic?: string;
   scope?: Record<string, unknown>;
   sections?: { heading: string; brief: string; claims: string[]; queries: string[] }[];
-  style_from?: string;
+  style_from?: string[];
   style_like?: string;
   figure_conventions?: boolean;
   skeleton?: boolean;
@@ -69,9 +70,8 @@ export function blankForm(): NewDraftForm {
     objections: "",
     sections: [blankRow()],
     styleOn: false,
-    styleMode: "collection",
-    styleCollection: null,
-    stylePapers: [],
+    styleMode: "papers",
+    stylePicks: [],
     styleDraft: null,
     figures: false,
   };
@@ -108,8 +108,7 @@ function scopeOf(form: NewDraftForm): Record<string, unknown> {
 }
 
 function styleOf(form: NewDraftForm): Pick<NewDraftBody, "style_from" | "style_like"> {
-  if (form.styleMode === "collection") return { style_from: `collection "${form.styleCollection}"` };
-  if (form.styleMode === "papers") return { style_from: form.stylePapers.join(",") };
+  if (form.styleMode === "papers") return { style_from: specsOf(form.stylePicks) };
   return { style_like: form.styleDraft! };
 }
 
@@ -132,16 +131,10 @@ export function requestBody(form: NewDraftForm, genre: Genre): NewDraftBody {
   return body;
 }
 
-const SOURCES: Record<StyleMode, (form: NewDraftForm) => boolean> = {
-  collection: (form) => form.styleCollection !== null,
-  papers: (form) => form.stylePapers.length > 0,
-  draft: (form) => form.styleDraft !== null,
-};
-const NEEDS: Record<StyleMode, string> = {
-  collection: "a collection: pick one",
-  papers: "papers: pick at least one",
-  draft: "a draft: pick one",
-};
+function styleBlocker(form: NewDraftForm): string | null {
+  if (form.styleMode === "draft") return form.styleDraft === null ? "Learning the style needs a draft: pick one" : null;
+  return form.stylePicks.length ? tooMany(form.stylePicks) : NO_PICKS;
+}
 
 function outlineBlockers(form: NewDraftForm, genre: Genre): string[] {
   const found: string[] = [];
@@ -152,7 +145,8 @@ function outlineBlockers(form: NewDraftForm, genre: Genre): string[] {
       found.push(`${row.heading.trim()} is empty: give it a brief, a claim or a query`);
     }
   });
-  if (genre.style && form.styleOn && !SOURCES[form.styleMode](form)) found.push(`Learning the style needs ${NEEDS[form.styleMode]}`);
+  const unstyled = genre.style && form.styleOn && styleBlocker(form);
+  if (unstyled) found.push(unstyled);
   return found;
 }
 

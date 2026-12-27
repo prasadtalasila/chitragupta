@@ -21,6 +21,8 @@ export function ledgerAt(path: string): unknown {
   const url = new URL(path, "http://x");
   if (!url.search) return summary();
   if (url.searchParams.get("collections")) return collections();
+  if (url.searchParams.get("collection")) return items(null, url.searchParams.get("collection"));
+  if (!url.searchParams.get("find")) return items(null, null);
   return items(null, null, url.searchParams.get("find") === "anomaly" ? ROWS : ROWS.filter((row) => row.citekey === OVERVIEW));
 }
 

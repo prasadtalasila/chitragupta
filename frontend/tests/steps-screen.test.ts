@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 
 import { useAgentStore } from "@/stores/agent";
-import { useConsoleStore } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
 
@@ -102,18 +101,14 @@ describe("a step's view", () => {
   });
 
   it("runs a read from its form and prints it to the console", async () => {
-    await stepsAt(observer, 1440, {}, "?step=style");
+    const { fetcher } = await stepsAt(observer, 1440, {}, "?step=acronyms");
     expect([...document.querySelectorAll("[data-run]")].map((found) => found.getAttribute("data-run"))).toEqual([
-      "GET /api/draft/style",
-      "POST /api/draft/style/fix",
-      "POST /api/draft/style/dismiss",
-      "POST /api/draft/style/restore",
+      "GET /api/draft/dossier/acronyms-suggest",
+      "POST /api/draft/dossier/acronyms-suggest/apply",
+      "POST /api/draft/dossier/apply-renames",
     ]);
-    (document.querySelector('[data-run="GET /api/draft/style"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector('[data-run-form] [data-field="language"]')).not.toBeNull());
-    expect(document.querySelector('[data-field="drafts"]')).toBeNull();
-    (document.querySelector("[data-run-form] form button[type=submit]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(useConsoleStore().last?.command).toBe("c"));
+    (document.querySelector('[data-run="GET /api/draft/dossier/acronyms-suggest"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(calls(fetcher, "/api/draft/dossier/acronyms-suggest")).toBe(1));
   });
 
   it("files the agenda again and rechecks it against the filed one, and has no recheck before one is filed", async () => {

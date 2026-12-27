@@ -21,8 +21,8 @@ export async function saveDraftText(draft: string, text: string, expect: string,
   return (await postJson("/api/draft/text", { draft, text, expect, ...(accepted.length ? { accepted } : {}), ...(fixed.length ? { fixed } : {}) }, validateSaved))!;
 }
 
-export function getStyle(draft: string): Promise<StylePayload> {
-  return getPayload(at("/api/draft/style", { drafts: draft }), validateStyle);
+export function getStyle(draft: string, language = ""): Promise<StylePayload> {
+  return getPayload(at("/api/draft/style", { drafts: draft, ...(language && { language }) }), validateStyle);
 }
 
 // A card's click is the person's confirmation, so the server's confirmation is asked for and the write posted back

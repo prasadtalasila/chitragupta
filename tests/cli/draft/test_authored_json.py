@@ -422,7 +422,7 @@ class TestDossier:
             (["set-language", "{d}", "nonsense!"], "draft dossier set-language", "refused"),
             (["set-language", "{s}", "en-GB"], "draft dossier set-language", "refused"),
             (["style", "{d}"], "draft dossier style", "refused"),
-            (["style", "{d}", "--check"], "draft dossier style", "refused"),
+            (["style", "{d}", "--check"], "draft dossier style", "not_found"),
             (
                 ["style", "{s}", "--check", "--from", "sample_dt_sync_2023"],
                 "draft dossier style",

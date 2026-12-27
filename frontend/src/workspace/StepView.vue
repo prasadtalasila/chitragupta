@@ -19,6 +19,7 @@ import ScopeLanguage from "./ScopeLanguage.vue";
 const NotWritten = defineAsyncComponent(() => import("@/skeleton/NotWritten.vue"));
 const SkeletonStep = defineAsyncComponent(() => import("@/skeleton/SkeletonStep.vue"));
 const ChecksView = defineAsyncComponent(() => import("@/checks/ChecksView.vue"));
+const StyleView = defineAsyncComponent(() => import("@/style/StyleView.vue"));
 const CarriesPanel = defineAsyncComponent(() => import("@/carry/CarriesPanel.vue"));
 
 const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null; stage?: StepsEntry["stage"]; bare?: boolean }>();
@@ -45,6 +46,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
     <VersionsView v-else-if="step.view === 'versions'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
     <ChecksView v-else-if="step.view === 'checks'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <StyleView v-else-if="step.view === 'style'" :key="`style ${draft}`" ref="shown" :draft="draft" :stage="stage" @changed="emit('changed')" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">

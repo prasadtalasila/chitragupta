@@ -151,6 +151,11 @@ def learnt_from(specs: Specs) -> tuple[str, str | None]:
     return f"{source} ({len(keys)} papers)", found[0] if found else None
 
 
+class StyleAbsent(StyleError):
+    REASON = "not_found"
+    http_status = 404
+
+
 class StyleRowPayload(TypedDict):
     feature: str
     low: str
@@ -191,7 +196,7 @@ def check(draft: Path) -> StyleCheckResult:
     """
     target = dossier_dir(draft) / STYLE_MD
     if not target.is_file():
-        raise StyleError(f"{target} does not exist -- run `dossier style --from` first.")
+        raise StyleAbsent(f"{target} does not exist -- run `dossier style --from` first.")
     text, doc, unreadable = read_for_check(target)
     keys = doc.papers
     copied: dict[str, list[str]] = {}

@@ -1,15 +1,12 @@
 import { computed, type InjectionKey, reactive, ref, watch } from "vue";
 
-import { dismissStyle, restoreStyle } from "@/api/draftText";
-import type { Dismissal } from "@/api/generated/draft/style";
-import { loadProblem } from "@/api/problems";
 import type { Editor } from "@/editor/codemirror";
 import type { Choice, StyleFinding } from "@/editor/findings";
-import { useConsoleStore } from "@/stores/console";
 
 import { FIXED, settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
+import { useDismissals } from "./dismissals";
 import { forgetFixes, keepFix } from "./held";
 import { usePreferences } from "./preferences";
 
@@ -40,22 +37,23 @@ export interface StyleSource {
 }
 
 export function styleContext(source: StyleSource) {
-  // Each lasts until the next style run, which replaces the findings.
+  // Until the next style run, which replaces the findings.
   const done = ref(new Set<string>());
-  const changed = ref(new Map<string, Dismissal | null>());
-  const dismissing = ref<string | null>(null);
-  const reason = ref("");
-  const busy = ref(false);
-  const problem = ref<{ id: string; text: string } | null>(null);
+  const { forget, ...dismissals } = useDismissals(
+    () => source.draft,
+    (id, dismissal) => {
+      source.editor!.quiet(id, dismissal !== null);
+      void preferences.read();
+    },
+  );
+  const { dismissalOf } = dismissals;
 
   watch(
     () => source.findings,
     (findings) => {
       source.editor?.track(STYLE_NAME, findings.flatMap(({ id, line, sentence }) => (sentence ? [{ id, line, span: sentence }] : [])));
       done.value = new Set();
-      changed.value = new Map();
-      dismissing.value = null;
-      problem.value = null;
+      forget();
     },
   );
 
@@ -67,7 +65,6 @@ export function styleContext(source: StyleSource) {
   // An undone fix is none.
   const fixed = computed(() => new Set([...done.value].filter(edited)));
 
-  const dismissalOf = (card: StyleFinding) => (changed.value.has(card.id) ? changed.value.get(card.id) : card.dismissed);
   // Another finding's fix changed the sentence, and this one's own words still stand: its fix still applies.
   const besideFix = (card: StyleFinding) =>
     source.findings.some((one) => fixed.value.has(one.id) && JSON.stringify(one.sentence) === JSON.stringify(card.sentence)) &&
@@ -97,41 +94,7 @@ export function styleContext(source: StyleSource) {
     keepFix(source.draft, { id: card.id, rule: card.rule, match: card.match, replacement: choice.replacement });
   }
 
-  function startDismiss(card: StyleFinding): void {
-    dismissing.value = card.id;
-    reason.value = "";
-  }
-
-  async function send(card: StyleFinding, verb: string, write: () => Promise<{ payload: object; dismissal: Dismissal | null }>): Promise<void> {
-    busy.value = true;
-    problem.value = null;
-    try {
-      const { payload, dismissal } = await write();
-      useConsoleStore().payload(payload, false);
-      changed.value = new Map(changed.value).set(card.id, dismissal);
-      source.editor!.quiet(card.id, dismissal !== null);
-      dismissing.value = null;
-      void preferences.read();
-    } catch (error) {
-      useConsoleStore().refused(verb, error, false);
-      problem.value = { id: card.id, text: loadProblem(error, "list") ?? "The server is not answering." };
-    } finally {
-      busy.value = false;
-    }
-  }
-
-  function dismiss(card: StyleFinding): Promise<void> {
-    return send(card, "draft style dismiss", async () => {
-      const payload = await dismissStyle(source.draft, card.id, reason.value.trim());
-      return { payload, dismissal: { reason: payload.dismissed.reason, date: payload.dismissed.date } };
-    });
-  }
-
-  function restore(card: StyleFinding): Promise<void> {
-    return send(card, "draft style restore", async () => ({ payload: await restoreStyle(source.draft, card.id), dismissal: null }));
-  }
-
-  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, settledOf, dismissing, reason, busy, problem, dismissalOf, fitting, fix, startDismiss, dismiss, restore });
+  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, settledOf, fitting, fix, ...dismissals });
 }
 
 export type StyleContext = ReturnType<typeof styleContext>;
