@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning } from "./cards-level";
 import { go, PAPERS, SLOW, SURVEY } from "./docs-shots";
 import { type App, atWidth, FIREFOX, launch, seriousViolations } from "./harness";
 import { BAR, EDITOR, scrollToAndSelect, WAIT } from "./rewrite-kit";
@@ -132,6 +133,9 @@ describe("the selection bar's one row, and cards that close", () => {
     await go(page, "#/drafts/dt-overview/survey?mode=edit", EDITOR);
     const close = `${CARD} [aria-label="Hide for now"]`;
     const show = `${HEADER} [data-hidden-rows] button`;
+    // A card that arrives later moves the ones below it from under the pointer.
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-edit-side]");
+    for (const type of ["Sources", "Coverage", "Uncited", "Verbatim"]) await page.waitForSelector(`[data-edit-side] [data-status-dot="${type}"]`, WAIT);
     await page.waitForSelector(close, WAIT);
     const small = (where: string) => page.$$eval(where, (found) => found.map((each) => each.getBoundingClientRect()).filter((box) => box.width < 44 || box.height < 44).length);
     expect(await small(close)).toBe(0);
