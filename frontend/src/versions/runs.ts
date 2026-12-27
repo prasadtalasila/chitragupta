@@ -1,9 +1,12 @@
-import { type Ref, ref } from "vue";
+import { computed, type ComputedRef, type Ref, ref } from "vue";
 
 import { writeProblem } from "@/api/problems";
+import { useConfirmStore } from "@/stores/confirm";
 
 export interface Runs {
   busy: Ref<string | null>;
+  // `busy` also holds while a confirmation waits for the person, when nothing runs.
+  running: ComputedRef<boolean>;
   problem: Ref<string>;
   // The run `problem` is about.
   last: Ref<string>;
@@ -22,6 +25,8 @@ export function useRuns(): Runs {
   const busy = ref<string | null>(null);
   const problem = ref("");
   const last = ref("");
+  const confirm = useConfirmStore();
+  const running = computed(() => busy.value !== null && confirm.pending === null);
 
   async function run<T>(what: string, work: () => Promise<T | null>, noun?: "file"): Promise<T | null> {
     if (busy.value !== null) return null;
@@ -38,5 +43,5 @@ export function useRuns(): Runs {
     }
   }
 
-  return { busy, problem, last, run };
+  return { busy, running, problem, last, run };
 }

@@ -72,7 +72,7 @@ onMounted(() => {
     <header class="flex flex-wrap items-center gap-2">
       <h3 ref="heading" tabindex="-1" class="focus-visible:ring-ring me-auto rounded font-semibold outline-none focus-visible:ring-2">{{ name }}</h3>
       <!-- One button throughout, so focus stays on it when the PDF is there. -->
-      <Button v-if="shown.changed" data-change-pdf size="sm" variant="outline" :disabled="runs.busy.value !== null && !making" :aria-describedby="runs.busy.value !== null && !making ? 'versions-why' : undefined" :aria-busy="making || undefined" @click="act">{{ making ? "Making the PDF…" : shown.pdf ? "Open the PDF" : "Make the PDF" }}</Button>
+      <Button v-if="shown.changed" data-change-pdf size="sm" variant="outline" :disabled="runs.busy.value !== null && !making" :aria-describedby="runs.running.value && !making ? 'versions-why' : undefined" :aria-busy="making || undefined" @click="act">{{ making ? "Making the PDF…" : shown.pdf ? "Open the PDF" : "Make the PDF" }}</Button>
       <Button v-if="shown.pdf" data-change-download size="sm" variant="outline" @click="download">Download</Button>
       <Button data-change-close size="sm" variant="outline" @click="emit('close')">Close</Button>
     </header>

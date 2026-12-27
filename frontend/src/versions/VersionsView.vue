@@ -45,7 +45,7 @@ const route = useRoute();
 const router = useRouter();
 const shell = useShellStore();
 const runs = useRuns();
-const { busy, problem, last, run } = runs;
+const { busy, running, problem, last, run } = runs;
 const backups = useBackups(props.draft);
 const root = ref<HTMLElement | null>(null);
 const entries = ref<VersionEntry[] | null>(null);
@@ -78,10 +78,10 @@ onMounted(backups.load);
 const isNew = (entry: VersionEntry) => made.value !== null && [folderOf(entry), entry.label].includes(made.value);
 const waits = (what: string) => busy.value !== null && busy.value !== what;
 const noList = computed(() => backups.name.value === null && backups.unread.value !== "");
-const whyText = computed(() => (busy.value !== null ? WAIT : noList.value ? NO_LIST : backups.name.value === null ? LIST_WAITS : null));
+const whyText = computed(() => (running.value ? WAIT : busy.value !== null ? null : noList.value ? NO_LIST : backups.name.value === null ? LIST_WAITS : null));
 // The id of the line that says why a button is off.
-const why = (what: string) => (waits(what) ? "versions-why" : undefined);
-const whyNoBackup = (what: string) => (waits(what) || backups.name.value === null ? "versions-why" : undefined);
+const why = (what: string) => (running.value && waits(what) ? "versions-why" : undefined);
+const whyNoBackup = (what: string) => (why(what) || (busy.value === null && backups.name.value === null) ? "versions-why" : undefined);
 
 // Never taken from where the person moved it. The new row stands in for one the new list no longer holds.
 async function focusBack(button: string, instead = "[data-new] [data-version-rollback]"): Promise<void> {
@@ -227,7 +227,7 @@ function backUpEverything(rendered: boolean): Promise<void> {
 </script>
 
 <template>
-  <div ref="root" data-versions class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm" :aria-busy="busy !== null || undefined">
+  <div ref="root" data-versions class="flex min-h-0 flex-col gap-3 overflow-y-auto text-sm" :aria-busy="running || undefined">
     <RunOutcome v-bind="outcome(false)" />
     <p v-if="unread" role="alert" class="text-destructive">{{ unread }}</p>
     <template v-if="entries">

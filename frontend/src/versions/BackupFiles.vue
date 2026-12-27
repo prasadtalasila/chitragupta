@@ -15,7 +15,7 @@ const RestoreFile = defineAsyncComponent(() => import("./RestoreFile.vue"));
 const props = defineProps<{ draft: string; backups: Backups; runs: Runs; everything: string }>();
 const emit = defineEmits<{ all: [rendered: boolean]; restore: [archive: string]; uploaded: [archive: string] }>();
 const { found, reading, unread, made, name, load } = props.backups;
-const { busy } = props.runs;
+const { busy, running } = props.runs;
 const root = ref<HTMLElement | null>(null);
 const asking = ref(false);
 const choosing = ref(false);
@@ -24,7 +24,7 @@ const chosen = ref(false);
 
 const waits = (what: string) => busy.value !== null && busy.value !== what;
 // The id of the line that says why a button here is off.
-const why = (off: boolean) => (off ? "backup-files-state" : undefined);
+const why = (off: boolean) => (off && (running.value || reading.value) ? "backup-files-state" : undefined);
 
 function choose(): void {
   chosen.value = true;
@@ -52,7 +52,7 @@ watch(found, async () => {
   <section ref="root" data-backups aria-labelledby="backup-files-title" class="flex shrink-0 flex-col gap-3" :aria-busy="reading || undefined">
     <header class="flex flex-wrap items-center gap-2">
       <h3 id="backup-files-title" class="font-semibold">Backup files</h3>
-      <p id="backup-files-state" class="text-muted-foreground me-auto text-xs">{{ busy !== null ? WAIT : reading ? "Reading the backup files…" : "Copies you can keep somewhere else" }}</p>
+      <p id="backup-files-state" class="text-muted-foreground me-auto text-xs">{{ running ? WAIT : reading ? "Reading the backup files…" : "Copies you can keep somewhere else" }}</p>
       <Button data-backup-everything size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === everything || undefined" :disabled="waits(everything) || name === null" :aria-describedby="busy === null && name === null && unread ? 'backup-files-unread' : why(waits(everything) || name === null)" @click="asking = busy === null">{{ busy === everything ? "Backing up…" : "Back up everything…" }}</Button>
       <Button data-backup-restore-file size="sm" variant="outline" :disabled="busy !== null" :aria-describedby="why(busy !== null)" @click="choose">Restore from a file…</Button>
     </header>

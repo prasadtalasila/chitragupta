@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { at, find, idle, inRow, press, WHOLE } from "./backups-dom";
+import { asked, at, EXPORT, find, idle, inRow, press, WHOLE } from "./backups-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
 import { reasonOf } from "./reasons-dom";
@@ -38,14 +38,46 @@ describe("why a button of the Versions step is off", () => {
   });
 
   it("is said at the PDF of a report while another action runs", async () => {
-    await at(observer);
+    const { fetcher } = await at(observer);
     find("[data-version-diff]").click();
     await vi.waitFor(() => expect(find("[data-change-pdf]")).not.toBeNull());
     await idle();
     expect(reasonOf(find("[data-change-pdf]"))).toBeNull();
-    press(find("[data-versions-snapshot]"));
+    held(fetcher, EXPORT);
+    press(find("[data-version-backup]"));
     await settle();
     expect(reasonOf(find("[data-change-pdf]"))).toBe(WAIT);
+  });
+
+  it.each([
+    ["a snapshot", () => find("[data-versions-snapshot]")],
+    ["a rollback", () => find("[data-version-rollback]")],
+    ["a restore", () => inRow(WHOLE.archive, "restore")],
+  ])("is not said while the dialog of %s waits for the person, and is once it runs", async (_, button) => {
+    const { fetcher } = await at(observer);
+    find("[data-version-diff]").click();
+    await vi.waitFor(() => expect(find("[data-change-pdf]")).not.toBeNull());
+    await idle();
+    press(button());
+    await vi.waitFor(() => expect(find("[data-confirm-write]")).not.toBeNull());
+    const page = find("[data-versions]");
+    expect([page.textContent!.includes(WAIT), page.hasAttribute("aria-busy")]).toEqual([false, false]);
+    expect(document.querySelectorAll(LATER).length).toBeGreaterThan(5);
+    const named = [...page.querySelectorAll("[aria-describedby]")].map((found) => found.getAttribute("aria-describedby")!);
+    expect(named.filter((id) => !document.getElementById(id))).toEqual([]);
+    const label = document.querySelector<HTMLInputElement>('[data-confirm-write] input[name="label"]');
+    if (label) {
+      label.value = "one";
+      label.dispatchEvent(new Event("input"));
+    }
+    await asked();
+    const answered = fetcher.getMockImplementation()!;
+    let release: () => void = () => undefined;
+    fetcher.mockImplementation((path) => (path.startsWith("/api/draft/dossier/") ? new Promise<void>((free) => (release = free)).then(() => answered(path)) : answered(path)));
+    find("[data-confirm-go]").click();
+    await settle();
+    expect([page.textContent!.split(WAIT).length - 1, page.hasAttribute("aria-busy")]).toEqual([2, true]);
+    release();
   });
 
   it("is that the backup files are being read, or could not be", async () => {

@@ -208,13 +208,12 @@ describe("a write from the Versions step", () => {
     expect(find('[data-confirm-write] [role="alert"]')).toBeNull();
   });
 
-  it("has the other write buttons wait while one runs", async () => {
+  it("has the other write buttons wait while one asks", async () => {
     await at({ versions: versions() });
     const writes = () => [...document.querySelectorAll<HTMLButtonElement>("[data-versions-snapshot], [data-version-rollback]")];
     press(top());
     await settle();
     expect(writes().map((found) => found.disabled)).toEqual([false, true, true, true, true, true]);
-    expect(find("[data-versions]").getAttribute("aria-busy")).toBe("true");
     find("[data-confirm-cancel]").click();
     await settle();
     expect(writes().some((found) => found.disabled)).toBe(false);
