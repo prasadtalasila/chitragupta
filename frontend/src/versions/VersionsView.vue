@@ -24,10 +24,11 @@ import { type Diffed, diffed } from "./diff";
 import { aboutOf, folderOf, refOf, whenOf } from "./format";
 import { wordsOf } from "./outcome";
 import RunOutcome from "./RunOutcome.vue";
-import { ofFiles, useRuns } from "./runs";
+import { ofFiles, useRuns, WAIT } from "./runs";
 
 const EVERYTHING = "back up everything";
 const EXPORT = "/api/draft/dossier/export";
+const NO_LIST = "Back up… needs the list of backup files, which could not be read.";
 const FROM_FILE = "[data-backup-restore-file]";
 const RESTORE = "/api/draft/dossier/restore/force";
 const SNAPSHOT: ConfirmOptions = {
@@ -75,6 +76,10 @@ onMounted(backups.load);
 
 const isNew = (entry: VersionEntry) => made.value !== null && [folderOf(entry), entry.label].includes(made.value);
 const waits = (what: string) => busy.value !== null && busy.value !== what;
+const noList = computed(() => backups.name.value === null && backups.unread.value !== "");
+// The id of the line that says why a button is off. While the files are read, theirs says so.
+const why = (what: string) => (waits(what) ? "versions-why" : undefined);
+const whyNoBackup = (what: string) => why(what) ?? (noList.value ? "versions-why" : backups.name.value === null ? "backup-files-state" : undefined);
 
 // Never taken from where the person moved it. The new row stands in for one the new list no longer holds.
 async function focusBack(button: string, instead = "[data-new] [data-version-rollback]"): Promise<void> {
@@ -224,8 +229,9 @@ function backUpEverything(rendered: boolean): Promise<void> {
     <RunOutcome v-bind="outcome(false)" />
     <p v-if="unread" role="alert" class="text-destructive">{{ unread }}</p>
     <template v-if="entries">
-      <div class="flex flex-wrap justify-end gap-2">
-        <Button data-versions-snapshot size="sm" :disabled="waits('snapshot')" @click="snapshot">Take a snapshot…</Button>
+      <div class="flex items-center justify-end gap-2">
+        <p v-if="busy !== null || noList" id="versions-why" class="text-muted-foreground me-auto text-xs">{{ busy !== null ? WAIT : NO_LIST }}</p>
+        <Button data-versions-snapshot size="sm" :disabled="waits('snapshot')" :aria-describedby="why('snapshot')" @click="snapshot">Take a snapshot…</Button>
       </div>
       <ChangeReport v-if="report" :key="report.nth" :draft="draft" :entry="report.entry" :found="report.found" :runs="runs" @close="closeReport" />
       <h3 class="font-semibold">Versions in this project</h3>
@@ -248,9 +254,9 @@ function backUpEverything(rendered: boolean): Promise<void> {
               <td>{{ entry.taken_by }}</td>
               <td class="min-w-28">{{ aboutOf(entry) }}<span v-if="!entry.has_dossier" class="text-muted-foreground"> (no dossier)</span></td>
               <td class="whitespace-nowrap">
-                <Button data-version-diff size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `diff ${folderOf(entry)}` || undefined" :disabled="waits(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
-                <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" :disabled="waits(`rollback ${folderOf(entry)}`)" @click="rollBack(folderOf(entry))">Roll back…</Button>
-                <Button v-if="entry.has_dossier" data-version-backup size="sm" variant="outline" class="ms-1 aria-disabled:opacity-50" :aria-disabled="busy === `back up ${folderOf(entry)}` || undefined" :disabled="waits(`back up ${folderOf(entry)}`) || backups.name.value === null" @click="backUpVersion(folderOf(entry))">{{ busy === `back up ${folderOf(entry)}` ? "Backing up…" : "Back up…" }}</Button>
+                <Button data-version-diff size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `diff ${folderOf(entry)}` || undefined" :disabled="waits(`diff ${folderOf(entry)}`)" :aria-describedby="why(`diff ${folderOf(entry)}`)" @click="compare(entry)">Diff</Button>
+                <Button v-if="entry.has_dossier" data-version-rollback size="sm" variant="outline" class="ms-1" :disabled="waits(`rollback ${folderOf(entry)}`)" :aria-describedby="why(`rollback ${folderOf(entry)}`)" @click="rollBack(folderOf(entry))">Roll back…</Button>
+                <Button v-if="entry.has_dossier" data-version-backup size="sm" variant="outline" class="ms-1 aria-disabled:opacity-50" :aria-disabled="busy === `back up ${folderOf(entry)}` || undefined" :disabled="waits(`back up ${folderOf(entry)}`) || backups.name.value === null" :aria-describedby="whyNoBackup(`back up ${folderOf(entry)}`)" @click="backUpVersion(folderOf(entry))">{{ busy === `back up ${folderOf(entry)}` ? "Backing up…" : "Back up…" }}</Button>
               </td>
             </tr>
           </tbody>

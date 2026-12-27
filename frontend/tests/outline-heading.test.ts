@@ -12,6 +12,7 @@ import { settle } from "./landing-dom";
 import { FIRST, outlinePayload, outlineServer, SECOND, SURVEY, targetsOf } from "./outline-data";
 import { withToken } from "./agent-server";
 import { points } from "./skeleton-data";
+import { reasonOf } from "./reasons-dom";
 
 vi.mock("@/api/skeleton", async (original) => ({ ...(await original<typeof import("@/api/skeleton")>()), getPoints: vi.fn() }));
 
@@ -203,5 +204,6 @@ describe("a draft with no outline", () => {
     await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null });
     await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")?.textContent).toContain("The draft has no headings to start from yet."));
     expect(document.querySelector<HTMLButtonElement>("[data-from-headings]")!.disabled).toBe(true);
+    expect(reasonOf(document.querySelector("[data-from-headings]")!)).toBe("The draft has no headings to start from yet.");
   });
 });

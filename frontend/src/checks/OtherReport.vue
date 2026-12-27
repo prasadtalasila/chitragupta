@@ -28,7 +28,7 @@ const label = computed(() => kindLabel(props.report.kind));
     </div>
     <p v-if="undownloaded" role="alert" class="text-destructive">{{ undownloaded }}</p>
     <div class="flex flex-wrap items-center gap-2">
-      <DownloadMenu :name="label" :files="report.files" :makes="false" :making="false" :busy="false" @failed="undownloaded = writeProblem($event, 'file')" />
+      <DownloadMenu :name="label" :files="report.files" :makes="false" :making="false" @failed="undownloaded = writeProblem($event, 'file')" />
       <span data-check-age :title="timeOf(report.modified!)" class="text-muted-foreground text-xs">{{ ageOf(report.modified!) }}</span>
     </div>
     <OnlyPaper v-if="only" :only="only" />

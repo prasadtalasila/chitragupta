@@ -8,7 +8,7 @@ import { save } from "@/outputs/files";
 import BackUpEverything from "./BackUpEverything.vue";
 import type { Backups } from "./backups";
 import { whenOf } from "./format";
-import type { Runs } from "./runs";
+import { type Runs, WAIT } from "./runs";
 
 const RestoreFile = defineAsyncComponent(() => import("./RestoreFile.vue"));
 
@@ -23,6 +23,8 @@ const choosing = ref(false);
 const chosen = ref(false);
 
 const waits = (what: string) => busy.value !== null && busy.value !== what;
+// The id of the line that says why a button here is off.
+const why = (off: boolean) => (off ? "backup-files-state" : undefined);
 
 function choose(): void {
   chosen.value = true;
@@ -50,13 +52,13 @@ watch(found, async () => {
   <section ref="root" data-backups aria-labelledby="backup-files-title" class="flex shrink-0 flex-col gap-3" :aria-busy="reading || undefined">
     <header class="flex flex-wrap items-center gap-2">
       <h3 id="backup-files-title" class="font-semibold">Backup files</h3>
-      <p class="text-muted-foreground me-auto text-xs">{{ reading ? "Reading the backup files…" : "Copies you can keep somewhere else" }}</p>
-      <Button data-backup-everything size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === everything || undefined" :disabled="waits(everything) || name === null" @click="asking = busy === null">{{ busy === everything ? "Backing up…" : "Back up everything…" }}</Button>
-      <Button data-backup-restore-file size="sm" variant="outline" :disabled="busy !== null" @click="choose">Restore from a file…</Button>
+      <p id="backup-files-state" class="text-muted-foreground me-auto text-xs">{{ busy !== null ? WAIT : reading ? "Reading the backup files…" : "Copies you can keep somewhere else" }}</p>
+      <Button data-backup-everything size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === everything || undefined" :disabled="waits(everything) || name === null" :aria-describedby="busy === null && name === null && unread ? 'backup-files-unread' : why(waits(everything) || name === null)" @click="asking = busy === null">{{ busy === everything ? "Backing up…" : "Back up everything…" }}</Button>
+      <Button data-backup-restore-file size="sm" variant="outline" :disabled="busy !== null" :aria-describedby="why(busy !== null)" @click="choose">Restore from a file…</Button>
     </header>
     <slot />
     <div v-if="unread" class="flex flex-wrap items-center gap-2">
-      <p role="alert" class="text-destructive">{{ unread }}</p>
+      <p id="backup-files-unread" role="alert" class="text-destructive">{{ unread }}</p>
       <Button data-backups-again size="sm" variant="outline" @click="load">Try again</Button>
     </div>
     <template v-if="found">
@@ -80,8 +82,8 @@ watch(found, async () => {
               <template v-else>
                 <td class="min-w-40">{{ entry.holds }}</td>
                 <td class="whitespace-nowrap">
-                  <Button data-backup-download size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `download ${entry.archive}` || undefined" :disabled="waits(`download ${entry.archive}`)" @click="download(entry.archive)">Download</Button>
-                  <Button data-backup-restore size="sm" variant="outline" class="ms-1" :disabled="waits(`restore ${entry.archive}`)" @click="emit('restore', entry.archive)">Restore…</Button>
+                  <Button data-backup-download size="sm" variant="outline" class="aria-disabled:opacity-50" :aria-disabled="busy === `download ${entry.archive}` || undefined" :disabled="waits(`download ${entry.archive}`)" :aria-describedby="why(waits(`download ${entry.archive}`))" @click="download(entry.archive)">Download</Button>
+                  <Button data-backup-restore size="sm" variant="outline" class="ms-1" :disabled="waits(`restore ${entry.archive}`)" :aria-describedby="why(waits(`restore ${entry.archive}`))" @click="emit('restore', entry.archive)">Restore…</Button>
                 </td>
               </template>
             </tr>

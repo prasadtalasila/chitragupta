@@ -4,7 +4,7 @@ import { computed } from "vue";
 import type { CheckResult, OtherReport } from "@/api/generated/review/results";
 import { Button } from "@/components/ui/button";
 
-import { kindLabel, QUESTIONS } from "./questions";
+import { kindLabel, QUESTIONS, waitFor } from "./questions";
 import type { CheckRuns } from "./runs";
 
 const ROW = "group hover:bg-accent aria-[current]:bg-accent flex w-full items-baseline gap-1.5 rounded-md px-2 py-1 text-start aria-[current]:font-semibold";
@@ -17,6 +17,9 @@ const groups = computed(() =>
 );
 const stopping = computed(() => props.runs.several && props.runs.stopped);
 const button = computed(() => (stopping.value ? "Stopping…" : props.runs.several ? "Stop" : "Run all but slow"));
+
+// One check runs by itself: only several can be stopped here.
+const blocked = computed(() => (props.runs.running === null || props.runs.several ? null : waitFor(props.runs.running, false)));
 
 function press(): void {
   if (stopping.value) return;
@@ -60,6 +63,7 @@ function press(): void {
         </li>
       </ul>
     </section>
-    <Button data-checks-all size="sm" variant="outline" class="self-start aria-disabled:opacity-50" :disabled="runs.running !== null && !runs.several" :aria-disabled="stopping || undefined" @click="press">{{ button }}</Button>
+    <Button data-checks-all size="sm" variant="outline" class="self-start aria-disabled:opacity-50" :disabled="blocked !== null" :aria-describedby="blocked ? 'checks-wait' : undefined" :aria-disabled="stopping || undefined" @click="press">{{ button }}</Button>
+    <p v-if="blocked" id="checks-wait" class="text-muted-foreground px-2 text-xs">{{ blocked }}</p>
   </nav>
 </template>

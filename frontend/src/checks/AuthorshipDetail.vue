@@ -68,7 +68,7 @@ async function declare(run: Run, body: Record<string, unknown>): Promise<Payload
     </div>
     <p>Text that changed with no record of who changed it counts as a person's. If an agent or someone else wrote it, say so here.</p>
     <Button data-declare-author size="sm" variant="outline" :aria-expanded="declaring" @click="declaring = !declaring">Declare author…</Button>
-    <fieldset v-if="declaring" data-declare-form :disabled="waits" class="w-full rounded-md border p-3">
+    <fieldset v-if="declaring" data-declare-form :disabled="waits" :aria-describedby="waits ? 'check-waits' : undefined" class="w-full rounded-md border p-3">
       <RunsView :runs="[DECLARE]" :fixed="{ draft }" :preset="{ author: 'agents', ...at }" title="Declare author" :file="declare" />
     </fieldset>
     <p v-for="note in notes" :key="note" data-declare-note>{{ note }}</p>

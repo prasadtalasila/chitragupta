@@ -10,6 +10,8 @@ export interface Runs {
   run<T>(what: string, work: () => Promise<T | null>, noun?: "file"): Promise<T | null>;
 }
 
+export const WAIT = "Wait for the running action to finish.";
+
 // Whether a run is a backup file's, whose outcome shows beside the files.
 export function ofFiles(what: string): boolean {
   return /^(back up|restore|download) /.test(what);

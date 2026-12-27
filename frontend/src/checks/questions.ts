@@ -51,6 +51,11 @@ export function kindLabel(kind: string): string {
   return kind.charAt(0).toUpperCase() + kind.slice(1);
 }
 
+// Why no other check can start: `aid` runs, alone or as one of several.
+export function waitFor(aid: string, several: boolean): string {
+  return several ? "Wait for the checks to finish, or stop them." : `Wait for ${kindLabel(aid)} to finish.`;
+}
+
 export function checkOf(aid: string): Check | undefined {
   return CHECKS.find((each) => each.aid === aid);
 }
