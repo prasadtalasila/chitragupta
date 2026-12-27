@@ -53,6 +53,9 @@
         "found": {
           "type": "boolean"
         },
+        "more": {
+          "type": "boolean"
+        },
         "lines": {
           "type": "array",
           "items": {
@@ -74,6 +77,7 @@
         "job",
         "said",
         "found",
+        "more",
         "lines",
         "blocked"
       ],

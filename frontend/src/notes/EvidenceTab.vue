@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 
 import type { DossierBriefPayload } from "@/api/generated/draft/dossier/brief";
+import type { RecordedSection } from "@/api/generated/draft/dossier/sections";
 import { getSectionEvidence, getSections } from "@/api/notes";
 import { writeProblem } from "@/api/problems";
+import { Button } from "@/components/ui/button";
 import { EVIDENCE_MD } from "@/dossier/descriptions";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 
@@ -13,7 +15,11 @@ const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.
 const props = defineProps<{ draft: string }>();
 // The section whose papers alone are shown; empty shows the whole file.
 const section = defineModel<string>("section", { required: true });
-const titles = ref<string[]>([]);
+const emit = defineEmits<{ sections: [] }>();
+// What sections.md holds, by the names its evidence is asked for with: the draft's headings may have changed since.
+// Null until it is read, and where it cannot be.
+const recorded = ref<RecordedSection[] | null>(null);
+const note = computed(() => recorded.value?.find(({ title }) => title === section.value)?.note);
 const brief = ref<DossierBriefPayload | null>(null);
 const problem = ref("");
 const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
@@ -31,15 +37,15 @@ async function read(): Promise<void> {
   }
 }
 
-async function readTitles(): Promise<void> {
-  titles.value = await getSections(props.draft).then((found) => found.sections.map(({ title }) => title), () => []);
+async function readSections(): Promise<void> {
+  recorded.value = await getSections(props.draft).then((found) => found.recorded, () => null);
 }
 
 watch(section, read, { immediate: true });
-onMounted(readTitles);
+onMounted(readSections);
 defineExpose({
   reload: async () => {
-    await Promise.all([read(), readTitles(), shown.value?.reload()]);
+    await Promise.all([read(), readSections(), shown.value?.reload()]);
   },
 });
 </script>
@@ -47,20 +53,25 @@ defineExpose({
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-2">
     <p data-evidence-says class="text-muted-foreground text-sm">Read only here: the agent keeps evidence.md. To change it, ask the agent, or open the file in a text editor.</p>
-    <label v-if="titles.length" class="flex flex-wrap items-center gap-2 text-sm">
+    <label v-if="recorded?.length" class="flex flex-wrap items-center gap-2 text-sm">
       Section
       <select v-model="section" data-evidence-section class="border-input bg-background h-9 min-w-0 flex-1 basis-56 rounded-md border px-2 sm:max-w-md">
         <option value="">All sections</option>
-        <option v-for="title in titles" :key="title" :value="title">{{ title }}</option>
+        <option v-for="{ title } in recorded" :key="title" :value="title">{{ title }}</option>
       </select>
     </label>
+    <div v-else-if="recorded" data-no-sections class="flex flex-wrap items-center gap-2 text-sm">
+      <p>sections.md holds no section yet, so the evidence of one section cannot be shown. Write it from the draft first.</p>
+      <Button size="sm" variant="outline" @click="emit('sections')">Go to Sections</Button>
+    </div>
+    <p v-if="note" data-evidence-note class="text-sm">{{ note }}</p>
     <DraftDocument v-if="!section" ref="shown" :draft="draft" :name="EVIDENCE_MD" mode="read" read-only class="min-h-0 flex-1" />
     <template v-else>
       <p v-if="problem" data-evidence-problem role="alert" class="text-destructive text-sm break-words whitespace-pre-line">{{ problem }}</p>
       <p v-else-if="!brief" data-evidence-reading role="status" class="text-sm">Reading the evidence…</p>
       <template v-else>
         <p v-if="brief.missing.length" data-evidence-missing class="text-sm">Nothing is kept for: {{ brief.missing.join(", ") }}</p>
-        <p v-if="!brief.blocks.length && !brief.missing.length" data-evidence-none class="text-sm">No evidence is kept for this section.</p>
+        <p v-if="!brief.blocks.length && !brief.missing.length" data-evidence-none class="text-sm">sections.md lists no paper for this section.</p>
         <div v-if="brief.blocks.length" data-section-evidence class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
           <MarkdownRead :draft="draft" :text="brief.blocks.map(({ block }) => block).join('\n\n')" :unknown="[]" fields class="min-h-0 flex-1" />
         </div>

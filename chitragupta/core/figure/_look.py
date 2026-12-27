@@ -209,14 +209,17 @@ def look(figure: Path, out_dir: Path | None = None, page: Page | None = None) ->
     return _current(figure, key, out_dir) or _build(figure, source, key, out_dir, on)
 
 
-def picture_of(figure: Path) -> Path | None:
-    """The PNG `look` made of the figure as it is now, and nothing is made here."""
+def picture_of(figure: Path) -> tuple[Path, str] | None:
+    """The PNG `look` made of the figure as it is now, and the digest of what it was made from,
+    since each one has the same path. Nothing is made here.
+    """
     try:
         source = figure.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
+    except (OSError, UnicodeDecodeError):
         return None
-    found = _current(figure, digest(source, page_for(figure)[0]), None)
-    return found and found.png
+    key = digest(source, page_for(figure)[0])
+    found = _current(figure, key, None)
+    return (found.png, key) if found else None
 
 
 class LookFiles(TypedDict):

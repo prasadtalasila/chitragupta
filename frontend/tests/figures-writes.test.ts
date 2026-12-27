@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useShellStore } from "@/stores/shell";
 
 import { answer } from "./corpus-data";
-import { CONVENTIONS, figuresAt, flow, FOLDER, LOOK, looked, NEW, reset, row, server, SYNC } from "./figures-dom";
+import { CONVENTIONS, figuresAt, flow, FOLDER, LOOK, looked, NEW, pictured, reset, row, server, SYNC } from "./figures-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
 import { all, button, confirm, find, press, refused, type Reply, shown, words, wrote } from "./pages-dom";
@@ -23,8 +23,13 @@ afterEach(unmountAll);
 
 describe("what Figures makes and changes", () => {
   it("shows the picture there is, and makes one on Look", async () => {
-    server.list.figures = [flow({ look: "content/rendered/old.png" }), flow({ name: "figures/new" })];
-    const { bodies, asked } = await at({ [LOOK]: () => looked("wrote") });
+    server.list.figures = [pictured("a"), flow({ name: "figures/new" })];
+    const { bodies, asked } = await at({
+      [LOOK]: () => {
+        server.list.figures = [pictured("a"), pictured("b", { name: "figures/new" })];
+        return looked("wrote");
+      },
+    });
     expect(row("figures/flow").querySelector("img")!.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
     expect(row("figures/flow").querySelector("img")!.alt).toBe("figures/flow");
     expect(row("figures/new").querySelector("img")).toBeNull();
@@ -46,9 +51,37 @@ describe("what Figures makes and changes", () => {
     expect(words(row("figures/flow").querySelector("[role=alert]"))).toBe("lualatex is not installed.");
     unmountAll();
     observer = stubLanding();
-    server.list.figures = [flow({ look: "content/rendered/old.png" })];
-    await at({ "/api/output?": () => answer({ detail: "gone" }, 404) });
+    server.list.figures = [pictured("a")];
+    let gone = true;
+    await at({
+      "/api/output?": () => (gone ? answer({ detail: "gone" }, 404) : Promise.resolve(new Response("png", { status: 200, headers: { "content-type": "image/png" } }))),
+      [LOOK]: () => looked("current"),
+    });
     expect(words(row("figures/flow").querySelector("[role=alert]"))).toContain("404");
+    gone = false;
+    await press(button("Look"));
+    expect(row("figures/flow").querySelector("img")).not.toBeNull();
+    expect(row("figures/flow").querySelector("[role=alert]")).toBeNull();
+  });
+
+  it("takes away a picture of the figure as it was before its style was updated", async () => {
+    const stale = { sync: "stale", said: "The house style in this figure is an older one." };
+    server.list.figures = [flow(stale)];
+    await at({
+      [LOOK]: () => {
+        server.list.figures = [pictured("a", stale)];
+        return looked("wrote");
+      },
+      [SYNC]: () => {
+        server.list.figures = [flow()];
+        return wrote({ verb: "figure sync", check: false, outcomes: [] });
+      },
+    });
+    await press(button("Look"));
+    expect(row("figures/flow").querySelector("img")).not.toBeNull();
+    await press(button("Update the style…"));
+    await confirm();
+    expect(row("figures/flow").querySelector("img")).toBeNull();
     expect(button("Look")).toBeDefined();
   });
 

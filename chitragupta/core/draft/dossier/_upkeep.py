@@ -42,6 +42,8 @@ class UpkeepJob(TypedDict):
     said: str
     # Whether there is anything to look at or to do.
     found: bool
+    # Whether asking for this job alone gives lines, which may be there with nothing to do.
+    more: bool
     # What was found, one sentence each; empty unless this job was asked for.
     lines: list[str]
     # Why its write cannot run on this machine.
@@ -54,7 +56,7 @@ class DossierUpkeepPayload(Envelope, results.Noted):
 
 
 def _entry(said: str, lines: list[str], found: bool, blocked: str | None = None) -> UpkeepJob:
-    return UpkeepJob(job="", said=said, found=found, lines=lines, blocked=blocked)
+    return UpkeepJob(job="", said=said, found=found, more=bool(lines), lines=lines, blocked=blocked)
 
 
 def _corpus_moved(dossier: Path, known: set[str]) -> UpkeepJob:
@@ -124,6 +126,8 @@ def _corpus(draft: Path, asked: bool) -> UpkeepJob:
 
 
 def _renames(draft: Path, _: bool) -> UpkeepJob:
+    if known_citekeys() is None:
+        return _entry(_NO_CORPUS, [], False)
     try:
         plan, refused = planned(draft)
     except DossierError as exc:
@@ -161,8 +165,8 @@ def _wording(draft: Path, _: bool) -> UpkeepJob:
     dossier = dossier_dir(draft)
     unread = _unread(dossier)
     alike = [
-        f"{key}: the claim is its quote{f' {index} of {of}' if of > 1 else ''} with the words "
-        "moved. Read again whether it is your own reading."
+        f"{key}: the claim reads like its quote{f' {index} of {of}' if of > 1 else ''}. Read "
+        "again whether it is your own reading."
         for key, hits in reworded_claims(dossier).items()
         for index, of, _score in hits
     ]

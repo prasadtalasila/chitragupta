@@ -186,7 +186,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/draft/dossier/export": EXPORTED,
   "/api/draft/dossier/restore/force": RESTORED,
   "/api/draft/dossier/skeleton": SKELETONED,
-  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text and corpus." }, snapshot: null, gate: null },
+  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text." }, snapshot: null, gate: null },
   "/api/draft/dossier/declare-author": {
     payload: { ...ENVELOPE, verb: "draft dossier declare-author", draft: DRAFT, author: "agents", snapshot: null, units: 3, steps: 1 },
     snapshot: null,

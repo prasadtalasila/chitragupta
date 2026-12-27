@@ -469,9 +469,7 @@ class TestStamp:
         mark_revision(draft)
         stamped = build_dossier_stamp(str(draft))
         assert stamped["stage"] == "draft"
-        assert stamped["said"] == (
-            "Stamped. The agent's next revision starts from this text and corpus."
-        )
+        assert stamped["said"] == ("Stamped. The agent's next revision starts from this text.")
 
     @pytest.mark.parametrize("revised, stage", [(False, "draft"), (True, "revised")])
     def test_a_draft_with_no_line_gets_one(self, revised, stage):

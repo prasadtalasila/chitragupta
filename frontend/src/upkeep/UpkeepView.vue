@@ -143,7 +143,7 @@ defineExpose({ reload: load });
         </div>
         <div class="flex max-w-full flex-col items-start gap-1 sm:max-w-64 sm:items-end">
           <div class="flex flex-wrap gap-2">
-            <Button v-if="checks || (state?.found && !listed[id])" size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="busy !== null && busy !== id" :aria-disabled="busy === id || undefined" :aria-describedby="busy !== null && busy !== id ? `${id}-wait` : undefined" @click="look(id)">{{ checks ? (busy === id ? "Checking…" : "Check") : "Show" }}</Button>
+            <Button v-if="checks || (state?.more && !listed[id])" size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="busy !== null && busy !== id" :aria-disabled="busy === id || undefined" :aria-describedby="busy !== null && busy !== id ? `${id}-wait` : undefined" @click="look(id)">{{ checks ? (busy === id ? "Checking…" : "Check") : "Show" }}</Button>
             <Button v-if="writes" size="sm" variant="outline" :disabled="why !== null" :aria-disabled="busy === id || undefined" class="aria-disabled:opacity-50" :aria-describedby="why ? `${id}-${why}` : undefined" @click="write(id, writes)">{{ writes.label }}</Button>
           </div>
           <p v-if="why === 'blocked'" :id="`${id}-blocked`" class="text-muted-foreground text-xs">{{ state!.blocked }}</p>

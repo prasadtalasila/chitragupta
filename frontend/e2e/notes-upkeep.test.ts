@@ -66,6 +66,17 @@ describe("Figures, Working notes and Upkeep on a copy of the sample project", ()
     expect(app.problems).toEqual([]);
   });
 
+  it("takes a picture away once the figure is another", async () => {
+    if ((await page.$(`${FLOW} img`)) === null) return;
+    edit(app, `${FIGURES}/flow.tex`, (text) => text.replace("Intake", "Take in"));
+    await page.reload();
+    await page.waitForFunction((where) => [...document.querySelectorAll(`${where} button`)].some((each) => each.textContent === "Look"), {}, FLOW);
+    expect(await page.$(`${FLOW} img`)).toBeNull();
+    await pressText(page, FLOW, "Look");
+    await page.waitForSelector(`${FLOW} img`, { timeout: LOOK });
+    expect(app.problems).toEqual([]);
+  });
+
   it("switches the figure conventions on, and reads the file", async () => {
     await pressText(page, "[data-conventions]", "Use figure conventions…");
     await confirm(page);
@@ -89,6 +100,23 @@ describe("Figures, Working notes and Upkeep on a copy of the sample project", ()
     expect(found).toContain(FACTORY);
     expect(found).not.toContain(INTEROP);
     await atEach(page);
+    expect(app.problems).toEqual([]);
+  });
+
+  it("gives the evidence of every section it offers, though the draft's headings have changed", async () => {
+    edit(app, SURVEY, (text) => `${text.replace("## 2. Keeping the twin true", "## 2. Renamed since")}\n## References\n`);
+    await open(page, "step=working-notes&tab=steering&pane=draft", "[data-working-notes] [data-read]");
+    await chooseTab(page, "Evidence");
+    await page.waitForSelector("[data-evidence-section]");
+    const offered = await page.$$eval("[data-evidence-section] option", (found) => found.map((each) => (each as HTMLOptionElement).value).filter(Boolean));
+    expect(offered).toContain("2. Keeping the twin true");
+    expect(offered).not.toContain("References");
+    for (const title of offered) {
+      await page.select("[data-evidence-section]", title);
+      await page.waitForFunction((part) => new URLSearchParams(location.hash.split("?")[1]).get("part") === part, {}, title);
+      await page.waitForSelector("[data-section-evidence], [data-evidence-none], [data-evidence-problem]");
+      expect(await page.$("[data-evidence-problem]")).toBeNull();
+    }
     expect(app.problems).toEqual([]);
   });
 

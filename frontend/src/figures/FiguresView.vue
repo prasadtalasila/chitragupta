@@ -112,7 +112,7 @@ defineExpose({ reload: read });
         <NewFigure :folder="list.folder" :layouts="list.layouts" :on-made="read" />
         <p v-if="!list.figures.length && !list.missing.length" data-no-figures>This draft has no figures yet.</p>
         <ul v-if="list.figures.length" aria-label="The draft's figures" class="divide-y rounded-md border">
-          <FigureRow v-for="each in list.figures" :key="each.name" :figure="each" :findings="on(each.path)" @synced="read" />
+          <FigureRow v-for="each in list.figures" :key="each.name" :figure="each" :findings="on(each.path)" :on-changed="read" />
         </ul>
         <div v-for="each in list.missing" :key="each.name" data-missing-figure class="flex flex-wrap items-center gap-2">
           <p><strong class="font-semibold">{{ each.name }}</strong> The draft names this figure, and it has no file.</p>

@@ -13,7 +13,8 @@ const FILES: Record<string, string> = { "sections.md": "# Sections and their cit
 const WRITE = "/api/draft/dossier/sections/write";
 
 const section = (title: string) => ({ title, level: 2, start: 1, end: 4, lines: 3 });
-const sectionsPayload = (more: object = {}) => ({ verb: "draft dossier sections", command: "c", version: "1", notes: [], draft: DRAFT, citekeys: false, sections: [section("1. Introduction"), section("2. Keeping the twin true")], table: null, written: null, unattributed: [], ...more });
+const recorded = (title: string, note: string | null = null) => ({ title, note });
+const sectionsPayload = (more: object = {}) => ({ verb: "draft dossier sections", command: "c", version: "1", notes: [], draft: DRAFT, citekeys: false, sections: [section("1. Introduction"), section("2. Renamed since"), section("References")], table: null, written: null, unattributed: [], recorded: [recorded("1. Introduction"), recorded("2. Keeping the twin true")], ...more });
 const briefOf = (blocks: object[], missing: string[] = []) => ({ verb: "draft dossier brief", command: "c", version: "1", notes: [], dossier: "dt-overview/survey", section: "2. Keeping the twin true", evidence: "content/dossiers/dt-overview/survey/evidence.md", check: false, blocks, missing });
 const BLOCK = { citekey: "sample_dt_sync_2023", block: KEPT.split("# Kept evidence\n\n")[1]! };
 
@@ -118,7 +119,7 @@ describe("Working notes", () => {
     expect(text()).toContain("the only comparison");
   });
 
-  it("says which papers of the section have no evidence, and when none has", async () => {
+  it("says which papers of the section have no evidence, and when it lists none", async () => {
     let answers = briefOf([BLOCK], ["sample_dt_factory_2022"]);
     await pageAt(observer, "step=working-notes&tab=evidence", replies({ "/api/draft/dossier/brief?": () => answer(answers) }));
     const choice = find<HTMLSelectElement>("[data-evidence-section]");
@@ -131,7 +132,7 @@ describe("Working notes", () => {
     expect(words(find("[data-evidence-missing]"))).toBe("Nothing is kept for: sample_dt_factory_2022");
     answers = briefOf([]);
     await choose("2. Keeping the twin true");
-    expect(words(find("[data-evidence-none]"))).toBe("No evidence is kept for this section.");
+    expect(words(find("[data-evidence-none]"))).toBe("sections.md lists no paper for this section.");
   });
 
   it("says why a section's evidence could not be read, and drops an answer for a section left", async () => {
@@ -160,9 +161,28 @@ describe("Working notes", () => {
     expect(find("[data-section-evidence]")).toBeNull();
   });
 
+  it("says what is read of a section that sections.md holds twice", async () => {
+    const twice = sectionsPayload({ recorded: [recorded("Results", "sections.md has 2 rows for this section."), recorded("Method")] });
+    const { router } = await pageAt(observer, "step=working-notes&tab=evidence&part=Results", replies({ "/api/draft/dossier/sections?": () => answer(twice) }));
+    expect(words(find("[data-evidence-note]"))).toBe("sections.md has 2 rows for this section.");
+    await router.replace({ query: { ...router.currentRoute.value.query, part: "Method" } });
+    await shown();
+    expect(find("[data-evidence-note]")).toBeNull();
+  });
+
+  it("points to the Sections tab where sections.md holds no section", async () => {
+    await pageAt(observer, "step=working-notes&tab=evidence", replies({ "/api/draft/dossier/sections?": () => answer(sectionsPayload({ recorded: [] })) }));
+    expect(find("[data-evidence-section]")).toBeNull();
+    expect(words(find("[data-no-sections]"))).toBe("sections.md holds no section yet, so the evidence of one section cannot be shown. Write it from the draft first.Go to Sections");
+    await press(button("Go to Sections"));
+    expect(tab("Sections").getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tab("Sections"));
+  });
+
   it("offers no section when the draft's headings cannot be read", async () => {
     await pageAt(observer, "step=working-notes&tab=evidence", replies({ "/api/draft/dossier/sections?": () => refused("no") }));
     expect(find("[data-evidence-section]")).toBeNull();
+    expect(find("[data-no-sections]")).toBeNull();
     expect(text()).toContain("the only comparison");
   });
 

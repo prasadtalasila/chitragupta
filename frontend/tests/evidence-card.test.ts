@@ -128,8 +128,9 @@ describe("Evidence for reviewers", () => {
 
   it("says nothing is quoted yet, and where to add a quote, with no button to press", async () => {
     await shown(evidence({ papers: 0, quotes: 0, files: made().files }));
-    expect(words(CARD)).toContain("Nothing is quoted yet from the papers this draft cites: add a quote: line under a paper in evidence.md, which Working notes › Evidence shows.");
+    expect(words(CARD)).toContain("Nothing is quoted yet from the papers this draft cites. Ask the agent to add the exact words it relied on to evidence.md, as quote: lines. You can read that file in Working notes › Evidence.");
     expect(document.querySelectorAll(`${CARD} button`)).toHaveLength(0);
+    expect(words(`${CARD} a`)).toBe("Working notes › Evidence");
     expect(find(`${CARD} a`).getAttribute("href")).toBe("/drafts/dt-overview/survey?step=working-notes&tab=evidence");
   });
 

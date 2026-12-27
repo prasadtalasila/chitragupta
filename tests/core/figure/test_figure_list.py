@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 
@@ -48,6 +49,7 @@ class TestTheFigures:
                 "sync": "current",
                 "said": "The house style is up to date.",
                 "look": None,
+                "look_digest": None,
             }
         ]
 
@@ -137,9 +139,50 @@ class TestThePicture:
     def test_it_is_named_while_it_is_of_the_figure_as_it_is(self, draft, fake_tex):
         path = drawn(draft)
         look(path)
-        assert listed(draft)[0]["look"] == "content/rendered/dt/figures/flow.look.png"
+        first = listed(draft)[0]
+        assert first["look"] == "content/rendered/dt/figures/flow.look.png"
         path.write_text(PICTURE, encoding="utf-8")
         assert listed(draft)[0]["look"] is None
+        look(path)
+        again = listed(draft)[0]
+        assert again["look"] == first["look"]
+        assert len({None, first["look_digest"], again["look_digest"]}) == 3
+
+
+class TestWhatCannotBeRead:
+    @pytest.fixture
+    def locked(self, monkeypatch):
+        names = set()
+
+        def guarded(read):
+            def reading(path, *args, **kwargs):
+                if path.name in names:
+                    raise PermissionError(13, "Permission denied", str(path))
+                return read(path, *args, **kwargs)
+
+            return reading
+
+        for name in ("read_text", "read_bytes"):
+            monkeypatch.setattr(Path, name, guarded(getattr(Path, name)))
+        return names
+
+    def test_a_figure_is_said_to_be_unreadable_in_its_row(self, draft, locked):
+        drawn(draft)
+        drawn(draft, "gone")
+        locked.add("flow.tex")
+        found = {each["name"]: (each["sync"], each["said"]) for each in listed(draft)}
+        assert found == {
+            "figures/flow": ("skipped", "It could not be read: Permission denied."),
+            "figures/gone": ("current", "The house style is up to date."),
+        }
+
+    def test_another_draft_is_skipped(self, draft, locked):
+        drawn(draft)
+        drawn(draft, "theirs")
+        other = draft.with_name("other.md")
+        other.write_text("<!-- figure: figures/theirs -->\n", encoding="utf-8")
+        locked.add("other.md")
+        assert [each["name"] for each in listed(draft)] == ["figures/flow", "figures/theirs"]
 
 
 class TestTheConventions:

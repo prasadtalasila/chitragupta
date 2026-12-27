@@ -3,6 +3,7 @@ and its picture. It compiles nothing.
 """
 
 import re
+from contextlib import suppress
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
@@ -52,6 +53,8 @@ class DraftFigure(TypedDict):
     said: str
     # The picture `figure look` made, while it is of the figure as it is now.
     look: str | None
+    # Another one for each picture, which are all at one path.
+    look_digest: str | None
 
 
 class MissingFigure(TypedDict):
@@ -97,13 +100,21 @@ def _refs(draft: Path) -> list[_Ref]:
 
 def _beside(draft: Path) -> list[str]:
     """In the figures folder, and named by no draft that shares it."""
-    drafts = (p for p in draft.parent.iterdir() if p.suffix in (".md", ".tex") and p.is_file())
-    named = {ref.name for each in drafts for ref in _refs(each)}
+    named = set()
+    for each in draft.parent.iterdir():
+        if each.suffix in (".md", ".tex") and each.is_file():
+            # Another draft that cannot be read hides none of this one's figures.
+            with suppress(OSError):
+                named.update(ref.name for ref in _refs(each))
     names = (f"{_FOLDER}/{path.stem}" for path in (draft.parent / _FOLDER).glob("*.tex"))
     return sorted(set(names) - named)
 
 
-def _said(outcome: Outcome) -> str:
+def _said(path: Path, outcome: Outcome) -> str:
+    try:
+        path.read_bytes()
+    except OSError as exc:
+        return f"It could not be read: {exc.strerror}."
     return _SAID.get(outcome.action, f"It was not checked: {outcome.detail}.")
 
 
@@ -123,8 +134,9 @@ def _entry(draft: Path, path: Path, ref: _Ref, house: House) -> DraftFigure:
         marker=_marker(draft, ref.name),
         twin=draft_relpath(twin) if twin.is_file() else None,
         sync=outcome.action,
-        said=_said(outcome),
-        look=draft_relpath(look) if look else None,
+        said=_said(path, outcome),
+        look=draft_relpath(look[0]) if look else None,
+        look_digest=look[1] if look else None,
     )
 
 

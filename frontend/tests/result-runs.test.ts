@@ -25,7 +25,7 @@ const MISSING = `1 of 4 citations is not a parsed paper in your corpus: ${SYNC}`
 const FAILING = { ...GATE, files: [{ path: DRAFT, ok: false, citations: 4, unknown: [{ line: 5, citekey: SYNC, status: null }], outside: null, said: MISSING }] };
 const EMPTY = "ledger is empty -- run `chitragupta corpus sync` first.";
 const MOVED = { refusal: { reason: "conflict", message: "This draft changed on disk since you opened it.", exit_code: 1 } };
-const STAMPED = "Stamped. The agent's next revision starts from this text and corpus.";
+const STAMPED = "Stamped. The agent's next revision starts from this text.";
 
 let plan: Record<string, () => Promise<unknown>>;
 

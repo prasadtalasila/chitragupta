@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 
 import { dataUrlOf } from "@/api/dossierFile";
 import type { DraftFigure } from "@/api/generated/figure/list";
@@ -14,16 +14,29 @@ import { logged } from "@/stores/console";
 // What a sync brings up to date; it leaves every other state as it is.
 const SYNCS: readonly string[] = ["missing", "stale"];
 
-// `findings`: what the filed check says of this figure. `onSynced` is a prop, not an emit: Vue drops an emit once the
-// person has left the step, and a sync may end after that.
-const props = defineProps<{ figure: DraftFigure; findings: readonly string[]; onSynced?: () => void }>();
+// `findings`: what the filed check says of this figure. `onChanged` is a prop, not an emit: Vue drops an emit once
+// the person has left the step, and a sync may end after that.
+const props = defineProps<{ figure: DraftFigure; findings: readonly string[]; onChanged?: () => Promise<void> }>();
 const picture = ref<string | null>(null);
 const busy = ref<"look" | "sync" | null>(null);
 const problem = ref("");
+let asked = 0;
 
-async function show(path: string): Promise<void> {
-  picture.value = await dataUrlOf(await getOutput(path));
+async function show(): Promise<void> {
+  const mine = ++asked;
+  picture.value = null;
+  if (!props.figure.look) return;
+  problem.value = "";
+  try {
+    const url = await dataUrlOf(await getOutput(props.figure.look));
+    if (mine === asked) picture.value = url;
+  } catch (error) {
+    if (mine === asked) problem.value = writeProblem(error, "file");
+  }
 }
+
+// Each picture of the figure is at one path, so its digest says which it is.
+watch([() => props.figure.look, () => props.figure.look_digest], show, { immediate: true });
 
 async function run(what: "look" | "sync", work: () => Promise<void>): Promise<void> {
   if (busy.value !== null) return;
@@ -41,27 +54,21 @@ async function run(what: "look" | "sync", work: () => Promise<void>): Promise<vo
 function look(): Promise<void> {
   return run("look", async () => {
     const payload = await logged("figure look", postWrite(writeView("/api/figure/look"), { figure: props.figure.path }), { open: false });
-    const made = payload.look as { action: string; png: string; detail: string };
-    if (made.action === "failed") problem.value = made.detail;
-    else await show(made.png);
+    const made = payload.look as { action: string; detail: string };
+    if (made.action === "failed") return void (problem.value = made.detail);
+    await props.onChanged?.();
+    await nextTick();
+    // The same picture as one that could not be shown before changes nothing in the list.
+    if (picture.value === null) await show();
   });
 }
 
 function sync(): Promise<void> {
   return run("sync", async () => {
     const result = await confirmThen("/api/figure/sync/write", { paths: [props.figure.path] }, { action: "Update the style", open: false });
-    if (result) props.onSynced?.();
+    if (result) await props.onChanged?.();
   });
 }
-
-watch(
-  () => props.figure.look,
-  (path) => {
-    picture.value = null;
-    if (path) void run("look", () => show(path));
-  },
-  { immediate: true },
-);
 </script>
 
 <template>

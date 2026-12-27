@@ -15,6 +15,7 @@ from chitragupta.core.draft import _pandoc_cites, citation_gate
 from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
     _SECTIONS_TEMPLATE,
+    DossierError,
     dossier_dir,
     draft_relpath,
 )
@@ -226,6 +227,12 @@ class SectionEntry(TypedDict):
     lines: int
 
 
+class RecordedSection(TypedDict):
+    title: str
+    # What `brief --section` cannot give of it; null when it gives all.
+    note: str | None
+
+
 class DossierSectionsPayload(Envelope, results.Noted):
     draft: str
     citekeys: bool
@@ -233,6 +240,9 @@ class DossierSectionsPayload(Envelope, results.Noted):
     table: str | None
     written: str | None
     unattributed: list[str]
+    # What sections.md holds, whose names are the ones `brief --section` finds: the draft's headings
+    # may have changed since.
+    recorded: list[RecordedSection]
 
 
 SECTIONS = Invocation(
@@ -260,6 +270,16 @@ def build_dossier_sections(
     return _sections_payload(path, sections(text))
 
 
+def _recorded(draft: Path) -> list[RecordedSection]:
+    # Deferred: `_brief` imports this module's names.
+    from chitragupta.core.draft.dossier._brief import recorded_sections
+
+    try:
+        return recorded_sections(dossier_dir(draft))
+    except DossierError:
+        return []
+
+
 def _sections_payload(
     draft: Path,
     outline: list[Section],
@@ -274,6 +294,7 @@ def _sections_payload(
         table=table,
         written=written,
         unattributed=unattributed or [],
+        recorded=_recorded(draft),
     )
 
 

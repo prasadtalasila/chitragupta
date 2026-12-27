@@ -13,6 +13,7 @@ interface Job {
   job: string;
   said: string;
   found: boolean;
+  more: boolean;
   lines: string[];
   blocked: string | null;
 }
@@ -22,7 +23,7 @@ const RENAMES = "/api/draft/dossier/apply-renames";
 const PRUNE = "/api/draft/dossier/prune/apply";
 const ADD = "/api/draft/dossier/acronyms-suggest/apply";
 
-const quiet = (job: string, said: string): Job => ({ job, said, found: false, lines: [], blocked: null });
+const quiet = (job: string, said: string): Job => ({ job, said, found: false, more: false, lines: [], blocked: null });
 const QUIET: Job[] = [
   quiet("corpus", "The corpus has not changed since the dossier recorded it."),
   quiet("renames", "No recorded rename applies to this draft."),
@@ -30,7 +31,7 @@ const QUIET: Job[] = [
   quiet("wording", "No claim reads like its quote."),
   quiet("acronyms", "No new acronym to suggest."),
 ];
-const busy = (): Job[] => QUIET.map((each) => ({ ...each, said: `Something for ${each.job}.`, found: true }));
+const busy = (): Job[] => QUIET.map((each) => ({ ...each, said: `Something for ${each.job}.`, found: true, more: true }));
 
 let observer: ReturnType<typeof stubResizeObserver>;
 let jobs: Job[];
@@ -50,7 +51,7 @@ function replies(more: Record<string, Reply> = {}): Record<string, Reply> {
     ...more,
     [READ]: (path) => {
       const job = new URLSearchParams(path.split("?")[1]).get("job");
-      const found = job ? jobs.filter((each) => each.job === job).map((each) => ({ ...each, lines: each.found ? [`${job} line`] : [] })) : jobs;
+      const found = job ? jobs.filter((each) => each.job === job).map((each) => ({ ...each, lines: each.more ? [`${job} line`] : [] })) : jobs;
       return answer({ ...ENVELOPE, verb: "draft dossier upkeep", draft: DRAFT, jobs: found });
     },
     "/api/confirm": () => answer({ ...CONFIRMED, title: "Apply the renames?" }),
@@ -69,7 +70,7 @@ describe("Upkeep", () => {
       "Finds papers the draft relies on that are no longer in the corpus, and new papers its own searches would find.",
       "Swaps citekeys that a sync recorded as renamed, in the draft and its dossier.",
       "Removes notes in evidence.md on papers the draft does not cite.",
-      "Warns when a claim in evidence.md is its own quote with the words moved.",
+      "Warns when a claim in evidence.md reads like its own quote.",
       "Suggests acronyms the draft or its glossary defines and your vocabulary lacks.",
     ]);
     expect(all("[data-job]").map((each) => words(each.querySelector("[data-job-said]")))).toEqual(QUIET.map((each) => each.said));
@@ -90,6 +91,16 @@ describe("Upkeep", () => {
       expect(document.getElementById(press.getAttribute("aria-describedby")!)!.dataset.jobSaid).toBeDefined();
     }
     expect(button("Add them…", row("acronyms"))).toBeUndefined();
+  });
+
+  it("shows what a job found though it has nothing to write", async () => {
+    jobs = QUIET.map((each) => (each.job === "unused" ? { ...each, said: "Nothing to prune, but one is left.", more: true } : each));
+    await at();
+    expect(button("Prune…", row("unused")).disabled).toBe(true);
+    expect(button("Show", row("renames"))).toBeUndefined();
+    await press(button("Show", row("unused")));
+    expect(words(row("unused").querySelector("[data-job-line]"))).toBe("unused line");
+    expect(button("Show", row("unused"))).toBeUndefined();
   });
 
   it("asks before an upkeep job writes", async () => {

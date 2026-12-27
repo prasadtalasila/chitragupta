@@ -106,14 +106,14 @@ def section_citekeys(dossier: Path, known: "set[str] | None" = None) -> dict[str
     return found
 
 
-def citekeys_by_section(dossier: Path, known: "set[str] | None" = None) -> dict[str, list[str]]:
-    """In row order. The file's one parser. An empty citekey cell maps to `[]`: "planned but empty"
+def section_rows(dossier: Path, known: "set[str] | None" = None) -> "list[tuple[str, list[str]]]":
+    """In row order. The file's one parser. An empty citekey cell gives `[]`: "planned but empty"
     is not "no section".
     """
     path = dossier / SECTIONS_MD
     if not path.is_file():
-        return {}
-    found: dict[str, list[str]] = {}
+        return []
+    found = []
     for line in path.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if not stripped.startswith("|") or set(stripped) <= set("|-: \t"):
@@ -122,8 +122,13 @@ def citekeys_by_section(dossier: Path, known: "set[str] | None" = None) -> dict[
         cells = [cell.strip().replace(r"\|", "|") for cell in _ROW_SPLIT.split(stripped.strip("|"))]
         if len(cells) != 2 or [cell.lower() for cell in cells] == ["section", "citekeys"]:
             continue
-        found[cells[0]] = _citekeys(cells[1], known)
+        found.append((cells[0], _citekeys(cells[1], known)))
     return found
+
+
+def citekeys_by_section(dossier: Path, known: "set[str] | None" = None) -> dict[str, list[str]]:
+    """The last row of a repeated section wins."""
+    return dict(section_rows(dossier, known))
 
 
 # A heading that *opens* with a delimited token declares "this is a paper", so a shape

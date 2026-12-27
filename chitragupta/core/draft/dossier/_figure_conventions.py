@@ -53,7 +53,7 @@ def conventions_of(draft: Path) -> FigureConventions:
             else "A survey, a thesis chapter or a textbook chapter can use them."
         )
         return FigureConventions(name=None, offered=offered, said=said)
-    text = (dossier / FIGURE_CONVENTIONS_MD).read_text(encoding="utf-8")
+    text = (dossier / FIGURE_CONVENTIONS_MD).read_text(encoding="utf-8", errors="replace")
     learnt = len(re.findall(r"^## ", text, re.MULTILINE))
     said = "Switched on. The agent has not learnt any yet."
     if learnt:

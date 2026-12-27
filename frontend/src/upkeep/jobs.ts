@@ -23,7 +23,7 @@ export const JOBS: readonly Job[] = [
     does: "Removes notes in evidence.md on papers the draft does not cite.",
     write: { route: "/api/draft/dossier/prune/apply", label: "Prune…", action: "Prune the evidence", edits: [] },
   },
-  { id: "wording", label: "Evidence wording", does: "Warns when a claim in evidence.md is its own quote with the words moved." },
+  { id: "wording", label: "Evidence wording", does: "Warns when a claim in evidence.md reads like its own quote." },
   {
     id: "acronyms",
     label: "Acronyms",

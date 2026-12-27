@@ -185,6 +185,7 @@ class TestJson:
             "table",
             "written",
             "unattributed",
+            "recorded",
             "notes",
         ]
         assert bare["command"] == _command("sections", str(filled))

@@ -110,6 +110,16 @@
               "type": "null"
             }
           ]
+        },
+        "look_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -120,7 +130,8 @@
         "twin",
         "sync",
         "said",
-        "look"
+        "look",
+        "look_digest"
       ],
       "additionalProperties": false
     },

@@ -7,7 +7,10 @@ import { ENVELOPE, find, pageAt, type Reply } from "./pages-dom";
 import { CONFIRMED, DRAFT } from "./steps-data";
 
 export const FOLDER = "content/drafts/dt-overview/figures";
-export const flow = (more: object = {}) => ({ path: `${FOLDER}/flow.tex`, name: "figures/flow", line: 12, marker: "<!-- figure: figures/flow -->", twin: null, sync: "current", said: "The house style is up to date.", look: null, ...more });
+export const flow = (more: object = {}) => ({ path: `${FOLDER}/flow.tex`, name: "figures/flow", line: 12, marker: "<!-- figure: figures/flow -->", twin: null, sync: "current", said: "The house style is up to date.", look: null, look_digest: null, ...more });
+
+// The list as it is once a picture of the figure was made; each `digest` is another picture at the one path.
+export const pictured = (digest: string, more: object = {}) => flow({ look: `content/rendered/dt-overview/figures/flow.look.png`, look_digest: digest, ...more });
 export const OFF = { name: null, offered: true, said: "This draft does not use them." };
 
 export const LIST = "/api/figure/list?";

@@ -6,7 +6,7 @@ import { useCheckRuns } from "@/checks/runs";
 
 import { check } from "./checks-dom";
 import { answer } from "./corpus-data";
-import { figuresAt, flow, looked, LIST, LOOK, reset, RESULTS, row, server } from "./figures-dom";
+import { figuresAt, flow, looked, LIST, LOOK, pictured, reset, RESULTS, row, server } from "./figures-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
 import { button, ENVELOPE, find, pageAt, press, refused, type Reply, shown, unfold, words, wrote } from "./pages-dom";
@@ -32,7 +32,8 @@ const later = () => {
 };
 
 async function agentWrites(): Promise<void> {
-  useAgentStore().$patch({ items: [{ kind: "rollback", rollback: { draft: DRAFT } }] as never });
+  const agent = useAgentStore();
+  agent.$patch({ items: [...agent.items, { kind: "rollback", rollback: { draft: DRAFT } }] as never });
   await shown();
 }
 
@@ -49,7 +50,7 @@ describe("a page of the draft after the agent wrote", () => {
 
   it("reads the open notes again, the evidence with its section", async () => {
     const brief: Reply = () => answer({ ...ENVELOPE, verb: "draft dossier brief", dossier: "d", section: "One", evidence: "e", check: false, blocks: [], missing: [] });
-    const sections: Reply = () => answer({ ...ENVELOPE, verb: "draft dossier sections", draft: DRAFT, citekeys: false, sections: [], table: null, written: null, unattributed: [] });
+    const sections: Reply = () => answer({ ...ENVELOPE, verb: "draft dossier sections", draft: DRAFT, citekeys: false, sections: [], table: null, written: null, unattributed: [], recorded: [] });
     const { asked } = await pageAt(observer, "step=working-notes&tab=evidence&part=One", { [FILE]: file, "/api/draft/dossier/brief?": brief, "/api/draft/dossier/sections?": sections });
     await agentWrites();
     expect([asked("/api/draft/dossier/brief?").length, asked("/api/draft/dossier/sections?").length]).toEqual([2, 2]);
@@ -127,9 +128,50 @@ describe("answers on Figures that come at an odd time", () => {
     expect(words(row("figures/flow").querySelector("[aria-disabled]"))).toBe("Drawing it…");
     await press(button("Drawing it…"));
     expect(bodies(LOOK)).toHaveLength(1);
+    server.list.figures = [pictured("a")];
     waiting[0]!(await looked("wrote"));
     await shown();
     expect(row("figures/flow").querySelector("img")).not.toBeNull();
+  });
+
+  it("draws the picture again when the agent redraws the figure at the same path", async () => {
+    server.list.figures = [pictured("a")];
+    let png = "first";
+    await figuresAt(observer, { "/api/output?": () => Promise.resolve(new Response(png, { status: 200, headers: { "content-type": "image/png" } })) });
+    const src = () => row("figures/flow").querySelector("img")?.src;
+    const first = src();
+    expect(first).toContain("base64");
+    [png, server.list.figures] = ["second", [pictured("b")]];
+    await agentWrites();
+    expect(src()).toContain("base64");
+    expect(src()).not.toBe(first);
+    server.list.figures = [flow()];
+    await agentWrites();
+    expect(src()).toBeUndefined();
+    expect(button("Look")).toBeDefined();
+  });
+
+  it("shows the newest picture when an older one comes after it", async () => {
+    const { waiting, reply } = later();
+    const image = (text: string) => new Response(text, { status: 200, headers: { "content-type": "image/png" } });
+    server.list.figures = [pictured("a")];
+    await figuresAt(observer, { "/api/output?": reply });
+    server.list.figures = [pictured("b")];
+    await agentWrites();
+    waiting[1]!(image("new"));
+    await shown();
+    const newest = row("figures/flow").querySelector("img")!.src;
+    waiting[0]!(await refused("late", 404));
+    await shown();
+    expect(row("figures/flow").querySelector("img")!.src).toBe(newest);
+    expect(row("figures/flow").querySelector("[role=alert]")).toBeNull();
+    server.list.figures = [pictured("c")];
+    await agentWrites();
+    server.list.figures = [flow()];
+    await agentWrites();
+    waiting[2]!(image("late"));
+    await shown();
+    expect(row("figures/flow").querySelector("img")).toBeNull();
   });
 
   it("offers the forms under More with no figure to start from", async () => {

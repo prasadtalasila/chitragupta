@@ -52,6 +52,12 @@
         "type": "string"
       }
     },
+    "recorded": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RecordedSection"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -69,10 +75,35 @@
     "table",
     "written",
     "unattributed",
+    "recorded",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "RecordedSection": {
+      "title": "RecordedSection",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "note"
+      ],
+      "additionalProperties": false
+    },
     "SectionEntry": {
       "title": "SectionEntry",
       "type": "object",

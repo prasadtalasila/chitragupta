@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
@@ -29,6 +29,7 @@ const props = defineProps<{ draft: string; entry: StepsEntry | null; mode: Mode;
 const emit = defineEmits<{ mode: [mode: Mode] }>();
 const route = useRoute();
 const router = useRouter();
+const root = ref<InstanceType<typeof Tabs> | null>(null);
 const shown = ref<{ reload(): Promise<void>; refresh?(): Promise<void> } | null>(null);
 const more = ref(false);
 // Raised once a file that was not there is made: the document opened on its absence is opened again.
@@ -48,6 +49,13 @@ function choose(next: string | number): void {
   void router.replace({ query: { ...route.query, tab: next === "sections" ? undefined : String(next) } });
 }
 
+// The button that was pressed goes with its tab.
+async function toSections(): Promise<void> {
+  choose("sections");
+  await nextTick();
+  (root.value!.$el as HTMLElement).querySelector<HTMLElement>("[role=tab]")!.focus();
+}
+
 async function wrote(there: boolean): Promise<void> {
   if (there) await shown.value?.refresh?.();
   else made.value += 1;
@@ -63,7 +71,7 @@ defineExpose({ reload: () => shown.value?.reload() });
 </script>
 
 <template>
-  <Tabs data-working-notes activation-mode="manual" :model-value="tab" class="min-h-0 flex-1 gap-3 text-sm" @update:model-value="choose">
+  <Tabs ref="root" data-working-notes activation-mode="manual" :model-value="tab" class="min-h-0 flex-1 gap-3 text-sm" @update:model-value="choose">
     <TabsList aria-label="Working notes" :class="TAB_LIST">
       <TabsTrigger v-for="each in TABS" :key="each.id" :value="each.id" :class="TAB">
         {{ each.label }}<template v-if="each.id === 'sections' && map">&nbsp;<span aria-hidden="true">{{ map.icon }}</span><span class="sr-only">, {{ map.words }}</span></template>
@@ -79,7 +87,7 @@ defineExpose({ reload: () => shown.value?.reload() });
       </DraftDocument>
     </TabsContent>
     <TabsContent value="evidence" class="flex min-h-0 flex-1 flex-col">
-      <EvidenceTab ref="shown" v-model:section="section" :draft="draft" />
+      <EvidenceTab ref="shown" v-model:section="section" :draft="draft" @sections="toSections" />
     </TabsContent>
     <details data-notes-more class="shrink-0" @toggle="more = ($event.target as HTMLDetailsElement).open">
       <summary class="text-muted-foreground w-fit cursor-pointer">More</summary>

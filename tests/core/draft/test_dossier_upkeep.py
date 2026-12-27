@@ -32,6 +32,7 @@ def one(draft, job):
 def state(draft, job):
     found = next(e for e in _upkeep.build_dossier_upkeep(str(draft))["jobs"] if e["job"] == job)
     assert found["lines"] == []
+    assert job == "corpus" or found["more"] == bool(one(draft, job)["lines"])
     return found["said"], found["found"]
 
 
@@ -94,6 +95,7 @@ class TestCorpus:
             "said": "Every paper the draft relies on is in the corpus, and its searches find no "
             "new one.",
             "found": False,
+            "more": False,
             "lines": [],
             "blocked": None,
         }
@@ -168,8 +170,13 @@ class TestRenames:
         assert state(draft, "renames") == ("No recorded rename applies to this draft.", False)
 
     def test_with_no_ledger_it_says_why(self, draft):
-        said, found = state(draft, "renames")
-        assert "corpus sync" in said and not found
+        no_corpus = "There is no corpus to compare with. Sync it first."
+        assert state(draft, "renames") == (no_corpus, False)
+
+    def test_a_dossier_file_that_is_not_text_is_named(self, draft):
+        seed_renames(["old_2023"], [])
+        (dossier.dossier_dir(draft) / "rejected.md").write_bytes(b"\xff\xfe")
+        assert "is not UTF-8 text" in one(draft, "renames")["said"]
 
     def test_what_would_be_swapped(self, draft):
         seed_renames(["new_2023", "other_2023"], [("old_2023", "new_2023", False)])
@@ -262,8 +269,8 @@ class TestWording:
         evidence(draft, "# Kept evidence\n\n" + REWORDED_BLOCK)
         assert state(draft, "wording") == ("1 claim reads like its quote.", True)
         assert one(draft, "wording")["lines"] == [
-            "talasila_realising_2024: the claim is its quote with the words moved. Read again "
-            "whether it is your own reading."
+            "talasila_realising_2024: the claim reads like its quote. Read again whether it is "
+            "your own reading."
         ]
 
     def test_which_quote_of_several_and_what_no_one_reads(self, draft):
@@ -276,8 +283,8 @@ class TestWording:
         assert one(draft, "wording")["lines"] == [
             "talasila_realising_2024 has 2 blocks, and only the first is read. Merge them.",
             "talasila_realising_2024 has 2 claim: lines, and only the first is read. Merge them.",
-            "talasila_realising_2024: the claim is its quote 1 of 2 with the words moved. Read "
-            "again whether it is your own reading.",
+            "talasila_realising_2024: the claim reads like its quote 1 of 2. Read again whether "
+            "it is your own reading.",
         ]
 
 
