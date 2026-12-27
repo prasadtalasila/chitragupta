@@ -31,9 +31,9 @@ const SAVE_FIRST = "Save first: the agent reads the saved file";
 const BUSY = "The agent is busy. Wait for it, or stop it.";
 
 function describedBy(button: Element): HTMLElement {
-  const id = button.getAttribute("aria-describedby");
-  expect(id).toBeTruthy();
-  return document.getElementById(id!)!;
+  const line = document.getElementById(button.getAttribute("aria-describedby")!)!;
+  expect(line.closest("[hidden], .hidden, .sr-only, .invisible")).toBeNull();
+  return line;
 }
 
 function dimmed(button: Element): void {

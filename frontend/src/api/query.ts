@@ -2,7 +2,7 @@ import type { Choice } from "@/agent/modelChoice";
 import { getPayload, postJson } from "@/api/client";
 import type { SummaryAsked } from "@/api/generated/api/agent-summary";
 import validateAsked from "@/api/generated/api/agent-summary.validate.js";
-import type { SemanticState } from "@/api/generated/api/query-state";
+import type { QueryState } from "@/api/generated/api/query-state";
 import validateState from "@/api/generated/api/query-state.validate.js";
 import type { QueryRunPayload } from "@/api/generated/draft/query/run";
 import validateRun from "@/api/generated/draft/query/run.validate.js";
@@ -14,7 +14,7 @@ export function runQuery(q: string, semantic: boolean, collection: string | null
   return getPayload(`/api/draft/query/run?${new URLSearchParams({ q, ...(semantic && { semantic: "true" }), ...(collection && { collection }) })}`, validateRun);
 }
 
-export function getSemanticState(): Promise<SemanticState> {
+export function getQueryState(): Promise<QueryState> {
   return getPayload("/api/draft/query/state", validateState);
 }
 
@@ -24,6 +24,7 @@ export interface SummaryBody {
   collection?: string;
   refs: PassageRef[];
   saved?: string;
+  words?: number;
 }
 
 export async function askSummary(tab: string, body: SummaryBody, { model, effort }: Choice): Promise<SummaryAsked> {

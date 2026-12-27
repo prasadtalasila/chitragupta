@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { RouterLink } from "vue-router";
 
 import type { CitationsPaper } from "@/api/generated/corpus/citations";
 import { Button } from "@/components/ui/button";
 import PopupActions from "@/panes/PopupActions.vue";
 import { usePopupPaper } from "@/panes/usePopupPaper";
 import { type Section, useCitationsStore } from "@/stores/citations";
-import { paperLink } from "@/usage/links";
+import PaperLink from "@/topics/PaperLink.vue";
 
 import CitationLinks from "./CitationLinks.vue";
 import { doiLink, linkOf, MARKS, openAlexLink, textsOf, valueOf } from "./values";
@@ -66,7 +65,7 @@ const rows = computed(() =>
       <p data-kind class="text-xs">
         <span :class="['me-1 inline-block size-2', MARKS[paper.kind]]" aria-hidden="true" />
         <template v-if="paper.kind === 'corpus'">
-          In corpus · <RouterLink v-if="paper.in_ledger" :to="paperLink(paper.id)" class="font-mono underline underline-offset-4">{{ paper.id }}</RouterLink><span v-else class="font-mono">{{ paper.id }}</span>
+          In corpus · <PaperLink v-if="paper.in_ledger" :citekey="paper.id" /><span v-else class="font-mono">{{ paper.id }}</span>
         </template>
         <template v-else>Outside<template v-if="openAlexLink(paper.id) === null"> · {{ paper.id }}</template></template>
       </p>

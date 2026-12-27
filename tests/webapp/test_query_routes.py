@@ -114,6 +114,11 @@ def test_the_state_says_why_semantic_search_is_off(client):
     assert mismatch(found, "api/query-state") is None
 
 
+def test_the_state_gives_the_range_of_a_summarys_length(client):
+    found = get(client, STATE).json()
+    assert found["summary_words"] == {"min": 50, "max": 600, "step": 50, "default": 200}
+
+
 def test_a_saved_query_is_listed_shown_and_deleted(client, found):
     saved = post(client, SAVE, saving(found))
     assert saved.status_code == 200, saved.text
@@ -171,7 +176,7 @@ SUMMARY = {
     "harness": "claude",
     "model": None,
     "given": [],
-    "check": {"words": 2, "too_long": False, "unknown": []},
+    "check": {"words": 2, "limit": 200, "too_long": False, "unknown": []},
 }
 WRITTEN, UNFINISHED = "0123456789abcdef", "fedcba9876543210"
 
@@ -191,8 +196,8 @@ class _Agent:
     def file_under(self, id, saved):
         self.filed.append((id, saved))
 
-    async def summarise(self, *asked, collection):
-        self.asked.append((*asked, collection))
+    async def summarise(self, *asked, collection, words):
+        self.asked.append((*asked, collection, words))
         return WRITTEN
 
 
@@ -241,7 +246,8 @@ def test_a_summary_is_asked_for_with_the_papers_own_text(client, found, agent):
     answer = post(client, SUMMARISE, body)
     assert (answer.status_code, answer.json()) == (202, {"id": WRITTEN})
     assert mismatch(answer.json(), "api/agent-summary") is None
-    ((query, mode, shown, choice, saved, collection),) = agent.asked
+    ((query, mode, shown, choice, saved, collection, words),) = agent.asked
+    assert words == 200
     assert (query, mode, saved, collection) == (QUERY, "keyword", NO_ID, "twins")
     assert shown == [p for paper in found["papers"] for p in paper["passages"]]
     assert choice == {"model": "m", "effort": "low"}
@@ -254,11 +260,18 @@ def test_a_summary_is_asked_for_with_the_papers_own_text(client, found, agent):
         ({"refs": []}, 422),
         ({"text": "mine"}, 422),
         ({"saved": ""}, 422),
+        ({"words": 49}, 422),
+        ({"words": 601}, 422),
     ],
 )
 def test_a_summary_that_cannot_be_asked_for_is_refused(client, found, agent, changed, status):
     assert post(client, SUMMARISE, asking(found, **changed)).status_code == status
     assert agent.asked == []
+
+
+def test_a_summary_is_asked_for_at_the_chosen_length(client, found, agent):
+    assert post(client, SUMMARISE, asking(found, words=450)).status_code == 202
+    assert agent.asked[0][-1] == 450
 
 
 def test_a_changed_paper_is_not_summarised(client, found, agent):

@@ -135,7 +135,7 @@ def test_a_points_read_takes_no_answer(skeleton, client):
 
 
 @pytest.mark.parametrize(
-    "stage, words", [("skeleton", "citation gate"), ("expanding", "steering.md")]
+    "stage, words", [("skeleton", "checks its citations"), ("expanding", "steering.md")]
 )
 def test_each_stage_says_what_it_does(skeleton, client, stage, words):
     assert words in confirm(client, STAGE, {"draft": DRAFT, "stage": stage}).json()["text"]

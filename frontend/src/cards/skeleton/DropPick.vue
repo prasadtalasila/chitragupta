@@ -64,7 +64,7 @@ async function go(): Promise<void> {
         <dd data-skeleton-line class="min-w-0">Unused pick: {{ item.entry.text }}</dd>
       </dl>
       <p class="text-muted-foreground text-sm">
-        outline.md changes now. The skeleton's line goes from the open text and is saved with it. The paper stays in your library, and other picks from it stay.
+        outline.md changes now. The skeleton's line goes from the open text and is saved with it. The paper stays in your corpus, and other picks from it stay.
       </p>
       <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
       <DialogFooter>

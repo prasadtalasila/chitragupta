@@ -17,6 +17,7 @@ export function useWayBack(): () => Promise<void> {
     const came = shell.readerFrom;
     if (shell.readerFromQuery) router.back();
     else if (came !== null && rowsKey(parseQuery(came.query)) === rowsKey(state)) stepBack(router, popupDepth(router) || 1, { name: came.name, query });
-    else await router.push({ name: "search", query });
+    // A reload forgets where the paper was opened from, and its history entry does not.
+    else await router.push({ name: router.options.history.state.list === "ledger" ? "ledger" : "search", query });
   };
 }

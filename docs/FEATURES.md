@@ -398,8 +398,8 @@ there is a draft ([web/QUERY.md](web/QUERY.md)). They rank by keywords,
 or by meaning where there is an embedding index, over the whole corpus or
 one collection.
 
-The agent can summarise the passages in under 200 words, and says when
-the evidence is thin. A query can be saved with its results and summary,
+The agent can summarise the passages in 50 to 600 words, as you choose,
+and says when the evidence is thin. A query can be saved with its results and summary,
 run again, copied, and sent to a section of a draft's outline
 ([CLI.md](CLI.md#-chitragupta-draft-query)).
 
@@ -439,8 +439,9 @@ Six more commands read what the aids filed and file nothing themselves:
 | `review verbatim-cards` | a card per copied or restated passage, with the draft's words beside the source's |
 
 The webapp draws the cards beside the text they are about, with the
-actions each allows ([REVIEW.md](REVIEW.md)). Pointing at a citekey
-previews its sentence's passage, and `Shift`+click opens the paper there
+actions each allows ([REVIEW.md](REVIEW.md)). Pointing at a citekey, or
+tapping it, previews its sentence's passage, and **Open paper** in the
+preview, or `Shift`+click, opens the paper there
 ([web/REVIEW.md](web/REVIEW.md#-from-a-citekey-to-its-paper)).
 
 `review feedback` is critique and not a check: questions, notes and

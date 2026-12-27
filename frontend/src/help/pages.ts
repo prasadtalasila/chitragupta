@@ -49,7 +49,7 @@ export const CORPUS_HELP: Readonly<Record<string, HelpPlace>> = {
   "citations-table": CITATIONS,
   "citations-graph": CITATIONS,
   sync: library("-syncing-what-is-in-papers"),
-  discover: CORPUS,
+  discover: explore("-ask-about-topics"),
   tokens: CORPUS,
   doctor: CORPUS,
 };

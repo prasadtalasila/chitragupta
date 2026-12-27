@@ -23,7 +23,7 @@ reader with your words marked; `F3` and `Shift+F3` step through them and
 
 ![Corpus › Query: a query with its collection menu and Semantic switch,
 the Save, Copy, Send to section and Summarise with agent buttons, the
-agent's summary, and one paper with its passage and
+Summary length slider, the agent's summary, and one paper with its passage and
 page](../images/web/query-desktop.png)
 
 Each paper shows up to three passages, with their pages. **Semantic**
@@ -42,14 +42,16 @@ number in its paper, so it cannot be ticked.
 
 ## 🧾 Step 2: summarise
 
-Tick the passages you want, or none to use them all, and press
-**Summarise with agent**. This sends the request at once; you do not
-press Send. The summary is under 200 words and appears below the
+Tick the passages you want, or none to use them all, set **Summary
+length**, and press **Summarise with agent**. This sends the request at
+once; you do not press Send. The length runs from 50 to 600 words, and
+the page remembers your last choice. The summary appears below the
 buttons, and it begins with "Thin evidence" when the passages do not
 answer the query.
 
 Check it against the passages. The page points out a citekey the agent
-was not given and a summary that is too long, and still shows both. The
+was not given and a summary longer than the length you asked for, and
+still shows both. The
 summary is the agent's text, so nothing here writes it into a draft or
 an outline.
 

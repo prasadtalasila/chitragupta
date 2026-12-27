@@ -35,7 +35,7 @@ RULES = (
 )
 GATE_UNTRUSTED = (
     "Codex will not run this project's gate hook until you trust it in Codex; "
-    "the webapp still gates the bound draft."
+    "the webapp still checks the bound draft's citations."
 )
 
 UNREPORTED = (

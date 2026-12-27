@@ -36,7 +36,7 @@ export function useExplorer() {
     },
     // The reader's page with this list as its results; read as the popup shows, for its way back.
     pageOf(citekey: string): RouteLocationNamedRaw {
-      return { name: "paper", params: { citekey }, query: toQuery({ ...explorer.query, sel: citekey }), state: { popup: popupDepth(router) + 1 } };
+      return { name: "paper", params: { citekey }, query: toQuery({ ...explorer.query, sel: citekey }), state: { popup: popupDepth(router) + 1, list: route.name === "ledger" ? "ledger" : "search" } };
     },
   };
 }

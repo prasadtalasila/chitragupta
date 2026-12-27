@@ -5,9 +5,12 @@ import { noticeOf } from "@/agent/problems";
 import { askedOnceMore, notReady, showAgent } from "@/agent/ready";
 import type { SummaryEvent } from "@/api/generated/webapp/agent-event";
 import { askSummary } from "@/api/query";
+import { readItem, storageOf, writeItem } from "@/lib/storage";
 import { passagesOf } from "@/query/words";
 import { useAgentStore } from "@/stores/agent";
 import { type SavedSummary, useQueryStore } from "@/stores/query";
+
+const WORDS_KEY = "chitragupta.query.words";
 
 // The agent's summary of the query on screen: asked for here, told by the agent's stream, or held by the saved file.
 export const useQuerySummaryStore = defineStore("querySummary", () => {
@@ -15,6 +18,21 @@ export const useQuerySummaryStore = defineStore("querySummary", () => {
   const agent = useAgentStore();
   const asking = ref(false);
   const hidden = ref(new Set<string>());
+
+  const kept = ref(readItem(storageOf(window, "localStorage"), WORDS_KEY));
+  // The length to ask for: the last one chosen in this browser, while the server still takes it.
+  const words = computed<number | null>(() => {
+    const range = query.lengths;
+    if (range === null) return null;
+    const wanted = Number(kept.value);
+    const taken = wanted >= range.min && wanted <= range.max && (wanted - range.min) % range.step === 0;
+    return taken ? wanted : range.default;
+  });
+
+  function setWords(chosen: number): void {
+    kept.value = String(chosen);
+    writeItem(storageOf(window, "localStorage"), WORDS_KEY, kept.value);
+  }
 
   // The last summary asked for of the query on screen, written from passages it shows: also one a reload finds still being written.
   const told = computed<SummaryEvent | null>(() => {
@@ -42,7 +60,7 @@ export const useQuerySummaryStore = defineStore("querySummary", () => {
     const { query: q, mode, collection } = query.result!;
     // Only a file that holds these results takes their summary.
     const into = query.kept ? { saved: query.held!.id } : {};
-    await askSummary(agent.tab, { query: q, mode, ...(collection && { collection: collection.slug }), refs: query.chosenRefs(), ...into }, agent.choice);
+    await askSummary(agent.tab, { query: q, mode, ...(collection && { collection: collection.slug }), refs: query.chosenRefs(), ...(words.value !== null && { words: words.value }), ...into }, agent.choice);
   }
 
   async function summarise(): Promise<void> {
@@ -62,5 +80,5 @@ export const useQuerySummaryStore = defineStore("querySummary", () => {
     hidden.value.add(told.value?.id ?? query.held!.id);
   }
 
-  return { told, summary, filed, saved, cannotAsk, summarise, hide };
+  return { told, words, setWords, summary, filed, saved, cannotAsk, summarise, hide };
 });

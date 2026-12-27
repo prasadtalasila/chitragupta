@@ -81,8 +81,8 @@ def references_said(arguments: dict[str, Any]) -> Confirmation:
         else "at the end of the draft"
     )
     text = (
-        f"This lists {papers_cited(plan.citekeys)} `{draft}` cites, from the ledger, under "
-        f"`## {plan.heading}`, {where}. The rest of the text stays, and the draft is gated after."
+        f"This lists {papers_cited(plan.citekeys)} `{draft}` cites, from your corpus, under "
+        f"`## {plan.heading}`, {where}. The rest of the text stays, and the draft's citations are checked after."
     )
     if plan.more:
         text += (

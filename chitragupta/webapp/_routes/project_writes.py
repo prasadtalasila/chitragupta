@@ -45,9 +45,12 @@ def _listed(value: tuple[str, ...] | None) -> list[str] | None:
 
 
 def _discover(body: Discover) -> dict:
+    out = confined(body.out, "out", OUTPUTS)
+    # The core opens the file and makes no folder; a project never rendered has none.
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
     return {
         "phrase": list(body.phrase),
-        "out": confined(body.out, "out", OUTPUTS),
+        "out": out,
         "clusters": body.clusters,
         **given(
             paper=body.paper,

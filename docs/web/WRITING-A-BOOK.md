@@ -99,8 +99,8 @@ review step's **Book** panel shows what the carry does to the book, and
 The table is grouped by part. The **Next** banner above it names the
 next chapter that needs you, with a button for it. **All**, **Needs
 action**, **Stale** and **Accepted** choose the rows. Each row shows the
-chapter's number (appendices are lettered), its state, the gate's
-verdict on its draft, and how many findings are open on its review
+chapter's number (appendices are lettered), its state, whether its
+citations check out, and how many findings are open on its review
 agenda. The chapter's name links to its draft page. Each row has one
 button:
 
@@ -109,7 +109,7 @@ button:
 | `not written yet` | **Write…** | fills the prompt box, as above |
 | `drafted, not accepted` | **Accept** | runs `draft unit accept` after a confirmation |
 | `changed since accepted` | **Re-accept** | the same |
-| `accepted` | **Open** | shows the rendered chapter in an overlay, with **Re-render**, and its gate and agenda |
+| `accepted` | **Open** | shows the rendered chapter in an overlay, with **Re-render**, and its citations and agenda |
 
 An accepted chapter also reads `changed since accepted` when the
 outline's sections no longer match its headings. **Re-accept** is refused
@@ -131,14 +131,14 @@ To work on several chapters at once:
 
 - **Check part** and **Accept ready (n)** act on one part, and **Check
   all citations** and **Agenda all** on the book. *Ready* counts the drafted and
-  stale chapters whose gate does not fail.
+  stale chapters whose citations do not fail.
 - Ticking rows turns on a bar with **Check citations**, **Agenda** and **Accept
   selected**.
 
 Accepting several is one dialog that lists every unit: a unit already
 accepted keeps the grounding papers recorded with it, and a first
-acceptance records none. The citation gate runs on each unit first, and
-a unit the gate or the contract refuses is left as it was while the
+acceptance records none. The citations of each unit are checked first, and
+a unit the check or the contract refuses is left as it was while the
 others go on. This is `draft unit accept-many`, which only a person can
 run: an agent accepts one unit at a time, each with its own card.
 
@@ -188,7 +188,7 @@ this machine lacks (TeX Live, pandoc, poppler) stops or skips its own
 step.
 
 A finished run lists the files it built, with size and time, and prints
-what it found: the registry check's findings, the gate's count, the
+what it found: the registry check's findings, the citations' count, the
 LaTeX warnings, any figure alone on a page. **Assemble again** runs it
 again; a chapter whose inputs are those of the last run keeps its
 Markdown and Word. The run writes no prose and changes no chapter.

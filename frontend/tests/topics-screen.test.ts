@@ -205,7 +205,7 @@ describe("the Topics views on a phone", () => {
 });
 
 describe("the ways to the Topics views", () => {
-  it("are the corpus menu's two Topics entries", async () => {
+  it("are the corpus menu's three Topics entries", async () => {
     topicsServer();
     await mountWithApp(AppShell, {}, "/corpus");
     resize(1440);
@@ -213,6 +213,7 @@ describe("the ways to the Topics views", () => {
     expect([...document.querySelectorAll('[data-corpus-menu] [data-group="topics"] a')].map((found) => found.getAttribute("href"))).toEqual([
       "#/corpus/topics/table",
       "#/corpus/topics/disagreements",
+      "#/corpus/discover",
     ]);
   });
 });

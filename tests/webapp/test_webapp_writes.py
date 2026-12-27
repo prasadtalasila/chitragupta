@@ -1,4 +1,5 @@
 import asyncio
+import shutil
 import dataclasses
 import threading
 from datetime import date
@@ -370,6 +371,14 @@ def test_an_output_path_outside_its_mirror_is_refused(root, path, body, field):
     route = _route(path)
     with pytest.raises(OutsideProject, match=f"^`{field}` resolves outside the "):
         route.arguments(route.body(**body))
+
+
+def test_an_overview_makes_the_folder_it_is_written_to(root):
+    route = _route("/api/corpus/discover/out")
+    out = "content/rendered/topic-overview-twin.md"
+    shutil.rmtree(root / "content/rendered", ignore_errors=True)
+    route.arguments(route.body(phrase=["twin"], out=out))
+    assert (root / "content/rendered").is_dir()
 
 
 def test_back_matter_with_none_of_the_three_is_422(client):

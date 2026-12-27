@@ -48,9 +48,9 @@ describe("the corpus menu", () => {
     ]);
     expect(groups).toEqual([
       ["Papers", ["Find", "Query", "All papers", "Usage"]],
-      ["Topics", ["Topics", "Disagreements"]],
+      ["Topics", ["Topics", "Disagreements", "Ask about topics"]],
       ["Citations", ["Citations"]],
-      ["Maintain", ["Sync and enrich", "Discover"]],
+      ["Maintain", ["Sync and enrich"]],
       ["Project", ["Tokens", "Doctor"]],
     ]);
     expect(document.querySelector("[data-corpus-menu]")?.tagName).toBe("NAV");
@@ -188,11 +188,6 @@ describe("Maintain", () => {
     expect(view.textContent).toContain("Join seed and emergent topics");
   });
 
-  it("offers Discover's read and its write as two commands", async () => {
-    explorerServer();
-    await corpusAt("/corpus/discover");
-    expect([...document.querySelectorAll('[data-pane="view"] [data-run]')].map((found) => found.textContent)).toEqual(["Ask", "Write the overview"]);
-  });
 });
 
 describe("Papers › Usage", () => {

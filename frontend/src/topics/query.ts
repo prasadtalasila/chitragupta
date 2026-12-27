@@ -10,6 +10,8 @@ export type Family = (typeof FAMILIES)[number];
 export type Answer = (typeof ANSWERS)[number];
 export type Hops = (typeof HOPS)[number];
 
+export const PATH_TITLES: Readonly<Record<string, string>> = { overlap: "shared papers", semantic: "semantic nearness" };
+
 export const GROUPS = 8;
 export const INFLATION = 2;
 // The inflations `enrich` stores partitions at: 1.2 to 4.0 by 0.1.

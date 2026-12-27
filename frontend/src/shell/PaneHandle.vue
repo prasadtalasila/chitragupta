@@ -7,6 +7,7 @@ import type { SidePane } from "@/layout/sizes";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
+import { inDrawer } from "./collapse";
 import HandleMenu from "./HandleMenu.vue";
 
 const props = defineProps<{ pane: SidePane }>();
@@ -15,7 +16,7 @@ const layout = useLayoutStore();
 const shell = useShellStore();
 const menu = ref<InstanceType<typeof HandleMenu> | null>(null);
 // In its icon form for want of room, whatever the person chose.
-const yielded = computed(() => props.pane !== "agent" && layout.yielded);
+const yielded = computed(() => props.pane !== "agent" && inDrawer(layout));
 const items = computed(() => [
   { label: "Reset width", run: () => emit("reset") },
   yielded.value || layout.collapsed[props.pane] ? { label: "Show pane", run: show } : { label: "Hide pane", run: () => layout.setCollapsed(props.pane, true) },

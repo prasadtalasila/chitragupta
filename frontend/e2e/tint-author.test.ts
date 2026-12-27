@@ -163,11 +163,13 @@ describe("who wrote a tinted word, by touch at 390px", () => {
     expect(await page.$(AUTHOR)).toBeNull();
   });
 
-  it("opens nothing at the end of a swipe, nor by mouse", async () => {
+  it("opens by a mouse click too, and nothing at the end of a swipe", async () => {
     const { at } = await wordAt(page, `${READ} > p`, 0, "left", "center");
     await byMouse(page, at);
+    await page.waitForSelector(AUTHOR);
+    await page.keyboard.press("Escape");
+    await gone(page, AUTHOR);
     await rested(page);
-    expect(await page.$(AUTHOR)).toBeNull();
     const finger = await page.touchscreen.touchStart(...at);
     for (const step of [20, 40, 60]) await finger.move(at[0], at[1] - step);
     await finger.end();

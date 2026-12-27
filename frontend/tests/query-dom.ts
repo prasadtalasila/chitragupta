@@ -68,7 +68,7 @@ export async function press(name: string, within: ParentNode = page()): Promise<
 
 export async function tell(fields: Record<string, unknown>): Promise<void> {
   const given = [{ citekey: SYNC, kind: "passage", index: 11, digest: "1".repeat(64) }];
-  const event = { kind: "summary", seq: Math.floor(performance.now() * 1000), agent: null, id: LIVE, state: "done", query: QUERY, mode: "keyword", collection: null, given, text: "Twins drift.", check: { words: 2, too_long: false, unknown: [] }, why: null, saved: null, ...fields };
+  const event = { kind: "summary", seq: Math.floor(performance.now() * 1000), agent: null, id: LIVE, state: "done", query: QUERY, mode: "keyword", collection: null, given, text: "Twins drift.", check: { words: 2, limit: 200, too_long: false, unknown: [] }, why: null, saved: null, ...fields };
   applyEvent(useAgentStore().$state as Conversation, event as AgentEvent);
   await settle();
 }

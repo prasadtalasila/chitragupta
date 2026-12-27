@@ -35,7 +35,7 @@ const failed = computed(() => props.gate.files.filter((file) => !file.ok));
     <ul v-if="gate.notes.length" class="text-muted-foreground mt-2 text-xs">
       <li v-for="note in gate.notes" :key="note">{{ note }}</li>
     </ul>
-    <Button type="button" variant="outline" size="sm" class="mt-2" @click="fill(gateReport(gate), 'Gate report added to the prompt')">
+    <Button type="button" variant="outline" size="sm" class="mt-2" @click="fill(gateReport(gate), 'Citation report added to the prompt')">
       Send to the agent
     </Button>
   </details>

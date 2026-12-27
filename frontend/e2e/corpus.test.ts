@@ -20,7 +20,7 @@ const READY: readonly (readonly [string, string, string, string])[] = [
   ["citations-graph", "citations", "Citations", "[data-citations-view]"],
   ["tokens", "tokens", "Tokens", "[data-tokens-empty]"],
   ["sync", "sync", "Sync and enrich", "[data-sync-form]"],
-  ["discover", "discover", "Discover", '[data-run="POST /api/corpus/discover/out"]'],
+  ["discover", "discover", "Ask about topics", "#ask-question"],
   ["doctor", "doctor", "Doctor", '[data-run-form][data-for="GET /api/doctor"]'],
 ];
 

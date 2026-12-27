@@ -223,7 +223,7 @@ ROUTES = (
             "Apply the renames?",
             "This swaps each citekey that sync recorded as renamed, in `{draft}` and its "
             "dossier, removes a rejected duplicate of a paper the draft keeps from "
-            "`rejected.md`, and gates the draft after.",
+            "`rejected.md`, and checks its citations after.",
         ),
         watched,
         the_draft,

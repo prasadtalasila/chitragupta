@@ -102,7 +102,7 @@ does](../CLI.md#-declaring-an-author)).
 
 **Contributors**, in the draft's toolbar outside Edit, tints the words an
 agent run wrote that no one has changed since, and the equations, code
-blocks and figures it created. Point at one, or tap it on a touch screen,
+blocks and figures it created. Point at one, click it or tap it
 for the skill that wrote it. It works on a Markdown draft only.
 
 ![Read view with the agent's untouched words tinted, and one sentence a
@@ -112,7 +112,7 @@ When a person has set
 [`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author), the
 button also opens a row with one toggle for each author. Agents are on
 at first. Each person has a colour, and pointing at a tinted word, or
-tapping it, names who wrote it, with "(declared)" where a person [said
+clicking or tapping it, names who wrote it, with "(declared)" where a person [said
 so](../CLI.md#-declaring-an-author). After six people the colours
 repeat. Work recorded while no name was set is under **person**.
 
@@ -160,10 +160,10 @@ follow: the writing standards always win.
 ## 🗓 Activity: every draft at once
 
 **Activity** in the top bar, or the address `#/activity`, lists every draft
-on one screen: when it last changed, its step, its gate, its open agenda
-items, and a chip per filed review report. A chip is blue when the report
-is newer than the draft, and amber, with its date, when it is older. A
-draft's name opens its steps. A report's chip opens it on **Checks**, on
+on one screen: when it last changed, its step, its citations, its open
+agenda items, and a chip per filed review report. A chip is blue when the
+report is newer than the draft, and amber, with its date, when it is
+older. A draft's name opens its steps. A report's chip opens it on **Checks**, on
 **Figures** or, for the agenda, on **Report**. **Changed since**,
 **Draft**, **Only drafts with stale reviews** and **Limit** narrow the
 list once you press **Show**, and each filter set shows as a chip whose ✕

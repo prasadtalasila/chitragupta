@@ -181,13 +181,13 @@ a menu of five groups:
 | --- | --- | --- |
 | Papers | Find | papers by citekey, author or title |
 | Papers | Query | what your papers say about a subject ([Query your papers](QUERY.md)) |
-| Papers | All papers | every paper in the ledger, as a sortable table |
+| Papers | All papers | every paper in your corpus, as a sortable table |
 | Papers | Usage | how the drafts used a paper, a topic or each other ([Where the drafts used a paper](EXPLORE.md#-where-the-drafts-used-a-paper)) |
 | Topics | Topics | the topic graph, as a table, a graph or the path between two topics ([Explore the graph](EXPLORE.md)) |
 | Topics | Disagreements | topics that are close in meaning but share few papers, or the other way round ([Where the two families disagree](EXPLORE.md#-where-the-two-families-disagree)) |
+| Topics | Ask about topics | six questions about topics and papers, answered on the page ([Ask about topics](EXPLORE.md#-ask-about-topics)) |
 | Citations | Citations | what the corpus cites and what cites it, from an optional file ([Citations](EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)) |
 | Maintain | Sync and enrich | the two jobs, on one page ([Import your library](IMPORT-LIBRARY.md)) |
-| Maintain | Discover | `corpus discover`: **Ask**, and **Write the overview** to a Markdown file |
 | Project | Tokens | what the harness sessions spent (below) |
 | Project | Doctor | `chitragupta doctor` |
 
@@ -288,7 +288,7 @@ Dec 2026, 09:24", how many dossiers have drifted, **Health** and
 **Sync**. While a sync runs, its progress takes the place of the time:
 "Syncing 2 of 5". An enrich shows its progress beside the time. Click the
 progress, or **Sync**, to open the **Sync and enrich** page. **Health**
-opens what the ledger holds, what drifted in each dossier, and a link to
+opens **All papers** in numbers, what drifted in each dossier, and a link to
 Doctor.
 
 ## ↔ Resize and hide panes

@@ -121,7 +121,9 @@ def test_a_gate_that_cannot_run_is_reported_as_a_failure(tmp_path):
     asyncio.run(body())
     assert reported == [("bind", None, False)]
     outcome = draft_watch.unrun(RuntimeError("no thread"))
-    assert outcome["problem"] == "The webapp could not run the gate (RuntimeError: no thread)."
+    assert (
+        outcome["problem"] == "The webapp could not check the citations (RuntimeError: no thread)."
+    )
 
 
 def test_the_gate_reports_a_refusal_as_a_failure_with_its_message(monkeypatch):

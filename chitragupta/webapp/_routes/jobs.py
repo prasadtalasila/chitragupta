@@ -38,7 +38,7 @@ class SyncBody(Body):
             raise ValueError("`confirmed` names an option twice")
         for name in FLAGS:
             if getattr(self, name) and name not in self.confirmed:
-                raise ValueError(f"`{name}` changes what the ledger keeps; confirm it first")
+                raise ValueError(f"`{name}` changes what your corpus keeps; confirm it first")
         return self
 
 

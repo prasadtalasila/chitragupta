@@ -47,6 +47,8 @@ export function queryRun(fields: Partial<QueryRunPayload> = {}): QueryRunPayload
   };
 }
 
+export const WORDS = { min: 50, max: 600, step: 50, default: 200 };
+
 export const NO_INDEX = "Semantic search is off: this project has no embedding index. Run Maintain › Sync and enrich with the embed stage.";
 
 export const TWINS = { slug: "twins", name: "Digital Twins" };
@@ -66,7 +68,7 @@ export function queryServer(routes: Answers = {}) {
   const plan: Answers = {
     run: (url) => answer(queryRun({ query: url.searchParams.get("q")!, mode: url.searchParams.get("semantic") === "true" ? "semantic" : "keyword", collection: inCollection(url.searchParams.get("collection")) })),
     "/api/corpus/ledger": (url) => (url.searchParams.get("collections") === "true" ? answer(collections([])) : undefined),
-    state: () => answer({ available: true, reason: null }),
+    state: () => answer({ available: true, reason: null, summary_words: WORDS }),
     ...routes,
   };
   const fetcher = vi.fn((path: string, init?: RequestInit) => {
@@ -106,7 +108,7 @@ type Saved = QueryShowPayload;
 
 export function savedSummary(fields: Partial<NonNullable<Saved["summary"]>> = {}): NonNullable<Saved["summary"]> {
   const given = [{ citekey: SYNC, kind: "passage" as const, index: 11, digest: "1".repeat(64) }];
-  return { text: `Twins drift [@${SYNC}].`, written: "2026-12-23T10:05:00+01:00", harness: "claude", model: null, given, check: { words: 2, too_long: false, unknown: [] }, ...fields };
+  return { text: `Twins drift [@${SYNC}].`, written: "2026-12-23T10:05:00+01:00", harness: "claude", model: null, given, check: { words: 2, limit: 200, too_long: false, unknown: [] }, ...fields };
 }
 
 export function savedQuery(fields: Partial<Saved> = {}): Saved {

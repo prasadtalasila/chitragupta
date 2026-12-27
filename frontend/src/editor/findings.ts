@@ -10,7 +10,7 @@ export interface Finding {
   line: number;
   message: string;
   severity: Severity;
-  source: "gate" | "draft style";
+  source: "citations" | "draft style";
 }
 
 export type Mode = "markdown" | "latex";
@@ -27,7 +27,7 @@ export function gateFindings(saved: DraftSaved): Finding[] {
       line: key.line,
       message: `${key.citekey} is not a parsed paper in your corpus${key.status ? ` (${key.status})` : ""}.`,
       severity: "error" as const,
-      source: "gate" as const,
+      source: "citations" as const,
     })),
   );
 }

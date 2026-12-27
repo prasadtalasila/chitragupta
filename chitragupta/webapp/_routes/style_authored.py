@@ -86,7 +86,7 @@ def fix_said(arguments: dict[str, Any]) -> Confirmation:
     return Confirmation(
         "Fix the style finding?",
         f"This changes {places} place{'' if places == 1 else 's'} in `{draft}`, after a snapshot "
-        "when the draft has a dossier, and gates the draft after.",
+        "when the draft has a dossier, and checks its citations after.",
         (
             *(_becomes(found.text, place) for place in found.edits),
             *(f"One place stays as it is: {each.reason}." for each in found.skipped),

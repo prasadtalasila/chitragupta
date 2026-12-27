@@ -48,9 +48,12 @@ export const useExplorerStore = defineStore("explorer", () => {
   const selected = computed(() => rows.value.find((row) => row.citekey === query.value.sel) ?? null);
   // Kept until its listing is evicted: a timer may run the same key again after its answer came.
   const asked = new Map<string, ExplorerQuery>();
+  // Lists a finished job may have changed: shown until they are read again.
+  const stale = new Set<string>();
 
   function keep(at: string, found: Listing): void {
     listings.value[at] = found;
+    stale.delete(at);
     last.value = at;
     order.value = [...order.value.filter((kept) => kept !== at), at];
     for (const gone of order.value.splice(0, Math.max(0, order.value.length - KEPT))) {
@@ -85,7 +88,7 @@ export const useExplorerStore = defineStore("explorer", () => {
   // Rows for a key the store holds are shown with no request: a way back restores them as they were.
   function show(next: ExplorerQuery): void {
     query.value = next;
-    if (listings.value[key.value]) {
+    if (listings.value[key.value] && !stale.has(key.value)) {
       state.value = "ready";
       return;
     }
@@ -98,6 +101,11 @@ export const useExplorerStore = defineStore("explorer", () => {
   function retry(): void {
     delete listings.value[key.value];
     show(query.value);
+  }
+
+  function forget(): void {
+    order.value.forEach((at) => stale.add(at));
+    if (state.value !== "idle") show(query.value);
   }
 
   function remember(top: number): void {
@@ -117,5 +125,5 @@ export const useExplorerStore = defineStore("explorer", () => {
     }
   }
 
-  return { query, listings, order, scrollTop, state, problem, key, listing, rows, selected, collections, show, retry, remember, loadCollections };
+  return { query, listings, order, scrollTop, state, problem, key, listing, rows, selected, collections, show, retry, forget, remember, loadCollections };
 });
