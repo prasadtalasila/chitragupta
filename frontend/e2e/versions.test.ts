@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, HTTPRequest, Page } from "puppeteer-core";
@@ -14,6 +14,7 @@ const READY = `${CONFIRM} [data-confirm-go]:not([disabled])`;
 const RESTORE = "[data-restore-file]";
 const EVERYTHING = "[data-everything]";
 const EDITED = "A sentence written after the snapshot. ";
+const MINE = "\nA note of mine.\n";
 const LABEL = "before the edit";
 const LIST = "/api/draft/dossier/backups";
 const UPLOAD = `${LIST}/upload`;
@@ -51,6 +52,8 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
   let archive: string;
 
   const draft = () => readFileSync(join(app.project, SURVEY), "utf8");
+  const steering = () => join(app.project, "content/dossiers/dt-overview/survey/steering.md");
+  const savedFirst = () => backups(app.project).find((name) => name.startsWith("drafts-before-restore-"))!;
   const downloaded = () => join(app.downloads, archive);
 
   beforeAll(async () => {
@@ -200,6 +203,8 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
 
   it("brings a deleted draft back from the downloaded file on Home, as it was at the snapshot", async () => {
     rmSync(join(app.project, SURVEY));
+    // A restore saves only what it would change.
+    appendFileSync(steering(), MINE);
     for (const name of backups(app.project)) rmSync(join(app.project, name));
     await go(page, "#/", "[data-home-restore]:not([disabled])");
     await page.click("[data-home-restore]");
@@ -211,13 +216,25 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
     expect(await words(page, CONFIRM)).toContain("What is here now of dt-overview/survey is saved first, in a new backup file in the project folder.");
     await page.click(READY);
     await page.waitForSelector("[data-home-restored]");
-    const [saved] = backups(app.project).filter((name) => name.startsWith("drafts-before-restore-"));
+    const saved = savedFirst();
     expect(await words(page, "[data-home-restored]")).toContain(`Done: RestoreWhat was here of dt-overview/survey was saved first, in ${saved}.`);
     expect(draft()).toBe(atSnapshot);
+    expect(readFileSync(steering(), "utf8")).not.toContain(MINE);
     await go(page, AT, "[data-read] [data-line]");
     expect(await words(page, "[data-read]")).not.toContain(EDITED.trim());
+    expect(app.problems).toEqual([]);
+  });
+
+  it("brings back what that restore overwrote, from the file it saved first", async () => {
+    const saved = savedFirst();
     await go(page, `${AT}?step=versions`, `[data-backup="${saved}"]`);
     expect(await words(page, `[data-backup="${saved}"]`)).toContain("dossier only");
+    await page.click(`[data-backup="${saved}"] [data-backup-restore]`);
+    await page.waitForSelector(READY);
+    await page.click(READY);
+    await expect.poll(() => readFileSync(steering(), "utf8"), { timeout: 20_000 }).toContain(MINE);
+    await page.waitForSelector(VERSIONS);
+    expect(draft()).toBe(atSnapshot);
     expect(app.problems).toEqual([]);
   });
 });
