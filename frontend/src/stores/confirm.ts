@@ -89,19 +89,22 @@ export const useConfirmStore = defineStore("confirm", {
     async ask(): Promise<void> {
       this.confirmation = null;
       this.problem = null;
-      if (this.missing && !this.pending!.early) return;
-      const { body } = this;
+      this.asking = false;
+      const { body, pending } = this;
+      if (this.missing && !pending!.early) return;
       const sent = JSON.stringify(body);
+      // Another dialog may have opened since, for the same body.
+      const current = () => this.pending === pending && JSON.stringify(this.body) === sent;
       this.asking = true;
       try {
         // Loaded here, not at import: the shell reads this store on every screen, and the validators are large.
         const { askConfirm } = await import("@/api/authored");
-        const found = await askConfirm(this.pending!.route, body);
-        if (JSON.stringify(this.body) === sent) this.confirmation = this.last = found;
+        const found = await askConfirm(pending!.route, body);
+        if (current()) this.confirmation = this.last = found;
       } catch (error) {
-        if (JSON.stringify(this.body) === sent) this.problem = loadProblem(error, "list") ?? OFFLINE;
+        if (current()) this.problem = loadProblem(error, "list") ?? OFFLINE;
       } finally {
-        this.asking = false;
+        if (current()) this.asking = false;
       }
     },
     later(): void {

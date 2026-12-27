@@ -93,16 +93,6 @@ describe("the confirmation store", () => {
     expect(store.body).toEqual({ draft: DRAFT, by: "Bo" });
   });
 
-  it("asks before its field is filled where the server may have something to say first, and posts nothing it is told not to", async () => {
-    const fetcher = server({ "/api/confirm": () => answer({ ...CONFIRMED, blocked: true }) });
-    const store = useConfirmStore();
-    void confirmThen(ROUTE, { draft: DRAFT }, { action: "Take a snapshot", field: { name: "label", label: "Label", required: true }, early: true });
-    await vi.waitFor(() => expect(store.confirmation).not.toBeNull());
-    expect(sent(fetcher, "/api/confirm")).toEqual([{ route: ROUTE, body: { draft: DRAFT } }]);
-    await store.go();
-    expect([sent(fetcher, ROUTE), store.pending]).toEqual([[], expect.anything()]);
-  });
-
   it("ticks and unticks a choice, none ticked to begin with, asking again each time", async () => {
     const fetcher = server();
     const store = useConfirmStore();
@@ -236,27 +226,6 @@ describe("the confirmation dialog", () => {
     document.querySelector<HTMLButtonElement>("[data-confirm-go]")!.click();
     expect(await done).toEqual(SNAPPED);
     expect(sent(fetcher, ROUTE)).toEqual([{ draft: DRAFT, label: "x", new_revision: true, expect: CONFIRMED.expect }]);
-  });
-
-  it("keeps its button off with the server's reason, and gives it the server's words, which stay while it asks again", async () => {
-    server({ "/api/confirm": () => answer({ ...CONFIRMED, text: "Nothing has changed since 003.", blocked: true }) });
-    await mountWithApp(ConfirmWrite, {}, "/");
-    const flag = { name: "new_revision", label: "Also start a new revision pass" };
-    void confirmThen(ROUTE, { draft: DRAFT, label: "x" }, { action: "Take a snapshot", flag });
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Nothing has changed since 003."));
-    const button = () => document.querySelector<HTMLButtonElement>("[data-confirm-go]")!;
-    const drawn = () => [document.querySelector("h2")!.textContent, button().textContent, button().disabled];
-    expect(drawn()).toEqual([CONFIRMED.title, "Take a snapshot", true]);
-    expect(document.getElementById(button().getAttribute("aria-describedby")!)!.textContent).toBe("Nothing has changed since 003.");
-    server({ "/api/confirm": () => answer({ ...CONFIRMED, title: "Start a revision pass?", action: "Start a revision pass" }) });
-    document.querySelector<HTMLInputElement>('input[name="new_revision"]')!.click();
-    await settle();
-    await vi.waitFor(() => expect(drawn()).toEqual(["Start a revision pass?", "Start a revision pass", false]));
-    expect(button().hasAttribute("aria-describedby")).toBe(false);
-    server({ "/api/confirm": () => new Promise(() => undefined) });
-    useConfirmStore().later();
-    await settle();
-    expect(drawn()).toEqual(["Start a revision pass?", "Start a revision pass", true]);
   });
 
   it("posts on Enter in its field, and Escape cancels with nothing sent", async () => {

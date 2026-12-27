@@ -81,7 +81,7 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
     const taken = await page.$$eval("[data-version]", (found) => found.length);
     await page.click(VERSIONS);
     await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("so there is no new version to take."), {}, CONFIRM);
-    expect(await words(page, CONFIRM)).toContain(`Nothing has changed since 001, ${LABEL}`);
+    expect(await words(page, CONFIRM)).toContain(`No text, TikZ figure or dossier note has changed since 001, ${LABEL}`);
     await page.type(`${CONFIRM} input[name="label"]`, "round two");
     await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("so there is no new version to take."), {}, CONFIRM);
     expect(await page.$(READY)).toBeNull();
@@ -91,7 +91,7 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
     expect(await words(page, READY)).toBe("Start a revision pass");
     await page.click(READY);
     await page.waitForSelector("[data-versions-done]");
-    expect(await words(page, "[data-versions-done]")).toBe(`Nothing has changed since 001, ${LABEL}. No new version was taken. A new revision pass was started: round two.`);
+    expect(await words(page, "[data-versions-done]")).toBe(`No text, TikZ figure or dossier note has changed since 001, ${LABEL}. No new version was taken. A new revision pass was started: round two.`);
     expect(await page.$$eval("[data-version]", (found) => found.length)).toBe(taken);
     expect(readFileSync(join(app.project, "content/dossiers/dt-overview/survey/retrieval.md"), "utf8")).toContain("| revision | round two |");
     expect(app.problems).toEqual([]);

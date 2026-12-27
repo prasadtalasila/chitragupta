@@ -42,7 +42,7 @@ def test_snapshot_command_says_when_nothing_changed_and_exits_0(isolated_config,
     assert dossier_cli.main(["snapshot", str(draft), "--label", "b", "--new-revision"]) == 0
 
     assert capsys.readouterr().out == (
-        "Nothing has changed since 001, a. No new version was taken. "
+        "No text, TikZ figure or dossier note has changed since 001, a. No new version was taken. "
         "A new revision pass was started: b.\n"
     )
 

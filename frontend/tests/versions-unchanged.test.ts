@@ -16,7 +16,7 @@ beforeEach(() => {
 afterEach(unmountAll);
 
 const SNAPSHOT = "/api/draft/dossier/snapshot";
-const SINCE = "Nothing has changed since 005, sent to supervisor";
+const SINCE = "No text, TikZ figure or dossier note has changed since 005, sent to supervisor";
 const said = `${SINCE}. No new version was taken. A new revision pass was started: before.`;
 const nothing = { ...CONFIRMED, text: `${SINCE}, so there is no new version to take.`, blocked: true };
 const held = { ...SNAPPED.payload, snapshot: "005-sent-to-supervisor", label: "sent to supervisor", taken: false, said };

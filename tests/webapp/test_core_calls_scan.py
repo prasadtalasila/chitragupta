@@ -132,7 +132,10 @@ REGISTER = {
         "_routes/draft_said.py",
         "chitragupta.core.draft.dossier._versions_commands.unchanged_since",
     ): AUTHORED,
-    ("_routes/draft_said.py", "chitragupta.core.draft.dossier._versions_commands.named_as"): PURE,
+    (
+        "_routes/draft_said.py",
+        "chitragupta.core.draft.dossier._versions_commands.unchanged_words",
+    ): PURE,
     (
         "_routes/draft_authored.py",
         "chitragupta.core.draft.dossier._versions_commands.compared_files",

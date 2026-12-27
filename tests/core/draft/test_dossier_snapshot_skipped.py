@@ -17,7 +17,7 @@ from tests.conftest import VERSIONED_DRAFT, versioned_draft
 from tests.old_snapshots import old_agent_run
 
 LOOP = "figures/estimator-loop"
-NONE_TAKEN = "Nothing has changed since 001, sent to supervisor. No new version was taken."
+NONE_TAKEN = "No text, TikZ figure or dossier note has changed since 001, sent to supervisor. No new version was taken."
 
 
 @pytest.fixture
@@ -82,7 +82,10 @@ def test_a_taken_snapshot_that_starts_a_pass_says_both(draft):
 def test_the_version_is_named_as_the_list_names_it(draft, take, named):
     take(draft)
     said = build_dossier_snapshot(str(draft), "x")["said"]
-    assert said == f"Nothing has changed since {named}. No new version was taken."
+    assert (
+        said
+        == f"No text, TikZ figure or dossier note has changed since {named}. No new version was taken."
+    )
 
 
 @pytest.mark.parametrize("label", ["Sent to supervisor", "123"])
@@ -175,6 +178,17 @@ def test_a_figure_that_comes_after_the_version_is_a_change(draft):
 def test_a_version_with_no_dossier_never_counts_as_the_same(draft):
     _versions.take(draft, trigger="manual", label="old")
     assert build_dossier_snapshot(str(draft), "two")["taken"] is True
+
+
+def test_a_picture_which_no_version_keeps_is_no_change_and_the_words_claim_none(draft):
+    _edit(draft, VERSIONED_DRAFT + "![A plot](figures/plot.png)\n")
+    plot = draft.parent / "figures" / "plot.png"
+    plot.write_bytes(b"one")
+    kept = _versions.take(draft, trigger="manual", label="one", with_dossier=True)
+    assert not (kept.path / "figures" / "plot.png").exists()
+    plot.write_bytes(b"two")
+    said = build_dossier_snapshot(str(draft), "two")["said"]
+    assert said.startswith("No text, TikZ figure or dossier note has changed since 001, one.")
 
 
 def test_only_the_latest_version_counts(draft):

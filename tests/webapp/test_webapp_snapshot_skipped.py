@@ -9,7 +9,7 @@ from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
 SNAPSHOT = "/api/draft/dossier/snapshot"
 LABEL = {"draft": SURVEY, "label": "before edits"}
 PASS = {**LABEL, "new_revision": True}
-SINCE = "Nothing has changed since 001, sent to supervisor"
+SINCE = "No text, TikZ figure or dossier note has changed since 001, sent to supervisor"
 
 
 @pytest.fixture

@@ -6,8 +6,8 @@ from typing import Any
 from chitragupta.core.draft.dossier._language import check_language
 from chitragupta.core.draft.dossier._versions_commands import (
     check_label,
-    named_as,
     unchanged_since,
+    unchanged_words,
 )
 from chitragupta.core.draft.references import papers_cited, plan_references
 from chitragupta.core.reference_entries import MissingCitekey
@@ -26,7 +26,7 @@ def snapshot_said(arguments: dict[str, Any]) -> Confirmation:
         check_label(arguments["draft"], label)
     held = unchanged_since(Path(arguments["draft"]))
     if held is not None:
-        return _nothing_changed(named_as(held), label, arguments["new_revision"])
+        return _nothing_changed(unchanged_words(held), label, arguments["new_revision"])
     if not label:
         return Confirmation(SNAPSHOT, "Give the label first.", blocked=True)
     text = (
@@ -38,8 +38,8 @@ def snapshot_said(arguments: dict[str, Any]) -> Confirmation:
     return Confirmation(SNAPSHOT, text)
 
 
-def _nothing_changed(version: str, label: str, new_revision: bool) -> Confirmation:
-    since = f"Nothing has changed since {version}, so"
+def _nothing_changed(unchanged: str, label: str, new_revision: bool) -> Confirmation:
+    since = f"{unchanged}, so"
     if not new_revision:
         return Confirmation(SNAPSHOT, f"{since} there is no new version to take.", blocked=True)
     text = (

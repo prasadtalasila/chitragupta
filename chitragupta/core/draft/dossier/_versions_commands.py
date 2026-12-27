@@ -93,8 +93,14 @@ def build_dossier_snapshot(
     )
 
 
+# A picture a draft shows is in no version, so its change goes unseen and the words claim nothing of
+# it. The retrieval log is kept but never compared: it is no note.
+def unchanged_words(snap: Snapshot) -> str:
+    return f"No text, TikZ figure or dossier note has changed since {named_as(snap)}"
+
+
 def _none_taken(snap: Snapshot) -> str:
-    return f"Nothing has changed since {named_as(snap)}. No new version was taken."
+    return f"{unchanged_words(snap)}. No new version was taken."
 
 
 def _mark_revision(draft: Path, snap: Snapshot, taken: bool, label: str) -> None:

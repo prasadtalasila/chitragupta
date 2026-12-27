@@ -13,7 +13,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Required, TypedDict, Unpack
 
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
@@ -221,7 +221,18 @@ def latest_kept(versions: list[Snapshot]) -> Snapshot | None:
     return kept[-1] if kept else None
 
 
-def take(draft: Path, **asked: Any) -> Snapshot | None:
+class _Asked(TypedDict, total=False):
+    trigger: Required[str]
+    label: str
+    revision_label: str
+    with_dossier: bool
+    ends_run: bool
+    in_session: bool
+    records: bool
+    skips_unchanged: bool
+
+
+def take(draft: Path, **asked: Unpack[_Asked]) -> Snapshot | None:
     """As `take_or_held`, but None when it was skipped."""
     snap, taken = take_or_held(draft, **asked)
     return snap if taken else None

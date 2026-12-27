@@ -43,7 +43,10 @@ the two lists.
 
 A snapshot is the version a comparison is drawn against, and a point you
 can roll back to. Each holds the draft, its figures and its dossier's
-top-level files.
+top-level files. A figure here is its drawing (`.tex`) and its text twin
+(`.txt`): a version keeps no pictures, such as a `.png`, and nothing else
+that lies beside the draft. A changed picture is therefore no new version,
+and a rollback does not bring the old one back.
 
 The webapp also takes snapshots of its own, before something is
 overwritten: when you hand a draft to the agent, before a rollback,

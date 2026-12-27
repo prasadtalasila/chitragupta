@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useConfirmStore } from "@/stores/confirm";
 
+import WhyOff from "./WhyOff.vue";
+
 const store = useConfirmStore();
 const field = computed(() => store.pending?.field);
 const flag = computed(() => store.pending?.flag);
@@ -33,10 +35,13 @@ primary button, named for the write, posts anything. -->
         <DialogTitle>{{ store.last?.title ?? store.pending?.action }}</DialogTitle>
         <DialogDescription>
           <span v-if="store.confirmation" id="confirm-text">{{ store.confirmation.text }}</span>
+          <template v-else-if="store.asking">Checking what this writes…</template>
           <template v-else-if="store.missing">Give the {{ field!.label.toLowerCase() }} first.</template>
           <template v-else-if="!store.problem">Checking what this writes…</template>
         </DialogDescription>
       </DialogHeader>
+      <!-- The last answer's, so that typing on does not have the same reason read out again. -->
+      <WhyOff :words="store.last?.blocked ? store.last.text : ''" />
       <label v-if="field" class="flex flex-col gap-1 text-sm">
         {{ field.label }}
         <textarea

@@ -34,6 +34,9 @@ top-level files to
   the draft, its figures and its dossier are the same as in the latest one:
   the command says so and names that version. Your label is then not kept, so
   use the version's number with `--against` and `rollback`.
+- **A version keeps no pictures**, such as a `.png` the draft shows, and
+  nothing beside the draft but those `.tex` and `.txt` files. A changed
+  picture is no new version, and a rollback does not bring the old one back.
 - **The label is required.** It must hold a Latin letter, accented or not,
   or two groups of digits, such as `2026-12`. A number alone is refused (so
   `--against 3` always means version 3), and so is a label used before.
