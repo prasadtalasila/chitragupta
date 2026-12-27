@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -140,13 +140,36 @@ describe("the output steps' writes, on a copy of the sample project", () => {
 
   it("brings the form back at the field the server refuses, with what was typed", async () => {
     await at(page, "render");
+    const failures = () => page.$$eval("[data-failed-format]", (found) => found.map((each) => each.textContent));
+    const before = await failures();
     await chosen(page, "[data-rerender]", "customize");
     await page.locator(`${VIEW} [data-field="csl"] input`).fill("../../mine.csl");
     await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
     await page.waitForSelector(`${VIEW} [data-field="csl"] [role="alert"]`);
     expect(await page.$eval(`${VIEW} [data-field="csl"] input`, (input) => [(input as HTMLInputElement).value, document.activeElement === input])).toEqual(["../../mine.csl", true]);
-    expect(await page.$("[data-failed-format]")).toBeNull();
+    expect(await failures()).toEqual(before);
+    await page.locator(`${VIEW} [data-field="csl"] input`).fill("nowhere.csl");
+    await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
+    await page.waitForFunction((view) => document.querySelector(`${view} [data-field="csl"] [role="alert"]`)?.textContent === "`csl` names no file: nowhere.csl.", {}, VIEW);
     await page.locator(`${VIEW} [data-render-cancel]`).click();
+    app.problems.length = 0;
+  });
+
+  it("opens the rendered files although the kept evidence cannot be read", async () => {
+    const kept = join(app.project, "content/dossiers", SURVEY, "evidence.md");
+    const words = readFileSync(kept);
+    writeFileSync(kept, Buffer.concat([words, Buffer.from([0xe9])]));
+    await page.reload();
+    await at(page, "render");
+    await page.waitForSelector(`${VIEW} [data-evidence-problem]`);
+    expect(await page.$eval(`${VIEW} [data-evidence-problem]`, (found) => found.textContent)).toContain("evidence.md is not UTF-8 text (byte 0xe9");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator(`${VIEW} [aria-label="View survey.md"]`).click();
+    await page.waitForSelector(`${VIEW} [data-output-viewer] [data-read]`);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT as `${string}.png` });
+    writeFileSync(kept, words);
+    await page.reload();
+    await page.waitForSelector(`${VIEW} [data-evidence-make]`);
     app.problems.length = 0;
   });
 

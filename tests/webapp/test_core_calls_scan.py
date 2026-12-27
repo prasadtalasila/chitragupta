@@ -41,6 +41,7 @@ RENDER_FILES = "inside _files or _markdown, which the rendered routes run only o
 TOKEN_OFFSET = "one stat of the token log's size, taken before the turn so its marks follow it"
 REFILED = "reads the filed uncited report's genre and renders in the refile's own arguments"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
+ABSENT = "one look for the file a form names, so its field can say that it is not there"
 
 REGISTER = {
     ("_executor.py", "chitragupta.core.results.slow"): VERBS,
@@ -165,6 +166,7 @@ REGISTER = {
     ("_routes/review_files.py", "chitragupta.core.review._report_files.filed"): REVIEW_FILES,
     ("_routes/render_files.py", "chitragupta.core.config.mirrored_dir"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.mtime.iso_at"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.failures.explained"): PURE,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.draft_relpath"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.rendered_markdown.with_math"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.citation_gate.is_latex"): RENDER_FILES,
@@ -225,6 +227,10 @@ REGISTER = {
         "_routes/draft_writes.py",
         "chitragupta.core.draft.dossier._archive_name.free_archive_name",
     ): NAMED,
+    (
+        "_routes/draft_writes.py",
+        "chitragupta.core.draft.render_output._csl.names_a_style",
+    ): ABSENT,
     ("_routes/project_reads.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.lines.module_form"): PURE,

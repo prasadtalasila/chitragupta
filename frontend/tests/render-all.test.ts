@@ -6,9 +6,9 @@ import { bodyFor, type Pill, RENDER_ORDER, renderAll } from "@/outputs/renderAll
 const BODY = { input_path: "content/drafts/dt-overview/survey.md", fragment: true, index_terms: "terms.md", omit_solutions: true, margin: "1in" };
 
 describe("one format's body", () => {
-  it("drops the LaTeX-only options from every format but tex", () => {
+  it("drops the LaTeX-only options from every format but tex, and gives the first the term table to check", () => {
     expect(bodyFor("pdf", BODY)).toEqual({ input_path: BODY.input_path, margin: "1in", output_format: "pdf" });
-    expect(bodyFor("md", BODY)).toEqual({ input_path: BODY.input_path, margin: "1in", output_format: "md" });
+    expect(bodyFor("md", BODY)).toEqual({ input_path: BODY.input_path, index_terms: "terms.md", margin: "1in", output_format: "md" });
   });
 
   it("keeps them for tex", () => {

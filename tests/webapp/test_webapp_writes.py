@@ -136,7 +136,9 @@ def test_another_output_queues_behind_the_first_on_the_one_core_thread(app, held
     assert {thread for _, _, thread in held.calls} == {f"{_executor.THREAD_NAME}_0"}
 
 
-def test_the_call_runs_unrestricted_with_the_arguments_the_route_builds(app, held):
+def test_the_call_runs_unrestricted_with_the_arguments_the_route_builds(app, held, root):
+    (root / "styles").mkdir()
+    (root / "styles" / "x.csl").write_text("<style/>", encoding="utf-8")
     held.release.set()
     with TestClient(app, base_url=BASE, headers=HEADERS) as client:
         client.post(RENDER, json={"input_path": DRAFT, "csl": "styles/x.csl", "fragment": True})
@@ -192,6 +194,33 @@ def test_a_path_outside_the_project_is_403_before_the_core(app, held, field):
     assert response.status_code == 403
     assert response.json()["refusal"]["message"] == f"`{field}` resolves outside the project."
     assert held.calls == [] and app.app.state.writing == set()
+
+
+@pytest.mark.parametrize("field", ["csl", "index_terms"])
+@pytest.mark.parametrize("output_format", ["md", "tex"])
+def test_a_file_that_is_not_there_is_404_by_its_field_before_the_core(
+    app, held, field, output_format
+):
+    body = {"input_path": DRAFT, "output_format": output_format, field: "content/none.x"}
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, json=body)
+    assert response.status_code == 404
+    refusal = response.json()["refusal"]
+    assert refusal["reason"] == "not_found"
+    assert refusal["message"] == f"`{field}` names no file: content/none.x."
+    assert held.calls == []
+
+
+def test_the_shipped_style_and_a_term_table_that_is_there_are_let_through(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "terms.json").write_text("{}", encoding="utf-8")
+    render = next(r for r in draft_writes.ROUTES if r.path == RENDER)
+    body = {"input_path": DRAFT, "csl": "assets/csl/ieee.csl", "index_terms": "terms.json"}
+    built = {fmt: render.arguments(render.body(**body, output_format=fmt)) for fmt in ("md", "tex")}
+    assert built["tex"]["csl"] == "assets/csl/ieee.csl"
+    assert built["tex"]["index_terms"] == "terms.json"
+    assert "index_terms" not in built["md"]
 
 
 def test_a_changed_config_file_is_409_and_claims_no_output(app, held, tmp_path, monkeypatch):

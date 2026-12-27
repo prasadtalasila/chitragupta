@@ -395,7 +395,8 @@ class TestWrite:
         )
 
     @pytest.mark.parametrize(
-        ("source", "kept"), [(None, True), ("draft", False), ("evidence.md", False)]
+        ("source", "kept"),
+        [(None, True), ("draft", False), ("evidence.md", False), ("sections.md", False)],
     )
     def test_the_same_text_is_left_alone_unless_a_source_is_newer(
         self, isolated_config, source, kept
@@ -405,9 +406,9 @@ class TestWrite:
         con.close()
         draft = content_draft(isolated_config, "drafts/topic/survey.md")
         draft.write_text("Body [@doe_a_2024].\n", encoding="utf-8")
-        dossier = write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n")
+        dossier = write_dossier(draft, "## `doe_a_2024`\n\nquote: the span\n", "")
         out_path = evidence_appendix.write(draft, isolated_config.CONTENT_DIR / "rendered")
-        for path in (draft, dossier / "evidence.md", out_path):
+        for path in (draft, dossier / "evidence.md", dossier / "sections.md", out_path):
             os.utime(path, ns=(10**18, 10**18))
         if source:
             newer = draft if source == "draft" else dossier / source

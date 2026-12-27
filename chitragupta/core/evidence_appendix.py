@@ -16,7 +16,12 @@ from chitragupta.core import config, events, results
 from chitragupta.core.config_path import require_files
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, references
-from chitragupta.core.draft.dossier import EVIDENCE_MD, citekeys_by_section, dossier_dir
+from chitragupta.core.draft.dossier import (
+    EVIDENCE_MD,
+    SECTIONS_MD,
+    citekeys_by_section,
+    dossier_dir,
+)
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._evidence_check import quotes
 from chitragupta.core.envelope import Envelope
@@ -106,10 +111,12 @@ def genre_emits(genre: str | None) -> bool:
 
 
 def newest_source(draft: Path) -> int:
-    """In nanoseconds: the draft's own time, or its kept evidence's when that is later."""
-    kept = dossier_dir(draft) / EVIDENCE_MD
-    found = [path.stat().st_mtime_ns for path in (draft, kept) if path.is_file()]
-    return max(found)
+    """In nanoseconds, the latest of the draft, its kept evidence and the sections it is grouped
+    by.
+    """
+    dossier = dossier_dir(draft)
+    sources = (draft, dossier / EVIDENCE_MD, dossier / SECTIONS_MD)
+    return max(path.stat().st_mtime_ns for path in sources if path.is_file())
 
 
 # A second format would otherwise make the first look older than the Markdown it came from.

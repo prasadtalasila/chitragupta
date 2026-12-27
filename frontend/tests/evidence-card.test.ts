@@ -59,7 +59,7 @@ describe("Evidence for reviewers", () => {
     expect(document.querySelector("[data-choice]")).toBeNull();
     await release(EVIDENCE);
     expect(bodies()).toEqual([{ draft: DRAFT, output_format: "pdf" }]);
-    expect(useShellStore().said).toBe("Done: Evidence for reviewers");
+    expect(useShellStore().said).toBe("Done: Evidence for reviewers, PDF");
     expect(words("[data-evidence-make]")).toBe("Make it again ▾");
     expect(document.activeElement).toBe(find("[data-evidence-make]"));
     expect([...document.querySelectorAll(`${CARD} [data-evidence-file]`)].map((found) => found.getAttribute("data-evidence-file"))).toEqual(["pdf", "md", "docx"]);
@@ -74,10 +74,42 @@ describe("Evidence for reviewers", () => {
 
   it("says when the file is older than what it is made from", async () => {
     await shown(made(true));
-    expect(words("[data-evidence-old]")).toBe("Out of date: the draft or its kept evidence changed after this file was made.");
+    expect(words("[data-evidence-old]")).toBe("Out of date: the draft, its kept evidence or its sections changed after this file was made.");
     leave();
     await shown(made());
     expect(document.querySelector("[data-evidence-old]")).toBeNull();
+  });
+
+  it("clears what it last said before it makes another, so the same words are heard again", async () => {
+    await shown(made());
+    useShellStore().said = "Done: Evidence for reviewers, PDF";
+    const release = heldWrites();
+    await press("[data-evidence-make]");
+    await press('[data-choice="pdf"]');
+    expect(useShellStore().said).toBe("");
+    await release(EVIDENCE);
+    expect(useShellStore().said).toBe("Done: Evidence for reviewers, PDF");
+  });
+
+  it("says nothing is quoted, not done, when the last quote went before it was made", async () => {
+    const { store, refresh } = await shown();
+    refresh.mockImplementation(async () => {
+      store.drafts[DRAFT]!.files = rendered({ evidence: evidence({ papers: 0, quotes: 0 }) });
+    });
+    vi.mocked(outputs.postWrite).mockResolvedValue({ ...EVIDENCE, path: null } as unknown as typeof EVIDENCE);
+    await press("[data-evidence-make]");
+    await press('[data-choice="pdf"]');
+    expect(words("[data-evidence-none]")).toContain("Nothing is quoted yet");
+    expect(useShellStore().said).toBe("Nothing is quoted yet: no evidence file was made");
+  });
+
+  it("says why its files could not be read, offers those there are, and leaves the page working", async () => {
+    await shown(evidence({ ...made(), papers: 0, quotes: 0, problem: "evidence.md is not UTF-8 text." }));
+    expect(words("[data-evidence-problem]")).toBe("evidence.md is not UTF-8 text.");
+    expect(document.querySelector("[data-evidence-none], [data-evidence-make], [data-evidence-count]")).toBeNull();
+    expect(find('[aria-label="Download survey.evidence.pdf"]')).toBeTruthy();
+    await press('[aria-label="View survey.md"]');
+    expect(find("[data-output-viewer]")).toBeTruthy();
   });
 
   it("keeps why it could not be made until the next try, also when the page is left", async () => {

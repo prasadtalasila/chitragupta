@@ -110,10 +110,47 @@ describe("Customize…", () => {
     expect(words('[data-field="csl"] [role="alert"]')).toBe(said);
     expect((find('[data-field="csl"] input') as HTMLInputElement).value).toBe("../mine.csl");
     expect(document.querySelector("[data-render-failed]")).toBeNull();
+    expect(useShellStore().said).toBe("");
     await press("[data-render-cancel]");
     await choose("customize");
     expect(document.querySelector('[data-field="csl"] [role="alert"]')).toBeNull();
     expect((find('[data-field="csl"] input') as HTMLInputElement).value).toBe("../mine.csl");
+  });
+
+  it("names a style or a term table that is not there beside its field", async () => {
+    const absent = "`index_terms` names no file: t.json.";
+    vi.mocked(outputs.postWrite).mockRejectedValue(new Refusal("not_found", absent, { reason: "not_found", message: absent, exit_code: 1 }));
+    await renderPage();
+    await choose("customize");
+    await type("index_terms", "t.json");
+    await submit();
+    expect(bodies()).toEqual([{ input_path: DRAFT, index_terms: "t.json", output_format: "md" }]);
+    expect(words('[data-field="index_terms"] [role="alert"]')).toBe(absent);
+  });
+
+  it("keeps the first format's own reason when a later one refuses a field", async () => {
+    const gate = new Refusal("refused", "The gate refuses this draft.", { reason: "refused", message: "The gate refuses this draft.", exit_code: 1 });
+    vi.mocked(outputs.postWrite).mockImplementation((_view, body) => Promise.reject(body.output_format === "md" ? gate : outside));
+    await renderPage();
+    await choose("customize");
+    await type("csl", "../mine.csl");
+    await submit();
+    expect(form()).toBeNull();
+    expect(bodies()).toHaveLength(4);
+    expect(words('[data-failed-format="md"]')).toContain("The gate refuses this draft.");
+    expect(words('[data-failed-format="tex"]')).toContain(said);
+  });
+
+  it("keeps the last run's reasons when a new one is called off at a field", async () => {
+    vi.mocked(outputs.postWrite).mockRejectedValue(noLua);
+    await renderPage();
+    await choose("defaults");
+    vi.mocked(outputs.postWrite).mockRejectedValue(outside);
+    await choose("customize");
+    await type("csl", "../mine.csl");
+    await submit();
+    expect(form()).not.toBeNull();
+    expect(words('[data-failed-format="md"]')).toContain("LuaLaTeX is not installed.");
   });
 
   it("goes on past a field only one later format refuses, and says so in the form when it is opened", async () => {
@@ -138,6 +175,7 @@ describe("a render under way", () => {
     expect(pills()).toEqual(["… Markdown, running", "LaTeX, waiting", "PDF, waiting", "Word, waiting"]);
     expect(useShellStore().said).toBe("Rendering Markdown");
     expect(words("[data-render-status]")).toBe("");
+    expect(find("[data-render-status]").getAttribute("role")).toBeNull();
     await release();
     await release();
     await release(noLua);

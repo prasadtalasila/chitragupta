@@ -22,5 +22,5 @@ export function evidenceFile(format: string, fields: Partial<RenderedFile> = {})
 }
 
 export function evidence(fields: Partial<EvidenceFiles> = {}): EvidenceFiles {
-  return { files: ["pdf", "md", "tex", "docx"].map(missing), papers: 5, quotes: 6, genre_emits: true, ...fields };
+  return { files: ["pdf", "md", "tex", "docx"].map(missing), papers: 5, quotes: 6, genre_emits: true, problem: null, ...fields };
 }

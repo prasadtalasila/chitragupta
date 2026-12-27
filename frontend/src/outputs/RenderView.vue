@@ -107,7 +107,8 @@ onMounted(() => void store.refresh(props.draft));
   <section class="flex min-h-0 flex-1 flex-col gap-3" aria-label="Render" data-render-view>
     <div class="flex flex-wrap items-center gap-2 text-sm" :class="staleShown && 'rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-950 dark:bg-amber-950 dark:text-amber-50'">
       <RenderProgress v-if="runs.rendering" :pills="runs.pills" class="min-w-0 flex-1" />
-      <div data-render-status role="status" class="min-w-0" :class="!runs.rendering && 'flex-1 basis-60'">
+      <!-- Not a live region: the shell says how a render goes and ends, also once this page is left. -->
+      <div data-render-status class="min-w-0" :class="!runs.rendering && 'flex-1 basis-60'">
         <template v-if="!runs.rendering">
           <p v-if="!files && load?.state === 'loading'">Loading the rendered files…</p>
           <p v-else-if="!files && load?.problem" role="alert">{{ load.problem }}</p>

@@ -86,7 +86,7 @@ SECOND = 10**9
 @pytest.fixture
 def sidecar(project):
     """The survey's sources all of one time, and a way to put an evidence file down beside them."""
-    for source in (SURVEY, f"{SURVEY_DOSSIER}/evidence.md"):
+    for source in (SURVEY, f"{SURVEY_DOSSIER}/evidence.md", f"{SURVEY_DOSSIER}/sections.md"):
         _set_mtime(project / source, NOW)
 
     def put(fmt, seconds):
@@ -141,13 +141,44 @@ def test_an_evidence_file_as_new_as_its_sources_is_current(project, client, side
     assert found["files"][0]["path"] == f"{RENDERED}/survey.evidence.pdf"
 
 
-@pytest.mark.parametrize("source", [SURVEY, f"{SURVEY_DOSSIER}/evidence.md"])
-def test_an_evidence_file_older_than_either_source_is_stale(project, client, sidecar, source):
+@pytest.mark.parametrize(
+    "source", [SURVEY, f"{SURVEY_DOSSIER}/evidence.md", f"{SURVEY_DOSSIER}/sections.md"]
+)
+def test_an_evidence_file_older_than_a_source_is_stale(project, client, sidecar, source):
     sidecar("md", 1)
     sidecar("pdf", 1)
     _set_mtime(project / source, NOW + 2 * SECOND)
     answer = _files(client)
     assert _shown(answer["evidence"]) == {"pdf": True, "md": True}
+
+
+@pytest.mark.parametrize("name", ["evidence.md", "scope.md"])
+def test_an_unreadable_dossier_file_is_said_on_the_card_and_the_rest_answers(
+    project, client, sidecar, name
+):
+    sidecar("md", 1)
+    path = project / SURVEY_DOSSIER / name
+    path.write_bytes("caf\u00e9".encode("latin-1"))
+    _set_mtime(path, NOW)
+    found = _files(client)
+    assert {entry["format"] for entry in found["files"] if entry["path"]} == {"pdf", "md"}
+    evidence = found["evidence"]
+    assert f"{name} is not UTF-8 text (byte 0xe9" in evidence["problem"]
+    assert (evidence["papers"], evidence["quotes"], evidence["genre_emits"]) == (0, 0, True)
+    assert _shown(evidence) == {"md": False}
+
+
+def test_a_failure_nobody_can_explain_is_not_hidden(project, client, monkeypatch):
+    def broken(*_args, **_kwargs):
+        raise OSError("odd")
+
+    monkeypatch.setattr("chitragupta.core.evidence_appendix.quoted_spans", broken)
+    with pytest.raises(OSError, match="odd"):
+        _get(client)
+
+
+def test_readable_evidence_has_no_problem(project, client):
+    assert _evidence(client)["problem"] is None
 
 
 def test_a_stale_evidence_file_does_not_make_the_render_stale(project, client, sidecar):

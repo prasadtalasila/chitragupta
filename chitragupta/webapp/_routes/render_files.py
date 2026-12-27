@@ -12,6 +12,7 @@ from chitragupta.core import config, evidence_appendix
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.rendered_markdown import with_math
+from chitragupta.core.failures import explained
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
@@ -30,12 +31,14 @@ class RenderedFile(TypedDict):
 
 class EvidenceFiles(TypedDict):
     """`papers` and `quotes` count what a file made now would hold. `genre_emits` is whether the
-    draft's genre has a skill that makes one."""
+    draft's genre has a skill that makes one. `problem` is why the draft or its dossier could not be
+    read, and then the counts say nothing."""
 
     files: list[RenderedFile]
     papers: int
     quotes: int
     genre_emits: bool
+    problem: str | None
 
 
 class RenderedFiles(TypedDict):
@@ -92,16 +95,26 @@ def _evidence_file(draft: Path, folder: Path, fmt: str, source_ns: int) -> Rende
     return _file(path, fmt, source_ns)
 
 
+# A file that cannot be read is the card's own problem: the rendered files still open.
 def _evidence(draft: Path, folder: Path) -> EvidenceFiles:
     dossier = dossier_dir(draft)
-    text = draft.read_text(encoding="utf-8")
-    spans = evidence_appendix.quoted_spans(text, dossier, latex=citation_gate.is_latex(draft))
+    spans, emits, problem = {}, True, None
+    try:
+        emits = evidence_appendix.genre_emits(recorded_genre(dossier))
+        text = draft.read_text(encoding="utf-8")
+        spans = evidence_appendix.quoted_spans(text, dossier, latex=citation_gate.is_latex(draft))
+    except (OSError, UnicodeDecodeError) as exc:
+        known = explained(exc)
+        if known is None:
+            raise
+        problem = str(known)
     source_ns = evidence_appendix.newest_source(draft)
     return EvidenceFiles(
         files=[_evidence_file(draft, folder, fmt, source_ns) for fmt in FORMATS],
         papers=len(spans),
         quotes=sum(map(len, spans.values())),
-        genre_emits=evidence_appendix.genre_emits(recorded_genre(dossier)),
+        genre_emits=emits,
+        problem=problem,
     )
 
 

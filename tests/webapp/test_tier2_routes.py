@@ -84,6 +84,9 @@ def test_each_route_calls_the_builder_of_its_rows_verb(route):
 def test_each_route_selects_exactly_its_own_row_besides_the_base(root, monkeypatch, route, full):
     monkeypatch.setattr(config, "CONTENT_DIR", root / "content")
     monkeypatch.setattr(config, "DRAFTS_DIR", root / "content" / "drafts")
+    for name in ("csl", "index_terms"):
+        (root / SAMPLES[name]).parent.mkdir(exist_ok=True)
+        (root / SAMPLES[name]).write_text("x", encoding="utf-8")
     row = _row(route)
     selected = {
         found.number for found in rows.matching(row.verb, _bound(route, _model(route, full=full)))

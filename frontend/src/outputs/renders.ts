@@ -11,7 +11,7 @@ import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
 
 import { LABELS } from "./files";
-import { type Pill, renderAll } from "./renderAll";
+import { type Pill, RENDER_ORDER, type RenderFormat, renderAll } from "./renderAll";
 
 export interface Typed {
   fields: readonly Field[];
@@ -33,7 +33,7 @@ export interface DraftRenders {
 }
 
 function namedFields(error: unknown, typed: Typed | null): Record<string, string> | null {
-  if (!typed || !(error instanceof Refusal) || !["422", "outside_project"].includes(error.code)) return null;
+  if (!typed || !(error instanceof Refusal) || !["422", "outside_project", "not_found"].includes(error.code)) return null;
   return placed(error.detail, typed.fields, typed.values);
 }
 
@@ -52,9 +52,13 @@ export const useRenders = defineStore("renders", {
       const shell = useShellStore();
       Object.assign(mine, { rendering: true, reopen: false, refused: {}, typed: typed ?? mine.typed });
       const view = writeView("/api/draft/render");
-      const post = (body: Record<string, unknown>) =>
+      const before = mine.pills;
+      let unusable = false;
+      const post = (format: RenderFormat, body: Record<string, unknown>) =>
         logged(view.leaf, postWrite(view, body), { open: false }).catch((error: unknown) => {
-          Object.assign(mine.refused, namedFields(error, typed));
+          const named = namedFields(error, typed);
+          Object.assign(mine.refused, named);
+          unusable ||= named !== null && format === RENDER_ORDER[0];
           throw error;
         });
       const show = (pills: readonly Pill[]) => {
@@ -62,10 +66,10 @@ export const useRenders = defineStore("renders", {
         const running = pills.find((pill) => pill.state === "running");
         if (running) shell.said = `Rendering ${LABELS[running.format]}`;
       };
-      const unusable = (done: readonly Pill[]) => done[0]!.state === "failed" && Object.keys(mine.refused).length > 0;
-      const done = await renderAll({ input_path: draft, ...options }, (_, body) => post(body), show, unusable);
-      if (unusable(done)) {
-        Object.assign(mine, { rendering: false, pills: [], reopen: true });
+      const done = await renderAll({ input_path: draft, ...options }, post, show, () => unusable);
+      if (unusable) {
+        Object.assign(mine, { rendering: false, pills: before, reopen: true });
+        shell.said = "";
         return;
       }
       const failed = done.filter((pill) => pill.state === "failed");
@@ -81,15 +85,21 @@ export const useRenders = defineStore("renders", {
       if (mine.making) return;
       Object.assign(mine, { making: true, evidenceProblem: "" });
       const view = writeView("/api/draft/evidence");
+      const shell = useShellStore();
+      // Cleared, or making the same format again would change nothing and be heard by nobody.
+      shell.said = "";
+      let said = "";
       try {
-        await logged(view.leaf, postWrite(view, { draft, output_format: format }), { open: false });
+        const answer = await logged(view.leaf, postWrite(view, { draft, output_format: format }), { open: false });
+        // No path: the last quote went while the card still showed some.
+        said = (answer as { path?: string | null }).path === null ? "Nothing is quoted yet: no evidence file was made" : `Done: Evidence for reviewers, ${LABELS[format]}`;
       } catch (error) {
         mine.evidenceProblem = writeProblem(error);
       }
       // A failed format may still have written the Markdown it is made from.
       await useRenderedStore().refresh(draft);
       mine.making = false;
-      if (!mine.evidenceProblem) useShellStore().said = "Done: Evidence for reviewers";
+      shell.said = said;
     },
   },
 });
