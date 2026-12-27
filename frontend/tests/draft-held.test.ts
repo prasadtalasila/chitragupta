@@ -5,6 +5,7 @@ import { buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
 import { useOutcomeStore } from "@/stores/outcome";
 
+import { answer } from "./corpus-data";
 import { disk, draftAt, editing, editor, HELD, hold, inactive, later, mode, NOTHING, open, pressed, readText, REPLIES, reason, reset, ticks, timed, toast, toggle } from "./held-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
@@ -120,6 +121,17 @@ describe("a draft the agent holds", () => {
     await hold(null);
     expect(find("[data-take-back-here]")).toBeNull();
     expect(document.activeElement).toBe(find("[data-tool][data-mode=read]"));
+  });
+
+  it("says beside the line why the draft was not taken back", async () => {
+    const said = "A turn is running. Stop it first.";
+    await draftAt(observer, "step=content", { "/api/agent/scope": () => answer({ detail: said }, 409) });
+    await hold();
+    await press("[data-take-back-here]");
+    await vi.waitFor(() => expect(words(find("[data-take-back-refused]"))).toContain(said));
+    expect(find("[data-take-back-refused]").parentElement!.contains(find("[data-held]"))).toBe(true);
+    await hold(null);
+    expect(find("[data-take-back-refused]")).toBeNull();
   });
 
   it("shows a finding's line in Read, where its citation cannot be put right", async () => {

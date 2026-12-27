@@ -20,8 +20,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
-    <p :id="HELD_ID" data-held class="text-muted-foreground text-xs">{{ why(name ?? null) }}</p>
-    <Button v-if="mine" ref="back" data-take-back-here size="xs" variant="outline" class="shrink-0" @click="agent.bind(null)">Take back</Button>
+  <div class="flex flex-col gap-1">
+    <div class="flex items-center gap-2">
+      <p :id="HELD_ID" data-held class="text-muted-foreground text-xs">{{ why(name ?? null) }}</p>
+      <Button v-if="mine" ref="back" data-take-back-here size="xs" variant="outline" class="shrink-0" @click="agent.bind(null)">Take back</Button>
+    </div>
+    <p v-if="mine && agent.scopeNotice" data-take-back-refused role="alert" class="text-destructive text-sm">{{ agent.scopeNotice }}</p>
   </div>
 </template>

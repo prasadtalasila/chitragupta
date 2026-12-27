@@ -26,7 +26,7 @@ const mismatch = computed(() => mismatchOf(agent.models));
     <template #below><AgentGrant /></template>
     <p aria-live="assertive" class="sr-only">{{ announcement }}</p>
     <div v-if="agent.view === 'superseded'" class="flex flex-col items-start gap-2">
-      <p>This conversation is open in another tab.</p>
+      <p>{{ agent.cannotHand }}</p>
       <Button variant="outline" size="sm" @click="agent.takeOver()">Start a new one in this tab</Button>
     </div>
     <div v-else-if="agent.view === 'error'" class="flex flex-col items-start gap-2">

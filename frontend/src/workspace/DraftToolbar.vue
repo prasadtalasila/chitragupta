@@ -55,8 +55,7 @@ const more = ref<InstanceType<typeof MoreMenu> | null>(null);
 const busy = ref<"gate" | "stamp" | "references" | null>(null);
 const menuOpen = ref(false);
 const rollbackLoaded = ref(false);
-let rollbackAsked = false;
-let current = 0;
+let [rollbackAsked, current] = [false, 0];
 
 const writes = computed(() => bound.value === props.draft);
 const tint = computed(() => tintOf(props.draft));
@@ -83,7 +82,7 @@ const all = computed<Tool[]>(() => [
           { id: "take-back", heading: "Agent writes", label: "Take back", run: takeBack },
           { id: "roll-back", label: "Roll back…", last: true, run: openRollback },
         ]
-      : [{ id: "hand", label: "Hand to agent", disabled: !agent.canHand, run: handOrAsk }],
+      : [{ id: "hand", label: "Hand to agent", disabled: !agent.canHand, note: agent.cannotHand, run: handOrAsk }],
   },
   { id: "gate", actions: [{ id: "gate", label: TOOL_NAMES.gate.label, title: TOOL_NAMES.gate.command, mark: gateTask.value && TASK_MARKS[gateTask.value.state], disabled: busy.value !== null, run: () => void runGate() }] },
   { id: "stamp", actions: [{ id: "stamp", label: TOOL_NAMES.stamp.label, title: TOOL_NAMES.stamp.command, mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() }] },
@@ -240,8 +239,9 @@ onUpdated(roving);
           </PopoverContent>
         </Popover>
         <template v-else-if="tool.id === 'hand'">
-          <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.canHand" @click="handOrAsk">Hand to agent</Button>
-          <span v-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
+          <Button data-tool data-hand size="sm" variant="outline" :disabled="!agent.canHand" :aria-describedby="agent.cannotHand ? 'hand-waits' : undefined" @click="handOrAsk">Hand to agent</Button>
+          <span v-if="agent.cannotHand" id="hand-waits" class="text-muted-foreground text-xs">{{ agent.cannotHand }}</span>
+          <span v-else-if="bound" data-agent-note class="text-muted-foreground text-xs">The agent writes <DraftName :draft="bound" /></span>
         </template>
         <Button v-else-if="tool.id === 'gate'" data-tool data-gate size="sm" variant="outline" :title="TOOL_NAMES.gate.command" :aria-busy="busy === 'gate' || undefined" :disabled="busy !== null" @click="runGate">
           {{ TOOL_NAMES.gate.label }}<template v-if="gateTask"><span aria-hidden="true">{{ TASK_MARKS[gateTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[gateTask.state].words }}</span></template>

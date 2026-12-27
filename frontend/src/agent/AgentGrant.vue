@@ -13,7 +13,7 @@ const MARKS = { pass: "the citation check passes", fail: "the citation check fai
 
 const agent = useAgentStore();
 const landing = useLandingStore();
-const binding = computed(() => agent.session?.binding ?? null);
+const binding = computed(() => agent.holding === null ? null : agent.session!.binding);
 const key = ref<string | null>(null);
 
 watch(
@@ -26,7 +26,7 @@ watch(
 </script>
 
 <template>
-  <div data-agent-grant class="flex shrink-0 flex-col gap-1 border-b px-3 py-1.5 text-xs">
+  <div v-if="!agent.superseded" data-agent-grant class="flex shrink-0 flex-col gap-1 border-b px-3 py-1.5 text-xs">
     <p v-if="binding" class="flex items-center gap-1">
       Writes:
       <RouterLink v-if="key" :to="draftUrl(key)" class="underline underline-offset-2"><DraftName :draft="binding.draft" /></RouterLink>

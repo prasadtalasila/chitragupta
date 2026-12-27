@@ -5,7 +5,9 @@ import { nextTick } from "vue";
 import * as client from "@/api/client";
 import { statusValidator } from "@/api/steps";
 import AppShell from "@/shell/AppShell.vue";
+import { useAgentStore } from "@/stores/agent";
 
+import { SESSION } from "./agent-dom";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { landingServer } from "./landing-data";
 
@@ -64,6 +66,7 @@ export async function landingAt(observer: ReturnType<typeof stubResizeObserver>,
   await Promise.all([statusValidator(), import("@/screens/DraftWorkspace.vue")]);
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+  useAgentStore().$patch({ session: { ...SESSION } });
   await settle();
   return { ...mounted, fetcher };
 }

@@ -38,7 +38,8 @@ const shown = computed(() => (props.titleOnly || props.planned) && !props.bound)
         <span class="sr-only">{{ WORDS[marks[each.mark]] }}</span>
       </li>
       <li data-prep-step="hand" data-done="false" class="flex items-center gap-1">
-        <Button data-prep-hand size="sm" :disabled="!agent.canHand" @click="handOrAsk">Hand to agent</Button>
+        <Button data-prep-hand size="sm" :disabled="!agent.canHand" :aria-describedby="agent.cannotHand ? 'prep-waits' : undefined" @click="handOrAsk">Hand to agent</Button>
+        <span v-if="agent.cannotHand" id="prep-waits" class="text-muted-foreground text-xs">{{ agent.cannotHand }}</span>
       </li>
     </ol>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>

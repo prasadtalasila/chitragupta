@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { noticeOf } from "@/agent/problems";
@@ -16,6 +16,7 @@ const props = defineProps<{ draft: string; title: string }>();
 const agent = useAgentStore();
 const router = useRouter();
 const problem = ref("");
+const why = computed(() => agent.cannotHand ?? (agent.session ? null : "The agent is not connected."));
 const binding = ref(false);
 const unsaved = ref<(string | null)[]>([]);
 
@@ -47,8 +48,9 @@ async function bind(): Promise<void> {
         <DialogDescription>Let the agent write it, read it, or edit it yourself.</DialogDescription>
       </DialogHeader>
       <p role="alert" class="text-destructive text-sm">{{ problem }}</p>
+      <p v-if="why" id="bind-waits" class="text-muted-foreground text-sm">{{ why }}</p>
       <DialogFooter>
-        <Button :aria-busy="binding || undefined" @click="bind">Agent</Button>
+        <Button :disabled="!agent.canHand" :aria-busy="binding || undefined" :aria-describedby="why ? 'bind-waits' : undefined" @click="bind">Agent</Button>
         <Button variant="outline" @click="go()">Read</Button>
         <Button variant="outline" @click="go(true)">Edit</Button>
       </DialogFooter>

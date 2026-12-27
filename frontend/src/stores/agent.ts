@@ -60,6 +60,10 @@ export const useAgentStore = defineStore("agent", {
     canHand(): boolean {
       return this.session !== null && !this.superseded && !this.choosing;
     },
+    // Why not, where the button's own page does not already say.
+    cannotHand(): string | null {
+      return this.superseded ? "This conversation is open in another tab." : null;
+    },
     waiting(): boolean {
       return this.pending.length > 0;
     },

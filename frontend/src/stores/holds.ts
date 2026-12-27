@@ -4,10 +4,11 @@ import { getDraftText } from "@/api/draftText";
 import type { DraftText } from "@/api/generated/api/draft-text";
 import { useAgentStore } from "@/stores/agent";
 
-// Whether another tab's agent holds each draft asked about, as the server last said. This tab's own is in its session.
+// The number of the last read of each draft, and of the last one answered.
 const asked = new Map<string, number>();
 const answered = new Map<string, number>();
 
+// Whether another tab's agent holds each draft asked about, as the server last said. This tab's own is in its session.
 export const useHoldsStore = defineStore("holds", {
   state: () => ({ elsewhere: {} as Record<string, boolean> }),
   actions: {
