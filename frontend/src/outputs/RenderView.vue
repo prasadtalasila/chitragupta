@@ -113,7 +113,7 @@ onMounted(() => void store.refresh(props.draft));
           <p v-if="!files && load?.state === 'loading'">Loading the rendered files…</p>
           <p v-else-if="!files && load?.problem" role="alert">{{ load.problem }}</p>
           <p v-else-if="!files && load?.state === 'offline'">The server is not answering.</p>
-          <p v-else-if="files?.stale"><span aria-hidden="true">⚠ </span><strong>Draft changed since last render.</strong> Draft saved {{ when(files.draft_modified) }} · outputs from {{ when(stalest) }} — the files below are out of date.</p>
+          <p v-else-if="files?.stale"><span aria-hidden="true">⚠ </span><strong>Draft changed since last render.</strong> Saved {{ when(files.draft_modified) }} · files from {{ when(stalest) }}</p>
           <p v-else-if="failed.length"><strong>Not every file was rendered.</strong></p>
           <p v-else-if="files && present.length" class="text-green-800 dark:text-green-300"><span aria-hidden="true">✓ </span><strong>Up to date.</strong> Outputs rendered {{ when(newest) }} from the current draft.</p>
           <p v-else-if="files"><strong>Not rendered yet.</strong> Render writes PDF, Markdown, LaTeX and Word.</p>

@@ -47,8 +47,7 @@ describe("the Render panel's status", () => {
     const files = rendered({ files: [renderedFile("pdf", { stale: true }), renderedFile("md"), renderedFile("tex", { stale: true }), renderedFile("docx")] });
     const { wrapper, refresh } = await shown(files);
     expect(refresh).toHaveBeenCalledWith(DRAFT);
-    expect(wrapper.get("[data-render-status]").text()).toContain("Draft changed since last render.");
-    expect(wrapper.get("[data-render-status]").text()).toContain("the files below are out of date.");
+    expect(wrapper.get("[data-render-status]").text()).toMatch(/^⚠ Draft changed since last render\. Saved .+ · files from .+$/);
     expect(card(wrapper, "pdf").text()).toContain("old");
     expect(card(wrapper, "md").text()).not.toContain("old");
     expect(card(wrapper, "tex").text()).toContain("old");
