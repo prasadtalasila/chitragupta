@@ -165,11 +165,19 @@ From a file in the list, press **Restore…**. From a file on your computer:
 
 A confirmation then says how many files are new, and names each file that
 would be overwritten. Nothing is written until you confirm. The webapp
-first takes a snapshot of each draft file it overwrites that has a dossier.
-Rolling back to it brings back the draft, its figures and the dossier's
-top-level files. It does not bring back review reports, earlier versions or
-rendered files that the restore overwrote. Every word keeps the author the
-record gives it.
+first takes a snapshot of each draft it overwrites that has a dossier.
+Rolling back to it brings back the draft, the figures its text names and
+the dossier's top-level files. Every other file that the restore would
+change, such as a review report, another figure or an earlier version, is
+saved first in a backup file of its own,
+`drafts-before-restore-<date>.tar.gz`. So is a draft or a dossier with no
+snapshot, since one needs both. The confirmation says what is saved there,
+the result names the file, and **Restore…** on it brings each file back. If
+it cannot be written, nothing is restored. Rendered files are not saved:
+render again. Every word keeps the author the record gives it.
+
+What was filed or rendered since the text that comes back is then marked
+as older than the draft.
 
 If you cancel at the confirmation, the file stays in the list. The webapp
 takes a file of up to 200 MB. It refuses one that is damaged, unsafe or no
@@ -187,12 +195,9 @@ on the draft.
 Continue list on Home. It takes a backup that holds any drafts, and a new
 project can start from one.
 
-A snapshot needs a draft and its dossier. Where one of the two is missing,
-what the restore would overwrite is saved first in a backup file of its
-own, `drafts-before-restore-<date>.tar.gz`. The confirmation says so, and
-the result names the file. It is then in the draft's **Backup files**,
-where it says *dossier only* if it holds no draft, and **Restore…** brings
-it back. If that file cannot be written, nothing is restored.
+The file saved before a restore is in the draft's **Backup files** too.
+*Holds* says *dossier only*, or *no drafts* and how many other files, when
+no draft is in it.
 
 ## 🧳 Moving a project
 

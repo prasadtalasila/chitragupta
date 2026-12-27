@@ -181,11 +181,21 @@ that holds a sparse file, a name both as a file and as a folder (letter case
 aside), or a file where the project has a folder, and one that would write
 outside `content/` through a link.
 
-What a restore would overwrite is saved first, by the core and so for the
-command and the webapp alike: in a new `drafts-before-restore-*.tar.gz`,
-or, for a draft with a dossier in the webapp, in a snapshot. The file takes
-a name that is free, and is moved there only once it is whole. If it cannot
-be made, the restore is refused before its first write.
+A name with a backslash or a control character is refused on every system.
+So is, on Windows, a name Windows cannot have, such as `NUL.md`, one with a
+`:` in it or one that ends in a dot; and, where the disk ignores letter
+case, an archive with two files that differ only in case. A name that is
+fine on Linux can so be refused on Windows.
+
+Every file a restore would overwrite with other bytes is saved first, by the
+core and so for the command and the webapp alike, in a new
+`drafts-before-restore-*.tar.gz`. Two things are left out: files under
+`rendered/`, which can be made again, and, in the webapp, what the snapshot
+just taken of each draft holds. The core asks that snapshot for its files.
+The file takes a name that is free, and is moved there only once it is
+whole. If it cannot be made, the restore is refused before its first write.
+A restore that then stops part-way, on a full disk for example, says so and
+names the file.
 
 ### Parameterised local-tool invocation
 

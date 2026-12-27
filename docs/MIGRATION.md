@@ -108,7 +108,8 @@ relative to `content/`, so a bundle restores into a project whose
 `drafts-<names>-<date>.tar.gz`, or `drafts-all-<date>.tar.gz`, in the
 current directory. While a file has that name, the new one gets `-2`, `-3`
 and so on, so no backup replaces another. A name you give with `--out` is
-written as you say, even over an existing file.
+written as you say, even over an existing file. The file appears only once
+it is whole: an export that stops leaves none, and an earlier one as it was.
 
 Naming a topic, or nothing, bundles every file under it. Naming one
 draft bundles that draft's file, the figures its markers name, its
@@ -132,7 +133,8 @@ one-version bundle as safe to send because the version is.** That record
 holds words that were written and then deleted before the version was
 taken, and `evidence.md` quotes copyrighted papers. To share only the text,
 send a render. When the record cannot be read, or does not hold that
-version's text, the bundle leaves it out and says so.
+version's text, the bundle leaves it out and says so. It also says so when
+it leaves out a declared author because the declaration was made later.
 
 ### What stays out of the bundle
 
@@ -152,17 +154,28 @@ version's text, the bundle leaves it out and says so.
 
 - Without `--force` it only lists the new files and the files it would
   overwrite. Read the list first: a restore can overwrite a newer draft.
-- With `--force` it first saves each draft it would touch, with its dossier
-  and its `.md` and `.json` reports, in one new file in the project folder,
+- With `--force` it first saves every file it would overwrite with other
+  bytes, in one new file in the project folder,
   `drafts-before-restore-<date>.tar.gz`, and names it. Restore that file to
   go back; a file that only the first restore brought stays. If it cannot
-  be made, nothing is restored. Rendered files are not in it.
+  be made, nothing is restored. Files under `content/rendered/` are not
+  saved, since you can render again.
+- A restore that stops part-way, on a full disk for example, says that some
+  files may already be the backup's, and where what was here is.
+- A text that changed gets the time of the restore, so the reports and
+  renders made since count as older than it. The backup's own reports stay
+  as current as they were.
 - It reads the whole archive first. If the file is cut off or damaged, or
   any entry is a link or device file, has an absolute path, climbs out with
   `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and `review/`,
   it refuses the whole archive and writes nothing.
 - It refuses, before its first write, an archive with a file where this
   project has a folder, or a folder where it has a file.
+- It refuses, as early, a name with a backslash or a control character; on
+  Windows, a name Windows cannot have, such as `NUL.md` or one with a `:`;
+  and, where the disk ignores letter case, two files that differ only in
+  case. `export` refuses a backslash or a control character too, and says
+  which file to rename.
 - A restored word keeps the author that the record gives it, in the bundle
   or in this project. When neither record knows the text, the new words
   count as yours. If this project had no record of the draft, you can still
