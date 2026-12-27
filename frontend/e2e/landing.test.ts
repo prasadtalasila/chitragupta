@@ -1,7 +1,7 @@
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, seriousViolations, textOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, seriousViolations, textOf, violationsUnderThePointer } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const BAR = "[data-status-bar]";
@@ -119,6 +119,10 @@ describe("the landing, on a copy of the sample project", () => {
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+  });
+
+  it("keeps a genre card's small text readable under the pointer", async () => {
+    for (const genre of ["survey", "book"]) expect(await violationsUnderThePointer(page, `[data-genre="${genre}"]`)).toEqual([]);
   });
 
   it("offers Book behind its confirmation, sending nothing on Cancel, and Sync enabled", async () => {

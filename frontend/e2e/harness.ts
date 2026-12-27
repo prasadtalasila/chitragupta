@@ -205,8 +205,15 @@ export function widthOf(page: Page, selector: string): Promise<number> {
   return page.$eval(selector, (element) => element.getBoundingClientRect().width);
 }
 
-export function hasHorizontalScroll(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+// What scrolls sideways that should not, or false: the document, which the shell keeps at the window's size, a dialog, or
+// a part that scrolls down, whose content then gets a sideways scroll too. A table's own `overflow-x-auto` box is meant to.
+export function hasHorizontalScroll(page: Page): Promise<string | false> {
+  return page.evaluate(() => {
+    const meant = (found: Element) => found.matches(".overflow-x-auto, .overflow-auto, pre, .help-table");
+    const scrolls = (found: Element) => found.matches("html, [role=dialog]") || ["auto", "scroll"].includes(getComputedStyle(found).overflowX);
+    const wide = [document.documentElement, ...document.querySelectorAll("body *")].filter((found) => found.scrollWidth > found.clientWidth && found.clientWidth > 0 && !meant(found) && scrolls(found) && found.checkVisibility());
+    return wide.map((found) => `${(found.cloneNode() as Element).outerHTML.slice(0, 200)} ${found.scrollWidth} > ${found.clientWidth}`).join("\n") || false;
+  });
 }
 
 export async function shortcut(page: Page, digit: string): Promise<void> {
@@ -250,6 +257,13 @@ export async function seriousViolations(page: Page, within = "html"): Promise<st
   return result.violations
     .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
     .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
+}
+
+// With the pointer on it: a hovered row is on another background. Only Firefox draws the hover here; headless Chrome
+// reports a device that has none.
+export async function violationsUnderThePointer(page: Page, selector: string): Promise<string[]> {
+  await page.hover(selector);
+  return seriousViolations(page);
 }
 
 export interface App {

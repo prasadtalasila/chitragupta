@@ -15,12 +15,12 @@ const agent = useAgentStore();
     type="button"
     :aria-label="`Show the ${PANE_NAMES[pane]}`"
     :title="`Show the ${PANE_NAMES[pane]}`"
-    class="hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-center gap-2 py-2 outline-none focus-visible:ring-2"
+    class="group hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-center gap-2 py-2 outline-none focus-visible:ring-2"
     @click="layout.setCollapsed(pane, false)"
   >
     <PanelLeftOpen v-if="pane !== 'agent'" aria-hidden="true" class="size-4" />
     <PanelRightOpen v-else aria-hidden="true" class="size-4" />
-    <span data-strip-label class="text-muted-foreground text-xs font-semibold tracking-wide uppercase [writing-mode:vertical-rl]">{{ STRIP_NAMES[pane] }}</span>
+    <span data-strip-label class="text-muted-foreground group-hover:text-accent-foreground text-xs font-semibold tracking-wide uppercase [writing-mode:vertical-rl]">{{ STRIP_NAMES[pane] }}</span>
     <span v-if="pane === 'agent' && agent.waiting" class="bg-foreground size-2 rounded-full" data-waiting>
       <span class="sr-only">A card waits for you</span>
     </span>

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, violationsUnderThePointer } from "./harness";
 import { cliJson, smallTargets } from "./reads";
 
 const SURVEY = "content/drafts/dt-overview/survey.md";
@@ -156,7 +156,6 @@ describe("the Checks page, on a copy of the sample project", () => {
     }
     await atWidth(page, 1440, "wide");
     await page.waitForSelector('[data-step-id="outline"] > .ms-auto');
-    await page.hover('[data-step-id="outline"]');
-    expect(await seriousViolations(page)).toEqual([]);
+    expect(await violationsUnderThePointer(page, '[data-step-id="outline"]')).toEqual([]);
   });
 });

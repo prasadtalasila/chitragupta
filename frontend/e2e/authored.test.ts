@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, violationsUnderThePointer } from "./harness";
 import { saying, tooltip } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
@@ -41,14 +41,14 @@ async function chooseOverview(page: Page): Promise<void> {
   await page.locator('[data-retrieval-tab="paper"]').click();
   await page.type('[aria-label="Find a paper"]', OVERVIEW);
   await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
+  expect(await violationsUnderThePointer(page, `[data-choose-paper][data-citekey="${OVERVIEW}"]`)).toEqual([]);
   await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await selectLong(page);
 }
 
 async function editOutline(page: Page, typed: string): Promise<void> {
   await page.click('[data-outline-view="edit"]');
-  await page.waitForSelector("[data-outline] .cm-content");
-  await page.click("[data-outline] .cm-content");
+  await page.locator("[data-outline] .cm-content").click();
   await page.keyboard.type(typed);
   await page.waitForFunction(() => document.querySelector("[data-outline]")?.textContent?.includes("Unsaved changes"));
 }

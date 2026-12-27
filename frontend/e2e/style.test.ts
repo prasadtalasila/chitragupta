@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, violationsUnderThePointer } from "./harness";
 import { smallTargets } from "./reads";
 import { DISMISSED, STYLED } from "./style-cards";
 import { add, check, confirm, counted, learnt, open, openPicker, PAPERS, PICKER, plantFindings, plantNote, plantPatterns, pressText, SURVEY, words } from "./style-kit";
@@ -136,8 +136,7 @@ describe("the Style step on a copy of the sample project", () => {
     await page.waitForSelector(`${PICKER} [data-pick]`);
     await add(page, "collection:twins");
     await counted(page, "3 different papers");
-    await page.hover(`${PICKER} [data-pick="paper:${PAPERS[0]}"]`);
-    expect(await seriousViolations(page)).toEqual([]);
+    expect(await violationsUnderThePointer(page, `${PICKER} [data-pick="paper:${PAPERS[0]}"]`)).toEqual([]);
     for (const [width, tier] of SIZES) {
       await at(width, tier);
       const inView = await page.evaluate(() => {

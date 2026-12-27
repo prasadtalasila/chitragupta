@@ -21,11 +21,11 @@ const layout = useLayoutStore();
           type="button"
           :data-dossier-file="file.name"
           :aria-current="file.name === current || undefined"
-          :class="cn('hover:bg-accent aria-[current]:bg-accent flex w-full flex-col items-start rounded-sm px-2 py-1 text-start', layout.tier === 'narrow' && 'min-h-11 justify-center')"
+          :class="cn('group hover:bg-accent aria-[current]:bg-accent flex w-full flex-col items-start rounded-sm px-2 py-1 text-start', layout.tier === 'narrow' && 'min-h-11 justify-center')"
           @click="emit('choose', file.name)"
         >
           <span class="font-mono text-xs font-medium">{{ file.name }}</span>
-          <span class="text-muted-foreground text-xs">{{ DESCRIPTIONS[file.name] }}{{ file.editable ? "" : " · read only" }}</span>
+          <span class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current]:text-accent-foreground text-xs">{{ DESCRIPTIONS[file.name] }}{{ file.editable ? "" : " · read only" }}</span>
         </button>
       </li>
     </ul>

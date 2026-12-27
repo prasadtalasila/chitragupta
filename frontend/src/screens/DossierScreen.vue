@@ -109,12 +109,12 @@ function showFiles(): void {
     <template #strip>
       <button
         type="button"
-        aria-label="Show the file list"
-        class="hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-center gap-2 py-2 outline-none focus-visible:ring-2"
+        aria-label="Show the files list"
+        class="group hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-center gap-2 py-2 outline-none focus-visible:ring-2"
         @click="showFiles"
       >
         <PanelLeftOpen aria-hidden="true" class="size-4" />
-        <span class="text-muted-foreground text-xs font-semibold tracking-wide uppercase [writing-mode:vertical-rl]">Files</span>
+        <span class="text-muted-foreground group-hover:text-accent-foreground text-xs font-semibold tracking-wide uppercase [writing-mode:vertical-rl]">Files</span>
       </button>
     </template>
     <template #flex>
