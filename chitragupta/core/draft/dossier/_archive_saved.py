@@ -38,8 +38,8 @@ _OWN = {
     STYLE_FIXED_MD,
     FIGURE_CONVENTIONS_MD,
 }
-_VERSION = re.compile(r"/versions/[0-9]{3,}(?:-[^/]*)?(?:/|\Z)")
-_AUTHORSHIP = re.compile(r"/authorship(?:/journal)?\Z")
+_VERSION = re.compile(r"/versions/[0-9]{3,}(?:-[^/]*)?(?:/|$)")
+_AUTHORSHIP = re.compile(r"/authorship(?:/journal)?$")
 
 
 def listed(names: list[str]) -> str:

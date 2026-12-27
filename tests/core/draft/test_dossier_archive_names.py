@@ -15,7 +15,7 @@ from chitragupta.core.draft.dossier._archive import (
     export,
 )
 from chitragupta.core.draft.dossier._archive_portable import ignores_case, unfit
-from chitragupta.core.draft.dossier._backups import build_dossier_backups
+from chitragupta.core.draft.dossier._backups import build_dossier_backups, check_upload
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from tests.archive_kit import tar_of, tar_with
 
@@ -38,16 +38,29 @@ def _refused(here, *names):
 
 
 WAY_OUT = "Unpack the archive elsewhere, rename the file, then pack it again."
-ODD = ["a\\b.tex", "e\x1b[31mvil.md", "a\nb.md", "a\x85b.md"]
-SHOWN = ["a\\b.tex", r"e\x1b[31mvil.md", r"a\nb.md", r"a\x85b.md"]
+CONTROL = ["e\x1b[31mvil.md", "a\nb.md", "a\x9bb.md"]
+SHOWN = [r"e\x1b[31mvil.md", r"a\nb.md", r"a\x9bb.md"]
 off_windows = pytest.mark.skipif(os.name == "nt", reason="Windows cannot have such a name")
 
 
-@pytest.mark.parametrize(("name", "shown"), zip(ODD, SHOWN))
-def test_a_backslash_or_a_control_character_is_refused_on_windows(here, monkeypatch, name, shown):
+@pytest.mark.parametrize("windows", [True, False])
+@pytest.mark.parametrize(("name", "shown"), zip(CONTROL, SHOWN))
+def test_a_control_character_is_refused_everywhere(here, monkeypatch, windows, name, shown):
+    monkeypatch.setattr(_archive_portable, "_WINDOWS", windows)
+    said = _refused(here, f"drafts/{name}")
+    assert said == (
+        f"'drafts/{shown}' has a control character in its name. Refusing the whole archive. "
+        f"{WAY_OUT}"
+    )
+    with pytest.raises(DossierError) as sent:
+        check_upload("drafts-a.tar.gz", None)
+    assert str(sent.value) == said
+
+
+def test_a_backslash_is_refused_on_windows(here, monkeypatch):
     monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
-    assert _refused(here, f"drafts/{name}") == (
-        f"'drafts/{shown}' is not a name a file can have on Windows. Refusing the whole archive. "
+    assert _refused(here, "drafts/a\\b.tex") == (
+        "'drafts/a\\b.tex' is not a name a file can have on Windows. Refusing the whole archive. "
         f"{WAY_OUT}"
     )
 
@@ -74,11 +87,6 @@ def test_no_name_leaves_its_folder_off_windows(here):
     assert {path.parent for path in made} == {config.DRAFTS_DIR}
     assert "escapes the extraction directory" in _refused(here, "drafts/../../up\\x.md")
     assert "is not under" in _refused(here, "elsewhere\\x.md")
-
-
-def test_a_name_with_a_null_is_no_file_name_anywhere():
-    for windows in (True, False):
-        assert unfit("drafts/a\0b.md", windows) == "is not a file name"
 
 
 def _shared():
@@ -123,10 +131,10 @@ def test_a_figure_with_a_backslash_comes_through_whole(here, monkeypatch):
 
 @off_windows
 def test_a_last_release_backup_with_such_a_name_comes_through_whole(here, monkeypatch):
-    held = {f"drafts/{name}": name.encode() for name in [*ODD, "plain.md"]}
+    held = {f"drafts/{name}": name.encode() for name in ["a\\b.tex", "plain.md"]}
     _as_the_last_release(here / "drafts-old.tar.gz", held)
     payload = build_dossier_restore("drafts-old.tar.gz", force=True)
-    assert len(payload["new"]) == 5
+    assert len(payload["new"]) == 2
     assert {name: (config.CONTENT_DIR / name).read_bytes() for name in held} == held
     shutil.rmtree(config.DRAFTS_DIR)
     monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
@@ -136,19 +144,36 @@ def test_a_last_release_backup_with_such_a_name_comes_through_whole(here, monkey
 
 
 @off_windows
-def test_every_sentence_of_a_backup_escapes_a_name(here):
-    for name in ODD:
-        (config.DRAFTS_DIR / name).write_bytes(b"theirs")
+def test_a_project_with_a_control_character_in_a_version_can_still_be_backed_up(here):
+    folder = config.DOSSIERS_DIR / "survey" / "versions" / "001" / "figures"
+    folder.mkdir(parents=True)
+    for name in CONTROL:
+        (folder / name).write_bytes(b"x")
+    (config.DRAFTS_DIR / "a\\b.tex").write_bytes(b"x")
     made = build_dossier_export([], out="drafts-a.tar.gz")
-    for name in ODD:
-        (config.DRAFTS_DIR / name).write_bytes(b"mine")
-    planned = build_dossier_restore("drafts-a.tar.gz")
-    notes = [*made["notes"], *planned["notes"]]
+    with tarfile.open("drafts-a.tar.gz") as tar:
+        assert len(tar.getnames()) == 4
+    shown = ", ".join(f"dossiers/survey/versions/001/figures/{each}" for each in sorted(SHOWN))
+    renamed, windows = made["notes"]
+    assert sorted(renamed.partition(": ")[2].removesuffix(".").split(", ")) == shown.split(", ")
+    assert renamed.startswith(
+        "This backup cannot be restored until each file with a control character in its name is "
+        "renamed: "
+    )
+    assert "drafts/a\\b.tex" in windows and "001" not in windows
+    with pytest.raises(DossierError, match="has a control character in its name"):
+        build_dossier_restore("drafts-a.tar.gz")
+
+
+@off_windows
+def test_every_sentence_of_a_backup_escapes_a_name(here):
+    path = config.DRAFTS_DIR / "a\u202eb.md"
+    path.write_bytes(b"theirs")
+    build_dossier_export([], out="drafts-a.tar.gz")
+    path.write_bytes(b"mine")
+    notes = build_dossier_restore("drafts-a.tar.gz")["notes"]
     notes += build_dossier_restore("drafts-a.tar.gz", force=True)["notes"]
-    assert len(notes) == 3
-    for note in notes:
-        assert note.isprintable()
-        assert all(shown.rpartition(".")[0] in note for shown in SHOWN)
+    assert [r"a\u202eb" in note and note.isprintable() for note in notes] == [True, True]
 
 
 WINDOWS_ONLY = [

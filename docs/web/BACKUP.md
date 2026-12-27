@@ -190,6 +190,11 @@ backup, one that does not hold this draft, naming the drafts it does hold,
 and one that takes over 60 seconds to check. `draft dossier restore`, in a
 terminal, takes larger ones.
 
+A backup is refused as well when a file in it has a control character in its
+name, and on Windows when the name is one Windows cannot have. **Back up…**
+says so when it writes such a file. Unpack the backup elsewhere, rename that
+file, then pack it again.
+
 A restore is also refused, and changes nothing, while the agent works on a
 draft it would overwrite, while a carry, Undo or rollback is unfinished on
 one of its files, and when a file stands where the backup has a folder, or

@@ -171,12 +171,13 @@ it leaves out a declared author because the declaration was made later.
   it refuses the whole archive and writes nothing.
 - It refuses, before its first write, an archive with a file where this
   project has a folder, or a folder where it has a file.
-- On Windows it refuses, as early, an archive with a name Windows cannot
-  have, such as `NUL.md`, or one with a backslash, a control character or a
-  `:`. Unpack such an archive elsewhere, rename the file, then pack it
-  again. On Linux and macOS these are ordinary names, which come back as
-  they were; `export` says when a backup holds one, since it cannot be
-  restored on Windows as it is.
+- It refuses, as early, a name with a control character, such as a line
+  break, on every system. On Windows it also refuses a name Windows cannot
+  have, such as `NUL.md`, or one with a backslash or a `:`; on Linux and
+  macOS these are ordinary names, which come back as they were. Unpack a
+  refused archive elsewhere, rename the file, then pack it again. `export`
+  never refuses for a name: it writes the backup, and says which files must
+  be renamed before it can be restored, or restored on Windows.
 - Where the disk ignores letter case, it refuses two files that differ only
   in case.
 - A restored word keeps the author that the record gives it, in the bundle

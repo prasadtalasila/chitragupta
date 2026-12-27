@@ -131,13 +131,25 @@ def export(
             named = [name for _, name in members]
             carried = at is None and _archive_tokens.add_member(archive, named)
         os.replace(held, out)
-    odd = [printable(name) for name in named if _archive_portable.unfit(name, windows=True)]
-    if odd:
+    _note_names(named)
+    return out, len(members) + len(authors) + bool(carried)
+
+
+def _note_names(names: list[str]) -> None:
+    """Never a refusal: the name may be inside a version, where nobody can rename it."""
+    odd = [name for name in names if _archive_portable.unfit(name, windows=True)]
+    control = [printable(name) for name in odd if _archive_portable.has_control(name)]
+    if control:
+        events.note(
+            "This backup cannot be restored until each file with a control character in its name "
+            f"is renamed: {_archive_saved.listed(control)}."
+        )
+    windows = [name for name in odd if not _archive_portable.has_control(name)]
+    if windows:
         events.note(
             "This backup cannot be restored on Windows as it is, since no file there can have the "
-            f"name of {_archive_saved.listed(odd)}."
+            f"name of {_archive_saved.listed(windows)}."
         )
-    return out, len(members) + len(authors) + bool(carried)
 
 
 @dataclass

@@ -181,12 +181,15 @@ that holds a sparse file, a name both as a file and as a folder (letter case
 aside), or a file where the project has a folder, and one that would write
 outside `content/` through a link.
 
-A name is judged by the system that writes it. On Windows, a backslash
-counts as a separator, so `a\..\..\up.md` is refused as one that climbs
-out, and so is a name Windows cannot have: one with a backslash, a control
-character or a `:` in it, one that ends in a dot, or `NUL.md`. Elsewhere
-these are ordinary names of one file, which stays in its folder; the
-terminal and the webapp show a control character escaped. Where the disk
+A name with a control character, such as an escape or a line break, is
+refused on every system, since commands print the names of a project's
+files as they are, and one could drive the terminal.
+
+Any other name is judged by the system that writes it. On Windows, a
+backslash counts as a separator, so `a\..\..\up.md` is refused as one that
+climbs out, and so is a name Windows cannot have: one with a backslash or
+a `:` in it, one that ends in a dot, or `NUL.md`. Elsewhere these are
+ordinary names of one file, which stays in its folder. Where the disk
 ignores letter case, an archive with two files that differ only in case is
 refused.
 

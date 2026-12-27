@@ -2,6 +2,7 @@
 
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from chitragupta.core import config
@@ -11,16 +12,22 @@ from chitragupta.core.printable import printable
 _WINDOWS = sys.platform == "win32"
 _WHOLE = "Refusing the whole archive."
 _WAY_OUT = "Unpack the archive elsewhere, rename the file, then pack it again."
-_REFUSED = re.compile(r'[<>:"|?*\\\x00-\x1f\x7f-\x9f]')
+_REFUSED = re.compile(r'[<>:"|?*\\]')
 _RESERVED = re.compile(r"(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(COM|LPT)[0-9¹²³]) *(\..*)?", re.I)
 
 
+def has_control(name: str) -> bool:
+    return any(unicodedata.category(char) == "Cc" for char in name)
+
+
 def unfit(name: str, windows: bool) -> str | None:
-    """Why no file may have this name, or None. A name is judged by the system that writes it:
-    elsewhere than on Windows a backslash or a control character is an ordinary one.
+    """Why no file may come from a backup with this name, or None. A control character is refused
+    everywhere: many commands print a file's name as it is, and it would drive the terminal. Any
+    other name is judged by the system that writes it: a backslash is an ordinary letter elsewhere
+    than on Windows.
     """
-    if "\0" in name:
-        return "is not a file name"
+    if has_control(name):
+        return "has a control character in its name"
     if windows and any(
         part.endswith((".", " ")) or _REFUSED.search(part) or _RESERVED.fullmatch(part)
         for part in name.split("/")
@@ -39,8 +46,7 @@ def refuse_unfit(name: str) -> None:
     if not parts[0] or ".." in parts:
         raise DossierError(f"{quoted(name)} escapes the extraction directory. {_WHOLE}")
     if why := unfit(name, _WINDOWS):
-        out = f" {_WAY_OUT}" if _WINDOWS else ""
-        raise DossierError(f"{quoted(name)} {why}. {_WHOLE}{out}")
+        raise DossierError(f"{quoted(name)} {why}. {_WHOLE} {_WAY_OUT}")
 
 
 def ignores_case(folder: Path | None = None) -> bool:

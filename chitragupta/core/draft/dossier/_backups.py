@@ -32,7 +32,7 @@ from chitragupta.core.refusals import NotFound
 # As `Snapshot.ref` writes it.
 _VERSION = re.compile(r"(?!000)[0-9]{3}|[1-9][0-9]{3,8}")
 _VERSION_FOLDER = re.compile(
-    rf"dossiers/((?s:.+))/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
+    rf"dossiers/(.+)/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
 )
 # Whatever shape a file someone sent has, one that is kept was checked within this many seconds.
 _IN_TIME = 60

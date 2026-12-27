@@ -70,6 +70,16 @@ def test_no_name_reaches_the_terminal_raw(draft, capsys):
     assert [name] in [entry["drafts"] for entry in listed]
 
 
+@pytest.mark.parametrize("name", ["e\x1b[31mvil", "a\nb", "a\x9bb"])
+def test_a_restore_refuses_a_control_character_and_prints_it_escaped(draft, capsys, name):
+    tar_with("drafts-a.tar.gz", {"drafts/plain.md": b"x", f"drafts/{name}.md": b"x"})
+    assert dossier_cli.main(["restore", "drafts-a.tar.gz", "--force"]) == 1
+    text = capsys.readouterr().err
+    assert "has a control character in its name" in text and "rename the file" in text
+    assert all(line.isprintable() for line in text.splitlines()) and name not in text
+    assert not (config.DRAFTS_DIR / "plain.md").exists()
+
+
 def test_a_path_a_restore_names_never_reaches_the_terminal_raw(draft, capsys):
     (config.DRAFTS_DIR / "a\u202eb.md").write_bytes(b"mine\n")
     tar_with("drafts-a.tar.gz", {"drafts/a\u202eb.md": b"theirs\n"})
