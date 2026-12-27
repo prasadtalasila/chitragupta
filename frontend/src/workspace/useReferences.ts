@@ -3,7 +3,7 @@ import { computed, type ComputedRef, type Ref } from "vue";
 import { getDraftText } from "@/api/draftText";
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
 import type { GatePayload } from "@/api/generated/draft/gate";
-import { confirmThen } from "@/authored/confirm";
+import { changedOnDisk, confirmThen } from "@/authored/confirm";
 import { SAVE_FIRST } from "@/carry/labels";
 import { TASK_MARKS } from "@/steps/marks";
 import { useConsoleStore } from "@/stores/console";
@@ -23,11 +23,17 @@ interface Props {
   references?: boolean;
 }
 
-// References…, the menu's last item at every width, and whether it waits. `wrote`: the draft on disk is another now.
-export function useReferences<B extends string>(props: Props, busy: Ref<B | "references" | null>, task: () => StepTask | null, wrote: () => void): { action: ComputedRef<MenuAction[]>; pending: ComputedRef<string | null> } {
+// References…, the menu's last item at every width, and whether it waits. `moved`: the draft on disk is another now.
+export function useReferences<B extends string>(props: Props, busy: Ref<B | "references" | null>, task: () => StepTask | null, moved: () => void): { action: ComputedRef<MenuAction[]>; pending: ComputedRef<string | null> } {
   const log = useConsoleStore();
   const outcomes = useOutcomeStore();
   const found = computed(() => (props.references ? task() : null));
+
+  // The line shows a result about the text on disk alone, which is now another.
+  async function again(draft: string, expect: string): Promise<string> {
+    moved();
+    return (await getDraftText(draft).catch(() => ({ expect }))).expect;
+  }
 
   async function write(): Promise<void> {
     busy.value = "references";
@@ -37,12 +43,10 @@ export function useReferences<B extends string>(props: Props, busy: Ref<B | "ref
       const result = await confirmThen("/api/draft/references", { draft }, { action: "Write the references", field, open: false });
       if (!result) return;
       const entry = log.last!.id;
-      wrote();
-      // The line shows a result about the text on disk alone, which is now another.
-      const now = await getDraftText(draft).catch(() => ({ expect }));
-      outcomes.check(draft, result.gate as GatePayload, now.expect, entry, String(result.payload.said));
+      outcomes.check(draft, result.gate as GatePayload, await again(draft, expect), entry, String(result.payload.said));
     } catch (error) {
-      outcomes.refused(draft, error, expect, log.last!.id);
+      const entry = log.last!.id;
+      outcomes.refused(draft, error, changedOnDisk(error) ? await again(draft, expect) : expect, entry);
     } finally {
       busy.value = null;
     }

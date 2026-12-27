@@ -23,12 +23,12 @@ const CarriesPanel = defineAsyncComponent(() => import("@/carry/CarriesPanel.vue
 
 const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null; stage?: StepsEntry["stage"]; bare?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; select: [step: string] }>();
-const shown = ref<{ reload(): Promise<void> | undefined; refresh?(): void } | null>(null);
+const shown = ref<{ reload(): Promise<void> | undefined; refresh?(): Promise<void> } | null>(null);
 const held = computed(() => (props.step.id === "content" && unwritten(props.stage) ? props.stage! : null));
 const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
 
-function wrote(): void {
-  shown.value!.refresh!();
+function moved(): void {
+  void shown.value!.refresh!();
   emit("changed");
 }
 
@@ -49,8 +49,8 @@ defineExpose({ reload: () => shown.value?.reload() });
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits, carry, carryBlocked, dirty, expect }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @wrote="wrote" />
-        <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @wrote="wrote" />
+        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
+        <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />
       </template>
     </DraftDocument>
   </div>

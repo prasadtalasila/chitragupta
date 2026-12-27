@@ -2,23 +2,24 @@
 import { ref } from "vue";
 
 import { writeProblem } from "@/api/problems";
-import { confirmThen } from "@/authored/confirm";
+import { changedOnDisk, confirmThen } from "@/authored/confirm";
 import { SAVE_FIRST } from "@/carry/labels";
 import { Button } from "@/components/ui/button";
 
 const SUGGESTED = ["en-GB", "en-US", "en-IN"];
 
 const props = defineProps<{ draft: string; language: string | null; dirty: boolean }>();
-const emit = defineEmits<{ wrote: [] }>();
+const emit = defineEmits<{ moved: [] }>();
 const problem = ref<string | null>(null);
 
 async function change(): Promise<void> {
   problem.value = null;
   const field = { name: "language", label: "Language", required: true, start: props.language ?? undefined, suggest: SUGGESTED };
   try {
-    if (await confirmThen("/api/draft/dossier/set-language", { draft: props.draft }, { action: "Set the language", field, open: false })) emit("wrote");
+    if (await confirmThen("/api/draft/dossier/set-language", { draft: props.draft }, { action: "Set the language", field, open: false })) emit("moved");
   } catch (error) {
     problem.value = writeProblem(error);
+    if (changedOnDisk(error)) emit("moved");
   }
 }
 </script>

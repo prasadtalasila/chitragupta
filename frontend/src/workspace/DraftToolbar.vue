@@ -38,7 +38,7 @@ const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRi
 
 // `references`: the draft itself is shown, and none of its dossier's files.
 const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean }>();
-const emit = defineEmits<{ mode: [mode: Mode]; changed: []; wrote: [] }>();
+const emit = defineEmits<{ mode: [mode: Mode]; changed: []; moved: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
 const shell = useShellStore();
@@ -63,7 +63,7 @@ const writtenTask = computed(() => taskOf("draft", "write"));
 const prose = computed(() => props.entry?.stage === "draft" || props.entry?.stage === "revised" || (props.entry?.stage === null && writtenTask.value?.state === "done"));
 const revising = ref(false);
 const stampTask = computed(() => taskOf("output", "stamp"));
-const references = useReferences(props, busy, () => taskOf("output", "references"), () => emit("wrote"));
+const references = useReferences(props, busy, () => taskOf("output", "references"), () => emit("moved"));
 
 interface Tool {
   id: "revise" | "hand" | "gate" | "stamp" | "tint" | "carry";

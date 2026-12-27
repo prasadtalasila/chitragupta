@@ -167,8 +167,16 @@ describe("References… in the draft's menu", () => {
     stepsServer({ writes: { [ROUTE]: { status: 409, body: { refusal: { reason: "conflict", message: held, exit_code: 1 } } } } });
     await press();
     await useConfirmStore().go();
-    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]).toMatchObject({ state: "refused", text: held, expect: NEW, entry: useConsoleStore().last!.id }));
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]).toMatchObject({ state: "refused", text: held, expect: CONFIRMED.expect, entry: useConsoleStore().last!.id }));
     expect(useLayoutStore().consoleShown).toBe(false);
+  });
+
+  it("says a server that fails, about the text it was asked of", async () => {
+    await toolbar({ expect: NEW });
+    await press();
+    stepsServer({ writes: { [ROUTE]: { status: 500, body: { detail: "boom" } } } });
+    await useConfirmStore().go();
+    await vi.waitFor(() => expect(useOutcomeStore().last[DRAFT]).toMatchObject({ state: "refused", expect: NEW }));
   });
 });
 
@@ -209,7 +217,7 @@ describe("References… on Content", () => {
     await vi.waitFor(() => expect(find("[data-read-side] h1")).not.toBeNull());
     await press();
     await useConfirmStore().go();
-    await vi.waitFor(() => expect(line()).toContain(`${SAID} ${missing}`));
+    await vi.waitFor(() => expect(line()).toContain(`${missing} · ${SAID}`));
     expect(find("[data-result-line]")!.dataset.state).toBe("failed");
     expect(find("[data-show-unknown]")).not.toBeNull();
   });
@@ -224,10 +232,10 @@ describe("References… on Content", () => {
     await vi.waitFor(() => expect(line()).toContain(SAID));
   });
 
-  it("still says the result when the draft cannot be read again", async () => {
-    const { fetcher } = await stepsAt(observer);
+  it.each([["Read", "", "[data-read-side] h1"], ["Edit", "?mode=edit", ".cm-content"]])("still says the result when the draft cannot be read again, in %s", async (_, query, shown) => {
+    const { fetcher } = await stepsAt(observer, 1440, {}, query);
     const before = fetcher.getMockImplementation()!;
-    await vi.waitFor(() => expect(find("[data-read-side] h1")).not.toBeNull());
+    await vi.waitFor(() => expect(find(shown)).not.toBeNull(), { timeout: 5000 });
     fetcher.mockImplementation(((path: string) => (path.startsWith("/api/draft/text?") ? Promise.reject(new TypeError("network")) : before(path))) as typeof before);
     await press();
     await useConfirmStore().go();

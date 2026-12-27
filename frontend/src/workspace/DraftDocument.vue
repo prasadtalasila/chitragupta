@@ -44,7 +44,7 @@ type ReaderApi = Scrolling & {
   topAt(line: number): number;
   scroller(): HTMLElement;
 };
-type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; fingerprint(): string; selected(): { first: number; last: number } | null; cursorLine(): number | null };
+type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; moved(): Promise<boolean>; fingerprint(): string; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited. `skeleton`: the draft holds points.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean }>();
@@ -203,10 +203,9 @@ function onKeydown(event: KeyboardEvent): void {
 
 const follow = useFollow(sideBySide);
 
-// After a write from this page, which waits for unsaved text: an editor that has loaded reads the file again, and Read
-// shows what it read.
-function refresh(): void {
-  void (editor.value?.fingerprint() ? editor.value.drop() : load());
+// After another write from this page: an editor reads the file again, and Read shows what it read.
+async function refresh(): Promise<void> {
+  if (!(await editor.value?.moved())) await load();
 }
 
 defineExpose({ fits, reload: () => load(), refresh, editAt, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });

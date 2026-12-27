@@ -62,4 +62,36 @@ describe("the language on Scope and the references on Content, on a copy of the 
     expect(readFileSync(file, "utf-8").match(/^#+ .*References$/gm)).toEqual(["## 9. References"]);
     expect(app.problems).toEqual([]);
   });
+
+  it("keeps what is typed while the references are written, with the choice for a changed file", async () => {
+    await go(page, "#/drafts/dt-overview/survey?step=content&mode=edit", ".cm-content");
+    const file = join(app.project, SURVEY);
+    // The write is held until the words are typed.
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.fetch = async (...args) => {
+        if (String(args[0]) === "/api/draft/references") await new Promise((done) => document.addEventListener("typed", done, { once: true }));
+        return send(...args);
+      };
+    });
+    await page.click("[data-more]");
+    await page.locator('[data-more-item="references"]').click();
+    await page.waitForSelector(`${DIALOG} input[name="heading"]`);
+    await page.click(`${DIALOG} input[name="heading"]`, { count: 3 });
+    await page.type(`${DIALOG} input[name="heading"]`, "10. References");
+    await page.waitForFunction((dialog) => document.querySelector(dialog)?.textContent?.includes("under `## 10. References`"), {}, DIALOG);
+    await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
+    await page.click(`${DIALOG} [data-confirm-go]`);
+    await page.waitForFunction((dialog) => !document.querySelector(dialog), {}, DIALOG);
+    await page.click(".cm-content");
+    await page.keyboard.type("Typed meanwhile. ");
+    await page.evaluate(() => document.dispatchEvent(new Event("typed")));
+    await page.waitForSelector("[data-moved]");
+    expect(await page.$eval(".cm-content", (found) => found.textContent)).toContain("Typed meanwhile.");
+    expect(readFileSync(file, "utf-8")).not.toContain("Typed meanwhile.");
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.locator("[data-moved] button::-p-text(Discard mine)").click();
+    await page.waitForFunction(() => !document.querySelector("[data-moved]") && !document.querySelector(".cm-content")?.textContent?.includes("Typed meanwhile."));
+    expect(app.problems).toEqual([]);
+  });
 });
