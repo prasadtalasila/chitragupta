@@ -34,10 +34,8 @@ const mine = store.of(props.draft);
 // Undefined until it is read; null: no papers were chosen yet.
 const found = ref<DossierStylePayload | null>();
 const problem = ref("");
-const choosing = ref(false);
 // Loaded on first open, and then kept.
-const opened = ref(false);
-const start = ref<Pick[]>([]);
+const opened = ref(mine.picking !== null);
 let asked = 0;
 
 const measuring = computed(() => mine.measuring && asking.pending === null);
@@ -70,9 +68,8 @@ watch(() => agent.running, (runs) => !runs && void reload());
 defineExpose({ reload });
 
 function open(from: Pick[]): void {
-  start.value = from;
   opened.value = true;
-  choosing.value = true;
+  mine.picking = [...from];
 }
 
 function choose(): void {
@@ -171,6 +168,6 @@ async function measure(picks: Pick[]): Promise<void> {
         </div>
       </section>
     </template>
-    <ChoosePapers v-if="opened" v-model:open="choosing" :start="start" :unknown="found?.chosen.papers === null" @measure="measure" />
+    <ChoosePapers v-if="opened" v-model="mine.picking" :unknown="found?.chosen.papers === null" @measure="measure" />
   </div>
 </template>

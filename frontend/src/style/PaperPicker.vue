@@ -16,7 +16,7 @@ const picks = defineModel<Pick[]>({ required: true });
 defineProps<{ unknown?: boolean }>();
 defineSlots<{ actions?(props: { blocked: string | null }): unknown }>();
 
-const { collections, papers, matches, problem, search, count, nameOf, entryOf, counted, blocked } = useLibrary(() => picks.value);
+const { collections, papers, matches, problem, unsearched, search, count, nameOf, entryOf, counted, blocked } = useLibrary(() => picks.value);
 const root = ref<HTMLElement | null>(null);
 const box = ref<HTMLInputElement | null>(null);
 const query = ref("");
@@ -74,7 +74,7 @@ defineExpose({ focus: () => box.value!.focus() });
       </li>
     </ul>
     <input ref="box" v-model="query" type="search" aria-label="Find a collection or a paper" placeholder="Find a collection or a paper" class="border-input bg-background h-10 w-full shrink-0 rounded-md border px-3 max-sm:h-11" @input="search(query.trim())" @keydown.enter.prevent>
-    <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
+    <p v-if="problem || unsearched" role="alert" class="text-destructive">{{ problem || unsearched }}</p>
     <p v-else-if="!collections" role="status">Reading the corpus…</p>
     <div v-if="collections" class="flex max-h-[40dvh] min-h-0 flex-col gap-3 overflow-y-auto">
       <section v-if="offeredCollections.length" :aria-labelledby="collectionsId">

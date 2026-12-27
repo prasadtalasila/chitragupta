@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { ANOMALY, answer, collections, FACTORY, INTEROP, items, OVERVIEW, ROWS, SYNC } from "./corpus-data";
 import { stubResizeObserver, unmountAll } from "./helpers";
@@ -160,6 +161,35 @@ describe("the paper picker", () => {
     expect(enter.defaultPrevented).toBe(true);
   });
 
+  it("takes back a failed search's words once another is asked", async () => {
+    await picker(undefined, (path) => (path.includes("find=bad") ? answer({ detail: "boom" }, 500) : undefined));
+    const box = find<HTMLInputElement>(SEARCH);
+    await type(box, "bad");
+    expect(words(find("[data-paper-picker] [role=alert]"))).toContain("could not load");
+    await type(box, "good");
+    expect(find("[data-paper-picker] [role=alert]")).toBeNull();
+    await type(box, "bad");
+    await type(box, "");
+    expect(find("[data-paper-picker] [role=alert]")).toBeNull();
+  });
+
+  it("comes back with its choices when the page is laid out anew, until they are cancelled", async () => {
+    const observing = await picker();
+    await press(TWINS);
+    const frame = find("body [data-tier]");
+    for (const width of [390, 1440]) {
+      observer.resize(frame, width);
+      await shown();
+      expect(chips()).toEqual(["Digital Twins · 3 papers"]);
+    }
+    await press(button("Cancel"));
+    expect(document.activeElement).toBe(find("[data-choose-papers]"));
+    observer.resize(frame, 390);
+    await shown();
+    expect(find("[data-paper-picker]")).toBeNull();
+    expect(observing.bodies("/api/confirm")).toEqual([]);
+  });
+
   it("shows part of a long list and says so", async () => {
     const many = Array.from({ length: 30 }, (_, at) => ({ ...ROWS[0]!, citekey: `sample_many_${at}` }));
     await picker(undefined, (path) => (path.includes("list=true") ? answer(items(null, null, many)) : undefined));
@@ -211,6 +241,17 @@ describe("the paper picker", () => {
     expect(offered()).toEqual([]);
     await type(find<HTMLInputElement>(SEARCH), "x");
     expect(words(find("[data-paper-picker] [role=alert]"))).toContain("cannot read");
+  });
+
+  it("takes the focus from nothing that took it as it closed", async () => {
+    await picker();
+    button("Cancel").click();
+    await nextTick();
+    const taken = find("[data-screen-heading]");
+    taken.tabIndex = -1;
+    taken.focus();
+    await shown();
+    expect(document.activeElement).toBe(taken);
   });
 
   it("closes without a change on Cancel, and gives the focus back", async () => {

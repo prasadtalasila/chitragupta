@@ -12,12 +12,16 @@ import { wordsOf } from "@/versions/outcome";
 
 import { type Pick, specsOf } from "./picks";
 
+export const CHECK_FIRST = "Check again first: the draft has changed since.";
+
 // A run of the check: what it answered, the text it read, and when.
 export interface Checked {
   payload: StylePayload;
   text: string;
   expect: string;
   at: string;
+  // The one asked for in place of the draft's own; "" for none.
+  language: string;
 }
 
 export interface DraftStyle {
@@ -33,6 +37,8 @@ export interface DraftStyle {
   measuring: boolean;
   measureProblem: string;
   measureNotes: string[];
+  // The open picker's choices; null while it is closed. Here, so a page laid out anew opens it with them.
+  picking: Pick[] | null;
   // Choices a refusal left unmeasured, offered again.
   unsent: Pick[] | null;
   // Counts the measurements that ended.
@@ -44,7 +50,7 @@ export const useStyles = defineStore("styles", {
   state: () => ({ drafts: {} as Record<string, DraftStyle> }),
   actions: {
     of(draft: string): DraftStyle {
-      this.drafts[draft] ??= { checking: false, fixing: false, checked: null, old: false, problem: "", words: [], measuring: false, measureProblem: "", measureNotes: [], unsent: null, measured: 0 };
+      this.drafts[draft] ??= { checking: false, fixing: false, checked: null, old: false, problem: "", words: [], measuring: false, measureProblem: "", measureNotes: [], picking: null, unsent: null, measured: 0 };
       return this.drafts[draft];
     },
     async check(draft: string, language = "", done = "Check this draft"): Promise<void> {
@@ -56,7 +62,7 @@ export const useStyles = defineStore("styles", {
       try {
         const { text, expect } = await getDraftText(draft);
         const payload = await logged("draft style", getStyle(draft, language), { open: false });
-        mine.checked = { payload: markRaw(payload), text, expect, at: new Date().toISOString() };
+        mine.checked = { payload: markRaw(payload), text, expect, at: new Date().toISOString(), language };
         mine.old = false;
         shell.said = `Done: ${done}`;
       } catch (error) {
@@ -83,11 +89,17 @@ export const useStyles = defineStore("styles", {
       }));
       mine.checked = { ...mine.checked!, payload: markRaw({ ...payload, drafts }) };
     },
-    // Whether the draft was fixed: false for one cancelled or refused.
-    async fix(draft: string, body: { id: string; with_?: string }, language: string): Promise<boolean> {
+    // Whether the draft was fixed: false for one cancelled or refused, or changed since it was checked.
+    async fix(draft: string, body: { id: string; with_?: string }): Promise<boolean> {
       const mine = this.of(draft);
+      const { language } = mine.checked!;
       Object.assign(mine, { fixing: true, problem: "", words: [] });
       try {
+        await this.compare(draft);
+        if (mine.old) {
+          useShellStore().said = CHECK_FIRST;
+          return false;
+        }
         const result = await confirmThen("/api/draft/style/fix", { draft, ...body }, { action: "Fix", open: false });
         if (!result) return false;
         const { notes, skipped, gate } = result.payload as { notes: string[]; skipped: { reason: string }[]; gate: AuthoredResult["gate"] };

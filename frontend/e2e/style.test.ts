@@ -38,6 +38,8 @@ describe("the Style step on a copy of the sample project", () => {
     expect(await smallTargets(page)).toEqual([]);
     await atWidth(page, 1440, "wide");
     await pressText(page, LIVE, "Delete “Obviously”");
+    await page.waitForSelector("[data-confirm-go]:not([disabled])");
+    expect(await words(page, "[data-confirm-write]")).toContain("Line 5: “Obviously” is deleted: “The twin is comprised of three parts, and we utilize it.”");
     await confirm(page);
     await page.waitForFunction((where) => !document.querySelector(where)?.textContent?.includes("Obviously"), {}, LIVE);
     expect(readFileSync(join(app.project, SURVEY), "utf8")).toContain("It holds. The twin is comprised of three parts, and we utilize it.");
@@ -65,21 +67,18 @@ describe("the Style step on a copy of the sample project", () => {
   it("asks for papers first, takes a mix of a collection and a paper, and measures it once", async () => {
     app.expected.push("404 /api/draft/dossier/style?draft=content%2Fdrafts%2Fdt-overview%2Fsurvey.md");
     await open(page, "papers", "[data-no-papers]");
-    // A change of tier takes the step down, and the picker with it.
     for (const [width, tier] of [...SIZES].reverse()) {
       await atWidth(page, width, tier);
       await openPicker(page);
-      expect(await page.$$(`${PICKER} input:not([type=search])`)).toHaveLength(0);
-      await still(page);
-      await add(page, "collection:twins");
-      await counted(page, "3 different papers");
-      await add(page, `paper:${PAPERS[1]}`);
-      await counted(page, "One is in more than one of your choices.");
-      await add(page, `paper:${PAPERS[3]}`);
+      await mixed(page);
+      if (tier === "wide") continue;
+      await page.keyboard.press("Escape");
+      await page.waitForSelector(PICKER, { hidden: true });
+    }
+    // A change of tier lays the step out anew.
+    for (const [width, tier] of [SIZES[1], SIZES[0]]) {
+      await atWidth(page, width, tier);
       await counted(page, "4 different papers");
-      await page.type(`${PICKER} input`, "interop");
-      await page.waitForFunction((where) => document.querySelectorAll(`${where} [data-pick]`).length === 1, {}, PICKER);
-      await still(page);
     }
     await page.click("[data-measure]");
     await confirm(page);
@@ -149,6 +148,21 @@ describe("the Style step on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 });
+
+// A collection, and two papers, one of which it holds already.
+async function mixed(page: Page): Promise<void> {
+  expect(await page.$$(`${PICKER} input:not([type=search])`)).toHaveLength(0);
+  await still(page);
+  await add(page, "collection:twins");
+  await counted(page, "3 different papers");
+  await add(page, `paper:${PAPERS[1]}`);
+  await counted(page, "One is in more than one of your choices.");
+  await add(page, `paper:${PAPERS[3]}`);
+  await counted(page, "4 different papers");
+  await page.type(`${PICKER} input`, "interop");
+  await page.waitForFunction((where) => document.querySelectorAll(`${where} [data-pick]`).length === 1, {}, PICKER);
+  await still(page);
+}
 
 async function still(page: Page): Promise<void> {
   expect(await hasHorizontalScroll(page)).toBe(false);

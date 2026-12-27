@@ -12,7 +12,7 @@ const form = useForm();
 const landing = useLandingStore();
 
 const MODES: readonly { id: StyleMode; label: string }[] = [
-  { id: "papers", label: "Collections and papers" },
+  { id: "papers", label: "Papers" },
   { id: "draft", label: "Same as a draft" },
 ];
 

@@ -23,6 +23,8 @@ export function useLibrary(picks: () => readonly Pick[]) {
   // The papers an asked search found; none was asked for while it is null.
   const matches = ref<LedgerRow[] | null>(null);
   const problem = ref("");
+  // Why the newest search failed.
+  const unsearched = ref("");
   // By slug, each collection's citekeys, read once: null once they could not be, absent while they are read.
   const members = reactive(new Map<string, string[] | null>());
   const asked = new Set<string>();
@@ -43,6 +45,7 @@ export function useLibrary(picks: () => readonly Pick[]) {
 
   async function search(text: string): Promise<void> {
     const mine = ++searched;
+    unsearched.value = "";
     if (!text) {
       matches.value = null;
       return;
@@ -51,7 +54,7 @@ export function useLibrary(picks: () => readonly Pick[]) {
       const rows = await rowsOf({ find: text });
       if (mine === searched) matches.value = rows;
     } catch (error) {
-      if (mine === searched) problem.value = writeProblem(error);
+      if (mine === searched) unsearched.value = writeProblem(error);
     }
   }
 
@@ -94,5 +97,5 @@ export function useLibrary(picks: () => readonly Pick[]) {
     return bad ? `Remove ${nameOf(bad)}: ${unusable(bad)}.` : null;
   });
 
-  return { collections, papers, matches, problem, search, count, nameOf, entryOf, counted, blocked };
+  return { collections, papers, matches, problem, unsearched, search, count, nameOf, entryOf, counted, blocked };
 }

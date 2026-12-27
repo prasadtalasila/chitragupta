@@ -14,7 +14,7 @@ interface Dismissable {
 export const dismissalSays = (when: Dismissal) => `dismissed ${when.date}${when.reason ? `: ${when.reason}` : ""}`;
 
 // Dismissing a style finding and bringing it back, one at a time. `done`: the server took it.
-export function useDismissals(draft: () => string, done: (id: string, dismissal: Dismissal | null) => void) {
+export function useDismissals(draft: () => string, done: (id: string, dismissal: Dismissal | null) => void, language: () => string = () => "") {
   // Each lasts until the next style run, which replaces the findings.
   const changed = ref(new Map<string, Dismissal | null>());
   // The finding whose reason is being typed.
@@ -58,7 +58,7 @@ export function useDismissals(draft: () => string, done: (id: string, dismissal:
 
   function dismiss(card: Dismissable): Promise<boolean> {
     return send(card.id, "draft style dismiss", async () => {
-      const payload = await dismissStyle(draft(), card.id, reason.value.trim());
+      const payload = await dismissStyle(draft(), card.id, reason.value.trim(), language());
       return { payload, dismissal: { reason: payload.dismissed.reason, date: payload.dismissed.date } };
     });
   }

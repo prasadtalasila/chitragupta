@@ -138,6 +138,48 @@ describe("Check this draft", () => {
     expect(bodies(FIX)[0]).toMatchObject({ id: "d" });
   });
 
+  it("fixes nothing once the draft on disk is another than the one listed, and says to check again", async () => {
+    const { bodies, plan } = await styleAt(observer);
+    await checked();
+    plan.expect = "f".repeat(64);
+    await press(button("Delete “Obviously”"));
+    expect([find("[data-confirm-write]"), bodies("/api/confirm")]).toEqual([null, []]);
+    const off = all("[data-fix]") as HTMLButtonElement[];
+    expect([off.length > 2, off.every((each) => each.disabled), new Set(off.map(reasonOf))]).toEqual([true, true, new Set(["Check again first: the draft has changed since."])]);
+    expect([useShellStore().said, document.activeElement]).toEqual(["Check again first: the draft has changed since.", find("[data-style-check]")]);
+    await checked();
+    expect(all("[data-fix]:disabled")).toEqual([]);
+  });
+
+  it("keeps the language of its result for a person who comes back, and dismisses in it", async () => {
+    const { router, bodies, asked } = await styleAt(observer);
+    await type(find<HTMLInputElement>("[data-style-language]"), "en-US");
+    await checked();
+    await router.push("/drafts/dt-overview/survey?step=scope");
+    await shown();
+    await router.push("/drafts/dt-overview/survey?step=style");
+    await shown();
+    expect(find<HTMLInputElement>("[data-style-language]").value).toBe("en-US");
+    await type(find<HTMLInputElement>("[data-style-language]"), "en-IN");
+    await press(button("Delete “Obviously”"));
+    await confirm();
+    await vi.waitFor(() => expect(asked("/api/draft/style?").map((path) => new URLSearchParams(path.split("?")[1]).get("language"))).toEqual(["en-US", "en-US"]));
+    await press(button("Dismiss…", finding("s.0001")));
+    await press(button("Dismiss", finding("s.0001")));
+    expect(bodies("/api/draft/style/dismiss")[0]).toMatchObject({ id: "s.0001", language: "en-US" });
+  });
+
+  it("says the result is old once the agent's turn ends, which may end with no gate", async () => {
+    const { plan, agent } = await styleAt(observer);
+    await checked();
+    agent.running = true;
+    await shown();
+    plan.expect = "f".repeat(64);
+    agent.running = false;
+    await shown();
+    expect(words(find("[data-style-old]"))).toBe("older than the draft");
+  });
+
   it("tells what the core adds to a fix: what it left, its notes and a gate that fails", async () => {
     const { fetcher } = await styleAt(observer);
     await checked();

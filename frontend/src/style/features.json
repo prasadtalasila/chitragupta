@@ -1,6 +1,6 @@
 {
   "avg-sentence-words": { "name": "Average sentence length", "unit": "words" },
-  "passive-share": { "name": "Passive sentences", "unit": "of all sentences" },
+  "passive-share": { "name": "Passive sentences", "unit": "of all sentences", "percent": true },
   "longest-sentence-words": { "name": "Longest sentence", "unit": "words" },
   "we-per-paragraph-max": { "name": "Most uses of “we” in one paragraph", "unit": "" },
   "heading-case": { "name": "Heading case", "unit": "case" }

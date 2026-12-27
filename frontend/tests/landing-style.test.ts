@@ -45,7 +45,7 @@ const UNREADABLE = (path: string) => (path.includes("?") ? { not: "a ledger" } :
 describe("the style picker", () => {
   it("offers one picker for collections and papers, and keeps a draft's style as its own choice", async () => {
     await opened();
-    expect([...document.querySelectorAll(`${PICKER} [role=tab]`)].map((tab) => tab.textContent)).toEqual(["Collections and papers", "Same as a draft"]);
+    expect([...document.querySelectorAll(`${PICKER} [role=tab]`)].map((tab) => tab.textContent)).toEqual(["Papers", "Same as a draft"]);
     expect([boxes("checkbox"), boxes("radio")]).toEqual([[], []]);
     expect(pick("collection:twins").textContent).toContain("3 papers");
     expect(pick("collection:twins.operations").disabled).toBe(true);

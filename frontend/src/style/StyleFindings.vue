@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 
 import type { StyleFinding as Group } from "@/api/generated/draft/style";
 import { SAVE_FIRST, unsaved } from "@/carry/labels";
@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button";
 import { type Choice, type StyleFinding, styleFindings } from "@/editor/findings";
 import { ageOf } from "@/landing/age";
 import { timeOf } from "@/lib/day";
+import { useAgentStore } from "@/stores/agent";
 import { useShellStore } from "@/stores/shell";
 import RunOutcome from "@/versions/RunOutcome.vue";
 import { WAIT } from "@/versions/runs";
 
 import { type Excerpt, excerptOf } from "./excerpt";
-import { useStyles } from "./styles";
+import { CHECK_FIRST, useStyles } from "./styles";
 
 interface Row {
   card: StyleFinding;
@@ -26,11 +27,12 @@ interface Row {
 }
 
 const props = defineProps<{ draft: string; onChanged?: () => void }>();
+const agent = useAgentStore();
 const shell = useShellStore();
 const store = useStyles();
 const mine = store.of(props.draft);
 const root = ref<HTMLElement | null>(null);
-const language = ref("");
+const language = ref(mine.checked?.language ?? "");
 // Text an editor kept when it was taken down, which happens as this page is put in its place.
 const dirty = ref(false);
 
@@ -41,6 +43,7 @@ const { dismissing, reason, busy: dismissBusy, problem: refused, startDismiss, d
     shell.said = dismissal ? "Done: Dismiss" : "Done: Restore";
     props.onChanged?.();
   },
+  () => mine.checked!.language,
 );
 
 const busy = computed(() => mine.checking || mine.fixing || dismissBusy.value);
@@ -66,7 +69,7 @@ const live = computed(() => rows.value.filter((row) => !row.card.dismissed));
 const dismissed = computed(() => rows.value.filter((row) => row.card.dismissed));
 const lapsed = computed(() => report.value?.lapsed ?? []);
 const warnings = computed(() => [...(checked.value?.payload.warnings ?? []), ...(report.value?.profile_warnings ?? [])]);
-const fixWhy = computed(() => (busy.value ? "style-waits" : dirty.value ? "style-unsaved" : undefined));
+const fixWhy = computed(() => (busy.value ? "style-waits" : dirty.value ? "style-unsaved" : mine.old ? "style-outdated" : undefined));
 
 async function reload(): Promise<void> {
   await store.compare(props.draft);
@@ -75,13 +78,15 @@ onMounted(() => {
   dirty.value = unsaved(props.draft);
   void reload();
 });
+// It may write the draft in a turn that ends with no gate.
+watch(() => agent.running, (runs) => !runs && void reload());
 defineExpose({ reload });
 
 // Never taken from where the person moved it: the button pressed went with its row, or was off while it waited.
 async function focusOn(...selectors: string[]): Promise<void> {
   await nextTick();
   const at = document.activeElement!;
-  if (at !== document.body && !at.closest("[data-confirm-write]")) return;
+  if (at !== document.body && !at.matches(":disabled") && !at.closest("[data-confirm-write]")) return;
   const found = selectors.map((selector) => root.value?.querySelector<HTMLElement>(selector)).find(Boolean);
   found?.focus();
 }
@@ -93,9 +98,9 @@ async function check(): Promise<void> {
 
 async function fix(id: string, choice: Choice | null): Promise<void> {
   const with_ = choice?.replacement ? { with_: choice.replacement } : {};
-  const fixed = await store.fix(props.draft, { id, ...with_ }, language.value.trim());
+  const fixed = await store.fix(props.draft, { id, ...with_ });
   if (fixed) props.onChanged?.();
-  await focusOn(...(fixed ? [] : [`[data-style-finding="${id}"] button`]), "[data-style-check]");
+  await focusOn(...(fixed || mine.old ? [] : [`[data-style-finding="${id}"] button`]), "[data-style-check]");
 }
 
 async function openReason(card: StyleFinding): Promise<void> {
@@ -133,6 +138,7 @@ async function act(card: { id: string }, where: string, write: () => Promise<boo
     <p v-if="busy && !mine.checking" id="style-waits" class="text-muted-foreground text-xs">{{ WAIT }}</p>
     <p v-else-if="busy && checked" id="style-waits" class="text-muted-foreground text-xs">Wait for the check to finish.</p>
     <p v-if="dirty && live.length" id="style-unsaved" class="text-muted-foreground text-xs">{{ SAVE_FIRST }}</p>
+    <p v-else-if="mine.old && live.length" id="style-outdated" class="text-muted-foreground text-xs">{{ CHECK_FIRST }}</p>
     <p v-if="report && !live.length" data-style-none>No findings.</p>
     <ul v-if="live.length" data-style-findings aria-label="Findings" class="divide-y rounded-md border">
       <li v-for="{ card, excerpt, every } in live" :key="card.id" :data-style-finding="card.id" class="flex flex-col gap-1.5 p-3">
@@ -141,8 +147,8 @@ async function act(card: { id: string }, where: string, write: () => Promise<boo
         <blockquote v-if="excerpt" class="text-muted-foreground border-s-2 ps-3 break-words">{{ excerpt.before }}<mark v-if="excerpt.match" class="bg-rejected text-rejected-foreground rounded-xs">{{ excerpt.match }}</mark>{{ excerpt.after }}</blockquote>
         <div v-if="dismissing === card.id" class="text-xs"><DismissForm v-model="reason" :busy="busy" waits="style-waits" @dismiss="act(card, '[data-style-findings]', () => dismiss(card))" @cancel="closeReason(card)" /></div>
         <div v-else class="flex flex-wrap gap-2">
-          <Button v-for="choice in card.choices" :key="choice.label" data-fix size="sm" :disabled="busy || dirty" :aria-describedby="fixWhy" @click="fix(card.id, card.choices!.length > 1 ? choice : null)">{{ choice.label }}</Button>
-          <Button v-if="every" data-fix-all size="sm" variant="outline" :disabled="busy || dirty" :aria-describedby="fixWhy" @click="fix(every.id, null)">Fix all {{ every.places }} places</Button>
+          <Button v-for="choice in card.choices" :key="choice.label" data-fix size="sm" :disabled="fixWhy !== undefined" :aria-describedby="fixWhy" @click="fix(card.id, card.choices!.length > 1 ? choice : null)">{{ choice.label }}</Button>
+          <Button v-if="every" data-fix-all size="sm" variant="outline" :disabled="fixWhy !== undefined" :aria-describedby="fixWhy" @click="fix(every.id, null)">Fix all {{ every.places }} places</Button>
           <Button data-dismiss size="sm" variant="outline" :disabled="busy" :aria-describedby="busy ? 'style-waits' : undefined" @click="openReason(card)">Dismiss…</Button>
           <ShowInDraft v-if="card.line > 0" :line="card.line" />
         </div>

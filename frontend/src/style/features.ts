@@ -5,6 +5,8 @@ import features from "./features.json";
 interface Feature {
   name: string;
   unit: string;
+  // The core gives a share, from 0 to 1.
+  percent?: boolean;
 }
 
 const FEATURES: Readonly<Record<string, Feature>> = features;
@@ -29,6 +31,8 @@ export function rangeOf(row: StyleRowPayload, papers: number): string {
   if (row.low === NONE || row.high === NONE) {
     return row.papers < NEEDED ? `Too few papers: ${row.papers} of ${papers} gave a value` : `The papers differ: ${row.values}`;
   }
-  const range = row.low === row.high ? row.low : `${row.low} to ${row.high}`;
-  return `${range} ${featureOf(row.feature).unit}`.trim();
+  const { unit, percent } = featureOf(row.feature);
+  // A bound edited by hand may be no number.
+  const [low, high] = [row.low, row.high].map((bound) => (percent && Number.isFinite(Number(bound)) ? `${Math.round(Number(bound) * 100)}%` : bound));
+  return `${low === high ? low : `${low} to ${high}`} ${unit}`.trim();
 }

@@ -21,6 +21,8 @@ describe("the words of a finding", () => {
 
 describe("a measured feature", () => {
   it("shows a feature this page has no name for as the core names it", () => {
+    const passive = (low: string, high: string) => rangeOf({ feature: "passive-share", low, high, papers: 3, values: "", repair: "guidance" }, 3);
+    expect([passive("0.12", "0.31"), passive("0.00", "0.00"), passive("0.29", "some")]).toEqual(["12% to 31% of all sentences", "0% of all sentences", "29% to some of all sentences"]);
     expect([nameOf("constructor"), rangeOf({ feature: "new-one", low: "1", high: "2", papers: 3, values: "", repair: "guidance" }, 3)]).toEqual(["constructor", "1 to 2"]);
   });
 });
