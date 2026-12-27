@@ -198,7 +198,7 @@ def build_references(draft: str, heading: str = "References") -> ReferencesPaylo
     try:
         plan = plan_references(draft, heading)
     except KeyError as exc:
-        raise NotFound(str(exc)) from exc
+        raise NotFound(exc.args[0]) from exc
     path, keys = str(plan.path), plan.citekeys
     if not keys:
         said = f"The draft cites {plan.cites}, so no references were written."

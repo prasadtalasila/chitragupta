@@ -137,15 +137,13 @@ class TestRefusals:
         assert captured.out == ""
         assert captured.err.startswith("[error] No ledger at")
 
-    def test_a_missing_key_is_printed_as_the_keyerror_was(
-        self, isolated_config, ledger_con, capsys
-    ):
+    def test_a_missing_key_is_printed_without_quotes(self, isolated_config, ledger_con, capsys):
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("[@fabricated2024]\n", encoding="utf-8")
 
         assert references.main([str(draft)]) == 1
 
-        assert capsys.readouterr().err.startswith("[error] '")
+        assert capsys.readouterr().err.startswith("[error] citekey(s) cited in the draft")
 
 
 class TestJson:

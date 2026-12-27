@@ -987,7 +987,7 @@ class TestInputsAreConfinedToContent:
 
 
 class TestBuildReferences:
-    def test_a_cited_key_the_ledger_lacks_is_not_found_in_the_keyerrors_words(
+    def test_a_cited_key_the_ledger_lacks_is_not_found_without_quotes(
         self, isolated_config, ledger_con
     ):
         draft = content_draft(isolated_config, "draft.md")
@@ -996,7 +996,7 @@ class TestBuildReferences:
         with pytest.raises(NotFound) as raised:
             references.build_references(str(draft))
 
-        assert str(raised.value).startswith("'")
+        assert str(raised.value).startswith("citekey(s) cited")
         assert "fabricated2024" in str(raised.value)
         assert isinstance(raised.value.__cause__, KeyError)
         assert draft.read_text(encoding="utf-8") == "[@fabricated2024]\n"

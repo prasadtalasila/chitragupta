@@ -195,7 +195,7 @@ def build_figures(
     try:
         records, reason = figures(citekey)
     except KeyError as exc:
-        raise NotFound(str(exc)) from exc
+        raise NotFound(exc.args[0]) from exc
     if records:
         _place(citekey, records)
     return FiguresPayload(

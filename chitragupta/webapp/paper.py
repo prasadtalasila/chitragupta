@@ -67,7 +67,7 @@ async def figure_image(
     try:
         records, reason = await _executor.call(request, scope.run, READ, indexed_figures, citekey)
     except KeyError as exc:
-        raise NotFound(str(exc)) from exc
+        raise NotFound(exc.args[0]) from exc
     if records is None:
         raise NotFound(str(reason))
     path = _image(citekey, image, records)
