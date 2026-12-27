@@ -51,6 +51,31 @@ describe("the explorer store", () => {
     expect(explorer.selected?.citekey).toBe(OVERVIEW);
   });
 
+  it("reads its lists again once a job may have changed them, keeping the rows on screen until then", async () => {
+    const plan = { rows: [...ROWS] };
+    const fetcher = explorerServer(plan);
+    const explorer = useExplorerStore();
+    explorer.forget();
+    await rested();
+    expect(fetcher).not.toHaveBeenCalled();
+    explorer.show(parseQuery({ sort: "year" }));
+    await rested();
+    explorer.show(parseQuery({}));
+    await rested();
+    plan.rows = ROWS.slice(1);
+    explorer.forget();
+    expect(explorer.rows).toHaveLength(ROWS.length);
+    await rested();
+    expect(explorer.rows).toHaveLength(ROWS.length - 1);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    explorer.show(parseQuery({ sort: "year" }));
+    await rested();
+    expect(fetcher).toHaveBeenCalledTimes(4);
+    explorer.show(parseQuery({}));
+    await rested();
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+
   it("logs a search the person typed, or its refusal, and never the table's own listing", async () => {
     explorerServer();
     const explorer = useExplorerStore();

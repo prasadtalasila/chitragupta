@@ -37,8 +37,11 @@ interface Gap {
   broken: boolean;
 }
 
+// A Roman number and nothing else: pandoc starts no list with "civil." or "mild)".
+const ROMAN = "(?=[ivxlcdm])m*(?:c[md]|d?c{0,3})(?:x[cl]|l?x{0,3})(?:i[xv]|v?i{0,3})";
+const NUMERAL = `(?:[A-Za-z#]|${ROMAN}|${ROMAN.replace(/[ivxlcdm]/g, (one) => one.toUpperCase())})`;
 const QUOTED = /^(?: {0,3}>[ \t]?)+/;
-const STARTS = /^[ \t]*(?:[-*+:~]|\d+[.)]|(?:[A-Za-z#]|[ivxlcdm]+|[IVXLCDM]+)[.)]|\(@?\w*\)|\[\^[^\]]+\]:)[ \t]+(?:\[[ xX]\][ \t]+)?/;
+const STARTS = new RegExp(String.raw`^[ \t]*(?:[-*+:~]|\d+[.)]|${NUMERAL}[.)]|\(@?\w*\)|\[\^[^\]]+\]:)[ \t]+(?:\[[ xX]\][ \t]+)?`);
 const TEX_STARTS = /^[ \t]*\\item(?![A-Za-z])(?:\[[^\]]*\])?[ \t]*/;
 const ALONE = /^[ \t]*(?:$|#{1,6}(?:[ \t]|$)|`{3}|~{3}|:{3}|\$\$|<[A-Za-z/!]|\[[^\]]+\]:|\\(?:begin|end)\{)|(?:^|[ \t])\|(?:[ \t]|$)/;
 const TEX_ALONE =
@@ -54,7 +57,9 @@ const TEX_WHOLE =
   /\\\([\s\S]*?\\\)|\\verb\*?([^A-Za-z\s*])[^\n]*?\1|\\(?:[A-Za-z]*(?:cite|ref)[A-Za-z]*|href|url|label|texttt|lstinline)\*?(?:\[(?:[^[\]]|\[[^\]]*\])*\]|\{(?:[^{}]|\{[^{}]*\})*\})+|\\[^A-Za-z]|\$(?:\\[\s\S]|[^\\$])+\$|%[^\n]*(?:\n|$)/g;
 // One space alone, or a line break that is no hard one.
 const GAP = /(?<=\S) (?=\S)|(?<! {2})\n[ \t]*/g;
-const MARKER = /^(?:(?:[-*+:~|]|#{1,6}|\d+[.)]|(?:[A-Za-z#]|[ivxlcdm]+|[IVXLCDM]+)[.)]|\(@?\w*\)|[-=]+)(?:\s|$)|>|`{3}|~{3}|:{3}|\$\$|\[[^\]]+\]:)/;
+const MARKER = new RegExp(String.raw`^(?:(?:[-*+:~|]|#{1,6}|\d+[.)]|${NUMERAL}[.)]|\(@?\w*\)|[-=]+)(?:\s|$)|>|\x60{3}|~{3}|:{3}|\$\$|\[[^\]]+\]:)`);
+// Four columns in is code, unless what stands over it is a list item, whose own paragraph it then is.
+const INDENTED = /^(?: {4}| {0,3}\t)/;
 
 const size = (text: string) => [...text].length;
 
@@ -69,6 +74,13 @@ function rowOf(text: string, tex: boolean): Row {
   if (starts) return { kind: "starts", lead: quote.length + starts[0].length, depth };
   const alone = (tex ? TEX_ALONE : ALONE).test(words);
   return { kind: alone ? "alone" : "plain", lead: text.length - words.trimStart().length, depth };
+}
+
+function isCode(doc: Text, first: number): boolean {
+  if (!INDENTED.test(doc.line(first).text)) return false;
+  let above = first - 1;
+  while (above > 0 && (!doc.line(above).text.trim() || INDENTED.test(doc.line(above).text))) above -= 1;
+  return above === 0 || !STARTS.test(doc.line(above).text);
 }
 
 // The wrapped paragraph holding `from..to`; null where it is of one line, or no prose.
@@ -86,7 +98,7 @@ function blockOf(doc: Text, from: number, to: number, tex: boolean): Block | nul
   const joins = (other: Row) => other.kind !== "alone" && other.depth === depth;
   while (first > 1 && row(first).kind === "plain" && joins(row(first - 1))) first -= 1;
   while (last < doc.lines && row(last + 1).kind === "plain" && joins(row(last + 1))) last += 1;
-  if (first === last || last < doc.lineAt(to).number) return null;
+  if (first === last || last < doc.lineAt(to).number || (!tex && isCode(doc, first))) return null;
   if (!tex && [...doc.iterLines(Math.max(first - 1, 1), Math.min(last + 1, doc.lines) + 1)].some((line) => RULE.test(line.replace(QUOTED, "")))) return null;
   const texts = Array.from({ length: last - first + 1 }, (_, index) => doc.line(first + index).text);
   return {

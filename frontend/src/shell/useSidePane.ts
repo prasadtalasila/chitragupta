@@ -3,13 +3,14 @@ import { computed, nextTick } from "vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
+import { inDrawer } from "./collapse";
 import { SCREENS } from "./screens";
 
 // Opens the screen's folded side pane: in place where it stands beside the main one, else in its drawer.
 export function useSidePane() {
   const layout = useLayoutStore();
   const shell = useShellStore();
-  const beside = computed(() => layout.sideShown && !layout.yielded);
+  const beside = computed(() => !inDrawer(layout));
 
   async function open(group?: string): Promise<void> {
     if (!beside.value) {

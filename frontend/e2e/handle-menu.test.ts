@@ -96,6 +96,25 @@ describe("the menu a click on a pane's handle opens", () => {
     await focusIsOn(page, AGENT);
   });
 
+  it("a drag right after a click moves the pane and closes the menu", async () => {
+    const before = await widthOf(page, "#agent");
+    const [x, y] = await grip(page, AGENT);
+    await rested(page);
+    await page.mouse.click(x, y);
+    await page.mouse.down();
+    for (const by of [-10, -30]) await page.mouse.move(x + by, y);
+    await page.mouse.up();
+    await shut(page);
+    expect(await widthOf(page, "#agent")).toBeCloseTo(before + 30, 0);
+    await page.mouse.move(x - 30, y);
+    await rested(page);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 3 });
+    await page.mouse.up();
+    expect(await widthOf(page, "#agent")).toBeCloseTo(before, 0);
+    await rested(page);
+  });
+
   it.each(["mouse", "touch"])("opens nothing after a drag by %s, not even one back to where it began", async (hand) => {
     const drag = async (path: number[]) => {
       const [x, y] = await grip(page, AGENT);

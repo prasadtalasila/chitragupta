@@ -2,6 +2,8 @@
 import { computed, ref, watch } from "vue";
 
 import type { DiscoverClusters, DiscoverPath, DiscoverWhy } from "@/api/generated/corpus/discover";
+import { Button } from "@/components/ui/button";
+import { OFFLINE } from "@/stores/console";
 import { useTopicsStore } from "@/stores/topics";
 
 import PathAnswer from "./PathAnswer.vue";
@@ -45,7 +47,10 @@ function moved(event: Event): void {
     <h3 v-else-if="wanted === 'why'" id="topic-answer" class="text-sm font-semibold">Why no edge?</h3>
     <h3 v-else id="topic-answer" class="text-sm font-semibold">Path over {{ PATH_TITLES[wanted.slice(5)] }}</h3>
     <p v-if="topics.answered.state === 'loading'" role="status">Asking the core…</p>
-    <p v-else-if="topics.answered.state === 'error' || topics.answered.state === 'offline'" role="status">{{ topics.answered.problem ?? "The server is not answering." }}</p>
+    <template v-else-if="topics.answered.state === 'error' || topics.answered.state === 'offline'">
+      <p role="status">{{ topics.answered.problem ?? OFFLINE }}</p>
+      <Button size="sm" variant="outline" class="self-start" @click="topics.answered.retry()">Try again</Button>
+    </template>
     <template v-else-if="grid">
       <p class="text-muted-foreground">Read from the stored MCL partitions at inflation {{ grid.inflation.toFixed(1) }}.</p>
       <h4 class="font-semibold">Talk alike, do not share papers <span class="text-muted-foreground font-normal">(one semantic cluster, different paper-sharing clusters)</span></h4>

@@ -37,6 +37,17 @@ afterEach(() => {
   end();
 });
 
+describe("a mouse click on tinted text", () => {
+  it("names the author as a tap does, and a click beside it closes that", async () => {
+    await read();
+    await press(word(), { type: "mouse" });
+    expect(named()!.textContent!.trim()).toBe(RANGES[0]![3]);
+    expect(marked()).toEqual([at(3)]);
+    await press(at(1), { type: "mouse", y: 200 });
+    expect(named()).toBeNull();
+  });
+});
+
 describe("a tap on tinted text", () => {
   it("on a tinted word, equation, code block or figure says what its tooltip says", async () => {
     await read();
@@ -136,15 +147,10 @@ describe("a tap on tinted text", () => {
       await settle();
       expect(named()).toBeNull();
     }
-    await press(word(), { y: 100 });
-    expect(named()).toBeNull();
   });
 
-  it("a mouse click opens nothing, nor a tap on plain text or on a link", async () => {
+  it("a tap on plain text or on a link opens nothing", async () => {
     await read();
-    await press(word());
-    expect(marked()).toEqual([at(3)]);
-    expect(named()).toBeNull();
     await touch(at(1), 100);
     expect(named()).toBeNull();
     await touch(at(11).querySelector("a mark")!, 200);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from "lucide-vue-next";
-import { computed, defineAsyncComponent, onMounted, onUpdated, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
 
 import type { StepsEntry, StepTask } from "@/api/generated/draft/dossier/status";
 import { gate } from "@/api/reads";
@@ -9,8 +9,8 @@ import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { namesPeople, tintOf, toggleTint } from "@/document/tint";
+import { useRovingBar } from "@/composables/useRovingBar";
 import DraftName from "@/drafts/DraftName.vue";
-import { step } from "@/lib/roving";
 import { TASK_MARKS } from "@/steps/marks";
 import { useAgentStore } from "@/stores/agent";
 import { useConsoleStore } from "@/stores/console";
@@ -34,8 +34,6 @@ const TINT_TITLE = `Tint the agent's words no one has changed since, and the equ
 const TINT_BLOCKED = "Markdown drafts only";
 const SAVE_FIRST = "Save first: the agent reads the saved file";
 
-const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
-
 const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; editInView?: (event: MouseEvent) => void }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: [] }>();
 const agent = useAgentStore();
@@ -44,13 +42,13 @@ const shell = useShellStore();
 const log = useConsoleStore();
 const outcomes = useOutcomeStore();
 const bar = ref<HTMLElement | null>(null);
+const { all: tools, onKeydown, onFocusin } = useRovingBar(bar, "[data-tool]");
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const more = ref<InstanceType<typeof MoreMenu> | null>(null);
 const busy = ref<"gate" | "stamp" | null>(null);
 const menuOpen = ref(false);
 const rollbackLoaded = ref(false);
 let rollbackAsked = false;
-let current = 0;
 
 const writes = computed(() => bound.value === props.draft);
 const tint = computed(() => tintOf(props.draft));
@@ -102,34 +100,6 @@ const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => t
 
 function taskOf(stage: string, id: string): StepTask | null {
   return props.entry?.stages.find((found) => found.id === stage)?.tasks.find((task) => task.id === id) ?? null;
-}
-
-function tools(): HTMLElement[] {
-  return [...bar.value!.querySelectorAll<HTMLElement>("[data-tool]")];
-}
-
-// One tool in the tab order; the arrows move along the bar.
-function roving(): void {
-  current = Math.min(current, tools().length - 1);
-  tools().forEach((tool, index) => (tool.tabIndex = index === current ? 0 : -1));
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  const all = tools();
-  const index = all.indexOf(event.target as HTMLElement);
-  const next = index === -1 || !ARROWS[event.key] ? null : step(ARROWS[event.key]!, index, all.length);
-  if (next === null) return;
-  event.preventDefault();
-  current = next;
-  roving();
-  all[next]!.focus();
-}
-
-function onFocusin(event: FocusEvent): void {
-  const index = tools().indexOf(event.target as HTMLElement);
-  if (index === -1) return;
-  current = index;
-  roving();
 }
 
 async function runGate(): Promise<void> {
@@ -194,8 +164,6 @@ function focusMenu(): void {
   else more.value?.focus();
 }
 
-onMounted(roving);
-onUpdated(roving);
 </script>
 
 <template>

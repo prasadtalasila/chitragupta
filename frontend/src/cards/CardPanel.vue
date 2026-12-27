@@ -159,7 +159,7 @@ useEventListener(
               </button>
             </span>
           </div>
-          <p v-if="hiddenRows" data-hidden-rows class="text-muted-foreground">{{ hiddenRows }} hidden · <button type="button" class="underline underline-offset-2" @click="showAll">Show</button></p>
+          <p v-if="hiddenRows" data-hidden-rows class="text-muted-foreground">{{ hiddenRows }} hidden until you reload · <button type="button" class="underline underline-offset-2" @click="showAll">Show</button></p>
           <template v-for="type in shown" :key="type.name">
             <component :is="type.messages" v-if="type.messages" />
           </template>

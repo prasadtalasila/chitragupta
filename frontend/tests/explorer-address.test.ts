@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useExplorerStore } from "@/stores/explorer";
+import { useShellStore } from "@/stores/shell";
 
 import { ROWS } from "./corpus-data";
 import type { explorerServer } from "./explorer-data";
@@ -147,6 +148,18 @@ describe("the full page from the popup", () => {
     button("Results").click();
     await until(() => expect(grid()).not.toBeNull());
     expect([popup(), place(), document.activeElement]).toEqual([null, { path: `${list}&sel=${SYNC}`, on: 0 }, grid()]);
+  });
+
+  it("goes back to All papers after the reader's page was loaded again", async () => {
+    const { router } = await listAt("/corpus/ledger");
+    title(SYNC).click();
+    await rested();
+    full().click();
+    await rested();
+    useShellStore().readerFrom = null;
+    button("Results").click();
+    await until(() => expect(grid()).not.toBeNull());
+    expect(router.currentRoute.value.fullPath).toBe(`/corpus/ledger?sel=${SYNC}`);
   });
 
   it("goes back to All papers with the paper last read chosen", async () => {

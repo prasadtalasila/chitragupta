@@ -1,50 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted, onUpdated, ref } from "vue";
+import { computed, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 
 import { buttonVariants } from "@/components/ui/button";
+import { useRovingBar } from "@/composables/useRovingBar";
 import { cn } from "@/lib/utils";
-import { step } from "@/lib/roving";
 
 import { type CorpusView, entryOf, keptQuery, viewsOf } from "./views";
-
-const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
 const props = defineProps<{ current: CorpusView }>();
 const route = useRoute();
 const bar = ref<HTMLElement | null>(null);
 const views = computed(() => viewsOf(entryOf(props.current)));
-let focused = 0;
-
-function links(): HTMLElement[] {
-  return [...(bar.value?.querySelectorAll<HTMLElement>("a") ?? [])];
-}
-
-function roving(): void {
-  const all = links();
-  const open = all.findIndex((link) => link.getAttribute("aria-current") === "page");
-  focused = Math.min(bar.value?.contains(document.activeElement) ? focused : open, all.length - 1);
-  all.forEach((link, index) => (link.tabIndex = index === focused ? 0 : -1));
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  const all = links();
-  const index = all.indexOf(event.target as HTMLElement);
-  const next = index === -1 || !ARROWS[event.key] ? null : step(ARROWS[event.key]!, index, all.length);
-  if (next === null) return;
-  event.preventDefault();
-  focused = next;
-  roving();
-  all[next]!.focus();
-}
-
-function onFocusin(event: FocusEvent): void {
-  focused = links().indexOf(event.target as HTMLElement);
-  roving();
-}
-
-onMounted(roving);
-onUpdated(roving);
+const { onKeydown, onFocusin } = useRovingBar(bar, "a", (links) => links.findIndex((link) => link.getAttribute("aria-current") === "page"));
 </script>
 
 <template>

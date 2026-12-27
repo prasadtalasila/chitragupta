@@ -47,8 +47,8 @@ describe("the editor's findings", () => {
 
   it("maps the gate's unknown keys and draft style's findings to their lines", () => {
     expect(gateFindings(saved() as never)).toEqual([
-      { line: 2, message: "sample_absent_2020 is not a parsed paper in your corpus.", severity: "error", source: "gate" },
-      { line: 3, message: "sample_unparsed_2021 is not a parsed paper in your corpus (missing_pdf).", severity: "error", source: "gate" },
+      { line: 2, message: "sample_absent_2020 is not a parsed paper in your corpus.", severity: "error", source: "citations" },
+      { line: 3, message: "sample_unparsed_2021 is not a parsed paper in your corpus (missing_pdf).", severity: "error", source: "citations" },
     ]);
     expect(styleFindings(STYLE as never, "teh\nx\nwas done").map((found) => [found.line, found.severity, found.level, found.message])).toEqual([
       [1, "error", "error", "Did you mean 'the'?"],
