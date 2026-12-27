@@ -63,6 +63,12 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await go(page, kit.PAGE, "[data-not-written]");
     expect(await page.$("[data-read]")).toBeNull();
     await page.click("[data-go-skeleton]");
+    await says("[data-held]", "The agent is writing this draft. Take it back to edit it.");
+    expect(await page.$(kit.EDITOR)).toBeNull();
+    await page.locator("[data-agent-menu]").click();
+    await page.locator("[data-take-back]").click();
+    await page.waitForFunction(() => !document.querySelector("[data-held]"), WAIT);
+    await page.click("[data-mode=edit]");
     await page.waitForSelector(kit.EDITOR, WAIT);
     await kit.typeOver(page, "The network sets the budget.", LEFT);
     await page.waitForSelector(`${kit.STRIP} [data-expand][disabled]`, WAIT);

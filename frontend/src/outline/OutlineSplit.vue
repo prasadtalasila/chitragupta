@@ -7,6 +7,7 @@ import ToggleButton from "@/components/ToggleButton.vue";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { PAPER_MIN } from "@/layout/tiers";
 import { useLayoutStore } from "@/stores/layout";
+import { useHold } from "@/workspace/hold";
 
 import OutlinePane from "./OutlinePane.vue";
 import OutlineViews from "./OutlineViews.vue";
@@ -26,6 +27,7 @@ const outline = useOutline(
 );
 const view = ref<View>("sections");
 const layout = useLayoutStore();
+const hold = useHold(() => props.draft);
 const root = ref<HTMLElement | null>(null);
 const width = ref(Infinity);
 const pane = ref<{ focus(): void } | null>(null);
@@ -69,7 +71,7 @@ watch(
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2" data-outline-page :data-one="one || undefined">
     <div class="flex shrink-0 flex-wrap items-center gap-2">
-      <OutlineViews v-if="!outline.absent.value && !covered" v-model="view" :half="half" sections-last @press="(next, event) => outlined!.press(next, event)" />
+      <OutlineViews v-if="!outline.absent.value && !covered" v-model="view" :half="half" :held="hold.held.value" sections-last @press="(next, event) => outlined!.press(next, event)" />
       <ToggleButton data-retrieval-toggle class="ms-auto" :pressed="open" @click="toggle">Retrieval</ToggleButton>
     </div>
     <div :class="['grid min-h-0 flex-1 gap-3', half ? 'grid-cols-2' : 'grid-cols-1']">

@@ -54,7 +54,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <UpkeepView v-else-if="step.view === 'upkeep'" :key="`upkeep ${draft}`" ref="shown" :draft="draft" @changed="emit('changed')" />
     <DraftDocument v-else :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, editInView }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
+        <DraftToolbar :draft="draft" :name="step.file" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
         <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />
       </template>
     </DraftDocument>

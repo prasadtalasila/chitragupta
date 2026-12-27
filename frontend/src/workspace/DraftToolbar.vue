@@ -18,6 +18,7 @@ import { useOutcomeStore } from "@/stores/outcome";
 import { useShellStore } from "@/stores/shell";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
+import { HELD_ID, useHold } from "./hold";
 import HandMoveDialog from "./HandMoveDialog.vue";
 import type { MenuAction } from "./moreActions";
 import MoreMenu from "./MoreMenu.vue";
@@ -37,11 +38,14 @@ const SAVE_FIRST = "Save first: the agent reads the saved file";
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
-// `references`: the draft itself is shown, and none of its dossier's files.
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean; editInView?: (event: MouseEvent) => void }>();
+// `name`: the dossier's file shown, and none is the draft. `references`: the draft itself is shown, and none of its dossier's files.
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean; editInView?: (event: MouseEvent) => void }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; moved: [] }>();
 const agent = useAgentStore();
-const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
+const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
+const { why } = useHold(() => props.draft);
+const held = computed(() => why(props.name ?? null));
+const shut = computed(() => (held.value ? { "aria-disabled": true, "aria-describedby": HELD_ID } : {}));
 const shell = useShellStore();
 const log = useConsoleStore();
 const outcomes = useOutcomeStore();
@@ -56,7 +60,6 @@ let current = 0;
 
 const writes = computed(() => bound.value === props.draft);
 const tint = computed(() => tintOf(props.draft));
-const named = computed(() => namesPeople(tint.value));
 const tex = computed(() => props.draft.endsWith(".tex"));
 const gateTask = computed(() => taskOf("check", "gate"));
 const writtenTask = computed(() => taskOf("draft", "write"));
@@ -100,11 +103,17 @@ watch(row, (shown) => {
   if (!shown.some((tool) => tool.id === "revise")) revising.value = false;
   if (!shown.some((tool) => tool.id === "hand")) menuOpen.value = false;
 });
-const split = computed<MenuAction[]>(() => (props.fits ? [] : [{ id: "split", label: "⫼ Side by side", pressed: props.mode === "split", disabled: true, note: NEEDS_WIDTH }]));
+const split = computed<MenuAction[]>(() => (props.fits ? [] : [{ id: "split", label: "⫼ Side by side", pressed: props.mode === "split", disabled: true, note: held.value ? null : NEEDS_WIDTH, said: held.value ? HELD_ID : undefined }]));
 const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => tool.actions), ...references.action.value]);
 
 function taskOf(stage: string, id: string): StepTask | null {
   return props.entry?.stages.find((found) => found.id === stage)?.tasks.find((task) => task.id === id) ?? null;
+}
+
+function edit(next: Mode, event: MouseEvent): void {
+  if (held.value) return;
+  if (next === "edit") props.editInView?.(event);
+  emit("mode", next);
 }
 
 function tools(): HTMLElement[] {
@@ -205,9 +214,9 @@ onUpdated(roving);
   <div class="flex flex-col gap-1">
     <div ref="bar" role="toolbar" aria-label="Draft" class="flex min-w-0 items-center gap-1" @keydown="onKeydown" @focusin="onFocusin">
       <div role="group" aria-label="View" class="me-2 flex shrink-0">
-        <ToggleButton v-if="fits" data-tool data-mode="split" class="rounded-e-none focus-visible:z-10" :pressed="mode === 'split'" @click="emit('mode', 'split')">⫼ Side by side</ToggleButton>
+        <ToggleButton v-if="fits" data-tool data-mode="split" v-bind="shut" class="rounded-e-none focus-visible:z-10 aria-disabled:opacity-50" :pressed="mode === 'split'" @click="edit('split', $event)">⫼ Side by side</ToggleButton>
         <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="emit('mode', 'read')">Read</ToggleButton>
-        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="(editInView?.($event), emit('mode', 'edit'))">Edit</ToggleButton>
+        <ToggleButton data-tool data-mode="edit" v-bind="shut" class="rounded-s-none focus-visible:z-10 aria-disabled:opacity-50" :pressed="mode === 'edit'" @click="edit('edit', $event)">Edit</ToggleButton>
       </div>
       <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" class="flex shrink-0 items-center gap-1 whitespace-nowrap">
         <template v-if="tool.id === 'revise'">
@@ -263,10 +272,11 @@ onUpdated(roving);
         <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
       </MoreMenu>
     </div>
-    <AuthorToggles v-if="named && tint.on && mode !== 'edit'" :draft="draft" />
+    <p v-if="held" :id="HELD_ID" data-held class="text-muted-foreground text-xs">{{ held }}</p>
+    <AuthorToggles v-if="namesPeople(tint) && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>
-    <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
+    <HandMoveDialog v-model:open="moving" v-model:unsaved="unsaved" :draft="draft" :bound="bound" @confirm="hand" @saved="handOrAsk" />
     <RollbackDialog v-if="rollbackLoaded" v-model:open="shell.rollbackOpen" @closed="focusMenu" />
   </div>
 </template>

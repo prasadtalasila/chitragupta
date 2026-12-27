@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
+import EditorButton from "@/cards/EditorButton.vue";
 import { Button } from "@/components/ui/button";
 
 import { type SourceRow, SOURCES } from "./context";
@@ -38,7 +39,7 @@ const other = computed(() => card.value.support!.passage);
       <Button size="xs" @click="sources.seeSource(card)">See source</Button>
       <template v-if="FLAGGED.includes(row.state)">
         <Button size="xs" variant="outline" :disabled="sources.busy" @click="sources.accept(card)">Accept</Button>
-        <Button size="xs" variant="outline" @click="sources.rephrase(card)">Rephrase</Button>
+        <EditorButton size="xs" @press="sources.rephrase(card)">Rephrase</EditorButton>
       </template>
       <Button v-if="row.state === 'accepted'" size="xs" variant="outline" :disabled="sources.busy" @click="sources.unaccept(card.accepted_ids)">Un-accept</Button>
     </div>

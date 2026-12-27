@@ -3,6 +3,7 @@ import { computed, getCurrentInstance, ref } from "vue";
 import { noticeOf } from "@/agent/problems";
 import { getDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
+import { unsavedFiles } from "@/editor/unsaved";
 import { useAgentStore } from "@/stores/agent";
 
 import { genreOf, handRequest, titleOnly, topicOf } from "./prep";
@@ -20,6 +21,7 @@ export function useHand(draft: () => string, planned: () => boolean) {
   const app = getCurrentInstance()!.appContext.app;
   const problem = ref("");
   const moving = ref(false);
+  const unsaved = ref<(string | null)[]>([]);
   const bound = computed(() => agent.session?.binding?.draft ?? null);
 
   async function unstarted(found: string): Promise<boolean | null> {
@@ -64,10 +66,13 @@ export function useHand(draft: () => string, planned: () => boolean) {
     }
   }
 
+  // Unsaved text comes first: the agent would not see it, and nobody could edit it.
   function handOrAsk(): void {
+    unsaved.value = unsavedFiles(draft());
+    if (unsaved.value.length) return;
     if (bound.value) moving.value = true;
     else void hand();
   }
 
-  return { hand, handOrAsk, moving, bound, problem };
+  return { hand, handOrAsk, moving, unsaved, bound, problem };
 }

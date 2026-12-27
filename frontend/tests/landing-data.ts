@@ -110,6 +110,8 @@ export function landingServer(plan: Plan = {}) {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/ledger") && plan.ledgerAt) return answer(plan.ledgerAt(path));
     if (path === "/api/confirm") return answer(CONFIRMED);
+    if (path.startsWith("/api/draft/text?")) return answer({ draft: new URL(path, "http://x").searchParams.get("draft"), text: "# T\n", expect: "e".repeat(64) });
+    if (path === "/api/draft/dossier/file") return answer({ draft: "d", name: "scope.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });
     if (path === "/api/draft/dossier/init/draft") return answer(plan.init?.body ?? CREATED, plan.init?.status ?? 200);
     if (path.startsWith("/api/corpus/ledger")) return pick(plan.ledger, { ...summary(), last_synced: TWO_DAYS_AGO });
     if (path.includes("steps=true")) return new Promise(() => undefined);

@@ -123,7 +123,7 @@ describe("the editor on a dossier file", () => {
 
   it("offers Discard only with unsaved changes, asks naming the file, keeps them on Cancel, and reloads the saved text on Discard", async () => {
     const fetcher = dossierServer(() => new Promise(() => undefined));
-    buffers.set(bufferKey(DRAFT, "scope.md"), { text: "Kept.\n", expect: "d".repeat(64) });
+    buffers.set(bufferKey(DRAFT, "scope.md"), { text: "Kept.\n", expect: "e".repeat(64) });
     const dirty = vi.fn();
     const shown = ref(true);
     await mountWithApp({ setup: () => () => (shown.value ? h(DraftEditor, { draft: DRAFT, name: "scope.md", onDirty: dirty }) : null) });

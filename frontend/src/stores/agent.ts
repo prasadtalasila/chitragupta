@@ -4,7 +4,7 @@ import { markRaw } from "vue";
 import { type Choice, NO_CHOICE } from "@/agent/modelChoice";
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
 import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
-import { forgetSession, newTab, saveChoice, savedChoice, saveSession, savedSession, tabOf } from "@/agent/tab";
+import { forgetSession, newTab, saveChoice, savedChoice, saveSession, savedSession, sayHold, tabOf } from "@/agent/tab";
 import { answerApproval, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
@@ -91,7 +91,9 @@ export const useAgentStore = defineStore("agent", {
       useConnectionStore().link = "connected";
       this.control.attempt = 0;
       if (event.kind === "session" && this.session === null) this.earlier = event.session_id !== null;
+      const held = this.session?.binding?.draft;
       if (!applyEvent(this.$state as Conversation, event)) return;
+      if (this.session?.binding?.draft !== held) sayHold(window);
       this.revision += 1;
       if (event.kind === "models" && event.fixed && event.choice.model) this.pick(event.choice);
       // Codex and OpenCode name a conversation before its first prompt; an empty one is not worth resuming.

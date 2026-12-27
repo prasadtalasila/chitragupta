@@ -53,6 +53,8 @@ class DraftText(TypedDict):
     expect: str
     # Only when the dossier records one: a skeleton is never shown as if it were prose.
     stage: NotRequired[Stage]
+    # Only while a session, of any tab, holds the draft: nobody edits it then.
+    agent_bound: NotRequired[Literal[True]]
 
 
 class DraftSaved(TypedDict):
@@ -197,7 +199,9 @@ async def read_text(
     if refusal:
         return refusal
     found = confined(draft, "draft", DRAFTS)
-    return JSONResponse(await _executor.call(request, _read, found))
+    held = bool(request.app.state.sessions.bound_to(found))
+    text = await _executor.call(request, _read, found)
+    return JSONResponse({**text, "agent_bound": True} if held else text)
 
 
 def _record_later(request: Request, draft: str) -> None:

@@ -154,7 +154,7 @@ describe("the rewrite actions in the selection bar", () => {
     expect(sentTo(ASK)[0]).toMatchObject({ expect: "f".repeat(64), span: { from_line: 3 } });
   });
 
-  it("say when the agent cannot be asked, as a summary does, but not for a draft handed to it", async () => {
+  it("say when the agent cannot be asked, as a summary does, and go with Edit once the draft is handed to it", async () => {
     const { agent } = await opened();
     await select("ends here");
     useConnectionStore().link = "offline";
@@ -167,7 +167,7 @@ describe("the rewrite actions in the selection bar", () => {
     agent.pending = [];
     agent.session = { ...SESSION, binding: { draft: DRAFT, new: false, snapshot: "s", gate: "unchecked" } };
     await settle();
-    expect(names(bar())).toEqual([...ACTIONS, ...CARRY, EDIT]);
+    expect(bar()).toBeNull();
   });
 
   it("offer My actions only once one is saved, and what is left when the actions cannot be read", async () => {

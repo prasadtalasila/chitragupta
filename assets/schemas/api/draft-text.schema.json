@@ -22,6 +22,10 @@
         "revised"
       ],
       "type": "string"
+    },
+    "agent_bound": {
+      "const": true,
+      "type": "boolean"
     }
   },
   "required": [

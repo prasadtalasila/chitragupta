@@ -4,7 +4,9 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { plural } from "@/paper/labels";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { usePointsStore } from "@/stores/points";
+import { onKept, unsavedFiles } from "@/editor/unsaved";
 import DraftDocument from "@/workspace/DraftDocument.vue";
+import { HELD_ID, useEvery, useHold } from "@/workspace/hold";
 import type { Mode } from "@/workspace/modes";
 
 import DiscardOutline from "./DiscardOutline.vue";
@@ -31,7 +33,8 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 const draft = computed(() => props.outline.draft.value);
 const payload = computed(() => props.outline.payload.value);
 const differs = computed(() => new Map(store.of(draft.value!).points?.heading_mismatches.map((found) => [found.outline, found])));
-const now = computed(() => drawn(view.value, props.half));
+const hold = useHold(() => draft.value);
+const now = computed(() => drawn(view.value, props.half, hold.held.value));
 
 // By touch from Read, Edit opens at the first line in view; hidden, Read has none.
 function press(next: View, event: MouseEvent): void {
@@ -43,6 +46,15 @@ watch(now, (next) => {
   mode.value = next;
   opened.value = true;
 }, { immediate: true });
+
+// Behind Sections too the file is read again as the agent writes it, once there is one.
+watch([hold.held, payload], ([held, found]) => held && found && (opened.value = true), { immediate: true });
+useEvery(() => hold.held.value && props.outline.absent.value, () => props.outline.reload());
+// Read stays once the draft is taken back.
+watch(hold.held, () => {
+  if (now.value !== "sections") view.value = now.value;
+}, { immediate: true });
+onKept(() => draft.value && props.outline.setDirty(unsavedFiles(draft.value).includes(OUTLINE_MD)));
 
 function absent(picks: readonly { citekey: string }[]): number {
   return missing(picks.map(({ citekey }) => citekey), ledger.keys);
@@ -75,8 +87,9 @@ defineExpose({ press });
   <section :aria-labelledby="bare ? undefined : 'outline-title'" :aria-label="bare ? 'Outline' : undefined" data-outline class="flex h-full min-h-0 flex-col gap-2">
     <div v-if="!bare" class="flex shrink-0 flex-wrap items-center gap-2">
       <h3 id="outline-title" class="text-sm font-semibold">Outline</h3>
-      <OutlineViews v-if="draft && !outline.absent.value" v-model="view" :half="half" class="ms-auto" @press="press" />
+      <OutlineViews v-if="draft && !outline.absent.value" v-model="view" :half="half" :held="hold.held.value" class="ms-auto" @press="press" />
     </div>
+    <p v-if="hold.held.value && !outline.absent.value" :id="HELD_ID" data-held class="text-muted-foreground text-xs">{{ hold.why(OUTLINE_MD) }}</p>
     <p v-if="!draft" class="text-muted-foreground text-sm">Choose a draft to see its outline.</p>
     <p v-else-if="outline.problem.value" role="alert" class="text-sm">{{ outline.problem.value }}</p>
     <OutlineAbsent v-else-if="outline.absent.value" :outline="outline" />
@@ -149,6 +162,7 @@ defineExpose({ press });
       @mode="view = $event"
       @saved="outline.reload()"
       @dirty="outline.setDirty"
+      @changed="outline.reload()"
     />
   </section>
 </template>

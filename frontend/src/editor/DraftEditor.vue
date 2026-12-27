@@ -39,6 +39,7 @@ import { type Finding, gateFindings, modeOf } from "./findings";
 import GateFindings from "./GateFindings.vue";
 import MovedChoice from "./MovedChoice.vue";
 import { useOutlineMarks } from "./outlineMarks";
+import { openEditors } from "./unsaved";
 import { useCitekeys } from "./useCitekeys";
 import { type OnDisk, useDisk } from "./useDisk";
 
@@ -95,12 +96,13 @@ function read(): Promise<OnDisk> {
 async function load(): Promise<void> {
   try {
     const kept = buffers.get(key);
-    buffers.delete(key);
     const found = kept ?? (await read());
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
     const mode = modeOf(props.name ?? props.draft);
     editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
+    // Not before: an editor taken down while it loads would lose the text.
+    buffers.delete(key);
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
@@ -108,7 +110,8 @@ async function load(): Promise<void> {
     editor.markBase(kept ? (kept.base ?? true) : false);
     reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
-    if (!kept) await restyle(found.text);
+    if (kept) void moved();
+    else await restyle(found.text);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
@@ -215,9 +218,11 @@ function tell(): void {
   void fill(`I edited ${edited} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
 }
 
+openEditors.set(key, { unsaved: () => dirty.value, save: () => save().then(() => (dirty.value ? problem.value : null)) });
 onMounted(() => void (loaded = load()));
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", unload);
+  openEditors.delete(key);
   if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value, base: editor!.base() });
   editor?.destroy();
 });

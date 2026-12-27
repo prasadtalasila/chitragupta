@@ -5,6 +5,7 @@ import { acceptSources } from "@/api/sources";
 import { getVerbatimCards } from "@/api/verbatim";
 import { useVerbatimRuns } from "@/cards/verbatim/runs";
 import DraftEditor from "@/editor/DraftEditor.vue";
+import { useHoldsStore } from "@/stores/holds";
 import { useLayoutStore } from "@/stores/layout";
 import DraftDocument from "@/workspace/DraftDocument.vue";
 import type { Mode } from "@/workspace/modes";
@@ -79,6 +80,19 @@ describe("Verbatim cards in Read view", () => {
     vi.mocked(getVerbatimCards).mockResolvedValue(verbatim({ fingerprint: "a".repeat(64) }));
     await reading();
     expect(card("copied").dataset.edited).toBe("true");
+  });
+
+  it("keeps Rephrase off while the agent holds the draft, and says why where the page's own line is hidden", async () => {
+    const { mode } = await reading();
+    useHoldsStore().elsewhere[DRAFT] = true;
+    await settle();
+    const rephrase = button(await openCard("copied"), "Rephrase");
+    expect([rephrase.getAttribute("aria-disabled"), rephrase.getAttribute("aria-describedby")]).toEqual(["true", "draft-held"]);
+    await click(rephrase);
+    const over = button(await sees("copied"), "Rephrase");
+    await click(over);
+    expect(text(document.getElementById(over.getAttribute("aria-describedby")!))).toBe("The agent is writing this draft. Take it back to edit it.");
+    expect([mode.value, overlay() === null]).toEqual(["read", false]);
   });
 
   it("hands Rephrase over to Edit view, which selects the passage", async () => {

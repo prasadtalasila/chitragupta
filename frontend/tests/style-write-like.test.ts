@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 
+import { bufferKey, buffers } from "@/editor/buffers";
 import { FACTORY, OVERVIEW, SYNC } from "./corpus-data";
 import { held } from "./checks-dom";
 import { expectFolded, stubResizeObserver, unmountAll } from "./helpers";
@@ -216,6 +217,18 @@ describe("Ask the agent to read them", () => {
     agent.$patch({ session: { ...agent.session, binding: { draft: DRAFT } } as never });
     await shown();
     expect([(find(ASK) as HTMLButtonElement).disabled, reasonOf(find(ASK)), find("[data-style-hand]")]).toEqual([false, null, null]);
+  });
+
+  it("asks to save the unsaved files first, and hands nothing over when that is closed", async () => {
+    const { agent } = await styleAt(observer, {}, PAPERS);
+    const claim = vi.spyOn(agent, "claim");
+    buffers.set(bufferKey(DRAFT, "scope.md"), { text: "# Mine\n", expect: "e".repeat(64) });
+    await press("[data-style-hand]");
+    await vi.waitFor(() => expect(words(find("[data-unsaved-file]"))).toBe("scope.md"));
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await shown();
+    expect([find("[role=dialog]"), claim.mock.calls.length]).toEqual([null, 0]);
+    buffers.clear();
   });
 
   it("asks before it takes the agent from another draft", async () => {

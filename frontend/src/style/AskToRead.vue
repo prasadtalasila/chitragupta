@@ -16,7 +16,7 @@ const props = defineProps<{ draft: string; stage?: StepsEntry["stage"]; needed: 
 const agent = useAgentStore();
 const fill = useFillPrompt();
 const show = useShowPane();
-const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.stage === "skeleton-planned");
+const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft, () => props.stage === "skeleton-planned");
 const holds = computed(() => bound.value === props.draft);
 const why = computed(() => props.waits ?? (!agent.session ? "The agent is not connected." : holds.value ? null : HAND_FIRST));
 
@@ -35,6 +35,6 @@ async function ask(): Promise<void> {
     <Button v-if="agent.session && !holds" data-style-hand size="sm" variant="outline" :disabled="agent.choosing || waits !== null" :aria-describedby="waits ? 'ask-why' : undefined" @click="handOrAsk">Hand to agent</Button>
     <Button data-ask-read size="sm" :variant="needed ? 'default' : 'outline'" :disabled="why !== null" :aria-describedby="why ? 'ask-why' : undefined" @click="ask">Ask the agent to read them</Button>
     <p v-if="problem" role="alert" class="text-destructive basis-full">{{ problem }}</p>
-    <HandMoveDialog v-model:open="moving" :draft="draft" :bound="bound" @confirm="hand" />
+    <HandMoveDialog v-model:open="moving" v-model:unsaved="unsaved" :draft="draft" :bound="bound" @confirm="hand" @saved="handOrAsk" />
   </div>
 </template>

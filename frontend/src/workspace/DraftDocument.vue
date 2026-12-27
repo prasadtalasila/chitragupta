@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref, watch } from "vue";
 
-import { getDossierFile } from "@/api/dossierFile";
-import { getDraftText } from "@/api/draftText";
 import type { GatePayload } from "@/api/generated/draft/gate";
-import { loadProblem } from "@/api/problems";
 import type { AskEditor } from "@/cards/rewrite/asks";
 import type { Claim } from "@/cards/types";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
 import { useCarry } from "@/carry/useCarry";
 import { useRewritePart } from "@/carry/useRewritePart";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useChosenBlock } from "@/document/chosenBlock";
@@ -18,6 +16,7 @@ import EditHere from "@/document/EditHere.vue";
 import { type Focus, startAt } from "@/document/focus";
 import { EVIDENCE_MD } from "@/dossier/descriptions";
 import { bufferKey, buffers } from "@/editor/buffers";
+import { onKept, unsavedFiles } from "@/editor/unsaved";
 import { tintOf } from "@/document/tint";
 import { PAPER_MIN } from "@/layout/tiers";
 import { OUTLINE_MD } from "@/outline/folds";
@@ -25,10 +24,12 @@ import { useLayoutStore } from "@/stores/layout";
 import { useStepsStore } from "@/stores/steps";
 
 import CitationSteps from "./CitationSteps.vue";
+import { useHold } from "./hold";
 import type { Mode } from "./modes";
 import ResultLine from "./ResultLine.vue";
 import { type Scrolling, useFollow } from "./useFollow";
 import { useResult } from "./useResult";
+import { useShownText } from "./useShownText";
 
 // Loaded on the first Read and the first Edit: markdown-it, KaTeX and CodeMirror stay out of the initial JS.
 const MarkdownRead = defineAsyncComponent(() => import("@/document/MarkdownRead.vue"));
@@ -51,17 +52,14 @@ type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Pro
 
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited. `skeleton`: the draft holds points.
 const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean }>();
-const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean] }>();
+const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean]; changed: [] }>();
 const layout = useLayoutStore();
 const steps = useStepsStore();
+const hold = useHold(() => props.draft);
 const root = ref<HTMLElement | null>(null);
 const editor = ref<EditorApi | null>(null);
 const reader = ref<ReaderApi | null>(null);
 const width = ref(Infinity);
-const text = ref<string | null>(null);
-// The fingerprint of the text on disk that Read view shows, which its Source cards must have been read from.
-const expect = ref("");
-const problem = ref<string | null>(null);
 // Unsaved text kept from an editor taken down is still unsaved, though none shows it yet.
 const dirty = ref(buffers.has(bufferKey(props.draft, props.name)));
 const opened = ref(props.mode !== "read");
@@ -69,6 +67,7 @@ const tab = ref<"edit" | "read">("edit");
 
 const file = computed(() => props.name ?? props.draft);
 const tex = computed(() => file.value.endsWith(".tex"));
+const { text, expect, problem, load, outdated } = useShownText({ draft: () => props.draft, name: () => props.name, tex, reader, held: hold.held, changed: () => emit("changed") });
 // The core's gate, as the steps report it: read when the draft opens, after each save, gate and sync.
 const unknown = computed(() => (props.name ? [] : (steps.drafts[props.draft]?.entry?.gate?.unknown.map((found) => found.citekey) ?? [])));
 const result = useResult(() => props.draft, () => Boolean(props.name), expect, ({ line, citekey }) => (editShown.value ? editAt(line) : reader.value?.target(line, citekey)));
@@ -93,26 +92,18 @@ const barLines = computed(() => (editShown.value && rewrite.settled.value && (!t
 const measured = computed(() => root.value?.closest<HTMLElement>("[data-pane]") ?? root.value);
 useShellWidth(measured, (found) => (width.value = found));
 
-// Only the latest answer is shown. `again`: Read's text is shown and only being refreshed, so a failure keeps it,
-// and the next cards that say it is out of date ask again.
-let asked = 0;
-let reloadedFor: string | null = null;
-async function load(again = false): Promise<void> {
-  const mine = ++asked;
-  if (!again) problem.value = null;
-  try {
-    const found = props.name ? await getDossierFile(props.draft, props.name) : await getDraftText(props.draft);
-    if (mine !== asked) return;
-    text.value = found.text;
-    expect.value = found.expect;
-  } catch (error) {
-    if (mine !== asked) return;
-    if (again) reloadedFor = null;
-    else problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+// Handed over, the editor goes, and leaves what was not saved in the page's keep until the draft is taken back.
+watch(hold.held, (now) => {
+  if (now) {
+    opened.value = false;
+    [wanted.value, claim.value, carry.editLines.value] = [null, null, null];
   }
-}
-
-watch(file, () => load(), { immediate: true });
+  if (!now) void load(true);
+});
+onKept(() => {
+  const now = unsavedFiles(props.draft).includes(props.name ?? null);
+  if (now !== dirty.value) emit("dirty", (dirty.value = now));
+});
 
 const cited = ref<number[] | null>(null);
 const at = ref(0);
@@ -153,6 +144,7 @@ watch([editor, wanted, editShown], async ([found, line, shown]) => {
 
 function editAt(line: number): void {
   if (props.readOnly) return;
+  if (hold.held.value) return hold.tell(props.name);
   if (props.mode === "read") emit("mode", "edit");
   tab.value = "edit";
   opened.value = true;
@@ -164,7 +156,7 @@ const chosen = useChosenBlock(reader, offered, [file, text], editAt);
 
 // A finger has no last place in the editor to go back to by hand: Edit opens where it was reading.
 function editInView(event: MouseEvent): void {
-  if (offered.value && ["touch", "pen"].includes((event as PointerEvent).pointerType)) wanted.value = reader.value?.topLine() ?? null;
+  if (offered.value && !hold.held.value && ["touch", "pen"].includes((event as PointerEvent).pointerType)) wanted.value = reader.value?.topLine() ?? null;
 }
 
 // Read view's Rephrase: Edit view selects the card's sentence once it is shown and its cards are placed.
@@ -180,13 +172,6 @@ function rephrase(asked: Claim): void {
 function reread(next: string, fingerprint: string): void {
   text.value = next;
   expect.value = fingerprint;
-}
-
-// The cards were read from a newer file than Read shows: it is read again, once for each such file.
-function outdated(fingerprint: string): void {
-  if (fingerprint === reloadedFor) return;
-  reloadedFor = fingerprint;
-  void load(true);
 }
 
 // From the editor's text, Tab goes to the bar over it, past the cards that come first in the page.
@@ -220,6 +205,10 @@ defineExpose({ fits, reload: () => load(), refresh, editAt, editInView, drop: ()
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
     <CitationSteps v-if="focus?.key && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />
+    <p v-if="dirty && !opened && !readOnly" data-kept-text role="status" class="flex flex-wrap items-center gap-2 text-sm">
+      <template v-if="hold.held.value">You have unsaved text here. It is kept, and you can open it once the draft is taken back.</template>
+      <template v-else>You have unsaved text here.<Button size="sm" variant="outline" @click="emit('mode', 'edit')">Open it in Edit</Button></template>
+    </p>
     <Tabs v-if="tabbed" v-model="tab" class="shrink-0">
       <TabsList aria-label="Side by side">
         <TabsTrigger value="edit">Edit</TabsTrigger>
@@ -265,7 +254,7 @@ defineExpose({ fits, reload: () => load(), refresh, editAt, editInView, drop: ()
               @edit="editAt"
               @scrolled="follow(reader, editor)"
             />
-            <EditHere v-if="chosen.line.value !== null" :line="chosen.line.value" v-bind="chosen.place.value" @edit="chosen.edit" @back="chosen.back" />
+            <EditHere v-if="chosen.line.value !== null" :held="hold.held.value" :line="chosen.line.value" v-bind="chosen.place.value" @edit="chosen.edit" @back="chosen.back" />
             <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :sections="carry.sections.value" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" :chosen="chosen.line.value" @carry="carry.carry" />
           </div>
         </ReadCards>

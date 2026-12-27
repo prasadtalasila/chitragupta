@@ -4,6 +4,7 @@ import { getPoints } from "@/api/skeleton";
 import { bufferKey, buffers } from "@/editor/buffers";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { useConfirmStore } from "@/stores/confirm";
+import { useHoldsStore } from "@/stores/holds";
 import { useLandingStore } from "@/stores/landing";
 
 import { answer } from "./corpus-data";
@@ -118,6 +119,17 @@ describe("a heading that differs from the draft", () => {
     await press("[data-use-outlines]");
     await vi.waitFor(() => expect(router.currentRoute.value.query).toMatchObject({ step: "content", mode: "edit" }));
     expect(buffers.get(bufferKey(SURVEY))).toEqual({ text: TEXT.replace("honest", "true"), expect: "e".repeat(64) });
+  });
+
+  it("leaves the draft's own text alone while the agent holds it, and still takes the draft's heading", async () => {
+    serve();
+    const { router } = await outline();
+    useHoldsStore().elsewhere[SURVEY] = true;
+    await settle();
+    expect(differs().querySelector("[data-heading-waits]")!.textContent).toBe("The agent is writing this draft. Take it back to edit it.");
+    expect(["[data-use-drafts]", "[data-use-outlines]"].map((one) => document.querySelector<HTMLButtonElement>(one)!.disabled)).toEqual([false, true]);
+    await press("[data-use-outlines]");
+    expect([router.currentRoute.value.query.mode, buffers.size]).toEqual([undefined, 0]);
   });
 
   it("changes the unsaved text it finds, and opens a skeleton in its own step", async () => {

@@ -6,6 +6,7 @@ import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { TAB, TAB_LIST } from "@/components/pageTabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { bufferKey, buffers } from "@/editor/buffers";
+import { onKept, unsavedFiles } from "@/editor/unsaved";
 import RunsView from "@/runs/RunsView.vue";
 import { TASK_MARKS } from "@/steps/marks";
 import DraftDocument from "@/workspace/DraftDocument.vue";
@@ -35,6 +36,10 @@ const more = ref(false);
 // Raised once a file that was not there is made: the document opened on its absence is opened again.
 const made = ref(0);
 const unsaved = reactive<Record<string, boolean>>(Object.fromEntries(FILES.map(({ name }) => [name, buffers.has(bufferKey(props.draft, name))])));
+onKept(() => {
+  const found = unsavedFiles(props.draft);
+  for (const { name } of FILES) unsaved[name] = found.includes(name);
+});
 const tab = computed(() => TABS.find(({ id }) => id === route.query.tab)?.id ?? "sections");
 const section = computed({
   get: () => (typeof route.query.part === "string" ? route.query.part : ""),
@@ -81,7 +86,7 @@ defineExpose({ reload: () => shown.value?.reload() });
     <TabsContent v-for="{ id, name } in FILES" :key="id" :value="id" class="flex min-h-0 flex-1 flex-col">
       <DraftDocument :key="made" :ref="keep" :draft="draft" :name="name" :mode="mode" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="onChanged?.()" @dirty="unsaved[name] = $event">
         <template #toolbar="{ fits, dirty, expect, editInView }">
-          <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :dirty="dirty" @mode="emit('mode', $event)" @changed="onChanged?.()" />
+          <DraftToolbar :draft="draft" :name="name" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :dirty="dirty" @mode="emit('mode', $event)" @changed="onChanged?.()" />
           <SectionsWrite v-if="id === 'sections'" :draft="draft" :there="expect !== ''" :dirty="dirty" @wrote="wrote(expect !== '')" />
         </template>
       </DraftDocument>

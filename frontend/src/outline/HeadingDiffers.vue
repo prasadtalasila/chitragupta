@@ -13,6 +13,7 @@ import { plural } from "@/paper/labels";
 import HeadingChoice from "@/skeleton/HeadingChoice.vue";
 import { renameInText } from "@/skeleton/renameInText";
 import { usePointsStore } from "@/stores/points";
+import { useHold } from "@/workspace/hold";
 
 import { type Outline, UNSAVED } from "./useOutline";
 
@@ -21,6 +22,7 @@ const store = usePointsStore();
 const router = useRouter();
 const problem = ref<string | null>(null);
 const draft = computed(() => props.outline.draft.value!);
+const hold = useHold(() => draft.value);
 const left = computed(() => store.isLeft(draft.value, props.mismatch));
 const cut = computed(() => {
   const { queries, picks } = props.section;
@@ -65,7 +67,7 @@ async function useOutlines(): Promise<void> {
   <Button v-if="left" size="xs" variant="ghost" data-heading-left class="mt-1" @click="store.leave(draft, mismatch, false)">This heading differs from the draft</Button>
   <section v-else data-heading-differs :aria-label="`The heading ${section.heading} differs from the draft`" class="border-s-skeleton-foreground bg-background mt-2 rounded-md border border-s-4 p-2">
     <p class="text-skeleton-foreground mb-1 font-semibold">This heading differs from the draft</p>
-    <HeadingChoice :mismatch="mismatch" size="sm" :waits="outline.dirty.value ? `${UNSAVED}.` : null" @draft="useDrafts" @outline="useOutlines" @leave="store.leave(draft, mismatch)">
+    <HeadingChoice :mismatch="mismatch" size="sm" :waits="outline.dirty.value ? `${UNSAVED}.` : null" :shut="hold.why()" @draft="useDrafts" @outline="useOutlines" @leave="store.leave(draft, mismatch)">
       <p v-if="cut" class="text-muted-foreground">{{ cut }}</p>
     </HeadingChoice>
     <p v-if="problem" role="alert" class="text-destructive mt-1">{{ problem }}</p>

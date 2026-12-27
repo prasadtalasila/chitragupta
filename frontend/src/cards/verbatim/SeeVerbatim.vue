@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, inject } from "vue";
 
 import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
+import EditorButton from "@/cards/EditorButton.vue";
 import { Button } from "@/components/ui/button";
 
 import { keyOf, VERBATIM } from "./context";
@@ -31,9 +32,9 @@ function then(act: (card: VerbatimCard) => unknown): void {
     @close="verbatim.seeing = null"
   >
     <template v-if="card.state !== 'accepted'" #footer>
-      <div class="flex justify-end gap-1.5">
+      <div class="flex items-center justify-end gap-1.5">
         <Button size="sm" variant="outline" :disabled="verbatim.busy" @click="then(verbatim.accept)">Accept</Button>
-        <Button size="sm" variant="outline" @click="then(verbatim.rephrase)">Rephrase</Button>
+        <EditorButton size="sm" over @press="then(verbatim.rephrase)">Rephrase</EditorButton>
       </div>
     </template>
   </PaperOverlay>

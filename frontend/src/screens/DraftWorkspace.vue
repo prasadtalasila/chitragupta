@@ -2,7 +2,6 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { getDraftText } from "@/api/draftText";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useDraftKey } from "@/composables/useDraftKey";
@@ -14,6 +13,7 @@ import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useSidePane } from "@/shell/useSidePane";
 import { useAgentStore } from "@/stores/agent";
+import { useHoldsStore } from "@/stores/holds";
 import { useLayoutStore } from "@/stores/layout";
 import { usePointsStore } from "@/stores/points";
 import { useShellStore } from "@/stores/shell";
@@ -23,6 +23,7 @@ import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
 import { type Group, mergedOf, prepMarks, stepOf, unwritten } from "@/workspace/catalogue";
 import StageChip from "@/workspace/StageChip.vue";
+import { useHold, useHoldWatch } from "@/workspace/hold";
 import { LAST_DRAFT_KEY, type Mode, modeOf } from "@/workspace/modes";
 import { ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
@@ -57,7 +58,11 @@ const entry = computed(() => load.value?.entry ?? null);
 const title = computed(() => entry.value?.title ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
 // The skeleton is there to be edited, so its step opens in Edit.
-const mode = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
+const asked = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
+const holds = useHoldsStore();
+const hold = useHold(() => draft.value);
+useHoldWatch(() => draft.value, false);
+const mode = computed(() => hold.mode(asked.value));
 const focus = computed(() => placeOf(route.query));
 const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value)).length);
 const ticks = useTicks(draft);
@@ -82,7 +87,7 @@ const side = computed(() => ({ load: load.value, entry: entry.value, ticked: tic
 
 async function loadText(found: string): Promise<void> {
   try {
-    const loaded = await getDraftText(found);
+    const loaded = await holds.read(found);
     if (found === draft.value) [text.value, textStage.value] = [loaded.text, loaded.stage ?? null];
   } catch {
     if (found === draft.value) text.value = null;
@@ -141,8 +146,12 @@ watch(
 );
 
 function choose(next: Mode): void {
+  if (hold.held.value && next !== "read") return hold.tell(step.value.file);
   setQuery({ mode: next === "read" && step.value.id !== "skeleton" ? undefined : next });
 }
+
+// The address leaves Edit too, so the page stays in Read once the draft is taken back.
+watch([hold.held, asked], ([held, now]) => held && now !== "read" && choose("read"), { immediate: true });
 
 // On the narrow tier the step's view is the Draft tab, which no `pane` opens, so choosing a step goes there.
 function select(id: string): void {
@@ -196,7 +205,7 @@ useShortcuts((action) => {
         <template #start><UsageBack /></template>
         <template v-if="stage && step.id !== 'skeleton'" #end><StageChip :stage="stage" /></template>
         <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" :planned="stage === 'skeleton-planned'" @select="select" />
-        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" @select="select" @mode="choose" @changed="refresh(draft)" />
+        <StepView v-if="draft && (hold.known.value || asked === 'read')" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" @select="select" @mode="choose" @changed="refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>

@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 
 import type { SourceCard } from "@/api/generated/review/sources";
+import EditorButton from "@/cards/EditorButton.vue";
 import { FLAGGED, startReason, supportSays } from "@/cards/sources/labels";
 import { Button } from "@/components/ui/button";
 
@@ -38,9 +39,9 @@ const flagged = computed(() => FLAGGED.includes(props.card.state));
       </p>
     </template>
     <template v-if="flagged" #footer>
-      <div class="flex justify-end gap-1.5">
+      <div class="flex items-center justify-end gap-1.5">
         <Button size="sm" variant="outline" :disabled="busy" @click="emit('accept')">Accept</Button>
-        <Button size="sm" variant="outline" @click="emit('rephrase')">Rephrase</Button>
+        <EditorButton size="sm" over @press="emit('rephrase')">Rephrase</EditorButton>
       </div>
     </template>
   </PaperOverlay>

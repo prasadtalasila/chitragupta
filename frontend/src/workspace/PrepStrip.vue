@@ -12,7 +12,7 @@ import { useHand } from "./useHand";
 const props = defineProps<{ draft: string; marks: Record<"scope" | "outline" | "evidence", PrepMark>; titleOnly: boolean; bound: boolean; planned?: boolean }>();
 const emit = defineEmits<{ select: [step: string] }>();
 const agent = useAgentStore();
-const { hand, handOrAsk, moving, bound: boundTo, problem } = useHand(() => props.draft, () => props.planned);
+const { hand, handOrAsk, moving, unsaved, bound: boundTo, problem } = useHand(() => props.draft, () => props.planned);
 
 const STEPS = [
   { id: "scope", label: "Scope", mark: "scope", step: "scope" },
@@ -42,6 +42,6 @@ const shown = computed(() => (props.titleOnly || props.planned) && !props.bound)
       </li>
     </ol>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
-    <HandMoveDialog v-model:open="moving" :draft="draft" :bound="boundTo" @confirm="hand" />
+    <HandMoveDialog v-model:open="moving" v-model:unsaved="unsaved" :draft="draft" :bound="boundTo" @confirm="hand" @saved="handOrAsk" />
   </nav>
 </template>

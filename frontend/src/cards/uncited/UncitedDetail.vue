@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
+import EditorButton from "@/cards/EditorButton.vue";
 import FindSource from "@/cards/FindSource.vue";
 import { Button } from "@/components/ui/button";
 
@@ -21,7 +22,7 @@ const where = computed(() => {
     <div class="flex flex-wrap gap-1.5">
       <Button size="xs" disabled>Find a source</Button>
       <Button size="xs" variant="outline" disabled>Accept</Button>
-      <Button size="xs" variant="outline" @click="uncited.editHere(card)">Edit here</Button>
+      <EditorButton size="xs" @press="uncited.editHere(card)">Edit here</EditorButton>
     </div>
   </div>
   <div v-else class="flex flex-col gap-1.5">
@@ -35,7 +36,7 @@ const where = computed(() => {
         <Button v-else size="xs" variant="outline" :disabled="uncited.busy || !uncited.ready" @click="uncited.accept(card)">{{ uncited.ready ? "Accept" : "re-checking…" }}</Button>
       </template>
       <Button v-else size="xs" variant="outline" :disabled="uncited.busy" @click="uncited.unaccept(card.id)">Unaccept</Button>
-      <Button size="xs" variant="outline" @click="uncited.editHere(card)">Edit here</Button>
+      <EditorButton size="xs" @press="uncited.editHere(card)">Edit here</EditorButton>
     </div>
     <FindSource v-if="row.state !== 'accepted'" :finder="uncited.finder" :of="keyOf(card)" />
   </div>
