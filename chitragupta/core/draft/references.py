@@ -120,6 +120,7 @@ class Plan(NamedTuple):
     replaces: str | None  # the present section's heading line, as the draft writes it
     namesake: bool  # an ordinary section of this name stays beside the one written
     more: int  # reference sections after the first, which stay
+    cites: str  # what it cites when `citekeys` is empty
 
     @property
     def text(self) -> str:
@@ -160,6 +161,7 @@ def plan_references(draft: str, heading: str) -> Plan:
     keys = used_citekeys("".join(lines[:first]) + "\n" + "".join(lines[end:]))
     rest = [heading_text(lines[row]) for row in heading_rows(lines) if not first <= row < end]
     more = sum(map(is_reference_title, rest))
+    listed = not keys and bool(used_citekeys("".join(lines)))
     names = [plain_title(title) for title in rest if not is_reference_title(title)]
     data = held
     if keys:
@@ -171,7 +173,9 @@ def plan_references(draft: str, heading: str) -> Plan:
             ["".join(raw[:first]).rstrip(), ending * 2, section, ending, *_after(raw[end:], ending)]
         ).encode("utf-8")
     replaces = None if start is None else lines[start].strip()
-    return Plan(path, held, keys, heading, data, replaces, plain_title(heading) in names, more)
+    namesake = plain_title(heading) in names
+    cites = LISTED_ONLY if listed else "no paper"
+    return Plan(path, held, keys, heading, data, replaces, namesake, more, cites)
 
 
 def _after(raw: list[str], ending: str) -> list[str]:
@@ -184,7 +188,7 @@ def papers_cited(citekeys: list[str]) -> str:
     return "the one paper" if len(citekeys) == 1 else f"the {len(citekeys)} papers"
 
 
-NOTHING_CITED = "The draft cites no paper, so no references were written."
+LISTED_ONLY = "no paper outside its reference section"
 
 
 @results.command(INVOCATION)
@@ -195,7 +199,8 @@ def build_references(draft: str, heading: str = "References") -> ReferencesPaylo
         raise NotFound(str(exc)) from exc
     path, keys = str(plan.path), plan.citekeys
     if not keys:
-        return ReferencesPayload(path=path, citekeys=[], said=NOTHING_CITED)
+        said = f"The draft cites {plan.cites}, so no references were written."
+        return ReferencesPayload(path=path, citekeys=[], said=said)
     write_unchanged("The references section", plan.path, plan.held, plan.data)
     said = f"Wrote the section {plan.heading}. It lists {papers_cited(keys)} the draft cites."
     return ReferencesPayload(path=path, citekeys=keys, said=said)

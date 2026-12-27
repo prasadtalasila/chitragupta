@@ -819,6 +819,16 @@ class TestSaid:
         said = references.build_references(str(draft))["said"]
         assert said == "The draft cites no paper, so no references were written."
 
+    def test_a_paper_cited_only_in_the_reference_section_is_told_apart(self, isolated_config):
+        draft = content_draft(isolated_config, "draft.md")
+        text = "Just prose.\n\n## References\n\n1. [@sample_dt_overview_2024]\n"
+        draft.write_text(text, encoding="utf-8")
+        said = references.build_references(str(draft))["said"]
+        assert said == (
+            "The draft cites no paper outside its reference section, so no references were written."
+        )
+        assert draft.read_text(encoding="utf-8") == text
+
 
 class TestHeadingGiven:
     @pytest.mark.parametrize("heading", ["", "   ", "\u00a0"])

@@ -110,7 +110,16 @@ def test_no_references_are_offered_for_a_draft_that_cites_nothing(project, clien
     (project / SURVEY).write_text("# D\n\nText.\n", encoding="utf-8")
     answer = confirm(client, REFERENCES, {"draft": SURVEY})
     assert answer.status_code == 422
-    assert "cites no paper" in answer.json()["refusal"]["message"]
+    assert "cites no paper, so" in answer.json()["refusal"]["message"]
+
+
+def test_a_draft_that_cites_only_in_its_reference_section_is_told_so(project, client):
+    text = "# D\n\nText.\n\n## References\n\n1. [@sample_dt_overview_2024]\n"
+    (project / SURVEY).write_text(text, encoding="utf-8")
+    answer = confirm(client, REFERENCES, {"draft": SURVEY})
+    assert answer.status_code == 422
+    said = answer.json()["refusal"]["message"]
+    assert "cites no paper outside its reference section, so" in said
 
 
 def test_acronyms_apply_answers_with_the_cores_payload(project, client):

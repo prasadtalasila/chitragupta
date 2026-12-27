@@ -139,7 +139,7 @@ def _references_said(arguments: dict[str, Any]) -> Confirmation:
             "corpus or correct the citation first."
         ) from exc
     if not plan.citekeys:
-        raise Refusal(f"`{draft}` cites no paper, so there are no references to write.")
+        raise Refusal(f"`{draft}` cites {plan.cites}, so there are no references to write.")
     where = (
         f"in place of `{plan.replaces}` and everything under it, up to the next heading"
         if plan.replaces
