@@ -1,3 +1,6 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -159,6 +162,30 @@ describe("Edit here, on a copy of the sample project", () => {
     await rested(page);
     expect(await chosen(page)).toHaveLength(1);
     expect(await page.$eval("[data-document]", (found) => found.getAttribute("data-mode"))).toBe("read");
+  });
+
+  it.each([
+    ["wider than its pane", PHONE],
+    ["no wider than its pane", { width: 1440, height: 900, tier: "wide" }],
+  ])("takes the keys after a press on a cell of a table %s", async (_, size) => {
+    const row = (cell: string) => `|${` ${cell} |`.repeat(20)}`;
+    writeFileSync(join(app.project, "content/drafts/dt-overview/table.md"), `# Table\n\nBefore.\n\n${[row("A"), row("---"), row("x")].join("\n")}\n\nAfter.\n`);
+    mkdirSync(join(app.project, "content/dossiers/dt-overview/table"), { recursive: true });
+    writeFileSync(join(app.project, "content/dossiers/dt-overview/table/scope.md"), "# Scope\n");
+    const key = (name: "ArrowDown" | "ArrowUp" | "Enter") => page.keyboard.press(name);
+    const at = () => page.$eval(READ, (pane) => [...pane.children].indexOf(document.activeElement!));
+    await openDraft(page, "#/drafts/dt-overview/table", size);
+    await page.waitForSelector(`${READ} .help-table td`);
+    expect(await page.$eval(`${READ} .help-table`, (box) => [box.scrollWidth > box.clientWidth, box.getAttribute("role")])).toEqual(size === PHONE ? [true, "region"] : [false, null]);
+    const table = await page.$eval(READ, (pane) => [...pane.children].findIndex((block) => block.querySelector(".help-table")));
+    await page.mouse.click(...(await words(page, `${READ} .help-table td`)));
+    await key("ArrowDown");
+    expect(await at()).toBe(table + 1);
+    await key("ArrowUp");
+    expect(await at()).toBe(table);
+    await page.mouse.click(...(await words(page, `${READ} .help-table td`)));
+    await key("Enter");
+    expect(await cursorLine(page)).toContain("|");
   });
 
   it("marks nothing at the end of a swipe by touch", async () => {

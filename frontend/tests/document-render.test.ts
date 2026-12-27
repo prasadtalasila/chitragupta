@@ -157,7 +157,7 @@ describe("the Read renderer", () => {
 
   it("puts a table in a box that scrolls and Tab reaches, inside the block that carries its line", () => {
     const drawn = html("One.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n");
-    expect(drawn).toContain('<div data-line="3"><div class="help-table" tabindex="0"><table>');
+    expect(drawn).toContain('<div data-line="3"><div class="help-table" tabindex="0" role="region" aria-label="Table"><table>');
     expect(drawn).toContain("</table></div></div>");
   });
 

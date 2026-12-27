@@ -1,6 +1,7 @@
 import { useEventListener } from "@vueuse/core";
 import { nextTick, readonly, type Ref, ref, watch, type WatchSource } from "vue";
 
+import { holderOf } from "@/lib/tableBoxes";
 import { usePresses } from "@/panes/presses";
 
 import { pressSelected } from "./pointer";
@@ -33,7 +34,7 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
   const place = ref<Place>({ top: 0, left: null, heading: false });
 
   const block = () => reader.value?.scroller().querySelector<HTMLElement>("[data-chosen]") ?? null;
-  const focusable = () => block()?.closest<HTMLElement>("[tabindex]");
+  const focusable = () => block()?.closest<HTMLElement>("[tabindex]:not(.help-table)");
 
   // One Esc closes one thing: with the focus in a menu, a card or the agent's box it is theirs.
   function mine(target: Node): boolean {
@@ -91,7 +92,7 @@ export function useChosenBlock(reader: Ref<BlockReader | null>, offered: Ref<boo
 
   function tab(event: KeyboardEvent): void {
     const found = block();
-    if (event.key !== "Tab" || event.shiftKey || !found || !(event.target as Element).contains(found)) return;
+    if (event.key !== "Tab" || event.shiftKey || !found || !holderOf(event.target as HTMLElement).contains(found)) return;
     event.preventDefault();
     event.stopPropagation();
     found.closest("[data-read-text]")!.querySelector<HTMLElement>(EDIT_HERE)!.focus();
