@@ -10,6 +10,7 @@ import { alerts, choose, chosen, drop, find, refusal, SENT, sending, UPLOAD } fr
 import { answer } from "./corpus-data";
 import { unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
+import { reasonOf } from "./reasons-dom";
 
 const OTHER = new File(["y"], "other.tar.gz");
 const choosing = () => find("[data-restore-choose]");
@@ -53,7 +54,7 @@ function held() {
 describe("the file a restore starts from", () => {
   it("opens on Choose a file, which opens the browser's own chooser, with nothing to send yet", async () => {
     expect(document.activeElement).toBe(choosing());
-    expect(sending().disabled).toBe(true);
+    expect([sending().disabled, reasonOf(sending())]).toEqual([true, "Choose a file first."]);
     const clicked = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => undefined);
     choosing().click();
     expect(clicked).toHaveBeenCalledTimes(1);
@@ -62,7 +63,7 @@ describe("the file a restore starts from", () => {
 
   it("takes a file by choosing it, then sends the file itself and hands on the name it was kept under", async () => {
     await choose(SENT);
-    expect(chosen()).toBe(SENT.name);
+    expect([chosen(), reasonOf(sending())]).toEqual([SENT.name, null]);
     sending().click();
     await settle();
     const [path, init] = fetcher.mock.calls[0] as [string, RequestInit];

@@ -8,6 +8,7 @@ import { DIFF, held } from "./versions-diff-dom";
 
 const WAIT = "Wait for the running action to finish.";
 const UNREAD = "Back up… needs the list of backup files, which could not be read.";
+const READING = "Back up… waits for the list of backup files, which is being read.";
 const LATER = "[data-versions] button:disabled";
 
 let observer: ReturnType<typeof stubResizeObserver>;
@@ -49,8 +50,10 @@ describe("why a button of the Versions step is off", () => {
 
   it("is that the backup files are being read, or could not be", async () => {
     await at(observer, { backups: "never" });
-    expect(reasons()).toEqual(reasons().map(() => "Reading the backup files…"));
-    expect(reasons().length).toBeGreaterThan(1);
+    expect(reasonOf(find("[data-version-backup]"))).toBe(READING);
+    expect(find("[data-versions-snapshot]").parentElement!.textContent).toContain(READING);
+    expect(reasonOf(find("[data-backup-everything]"))).toBe("Reading the backup files…");
+    expect(reasons()).not.toContain(null);
     unmountAll();
     await at(observer, { backups: 500 });
     expect(reasonOf(find("[data-version-backup]"))).toBe(UNREAD);

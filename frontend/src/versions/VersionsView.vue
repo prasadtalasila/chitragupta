@@ -29,6 +29,7 @@ import { ofFiles, useRuns, WAIT } from "./runs";
 const EVERYTHING = "back up everything";
 const EXPORT = "/api/draft/dossier/export";
 const NO_LIST = "Back up… needs the list of backup files, which could not be read.";
+const LIST_WAITS = "Back up… waits for the list of backup files, which is being read.";
 const FROM_FILE = "[data-backup-restore-file]";
 const RESTORE = "/api/draft/dossier/restore/force";
 const SNAPSHOT: ConfirmOptions = {
@@ -77,9 +78,10 @@ onMounted(backups.load);
 const isNew = (entry: VersionEntry) => made.value !== null && [folderOf(entry), entry.label].includes(made.value);
 const waits = (what: string) => busy.value !== null && busy.value !== what;
 const noList = computed(() => backups.name.value === null && backups.unread.value !== "");
-// The id of the line that says why a button is off. While the files are read, theirs says so.
+const whyText = computed(() => (busy.value !== null ? WAIT : noList.value ? NO_LIST : backups.name.value === null ? LIST_WAITS : null));
+// The id of the line that says why a button is off.
 const why = (what: string) => (waits(what) ? "versions-why" : undefined);
-const whyNoBackup = (what: string) => why(what) ?? (noList.value ? "versions-why" : backups.name.value === null ? "backup-files-state" : undefined);
+const whyNoBackup = (what: string) => (waits(what) || backups.name.value === null ? "versions-why" : undefined);
 
 // Never taken from where the person moved it. The new row stands in for one the new list no longer holds.
 async function focusBack(button: string, instead = "[data-new] [data-version-rollback]"): Promise<void> {
@@ -230,7 +232,7 @@ function backUpEverything(rendered: boolean): Promise<void> {
     <p v-if="unread" role="alert" class="text-destructive">{{ unread }}</p>
     <template v-if="entries">
       <div class="flex items-center justify-end gap-2">
-        <p v-if="busy !== null || noList" id="versions-why" class="text-muted-foreground me-auto text-xs">{{ busy !== null ? WAIT : NO_LIST }}</p>
+        <p v-if="whyText" id="versions-why" class="text-muted-foreground me-auto text-xs">{{ whyText }}</p>
         <Button data-versions-snapshot size="sm" :disabled="waits('snapshot')" :aria-describedby="why('snapshot')" @click="snapshot">Take a snapshot…</Button>
       </div>
       <ChangeReport v-if="report" :key="report.nth" :draft="draft" :entry="report.entry" :found="report.found" :runs="runs" @close="closeReport" />

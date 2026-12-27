@@ -8,7 +8,9 @@ import { PASSING, PASSING_TITLE } from "./draft-dom";
 import { expectFolded, stubResizeObserver, unmountAll } from "./helpers";
 import { BOOKS, LIST, type Plan } from "./landing-data";
 import { button, landingAt, settle, stubLanding, treeItem, treeLabels } from "./landing-dom";
+import { reasonOf } from "./reasons-dom";
 import { RESTORED } from "./steps-data";
+import { held } from "./versions-diff-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -84,6 +86,19 @@ describe("restoring from Home", () => {
     await useLandingStore().load();
     await settle();
     expect(treeItem("Tutorial").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("says beside the button that it waits for its own restore", async () => {
+    const { fetcher } = await home();
+    expect(reasonOf(restore())).toBeNull();
+    const release = held(fetcher, RESTORE);
+    await upload();
+    find("[data-confirm-go]").click();
+    await settle();
+    expect([(restore() as HTMLButtonElement).disabled, reasonOf(restore())]).toEqual([true, "Wait for the restore to finish."]);
+    release();
+    await vi.waitFor(() => expect((restore() as HTMLButtonElement).disabled).toBe(false));
+    expect(reasonOf(restore())).toBeNull();
   });
 
   it("opens them in a project that had no draft", async () => {

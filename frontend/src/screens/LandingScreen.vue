@@ -62,7 +62,8 @@ onBeforeUnmount(() => (shell.landingNotice = null));
             <ContinueList :reveal="written">
               <template #start>
                 <Button v-if="!cardsShown" variant="outline" size="sm" data-new-draft @click="cardsOpen = true"><Plus aria-hidden="true" />New draft</Button>
-                <Button variant="outline" size="sm" data-home-restore :disabled="restoring" @click="pick">Restore from a file…</Button>
+                <span v-if="restoring" id="home-restore-waits" class="text-muted-foreground text-xs">Wait for the restore to finish.</span>
+                <Button variant="outline" size="sm" data-home-restore :disabled="restoring" :aria-describedby="restoring ? 'home-restore-waits' : undefined" @click="pick">Restore from a file…</Button>
               </template>
               <template #told>
                 <div v-if="told.length" data-home-restored class="rounded-md border p-2 text-sm break-words">

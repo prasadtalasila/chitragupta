@@ -39,8 +39,8 @@ const problem = computed(() => (inForm.value && (more.value || props.result.need
 const waits = computed(() => props.runs.running !== null && !formRuns.value);
 const authorship = computed(() => props.check.aid === "authorship");
 const blocked = computed(() => (props.runs.running === null ? null : waitFor(props.runs.running, props.runs.several)));
-// Its own run shows on its button, and is said here for the forms it disables.
-const saysWait = computed(() => waits.value && (!mine.value || more.value || authorship.value || Boolean(props.result.needs)));
+// Its own run shows on its button, and is said here for the forms it disables; the run that makes its PDF is not that one.
+const saysWait = computed(() => waits.value && (!mine.value || making.value || more.value || authorship.value || Boolean(props.result.needs)));
 // The paper a link asks about. Authorship names none.
 const only = computed(() => (authorship.value ? undefined : props.paper));
 const named = computed(() => {
@@ -115,7 +115,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     <FindingsTable v-else-if="named?.length" :key="only" :findings="named" :finds="check.finds" class="w-full" />
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">
-      <Button v-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-describedby="saysWait && !mine ? 'check-waits' : undefined" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
+      <Button v-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-describedby="saysWait && !running ? 'check-waits' : undefined" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
       <span v-if="saysWait && !result.needs" id="check-waits" data-check-waits class="text-muted-foreground text-xs">{{ blocked }}</span>
       <Button v-if="result.files.md" data-read-report size="sm" variant="outline" :aria-expanded="whole" @click="whole = !whole">{{ whole ? "Close the report" : "Read the report" }}</Button>
       <DownloadMenu v-if="filed" :name="check.label" :files="result.files" :makes="!result.files.pdf && !result.needs" :making="making" :blocked="blocked" @make="make" @failed="undownloaded = writeProblem($event, 'file')" />

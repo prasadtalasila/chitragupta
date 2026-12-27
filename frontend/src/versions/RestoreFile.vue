@@ -112,12 +112,13 @@ onBeforeUnmount(() => {
       </div>
       <p role="status" class="text-sm break-all empty:hidden">{{ sending ? "Uploading…" : file?.name }}</p>
       <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
-      <DialogFooter>
+      <DialogFooter class="sm:items-center">
+        <p v-if="!file" id="restore-needs" class="text-muted-foreground text-xs sm:me-auto">Choose a file first.</p>
         <DialogClose as-child>
           <Button variant="outline" data-restore-cancel>Cancel</Button>
         </DialogClose>
         <!-- Never disabled while it sends: the button would lose focus to the page behind. -->
-        <Button data-restore-send class="aria-disabled:opacity-50" :disabled="!file" :aria-disabled="sending !== null || undefined" @click="send">Continue</Button>
+        <Button data-restore-send class="aria-disabled:opacity-50" :disabled="!file" :aria-describedby="file ? undefined : 'restore-needs'" :aria-disabled="sending !== null || undefined" @click="send">Continue</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

@@ -43,6 +43,18 @@ describe("why a run is not offered on the Checks page", () => {
     expect(find("[data-checks]").textContent).not.toContain("Wait for");
   });
 
+  it("is that its own PDF is being made", async () => {
+    const { fetcher } = await checksAt(observer, {}, "&check=uncited");
+    const release = held(fetcher, "/api/review/uncited/write");
+    await press("[data-check-download]");
+    await press("[data-download=make]");
+    expect([find<HTMLButtonElement>(RUN).disabled, reasonOf(find(RUN))]).toEqual([true, ONE]);
+    release();
+    await vi.waitFor(() => expect(find<HTMLButtonElement>(RUN).disabled).toBe(false));
+    await shown();
+    expect([reasonOf(find(RUN)), find("[data-check-waits]")]).toEqual([null, null]);
+  });
+
   it("is that several run, which can be stopped, also where only a query form shows", async () => {
     const checks = checksOf().map((each) => (each.aid === "coverage" ? check("coverage", { ...NOT_RUN, needs: "No search is recorded for this draft." }) : each));
     const { fetcher } = await checksAt(observer, { checks }, "&check=coverage");
