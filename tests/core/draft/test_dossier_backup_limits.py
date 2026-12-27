@@ -6,7 +6,7 @@ import tarfile
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, _archive_checks
+from chitragupta.core.draft.dossier import DossierError, _archive_checks, _archive_portable
 from chitragupta.core.draft.dossier._archive import restore
 from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from tests.archive_kit import headers_only, huge, tar_of, tar_with
@@ -136,8 +136,10 @@ def test_headers_have_a_total_of_their_own(archive, monkeypatch, bound):
 MANY_FOLDERS = "Its files are in too many folders to read safely."
 
 
+@pytest.mark.parametrize("windows", [True, False])
 @pytest.mark.parametrize("folder", ["x/", "./", "/"])
-def test_the_parts_of_all_names_have_a_total(archive, monkeypatch, folder):
+def test_the_parts_of_all_names_have_a_total(archive, monkeypatch, folder, windows):
+    monkeypatch.setattr(_archive_portable, "_WINDOWS", windows)
     tar_of(archive, *(f"drafts/{folder * 48}{number}.md" for number in range(10)))
     _limit(monkeypatch, "SENT", parts=500)
     assert _problem() is None
@@ -335,9 +337,18 @@ def test_names_that_only_begin_alike_are_taken(archive):
     assert _problem() is None
 
 
-def test_files_and_folders_that_differ_only_in_case_are_taken(archive):
-    tar_of(archive, "drafts/A.md", "drafts/a.md", _folder("drafts/B"), "drafts/b/c.md")
+def test_folders_that_differ_only_in_case_are_taken(archive):
+    tar_of(archive, "drafts/a.md", _folder("drafts/B"), "drafts/b/c.md", "drafts/B/d.md")
     assert _problem() is None
+
+
+@pytest.mark.parametrize("one_case", [True, False])
+def test_files_that_differ_only_in_case_are_taken_where_the_disk_tells_them_apart(
+    archive, monkeypatch, one_case
+):
+    monkeypatch.setattr(_archive_portable, "ignores_case", lambda: one_case)
+    tar_of(archive, "drafts/A.md", "drafts/a.md")
+    assert (_problem() is None) is not one_case
 
 
 EMPTY = gzip.compress(b"")

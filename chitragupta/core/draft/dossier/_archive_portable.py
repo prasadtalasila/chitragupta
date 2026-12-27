@@ -31,6 +31,7 @@ def unfit(name: str, windows: bool) -> str | None:
     if windows and any(
         part.endswith((".", " ")) or _REFUSED.search(part) or _RESERVED.fullmatch(part)
         for part in name.split("/")
+        if part != "."  # Not a name: the file is written without it.
     ):
         return "is not a name a file can have on Windows"
     return None
