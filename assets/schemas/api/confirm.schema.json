@@ -34,6 +34,19 @@
     },
     "snapshot": {
       "type": "boolean"
+    },
+    "action": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "blocked": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -42,7 +55,9 @@
     "details",
     "choices",
     "expect",
-    "snapshot"
+    "snapshot",
+    "action",
+    "blocked"
   ],
   "additionalProperties": false
 }

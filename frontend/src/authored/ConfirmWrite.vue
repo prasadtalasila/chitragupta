@@ -30,9 +30,9 @@ primary button, named for the write, posts anything. -->
   <Dialog :open="store.pending !== null" @update:open="store.cancel()">
     <DialogContent data-confirm-write @open-auto-focus="focusCancel">
       <DialogHeader>
-        <DialogTitle>{{ store.confirmation?.title ?? store.pending?.action }}</DialogTitle>
+        <DialogTitle>{{ store.last?.title ?? store.pending?.action }}</DialogTitle>
         <DialogDescription>
-          <template v-if="store.confirmation">{{ store.confirmation.text }}</template>
+          <span v-if="store.confirmation" id="confirm-text">{{ store.confirmation.text }}</span>
           <template v-else-if="store.missing">Give the {{ field!.label.toLowerCase() }} first.</template>
           <template v-else-if="!store.problem">Checking what this writes…</template>
         </DialogDescription>
@@ -81,7 +81,7 @@ primary button, named for the write, posts anything. -->
         <DialogClose as-child>
           <Button variant="outline" data-confirm-cancel>Cancel</Button>
         </DialogClose>
-        <Button data-confirm-go :disabled="!store.confirmation || store.asking" @click="store.go()">{{ store.pending?.action }}</Button>
+        <Button data-confirm-go :disabled="!store.confirmation || store.confirmation.blocked || store.asking" :aria-describedby="store.confirmation?.blocked ? 'confirm-text' : undefined" @click="store.go()">{{ store.last?.action ?? store.pending?.action }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>

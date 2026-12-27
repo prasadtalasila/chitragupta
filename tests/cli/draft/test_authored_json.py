@@ -133,6 +133,7 @@ class TestDossier:
         )
         record.changed()
         assert bare["command"].endswith(f"mark-revision {_q(dossier_draft)} --json")
+        dossier_draft.write_text("# Changed\n", encoding="utf-8")
         record = _record(capsys, written)
         snapped = assert_same_dict(
             "draft dossier snapshot",
@@ -141,8 +142,12 @@ class TestDossier:
             between=record.between,
         )
         changed = record.changed()
-        _keys(snapped, "draft", "snapshot", "number", "label")
-        assert snapped["label"] == "to supervisor" and changed
+        _keys(snapped, "draft", "snapshot", "number", "label", "taken", "said")
+        assert snapped["label"] == "to supervisor" and snapped["taken"] and changed
+        skipped = assert_same_dict(
+            "draft dossier snapshot", [str(dossier_draft), "--label", "again"], capsys
+        )
+        assert (skipped["label"], skipped["taken"]) == ("to supervisor", False)
 
     def test_a_snapshot_the_store_refuses_writes_nothing(self, dossier_draft, capsys, written):
         dossier.init(dossier_draft, "survey")

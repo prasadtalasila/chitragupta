@@ -73,7 +73,7 @@ export function outlineServer(plan: OutlinePlan = {}) {
       return plan.pick ? plan.pick() : answer(picked({ draft, heading }));
     }
     if (path === "/api/draft/dossier/list") return plan.list ? plan.list() : answer(dossierList(["survey", "notes"]));
-    if (path === "/api/confirm") return answer({ title: "Log this retrieval?", text: "This runs the retrieval.", details: [], choices: null, expect: "c".repeat(64), snapshot: false });
+    if (path === "/api/confirm") return answer({ title: "Log this retrieval?", text: "This runs the retrieval.", details: [], choices: null, expect: "c".repeat(64), snapshot: false, action: null, blocked: false });
     if (path.endsWith("/log")) return answer({ payload: loggedPayload(path, JSON.parse(String(init?.body)) as Record<string, string>, plan.logged), snapshot: null, gate: null });
     if (path.startsWith("/api/draft/retrieve/search")) return plan.search ? plan.search() : answer({ ...searchAnswer(query.get("q")!, HIT_ROWS), unit: query.get("unit") });
     if (path.startsWith("/api/draft/retrieve/evidence")) {

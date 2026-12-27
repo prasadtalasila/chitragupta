@@ -20,7 +20,7 @@ vi.setConfig({ testTimeout: 15_000 });
 
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
-const CONFIRMED = { title: "Sure?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
+const CONFIRMED = { title: "Sure?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false, action: null, blocked: false };
 const AGENDA = { path: "content/review/a.agenda.json", filed_at: "t", older_than_draft: false, items: [{ id: "a1", class: "missing-citekey", summary: "A missing citekey", section: null, citekey: null }] };
 const FILED = { payload: FILED_AGENDA, snapshot: null, gate: null };
 const STARTED = { payload: { ...ENVELOPE, verb: "draft spec init", path: "p", book: "content/drafts/mine", scaffolded: [] }, snapshot: null, gate: null };

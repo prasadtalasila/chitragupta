@@ -591,17 +591,6 @@ def _boundaries(draft):
     return [line.split(" | ")[2] for line in lines if "| revision |" in line]
 
 
-def test_new_revision_takes_the_version_even_when_nothing_changed(isolated_config):
-    draft = _draft()
-    dossier.init(draft, "survey")
-
-    build_dossier_snapshot(str(draft), "a", new_revision=True)
-    build_dossier_snapshot(str(draft), "b", new_revision=True)
-
-    assert [snap.label for snap in _versions.list_versions(draft)] == ["a", "b"]
-    assert _versions.resolve(draft, "b").number == 2
-
-
 def test_new_revision_adds_one_boundary_row_with_the_label(isolated_config):
     draft = _draft()
     dossier.init(draft, "survey")

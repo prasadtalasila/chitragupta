@@ -30,14 +30,16 @@ top-level files to
 `draft dossier rollback` can put all of it back
 ([Rolling back to any version](DRAFT-ITERATION.md#-rolling-back-to-any-version)).
 
-- **Snapshots are numbered** `001`, `002`, and so on. A named one is
-  always taken, even when the draft has not changed since the last.
+- **Snapshots are numbered** `001`, `002`, and so on. None is taken when
+  the draft, its figures and its dossier are the same as in the latest one:
+  the command says so and names that version. Your label is then not kept, so
+  use the version's number with `--against` and `rollback`.
 - **The label is required.** It must hold a Latin letter, accented or not,
   or two groups of digits, such as `2026-12`. A number alone is refused (so
   `--against 3` always means version 3), and so is a label used before.
 - **Others are taken for you**: an unlabelled one by every
-  `dossier mark-revision` when the draft or its dossier changed, and
-  others by the webapp, carries, rollbacks, `draft style fix` and
+  `dossier mark-revision` when the draft, its figures or its dossier
+  changed, and others by the webapp, carries, rollbacks, `draft style fix` and
   finished skills
   ([which, and when](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)).
 

@@ -40,7 +40,7 @@ def render_versions(payload: DossierVersionsPayload) -> str:
 
 
 def snapshot_lines(payload: DossierSnapshotPayload) -> Iterator[Line]:
-    yield out(f"Snapshot {payload['snapshot']} of {payload['draft']}\n")
+    yield out(f"{payload['said']}\n")
 
 
 def render_snapshot(payload: DossierSnapshotPayload) -> str:

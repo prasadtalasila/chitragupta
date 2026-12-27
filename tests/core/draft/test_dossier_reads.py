@@ -262,6 +262,8 @@ class TestBuildDossierSnapshot:
             "snapshot": "001-sent-to-supervisor",
             "number": 1,
             "label": "sent to supervisor",
+            "taken": True,
+            "said": f"Snapshot 001-sent-to-supervisor of {dossier.draft_relpath(draft)}",
             "notes": [],
         }
 

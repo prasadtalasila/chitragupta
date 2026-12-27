@@ -65,7 +65,7 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
 
   afterAll(() => app?.close());
 
-  it("shows what changed since a snapshot taken before an edit", async () => {
+  it("takes a snapshot under the label given", async () => {
     await page.click("[data-versions-snapshot]");
     await page.waitForSelector(`${CONFIRM} input[name="label"]`);
     await page.type(`${CONFIRM} input[name="label"]`, LABEL);
@@ -74,7 +74,30 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
     await page.waitForSelector("[data-version][data-new]");
     expect(await words(page, "[data-version][data-new]")).toContain(LABEL);
     row = `[data-version="${await page.$eval("[data-version][data-new]", (found) => found.getAttribute("data-version"))}"]`;
+    expect(app.problems).toEqual([]);
+  });
 
+  it("takes no second one while nothing has changed, says so as the dialog opens, and still starts a revision pass", async () => {
+    const taken = await page.$$eval("[data-version]", (found) => found.length);
+    await page.click(VERSIONS);
+    await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("so there is no new version to take."), {}, CONFIRM);
+    expect(await words(page, CONFIRM)).toContain(`Nothing has changed since 001, ${LABEL}`);
+    await page.type(`${CONFIRM} input[name="label"]`, "round two");
+    await page.waitForFunction((where) => document.querySelector(where)?.textContent?.includes("so there is no new version to take."), {}, CONFIRM);
+    expect(await page.$(READY)).toBeNull();
+    expect(await seriousViolations(page)).toEqual([]);
+    await page.click(`${CONFIRM} input[name="new_revision"]`);
+    await page.waitForSelector(READY);
+    expect(await words(page, READY)).toBe("Start a revision pass");
+    await page.click(READY);
+    await page.waitForSelector("[data-versions-done]");
+    expect(await words(page, "[data-versions-done]")).toBe(`Nothing has changed since 001, ${LABEL}. No new version was taken. A new revision pass was started: round two.`);
+    expect(await page.$$eval("[data-version]", (found) => found.length)).toBe(taken);
+    expect(readFileSync(join(app.project, "content/dossiers/dt-overview/survey/retrieval.md"), "utf8")).toContain("| revision | round two |");
+    expect(app.problems).toEqual([]);
+  });
+
+  it("shows what changed since that snapshot, after an edit", async () => {
     await go(page, `${AT}?step=content&mode=edit`, ".cm-content");
     await (await page.waitForSelector(".cm-content ::-p-text(The phrase)"))!.click();
     await page.keyboard.press("Home");

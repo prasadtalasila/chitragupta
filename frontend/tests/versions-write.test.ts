@@ -68,8 +68,6 @@ describe("a write from the Versions step", () => {
     expect(find("[data-versions] h3").textContent).toBe("Versions in this project");
     press(top());
     await settle();
-    expect(find("[data-confirm-write] h2").textContent).toBe("Take a snapshot");
-    expect(find("[data-confirm-write]").textContent).toContain("Give the label first.");
     await label("before");
     find('[data-confirm-write] input[name="new_revision"]').click();
     plan.versions = versions([...HISTORY.slice(0, 4), TAKEN]);

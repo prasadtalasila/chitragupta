@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import { useConfirmStore } from "@/stores/confirm";
 
@@ -75,6 +76,7 @@ describe("why a button of the Versions step is off", () => {
     if (label) {
       label.value = "one";
       label.dispatchEvent(new Event("input"));
+      await nextTick();
     }
     await asked();
     const answered = fetcher.getMockImplementation()!;

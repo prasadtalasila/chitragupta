@@ -71,7 +71,9 @@ comma in its title splits the name), tell the user so and present.
 
 `python -m chitragupta.draft dossier snapshot content/drafts/<path>
 --label "<name>"` keeps the draft as a named version a later diff can
-take `--against`. Run it only with a name the user gave, such as "the
-version I sent my supervisor"; never invent a milestone.
+take `--against`. When nothing has changed since the latest version it
+takes none and names that one: give its number to `--against`. Run it
+only with a name the user gave, such as "the version I sent my
+supervisor"; never invent a milestone.
 `python -m chitragupta.draft dossier versions content/drafts/<path>`
 lists what exists.

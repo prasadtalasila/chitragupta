@@ -21,7 +21,7 @@ it("confirms an answer and posts it back to back", async () => {
   const sent: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn((path: string, init: RequestInit) => {
     sent.push([path, JSON.parse(String(init.body))]);
-    if (path === "/api/confirm") return answer({ title: "t", text: "t", details: [], choices: null, expect: EXPECT, snapshot: false });
+    if (path === "/api/confirm") return answer({ title: "t", text: "t", details: [], choices: null, expect: EXPECT, snapshot: false, action: null, blocked: false });
     return answer({ payload: points(), snapshot: null, gate: null });
   }));
   expect((await settlePoint(DRAFT, "0a1b2c3d", "cut")).uncertain).toHaveLength(1);

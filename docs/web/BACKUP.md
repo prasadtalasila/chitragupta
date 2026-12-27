@@ -66,8 +66,13 @@ says what each one keeps.
 3. Tick **Also start a new revision pass** if you are about to revise. The
    retrieval log then counts the searches of the next pass apart from the
    earlier ones.
-4. Confirm. The snapshot is taken even when nothing changed since the last
-   one.
+4. Confirm.
+
+When the draft, its figures and its dossier are the same as in the latest
+version, there is nothing to take. The dialog says so as it opens, names that
+version, and keeps its button off. With the box ticked, the button reads
+**Start a revision pass**, and starts one under your label without a new
+version.
 
 ![Backup › Versions: the dialog that asks for a snapshot's label, holding
 "before the review", with the tick box that also starts a new revision

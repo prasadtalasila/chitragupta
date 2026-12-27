@@ -127,6 +127,15 @@ REGISTER = {
         "_routes/draft_said.py",
         "chitragupta.core.draft.dossier._versions_commands.check_label",
     ): AUTHORED,
+    (
+        "_routes/draft_said.py",
+        "chitragupta.core.draft.dossier._versions_commands.unchanged_since",
+    ): AUTHORED,
+    ("_routes/draft_said.py", "chitragupta.core.draft.dossier._versions_commands.named_as"): PURE,
+    (
+        "_routes/draft_authored.py",
+        "chitragupta.core.draft.dossier._versions_commands.compared_files",
+    ): AUTHORED,
     ("_routes/draft_said.py", "chitragupta.core.draft.references.plan_references"): AUTHORED,
     ("_routes/draft_said.py", "chitragupta.core.draft.references.papers_cited"): PURE,
     (

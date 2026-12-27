@@ -34,6 +34,19 @@ def test_snapshot_command_starts_a_revision_pass_when_asked(isolated_config):
     assert "| revision | b |" in log.read_text(encoding="utf-8")
 
 
+def test_snapshot_command_says_when_nothing_changed_and_exits_0(isolated_config, capsys):
+    draft = _draft()
+    assert dossier_cli.main(["snapshot", str(draft), "--label", "a"]) == 0
+    capsys.readouterr()
+
+    assert dossier_cli.main(["snapshot", str(draft), "--label", "b", "--new-revision"]) == 0
+
+    assert capsys.readouterr().out == (
+        "Nothing has changed since 001, a. No new version was taken. "
+        "A new revision pass was started: b.\n"
+    )
+
+
 @pytest.mark.parametrize("bad", ["2024", "!!!"])
 def test_snapshot_command_bad_label_exits_1(isolated_config, capsys, bad):
     draft = _draft()

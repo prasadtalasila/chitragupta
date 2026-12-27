@@ -15,9 +15,13 @@ from chitragupta.core.draft.dossier._versions import (
     MANUAL,
     Snapshot,
     _checked_slug,
+    latest_kept,
     list_versions,
-    take,
+    take_or_held,
 )
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_same import holds
+from chitragupta.core.draft.spec import digest
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import EnvironmentRefused, NotFound
@@ -28,6 +32,8 @@ class DossierSnapshotPayload(Envelope, results.Noted):
     snapshot: str
     number: int
     label: str
+    taken: bool  # false when nothing changed: the version named is the one that holds the text
+    said: str  # the result as sentences
 
 
 SNAPSHOT = Invocation(
@@ -36,6 +42,23 @@ SNAPSHOT = Invocation(
     Option("label", "--label"),
     Flag("new_revision", "--new-revision"),
 )
+
+
+def unchanged_since(draft: Path) -> Snapshot | None:
+    """The version `dossier snapshot` would name instead of taking one."""
+    snap = latest_kept(list_versions(draft))
+    if snap is None or not draft.is_file():
+        return None
+    raw = draft.read_bytes()
+    same = holds(snap, draft, raw, digest(_as_read_text(raw, draft)), with_dossier=True)
+    return snap if same else None
+
+
+def compared_files(draft: Path) -> list[Path]:
+    """What decides that, beside the draft and its dossier's files."""
+    text = _as_read_text(draft.read_bytes(), draft) if draft.is_file() else ""
+    snap = latest_kept(list_versions(draft))
+    return [*(path for _, path in figure_files(draft, text)), *([snap.manifest] if snap else [])]
 
 
 def check_label(draft: str, label: str) -> None:
@@ -52,25 +75,43 @@ def build_dossier_snapshot(
         raise NotFound(f"No such draft: {draft}")
     if new_revision:
         refuse_in_flight("The snapshot", [dossier_dir(path) / RETRIEVAL_MD])
-    snap = take(path, trigger=MANUAL, label=label, with_dossier=True)
+    snap, taken = take_or_held(
+        path, trigger=MANUAL, label=label, with_dossier=True, skips_unchanged=True
+    )
+    named = draft_relpath(path)
+    said = f"Snapshot {snap.path.name} of {named}" if taken else _none_taken(snap)
     if new_revision:
-        _mark_revision(path, snap)
+        _mark_revision(path, snap, taken, label)
+        said += f"{'.' if taken else ''} A new revision pass was started: {label}."
     return DossierSnapshotPayload(
-        draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
+        draft=named,
+        snapshot=snap.path.name,
+        number=snap.number,
+        label=snap.label,
+        taken=taken,
+        said=said,
     )
 
 
-def _mark_revision(draft: Path, snap: Snapshot) -> None:
+def _none_taken(snap: Snapshot) -> str:
+    return f"Nothing has changed since {named_as(snap)}. No new version was taken."
+
+
+def _mark_revision(draft: Path, snap: Snapshot, taken: bool, label: str) -> None:
     try:
-        append_revision(draft, snap.label)
+        append_revision(draft, label)
     except OSError as error:
         # The cause alone: its fix says to run this again, which the label just used refuses.
         cause = str(failures.explained(error) or error).partition("\n")[0]
-        words = ["draft", "dossier", "mark-revision", str(draft), "--label", snap.label]
-        raise EnvironmentRefused(
-            f"{cause}\nThe version was kept, as {snap.path.name}, but its revision row is missing. "
-            f"Once this is fixed, `{shlex.join(words)}` adds the row."
-        ) from error
+        words = shlex.join(["draft", "dossier", "mark-revision", str(draft), "--label", label])
+        left = (
+            f"The version was kept, as {snap.path.name}, but its revision row is missing. "
+            f"Once this is fixed, `{words}` adds the row."
+            if taken
+            else f"{_none_taken(snap)} The new revision pass was not started. "
+            f"Once this is fixed, `{words}` starts it."
+        )
+        raise EnvironmentRefused(f"{cause}\n{left}") from error
 
 
 # A label the webapp or a rollback made: `<kind>-<YYYYMMDD>-<HHMMSS>-<hex4>`.
@@ -80,6 +121,12 @@ _MADE_LABEL = re.compile(r"^(.+?)-\d{8}-\d{6}-[0-9a-f]{4}$")
 def taken_by(snap: Snapshot) -> str:
     made = _MADE_LABEL.match(snap.label) if snap.trigger == MANUAL else None
     return made.group(1) if made else snap.trigger
+
+
+def named_as(snap: Snapshot) -> str:
+    """Its number, and the label a person gave it."""
+    label = (snap.label or snap.revision_label) if taken_by(snap) == snap.trigger else ""
+    return f"{snap.ref}, {label}" if label else snap.ref
 
 
 class VersionEntry(TypedDict):

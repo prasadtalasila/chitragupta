@@ -13,18 +13,16 @@ import unicodedata
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
-from chitragupta.core._journal_steps import journal_debris
-from chitragupta.core.draft.dossier import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_same import DOSSIER_COPY, dossier_files, holds
 from chitragupta.core.refusals import Refusal
 
 VERSIONS_DIR = "versions"
 
 SNAPSHOT_JSON = "snapshot.json"
-
-# `draft diff` never opens it.
-DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
 MANUAL = "manual"
@@ -139,36 +137,11 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
     return slug
 
 
-# Never `versions/`, never a symlink, which a rollback would write back as the file it points
-# at, and never a carry's staged temp.
-def dossier_files(folder: Path) -> list[Path]:
-    return sorted(
-        child
-        for child in folder.iterdir()
-        if child.is_file() and not child.is_symlink() and not journal_debris(child)
-        if child.name != FEEDBACK_JSON
-    )
-
-
 def _copy_dossier(draft: Path, staging: Path) -> None:
     target = staging / DOSSIER_COPY
     target.mkdir()
     for child in dossier_files(dossier_dir(draft)):
         shutil.copyfile(child, target / child.name)
-
-
-def _dossier_files(folder: Path) -> dict[str, bytes]:
-    # `mark-revision` appends to the retrieval log after each snapshot, so it never matches.
-    return {
-        child.name: child.read_bytes()
-        for child in dossier_files(folder)
-        if child.name != RETRIEVAL_MD
-    }
-
-
-def _same_dossier(snap: Snapshot, draft: Path) -> bool:
-    copied = snap.path / DOSSIER_COPY
-    return copied.is_dir() and _dossier_files(copied) == _dossier_files(dossier_dir(draft))
 
 
 def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier: bool) -> None:
@@ -242,17 +215,19 @@ def _checked(trigger: str, label: str) -> None:
         )
 
 
-def _unchanged(draft: Path, versions: list[Snapshot], fingerprint: str, with_dossier: bool) -> bool:
-    # An `agent-run` snapshot is deleted later, so it cannot stand in for the one skipped here.
+def latest_kept(versions: list[Snapshot]) -> Snapshot | None:
+    # An `agent-run` snapshot is deleted later, so it cannot stand in for one that is skipped.
     kept = [snap for snap in versions if snap.trigger != AGENT_RUN]
-    return (
-        bool(kept)
-        and kept[-1].fingerprint == fingerprint
-        and (not with_dossier or _same_dossier(kept[-1], draft))
-    )
+    return kept[-1] if kept else None
 
 
-def take(
+def take(draft: Path, **asked: Any) -> Snapshot | None:
+    """As `take_or_held`, but None when it was skipped."""
+    snap, taken = take_or_held(draft, **asked)
+    return snap if taken else None
+
+
+def take_or_held(
     draft: Path,
     *,
     trigger: str,
@@ -263,9 +238,10 @@ def take(
     in_session: bool = True,
     records: bool = True,
     skips_unchanged: bool = False,
-) -> Snapshot | None:
-    """`mark-revision` is skipped (None) when unchanged since the latest, and `manual` only with
-    `skips_unchanged`. `with_dossier` also keeps the dossier's files, for a rollback.
+) -> tuple[Snapshot, bool]:
+    """The version, and whether it was taken now: `mark-revision` is skipped when unchanged since
+    the latest, which is then the answer, and `manual` only with `skips_unchanged`.
+    `with_dossier` also keeps the dossier's files, for a rollback.
     The draft's authorship is recorded first; a caller that records it itself passes
     `records=False`. `in_session` is false for the webapp, whatever session it was started from.
     """
@@ -284,8 +260,9 @@ def take(
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger in LABELLED else ""
     skippable = skips_unchanged or trigger == MARK_REVISION
-    if skippable and _unchanged(draft, versions, fingerprint, with_dossier):
-        return None
+    held = latest_kept(versions) if skippable else None
+    if held and holds(held, draft, raw, fingerprint, with_dossier=with_dossier):
+        return held, False
     unplaced = Snapshot(
         number=0,
         label=label,
@@ -297,7 +274,7 @@ def take(
         draft_name=draft.name,
         path=dossier_dir(draft) / VERSIONS_DIR,
     )
-    return _place(draft, raw, unplaced, slug, with_dossier)
+    return _place(draft, raw, unplaced, slug, with_dossier), True
 
 
 def _no_versions(draft: Path) -> VersionError:

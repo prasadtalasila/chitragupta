@@ -676,6 +676,9 @@ chitragupta draft dossier export dt/survey --at "sent to Ana"
 chitragupta draft dossier backups content/drafts/dt/survey.md   # the files you have
 ```
 
+When nothing has changed since the latest version, `snapshot` takes none and
+names that one: give its number to `--at` instead.
+
 The version's file holds nothing written after it, but its authorship record
 keeps words you wrote and deleted before it, and its dossier quotes your
 sources. Do not send it to anyone as if it held only the text

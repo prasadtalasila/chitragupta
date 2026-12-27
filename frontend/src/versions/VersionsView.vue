@@ -37,6 +37,7 @@ const SNAPSHOT: ConfirmOptions = {
   field: { name: "label", label: "Label", required: true },
   flag: { name: "new_revision", label: "Also start a new revision pass" },
   open: false,
+  early: true,
 };
 
 // `changed` is a prop, not an emit: Vue drops an emit once the person has left the step, and a write may end after that.
@@ -144,17 +145,18 @@ async function reread(route: string): Promise<void> {
 }
 
 // The new row says it for the eye; these words are for a list that could not be read again, or what the core adds.
-const words = computed(() => (done.value && (unread.value || backups.unread.value || notes.value.length) ? [done.value, ...notes.value] : []));
+const words = computed(() => (unread.value || backups.unread.value || notes.value.length ? [done.value, ...notes.value].filter(Boolean) : []));
 
 function outcome(files: boolean) {
   return { problem: ofFiles(last.value) === files ? problem.value : "", words: ofFiles(doneOf.value) === files ? words.value : [] };
 }
 
-function tell(action: string, added: string[]): void {
+// `what` is empty where nothing was made: the core's words say so.
+function tell(what: string, added: string[]): void {
   notes.value = added;
   doneOf.value = last.value;
-  done.value = `Done: ${action}`;
-  shell.said = added.length ? `${done.value}. ${added.join(" ")}` : done.value;
+  done.value = what;
+  shell.said = [what && added.length ? `${what}.` : what, ...added].filter(Boolean).join(" ");
 }
 
 async function write(what: string, button: string, route: string, body: Body, options: ConfirmOptions, kept: (result: AuthoredResult) => unknown, instead?: string): Promise<void> {
@@ -173,14 +175,16 @@ async function write(what: string, button: string, route: string, body: Body, op
     }
     if (!result) return null;
     made.value = kept(result) as string | null;
-    tell(options.action, wordsOf(result));
+    const { taken, said } = result.payload;
+    if (taken === false) tell("", [said as string, ...wordsOf(result)]);
+    else tell(`Done: ${options.action}`, wordsOf(result));
     await reread(route);
     return result;
   });
   await focusBack(button, instead);
 }
 
-const snapshot = () => write("snapshot", "[data-versions-snapshot]", "/api/draft/dossier/snapshot", { draft: props.draft }, SNAPSHOT, ({ payload }) => payload.snapshot);
+const snapshot = () => write("snapshot", "[data-versions-snapshot]", "/api/draft/dossier/snapshot", { draft: props.draft }, SNAPSHOT, ({ payload }) => (payload.taken ? payload.snapshot : null));
 
 function rollBack(version: string): Promise<void> {
   return write(`rollback ${version}`, `[data-version="${version}"] [data-version-rollback]`, "/api/draft/dossier/rollback/force", { draft: props.draft, version }, { action: "Roll back", open: false }, ({ payload }) => payload.saved_as);
@@ -206,7 +210,7 @@ async function backUp(what: string, button: string, body: Body): Promise<void> {
       const view = writeView(EXPORT);
       const payload = (await logged(view.leaf, postWrite(view, { names: [backups.name.value], ...body }), { open: false })) as unknown as DossierExportPayload;
       backups.made.value = nameOf(payload.archive);
-      tell("Back up", payload.notes);
+      tell("Done: Back up", payload.notes);
       void backups.load();
     } catch (error) {
       shell.said = "";

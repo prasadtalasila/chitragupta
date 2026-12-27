@@ -17,7 +17,10 @@ from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback, plan_rollback
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
-from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.dossier._versions_commands import (
+    build_dossier_snapshot,
+    compared_files,
+)
 from chitragupta.core.draft.references import build_references
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
@@ -48,20 +51,18 @@ class OnDraft(Body):
     draft: DraftPath
 
 
-class Labelled(OnDraft):
-    label: Label
-
-
-class Snapshotted(Labelled):
-    new_revision: bool = False
-
-
 class Versioned(OnDraft):
     version: Label
 
 
 class MaybeLabelled(OnDraft):
     label: Label | None = None
+
+
+# Confirmed before it has its label too, to say first that nothing has changed. Sent without one,
+# the core refuses it.
+class Snapshotted(MaybeLabelled):
+    new_revision: bool = False
 
 
 class Language(OnDraft):
@@ -178,9 +179,13 @@ ROUTES = (
         16,
         Snapshotted,
         build_dossier_snapshot,
-        lambda b: {"draft": draft_of(b), "label": b.label, "new_revision": b.new_revision},
+        lambda b: {
+            "draft": draft_of(b),
+            "label": b.label or "",
+            "new_revision": b.new_revision,
+        },
         snapshot_said,
-        watched,
+        lambda a: [*watched(a), *compared_files(Path(a["draft"]))],
         writes=the_draft,
     ),
     AuthoredRoute(

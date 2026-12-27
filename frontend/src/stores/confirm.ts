@@ -38,6 +38,8 @@ export interface ConfirmOptions {
   choose?: string;
   // False for a run whose result shows elsewhere: the console logs it without opening.
   open?: boolean;
+  // Asks before its required field is filled: the server may have something to say first.
+  early?: boolean;
   // Whose it is, for a page that must tell its own from another's.
   by?: string | symbol;
 }
@@ -61,6 +63,8 @@ export const useConfirmStore = defineStore("confirm", {
     pending: null as Pending | null,
     body: {} as Body,
     confirmation: null as ConfirmPayload | null,
+    // The last one, whose title and button stay while the next is asked for.
+    last: null as ConfirmPayload | null,
     problem: null as string | null,
     asking: false,
     sending: false,
@@ -78,13 +82,14 @@ export const useConfirmStore = defineStore("confirm", {
       return new Promise((settle, fail) => {
         this.pending = markRaw({ ...options, route, settle, fail });
         this.body = filled({ ...body, ...(options.choose ? { [options.choose]: [] } : {}) }, options.field);
+        this.last = null;
         void this.ask();
       });
     },
     async ask(): Promise<void> {
       this.confirmation = null;
       this.problem = null;
-      if (this.missing) return;
+      if (this.missing && !this.pending!.early) return;
       const { body } = this;
       const sent = JSON.stringify(body);
       this.asking = true;
@@ -92,7 +97,7 @@ export const useConfirmStore = defineStore("confirm", {
         // Loaded here, not at import: the shell reads this store on every screen, and the validators are large.
         const { askConfirm } = await import("@/api/authored");
         const found = await askConfirm(this.pending!.route, body);
-        if (JSON.stringify(this.body) === sent) this.confirmation = found;
+        if (JSON.stringify(this.body) === sent) this.confirmation = this.last = found;
       } catch (error) {
         if (JSON.stringify(this.body) === sent) this.problem = loadProblem(error, "list") ?? OFFLINE;
       } finally {
@@ -140,7 +145,7 @@ export const useConfirmStore = defineStore("confirm", {
       this.close()?.settle(null);
     },
     async go(): Promise<void> {
-      if (!this.confirmation || this.asking || this.sending) return;
+      if (!this.confirmation || this.confirmation.blocked || this.asking || this.sending) return;
       this.sending = true;
       const { body, confirmation } = this;
       const pending = this.close()!;

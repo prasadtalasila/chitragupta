@@ -1,26 +1,54 @@
 """What a person is told before a draft's label, language or references are written."""
 
+from pathlib import Path
 from typing import Any
 
 from chitragupta.core.draft.dossier._language import check_language
-from chitragupta.core.draft.dossier._versions_commands import check_label
+from chitragupta.core.draft.dossier._versions_commands import (
+    check_label,
+    named_as,
+    unchanged_since,
+)
 from chitragupta.core.draft.references import papers_cited, plan_references
 from chitragupta.core.reference_entries import MissingCitekey
 from chitragupta.core.references_section import is_reference_title
 from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.webapp._routes._authored import Confirmation
 
+SNAPSHOT = "Take a snapshot?"
+PASS = "Start a revision pass"
 
-# Refused here, while the label can still be changed in the dialog.
+
 def snapshot_said(arguments: dict[str, Any]) -> Confirmation:
-    check_label(arguments["draft"], arguments["label"])
+    label = arguments["label"]
+    if label:
+        # Refused here, while the label can still be changed in the dialog.
+        check_label(arguments["draft"], label)
+    held = unchanged_since(Path(arguments["draft"]))
+    if held is not None:
+        return _nothing_changed(named_as(held), label, arguments["new_revision"])
+    if not label:
+        return Confirmation(SNAPSHOT, "Give the label first.", blocked=True)
     text = (
-        f"This keeps `{arguments['draft']}` as it is now, labelled `{arguments['label']}`, as its "
-        "next numbered version."
+        f"This keeps `{arguments['draft']}` as it is now, labelled `{label}`, as its next "
+        "numbered version."
     )
     if arguments["new_revision"]:
         text += " It also starts a new revision pass in the retrieval log."
-    return Confirmation("Take a snapshot?", text)
+    return Confirmation(SNAPSHOT, text)
+
+
+def _nothing_changed(version: str, label: str, new_revision: bool) -> Confirmation:
+    since = f"Nothing has changed since {version}, so"
+    if not new_revision:
+        return Confirmation(SNAPSHOT, f"{since} there is no new version to take.", blocked=True)
+    text = (
+        f"{since} this takes no new version and only starts a new revision pass in the retrieval "
+        f"log, labelled `{label}`."
+        if label
+        else f"{since} this only starts a new revision pass: give it a label first."
+    )
+    return Confirmation(f"{PASS}?", text, action=PASS, blocked=not label)
 
 
 # Refused before the dialog can write, as the core would refuse it after.

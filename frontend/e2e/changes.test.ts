@@ -1,3 +1,6 @@
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -15,7 +18,10 @@ describe("a chapter's changes since its last snapshot, on a copy of the sample p
     app = await launch({ sample: true, papers: [], start: "" });
     page = app.page;
     cliJson(app.project, ["chitragupta.draft", "dossier", "init", CHAPTER, "--genre", "textbook-chapter"]);
-    for (const label of ["first", "before the edit"]) cliJson(app.project, ["chitragupta.draft", "dossier", "snapshot", CHAPTER, "--label", label]);
+    for (const label of ["first", "before the edit"]) {
+      cliJson(app.project, ["chitragupta.draft", "dossier", "snapshot", CHAPTER, "--label", label]);
+      appendFileSync(join(app.project, CHAPTER), `\nWritten after ${label}.\n`);
+    }
     await page.evaluate((hash) => (location.hash = hash), `#/book/${BOOK}?stop=chapters`);
     await page.reload();
     await page.waitForSelector("[data-chapters] [data-chapter]");
