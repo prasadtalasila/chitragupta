@@ -91,6 +91,27 @@ describe("the draft's toolbar where no tool fits beside the view", () => {
     expect(phone.sort()).toEqual(wide.sort());
   });
 
+  it.each([0, null])("puts the note under the toolbar out of sight while a menu that holds its Take back lies over it, with room for %s tools", async (tools) => {
+    served();
+    await narrow({ fits: tools === null }, PASSING);
+    sizeTools(tools);
+    if (tools === null) {
+      unmountAll();
+      await mountWithApp(DraftToolbar, { draft: PASSING, mode: "read", fits: true, entry: null });
+      useAgentStore().$patch({ session: { ...SESSION, binding: binding(PASSING) } });
+      await settle();
+    }
+    const hidden = () => document.querySelector("[data-held]")!.closest(".invisible") !== null;
+    const menu = document.querySelector<HTMLElement>(tools === null ? "[data-agent-menu]" : "[data-more]")!;
+    expect(hidden()).toBe(false);
+    menu.click();
+    await settle();
+    expect([hidden(), items().includes("Take back")]).toEqual([true, true]);
+    menu.click();
+    await settle();
+    expect(hidden()).toBe(false);
+  });
+
   it("asks for the tint from the menu, marks it there while on, leaves it out in Edit and disables it for a .tex draft", async () => {
     const fetcher = served();
     await narrow();

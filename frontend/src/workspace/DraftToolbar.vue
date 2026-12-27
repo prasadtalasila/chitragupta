@@ -53,8 +53,7 @@ const bar = ref<HTMLElement | null>(null);
 const menuButton = ref<InstanceType<typeof Button> | null>(null);
 const more = ref<InstanceType<typeof MoreMenu> | null>(null);
 const busy = ref<"gate" | "stamp" | "references" | null>(null);
-const menuOpen = ref(false);
-const rollbackLoaded = ref(false);
+const [menuOpen, rollbackLoaded] = [ref(false), ref(false)];
 let [rollbackAsked, current] = [false, 0];
 
 const writes = computed(() => bound.value === props.draft);
@@ -103,6 +102,7 @@ watch(row, (shown) => {
   if (!shown.some((tool) => tool.id === "hand")) menuOpen.value = false;
 });
 const split = computed<MenuAction[]>(() => (props.fits ? [] : [{ id: "split", label: "⫼ Side by side", pressed: props.mode === "split", disabled: true, note: held.value ? null : NEEDS_WIDTH, said: held.value ? HELD_ID : undefined }]));
+const noteUnderMenu = computed(() => menuOpen.value || (Boolean(more.value?.open) && inMenu.value.some((tool) => tool.id === "hand")));
 const rest = computed(() => [...split.value, ...inMenu.value.flatMap((tool) => tool.actions), ...references.action.value]);
 
 function taskOf(stage: string, id: string): StepTask | null {
@@ -272,7 +272,7 @@ onUpdated(roving);
         <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
       </MoreMenu>
     </div>
-    <HeldNote v-if="held" :draft="draft" :name="name" />
+    <HeldNote v-if="held" :class="noteUnderMenu && 'invisible'" :draft="draft" :name="name" />
     <AuthorToggles v-if="namesPeople(tint) && tint.on && mode !== 'edit'" :draft="draft" />
     <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
     <p v-if="tint.problem" data-tint-problem role="alert" class="text-destructive text-sm">{{ tint.problem }}</p>

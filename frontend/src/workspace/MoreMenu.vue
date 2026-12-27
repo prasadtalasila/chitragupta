@@ -32,7 +32,7 @@ async function closed(): Promise<void> {
   open.value = true;
 }
 
-defineExpose({ focus: () => (trigger.value!.$el as HTMLElement).focus() });
+defineExpose({ open, focus: () => (trigger.value!.$el as HTMLElement).focus() });
 </script>
 
 <template>
