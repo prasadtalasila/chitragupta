@@ -19,6 +19,7 @@ const emit = defineEmits<{ sections: [] }>();
 // What sections.md holds, by the names its evidence is asked for with: the draft's headings may have changed since.
 // Null until it is read, and where it cannot be.
 const recorded = ref<RecordedSection[] | null>(null);
+const unread = ref("");
 const note = computed(() => recorded.value?.find(({ title }) => title === section.value)?.note);
 const brief = ref<DossierBriefPayload | null>(null);
 const problem = ref("");
@@ -38,7 +39,8 @@ async function read(): Promise<void> {
 }
 
 async function readSections(): Promise<void> {
-  recorded.value = await getSections(props.draft).then((found) => found.recorded, () => null);
+  const found = await getSections(props.draft).catch(() => null);
+  [recorded.value, unread.value] = [found?.recorded ?? null, found?.notes.join("\n") ?? ""];
 }
 
 watch(section, read, { immediate: true });
@@ -60,6 +62,7 @@ defineExpose({
         <option v-for="{ title } in recorded" :key="title" :value="title">{{ title }}</option>
       </select>
     </label>
+    <p v-else-if="unread" data-sections-note class="text-sm break-words whitespace-pre-line">{{ unread }}</p>
     <div v-else-if="recorded" data-no-sections class="flex flex-wrap items-center gap-2 text-sm">
       <p>sections.md holds no section yet, so the evidence of one section cannot be shown. Write it from the draft first.</p>
       <Button size="sm" variant="outline" @click="emit('sections')">Go to Sections</Button>

@@ -192,7 +192,7 @@ ROUTES = (
         said(
             "Stamp the dossier?",
             "This records `{draft}`'s current text in its scope.md as the point the agent "
-            " starts from. If you edited the draft by hand since the last stamp, the agent's "
+            "starts from. If you edited the draft by hand since the last stamp, the agent's "
             "next revision will not notice those edits.",
         ),
         watched,

@@ -48,6 +48,33 @@ def test_an_empty_or_absent_file_holds_none(dossier_draft):
     assert recorded(dossier_draft) == []
 
 
+def test_a_file_that_is_not_utf8_leaves_the_headings_and_a_note(dossier_draft):
+    fill_dossier(dossier_draft)
+    held = dossier.dossier_dir(dossier_draft) / "sections.md"
+    held.write_bytes(b"| Caf\xe9 | |\n")
+    found = build_dossier_sections(str(dossier_draft))
+    assert [each["title"] for each in found["sections"]] == ["A survey", "1. First", "2. Second"]
+    assert found["recorded"] == []
+    assert len(found["notes"]) == 1
+    assert "sections.md is not UTF-8 text" in found["notes"][0]
+
+
+def test_a_file_that_cannot_be_read_leaves_the_headings_and_a_note(dossier_draft, monkeypatch):
+    def refuse(_dossier):
+        raise OSError("the disk is gone")
+
+    monkeypatch.setattr("chitragupta.core.draft.dossier._brief.recorded_sections", refuse)
+    found = build_dossier_sections(str(dossier_draft))
+    assert (len(found["sections"]), found["notes"]) == (3, ["the disk is gone"])
+
+
+def test_a_write_replaces_a_file_that_is_not_utf8(dossier_draft):
+    fill_dossier(dossier_draft)
+    (dossier.dossier_dir(dossier_draft) / "sections.md").write_bytes(b"| Caf\xe9 | |\n")
+    found = build_dossier_sections(str(dossier_draft), citekeys=True, write=True)
+    assert (len(found["recorded"]), found["notes"]) == (3, [])
+
+
 def test_after_a_write_it_is_what_was_written(dossier_draft):
     dossier.init(dossier_draft, "survey")
     titles = [title for title, _ in recorded(dossier_draft, citekeys=True, write=True)]

@@ -277,6 +277,6 @@ def test_stamp_says_a_hand_edit_is_no_longer_noticed(client):
     asked = confirm(client, "/api/draft/dossier/stamp", {"draft": SURVEY}).json()
     assert asked["text"] == (
         f"This records `{SURVEY}`'s current text in its scope.md as the point the agent "
-        " starts from. If you edited the draft by hand since the last stamp, the agent's "
+        "starts from. If you edited the draft by hand since the last stamp, the agent's "
         "next revision will not notice those edits."
     )

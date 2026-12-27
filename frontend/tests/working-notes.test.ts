@@ -179,6 +179,14 @@ describe("Working notes", () => {
     expect(document.activeElement).toBe(tab("Sections"));
   });
 
+  it("says why sections.md could not be read, and not that it is empty", async () => {
+    const note = "sections.md is not UTF-8 text.\nSave it as UTF-8, and try again.";
+    await pageAt(observer, "step=working-notes&tab=evidence", replies({ "/api/draft/dossier/sections?": () => answer(sectionsPayload({ recorded: [], notes: [note] })) }));
+    expect(find("[data-sections-note]").textContent).toBe(note);
+    expect(find("[data-no-sections]")).toBeNull();
+    expect(text()).toContain("the only comparison");
+  });
+
   it("offers no section when the draft's headings cannot be read", async () => {
     await pageAt(observer, "step=working-notes&tab=evidence", replies({ "/api/draft/dossier/sections?": () => refused("no") }));
     expect(find("[data-evidence-section]")).toBeNull();

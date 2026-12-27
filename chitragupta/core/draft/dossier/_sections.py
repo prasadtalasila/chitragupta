@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import results
+from chitragupta.core import events, failures, results
 from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.references_section import setext_rows
 from chitragupta.core.draft import _pandoc_cites, citation_gate
@@ -277,6 +277,9 @@ def _recorded(draft: Path) -> list[RecordedSection]:
     try:
         return recorded_sections(dossier_dir(draft))
     except DossierError:
+        return []
+    except (OSError, UnicodeDecodeError) as exc:
+        events.note(str(failures.explained(exc) or exc))
         return []
 
 
