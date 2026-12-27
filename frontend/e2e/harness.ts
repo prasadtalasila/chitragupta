@@ -157,8 +157,8 @@ export function startServer(
 }
 
 // `expected` holds "<status> <path and query>" for an error status a test asks for on purpose.
-export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = []): Promise<Page> {
-  const context = await browser.createBrowserContext();
+export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = [], downloads?: string): Promise<Page> {
+  const context = await browser.createBrowserContext(downloads ? { downloadBehavior: { policy: "allow", downloadPath: downloads } } : {});
   const page = await context.newPage();
   await reportInText(page);
   watchProblems(page, problems, expected);
@@ -260,6 +260,8 @@ export interface App {
   url: string;
   problems: string[];
   expected: string[];
+  // Where its page saves a download.
+  downloads: string;
   close(): Promise<void>;
 }
 
@@ -269,7 +271,8 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   demand(executable, FIREFOX ? "npm run e2e:firefox:browser" : "npm run e2e:browser");
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
-  mkdirSync(project);
+  const downloads = join(scratch, "downloads");
+  for (const directory of [project, downloads]) mkdirSync(directory);
   let started: ReturnType<typeof startServer> | undefined;
   let browser: Browser | undefined;
   const close = async () => {
@@ -287,11 +290,11 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
     );
     const problems: string[] = [];
     const expected: string[] = [];
-    const page = await watchedPage(browser, problems, expected);
+    const page = await watchedPage(browser, problems, expected, downloads);
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(url);
     await goToStart(page, options.start ?? OUTLINE);
-    return { server: started.server, project, browser, page, url, problems, expected, close };
+    return { server: started.server, project, browser, page, url, problems, expected, downloads, close };
   } catch (error) {
     await close();
     throw error;
