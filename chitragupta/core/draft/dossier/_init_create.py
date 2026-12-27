@@ -21,6 +21,7 @@ from chitragupta.core.draft.dossier._outline_write import NewSection, checked_ou
 from chitragupta.core.draft.dossier._stage import set_stage
 from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope, fill_scope
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc
+from chitragupta.core.draft.dossier._style_sources import Specs
 from chitragupta.core.refusals import Conflict, UsageRefused
 
 __all__ = ["NewScope", "NewSection", "create", "style_spec_of"]
@@ -87,11 +88,11 @@ def _undo(claimed: list[Path], made: list[Path]) -> None:
 def _validated(
     draft: Path,
     title: str,
-    style_from: str | None,
+    style_from: Specs | None,
     style_like: str | None,
     scope: NewScope,
     sections: list[NewSection],
-) -> tuple[str, str | None, str | None, tuple[str, str | None] | None]:
+) -> tuple[str, Specs | None, str | None, tuple[str, str | None] | None]:
     title = " ".join(title.split())
     if not title:
         raise UsageRefused("--title needs a non-empty title.")
@@ -123,7 +124,7 @@ def _write_skeleton(
     draft: Path,
     genre: str,
     outline: bool,
-    spec: str | None,
+    spec: Specs | None,
     learnt: tuple[str, str | None] | None,
 ) -> tuple[list[Path], str | None, str | None]:
     if spec is None:
@@ -137,7 +138,7 @@ def create(
     title: str,
     *,
     outline: bool = False,
-    style_from: str | None = None,
+    style_from: Specs | None = None,
     style_like: str | None = None,
     figure_conventions: bool = False,
     topic: str = "",

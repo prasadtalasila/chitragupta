@@ -1,20 +1,22 @@
 """The learnt style's tier-4 routes."""
 
-from typing import Annotated, Literal
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
 
 from pydantic import StringConstraints
 
 from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._style import build_dossier_style
+from chitragupta.core.draft.dossier._style_sources import spelled
 from chitragupta.core.draft.style_actions import (
     build_style_dismiss,
     build_style_fix,
     build_style_restore,
 )
 from chitragupta.core.draft.style_notes import build_style_notes_write, note_places
-from chitragupta.webapp._routes._authored import AuthoredRoute
-from chitragupta.webapp._routes._reads import Text
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
+from chitragupta.webapp._routes._reads import Some, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import (
     OnDraft,
@@ -26,14 +28,17 @@ from chitragupta.webapp._routes.draft_authored import (
 
 MAX_NOTE = 4_000
 
+# One choice, or a mix of collections and papers.
+Sources = Text | Some
+
 
 class FromPapers(OnDraft):
-    from_spec: Text
+    from_spec: Sources
 
 
 class StyledInit(OnDraft):
     genre: Literal[GENRES]  # type: ignore[valid-type]
-    style_from: Text
+    style_from: Sources
 
 
 class Finding(OnDraft):
@@ -53,6 +58,11 @@ class Note(Body):
     note: Annotated[str, StringConstraints(min_length=1, max_length=MAX_NOTE)]
 
 
+def _naming(field: str, title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
+    told = said(title, text)
+    return lambda arguments: told({**arguments, field: spelled(arguments[field])})
+
+
 ROUTES = (
     AuthoredRoute(
         "/api/draft/dossier/style/from",
@@ -60,7 +70,8 @@ ROUTES = (
         FromPapers,
         build_dossier_style,
         lambda b: {"draft": draft_of(b), "from_spec": b.from_spec},
-        said(
+        _naming(
+            "from_spec",
             "Measure the style?",
             "This measures the writing style of {from_spec} into `{draft}`'s style.md, "
             "replacing what it held, and records the papers in its scope.md.",
@@ -79,7 +90,8 @@ ROUTES = (
             "outline": False,
             "style_from": b.style_from,
         },
-        said(
+        _naming(
+            "style_from",
             "Create the dossier with a learnt style?",
             "This creates `{draft}`'s dossier for a {genre}, measures the writing style of "
             "{style_from} into its style.md, and fills an unset language from the papers' "

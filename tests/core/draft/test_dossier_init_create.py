@@ -199,6 +199,17 @@ def test_create_refuses_style_for_digest(target, init_fake):
     assert not dossier.dossier_dir(target).exists()
 
 
+def test_create_takes_several_style_sources_as_one_choice(target, init_fake):
+    out = build_dossier_init(str(target), "survey", title="T", style_from=[KEYS[1], KEYS[0]])
+    assert out["style"] == "citekeys (2 papers)"
+
+
+def test_create_with_a_bad_source_among_several_leaves_nothing(target, init_fake):
+    with pytest.raises(DossierError, match="no_paper_2020 is not in the ledger"):
+        build_dossier_init(str(target), "survey", title="T", style_from=[KEYS[0], "no_paper_2020"])
+    assert not target.exists() and not dossier.dossier_dir(target).exists()
+
+
 def test_create_refuses_both_style_from_and_style_like(target):
     with pytest.raises(UsageRefused, match="one"):
         build_dossier_init(str(target), "survey", title="T", style_from=SPEC, style_like="a/b.md")

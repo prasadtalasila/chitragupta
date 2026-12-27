@@ -72,7 +72,8 @@ def _option(argument: Option, value: object) -> list[str]:
     if argument.config_default is None and _is_default(argument, value):
         return []
     if argument.kind == "append":
-        return [word for item in value for word in (argument.flag, str(item))]
+        given = [value] if isinstance(value, str) else value
+        return [word for item in given for word in (argument.flag, str(item))]
     if argument.kind == "pairs":
         pairs = zip(value[::2], value[1::2])  # type: ignore[index]
         return [str(word) for pair in pairs for word in (argument.flag, *pair)]

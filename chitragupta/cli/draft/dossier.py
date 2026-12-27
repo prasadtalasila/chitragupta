@@ -162,7 +162,9 @@ def _add_style_parser(sub) -> None:
     p_style.add_argument(
         "--from",
         dest="from_spec",
-        help='The example papers: collection "<name>" or a comma-separated citekey list',
+        action="append",
+        help='The example papers: collection "<name>" or a comma-separated citekey list '
+        "(repeatable; a paper named twice counts once)",
     )
     p_style.add_argument(
         "--check",

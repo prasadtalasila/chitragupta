@@ -135,6 +135,13 @@ def test_an_unset_positional_an_empty_list_and_false_are_left_out():
     )
 
 
+def test_an_append_option_given_one_value_as_text_is_written_once():
+    style = Invocation("draft dossier style", Option("from_spec", "--from", kind="append"))
+    assert style.command({"from_spec": "a_2020,b_2021"}) == (
+        "python -m chitragupta.draft dossier style --from a_2020,b_2021 --json"
+    )
+
+
 def test_a_negated_flag_is_written_only_when_its_argument_is_false():
     commands = [
         RENDER.command({"input_path": "d.md", "collapse_citations": value})

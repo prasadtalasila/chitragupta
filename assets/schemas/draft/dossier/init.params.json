@@ -39,12 +39,12 @@
       "dest": "style_from",
       "flag": "--style-from",
       "kind": "str",
-      "many": false,
+      "many": true,
       "required": false,
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "Learn the writing style from example papers: `collection \"<name>\"` or a comma-separated citekey list. Writes style.md, records the source in scope.md, and fills an unset language from the papers' dialect"
+      "help": "Learn the writing style from example papers: `collection \"<name>\"` or a comma-separated citekey list (repeatable). Writes style.md, records the source in scope.md, and fills an unset language from the papers' dialect"
     },
     {
       "dest": "figure_conventions",

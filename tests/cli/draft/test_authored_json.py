@@ -280,7 +280,9 @@ class TestDossier:
         document = assert_same_dict("draft dossier style", argv, capsys, between=record.between)
         assert document["edited"][0].startswith("avg-sentence-words: kept your low 10.0")
         _keys(
-            document, "path", "source", "papers", "rows", "edited", "check", "copied", "note_states"
+            document,
+            *("path", "source", "papers", "chosen", "rows", "observed", "conflicts"),
+            *("edited", "check", "copied", "note_states"),
         )
         assert record.changed() == []
 

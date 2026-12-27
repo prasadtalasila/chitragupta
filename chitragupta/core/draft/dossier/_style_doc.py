@@ -46,6 +46,8 @@ class StyleDoc:
     observed: str
     conflicts: list[dict[str, str]]
     measured_with: str = field(default="")
+    # Those chosen one by one beside a collection, which `source` only counts.
+    single: list[str] = field(default_factory=list)
 
 
 def _bounds(values: list[str]) -> tuple[str, str]:
@@ -113,6 +115,7 @@ def render(doc: StyleDoc) -> str:
         "",
         f"- source: {doc.source} ({len(doc.papers)} papers)",
         f"- papers: {', '.join(doc.papers)}",
+        *([f"- chosen-singly: {', '.join(doc.single)}"] if doc.single else []),
         f"- measured-with: {doc.measured_with}",
         "",
         _HEADINGS[0],
@@ -149,7 +152,7 @@ def _split(text: str) -> dict[str, list[tuple[int, str]]]:
     sections: dict[str, list[tuple[int, str]]] = {"": []}
     current = ""
     for number, line in enumerate(text.splitlines(), 1):
-        if line in _HEADINGS:
+        if line in _HEADINGS and line not in sections:
             current = line
             sections[current] = []
         else:
@@ -223,6 +226,7 @@ def parse(text: str) -> StyleDoc:
         observed="\n".join(body).strip("\n"),
         conflicts=_conflicts(sections[_HEADINGS[2]]),
         measured_with=header["measured-with"],
+        single=[p for p in header.get("chosen-singly", "").split(", ") if p],
     )
 
 

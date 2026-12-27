@@ -7,6 +7,7 @@ from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
 from chitragupta.core.draft.dossier._style_scope import record_style, source_line
+from chitragupta.core.draft.dossier._style_sources import Specs
 from chitragupta.core.draft.style_language import language_of
 
 
@@ -14,7 +15,7 @@ def init_styled(
     draft: Path,
     genre: str,
     outline: bool,
-    style_from: str,
+    style_from: Specs,
     learnt: tuple[str, str | None] | None = None,
 ) -> tuple[list[Path], str, str | None]:
     """The files written, the `scope.md` source text (a kept `style.md`'s own, so `scope.md` never

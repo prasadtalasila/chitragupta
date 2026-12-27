@@ -107,6 +107,13 @@ CASES = (
         vale=True,
     ),
     _dossier(
+        100,
+        "style/from",
+        {"draft": SURVEY, "from_spec": PAPERS.split(",")},
+        *("style", SURVEY, "--from", PAPERS.split(",")[0], "--from", PAPERS.split(",")[1]),
+        vale=True,
+    ),
+    _dossier(
         32,
         "restore/force",
         {"archive": "{archive}"},

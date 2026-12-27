@@ -15,6 +15,7 @@ from chitragupta.core.draft.dossier._figure_conventions import check_genre, swit
 from chitragupta.core.draft.dossier._init_prepare import load as load_prepare
 from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier._init_create import NewScope, NewSection, create
+from chitragupta.core.draft.dossier._style_sources import Specs
 from chitragupta.core.draft.dossier._stage import (
     Stage,
     check_plannable,
@@ -43,7 +44,7 @@ INIT = Invocation(
     Positional("draft", kind="path"),
     Option("genre", "--genre"),
     Flag("outline", "--outline"),
-    Option("style_from", "--style-from"),
+    Option("style_from", "--style-from", kind="append"),
     Flag("figure_conventions", "--figure-conventions"),
     Option("style_like", "--style-like"),
     Option("title", "--title"),
@@ -59,7 +60,7 @@ def build_dossier_init(
     genre: str,
     *,
     outline: bool = False,
-    style_from: str | None = None,
+    style_from: Specs | None = None,
     figure_conventions: bool = False,
     title: str | None = None,
     topic: str = "",

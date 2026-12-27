@@ -37,6 +37,33 @@ def test_the_style_confirmation_names_the_papers(project, client):
     assert PAPERS in said.json()["text"]
 
 
+def test_the_style_confirmation_names_every_choice_of_a_mix(project, client):
+    body = {"draft": SURVEY, "from_spec": ['collection "Digital twins"', OVERVIEW, SYNC]}
+    said = confirm(client, "/api/draft/dossier/style/from", body)
+    assert said.status_code == 200, said.text
+    mix = f'collection "Digital twins", {OVERVIEW} and {SYNC}'
+    assert f"the writing style of {mix} into" in said.json()["text"]
+    body = {"draft": NEW, "genre": "survey", "style_from": [OVERVIEW, SYNC]}
+    said = confirm(client, "/api/draft/dossier/init/style", body)
+    assert f"the writing style of {OVERVIEW} and {SYNC} into" in said.json()["text"]
+
+
+def test_an_empty_mix_is_refused(project, client):
+    said = confirm(client, "/api/draft/dossier/style/from", {"draft": SURVEY, "from_spec": []})
+    assert said.status_code == 422
+
+
+@vale_only
+def test_a_mix_is_measured_and_read_back_as_chosen(project, client):
+    body = {"draft": SURVEY, "from_spec": [f"{OVERVIEW},{SYNC}", FACTORY, SYNC]}
+    answer = confirmed(client, "/api/draft/dossier/style/from", body)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["payload"]["papers"] == sorted([OVERVIEW, SYNC, FACTORY])
+    read = client.get("/api/draft/dossier/style", params={"draft": SURVEY}, headers=AUTH).json()
+    assert read["chosen"] == {"collections": [], "papers": sorted([OVERVIEW, SYNC, FACTORY])}
+    assert (read["observed"], read["conflicts"][0]["found_by"]) == ([], "table")
+
+
 @vale_only
 def test_the_style_check_reads_style_md(project, client):
     _styled(client)

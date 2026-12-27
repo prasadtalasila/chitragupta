@@ -1,5 +1,6 @@
 """Everything `dossier init` writes, and which of it is still missing."""
 
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
@@ -269,7 +270,7 @@ _TEMPLATES = {
 
 
 def init(
-    draft: Path, genre: str, outline: bool = False, style_from: str | None = None
+    draft: Path, genre: str, outline: bool = False, style_from: str | Sequence[str] | None = None
 ) -> list[Path]:
     """Returns what it wrote. Only ever creates missing files: `init` must not destroy what it
     protects.

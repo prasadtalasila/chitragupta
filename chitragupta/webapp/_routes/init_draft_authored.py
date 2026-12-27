@@ -11,7 +11,7 @@ from chitragupta.core.refusals import UsageRefused
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
 from chitragupta.webapp._routes._writes import Body
-from chitragupta.webapp._routes.style_authored import MAX_NOTE
+from chitragupta.webapp._routes.style_authored import MAX_NOTE, Sources
 from chitragupta.webapp._routes.draft_authored import (
     INIT,
     Init,
@@ -51,7 +51,7 @@ class InitDraftBody(OnDraft):
     topic: Free = ""
     scope: NewScopeBody | None = None
     sections: Annotated[tuple[NewSectionBody, ...], Field(max_length=MAX_ITEMS)] = ()
-    style_from: Text | None = None
+    style_from: Sources | None = None
     style_like: Text | None = None
     figure_conventions: bool = False
     skeleton: bool = False
