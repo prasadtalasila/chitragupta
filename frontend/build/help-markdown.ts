@@ -14,6 +14,7 @@ const EXCLUDED = [
   "docs/examples/sample-project/content/",
   "docs/examples/codex/content/",
   "docs/examples/opencode/content/",
+  "docs/technical-repertoire/",
 ];
 
 function excluded(file: string): boolean {
