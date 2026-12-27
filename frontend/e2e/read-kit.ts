@@ -26,8 +26,10 @@ export function overlap(one: Box, other: Box): boolean {
 
 export const middle = ({ left, top, width, height }: Box): [number, number] => [left + width / 2, top + height / 2];
 
-// A point on the first words of the nth block that `selector` finds, scrolled into view.
-export function words(page: Page, selector: string, index = 0): Promise<[number, number]> {
+// A point on the first words of the nth block that `selector` finds, scrolled into view. It is waited for: a window that
+// changes tier builds the page again, and the text is drawn a moment after.
+export async function words(page: Page, selector: string, index = 0): Promise<[number, number]> {
+  await page.waitForFunction((wanted, nth) => [...document.querySelectorAll(wanted)].at(nth) !== undefined, {}, selector, index);
   return page.evaluate(
     (wanted, nth) => {
       const found = [...document.querySelectorAll(wanted)].at(nth)!;
