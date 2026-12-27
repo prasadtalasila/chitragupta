@@ -29,6 +29,7 @@ import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
 import { useConsoleStore } from "@/stores/console";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
+import { useHoldsStore } from "@/stores/holds";
 import { useOutcomeStore } from "@/stores/outcome";
 
 import { editAnchor } from "./anchor";
@@ -64,7 +65,7 @@ const busy = ref(false);
 const agentBound = ref(false);
 const dirty = ref(false);
 const fill = useFillPrompt();
-const titles = useDraftTitlesStore();
+const [titles, holds] = [useDraftTitlesStore(), useHoldsStore()];
 const log = useConsoleStore();
 const outcomes = useOutcomeStore();
 const outline = useOutlineMarks(props.name, view);
@@ -160,6 +161,8 @@ async function save(over?: string): Promise<void> {
       emit("saved", text, gate, saved.value.expect);
       outcomes.check(props.draft, gate, saved.value.expect, log.payload(gate, false));
     }
+    // The page leaves Edit where another tab's agent turns out to hold the draft.
+    holds.told(props.draft, agentBound.value);
     // Left while the save was answering: the text kept is on disk now, or newer than it, and no editor shows it.
     const kept = buffers.get(key);
     if (kept) return void (kept.text === text ? buffers.delete(key) : Object.assign(kept, { expect: expect.value, base: null }));
@@ -200,9 +203,13 @@ function discard(): void {
 async function drop(): Promise<void> {
   buffers.delete(key);
   problem.value = null;
+  // Before the read: left while it runs, the discarded text would be kept.
+  setDirty(false);
   try {
     await take(await read());
   } catch (error) {
+    // Still shown, and still not what is on disk.
+    if (host.value) setDirty(true);
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
 }

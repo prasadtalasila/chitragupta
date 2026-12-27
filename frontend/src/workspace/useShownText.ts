@@ -73,7 +73,7 @@ export function useShownText({ draft, name, tex, reader, held, changed }: Shown)
   async function again(): Promise<void> {
     const file = name();
     const listed = file && problem.value !== null ? await getDossierFiles(draft()).catch(() => null) : null;
-    if (problem.value === null || listed?.files.some((found) => found.name === file)) await load(true);
+    if (!file || problem.value === null || listed?.files.some((found) => found.name === file)) await load(true);
   }
 
   // The cards were read from a newer file than Read shows: it is read again, once for each such file.

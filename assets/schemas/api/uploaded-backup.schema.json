@@ -6,10 +6,14 @@
   "properties": {
     "archive": {
       "type": "string"
+    },
+    "said": {
+      "type": "string"
     }
   },
   "required": [
-    "archive"
+    "archive",
+    "said"
   ],
   "additionalProperties": false
 }

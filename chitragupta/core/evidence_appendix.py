@@ -172,6 +172,7 @@ class PandocFailed(Refusal):
 class EvidencePayload(Envelope, results.Noted):
     input: str  # as given
     path: str | None  # the sidecar written; None when nothing is quoted
+    said: str | None  # why no sidecar was written
 
 
 EVIDENCE = Invocation(
@@ -196,4 +197,8 @@ def build_evidence(
         raise NotFound(f"{exc.args[0] if exc.args else exc}") from exc
     except subprocess.CalledProcessError as exc:
         raise PandocFailed(f"pandoc failed: {exc.stderr or exc}") from exc
-    return EvidencePayload(input=draft, path=None if written is None else str(written))
+    return EvidencePayload(
+        input=draft,
+        path=None if written is None else str(written),
+        said="Nothing is quoted yet, so no evidence file was made." if written is None else None,
+    )

@@ -5,8 +5,10 @@ import { useConfirmStore } from "@/stores/confirm";
 
 export interface Runs {
   busy: Ref<string | null>;
-  // `busy` also holds while a confirmation waits for the person, when nothing runs.
+  // `busy` also holds while the page's own confirmation waits for the person, when nothing runs.
   running: ComputedRef<boolean>;
+  // What this page's confirmations give as `by`.
+  own: symbol;
   problem: Ref<string>;
   // The run `problem` is about.
   last: Ref<string>;
@@ -26,7 +28,8 @@ export function useRuns(): Runs {
   const problem = ref("");
   const last = ref("");
   const confirm = useConfirmStore();
-  const running = computed(() => busy.value !== null && confirm.pending === null);
+  const own = Symbol("versions");
+  const running = computed(() => busy.value !== null && confirm.pending?.by !== own);
 
   async function run<T>(what: string, work: () => Promise<T | null>, noun?: "file"): Promise<T | null> {
     if (busy.value !== null) return null;
@@ -43,5 +46,5 @@ export function useRuns(): Runs {
     }
   }
 
-  return { busy, running, problem, last, run };
+  return { busy, running, own, problem, last, run };
 }

@@ -36,6 +36,9 @@ def listed(draft):
     return build_figure_list(draft)["figures"]
 
 
+NO_FILE = "The draft names this figure, and it has no file."
+
+
 class TestTheFigures:
     def test_one_the_draft_names_with_its_line_and_twin(self, draft):
         drawn(draft, twin=True)
@@ -56,7 +59,7 @@ class TestTheFigures:
     def test_a_marker_with_no_file_is_named_with_its_line(self, draft):
         drawn(draft)
         payload = build_figure_list(draft)
-        assert payload["missing"] == [{"name": "figures/gone", "line": 5}]
+        assert payload["missing"] == [{"name": "figures/gone", "line": 5, "said": NO_FILE}]
         assert payload["draft"] == "content/drafts/dt/survey.md"
         assert payload["folder"] == "content/drafts/dt/figures"
         assert "pipeline" in payload["layouts"]
@@ -91,7 +94,7 @@ class TestTheFigures:
         drawn(draft)
         payload = build_figure_list(tex)
         assert [(e["name"], e["line"]) for e in payload["figures"]] == [("figures/flow", 2)]
-        assert payload["missing"] == [{"name": "figures/gone", "line": 6}]
+        assert payload["missing"] == [{"name": "figures/gone", "line": 6, "said": NO_FILE}]
         assert (
             payload["figures"][0]["marker"] == "\\input{figures/flow.tex}\n% figure: figures/flow"
         )

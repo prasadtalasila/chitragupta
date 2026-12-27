@@ -24,6 +24,9 @@ export interface Checked {
   language: string;
 }
 
+// Whose a confirmation is: this draft's measurement's.
+export const measureOf = (draft: string) => `measure ${draft}`;
+
 export interface DraftStyle {
   checking: boolean;
   fixing: boolean;
@@ -120,7 +123,7 @@ export const useStyles = defineStore("styles", {
       const shell = useShellStore();
       shell.said = "";
       try {
-        const result = await confirmThen("/api/draft/dossier/style/from", { draft, from_spec: specsOf(picks) }, { action: "Measure", open: false });
+        const result = await confirmThen("/api/draft/dossier/style/from", { draft, from_spec: specsOf(picks) }, { action: "Measure", open: false, by: measureOf(draft) });
         if (!result) return "cancelled";
         Object.assign(mine, { unsent: null, measureNotes: [...(result.payload.edited as string[]), ...wordsOf(result)] });
         shell.said = "Done: Measure";

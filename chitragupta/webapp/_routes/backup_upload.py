@@ -27,6 +27,7 @@ from chitragupta.webapp._routes._reads import Query, Text, validated
 from chitragupta.webapp._routes.draft_authored import DraftPath
 
 UNSAVED = "The file could not be saved in the project folder: {why}. Nothing was kept."
+KEPT = "The file is kept in the project folder: {name}."
 
 
 class TooLarge(Refusal):
@@ -35,6 +36,7 @@ class TooLarge(Refusal):
 
 class UploadedBackup(TypedDict):
     archive: str
+    said: str
 
 
 class Sent(Query):
@@ -90,7 +92,7 @@ async def upload(request: Request) -> JSONResponse:
             _drop(held)
         else:
             check.add_done_callback(functools.partial(_drop, held))
-    return JSONResponse(UploadedBackup(archive=kept))
+    return JSONResponse(UploadedBackup(archive=kept, said=KEPT.format(name=kept)))
 
 
 def add(app: FastAPI) -> None:

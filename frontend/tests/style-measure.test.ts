@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useConfirmStore } from "@/stores/confirm";
 import { useShellStore } from "@/stores/shell";
 
 import { OVERVIEW } from "./corpus-data";
@@ -51,6 +52,8 @@ describe("Measure", () => {
     const release = held(fetcher as never, FROM);
     await press("[data-measure]");
     await confirm();
+    void useConfirmStore().open("/api/another", {}, { action: "Go" });
+    await shown();
     const going = () => [words(find("[data-measuring]")), reasonOf(find(CHOOSE)), reasonOf(find(ASK)), (find(ASK) as HTMLButtonElement).disabled];
     expect(going()).toEqual(["Measuring the papers. You can leave this page.", GOES, GOES, true]);
     await press(CHOOSE);

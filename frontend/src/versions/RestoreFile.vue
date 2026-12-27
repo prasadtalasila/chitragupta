@@ -16,9 +16,9 @@ const FOLDER = "That is a folder. Drop the backup file itself.";
 // With a draft, the server refuses a backup that does not hold it.
 const props = defineProps<{ draft?: string }>();
 const open = defineModel<boolean>("open", { required: true });
-// The name the server kept the file under. Nothing is restored: whoever hears this asks the person first.
+// The name the server kept the file under, and its words for that. Nothing is restored: whoever hears this asks the person first.
 // Stopped: an upload the person cancelled, whose file the server may have kept by then.
-const emit = defineEmits<{ uploaded: [archive: string]; stopped: [] }>();
+const emit = defineEmits<{ uploaded: [archive: string, said: string]; stopped: [] }>();
 const { opened, closed } = useOpener();
 const picker = ref<HTMLInputElement | null>(null);
 const file = shallowRef<File | null>(null);
@@ -55,13 +55,13 @@ async function send(): Promise<void> {
   sending.value = mine;
   problem.value = "";
   try {
-    const { archive } = await uploadBackup(file.value!, mine.signal, props.draft);
+    const { archive, said } = await uploadBackup(file.value!, mine.signal, props.draft);
     if (mine.signal.aborted) return;
     sending.value = null;
     open.value = false;
     // The confirmation opens next, and two dialogs at once would both hold focus.
     await nextTick();
-    emit("uploaded", archive);
+    emit("uploaded", archive, said);
   } catch (error) {
     if (mine.signal.aborted) return;
     problem.value = writeProblem(error, "file");

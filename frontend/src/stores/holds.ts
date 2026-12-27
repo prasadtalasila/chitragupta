@@ -1,36 +1,60 @@
 import { defineStore } from "pinia";
+import { ref, watch } from "vue";
 
 import { getDraftText } from "@/api/draftText";
 import type { DraftText } from "@/api/generated/api/draft-text";
 import { useAgentStore } from "@/stores/agent";
 
-// The number of the last read of each draft, and of the last one answered.
-const asked = new Map<string, number>();
-const answered = new Map<string, number>();
-
 // Whether another tab's agent holds each draft asked about, as the server last said. This tab's own is in its session.
-export const useHoldsStore = defineStore("holds", {
-  state: () => ({ elsewhere: {} as Record<string, boolean> }),
-  actions: {
-    // Answered across this tab's own hand-over or take-back, "held" means this tab.
-    async read(draft: string): Promise<DraftText> {
-      const agent = useAgentStore();
-      const mine = () => agent.holding === draft;
-      const turn = (asked.get(draft) ?? 0) + 1;
-      asked.set(draft, turn);
-      const before = mine();
-      try {
-        const found = await getDraftText(draft);
-        // An answer that comes after a newer one's is old.
-        if (turn > (answered.get(draft) ?? 0)) {
-          answered.set(draft, turn);
-          this.elsewhere[draft] = found.agent_bound === true && !before && !mine();
-        }
-        return found;
-      } catch (error) {
-        this.elsewhere[draft] ??= false;
-        throw error;
-      }
+export const useHoldsStore = defineStore("holds", () => {
+  const agent = useAgentStore();
+  const elsewhere = ref<Record<string, boolean>>({});
+  // The number of the last read of each draft, and of the last one answered.
+  const asked = new Map<string, number>();
+  const answered = new Map<string, number>();
+  const turnOf = (draft: string) => (asked.get(draft) ?? 0) + 1;
+
+  function hear(draft: string, turn: number, bound: boolean, mine: boolean): void {
+    // An answer that comes after a newer one's is old.
+    if (turn <= (answered.get(draft) ?? 0)) return;
+    answered.set(draft, turn);
+    elsewhere.value[draft] = bound && !mine && agent.holding !== draft;
+  }
+
+  // Answered across this tab's own hand-over or take-back, "held" means this tab.
+  async function read(draft: string): Promise<DraftText> {
+    const turn = turnOf(draft);
+    asked.set(draft, turn);
+    const before = agent.holding === draft;
+    try {
+      const found = await getDraftText(draft);
+      hear(draft, turn, found.agent_bound === true, before);
+      return found;
+    } catch (error) {
+      elsewhere.value[draft] ??= false;
+      throw error;
+    }
+  }
+
+  // What a save's answer says of it, which is newer than any read still on its way.
+  function told(draft: string, bound: boolean): void {
+    const turn = turnOf(draft);
+    asked.set(draft, turn);
+    hear(draft, turn, bound, false);
+  }
+
+  // Only this tab's own session says that its hold is over. Where another tab took the session, the draft counts as
+  // held until the server answers. Here, since the page that shows a draft may have closed before its hold ends.
+  watch(
+    () => agent.holding,
+    (_, before) => {
+      if (!before) return;
+      const lost = agent.superseded || agent.session === null;
+      elsewhere.value[before] = lost;
+      if (lost) void read(before).catch(() => undefined);
     },
-  },
+    { flush: "sync" },
+  );
+
+  return { elsewhere, read, told };
 });

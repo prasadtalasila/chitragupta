@@ -28,6 +28,7 @@ from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
 
 _FOLDER = "figures"
+NO_FILE = "The draft names this figure, and it has no file."
 _SAID = {
     "current": "The house style is up to date.",
     "missing": "The house style is not in this figure yet.",
@@ -60,6 +61,7 @@ class DraftFigure(TypedDict):
 class MissingFigure(TypedDict):
     name: str
     line: int
+    said: str
 
 
 class FigureListPayload(Envelope, results.Noted):
@@ -158,7 +160,7 @@ def build_figure_list(draft: Path) -> FigureListPayload:
         if path is not None:
             figures[ref.name] = _entry(draft, path, ref, house)
         elif ref.marker:
-            missing.setdefault(ref.name, MissingFigure(name=ref.name, line=ref.line))
+            missing.setdefault(ref.name, MissingFigure(name=ref.name, line=ref.line, said=NO_FILE))
     return FigureListPayload(
         draft=draft_relpath(draft),
         folder=draft_relpath(draft.parent / _FOLDER),

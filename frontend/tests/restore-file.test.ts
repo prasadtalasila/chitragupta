@@ -26,7 +26,7 @@ beforeEach(async () => {
   adoptToken(window);
   kept.mockClear();
   open.value = false;
-  fetcher = vi.fn(() => answer({ archive: "drafts-my-backup.tar.gz" }));
+  fetcher = vi.fn(() => answer({ archive: "drafts-my-backup.tar.gz", said: "Kept." }));
   vi.stubGlobal("fetch", fetcher);
   wrapper = mount(
     { components: { RestoreFile }, setup: () => ({ open, kept }), template: '<button data-from @click="open = true">Restore</button><RestoreFile v-model:open="open" draft="content/drafts/a.md" @uploaded="kept" />' },
@@ -69,7 +69,7 @@ describe("the file a restore starts from", () => {
     const [path, init] = fetcher.mock.calls[0] as [string, RequestInit];
     expect(path).toBe(`${UPLOAD}name=My+backup.tar.gz&draft=content%2Fdrafts%2Fa.md`);
     expect(init.body).toBe(SENT);
-    expect(kept.mock.calls).toEqual([["drafts-my-backup.tar.gz"]]);
+    expect(kept.mock.calls).toEqual([["drafts-my-backup.tar.gz", "Kept."]]);
     expect(find("[data-restore-file]")).toBeNull();
     expect(document.activeElement).toBe(find("[data-from]"));
   });
@@ -139,12 +139,12 @@ describe("the file a restore starts from", () => {
     await settle();
     expect(alerts()).toEqual([said]);
     expect(kept).not.toHaveBeenCalled();
-    fetcher.mockImplementation(() => answer({ archive: "drafts-other.tar.gz" }));
+    fetcher.mockImplementation(() => answer({ archive: "drafts-other.tar.gz", said: "Kept." }));
     await choose(OTHER);
     expect(alerts()).toEqual([]);
     sending().click();
     await settle();
-    expect(kept).toHaveBeenCalledWith("drafts-other.tar.gz");
+    expect(kept).toHaveBeenCalledWith("drafts-other.tar.gz", "Kept.");
   });
 
   it("says it is uploading, sends once, and takes no other file meanwhile", async () => {
@@ -195,7 +195,7 @@ describe("the file a restore starts from", () => {
     await settle();
     cancel().click();
     await settle();
-    release(await answer({ archive: "drafts-late.tar.gz" }));
+    release(await answer({ archive: "drafts-late.tar.gz", said: "Kept." }));
     await settle();
     expect(kept).not.toHaveBeenCalled();
   });

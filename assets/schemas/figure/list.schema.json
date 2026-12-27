@@ -172,11 +172,15 @@
         },
         "line": {
           "type": "integer"
+        },
+        "said": {
+          "type": "string"
         }
       },
       "required": [
         "name",
-        "line"
+        "line",
+        "said"
       ],
       "additionalProperties": false
     }

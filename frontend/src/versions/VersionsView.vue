@@ -163,7 +163,7 @@ async function write(what: string, button: string, route: string, body: Body, op
     shell.said = "";
     let result: AuthoredResult | null;
     try {
-      result = await confirmThen(route, body, options);
+      result = await confirmThen(route, body, { ...options, by: runs.own });
     } catch (error) {
       // A refused write may still have kept a version.
       done.value = "";

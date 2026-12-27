@@ -29,9 +29,9 @@ describe("the backups' reads and the upload", () => {
   });
 
   it("hands the file itself to fetch, with the token, its name and the draft", async () => {
-    const fetcher = serve({ archive: "drafts-a-b.tar.gz" });
+    const fetcher = serve({ archive: "drafts-a-b.tar.gz", said: "Kept." });
     const { signal } = new AbortController();
-    expect(await uploadBackup(SENT, signal, "content/drafts/a.md")).toEqual({ archive: "drafts-a-b.tar.gz" });
+    expect(await uploadBackup(SENT, signal, "content/drafts/a.md")).toEqual({ archive: "drafts-a-b.tar.gz", said: "Kept." });
     const [path, init] = fetcher.mock.calls[0]!;
     expect(path).toBe("/api/draft/dossier/backups/upload?name=a+%26+b.tar.gz&draft=content%2Fdrafts%2Fa.md");
     expect(init).toMatchObject({ method: "POST", headers: { Authorization: "Bearer t" } });

@@ -18,6 +18,10 @@ from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.core.mtime import iso_at
 
+NOT_QUOTED = "Nothing is quoted yet from the papers this draft cites."
+OUT_OF_DATE = (
+    "Out of date: the draft, its kept evidence or its sections changed after this file was made."
+)
 FORMATS = ("pdf", "md", "tex", "docx")
 
 
@@ -32,13 +36,15 @@ class RenderedFile(TypedDict):
 class EvidenceFiles(TypedDict):
     """`papers` and `quotes` count what a file made now would hold. `genre_emits` is whether the
     draft's genre has a skill that makes one. `problem` is why the draft or its dossier could not be
-    read, and then the counts say nothing."""
+    read, and then the counts say nothing. `said` is that nothing is quoted yet, or that a file here
+    is out of date."""
 
     files: list[RenderedFile]
     papers: int
     quotes: int
     genre_emits: bool
     problem: str | None
+    said: str | None
 
 
 class RenderedFiles(TypedDict):
@@ -109,12 +115,15 @@ def _evidence(draft: Path, folder: Path) -> EvidenceFiles:
             raise
         problem = str(known)
     source_ns = evidence_appendix.newest_source(draft)
+    files = [_evidence_file(draft, folder, fmt, source_ns) for fmt in FORMATS]
+    old = OUT_OF_DATE if any(file["stale"] for file in files) else None
     return EvidenceFiles(
-        files=[_evidence_file(draft, folder, fmt, source_ns) for fmt in FORMATS],
+        files=files,
         papers=len(spans),
         quotes=sum(map(len, spans.values())),
         genre_emits=emits,
         problem=problem,
+        said=old if spans or problem else NOT_QUOTED,
     )
 
 

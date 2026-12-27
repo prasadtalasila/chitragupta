@@ -27,6 +27,16 @@
         }
       ]
     },
+    "said": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -40,6 +50,7 @@
     "version",
     "input",
     "path",
+    "said",
     "notes"
   ],
   "additionalProperties": false

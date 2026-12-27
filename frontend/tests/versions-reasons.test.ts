@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useConfirmStore } from "@/stores/confirm";
+
 import { asked, at, EXPORT, find, idle, inRow, press, WHOLE } from "./backups-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
@@ -31,6 +33,10 @@ describe("why a button of the Versions step is off", () => {
     await settle();
     expect(reasons().length).toBeGreaterThan(8);
     expect(new Set(reasons())).toEqual(new Set([WAIT]));
+    void useConfirmStore().open("/api/another", {}, { action: "Go" });
+    await settle();
+    expect(new Set(reasons())).toEqual(new Set([WAIT]));
+    useConfirmStore().cancel();
     expect([reasonOf(find("[data-versions-snapshot]")), reasonOf(inRow(WHOLE.archive, "restore")), reasonOf(find("[data-version-diff]"))]).toEqual([WAIT, WAIT, null]);
     release();
     await idle();

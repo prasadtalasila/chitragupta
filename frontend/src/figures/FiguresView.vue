@@ -115,7 +115,7 @@ defineExpose({ reload: read });
           <FigureRow v-for="each in list.figures" :key="each.name" :figure="each" :findings="on(each.path)" :on-changed="read" />
         </ul>
         <div v-for="each in list.missing" :key="each.name" data-missing-figure class="flex flex-wrap items-center gap-2">
-          <p><strong class="font-semibold">{{ each.name }}</strong> The draft names this figure, and it has no file.</p>
+          <p><strong class="font-semibold">{{ each.name }}</strong> {{ each.said }}</p>
           <ShowInDraft :line="each.line" />
         </div>
       </div>

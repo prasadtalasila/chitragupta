@@ -107,7 +107,7 @@ describe("restoring from the Versions step", () => {
   });
 
   it("asks before restoring a file from the author's computer, and shades it in the list when the person cancels", async () => {
-    const { plan, sent, bodies } = await at(observer, { upload: { archive: KEPT.archive } });
+    const { plan, sent, bodies } = await at(observer, { upload: { archive: KEPT.archive, said: "Kept." } });
     await dialog(fromFile());
     await choose(SENT);
     plan.backups = backups([KEPT, WHOLE, ONE]);

@@ -85,7 +85,7 @@ export const SYNTHESIS = {
 };
 
 export const RENDERED = { ...ENVELOPE, verb: "draft render", output: "/p/content/rendered/dt-overview/survey.pdf", format: "pdf", looks: [], notes: ["[pandoc] one warning"] };
-export const EVIDENCE = { ...ENVELOPE, verb: "draft evidence", input: DRAFT, path: "/p/content/rendered/dt-overview/survey.evidence.md" };
+export const EVIDENCE = { ...ENVELOPE, verb: "draft evidence", input: DRAFT, path: "/p/content/rendered/dt-overview/survey.evidence.md", said: null };
 export const REDLINED = {
   ...ENVELOPE,
   verb: "draft diff",
@@ -130,7 +130,7 @@ export function renderedAnswer(stale = false) {
       ? { format, path: `content/rendered/dt-overview/survey.${format}`, size: 2048, modified: "2026-12-11T10:42:00Z", stale }
       : { format, path: null, size: null, modified: null, stale: false };
   const files = [file("pdf", true), file("md", true), file("tex", false), file("docx", false)];
-  return { draft: DRAFT, folder: "content/rendered/dt-overview", draft_modified: "2026-12-11T10:45:00Z", files, stale, evidence: { files: ["pdf", "md", "tex", "docx"].map((format) => file(format, false)), papers: 5, quotes: 5, genre_emits: true, problem: null } };
+  return { draft: DRAFT, folder: "content/rendered/dt-overview", draft_modified: "2026-12-11T10:45:00Z", files, stale, evidence: { files: ["pdf", "md", "tex", "docx"].map((format) => file(format, false)), papers: 5, quotes: 5, genre_emits: true, problem: null, said: null } };
 }
 
 const SOURCE = { available: true, stale: false, refreshed: null, refresh_error: null };

@@ -13,7 +13,9 @@ vi.mock("@/api/outputs", () => ({ postWrite: vi.fn(), getOutput: vi.fn(() => Pro
 vi.mock("@/outputs/files", async (original) => ({ ...(await original<typeof import("@/outputs/files")>()), save: vi.fn(), open: vi.fn() }));
 
 const CARD = "[data-evidence]";
-const made = (stale = false) => evidence({ files: [evidenceFile("pdf", { stale }), evidenceFile("md", { stale }), missing("tex"), evidenceFile("docx", { stale })] });
+const NONE = "Nothing is quoted yet from the papers this draft cites.";
+const OLD = "Out of date: the draft, its kept evidence or its sections changed after this file was made.";
+const made = (stale = false) => evidence({ said: stale ? OLD : null, files: [evidenceFile("pdf", { stale }), evidenceFile("md", { stale }), missing("tex"), evidenceFile("docx", { stale })] });
 const shown = (found = evidence()) => renderPage(rendered({ evidence: found }));
 
 beforeEach(() => {
@@ -72,7 +74,7 @@ describe("Evidence for reviewers", () => {
 
   it("says when the file is older than what it is made from", async () => {
     await shown(made(true));
-    expect(words("[data-evidence-old]")).toBe("Out of date: the draft, its kept evidence or its sections changed after this file was made.");
+    expect(words("[data-evidence-old]")).toBe(OLD);
     leave();
     await shown(made());
     expect(document.querySelector("[data-evidence-old]")).toBeNull();
@@ -92,13 +94,13 @@ describe("Evidence for reviewers", () => {
   it("says nothing is quoted, not done, when the last quote went before it was made", async () => {
     const { store, refresh } = await shown();
     refresh.mockImplementation(async () => {
-      store.drafts[DRAFT]!.files = rendered({ evidence: evidence({ papers: 0, quotes: 0 }) });
+      store.drafts[DRAFT]!.files = rendered({ evidence: evidence({ papers: 0, quotes: 0, said: NONE }) });
     });
-    vi.mocked(outputs.postWrite).mockResolvedValue({ ...EVIDENCE, path: null } as unknown as typeof EVIDENCE);
+    vi.mocked(outputs.postWrite).mockResolvedValue({ ...EVIDENCE, path: null, said: "Nothing is quoted yet, so no evidence file was made." } as unknown as typeof EVIDENCE);
     await press("[data-evidence-make]");
     await press('[data-choice="pdf"]');
     expect(words("[data-evidence-none]")).toContain("Nothing is quoted yet");
-    expect(useShellStore().said).toBe("Nothing is quoted yet: no evidence file was made");
+    expect(useShellStore().said).toBe("Nothing is quoted yet, so no evidence file was made.");
   });
 
   it("says why its files could not be read, offers those there are, and leaves the page working", async () => {
@@ -127,7 +129,7 @@ describe("Evidence for reviewers", () => {
   });
 
   it("says nothing is quoted yet, and where to add a quote, with no button to press", async () => {
-    await shown(evidence({ papers: 0, quotes: 0, files: made().files }));
+    await shown(evidence({ papers: 0, quotes: 0, said: NONE, files: made().files }));
     expect(words(CARD)).toContain("Nothing is quoted yet from the papers this draft cites. Ask the agent to add the exact words it relied on to evidence.md, as quote: lines. You can read that file in Working notes › Evidence.");
     expect(document.querySelectorAll(`${CARD} button`)).toHaveLength(0);
     expect(words(`${CARD} a`)).toBe("Working notes › Evidence");

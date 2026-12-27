@@ -52,6 +52,10 @@ def _send(client, data, name="drafts-x.tar.gz", **asked):
     return client.post(UPLOAD, content=data, params={"name": name, **asked}, headers=HEADERS)
 
 
+def _kept(name):
+    return {"archive": name, "said": f"The file is kept in the project folder: {name}."}
+
+
 def _told(answer):
     return answer.json()["refusal"]["message"]
 
@@ -65,7 +69,7 @@ def _made(tmp_path_factory, make, *args):
 def test_a_backup_is_kept_under_its_name(project, client, backup):
     before = _root()
     answer = _send(client, backup, draft=SURVEY)
-    assert (answer.status_code, answer.json()) == (200, {"archive": "drafts-x.tar.gz"})
+    assert (answer.status_code, answer.json()) == (200, _kept("drafts-x.tar.gz"))
     assert (project / "drafts-x.tar.gz").read_bytes() == backup
     assert _root() == sorted([*before, "drafts-x.tar.gz"])
 
@@ -83,7 +87,7 @@ def test_another_name_is_made_one_restore_accepts(project, client, backup):
 
 def test_a_taken_name_is_never_replaced(project, client, backup):
     (project / "drafts-x.tar.gz").write_bytes(b"mine")
-    assert _send(client, backup).json() == {"archive": "drafts-x-2.tar.gz"}
+    assert _send(client, backup).json() == _kept("drafts-x-2.tar.gz")
     assert (project / "drafts-x.tar.gz").read_bytes() == b"mine"
 
 
@@ -406,7 +410,7 @@ def test_a_file_past_the_other_routes_limit_is_taken_on_the_wire(live, tmp_path_
     with contextlib.closing(http.client.HTTPConnection("127.0.0.1", live, timeout=WAIT)) as conn:
         conn.request("POST", f"{UPLOAD}?name=a.tar.gz", sent, _wire_headers(live, len(sent)))
         answer = conn.getresponse()
-        assert (answer.status, json.loads(answer.read())) == (200, {"archive": "drafts-a.tar.gz"})
+        assert (answer.status, json.loads(answer.read())) == (200, _kept("drafts-a.tar.gz"))
     assert (config.PROJECT_ROOT / "drafts-a.tar.gz").read_bytes() == sent
 
 

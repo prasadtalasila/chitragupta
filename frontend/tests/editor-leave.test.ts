@@ -1,5 +1,6 @@
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import { bufferKey, buffers } from "@/editor/buffers";
@@ -17,10 +18,11 @@ function saved() {
   return { draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false };
 }
 
-function server(plan: { save?: () => Promise<unknown> } = {}) {
+function server(plan: { save?: () => Promise<unknown>; read?: () => Promise<unknown> } = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn((path: string) => {
+      if (path.startsWith("/api/draft/text?") && plan.read) return plan.read();
       if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\nteh\n", expect: "e".repeat(64) });
       if (path === "/api/draft/text") return plan.save ? plan.save() : answer(saved());
       return new Promise(() => undefined);
@@ -73,6 +75,34 @@ describe("unsaved text when the editor closes or the page unloads", () => {
     await vi.waitFor(() => expect(buffers.get(bufferKey(DRAFT))?.expect).toBe("f".repeat(64)));
     expect(buffers.get(bufferKey(DRAFT))?.text).toBe("zy# Twins\nteh\n");
     buffers.clear();
+  });
+
+  it("keeps no text the person discarded, though they leave before the file is read again", async () => {
+    const plan: Parameters<typeof server>[0] = {};
+    server(plan);
+    await opened();
+    view().dispatch({ changes: { from: 0, insert: "x" } });
+    let fail = () => undefined as void;
+    plan.read = () => new Promise((_, no) => (fail = () => no(new TypeError("gone"))));
+    const discard = async () => {
+      await nextTick();
+      click("[data-discard]");
+      await nextTick();
+      click("[data-discard-confirm]");
+      await nextTick();
+    };
+    await discard();
+    fail();
+    await vi.waitFor(() => expect(document.querySelector("[data-discard]")).not.toBeNull());
+    expect(document.body.textContent).toContain("Unsaved changes");
+    await discard();
+    unmountAll();
+    fail();
+    await nextTick();
+    expect(buffers.has(bufferKey(DRAFT))).toBe(false);
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it("asks before the page unloads only while text is unsaved, in the editor or kept from one taken down", async () => {

@@ -108,6 +108,11 @@ describe("a row's ⋯ menu", () => {
   });
 });
 
+function checksOf(menu: Element) {
+  const link = [...menu.querySelectorAll("a")].at(-1)!;
+  return [link.textContent!.replace(/\s+/g, " ").trim(), link.getAttribute("href")];
+}
+
 describe("the ⋯ menu's states", () => {
   it("marks drift, no reviews and an unknown count, and names an untitled draft by its dossier", async () => {
     const untitled = { ...LIST, dossiers: [...LIST.dossiers, { ...LIST.dossiers[0]!, name: "loose/notes", draft: "content/drafts/loose/notes.md", title: null, folders: ["loose"] }] };
@@ -116,7 +121,8 @@ describe("the ⋯ menu's states", () => {
     await settle();
     let menu = document.querySelector<HTMLElement>("[data-draft-menu]")!;
     expect(menu.textContent?.replace(/\s+/g, " ")).toContain("Open the dossier drift");
-    expect(menu.querySelector('[aria-disabled="true"]')?.textContent?.trim()).toBe("No reviews");
+    expect(menu.querySelector('[aria-disabled="true"]')).toBeNull();
+    expect(checksOf(menu)).toEqual(["Open the checks no reports yet", "#/drafts/dt-overview/survey?step=checks"]);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('button[aria-label="More for loose/notes"]')).not.toBeNull();
@@ -174,13 +180,13 @@ describe("Continue below 900px", () => {
     expect([...document.querySelectorAll("[data-draft-menu] a")].at(-1)?.getAttribute("href")).toBe(at);
   });
 
-  it("says no reviews in the sheet for a draft with none", async () => {
+  it("opens the checks from the sheet for a draft with none", async () => {
     await landingAt(observer, 375);
     treeItem("No genre recorded").click();
     await settle();
     treeItem(FAILING_TITLE).click();
     await settle();
-    expect(document.querySelector('[role="dialog"] [aria-disabled="true"]')?.textContent?.trim()).toBe("No reviews");
+    expect(checksOf(document.querySelector('[role="dialog"]')!)).toEqual(["Open the checks no reports yet", "#/drafts/dt-overview/survey?step=checks"]);
   });
 
   it("opens a bottom sheet with the three choices on tapping a row", async () => {

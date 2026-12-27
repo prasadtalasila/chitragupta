@@ -56,6 +56,7 @@ describe("the language above Scope", () => {
     await scope(language);
     expect(said()).toBe(words);
     expect(button().textContent!.trim()).toBe("Change…");
+    expect(button().getAttribute("aria-label")).toBe("Change language…");
     expect(document.body.textContent).toContain("Scope");
   });
 

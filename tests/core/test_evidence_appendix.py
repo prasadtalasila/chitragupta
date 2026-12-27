@@ -681,6 +681,7 @@ class TestBuildEvidence:
             "version": envelope.version(),
             "input": str(draft),
             "path": str(sidecar),
+            "said": None,
             "notes": [],
         }
 
@@ -690,9 +691,10 @@ class TestBuildEvidence:
 
         payload = evidence_appendix.build_evidence(str(draft), "pdf")
         assert payload["command"].endswith(" --format pdf --json")
-        assert {key: payload[key] for key in ("input", "path", "notes")} == {
+        assert {key: payload[key] for key in ("input", "path", "said", "notes")} == {
             "input": str(draft),
             "path": None,
+            "said": "Nothing is quoted yet, so no evidence file was made.",
             "notes": [],
         }
 

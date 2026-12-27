@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { waitFor } from "@/checks/questions";
 import { reportStep } from "@/lib/draftUrls";
 import { useShellStore } from "@/stores/shell";
 
@@ -46,7 +47,7 @@ describe("Figures", () => {
   });
 
   it("names what the draft asks for and does not have", async () => {
-    server.list = { figures: [], missing: [{ name: "figures/gone", line: 7 }], conventions: OFF };
+    server.list = { figures: [], missing: [{ name: "figures/gone", line: 7, said: "The draft names this figure, and it has no file." }], conventions: OFF };
     server.layout = null;
     await at();
     expect(words(find("[data-missing-figure]"))).toContain("figures/gone The draft names this figure, and it has no file.");
@@ -122,5 +123,14 @@ describe("Figures", () => {
     await pageAt(observer, "step=checks", { [RESULTS]: () => answer({ ...ENVELOPE, verb: "review results", draft: DRAFT, checks: [...checksOf(), check("figure")], others: [] }) });
     expect(find('[data-check="figure"]')).toBeNull();
     expect(all("[data-check]")).toHaveLength(8);
+  });
+
+  it("says that its layout check is what the others wait for", () => {
+    expect([waitFor("figure", false), waitFor("support", false), waitFor("odd", false), waitFor("figure", true)]).toEqual([
+      "Wait for Layout check to finish.",
+      "Wait for Support to finish.",
+      "Wait for Odd to finish.",
+      "Wait for the checks to finish, or stop them.",
+    ]);
   });
 });

@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { usePointsStore } from "@/stores/points";
 import { dayOf } from "@/versions/format";
 import DraftDocument from "@/workspace/DraftDocument.vue";
+import HeldNote from "@/workspace/HeldNote.vue";
+import { useHold } from "@/workspace/hold";
 import StageChip from "@/workspace/StageChip.vue";
 
 import { wordsOf } from "./rows";
@@ -21,6 +23,7 @@ const emit = defineEmits<{ changed: [] }>();
 const store = usePointsStore();
 const load = computed(() => store.of(props.draft));
 const beside = ref(false);
+const hold = useHold(() => props.draft);
 const refused = ref<string | null>(null);
 
 async function expect(): Promise<string> {
@@ -77,7 +80,10 @@ async function rollBack(): Promise<void> {
           <p v-for="point in cut" :key="point.line" data-cut-point class="text-muted-foreground">Cut: “{{ wordsOf(point) }}”</p>
         </section>
       </div>
-      <DraftDocument v-if="beside" :draft="draft" mode="read" read-only class="min-h-64" />
+      <div v-if="beside" class="flex min-h-64 flex-col gap-2">
+        <HeldNote v-if="hold.held.value" :draft="draft" />
+        <DraftDocument :draft="draft" mode="read" read-only class="min-h-0 flex-1" />
+      </div>
     </div>
   </div>
 </template>

@@ -17,7 +17,7 @@ watch(open, (now) => {
 });
 
 function matches(found: Step, words: string): boolean {
-  const was = Object.values(MERGED).filter((merged) => merged.opens.step === found.id).map((merged) => merged.label);
+  const was = Object.entries(MERGED).flatMap(([id, merged]) => (merged.label && merged.opens.step === found.id ? [id, merged.label] : []));
   const said = [found.label, ...was, ...[...found.runs, ...(found.also ?? [])].map((run) => resolve(run).view.leaf)].join(" ").toLowerCase();
   return said.includes(words);
 }

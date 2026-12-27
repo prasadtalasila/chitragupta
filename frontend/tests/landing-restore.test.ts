@@ -20,12 +20,13 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
+const KEPT = "The file is kept in the project folder: drafts-my-backup.tar.gz.";
 const EMPTY = { ...LIST, dossiers: [] };
 const restore = () => find("[data-home-restore]");
 const told = () => [...document.querySelectorAll("[data-home-restored] p")].map((found) => found.textContent);
 
 async function home(width = 1440, plan: Plan = {}) {
-  const found = await landingAt(observer, width, Object.assign(plan, { upload: plan.upload ?? { archive: "drafts-my-backup.tar.gz" } }));
+  const found = await landingAt(observer, width, Object.assign(plan, { upload: plan.upload ?? { archive: "drafts-my-backup.tar.gz", said: KEPT } }));
   const sent = (part: string) => (found.fetcher.mock.calls as unknown as [string, RequestInit][]).filter(([path]) => path.startsWith(part));
   return { ...found, sent, plan };
 }
@@ -115,7 +116,7 @@ describe("restoring from Home", () => {
     const lists = sent("/api/draft/dossier/list").length;
     find("[data-confirm-cancel]").click();
     await settle();
-    expect(told()).toEqual(["Nothing was restored. The file is kept in the project folder:", "drafts-my-backup.tar.gz"]);
+    expect(told()).toEqual(["Nothing was restored.", KEPT]);
     expect(sent("/api/draft/dossier/list")).toHaveLength(lists);
     expect(document.activeElement).toBe(restore());
     await dialog(restore());

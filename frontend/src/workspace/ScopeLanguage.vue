@@ -27,7 +27,7 @@ async function change(): Promise<void> {
 <template>
   <div data-scope-language class="mt-1 flex flex-wrap items-center gap-2 text-sm">
     <p data-language role="status">Language: <strong class="font-semibold">{{ language ?? "Not set" }}</strong></p>
-    <Button size="sm" variant="outline" data-change-language aria-label="Change… language" :disabled="dirty" :aria-describedby="dirty ? 'language-waits' : undefined" @click="change">Change…</Button>
+    <Button size="sm" variant="outline" data-change-language aria-label="Change language…" :disabled="dirty" :aria-describedby="dirty ? 'language-waits' : undefined" @click="change">Change…</Button>
     <span v-if="dirty" id="language-waits" class="text-muted-foreground text-xs">{{ SAVE_FIRST }}</span>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
   </div>

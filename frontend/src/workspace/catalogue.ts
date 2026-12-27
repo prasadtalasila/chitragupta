@@ -128,7 +128,6 @@ export const CATALOGUE: readonly Step[] = [
     ...GUIDED,
     also: [
       "POST /api/draft/dossier/snapshot",
-      "POST /api/draft/dossier/mark-revision",
       "POST /api/draft/dossier/rollback/force",
       "POST /api/draft/diff",
       "POST /api/draft/diff/redline",
@@ -182,7 +181,7 @@ export const MERGED: Readonly<Record<string, Merged>> = {
   "declare-author": { label: "Declare author", opens: { step: "checks", check: "authorship" } },
   retrieval: { label: "Retrieval", opens: { step: "outline", retrieval: "open" } },
   references: { label: "References", opens: { step: "content" } },
-  tldr: { label: "TL;DR", opens: { step: "content" } },
+  tldr: { opens: { step: "content" } },
   language: { label: "Language", opens: { step: "scope" } },
   "evidence-sidecar": { label: "Evidence sidecar", opens: { step: "render" } },
   "style-notes": { label: "Style notes", opens: { step: "style", tab: "papers" } },

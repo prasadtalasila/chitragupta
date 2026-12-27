@@ -91,8 +91,8 @@ export const useRenders = defineStore("renders", {
       let said = "";
       try {
         const answer = await logged(view.leaf, postWrite(view, { draft, output_format: format }), { open: false });
-        // No path: the last quote went while the card still showed some.
-        said = (answer as { path?: string | null }).path === null ? "Nothing is quoted yet: no evidence file was made" : `Done: Evidence for reviewers, ${LABELS[format]}`;
+        // The server says so where the last quote went while the card still showed some.
+        said = (answer as { said?: string | null }).said ?? `Done: Evidence for reviewers, ${LABELS[format]}`;
       } catch (error) {
         mine.evidenceProblem = writeProblem(error);
       }

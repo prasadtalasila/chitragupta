@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useShortcuts } from "@/composables/useShortcuts";
@@ -101,8 +101,14 @@ function refresh(found: string): void {
   if (tokensShown.value) void tokens.refresh("session", found);
 }
 
+// The address asked for while the page is still on its way there: a second change builds on the first.
+let going: LocationQueryRaw | null = null;
 function setQuery(changes: Record<string, string | undefined>): void {
-  void router.replace({ path: route.path, query: { ...route.query, ...changes } });
+  const query = { ...(going ?? route.query), ...changes };
+  going = query;
+  void router.replace({ path: route.path, query }).finally(() => {
+    if (going === query) going = null;
+  });
 }
 
 // A link to a step that is gone. The version it named was for that step's form, which went with it.
@@ -154,13 +160,12 @@ function choose(next: Mode): void {
 watch([hold.held, asked], ([held, now]) => held && now !== "read" && choose("read"), { immediate: true });
 
 // On the narrow tier the step's view is the Draft tab, which no `pane` opens, so choosing a step goes there.
-function select(id: string): void {
+function select(id: string, opens: Readonly<Record<string, string>> = {}): void {
   shell.corpusDrawerOpen = false;
   // A line with no citekey was a finding's, shown once.
   const line = focus.value?.key ? {} : { line: undefined };
   // Retrieval lies over the outline where both do not fit, so choosing Outline shows the outline.
-  const beside = id === "retrieval" ? {} : { retrieval: undefined };
-  setQuery({ step: id, part: undefined, ...beside, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
+  setQuery({ step: id, part: undefined, retrieval: undefined, ...opens, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
 }
 
 function openGroup(group: Group): void {

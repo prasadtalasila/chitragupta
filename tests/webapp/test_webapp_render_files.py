@@ -123,6 +123,7 @@ def test_a_draft_with_no_dossier_has_no_quotes_and_a_genre_nobody_knows(project,
     (project / "content/drafts/loose.md").write_text("# D\n\nText.\n", encoding="utf-8")
     found = _evidence(client, "content/drafts/loose.md")
     assert (found["papers"], found["quotes"], found["genre_emits"]) == (0, 0, True)
+    assert found["said"] == "Nothing is quoted yet from the papers this draft cites."
 
 
 def test_a_latex_draft_is_read_by_its_own_citations(project, client):
@@ -137,7 +138,7 @@ def test_an_evidence_file_as_new_as_its_sources_is_current(project, client, side
     sidecar("md", 0)
     sidecar("pdf", 1)
     found = _evidence(client)
-    assert _shown(found) == {"pdf": False, "md": False}
+    assert (_shown(found), found["said"]) == ({"pdf": False, "md": False}, None)
     assert found["files"][0]["path"] == f"{RENDERED}/survey.evidence.pdf"
 
 
@@ -150,6 +151,10 @@ def test_an_evidence_file_older_than_a_source_is_stale(project, client, sidecar,
     _set_mtime(project / source, NOW + 2 * SECOND)
     answer = _files(client)
     assert _shown(answer["evidence"]) == {"pdf": True, "md": True}
+    assert answer["evidence"]["said"] == (
+        "Out of date: the draft, its kept evidence or its sections changed after this file was "
+        "made."
+    )
 
 
 @pytest.mark.parametrize("name", ["evidence.md", "scope.md"])
@@ -165,7 +170,7 @@ def test_an_unreadable_dossier_file_is_said_on_the_card_and_the_rest_answers(
     evidence = found["evidence"]
     assert f"{name} is not UTF-8 text (byte 0xe9" in evidence["problem"]
     assert (evidence["papers"], evidence["quotes"], evidence["genre_emits"]) == (0, 0, True)
-    assert _shown(evidence) == {"md": False}
+    assert (_shown(evidence), evidence["said"]) == ({"md": False}, None)
 
 
 def test_a_failure_nobody_can_explain_is_not_hidden(project, client, monkeypatch):

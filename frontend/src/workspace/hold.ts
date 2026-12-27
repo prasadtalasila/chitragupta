@@ -65,7 +65,6 @@ export function useEvery(on: () => boolean, ask: () => Promise<unknown>): void {
 // Learns of a hold by another tab: on coming back to this one, when any tab of this browser hands over or takes back,
 // and, while it lasts, every two seconds. `first`: asked when the draft opens too, where the page does not read it.
 export function useHoldWatch(draft: () => string | null, first = true): void {
-  const agent = useAgentStore();
   const holds = useHoldsStore();
 
   async function look(): Promise<void> {
@@ -76,17 +75,5 @@ export function useHoldWatch(draft: () => string | null, first = true): void {
   if (first) watch(draft, look, { immediate: true });
   useEventListener(window, "focus", look);
   useEventListener(window, "storage", (event: StorageEvent) => event.key === HOLD_KEY && void look());
-  // Only this tab's own session says that its hold is over. Where another tab took the session, the draft counts as
-  // held until the server answers.
-  watch(
-    () => agent.holding,
-    (_, before) => {
-      if (!before) return;
-      const lost = agent.superseded || agent.session === null;
-      holds.elsewhere[before] = lost;
-      if (lost) void look();
-    },
-    { flush: "sync" },
-  );
   useEvery(() => holds.elsewhere[draft() ?? ""] === true, look);
 }

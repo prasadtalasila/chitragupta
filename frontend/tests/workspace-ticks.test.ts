@@ -87,6 +87,10 @@ describe("adding steps", () => {
       await settle();
       expect([words, found()]).toEqual([words, ["versions"]]);
     }
+    search.value = "TL;DR";
+    search.dispatchEvent(new Event("input"));
+    await settle();
+    expect(found()).toEqual([]);
   });
 
   it("shows Versions for a list kept before the merge, and rewrites the list only once a tick changes", async () => {

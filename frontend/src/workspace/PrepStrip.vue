@@ -10,14 +10,14 @@ import HandMoveDialog from "./HandMoveDialog.vue";
 import { useHand } from "./useHand";
 
 const props = defineProps<{ draft: string; marks: Record<"scope" | "outline" | "evidence", PrepMark>; titleOnly: boolean; bound: boolean; planned?: boolean }>();
-const emit = defineEmits<{ select: [step: string] }>();
+const emit = defineEmits<{ select: [step: string, opens: Readonly<Record<string, string>>] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, unsaved, bound: boundTo, problem } = useHand(() => props.draft, () => props.planned);
 
 const STEPS = [
-  { id: "scope", label: "Scope", mark: "scope", step: "scope" },
-  { id: "outline", label: "Outline", mark: "outline", step: "outline" },
-  { id: "evidence", label: "Pick evidence", mark: "evidence", step: "retrieval" },
+  { id: "scope", label: "Scope", mark: "scope", step: "scope", opens: {} },
+  { id: "outline", label: "Outline", mark: "outline", step: "outline", opens: {} },
+  { id: "evidence", label: "Pick evidence", mark: "evidence", step: "outline", opens: { retrieval: "open" } },
 ] as const;
 
 const ICONS = { done: "✓", filled: FILLED_MARK.icon, empty: "○" } as const;
@@ -34,7 +34,7 @@ const shown = computed(() => (props.titleOnly || props.planned) && !props.bound)
       <li data-prep-step="basics" data-done="true" class="flex items-center gap-1"><span aria-hidden="true">✓</span>Basics<span class="sr-only">, done</span></li>
       <li v-for="each in STEPS" :key="each.id" :data-prep-step="each.id" :data-done="DONE[marks[each.mark]]" class="flex items-center gap-1">
         <span aria-hidden="true">{{ ICONS[marks[each.mark]] }}</span>
-        <button type="button" :data-prep-link="each.step" class="underline-offset-2 hover:underline" @click="emit('select', each.step)">{{ each.label }}</button>
+        <button type="button" :data-prep-link="each.id" class="underline-offset-2 hover:underline" @click="emit('select', each.step, each.opens)">{{ each.label }}</button>
         <span class="sr-only">{{ WORDS[marks[each.mark]] }}</span>
       </li>
       <li data-prep-step="hand" data-done="false" class="flex items-center gap-1">

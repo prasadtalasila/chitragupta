@@ -32,10 +32,10 @@ function counted(count: number, one: string): string {
       <p>Lists each cited paper you kept exact words from, with those words. Give it to a supervisor or examiner who wants to check your sources. It holds copyrighted wording, so do not publish it.</p>
       <p v-if="evidence.problem" data-evidence-problem role="alert" class="text-destructive break-words whitespace-pre-line">{{ evidence.problem }}</p>
       <p v-else-if="!evidence.quotes" data-evidence-none class="text-muted-foreground">
-        Nothing is quoted yet from the papers this draft cites. Ask the agent to add the exact words it relied on to evidence.md, as <code class="text-xs">quote:</code> lines. You can read that file in <RouterLink :to="link" class="text-foreground underline underline-offset-2">Working notes › Evidence</RouterLink>.
+        {{ evidence.said }} Ask the agent to add the exact words it relied on to evidence.md, as <code class="text-xs">quote:</code> lines. You can read that file in <RouterLink :to="link" class="text-foreground underline underline-offset-2">Working notes › Evidence</RouterLink>.
       </p>
       <template v-if="evidence.problem || evidence.quotes">
-        <p v-if="present.some((file) => file.stale)" data-evidence-old class="text-amber-800 dark:text-amber-300">Out of date: the draft, its kept evidence or its sections changed after this file was made.</p>
+        <p v-if="evidence.said" data-evidence-old class="text-amber-800 dark:text-amber-300">{{ evidence.said }}</p>
         <div v-if="!evidence.problem" class="flex flex-wrap items-center gap-2">
           <p data-evidence-count class="text-muted-foreground flex-1">{{ counted(evidence.papers, "paper") }}, {{ counted(evidence.quotes, "quote") }}</p>
           <ChoiceMenu data-evidence-make :label="makeLabel" :choices="FORMATS" name="Format of the evidence file" :busy="making" variant="outline" @choose="emit('make', $event)" />

@@ -52,11 +52,13 @@ export function useCardScroll(list: Ref<HTMLElement | null>, active: () => boole
     lift.value = Math.max(0, Math.min(now + px, now + further) - text.scrollTop);
   }
   useEventListener(box, "wheel", (event: WheelEvent) => event.ctrlKey || turn(event.deltaY), { passive: true });
-  let finger = 0;
-  useEventListener(box, "touchstart", (event: TouchEvent) => (finger = event.touches[0]!.clientY), { passive: true });
-  useEventListener(box, "touchmove", (event: TouchEvent) => {
-    const { clientY } = event.touches[0]!;
-    turn(finger - clientY);
+  // Null while more than one touches: that is a pinch, and the finger left from it starts anew.
+  let finger: number | null = null;
+  useEventListener(box, "touchstart", ({ touches }: TouchEvent) => (finger = touches.length > 1 ? null : touches[0]!.clientY), { passive: true });
+  useEventListener(box, "touchmove", ({ touches }: TouchEvent) => {
+    if (touches.length > 1) return void (finger = null);
+    const { clientY } = touches[0]!;
+    if (finger !== null) turn(finger - clientY);
     finger = clientY;
   }, { passive: true });
 

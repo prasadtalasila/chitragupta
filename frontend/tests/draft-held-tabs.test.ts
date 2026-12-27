@@ -129,4 +129,55 @@ describe("a draft an agent of another tab holds", () => {
     await shown();
     expect(reason()).toBeNull();
   });
+
+  it("reads the text again when the first read of a held draft failed", async () => {
+    timed();
+    let down = true;
+    disk.elsewhere = true;
+    await draftAt(observer, "step=content", { "/api/draft/text?": (path, body) => (down ? Promise.reject(new TypeError("offline")) : REPLIES["/api/draft/text?"]!(path, body)) });
+    own(DRAFT);
+    await shown();
+    await shown();
+    expect(readText()).toContain("not answering");
+    await later();
+    expect(readText()).toContain("not answering");
+    down = false;
+    await later();
+    expect(readText()).toContain("Two.");
+  });
+
+  it("opens what an old link names, in Read, though the link asks for Edit", async () => {
+    disk.elsewhere = true;
+    const { router } = await draftAt(observer, "step=style-notes&mode=edit");
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ step: "style", tab: "papers" }));
+  });
+
+  it.each([true, false])("goes to Read when a save learns that another tab's agent holds the draft: %s", async (bound) => {
+    await draftAt(observer, "step=content&mode=edit", { "/api/draft/text?": REPLIES["/api/draft/text?"]!, "/api/draft/text": (path, body) => {
+      const found = REPLIES["/api/draft/text"]!(path, body) as Promise<{ json: () => Promise<object> }>;
+      return found.then((one) => ({ ...one, json: async () => ({ ...(await one.json()), agent_bound: bound }) })) as never;
+    } });
+    await type("Mine. ");
+    await press("[data-editor-save]");
+    await shown();
+    await shown();
+    expect([pressed(), reason(), find("[data-kept-text]")]).toEqual([[bound ? "read" : "edit"], bound ? THERE : null, null]);
+    expect(disk.files[NOTHING]).toContain("Mine.");
+  });
+
+  it("forgets a hold that ends while no page of the draft is open", async () => {
+    const { router } = await draftAt(observer, "step=content");
+    const holds = useHoldsStore();
+    holds.elsewhere[DRAFT] = true;
+    own(DRAFT);
+    await router.push("/activity");
+    await shown();
+    own(null);
+    expect(holds.elsewhere[DRAFT]).toBe(false);
+    own(DRAFT);
+    disk.elsewhere = true;
+    useAgentStore().$patch({ superseded: true });
+    await shown();
+    expect(holds.elsewhere[DRAFT]).toBe(true);
+  });
 });

@@ -18,7 +18,7 @@ import { nameOf, NEEDED, rangeOf, short } from "./features";
 import PaperName from "./PaperName.vue";
 import PaperNotes from "./PaperNotes.vue";
 import { type Pick, picksOf } from "./picks";
-import { useStyles } from "./styles";
+import { measureOf, useStyles } from "./styles";
 
 const ChoosePapers = defineAsyncComponent(() => import("./ChoosePapers.vue"));
 
@@ -38,7 +38,7 @@ const problem = ref("");
 const opened = ref(mine.picking !== null);
 let asked = 0;
 
-const measuring = computed(() => mine.measuring && asking.pending === null);
+const measuring = computed(() => mine.measuring && asking.pending?.by !== measureOf(props.draft));
 const reading = computed(() => found.value === undefined && problem.value === "");
 // The id of the line that says why papers cannot be chosen now: the present choice is not known before style.md is read.
 const why = computed(() => (measuring.value ? "measuring-why" : reading.value ? "style-reading" : undefined));

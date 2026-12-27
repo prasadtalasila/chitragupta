@@ -6,6 +6,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useConfirmStore } from "@/stores/confirm";
 
 import { SESSION } from "./agent-dom";
+import { binding } from "./draft-dom";
 import { unmountAll } from "./helpers";
 import { settle, text } from "./landing-dom";
 import { DRAFT, NOTHING_LEFT, point, points } from "./skeleton-data";
@@ -158,6 +159,10 @@ describe("the Skeleton step of any other draft", () => {
     document.querySelector<HTMLElement>("[data-beside]")!.click();
     await settle();
     expect(record.querySelector("[data-document]")!.getAttribute("data-mode")).toBe("read");
+    expect(record.querySelector("[data-held]")).toBeNull();
+    useAgentStore().$patch({ session: { ...SESSION, binding: binding(DRAFT) } });
+    await settle();
+    expect(record.querySelector("#draft-held")!.textContent).toBe("The agent is writing this draft. Take it back to edit it.");
   });
 
   it("says a point is uncited, and shows an entry above the first heading", async () => {

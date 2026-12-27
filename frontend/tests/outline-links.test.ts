@@ -20,7 +20,7 @@ describe("the outline page, from elsewhere", () => {
     const { router } = await stepsAt(observer, 1440, {}, "?step=outline");
     expect(document.querySelector("[data-step-view]")?.getAttribute("data-step-view")).toBe("outline");
     expect([open(), document.querySelector("[data-retrieval-pane]")]).toEqual(["false", null]);
-    (document.querySelector('[data-prep-link="retrieval"]') as HTMLElement).click();
+    (document.querySelector('[data-prep-link="evidence"]') as HTMLElement).click();
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ step: "outline", retrieval: "open" }));
     await vi.waitFor(() => expect(document.querySelector("[data-retrieval]")).not.toBeNull());
     unmountAll();
@@ -45,7 +45,7 @@ describe("the outline page, from elsewhere", () => {
     (document.querySelector('[data-prep-link="outline"]') as HTMLElement).click();
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ step: "outline", section: "x" }));
     await vi.waitFor(() => expect(outline()).toBe(""));
-    (document.querySelector('[data-prep-link="retrieval"]') as HTMLElement).click();
+    (document.querySelector('[data-prep-link="evidence"]') as HTMLElement).click();
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ step: "outline", retrieval: "open", section: "x" }));
     if (width === 1000) {
       expect(outline()).toBe("none");

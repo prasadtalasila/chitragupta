@@ -14,7 +14,6 @@ const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: numb
 const open = defineModel<boolean>("open", { default: false });
 const title = computed(() => props.entry.title ?? props.entry.name);
 const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: reportAt(props.entry.name, props.report) }));
-const none = computed(() => props.reviews === 0);
 const staleNote = computed(() => (props.stale ? `${props.stale} of ${props.reviews} reports are older than the draft` : null));
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs underline-offset-2 hover:underline";
@@ -36,8 +35,7 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
         <nav data-draft-menu :aria-label="`${title}: open`" class="flex flex-col">
           <RouterLink :to="links.draft" :class="ROW">Open the draft</RouterLink>
           <RouterLink :to="links.dossier" :class="ROW"><span>Open the dossier</span> <span v-if="drifted" :class="[CHIP, DRIFT]">drift</span></RouterLink>
-          <span v-if="none" aria-disabled="true" :class="[ROW, 'text-muted-foreground']">No reviews</span>
-          <RouterLink v-else :to="links.reviews" :class="ROW"><span>Open the checks</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
+          <RouterLink :to="links.reviews" :class="ROW"><span>Open the checks</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews || "no reports yet" }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
         </nav>
       </PopoverContent>
     </Popover>
@@ -49,8 +47,7 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
       <nav data-draft-menu :aria-label="`${title}: open`" class="flex flex-col">
         <RouterLink :to="links.draft" :class="ROW">Open the draft</RouterLink>
         <RouterLink :to="links.dossier" :class="ROW"><span>Open the dossier</span> <span v-if="drifted" :class="[CHIP, DRIFT]">drift</span></RouterLink>
-        <span v-if="none" aria-disabled="true" :class="[ROW, 'text-muted-foreground']">No reviews</span>
-        <RouterLink v-else :to="links.reviews" :class="ROW"><span>Open the checks</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
+        <RouterLink :to="links.reviews" :class="ROW"><span>Open the checks</span> <span v-if="reviews !== null" class="text-muted-foreground text-xs">{{ reviews || "no reports yet" }}<template v-if="stale"> · {{ stale }} stale</template></span></RouterLink>
       </nav>
     </SheetContent>
   </Sheet>

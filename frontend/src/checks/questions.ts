@@ -56,7 +56,7 @@ export function kindLabel(kind: string): string {
 
 // Why no other check can start: `aid` runs, alone or as one of several.
 export function waitFor(aid: string, several: boolean): string {
-  return several ? "Wait for the checks to finish, or stop them." : `Wait for ${kindLabel(aid)} to finish.`;
+  return several ? "Wait for the checks to finish, or stop them." : `Wait for ${checkOf(aid)?.label ?? kindLabel(aid)} to finish.`;
 }
 
 export function checkOf(aid: string): Check | undefined {

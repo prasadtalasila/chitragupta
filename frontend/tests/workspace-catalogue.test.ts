@@ -23,6 +23,7 @@ const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
   "GET /api/draft/figures": "The paper reader shows a paper's figures among its passages.",
   "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
+  "POST /api/draft/dossier/mark-revision": "Nothing posts it: the snapshot dialog's tick starts a revision pass with the snapshot, in one write.",
   "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
 };
 
@@ -54,6 +55,12 @@ describe("the step catalogue", () => {
     expect(found.get("POST /api/draft/dossier/declare-author")).toEqual(["step checks"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
+  });
+
+  it("starts a revision pass from the snapshot dialog alone", () => {
+    const sources = Object.entries(import.meta.glob<string>("../src/**/*.{ts,vue}", { query: "?raw", import: "default", eager: true })).filter(([path]) => !path.includes("/generated/"));
+    expect(sources.filter(([, text]) => text.includes("dossier/mark-revision")).map(([path]) => path)).toEqual([]);
+    expect(sources.filter(([, text]) => text.includes('name: "new_revision"')).map(([path]) => path)).toEqual(["../src/versions/VersionsView.vue"]);
   });
 
   it("hosts the dossier discover route on no generic runs view", () => {

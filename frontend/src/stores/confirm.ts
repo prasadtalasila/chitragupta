@@ -38,6 +38,8 @@ export interface ConfirmOptions {
   choose?: string;
   // False for a run whose result shows elsewhere: the console logs it without opening.
   open?: boolean;
+  // Whose it is, for a page that must tell its own from another's.
+  by?: string | symbol;
 }
 
 interface Pending extends ConfirmOptions {

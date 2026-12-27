@@ -39,7 +39,7 @@
     "EvidenceFiles": {
       "title": "EvidenceFiles",
       "type": "object",
-      "description": "`papers` and `quotes` count what a file made now would hold. `genre_emits` is whether the draft's genre has a skill that makes one. `problem` is why the draft or its dossier could not be read, and then the counts say nothing.",
+      "description": "`papers` and `quotes` count what a file made now would hold. `genre_emits` is whether the draft's genre has a skill that makes one. `problem` is why the draft or its dossier could not be read, and then the counts say nothing. `said` is that nothing is quoted yet, or that a file here is out of date.",
       "properties": {
         "files": {
           "type": "array",
@@ -65,6 +65,16 @@
               "type": "null"
             }
           ]
+        },
+        "said": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -72,7 +82,8 @@
         "papers",
         "quotes",
         "genre_emits",
-        "problem"
+        "problem",
+        "said"
       ],
       "additionalProperties": false
     },

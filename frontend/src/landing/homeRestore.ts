@@ -7,8 +7,6 @@ import { useShellStore } from "@/stores/shell";
 import { useStatusStore } from "@/stores/status";
 import { wordsOf } from "@/versions/outcome";
 
-const KEPT = "Nothing was restored. The file is kept in the project folder:";
-
 export function useHomeRestore() {
   const landing = useLandingStore();
   const shell = useShellStore();
@@ -36,14 +34,15 @@ export function useHomeRestore() {
     written.value = paths;
   }
 
-  async function restore(archive: string): Promise<void> {
+  // `kept`: the server's words for where the file is.
+  async function restore(archive: string, kept: string): Promise<void> {
     restoring.value = true;
     shell.said = "";
     try {
       const result = await confirmThen("/api/draft/dossier/restore/force", { archive }, { action: "Restore", open: false });
       if (result) void reread([...(result.payload.new as string[]), ...(result.payload.overwrite as string[])]);
       // Home lists no backups, so only these words say where the file went.
-      told.value = result ? ["Done: Restore", ...wordsOf(result)] : [KEPT, archive];
+      told.value = result ? ["Done: Restore", ...wordsOf(result)] : ["Nothing was restored.", kept];
       const [first, ...rest] = told.value;
       shell.said = [rest.length && result ? `${first}.` : first, ...rest].join(" ");
     } catch (error) {
