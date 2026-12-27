@@ -307,6 +307,9 @@
         "words": {
           "type": "integer"
         },
+        "limit": {
+          "type": "integer"
+        },
         "too_long": {
           "type": "boolean"
         },
@@ -319,6 +322,7 @@
       },
       "required": [
         "words",
+        "limit",
         "too_long",
         "unknown"
       ],

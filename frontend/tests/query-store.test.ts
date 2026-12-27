@@ -7,7 +7,7 @@ import { useQueryStore } from "@/stores/query";
 import { useQuerySummaryStore } from "@/stores/querySummary";
 
 import { answer } from "./corpus-data";
-import { NO_INDEX, OVERVIEW, queryRun, queryServer, sent, SYNC } from "./query-data";
+import { NO_INDEX, OVERVIEW, queryRun, queryServer, sent, SYNC, WORDS } from "./query-data";
 
 const URL = { q: "stale twin", mode: "keyword", collection: null, tab: "new", saved: null } as const;
 
@@ -88,10 +88,11 @@ describe("the query store", () => {
   });
 
   it("holds whether semantic search works, and why not", async () => {
-    queryServer({ state: () => answer({ available: false, reason: NO_INDEX }) });
+    queryServer({ state: () => answer({ available: false, reason: NO_INDEX, summary_words: WORDS }) });
     const store = useQueryStore();
     await store.loadSemantic();
     expect(store.semantic).toEqual({ available: false, reason: NO_INDEX });
+    expect(store.lengths).toEqual(WORDS);
     queryServer({ state: () => Promise.reject(new TypeError("network")) });
     await store.loadSemantic();
     expect(store.semantic).toEqual({ available: false, reason: "The server is not answering." });

@@ -100,6 +100,25 @@ describe("a paper read in the details popup", () => {
     expect(query()).toEqual({ paper: FACTORY, read: FACTORY });
   });
 
+  it.each(["topic", "paper"])("✕ on a paper lets the %s's details go too, and the browser's Back does not show them again", async (kind) => {
+    const { router, query, topics } = await at("/corpus/topics/table");
+    if (kind === "topic") topics.select(TWIN);
+    else topics.selectPaper(FACTORY);
+    await settled();
+    const open = kind === "topic" ? "Show papers" : "Open paper";
+    await click(button(open, popup()!));
+    if (kind === "topic") await click(popup()!.querySelector<HTMLElement>("#topic-papers button")!);
+    expect(query().read).toBeDefined();
+    const left = window.history.length;
+    await click(popup()!.querySelector<HTMLElement>('[aria-label="Close"]')!);
+    await vi.waitFor(() => expect(popup()).toBeNull());
+    expect([query().sel, query().paper, query().read]).toEqual([undefined, undefined, undefined]);
+    expect(window.history.length).toBe(left);
+    router.back();
+    await settled();
+    expect(popup()).toBeNull();
+  });
+
   it("goes back once however often it is asked", async () => {
     const { router, query } = await opened();
     const before = vi.spyOn(router, "go");

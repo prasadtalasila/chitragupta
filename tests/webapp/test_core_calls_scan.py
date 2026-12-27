@@ -176,6 +176,7 @@ REGISTER = {
     ("agent/_summary.py", "chitragupta.core.draft.query._summary.check_summary"): SUMMARY,
     ("agent/_summary.py", "chitragupta.core.draft.query._summary.summary_label"): SUMMARY,
     ("agent/_summary.py", "chitragupta.core.draft.query._summary.summary_prompt"): SUMMARY,
+    ("_routes/query.py", "chitragupta.core.draft.query._summary.words_range"): SUMMARY,
     ("_routes/rewrite.py", "chitragupta.core.draft.actions.action_of"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.fingerprint.fingerprint"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.review._rewrite_place.selected_at"): REWRITE,

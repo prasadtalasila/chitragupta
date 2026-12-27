@@ -34,7 +34,7 @@ const route = useRoute();
 const router = useRouter();
 const layout = useLayoutStore();
 const topics = useTopicsStore();
-const { reading, back, drop } = usePopupPaper();
+const { reading, back, leave } = usePopupPaper();
 const { marked } = useShownTopic();
 const pathAnswer = computed(() => {
   const answer = topics.settings.answer;
@@ -83,7 +83,7 @@ const choice = computed(() => [topics.detail, topics.settings.answer, label.valu
 // closing the paper is going back.
 async function close(): Promise<void> {
   if (topics.detail === null) return back();
-  if (reading.value !== null) await drop();
+  if (reading.value !== null) await leave();
   topics.closeDetail();
 }
 

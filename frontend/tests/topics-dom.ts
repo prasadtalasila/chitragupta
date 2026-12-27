@@ -35,12 +35,16 @@ export function resize(width: number): void {
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
 }
 
-export async function topicsAt(at = "/corpus/topics/table", width = 1440, server = topicsServer) {
+export async function pageAt(at: string, width = 1440, server = topicsServer) {
   const fetched = server();
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
   await settled();
-  return { ...mounted, fetched, topics: useTopicsStore() };
+  return { ...mounted, fetched };
+}
+
+export async function topicsAt(at = "/corpus/topics/table", width = 1440, server = topicsServer) {
+  return { ...(await pageAt(at, width, server)), topics: useTopicsStore() };
 }
 
 export function heading(): string {

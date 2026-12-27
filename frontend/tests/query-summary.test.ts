@@ -74,7 +74,7 @@ async function tell(...events: AgentEvent[]): Promise<void> {
   await settle();
 }
 
-const DONE: Partial<SummaryEvent> = { state: "done", text: `Twins drift [@${SYNC}, p. 1].`, check: { words: 2, too_long: false, unknown: [] } };
+const DONE: Partial<SummaryEvent> = { state: "done", text: `Twins drift [@${SYNC}, p. 1].`, check: { words: 2, limit: 200, too_long: false, unknown: [] } };
 
 describe("asking for a summary", () => {
   it("posts every passage shown in one click, and opens the Agent pane", async () => {
@@ -86,7 +86,7 @@ describe("asking for a summary", () => {
     expect(body).toMatchObject({ query: QUERY, mode: "keyword" });
     expect((body!.refs as { citekey: string }[]).map((ref) => ref.citekey)).toEqual([SYNC, SYNC, OVERVIEW]);
     expect(Object.keys((body!.refs as object[])[0]!)).toEqual(["citekey", "kind", "index", "digest"]);
-    expect(Object.keys(body!).sort()).toEqual(["mode", "query", "refs", "tab"]);
+    expect(Object.keys(body!).sort()).toEqual(["mode", "query", "refs", "tab", "words"]);
     expect(useLayoutStore().collapsed.agent).toBe(false);
   });
 
@@ -203,9 +203,9 @@ describe("the summary box", () => {
 
   it("warns of papers it was not given and of a summary that is too long", async () => {
     await queryAt();
-    await tell(told({ ...DONE, check: { words: 240, too_long: true, unknown: [FACTORY, "unlisted"] } }));
+    await tell(told({ ...DONE, check: { words: 240, limit: 150, too_long: true, unknown: [FACTORY, "unlisted"] } }));
     expect(words("[data-summary-unknown]")).toBe(`Cites papers it was not given: ${FACTORY}, unlisted.`);
-    expect(words("[data-summary-long]")).toBe("Longer than 200 words (240).");
+    expect(words("[data-summary-long]")).toBe("Longer than 150 words (240).");
   });
 
   it("says why there is none, and can ask again", async () => {

@@ -58,6 +58,17 @@
       "help": "Also print the prompt that asks an agent to summarise these passages"
     },
     {
+      "dest": "words",
+      "flag": "--words",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --prompt, how long the summary may be (50 to 600 words, default 200)"
+    },
+    {
       "dest": "save",
       "flag": "--save",
       "kind": "bool",

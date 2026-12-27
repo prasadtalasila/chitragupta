@@ -21,7 +21,8 @@ papers.
 Open **Corpus** in the top bar, then **Topics** in the menu. The bar at
 the top of the page switches between **Table**, **Graph** and **Path**,
 and the menu opens the one you used last. **Disagreements** is a menu
-entry of its own. Nothing in these views writes to the project. The
+entry of its own, and so is [**Ask about topics**](#-ask-about-topics).
+Nothing in these views writes to the project. The
 console shows the command behind each answer, and the terminal twin's
 [command map](../EXPLORE-CLI.md#-the-command-map) lists them all.
 
@@ -166,6 +167,39 @@ topics above share two papers, but in a five-paper corpus that is what
 chance predicts, and the hypergeometric gate refuses edges chance
 explains.
 
+## 💬 Ask about topics
+
+**Ask about topics** (`#/corpus/discover`) takes one question at a time
+and answers it below the fields. Choose the question, then fill in what
+it asks for:
+
+| Question | You give |
+| --- | --- |
+| Which papers are about a subject? | a topic, or any phrase |
+| What topics is a paper in? | a citekey or a title |
+| What lies around a topic? | a topic, and how far to look |
+| What do two topics share? | two topics |
+| How are two topics connected? | two topics, linked by shared papers or by meaning |
+| Why are two topics not linked? | two topics |
+
+![Ask about topics: the question "What do two topics share?", digital
+twin and anomaly detection chosen, a note that a filter from Topics is
+on, and the two papers they share](../images/discovery/ask.png)
+
+The answer comes when you choose from the list or press `Enter`; there is
+no button for it. A phrase that is no topic may be read as the nearest
+one, and the page says which. When none is near, it lists the papers a
+search finds.
+
+A paper opens over the page, and **Show in the graph** takes the topics to
+**Topics › Graph**. **Save as Markdown** writes a topic's papers and
+linked topics to `content/rendered/` and offers the file.
+
+A Nodes filter you set on Topics holds here too, and a line above the
+answer says what it leaves out. **Show all topics** takes it off. A path
+is walked over every topic, so a step through one the filter leaves out
+says so.
+
 ## 💠 Papers as nodes
 
 ![Topics · Graph with two topics opened into their member papers, drawn
@@ -288,8 +322,8 @@ both directions, over the whole network, so no filter changes it.
 columns are the attributes the file declares; long texts, such as the
 title, are in the paper's popup instead. A retracted paper carries a red mark. A
 corpus paper that OpenAlex did not recognise says "no OpenAlex match",
-and one that the ledger lacks says "not in ledger". Click a column's
-name to sort by it, and again to reverse the order.
+and one that is not parsed says "not a parsed paper in your corpus".
+Click a column's name to sort by it, and again to reverse the order.
 
 ![Citations · Graph with Krogh 2026 chosen: its four links to corpus
 papers drawn dark, the other papers faded, a legend below and its popup

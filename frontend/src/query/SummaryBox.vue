@@ -9,7 +9,6 @@ import type { SavedSummary } from "@/stores/query";
 import { counted } from "./words";
 
 const THIN = "Thin evidence";
-const MAX_WORDS = 200;
 
 // `summary`: as the agent's stream tells it, or as a saved query holds it. `keys`: the result's citekeys, which link
 // to their papers. `said`: the id of an element that already says `cannotAsk`.
@@ -54,7 +53,7 @@ const parts = computed(() => {
       <p v-else data-summary-text class="max-w-prose break-words whitespace-pre-wrap"><span v-if="thin" data-summary-thin class="rounded-sm bg-amber-100 px-1 font-semibold text-amber-900 dark:bg-amber-900 dark:text-amber-100">{{ THIN }}</span><template v-for="(part, index) in parts" :key="index"><button v-if="part.citekey" type="button" class="text-primary inline min-h-0! min-w-0! underline underline-offset-2" @click="emit('paper', part.citekey)">{{ part.text }}</button><template v-else>{{ part.text }}</template></template></p>
       <template v-if="check">
         <p v-if="check.unknown.length" data-summary-unknown class="text-destructive text-xs">Cites papers it was not given: {{ check.unknown.join(", ") }}.</p>
-        <p v-if="check.too_long" data-summary-long class="text-xs">Longer than {{ MAX_WORDS }} words ({{ check.words }}).</p>
+        <p v-if="check.too_long" data-summary-long class="text-xs">Longer than {{ check.limit }} words ({{ check.words }}).</p>
       </template>
     </div>
   </section>

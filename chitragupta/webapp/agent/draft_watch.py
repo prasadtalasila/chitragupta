@@ -49,7 +49,7 @@ def _relative(path: str, root: Path) -> str:
 
 
 def unrun(exc: Exception) -> GateOutcome:
-    problem = f"The webapp could not run the gate ({type(exc).__name__}: {exc})."
+    problem = f"The webapp could not check the citations ({type(exc).__name__}: {exc})."
     return GateOutcome(verdict=2, ok=False, files=[], problem=problem, notes=[])
 
 

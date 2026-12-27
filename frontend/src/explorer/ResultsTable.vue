@@ -6,16 +6,9 @@ import { useRouter } from "vue-router";
 import { useExplorer } from "@/composables/useExplorer";
 import { keep, step } from "@/lib/roving";
 
-import { ariaSort, type Column, COLUMNS, nextSort } from "./columns";
+import { ariaSort, type Column, COLUMNS, GRID, nextSort } from "./columns";
 
 const ROW = 36;
-// One set of tracks for each width `COLUMNS` adds a column at.
-const GRID = [
-  "grid gap-2 px-2 grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]",
-  "@[32rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)]",
-  "@[37rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem]",
-  "@[44rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem_7rem]",
-].join(" ");
 
 const { explorer, change, open, pageOf } = useExplorer();
 const router = useRouter();

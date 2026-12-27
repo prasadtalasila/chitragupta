@@ -88,6 +88,25 @@ describe.each([
     expect([others(again), still(again), own(again)]).toEqual([SAME, [true, true], TAKEN]);
   });
 
+  it("finds a sentence cut and put back beside an edit not saved, in an editor opened again", () => {
+    const { made, view } = editor(text);
+    track(made, text);
+    view.dispatch({ changes: { from: 0, insert: "An edit elsewhere. " } });
+    const whole = made.claim("Sources", "next")!;
+    const from = made.text().indexOf(whole);
+    view.dispatch({ changes: { from, to: from + whole.length }, annotations: isolateHistory.of("full") });
+    undo(view);
+    const again = editor(made.text()).made;
+    again.markBase(made.base()!);
+    track(again, text);
+    expect([again.claim("Sources", "next"), again.unsaved("Sources", "next")]).toEqual([whole, false]);
+    view.dispatch({ changes: { from, to: from + whole.length } });
+    const gone = editor(made.text()).made;
+    gone.markBase(made.base()!);
+    track(gone, text);
+    expect(gone.unsaved("Sources", "next")).toBe(true);
+  });
+
   it("follows two replacements in one paragraph, each undone alone or both at once", () => {
     for (const apart of [true, false]) {
       const { made, view } = accepted();
@@ -131,6 +150,10 @@ describe("spaces and line breaks in a tracked sentence", () => {
   it("are no edit as one more space, one line break, or a line put before it", () => {
     expect([typed(PLAIN, "schedule", " "), typed(PLAIN, "schedule", "\n"), typed(PLAIN, "Factories", "\n\n")]).toEqual(Array(3).fill([false, false]));
     expect(typed(QUOTE, "Factories", "\n> ")).toEqual([false, false]);
+  });
+
+  it("are an edit as two spaces before a line break, which Markdown keeps as a break", () => {
+    expect([typed(PLAIN, "schedule", " \n"), typed(QUOTE, "schedule", " \n> ")]).toEqual(Array(2).fill([true, false]));
   });
 
   it("are an edit as a blank line or another quote mark, until it is undone", () => {

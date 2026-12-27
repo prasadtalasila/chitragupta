@@ -92,9 +92,11 @@ export const baseField = StateField.define<Base>({
 });
 
 // A line break is a space only where it keeps the sentence in its paragraph: one alone, with the quote marks its own
-// first line has. A blank line, or a mark more or less, is an edit.
+// first line has. A blank line, a mark more or less, or two spaces before the break, which Markdown keeps, is an edit.
 function folded(text: string, depth: number): string {
-  return text.replace(/[^\S\n]*\n([ \t>]*)|[^\S\n]+/g, (_, start?: string) => (start === undefined || depthOf(start) === depth ? " " : `\n${start}`));
+  return text.replace(/([^\S\n]*)\n([ \t>]*)|[^\S\n]+/g, (_, end?: string, start?: string) =>
+    start === undefined || (depthOf(start) === depth && !/ {2}$/.test(end!)) ? " " : `${/ {2}$/.test(end!) ? "  " : ""}\n${start}`,
+  );
 }
 
 const depthAt = (doc: Text, at: number) => depthOf(quoteOf(doc.lineAt(at).text));
@@ -162,6 +164,17 @@ export function offset(doc: Text, line: number, column: number): number {
   return found.from + at;
 }
 
+// A sentence cut and put back beside another edit is one change with it, which mapping loses it in.
+function putBack(base: Base, { from, to }: { from: number; to: number }): { from: number; to: number } | null {
+  const text = base.doc.sliceString(from, to);
+  let found: { from: number; to: number } | null = null;
+  base.changes.iterChanges((fromA, toA, fromB, _, inserted) => {
+    const at = fromA <= from && toA >= to ? inserted.toString().indexOf(text) : -1;
+    if (at >= 0) found = { from: fromB + at, to: fromB + at + text.length };
+  });
+  return found;
+}
+
 // Placed in the base text, where the core read it, then mapped to the editor now. With no span the core has no
 // evidence for the sentence: edited.
 function placed(base: Base, row: TrackedRow): Tracked {
@@ -170,7 +183,9 @@ function placed(base: Base, row: TrackedRow): Tracked {
   const range = span ? { from: offset(base.doc, span.from_line, span.from_col), to: offset(base.doc, span.to_line, span.to_col) } : { from: at, to: base.doc.lineAt(at).to };
   const depth = depthAt(base.doc, range.from);
   const was = base.unknown || !span ? null : words(base.doc.sliceString(range.from, range.to), depth);
-  return moved({ ...range, lo: range.from, hi: range.to, at, was, depth, saved: false, on: row.taken ?? false }, base.changes);
+  const one = moved({ ...range, lo: range.from, hi: range.to, at, was, depth, saved: false, on: row.taken ?? false }, base.changes);
+  const back = one.from === one.to && was ? putBack(base, range) : null;
+  return back ? { ...one, ...back, lo: back.from, hi: back.to } : one;
 }
 
 export function topOf(view: EditorView, at: number): number {

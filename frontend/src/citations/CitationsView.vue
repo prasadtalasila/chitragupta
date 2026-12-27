@@ -30,7 +30,7 @@ const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
 const layout = useLayoutStore();
-const { reading, back, drop } = usePopupPaper();
+const { reading, back, leave } = usePopupPaper();
 const { marked, prepare } = useShownCitation();
 const toolbar = ref<InstanceType<typeof CitationsToolbar> | null>(null);
 const refused = computed(() => citations.shown.state === "error");
@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
 });
 
 async function close(): Promise<void> {
-  if (reading.value !== null) await drop();
+  if (reading.value !== null) await leave();
   citations.select(null);
 }
 

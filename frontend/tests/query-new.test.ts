@@ -6,7 +6,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { answer } from "./corpus-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { FACTORY, NO_INDEX, OVERVIEW, PAPERS, passage, queryRun, queryServer, sent, SYNC, WINDOWED } from "./query-data";
+import { FACTORY, NO_INDEX, OVERVIEW, PAPERS, passage, queryRun, queryServer, sent, SYNC, WINDOWED, WORDS } from "./query-data";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -229,7 +229,7 @@ describe("the Semantic toggle", () => {
   });
 
   it("is disabled with its reason in words when semantic search is off", async () => {
-    queryServer({ state: () => answer({ available: false, reason: NO_INDEX }) });
+    queryServer({ state: () => answer({ available: false, reason: NO_INDEX, summary_words: WORDS }) });
     await queryAt();
     const toggle = find<HTMLButtonElement>("[role=switch]");
     expect(toggle.disabled).toBe(true);
@@ -237,7 +237,7 @@ describe("the Semantic toggle", () => {
   });
 
   it("can still be turned off when an address turned it on", async () => {
-    queryServer({ state: () => answer({ available: false, reason: NO_INDEX }), run: () => answer({ refusal: { reason: "not_found", message: NO_INDEX, exit_code: 1 } }, 404) });
+    queryServer({ state: () => answer({ available: false, reason: NO_INDEX, summary_words: WORDS }), run: () => answer({ refusal: { reason: "not_found", message: NO_INDEX, exit_code: 1 } }, 404) });
     await queryAt("/corpus/query?q=stale&mode=semantic");
     expect(find<HTMLButtonElement>("[role=switch]").disabled).toBe(false);
   });

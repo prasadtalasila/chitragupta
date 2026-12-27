@@ -132,6 +132,9 @@ describe("a citation paper's details", () => {
     await detailsOf(OVERVIEW);
     expect(text("[data-kind]")).toBe(`In corpus · ${OVERVIEW}`);
     expect(links(details().querySelector("[data-kind]")!)).toEqual([[OVERVIEW, `#/paper/${OVERVIEW}`]]);
+    await click(details().querySelector<HTMLElement>("[data-kind] a")!);
+    expect(window.location.hash).toContain("/corpus/citations/");
+    expect(document.querySelector("[data-detail-popup]")!.getAttribute("data-reading")).toBe(OVERVIEW);
     unmountAll();
     const answer = DATA.paper[OVERVIEW]!;
     await detailsOf(OVERVIEW, { ...answer, paper: { ...answer.paper, in_ledger: false, title: null, authors: [], venue: null } });

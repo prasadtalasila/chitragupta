@@ -108,6 +108,17 @@ def test_a_summary_names_the_collection_it_was_asked_in(kit):
     assert [event["collection"] for event in play(kit, body)] == ["twins"]
 
 
+def test_the_chosen_length_reaches_the_agent_and_the_check(kit):
+    async def body(kit):
+        await kit.begin(words=100)
+        await kit.say(text("word " * 101), end())
+        return kit.summaries()
+
+    done = play(kit, body)[-1]
+    assert kit.sent == [summary_prompt(QUERY, SHOWN, 100)]
+    assert (done["check"]["limit"], done["check"]["too_long"]) == (100, True)
+
+
 def test_the_agent_gets_the_prompt_and_the_page_one_line(kit):
     async def body(kit):
         held = await kit.begin()
@@ -148,7 +159,7 @@ def test_the_text_after_the_last_command_is_the_summary(kit):
     done = [event for event in events if event["kind"] == "summary"][-1]
     assert (done["id"], done["state"], done["why"], done["saved"]) == (held, "done", None, None)
     assert done["text"] == f"Twins drift [@{OVERVIEW}, p. 4]."
-    assert done["check"] == {"words": 2, "too_long": False, "unknown": []}
+    assert done["check"] == {"words": 2, "limit": 200, "too_long": False, "unknown": []}
     assert mismatch(done, "webapp agent-event") is None
 
 

@@ -26,7 +26,7 @@ def summary_of(papers, text="Twins drift."):
         "harness": "claude",
         "model": None,
         "given": [ref(papers[0]["passages"][0])],
-        "check": {"words": 2, "too_long": False, "unknown": []},
+        "check": {"words": 2, "limit": 200, "too_long": False, "unknown": []},
     }
 
 
@@ -168,6 +168,25 @@ def test_a_damaged_file_is_listed_as_unreadable_and_can_be_deleted(papers, form)
         load(bad)
     delete(bad)
     assert saved_files() == ([good], [], [])
+
+
+def _with_check(papers, check):
+    held = save(QUERY, "keyword", 10, papers, summary=summary_of(papers))
+    held["summary"]["check"] = check
+    path = config.QUERIES_DIR / f"{held['id']}.json"
+    path.write_text(json.dumps(held), encoding="utf-8")
+    return held["id"]
+
+
+def test_a_summary_saved_before_it_had_a_limit_counts_as_200(papers):
+    held = _with_check(papers, {"words": 2, "too_long": False, "unknown": []})
+    assert load(held)["summary"]["check"]["limit"] == 200
+
+
+def test_a_limit_that_is_no_number_is_damage(papers):
+    held = _with_check(papers, {"words": 2, "limit": "200", "too_long": False, "unknown": []})
+    with pytest.raises(_store.QueryUnreadable):
+        load(held)
 
 
 def test_the_file_name_is_the_id(papers):

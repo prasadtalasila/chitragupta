@@ -84,6 +84,9 @@ describe("the Query page, on a copy of the sample project", () => {
   it("has the agent summarise the ticked passages, in one click", async () => {
     await page.click(`${PAGE} [data-citekey="${OVERVIEW}"] input[type=checkbox]`);
     await saidIn(page, "[data-query-ticked]", "1 passage ticked");
+    await page.focus("#query-words");
+    await page.keyboard.press("ArrowRight");
+    await saidIn(page, "[data-query-length] output", "250 words");
     await press(page, "Summarise with agent");
     await saidIn(page, "[data-summary-text]", `@${OVERVIEW}`);
     await saidIn(page, "[data-query-summary]", "Written by the agent from 1 passage");

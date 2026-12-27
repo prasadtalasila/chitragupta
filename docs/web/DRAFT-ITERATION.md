@@ -172,8 +172,8 @@ A card leaves without **Accept**, **Dismiss** or **Reject** in two ways:
   the whole draft does not fold.
 - **Press ×**, "Hide for now", on a Style, Sources, Coverage, Uncited or
   Verbatim card. Nothing is recorded and no report changes. The header
-  says "2 hidden", and **Show** beside it brings all of them back, as a
-  reload does. The words stay underlined. If you edit the sentence of a
+  says "2 hidden until you reload", and **Show** beside it brings all of
+  them back. The words stay underlined. If you edit the sentence of a
   hidden card, it comes back after the save when the problem is still
   there.
 

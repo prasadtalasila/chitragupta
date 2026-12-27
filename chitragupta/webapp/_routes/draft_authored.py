@@ -216,7 +216,7 @@ ROUTES = (
             "Apply the renames?",
             "This swaps each citekey that sync recorded as renamed, in `{draft}` and its "
             "dossier, removes a rejected duplicate of a paper the draft keeps from "
-            "`rejected.md`, and gates the draft after.",
+            "`rejected.md`, and checks its citations after.",
         ),
         watched,
         the_draft,
@@ -244,8 +244,8 @@ ROUTES = (
         lambda b: {"draft": draft_of(b), "heading": b.heading or "References"},
         said(
             "Write the references?",
-            "This rewrites `{draft}`'s {heading} section from the ledger, for the citekeys "
-            "it cites, and gates the draft after.",
+            "This rewrites `{draft}`'s {heading} section from your corpus, for the citekeys "
+            "it cites, and checks its citations after.",
         ),
         watched,
         the_draft,

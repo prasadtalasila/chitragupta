@@ -159,6 +159,31 @@ describe("the menu of a pane's handle", () => {
     expect([offered(), document.activeElement]).toEqual([[], handle()]);
   });
 
+  it("a drag begun soon after a click moves the pane, and closes the menu", async () => {
+    const pressed = vi.fn();
+    handle().addEventListener("pointerdown", pressed);
+    document.addEventListener("pointerdown", pressed);
+    await pressHandle(handle());
+    pressed.mockClear();
+    now += 200;
+    await pressAt(handle(), "pointerdown", 500);
+    expect(pressed).toHaveBeenCalledTimes(2);
+    moved.mockClear();
+    await pressAt(handle(), "pointermove", 540);
+    expect(moved).toHaveBeenCalled();
+    await pressAt(handle(), "pointerup", 540);
+    await later();
+    expect(offered()).toEqual([]);
+    document.removeEventListener("pointerdown", pressed);
+  });
+
+  it("a click told of long after the press, as an assistive tool makes one, runs the action", async () => {
+    await pressHandle(handle());
+    now += 1_500;
+    item("One").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("a window of another size closes it, with the focus on the handle", async () => {
     window.dispatchEvent(new Event("resize"));
     expect(document.activeElement).toBe(document.body);

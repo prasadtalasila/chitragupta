@@ -27,7 +27,7 @@ Its left half runs `chitragupta corpus sync` as a job:
 Only one sync or enrich runs at a time, as in a terminal, so every
 option is off until it ends.
 
-Two boxes change what the ledger keeps. With either ticked, Start sync first
+Two boxes change what your corpus keeps. With either ticked, Start sync first
 opens a confirmation:
 
 | Box | The CLI's flag | What the confirmation says |

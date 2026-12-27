@@ -59,7 +59,7 @@ describe("hiding a card for now", () => {
     await press(cross("n1"));
     expect(fake.rowIds()).toEqual(["n2", "n3"]);
     expect(header()).toBe("Cards · 2");
-    expect(said()).toBe("1 hidden · Show");
+    expect(said()).toBe("1 hidden until you reload · Show");
     await fake.menu();
     expect(fake.texts(`${fake.MENU} [data-chip]`)).toEqual(["All 2", "Bad 0", "Mild 2"]);
     expect(fetch).not.toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe("hiding a card for now", () => {
     await press(cross("n3"));
     expect(document.activeElement).toBe(toggleOf("n2"));
     await press(cross("n2"));
-    expect(said()).toBe("3 hidden · Show");
+    expect(said()).toBe("3 hidden until you reload · Show");
     expect(text(document.activeElement)).toBe("Show");
   });
 
@@ -126,10 +126,10 @@ describe("hiding a card for now", () => {
     await press(cross("b"));
     await press(cross("c"));
     expect(fake.rowIds()).toEqual(["a"]);
-    expect(said()).toBe("2 hidden · Show");
+    expect(said()).toBe("2 hidden until you reload · Show");
     rows.value = rows.value.slice(0, 2);
     await settle();
-    expect(said()).toBe("1 hidden · Show");
+    expect(said()).toBe("1 hidden until you reload · Show");
   });
 });
 

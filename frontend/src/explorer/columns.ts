@@ -11,6 +11,14 @@ export interface Column {
   from?: string;
 }
 
+// One set of tracks for each width a column of `COLUMNS` is added at.
+export const GRID = [
+  "grid gap-2 px-2 grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]",
+  "@[32rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)]",
+  "@[37rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem]",
+  "@[44rem]:grid-cols-[minmax(10rem,1.2fr)_minmax(12rem,2fr)_minmax(8rem,1.2fr)_4rem_7rem]",
+].join(" ");
+
 export const COLUMNS: readonly Column[] = [
   { sort: "citekey", label: "Citekey", cell: (row) => row.citekey },
   { sort: "title", label: "Title", cell: (row) => row.title ?? row.citekey },

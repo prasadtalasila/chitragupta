@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:chitragupta:schema:api/query-state",
-  "title": "SemanticState",
+  "title": "QueryState",
   "type": "object",
   "properties": {
     "available": {
@@ -16,11 +16,42 @@
           "type": "null"
         }
       ]
+    },
+    "summary_words": {
+      "$ref": "#/$defs/WordsRange"
     }
   },
   "required": [
     "available",
-    "reason"
+    "reason",
+    "summary_words"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "WordsRange": {
+      "title": "WordsRange",
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "step": {
+          "type": "integer"
+        },
+        "default": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max",
+        "step",
+        "default"
+      ],
+      "additionalProperties": false
+    }
+  }
 }

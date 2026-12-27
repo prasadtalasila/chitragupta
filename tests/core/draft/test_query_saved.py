@@ -107,7 +107,7 @@ def test_a_filed_summary_is_checked_against_the_saved_passages(corpus, monkeypat
     assert summary["text"] == f"Twins drift [@{FACTORY}]."
     assert (summary["harness"], summary["model"]) == ("claude", None)
     assert summary["given"] == refs_of(found)
-    assert summary["check"] == {"words": 2, "too_long": False, "unknown": [FACTORY]}
+    assert summary["check"] == {"words": 2, "limit": 200, "too_long": False, "unknown": [FACTORY]}
 
 
 def test_a_summary_filed_by_a_person_names_no_harness(corpus):

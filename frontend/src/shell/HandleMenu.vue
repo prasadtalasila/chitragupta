@@ -3,7 +3,7 @@ import { useEventListener } from "@vueuse/core";
 import { onBeforeUnmount, onUnmounted, ref } from "vue";
 
 import { Popover, PopoverContent } from "@/components/ui/popover";
-import { usePresses } from "@/panes/presses";
+import { NEAR, usePresses } from "@/panes/presses";
 
 defineProps<{ items: readonly { label: string; run(): void }[] }>();
 
@@ -29,7 +29,7 @@ function close(): void {
 // The handle's own `pointerdown`. One while the menu is open only closes it, or begins a drag.
 function press(event: PointerEvent): void {
   handle = event.currentTarget as HTMLElement;
-  presses.began(event);
+  presses.starts(event);
   const again = presses.repeated();
   const closes = open.value && !again;
   if (closes) {
@@ -71,6 +71,11 @@ useEventListener(
 // The handle has moved from under it.
 useEventListener(window, "resize", () => open.value && close());
 
+// A second quick press would close what the first one opened.
+function kept(event: Event): void {
+  if (presses.repeated()) event.preventDefault();
+}
+
 function escaped(): void {
   presses.over();
   close();
@@ -101,10 +106,11 @@ defineExpose({ press });
       data-handle-menu
       :aria-label="name"
       :reference="place"
-      :side-offset="8"
+      :side-offset="NEAR"
       :collision-padding="8"
       class="w-max p-0"
       @escape-key-down="escaped"
+      @pointer-down-outside="kept"
     >
       <div class="flex flex-col p-1" @pointerdown.capture="presses.began" @mousedown.capture="presses.swallow" @touchstart.capture="presses.swallow" @pointerup.capture="presses.swallow" @click.capture="presses.swallow">
         <button v-for="item in items" :key="item.label" type="button" class="hover:bg-accent flex min-h-11 items-center rounded-sm px-3 text-start text-sm" @click="pick(item)">{{ item.label }}</button>

@@ -139,18 +139,13 @@ function follow(event: MouseEvent): void {
 }
 
 const tapped = shallowRef<HTMLElement | null>(null);
-let byTouch = false;
 
-function onPointerup(event: PointerEvent): void {
-  byTouch = event.pointerType === "touch";
-}
-
-// The author waits for the click, which no scroll or long press ends in, and which not every browser says was a touch.
+// The author waits for the click, which no scroll, long press or selection ends in.
 function onClick(event: MouseEvent): void {
   follow(event);
   const words = onWords(event, root.value!);
   emit("chosen", words ? lineOf(event.target) : null);
-  tapped.value = byTouch && words ? (event.target as Element).closest<HTMLElement>("mark.agent-tint, .agent-tint-block") : null;
+  tapped.value = words ? (event.target as Element).closest<HTMLElement>("mark.agent-tint, .agent-tint-block") : null;
   if (tapped.value) citeHost?.close();
 }
 // Both take Esc, and one Esc closes one thing: the later of the two to open is the one that stays.
@@ -218,6 +213,6 @@ defineExpose({ topLine, scrollToLine, citedLines: (key: string) => citedLinesIn(
 </script>
 
 <template>
-  <div v-bind="$attrs" ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @pointerup="onPointerup" @click="onClick" @keydown="onKeydown" @scroll="onScroll" :data-cites="citeHost?.active || undefined" v-on="cites" />
+  <div v-bind="$attrs" ref="root" data-read class="help-article draft-read relative h-full overflow-y-auto px-4 py-2" @click="onClick" @keydown="onKeydown" @scroll="onScroll" :data-cites="citeHost?.active || undefined" v-on="cites" />
   <TintAuthor v-if="tapped" :tinted="tapped" @close="tapped = null" />
 </template>

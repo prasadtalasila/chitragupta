@@ -1,11 +1,11 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import type { SemanticState } from "@/api/generated/api/query-state";
+import type { QueryState as Offered } from "@/api/generated/api/query-state";
 import type { QueryRunPayload } from "@/api/generated/draft/query/run";
 import type { QueryShowPayload } from "@/api/generated/draft/query/show";
 import { loadProblem, writeProblem } from "@/api/problems";
-import { getSemanticState, type PassageRef, runQuery } from "@/api/query";
+import { getQueryState, type PassageRef, runQuery } from "@/api/query";
 import { showQuery } from "@/api/savedQueries";
 import { goneFrom } from "@/query/gone";
 import type { Asked, QueryUrl } from "@/query/url";
@@ -44,7 +44,9 @@ export const useQueryStore = defineStore("query", () => {
   const problem = ref<string | null>(null);
   const result = ref<Result | null>(null);
   const ticked = ref(new Set<number>());
-  const semantic = ref<SemanticState | null>(null);
+  const semantic = ref<Pick<Offered, "available" | "reason"> | null>(null);
+  // The lengths the server takes for a summary; null until it has said.
+  const lengths = ref<Offered["summary_words"] | null>(null);
   // The saved file this page's Save writes to, as it is on disk; null while there is none.
   const held = ref<QueryShowPayload | null>(null);
   // The results on screen are the file's own.
@@ -125,7 +127,9 @@ export const useQueryStore = defineStore("query", () => {
 
   async function loadSemantic(): Promise<void> {
     try {
-      semantic.value = await getSemanticState();
+      const { available, reason, summary_words } = await getQueryState();
+      semantic.value = { available, reason };
+      lengths.value = summary_words;
     } catch (error) {
       semantic.value = { available: false, reason: writeProblem(error) };
     }
@@ -142,5 +146,5 @@ export const useQueryStore = defineStore("query", () => {
     return (ticked.value.size ? shown.filter((passage) => ticked.value.has(passage.number)) : shown).map(refOf);
   }
 
-  return { state, problem, result, ticked, semantic, held, kept, changes, notice, copied, run, again, holds, loadSemantic, toggle, chosenRefs };
+  return { state, problem, result, ticked, semantic, lengths, held, kept, changes, notice, copied, run, again, holds, loadSemantic, toggle, chosenRefs };
 });

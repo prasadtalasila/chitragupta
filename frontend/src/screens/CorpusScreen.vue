@@ -20,6 +20,7 @@ import UsageView from "@/usage/UsageView.vue";
 
 const QueryTabs = defineAsyncComponent(() => import("@/query/QueryTabs.vue"));
 const QueryView = defineAsyncComponent(() => import("@/query/QueryView.vue"));
+const AskView = defineAsyncComponent(() => import("@/questions/AskView.vue"));
 
 const route = useRoute();
 const shell = useShellStore();
@@ -70,6 +71,7 @@ function openGroup(group: CorpusGroup): void {
         <template v-if="view.kind === 'query'" #end><QueryTabs /></template>
         <PapersView v-if="view.kind === 'papers'" :key="view.id" :ledger="view.id === 'ledger'" />
         <QueryView v-else-if="view.kind === 'query'" />
+        <AskView v-else-if="view.kind === 'questions'" />
         <TopicsView v-else-if="view.topics" :view="view.topics" />
         <CitationsView v-else-if="view.citations" :view="view.citations" />
         <UsageView v-else-if="view.kind === 'usage'" />

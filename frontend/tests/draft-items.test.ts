@@ -101,7 +101,7 @@ describe("a gate item", () => {
     await frame();
     expect(agent.draftText).toBe(`First,\n\n${gateReport(gate())}`);
     expect(promptBox().value).toBe(agent.draftText);
-    expect(useShellStore().said).toBe("Gate report added to the prompt");
+    expect(useShellStore().said).toBe("Citation report added to the prompt");
     expect(prompts(fetcher)).toEqual([]);
     expect(paneText()).not.toContain("You:");
   });

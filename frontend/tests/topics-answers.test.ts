@@ -152,6 +152,9 @@ describe("the disagreement grid", () => {
     topics.setInflation(3);
     await settled();
     expect(answer().textContent).toContain("The server is not answering.");
+    vi.spyOn(topicsApi, "discover").mockImplementation((asked) => Promise.resolve(answerFor(asked)));
+    await click([...answer().querySelectorAll("button")].find((found) => found.textContent!.trim() === "Try again")!);
+    expect(answer().querySelector("[data-semantic-only]")).not.toBeNull();
   });
 
   it("shows in the popup where an old link asks for it in the table, and goes when the menu leaves the Disagreements view", async () => {

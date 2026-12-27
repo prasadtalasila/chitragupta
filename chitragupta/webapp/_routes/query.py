@@ -25,7 +25,14 @@ from chitragupta.core.draft.query._collections import named
 from chitragupta.core.draft.query._copy import copied
 from chitragupta.core.draft.query._passages import Kind, Mode, PassageRef, resolve
 from chitragupta.core.draft.query._run import DEFAULT_K
-from chitragupta.core.draft.query._semantic import semantic_state
+from chitragupta.core.draft.query._semantic import SemanticState, semantic_state
+from chitragupta.core.draft.query._summary import (
+    DEFAULT_WORDS,
+    MAX_WORDS,
+    MIN_WORDS,
+    WordsRange,
+    words_range,
+)
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor
@@ -100,6 +107,7 @@ class SummaryBody(Body):
     refs: Annotated[tuple[Ref, ...], Field(min_length=1, max_length=MAX_REFS)]
     # A saved query's id: the server files the summary there when it is written.
     saved: Id | None = None
+    words: Annotated[int, Field(ge=MIN_WORDS, le=MAX_WORDS)] = DEFAULT_WORDS
     model: Annotated[str | None, Field(max_length=200)] = None
     effort: Annotated[str | None, Field(max_length=200)] = None
 
@@ -115,6 +123,10 @@ class SendBody(Body):
     heading: Text
     expect: Expect
     apply: bool
+
+
+class QueryState(SemanticState):
+    summary_words: WordsRange
 
 
 class QueryCopied(TypedDict):
@@ -213,7 +225,10 @@ async def run(
 
 async def state(request: Request) -> JSONResponse:
     refusal = refused(request, ())
-    return refusal or JSONResponse(await _executor.call(request, semantic_state))
+    if refusal:
+        return refusal
+    found = await _executor.call(request, semantic_state)
+    return JSONResponse(QueryState(**found, summary_words=words_range()))
 
 
 async def listed(
@@ -253,7 +268,13 @@ async def summarise(request: Request, body: SummaryBody) -> JSONResponse:
     shown = await _executor.call(request, resolve, body.query, _refs(body.refs))
     choice = Choice(model=body.model, effort=body.effort)
     asked = await session.summarise(
-        body.query, body.mode, shown, choice, body.saved, collection=body.collection
+        body.query,
+        body.mode,
+        shown,
+        choice,
+        body.saved,
+        collection=body.collection,
+        words=body.words,
     )
     return JSONResponse(SummaryAsked(id=asked), status_code=202)
 

@@ -71,7 +71,7 @@ describe("the breadcrumb", () => {
     ["/corpus/search", ["#/corpus/search", null]],
     ["/corpus/topics/graph", ["#/corpus/topics/table", null]],
     ["/corpus/citations/graph", ["#/corpus/citations/table", null]],
-    ["/corpus/discover", ["#/corpus/sync", null]],
+    ["/corpus/discover", ["#/corpus/topics/table", null]],
     ["/corpus/doctor", ["#/corpus/tokens", null]],
   ])("links every corpus crumb but the last on %s, a group to its first view", async (path, hrefs) => {
     const { router } = await shellAt(1440);

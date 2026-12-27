@@ -115,7 +115,7 @@ describe("starting", () => {
   });
 
   it("shows a 422 and attaches to nothing", async () => {
-    const fetcher = jobsServer({ start: { body: { detail: [{ loc: ["body"], msg: "Value error, `remove_stale` changes what the ledger keeps; confirm it first" }] }, status: 422 } });
+    const fetcher = jobsServer({ start: { body: { detail: [{ loc: ["body"], msg: "Value error, `remove_stale` changes what your corpus keeps; confirm it first" }] }, status: 422 } });
     const jobs = useJobsStore();
     await jobs.start("corpus sync", SYNC_BODY);
     expect(jobs.notice).toContain("confirm it first");
