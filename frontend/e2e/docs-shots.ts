@@ -82,6 +82,8 @@ export async function openWide({ page }: App): Promise<void> {
   await page.waitForSelector("[data-model-control]");
 }
 
+// More colours fill the Help bundle to its cap. Fewer than 80 change the graphs' colours, and fewer than 128 the tints here.
+const TINTED: ReadonlySet<string> = new Set(["authorship-tint-desktop", "authorship-authors-desktop", "draft-split-desktop", "skeleton-desktop", "tutorial-edit-desktop", "verbatim-cards-desktop"]);
 export const PNGQUANT = spawnSync("pngquant", ["--version"]).status === 0;
 
 export async function settle(page: Page): Promise<void> {
@@ -109,8 +111,7 @@ export async function shot(page: Page, directory: string, name: string, around?:
   mkdirSync(directory, { recursive: true });
   const path = join(directory, `${name}.png`);
   await page.screenshot(clip ? { path, clip } : { path });
-  // 256 colours fill the Help bundle to its cap, and 64 change the author tints.
-  if (PNGQUANT) spawnSync("pngquant", ["128", "--force", "--skip-if-larger", "--strip", "--output", path, "--", path]);
+  if (PNGQUANT) spawnSync("pngquant", [TINTED.has(name) ? "128" : "80", "--force", "--skip-if-larger", "--strip", "--output", path, "--", path]);
   expect(statSync(path).size).toBeGreaterThan(0);
 }
 
