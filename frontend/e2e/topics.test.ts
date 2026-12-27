@@ -2,6 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { closeBy, LAPTOP, openedAs, PHONE, POPUP, pressButton, READING, sized, TABLET } from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const CANVAS = "[data-topic-canvas] canvas";
@@ -16,7 +17,7 @@ const READY: Readonly<Record<(typeof VIEWS)[number], string>> = {
 
 async function visit(page: Page, hash: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
-  await page.waitForSelector('[data-screen="corpus"] [data-topics-view] [data-split]');
+  await page.waitForSelector('[data-screen="corpus"] [data-topics-view] [data-popup-view]');
 }
 
 async function pin(page: Page, label: string, chips: number): Promise<void> {
@@ -28,8 +29,17 @@ async function pin(page: Page, label: string, chips: number): Promise<void> {
   });
 }
 
+async function readsWell(page: Page, what: string, part: string): Promise<void> {
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
+    expect(await seriousViolations(page), `${what}, ${theme}`).toEqual([]);
+  }
+  expect(await hasHorizontalScroll(page)).toBe(false);
+  expect(await page.$eval(part, (found) => found.scrollWidth - found.clientWidth), what).toBeLessThanOrEqual(0);
+}
+
 async function choose(page: Page, view: (typeof VIEWS)[number]): Promise<void> {
-  await page.click(`[data-corpus-menu] [data-view-id="topics-${view}"]`);
+  await page.$eval(`[data-view-bar] [data-view-id="topics-${view}"]`, (link) => (link as HTMLElement).click());
   await page.waitForSelector(`[data-topics-view="${view}"] ${READY[view]}`);
 }
 
@@ -71,6 +81,8 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
   it("keeps the Groups cut between the Table and the Graph from the menu, in the URL too", async () => {
     await visit(page, "#/corpus/topics/table");
     await page.waitForSelector("[data-topic-row]");
+    await page.click('[data-picker="Groups"]');
+    await page.waitForSelector("#topic-groups");
     await page.$eval("#topic-groups", (slider) => {
       (slider as HTMLInputElement).value = "2";
       slider.dispatchEvent(new Event("input"));
@@ -79,7 +91,7 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await page.waitForFunction(() => document.querySelectorAll("[data-topic-table] tbody").length === 2);
     await choose(page, "graph");
     expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/graph?groups=2");
-    expect(await page.$eval("#topic-groups-reached", (out) => out.textContent)).toBe("2");
+    expect(await page.$eval('[data-picker="Groups"]', (button) => button.textContent?.trim())).toBe("Groups: 2");
     await choose(page, "table");
     expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["interoperability standards +3", "digital twin"]);
   });
@@ -93,18 +105,18 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     expect(await page.$('[data-pair-row] [data-ask="why"]')).toBeNull();
     await choose(page, "path");
     await page.$eval('[data-pair-row] [data-ask="why"]', (found) => (found as HTMLElement).click());
-    const says = await page.waitForSelector("[data-split-first] [data-answer-card] [data-says]");
+    const says = await page.waitForSelector("[data-popup-view] [data-answer-card] [data-says]");
     expect(await says!.evaluate((found) => found.textContent)).toContain("is what chance predicts");
     await choose(page, "graph");
     expect(await page.$$eval("[data-chip]", (chips) => chips.map((chip) => chip.textContent?.trim()))).toEqual(["digital twin", "anomaly detection"]);
     await page.evaluate(() => (location.hash = "#/corpus/topics/table"));
   });
 
-  it("asks for the disagreement grid on opening Disagreements, beside the details", async () => {
+  it("asks for the disagreement grid on opening Disagreements, with no popup", async () => {
     await visit(page, "#/corpus/topics/disagreements");
-    await page.waitForSelector("[data-split-first] [data-answer-card] [data-semantic-only]");
+    await page.waitForSelector("[data-popup-view] [data-answer-card] [data-semantic-only]");
     expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/disagreements?ask=grid");
-    expect(await page.$eval("[data-split-second]", (found) => found.textContent ?? "")).toContain("Choose a topic");
+    expect(await page.$(POPUP)).toBeNull();
   });
 
   it("sends the old topic links to the Table and the Graph, keeping their query", async () => {
@@ -113,6 +125,32 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await page.evaluate(() => (location.hash = "#/topics/graph?groups=3"));
     await page.waitForFunction(() => location.hash === "#/corpus/topics/graph?groups=3");
     await page.waitForSelector(CANVAS);
+  });
+
+  it.each([PHONE, TABLET, LAPTOP])("has no serious axe-core violation and no sideways scroll at $width px with the menu, Groups or the popup open, in both themes", async (at) => {
+    await sized(page, at);
+    await visit(page, `#/corpus/topics/table${at.tier === "narrow" ? "?pane=corpus" : ""}`);
+    if (at.tier === "medium") await page.click('nav[aria-label="Corpus, icons"] button[aria-label="Topics"]');
+    await page.waitForSelector('[data-corpus-menu] [data-view-id="topics"]', { visible: true });
+    await readsWell(page, "the menu", "[data-corpus-menu]");
+    if (at.tier === "medium") await page.keyboard.press("Escape");
+    await visit(page, "#/corpus/topics/table");
+    await page.waitForSelector("[data-topic-row]", { visible: true });
+    await page.click('[data-picker="Groups"]');
+    await page.waitForSelector("#topic-groups");
+    await readsWell(page, "Groups", '[data-slot="popover-content"]');
+    await page.keyboard.press("Escape");
+    await visit(page, "#/corpus/topics/table?sel=digital%20twin");
+    await openedAs(page, "digital twin");
+    await readsWell(page, "the details", `${POPUP} [data-popup-body]`);
+    await pressButton(page, "Show papers", at.press);
+    await page.waitForSelector("#topic-papers");
+    await readsWell(page, "the papers", `${POPUP} [data-popup-body]`);
+    await page.click("#topic-papers button");
+    await page.waitForSelector(`${READING} article[data-passage]`);
+    await readsWell(page, "a paper", READING);
+    await closeBy(page, "✕", at.press);
+    await atWidth(page, 1440, "wide");
   });
 
   it.each(VIEWS)("has no serious axe-core violation on %s, in both themes at 1440, 1024 and 375px, and no horizontal scroll", async (view) => {
@@ -128,6 +166,38 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
       expect(await hasHorizontalScroll(page)).toBe(false);
     }
     await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+    await atWidth(page, 1440, "wide");
+  });
+
+  it("keeps the Groups popover whole inside a 390 by 844 window, with 44px targets and a list that scrolls to its last row", async () => {
+    await page.setViewport({ width: 390, height: 844 });
+    await page.waitForSelector('body [data-tier="narrow"]');
+    await visit(page, "#/corpus/topics/table");
+    await page.waitForSelector("[data-topic-row]");
+    await page.click('[data-picker="Groups"]');
+    await page.waitForSelector("#topic-groups");
+    const found = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const popover = document.querySelector('[data-slot="popover-content"]') as HTMLElement;
+      const list = document.querySelector("[data-hierarchy]") as HTMLElement;
+      const rows = list.querySelectorAll("li");
+      rows[rows.length - 1]!.scrollIntoView();
+      const last = rows[rows.length - 1]!.getBoundingClientRect();
+      const inside = list.getBoundingClientRect();
+      const { left, right, top, bottom } = popover.getBoundingClientRect();
+      return {
+        within: left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight,
+        popoverScrolls: popover.scrollWidth > popover.clientWidth,
+        slider: box("#topic-groups").height,
+        button: box('[data-picker="Groups"]').height,
+        lastReached: last.top >= inside.top && last.bottom <= inside.bottom,
+      };
+    });
+    expect(found).toMatchObject({ within: true, popoverScrolls: false, lastReached: true });
+    expect(found.slider).toBeGreaterThanOrEqual(44);
+    expect(found.button).toBeGreaterThanOrEqual(44);
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    await page.keyboard.press("Escape");
     await atWidth(page, 1440, "wide");
   });
 

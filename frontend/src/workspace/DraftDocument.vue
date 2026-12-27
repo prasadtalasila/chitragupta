@@ -13,6 +13,8 @@ import { useCarry } from "@/carry/useCarry";
 import { useRewritePart } from "@/carry/useRewritePart";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useShellWidth } from "@/composables/useShellWidth";
+import { useChosenBlock } from "@/document/chosenBlock";
+import EditHere from "@/document/EditHere.vue";
 import type { Focus } from "@/document/focus";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { tintOf } from "@/document/tint";
@@ -143,18 +145,18 @@ watch(
 );
 
 function saved(next: string, gate: GatePayload | null, fingerprint: string): void {
-  text.value = next;
-  expect.value = fingerprint;
+  reread(next, fingerprint);
   carry.saved();
   emit("saved", gate);
 }
 
-// The editor loads on its first Edit: the line waits for it.
+// The editor loads on its first Edit, and a hidden one takes no focus and no scroll: the line waits for it.
 const wanted = ref<number | null>(null);
-watch([editor, wanted], ([found, line]) => {
-  if (!found || line === null) return;
-  found.goto(line);
+watch([editor, wanted, editShown], async ([found, line, shown]) => {
+  if (!found || line === null || !shown) return;
   wanted.value = null;
+  await nextTick();
+  found.goto(line);
 });
 
 function editAt(line: number): void {
@@ -163,6 +165,14 @@ function editAt(line: number): void {
   tab.value = "edit";
   opened.value = true;
   wanted.value = line;
+}
+
+const offered = computed(() => !props.readOnly && readShown.value && !editShown.value);
+const chosen = useChosenBlock(reader, offered, [file, text], editAt);
+
+// A finger has no last place in the editor to go back to by hand: Edit opens where it was reading.
+function editInView(event: MouseEvent): void {
+  if (offered.value && ["touch", "pen"].includes((event as PointerEvent).pointerType)) wanted.value = reader.value?.topLine() ?? null;
 }
 
 // Read view's Rephrase: Edit view selects the card's sentence once it is shown and its cards are placed.
@@ -203,12 +213,12 @@ function onKeydown(event: KeyboardEvent): void {
 
 const follow = useFollow(sideBySide);
 
-defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
+defineExpose({ fits, reload: () => load(), editAt, editInView, drop: () => editor.value?.drop(), fingerprint: () => editor.value?.fingerprint() || expect.value });
 </script>
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
-    <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
+    <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :edit-in-view="editInView" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
     <ResultLine :outcome="result.outcome.value" :gate="result.gate.value" @show="result.show" @command="result.command" />
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
@@ -219,7 +229,7 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         <TabsTrigger value="read">Read</TabsTrigger>
       </TabsList>
     </Tabs>
-    <div :class="['relative grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode">
+    <div :class="['relative grid min-h-0 flex-1 gap-2', sideBySide ? 'grid-cols-2' : 'grid-cols-1']" data-document :data-mode="mode" @pointerdown.capture="chosen.began" @mousedown.capture="chosen.swallow" @click.capture="chosen.swallow">
       <div v-if="opened && !readOnly" v-show="editShown" data-edit-side class="flex min-h-0 flex-col" @keydown="onKeydown">
         <DraftEditor
           ref="editor"
@@ -240,8 +250,8 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
         <p v-if="problem" role="status" class="p-3 text-sm">{{ problem }}</p>
         <p v-else-if="text === null" role="status" class="p-3 text-sm">Loading the text…</p>
         <ReadCards v-else :draft="draft" :expect="expect" :reader="reader" :enabled="!name" @rephrase="rephrase" @outdated="outdated">
-          <div class="relative grid min-h-40 min-w-0 flex-1 grid-cols-1 grid-rows-1">
-            <TexRead v-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" @edit="editAt" @scrolled="follow(reader, editor)" />
+          <div data-read-text class="relative grid min-h-40 min-w-0 flex-1 grid-cols-1 grid-rows-1" @keydown.capture="chosen.tab">
+            <TexRead v-if="tex" ref="reader" :text="text" :unknown="unknown" :marked="focus?.key" :chosen="chosen.line.value" @chosen="chosen.choose" @edit="editAt" @scrolled="follow(reader, editor)" />
             <MarkdownRead
               v-else
               ref="reader"
@@ -252,10 +262,13 @@ defineExpose({ fits, reload: () => load(), editAt, drop: () => editor.value?.dro
               :tint="!name && tinted.on ? tinted.ranges : undefined"
               :shown="tinted.shown"
               :outline="name === OUTLINE_MD"
+              :chosen="chosen.line.value"
+              @chosen="chosen.choose"
               @edit="editAt"
               @scrolled="follow(reader, editor)"
             />
-            <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :sections="carry.sections.value" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" @carry="carry.carry" />
+            <EditHere v-if="chosen.line.value !== null" :line="chosen.line.value" v-bind="chosen.place.value" @edit="chosen.edit" @back="chosen.back" />
+            <ReadOverlay v-if="carryable && carry.root.value" :root="carry.root.value" :sections="carry.sections.value" :blocked="carry.blocked.value" :move-blocked="carry.moveBlocked.value" :chip="carry.chipLine.value" :narrow="layout.tier === 'narrow'" :chosen="chosen.line.value" @carry="carry.carry" />
           </div>
         </ReadCards>
       </div>

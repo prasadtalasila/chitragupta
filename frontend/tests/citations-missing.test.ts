@@ -12,17 +12,23 @@ function heading(): string {
   return document.querySelector("[data-screen-heading]")?.textContent ?? "";
 }
 
-const parts = '[data-citation-table], [data-split], [data-citation-details], canvas, input, [role="tab"]';
+const parts = '[data-citation-table], [data-popup-view], [data-citation-details], canvas, input, [role="tab"]';
+
+function unbarred(): string {
+  const copy = view().cloneNode(true) as HTMLElement;
+  copy.querySelector("[data-view-bar]")?.remove();
+  return copy.textContent!;
+}
 
 describe("a project without the network file", () => {
   it.each(["table", "graph"])("draws the core's message on %s, with the path and the command, after one request", async (name) => {
     const server = serve(() => Promise.resolve(DATA.absent));
     await citationsAt(`/corpus/citations/${name}?filter=${REVIEWS}&sel=${HOLM}`);
-    expect(heading()).toBe(`Citations · ${name === "table" ? "Table" : "Graph"}`);
+    expect(heading()).toBe("Citations");
     expect(view().querySelector("h3")?.textContent).toBe("No citation network yet.");
     expect(view().querySelector("code")?.textContent).toBe(DATA.absent.path);
     expect(view().querySelector("pre")?.textContent).toBe(DATA.absent.build);
-    expect(view().textContent!.replace("Check again", "").replace(/\s+/g, "")).toBe(DATA.absent.message.replace(/\s+/g, ""));
+    expect(unbarred().replace("Check again", "").replace(/\s+/g, "")).toBe(DATA.absent.message.replace(/\s+/g, ""));
     expect([...view().querySelectorAll("button")].map((found) => found.textContent?.trim())).toEqual(["Check again"]);
     expect(view().querySelectorAll(parts)).toHaveLength(0);
     expect(server.network).toHaveBeenCalledTimes(1);
@@ -51,7 +57,7 @@ describe("a network that could not be read", () => {
     expect(view().textContent).toContain("Loading the citation network");
     fail(refusal("citation_network", "papers/citation-network.gexf is not valid XML."));
     await settled();
-    expect(view().textContent!.trim()).toBe("papers/citation-network.gexf is not valid XML.Try again");
+    expect(unbarred().trim()).toBe("papers/citation-network.gexf is not valid XML.Try again");
     expect(view().querySelectorAll(parts)).toHaveLength(0);
     await click(button("Try again"));
     fail(new Refusal("no answer"));

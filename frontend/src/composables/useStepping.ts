@@ -1,10 +1,11 @@
 import { nextTick } from "vue";
 
-import { STEP_EVENT } from "@/search/focus";
+import { inSearchBar, STEP_EVENT } from "@/search/focus";
 import { useMarksStore } from "@/stores/marks";
 import { useShellStore } from "@/stores/shell";
 
-const PANE = '[data-pane="paper"]';
+// The reader's own pane, or the details popup while a paper is read in it.
+const PANE = ':is([data-pane="paper"], [data-reading])';
 
 // F3 and Shift+F3: the next or previous marked word of the open paper.
 export function useStepping(): (direction: 1 | -1) => boolean {
@@ -12,7 +13,7 @@ export function useStepping(): (direction: 1 | -1) => boolean {
   const shell = useShellStore();
 
   async function go(direction: 1 | -1): Promise<void> {
-    const inPane = Boolean(document.activeElement?.closest(PANE));
+    const inPane = Boolean(document.activeElement?.closest(PANE)) && !inSearchBar(document.activeElement);
     // Emptied first, so the same line twice is said twice.
     shell.said = "";
     const found = marks.step(direction)!;

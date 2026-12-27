@@ -94,8 +94,8 @@ describe("the draft workspace, on a copy of the sample project", () => {
     expect(await page.$eval(`${READ} [data-citekey="${UNKNOWN}"] button`, (found) => found.textContent)).toContain("not a parsed paper in your corpus");
   });
 
-  it("edits at a double-clicked block's line, saves, and shows the saved text in Read", async () => {
-    await page.click(`${READ} h1`, { count: 2 });
+  it("edits at a clicked block's line from Edit here, saves, and shows the saved text in Read", async () => {
+    for (const pressed of [`${READ} h1`, "[data-edit-chosen]"]) await page.click(pressed);
     await modeIs(page, "edit");
     expect(await editorRoom(page)).toEqual({ height: true, above: true, open: "false" });
     await page.click("[data-edit-side] .cm-content");

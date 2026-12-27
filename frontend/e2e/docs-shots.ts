@@ -92,8 +92,8 @@ export async function settle(page: Page): Promise<void> {
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       document.documentElement.setAttribute("data-docs-still", "");
     }
-    // A screen's heading takes focus on arriving, and its ring is not part of the screen.
-    if (document.activeElement?.matches("[data-screen-heading]")) (document.activeElement as HTMLElement).blur();
+    // A screen's heading takes focus on arriving, as a details popup does on opening, and the ring is not part of the screen.
+    if (document.activeElement?.matches("[data-screen-heading], [data-popup-body]")) (document.activeElement as HTMLElement).blur();
     await document.fonts.ready;
     await new Promise((done) => setTimeout(done, 600));
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));

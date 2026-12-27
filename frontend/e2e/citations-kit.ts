@@ -36,6 +36,7 @@ async function pointOf(page: Page, paper: string): Promise<[number, number]> {
 export async function over(page: Page, paper: string): Promise<[number, number]> {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const [x, y] = await pointOf(page, paper);
+    await page.mouse.move(x, y - 60);
     await page.mouse.move(x + 2, y);
     await page.mouse.move(x, y);
     await new Promise((done) => setTimeout(done, 50));

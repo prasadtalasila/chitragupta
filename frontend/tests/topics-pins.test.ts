@@ -3,11 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Refusal } from "@/api/client";
 import type { DiscoverTopic } from "@/api/generated/corpus/discover";
 import * as topicsApi from "@/api/topics";
-import { useTopicsStore } from "@/stores/topics";
 
 import { unmountAll } from "./helpers";
-import { button, click, prepare, settled, topicsAt } from "./topics-dom";
-import { ANOMALY, answerFor, DATA, GRAPH, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
+import { button, chosen, click, prepare, settled, topicsAt } from "./topics-dom";
+import { ANOMALY, answerFor, DATA, GRAPH, last, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
   const { FakeCy: Fake } = await import("./topics-fixture");
@@ -75,15 +74,14 @@ describe("searching and pinning on the graph", () => {
     expect([topics.settings.pins, offered()]).toEqual([[], []]);
   });
 
-  it("closes the list on Esc, clears the box on the next, then lets go of the latch, never a pin", async () => {
-    const { topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&sel=${encodeURIComponent(ANOMALY)}`);
+  it("closes the list on Esc, clears the box on the next, never a pin", async () => {
+    const { topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}`);
     await type("topic");
     await key("Escape");
-    expect([offered(), topics.settings.q, topics.settings.sel]).toEqual([[], "topic", ANOMALY]);
+    expect([offered(), topics.settings.q]).toEqual([[], "topic"]);
     await key("Escape");
-    expect([topics.settings.q, topics.settings.sel]).toEqual(["", ANOMALY]);
-    await key("Escape");
-    expect([topics.settings.sel, topics.settings.pins]).toEqual([null, [TWIN]]);
+    expect(topics.settings.q).toBe("");
+    expect(topics.settings.pins).toEqual([TWIN]);
   });
 
   it("unpins from a chip, and asks each pin's rings again when the hops change", async () => {
@@ -145,28 +143,26 @@ describe("pinning and filtering in the table", () => {
   });
 });
 
-describe("the chosen topic in Details", () => {
-  it("shows the core's topic view: papers linking to the reader, brokerage with its reading, linked topics", async () => {
+describe("the chosen topic in the popup", () => {
+  it("shows the core's topic view: its counts, brokerage with its reading, and Pin", async () => {
     const { topics } = await topicsAt(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`);
-    expect(card().querySelector("h3")?.textContent).toBe(TWIN);
+    expect(chosen()).toBe(TWIN);
     expect(card().textContent).toContain("seed · 5 papers");
     expect(card().querySelector('[data-brokerage="semantic"]')?.textContent).toContain("Semantically near: reads as a theme");
     expect(card().querySelector('[data-brokerage="overlap"]')?.textContent).toContain("ego density—");
-    const links = [...card().querySelectorAll("a")].map((link) => link.getAttribute("href"));
-    expect(links).toContain("#/paper/sample_dt_factory_2022");
     await click(button("Pin", card()));
     expect(topics.settings.pins).toEqual([TWIN]);
     await click(button("Unpin", card()));
-    await click(button(STANDARDS, card()));
-    expect(topics.settings.sel).toBe(STANDARDS);
+    expect(topics.settings.pins).toEqual([]);
   });
 
-  it("shows terms, a note, shared-paper links, and says when a topic has no links or no stored brokerage", async () => {
+  it("shows terms, a note and one of a thing by its own word, and no brokerage where none is stored", async () => {
     const view = DATA.topic["topic-0"] as DiscoverTopic;
     const shaped: DiscoverTopic = {
       ...view,
       note: "a note from the core",
       brokerage: undefined,
+      topic: { ...view.topic, size: 1 },
       linked: { overlap: [{ label: TWIN, jaccard: 0.25, overlap_coeff: 0.5, shared: ["sample_dt_factory_2022"] }], semantic: [] },
     };
     topicsServer();
@@ -174,20 +170,8 @@ describe("the chosen topic in Details", () => {
     await topicsAt("/corpus/topics/table?sel=topic-0", 1440, () => ({ asks: [] }) as never);
     expect(card().textContent).toContain("synthetic");
     expect(card().textContent).toContain("a note from the core");
-    expect(card().textContent).toContain("shares 1 paper (Jaccard 0.25)");
+    expect(card().textContent).toContain("emergent · 1 paper · 1 linked topic");
     expect(card().querySelector("[data-brokerage]")).toBeNull();
-    await click(button(TWIN, card()));
-    expect(useTopicsStore().settings.sel).toBe(TWIN);
-    vi.spyOn(topicsApi, "discover").mockImplementation((ask) =>
-      Promise.resolve(ask.phrase ? { ...shaped, linked: { overlap: [{ ...shaped.linked.overlap[0]!, shared: ["a", "b"] }], semantic: [] } } : answerFor(ask)),
-    );
-    unmountAll();
-    const { topics } = await topicsAt("/corpus/topics/table?sel=topic-1", 1440, () => ({ asks: [] }) as never);
-    expect(card().textContent).toContain("shares 2 papers");
-    vi.spyOn(topicsApi, "discover").mockImplementation((ask) => Promise.resolve(ask.phrase ? { ...shaped, linked: { overlap: [], semantic: [] } } : answerFor(ask)));
-    topics.select(ANOMALY);
-    await settled();
-    expect(card().textContent).toContain("None in either family.");
   });
 
   it("reads the role from the graph only where the graph has it", async () => {

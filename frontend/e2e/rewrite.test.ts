@@ -16,6 +16,8 @@ const CARD = "[data-edit-side] [data-rewrite-card]";
 const SENTENCE = "In short, a twin that drifts is worse than none.";
 const FIRST = "A twin that drifts is worse than none.";
 const SECOND = "A twin that drifts misleads its operators.";
+const GROUPED = "This survey groups the sample corpus into three themes";
+const LONG_REPLY = "This survey sorts the five papers of the sample corpus, each of which reports on twins in use, into the three themes that their authors return to most often";
 const TEX_SENTENCE = "honesty moved; trust followed the honesty.";
 const TEX_REPLY = "honesty moved, and trust followed.";
 
@@ -115,12 +117,31 @@ describe("rewriting selected words, with a stand-in agent", () => {
     expect(dossier("survey", "revisions.md").match(/^- (Tighten|Clarify): "An operator/gm)).toEqual(['- Clarify: "An operator']);
   });
 
+  it("wraps an accepted reply no wider than its paragraph was", async () => {
+    const paragraph = (words: string) => onDisk(SURVEY).split("\n\n").find((each) => each.replace(/\s+/g, " ").includes(words))!;
+    const longest = (text: string) => Math.max(...text.split("\n").map((line) => line.length));
+    const widest = longest(paragraph(GROUPED));
+    answers(LONG_REPLY);
+    await scrollToAndSelect(page, GROUPED);
+    await pressOnceItIsThere(page, BAR, "Tighten");
+    await says(page, LONG_REPLY);
+    await pressOnceItIsThere(page, CARD, "Accept");
+    await page.waitForSelector(`${CARD} [data-settled^=accepted]`, WAIT);
+    await page.locator("[data-editor-save]").click();
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
+    const saved = paragraph(LONG_REPLY);
+    expect(LONG_REPLY.length).toBeGreaterThan(widest);
+    expect(longest(saved)).toBeLessThanOrEqual(widest);
+  });
+
   it("brings no card back after a reload", async () => {
     answers(FIRST);
     await scrollToAndSelect(page, "No operator can tell which twin to trust.");
     await pressOnceItIsThere(page, BAR, "Clarify");
     await page.waitForSelector(CARD, WAIT);
     await says(page, "Suggested");
+    // The page left behind asks again for the re-file its last save queued, beside the one the server still runs.
+    app.expected.push("503 /api/review/uncited/refile");
     await page.reload();
     await page.waitForSelector(EDITOR, WAIT);
     await page.waitForFunction(() => document.querySelector("[data-pane='agent']")?.textContent?.includes("The rewrite is beside the text"), WAIT);

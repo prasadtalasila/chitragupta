@@ -22,7 +22,7 @@ function valueOf(page: Page): Promise<string> {
 }
 
 function chosen(page: Page): Promise<string | undefined> {
-  return page.$eval('header [role="radio"][aria-checked="true"]', (found) => found.textContent?.trim());
+  return page.$eval('[role="search"] [role="radio"][aria-checked="true"]', (found) => found.textContent?.trim());
 }
 
 describe("the top bar's box, on the sample project's papers", () => {
@@ -77,7 +77,7 @@ describe("the top bar's box, on the sample project's papers", () => {
   it("sends a query to the Query page, logs it, and goes back to Find", async () => {
     await controlK(page);
     await page.keyboard.press("Escape");
-    await page.locator('header [role="radio"]::-p-text(Query)').click();
+    await page.locator('[role="search"] [role="radio"]::-p-text(Query)').click();
     await page.keyboard.type("synchronisation");
     await textOf(page, POPUP, "Query the papers for synchronisation");
     await page.keyboard.press("Enter");
@@ -97,10 +97,10 @@ describe("the top bar's box, on the sample project's papers", () => {
     await page.waitForSelector(POPUP);
     expect(await hasHorizontalScroll(page)).toBe(false);
     expect(await seriousViolations(page)).toEqual([]);
-    await page.locator('header [role="radio"]::-p-text(Query)').click();
+    await page.locator('[role="search"] [role="radio"]::-p-text(Query)').click();
     await textOf(page, POPUP, "Query the papers for twin");
     expect(await seriousViolations(page)).toEqual([]);
-    await page.locator('header [role="radio"]::-p-text(Find)').click();
+    await page.locator('[role="search"] [role="radio"]::-p-text(Find)').click();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");

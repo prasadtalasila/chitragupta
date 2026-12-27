@@ -5,7 +5,7 @@ import type { DiscoverClusters, DiscoverPath } from "@/api/generated/corpus/disc
 import * as topicsApi from "@/api/topics";
 
 import { unmountAll } from "./helpers";
-import { click, prepare, settled, switchTo, topicsAt } from "./topics-dom";
+import { click, popup, prepare, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, GRAPH, last, STANDARDS, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -62,8 +62,8 @@ describe("a path between the two pins", () => {
   it("lists every hop with its evidence, asked of the whole graph whatever the Nodes choice", async () => {
     const { fetched } = await topicsAt(`/corpus/topics/path?${PAIR}`);
     await ask("path-semantic");
-    expect(answer().closest("[data-split-first]")).not.toBeNull();
-    expect(document.querySelector("[data-split-second] [data-answer-card]")).toBeNull();
+    expect(answer().closest("[data-popup-view]")).not.toBeNull();
+    expect(popup()).toBeNull();
     expect(fetched.asks.at(-1)).toEqual({ path: [TWIN, STANDARDS], family: "semantic" });
     expect(answer().querySelector("h3")?.textContent).toBe("Path over semantic nearness");
     const hop = answer().querySelector("[data-path-hops] li") as HTMLElement;
@@ -109,8 +109,8 @@ describe("the disagreement grid", () => {
     const { fetched, router } = await topicsAt("/corpus/topics/disagreements");
     expect(router.currentRoute.value.fullPath).toBe("/corpus/topics/disagreements?ask=grid");
     expect(fetched.asks.at(-1)).toEqual({ clusters: "true", inflation: "2.0", origins: undefined });
-    expect(answer().closest("[data-split-first]")).not.toBeNull();
-    expect(document.querySelector("[data-split-second]")?.textContent).toContain("Choose a topic");
+    expect(answer().closest("[data-popup-view]")).not.toBeNull();
+    expect(popup()).toBeNull();
     expect(answer().querySelectorAll("[data-semantic-only] li")).toHaveLength((DATA.clusters as DiscoverClusters).semantic_only.length);
     expect(answer().querySelector("[data-overlap-only]")?.textContent).toContain("None.");
     const said = [...answer().querySelectorAll("[data-semantic-only] li")].map((row) => row.textContent);
@@ -154,11 +154,11 @@ describe("the disagreement grid", () => {
     expect(answer().textContent).toContain("The server is not answering.");
   });
 
-  it("shows in Details where an old link asks for it in the table, and goes when the menu leaves the Disagreements view", async () => {
+  it("shows in the popup where an old link asks for it in the table, and goes when the menu leaves the Disagreements view", async () => {
     const { topics } = await topicsAt("/corpus/topics/table?ask=grid");
-    expect(answer().closest("[data-split-second]")).not.toBeNull();
+    expect(answer().closest("[data-detail-popup]")).not.toBeNull();
     await switchTo("disagreements");
-    expect(answer().closest("[data-split-first]")).not.toBeNull();
+    expect(answer().closest("[data-popup-view]")).not.toBeNull();
     await switchTo("table");
     expect(topics.settings.answer).toBeNull();
     expect(answer()).toBeNull();

@@ -38,11 +38,9 @@ function step(by: number): void {
 }
 
 // Esc closes an open type-ahead first and clears the box after; it never touches a pinned chip.
-function escape(event: KeyboardEvent): void {
+function escape(): void {
   if (listed.value) open.value = false;
-  else if (topics.settings.q) topics.settings.q = "";
-  else return;
-  event.stopPropagation();
+  else topics.settings.q = "";
 }
 
 function enter(): void {

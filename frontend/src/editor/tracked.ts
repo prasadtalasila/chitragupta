@@ -1,6 +1,8 @@
 import { invertedEffects } from "@codemirror/commands";
-import { ChangeSet, type ChangeDesc, StateEffect, StateField, type Text } from "@codemirror/state";
+import { type ChangeDesc, ChangeSet, StateEffect, StateField, type Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
+
+import { depthOf, quoteOf, rewrap } from "./rewrap";
 
 // The text last known to equal the file on disk, and every change since: the core's spans are in `doc`, so a card
 // is placed there and is edited when a change since touches its sentence. `unknown`: a buffer kept from before,
@@ -12,9 +14,9 @@ export interface Base {
 }
 
 // A cited sentence in the editor now, and the start of its citation's line. `lo` and `hi`: the same with what was
-// added at its ends. `was`: its words in the base, null when they are not known and it counts as edited. `saved`:
-// edited before the base was last set by a save, which only a re-check after that save covers. `on`: the words a card
-// put in its place are in force.
+// added at its ends. `was`: its words in the base, `depth` block quotes deep, null when they are not known and it counts
+// as edited. `saved`: edited before the base was last set by a save, which only a re-check after that save covers. `on`:
+// the words a card put in its place are in force.
 interface Tracked {
   from: number;
   to: number;
@@ -22,6 +24,7 @@ interface Tracked {
   hi: number;
   at: number;
   was: string | null;
+  depth: number;
   saved: boolean;
   on: boolean;
 }
@@ -88,14 +91,24 @@ export const baseField = StateField.define<Base>({
   },
 });
 
+// A line break is a space only where it keeps the sentence in its paragraph: one alone, with the quote marks its own
+// first line has. A blank line, or a mark more or less, is an edit.
+function folded(text: string, depth: number): string {
+  return text.replace(/[^\S\n]*\n([ \t>]*)|[^\S\n]+/g, (_, start?: string) => (start === undefined || depthOf(start) === depth ? " " : `\n${start}`));
+}
+
+const depthAt = (doc: Text, at: number) => depthOf(quoteOf(doc.lineAt(at).text));
+
+const words = (text: string, depth: number) => folded(text, depth).trim();
+
 function moved(one: Tracked, changes: ChangeDesc): Tracked {
   const from = changes.mapPos(one.from, 1);
   return { ...one, from, to: Math.max(from, changes.mapPos(one.to, -1)), lo: changes.mapPos(one.lo, -1), hi: changes.mapPos(one.hi, 1), at: changes.mapPos(one.at, -1) };
 }
 
-// Compared and not remembered, so an edit that is undone is none; nor is space or a line put before or after it.
-// One whose words were cut and put back by hand has lost its place.
-const edited = ({ from, to, lo, hi, was }: Tracked, doc: Text): boolean => was === null || (from === to && was !== "") || doc.sliceString(lo, hi).trim() !== was.trim();
+// Compared and not remembered, so an edit that is undone is none; nor is space or a line put before or after it, nor
+// a line break moved within its paragraph. One whose words were cut and put back by hand has lost its place.
+const edited = ({ from, to, lo, hi, was, depth }: Tracked, doc: Text): boolean => was === null || (from === to && was !== "") || words(doc.sliceString(lo, hi), depth) !== was;
 
 export const trackedField = StateField.define<Map<string, Tracked>>({
   create: () => new Map(),
@@ -112,7 +125,11 @@ export const trackedField = StateField.define<Map<string, Tracked>>({
     }
     if (transaction.effects.some((effect) => effect.is(setBase) && !effect.value)) {
       const { newDoc } = transaction;
-      next = new Map([...next].map(([id, one]) => [id, { ...one, saved: one.saved || edited(one, newDoc), was: newDoc.sliceString(one.lo, one.hi) }]));
+      const based = (one: Tracked): Tracked => {
+        const depth = depthAt(newDoc, one.from);
+        return { ...one, saved: one.saved || edited(one, newDoc), was: words(newDoc.sliceString(one.lo, one.hi), depth), depth };
+      };
+      next = new Map([...next].map(([id, one]) => [id, based(one)]));
     }
     return next;
   },
@@ -151,8 +168,9 @@ function placed(base: Base, row: TrackedRow): Tracked {
   const at = offset(base.doc, row.line, 0);
   const { span } = row;
   const range = span ? { from: offset(base.doc, span.from_line, span.from_col), to: offset(base.doc, span.to_line, span.to_col) } : { from: at, to: base.doc.lineAt(at).to };
-  const was = base.unknown || !span ? null : base.doc.sliceString(range.from, range.to);
-  return moved({ ...range, lo: range.from, hi: range.to, at, was, saved: false, on: row.taken ?? false }, base.changes);
+  const depth = depthAt(base.doc, range.from);
+  const was = base.unknown || !span ? null : words(base.doc.sliceString(range.from, range.to), depth);
+  return moved({ ...range, lo: range.from, hi: range.to, at, was, depth, saved: false, on: row.taken ?? false }, base.changes);
 }
 
 export function topOf(view: EditorView, at: number): number {
@@ -172,8 +190,13 @@ function around(doc: Text, from: number, to: number): { from: number; to: number
 
 // Each card type tracks its own sentences: its rows are keyed `${owner}:${id}`, and tracking them again replaces
 // only that owner's.
-export function trackedApi(view: EditorView) {
+export function trackedApi(view: EditorView, tex: boolean) {
   const of = (owner: string, id: string) => view.state.field(trackedField).get(`${owner}:${id}`);
+  const reads = (one: Tracked | undefined, match: string): one is Tracked => {
+    if (!one) return false;
+    const depth = depthAt(view.state.doc, one.from);
+    return folded(view.state.sliceDoc(one.from, one.to), depth) === folded(match, depth);
+  };
   return {
     markBase: (base: boolean | Base) => view.dispatch({ effects: setBase.of(base) }),
     base(): Base | null {
@@ -205,9 +228,11 @@ export function trackedApi(view: EditorView) {
     },
     replaceClaim(owner: string, id: string, match: string, text: string): boolean {
       const one = of(owner, id);
-      if (!one || view.state.sliceDoc(one.from, one.to) !== match) return false;
-      const range = setRange.of({ key: `${owner}:${id}`, from: one.from, to: one.from + text.length, on: true });
-      view.dispatch({ changes: { from: one.from, to: one.to, insert: text }, effects: range });
+      if (!reads(one, match)) return false;
+      const { insert, breaks } = rewrap(view.state.doc, one.from, one.to, text, tex);
+      const changes = view.state.changes([{ from: one.from, to: one.to, insert }, ...breaks]);
+      const from = changes.mapPos(one.from, -1);
+      view.dispatch({ changes, effects: setRange.of({ key: `${owner}:${id}`, from, to: from + insert.length, on: true }) });
       return true;
     },
     claim(owner: string, id: string): string | null {
@@ -223,9 +248,6 @@ export function trackedApi(view: EditorView) {
       const { from, to } = around(view.state.doc, one.from, one.to);
       view.dispatch({ changes: { from, to }, effects: setRange.of({ key: `${owner}:${id}`, from, to: from, on: true }) });
     },
-    reads(owner: string, id: string, match: string): boolean {
-      const one = of(owner, id);
-      return one !== undefined && view.state.sliceDoc(one.from, one.to) === match;
-    },
+    reads: (owner: string, id: string, match: string): boolean => reads(of(owner, id), match),
   };
 }

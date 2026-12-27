@@ -10,7 +10,7 @@ import { useLayoutStore } from "@/stores/layout";
 import AgentHost from "./AgentHost.vue";
 import { hostId } from "./panes";
 import StatusBar from "./StatusBar.vue";
-import { ownTab, type Screen, SCREENS, type Tab, TAB_TITLES } from "./screens";
+import { ownTab, type Screen, SCREENS, shownTab, type Tab, TAB_TITLES } from "./screens";
 
 const props = defineProps<{ screen: Screen }>();
 const route = useRoute();
@@ -26,7 +26,7 @@ const mine = computed(() => ["agent", own.value, second.value].filter(Boolean) a
 
 // Home is a link to its screen; the Agent is a tab of every screen, so its pane is never remounted.
 const tab = computed({
-  get: (): Tab => mine.value.find((found) => found === route.query.pane) ?? start.value,
+  get: (): Tab => shownTab(props.screen, route.query.pane),
   set: (chosen: Tab) => {
     if (mine.value.includes(chosen)) void router.replace({ path: route.path, query: { ...route.query, pane: chosen === start.value ? undefined : chosen } });
     else void router.push("/");

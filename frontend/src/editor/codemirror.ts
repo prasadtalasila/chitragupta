@@ -56,9 +56,10 @@ export interface Editor extends CiteApi, ParagraphApi {
   placeTracked(owner: string, id: string): { from: number; top: number };
   // False, and nothing selected, once the cards were replaced and no longer hold it.
   selectClaim(owner: string, id: string): boolean;
-  // `text` in place of the span's words while they still read as `match`; false, and nothing changed, once they do not.
+  // `text` in place of the span's words while they still read as `match`, wrapped as its paragraph is; false, and
+  // nothing changed, once they do not.
   replaceClaim(owner: string, id: string, match: string, text: string): boolean;
-  // Whether the span's words are `match` now.
+  // Whether the span's words are `match` now, however either is wrapped.
   reads(owner: string, id: string, match: string): boolean;
   // Whether the last `replaceClaim` of it is in force, through Undo and Redo; null for one not tracked.
   holds(owner: string, id: string): boolean | null;
@@ -241,7 +242,7 @@ export function createEditor(
     },
     topLine: () => topLineOf(view),
     scrollToLine: (line) => scrollViewTo(view, line),
-    ...trackedApi(view),
+    ...trackedApi(view, mode === "latex"),
     ...cites.api(view),
     scroller: view.scrollDOM,
     destroy: () => view.destroy(),

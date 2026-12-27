@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { fitted, graph, over } from "./citations-kit";
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { byMouse, closeBy, openedAs, settledPopup } from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const FIXTURE = resolve(fileURLToPath(new URL("../..", import.meta.url)), "tests", "fixtures", "citations", "network.gexf");
@@ -43,7 +44,7 @@ async function visit(page: Page, view: View, query = "", papers = 11): Promise<v
 }
 
 async function choose(page: Page, view: View): Promise<void> {
-  await page.click(`[data-corpus-menu] [data-view-id="citations-${view}"]`);
+  await page.$eval(`[data-view-bar] [data-view-id="citations-${view}"]`, (link) => (link as HTMLElement).click());
   await page.waitForSelector(`[data-citations-view="${view}"] ${READY[view]}`);
 }
 
@@ -137,38 +138,8 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     expect((await fitted(page)).margin).toBeGreaterThanOrEqual(0);
   });
 
-  it("selects by a click, follows it in Details, and lets go on Esc and on empty space", async () => {
-    await visit(page, "graph");
-    const corner = await page.$eval("[data-citation-canvas]", (host) => [host.getBoundingClientRect().left + 3, host.getBoundingClientRect().top + 3] as const);
-    for (const release of [() => page.keyboard.press("Escape"), () => page.mouse.click(...corner)]) {
-      await page.mouse.click(...(await over(page, HOLM)));
-      await page.waitForFunction(() => document.querySelector("[data-citation-details] h3")?.textContent?.includes("Shadow Models for Machines"));
-      expect(await page.evaluate(() => location.hash)).toContain(`sel=${HOLM}`);
-      await release();
-      await page.waitForFunction(() => document.querySelector("[data-citation-details]")?.textContent?.includes("Choose a paper"));
-    }
-  });
-
-  it.each(["Esc", "✕"])("opens a corpus paper over the graph, and %s closes it with nothing moved and the focus on Open", async (way) => {
-    await visit(page, "graph", `?filter=${CITED}&sel=${OVERVIEW}`, 9);
-    const open = (await page.waitForSelector("[data-citation-details] ::-p-xpath(.//button[normalize-space(.)='Open'])"))!;
-    const before = await graph(page);
-    const hash = await page.evaluate(() => location.hash);
-    await open.click();
-    await page.waitForSelector("[data-source-overlay] article[data-passage]");
-    expect(await page.$eval("[data-source-overlay] h2", (found) => found.textContent)).toContain(OVERVIEW);
-    expect(await seriousViolations(page)).toEqual([]);
-    if (way === "Esc") await page.keyboard.press("Escape");
-    else await page.click('[data-source-overlay] > button:last-child');
-    await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"));
-    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Open");
-    expect(await graph(page)).toEqual(before);
-    expect(await page.evaluate(() => location.hash)).toBe(hash);
-    expect(hash).toContain(`sel=${OVERVIEW}`);
-  });
-
   it("keeps the filter, the paper, the zoom, the pan and the places over a visit to the Table", async () => {
-    await visit(page, "graph", `?filter=${CITED}&sel=${HOLM}`, 9);
+    await visit(page, "graph", `?filter=${CITED}`, 9);
     const box = await page.$eval("[data-citation-canvas]", (host) => [host.getBoundingClientRect().left + 40, host.getBoundingClientRect().top + 40] as const);
     const first = await graph(page);
     await page.mouse.move(...box);
@@ -180,22 +151,34 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     await page.mouse.down();
     await page.mouse.move(box[0] + 30, box[1] + 20, { steps: 4 });
     await page.mouse.up();
+    expect((await graph(page)).pan).not.toEqual(first.pan);
+    await visit(page, "graph", `?filter=${CITED}&sel=${HOLM}`, 9);
+    await openedAs(page, "Holm 2017");
+    await settledPopup(page);
     const before = await graph(page);
-    expect(before.pan).not.toEqual(first.pan);
     const hash = await page.evaluate(() => location.hash);
     expect(hash).toContain(`sel=${HOLM}`);
     await choose(page, "table");
     expect(await page.$eval('[data-citation-row][aria-selected="true"]', (row) => row.getAttribute("data-id"))).toBe(HOLM);
     await choose(page, "graph");
+    await settledPopup(page);
     expect(await graph(page)).toEqual(before);
     expect(await page.evaluate(() => location.hash)).toBe(hash);
   });
 
-  it("opens a corpus paper's reader page on a double-click", async () => {
+  it("does no more on a double-click than on a click", async () => {
     await reload(page);
     await visit(page, "graph");
     await page.mouse.click(...(await over(page, OVERVIEW)), { count: 2 });
-    await page.waitForFunction((key) => location.hash.startsWith(`#/paper/${key}`), {}, OVERVIEW);
+    await openedAs(page, OVERVIEW);
+    await settledPopup(page);
+    expect(await page.evaluate(() => location.hash)).toBe(`#/corpus/citations/graph?sel=${OVERVIEW}`);
+    await closeBy(page, "Esc", byMouse);
+    await choose(page, "table");
+    await page.click(`[data-citation-row][data-id="${HOLM}"] button`, { count: 2 });
+    await openedAs(page, "Holm 2017");
+    await settledPopup(page);
+    await closeBy(page, "Esc", byMouse);
   });
 
   it.each(["table", "graph"] as const)("has no serious axe-core violation on the %s, in both themes at 1440 and 390px, and no sideways scroll", async (view) => {
@@ -212,15 +195,14 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     await atWidth(page, 1440, "wide");
   });
 
-  it("fits the graph on a phone where it was drawn behind the Details tab", async () => {
+  it("fits the graph on a phone after a paper chosen in the table", async () => {
     await reload(page);
     await atWidth(page, 390, "narrow");
     await visit(page, "table");
     await page.click(`[data-citation-row][data-id="${HOLM}"] button`);
-    await page.waitForSelector('[data-split-second] [data-citation-details]', { visible: true });
+    await openedAs(page, "Holm 2017");
     await page.evaluate(() => (location.hash = "#/corpus/citations/graph"));
     await page.waitForSelector(CANVAS);
-    await page.locator('[data-split] [role="tab"]::-p-text(Graph)').click();
     await page.waitForSelector("[data-citation-canvas]", { visible: true });
     await page.waitForFunction(() => (document.querySelector("[data-citation-canvas]") as unknown as { _cyreg: { cy: Core } })._cyreg.cy.zoom() !== 1);
     const { across, height, margin } = await fitted(page);

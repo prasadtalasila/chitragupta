@@ -4,7 +4,9 @@ import * as client from "@/api/client";
 import type { Item } from "@/agent/reduce";
 import AppShell from "@/shell/AppShell.vue";
 import { useAgentStore } from "@/stores/agent";
+import { useLayoutStore } from "@/stores/layout";
 import { useMarksStore } from "@/stores/marks";
+import { useShellStore } from "@/stores/shell";
 
 import { SESSION } from "./agent-dom";
 import { answer, HITS, ledgerAnswer } from "./corpus-data";
@@ -114,6 +116,17 @@ describe("a paper opened from a keyword query", () => {
     articles()[0]?.focus();
     await press({ key: "F3" });
     expect(document.activeElement).toBe(articles()[1]);
+  });
+
+  it("keeps the caret in the search bar drawn inside the paper's pane", async () => {
+    await paperAt(MARKED);
+    useLayoutStore().setWidth(390);
+    useShellStore().searchOpen = true;
+    await frame();
+    const box = pane("paper").querySelector<HTMLElement>("[data-search-box]")!;
+    box.focus();
+    await press({ key: "F3" });
+    expect([document.activeElement, currentIndex()]).toEqual([box, "1"]);
   });
 
   it("shows a hidden short passage a step lands in", async () => {

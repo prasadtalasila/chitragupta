@@ -8,14 +8,16 @@ export const useShellStore = defineStore("shell", {
     newConversationOpen: false,
     rollbackOpen: false,
     shortcutsOpen: false,
-    // The narrow tier's search box, expanded over the top bar.
+    // The narrow tier's search bar, under the heading of the screen's main pane. Home opens with it.
     searchOpen: false,
     // Said politely outside the panes, so it is heard while the pane that said it is a background tab.
     said: "",
     // The corpus screen's last URL, where the Corpus tab returns.
     explorerPath: "/corpus/search",
-    // The explorer query R1 was entered from, the history entry before it; null when it was not the explorer.
-    readerFrom: null as Record<string, string> | null,
+    // The view last open in this tab under each Corpus menu entry, by entry id.
+    lastView: {} as Record<string, string>,
+    // The papers' list R1 was entered from, the history entry before it; null when it was neither Find nor All papers.
+    readerFrom: null as { name: string; query: Record<string, string> } | null,
     // R1 was entered from the Query page.
     readerFromQuery: false,
     // Said once on the landing, as why a draft link went there instead.

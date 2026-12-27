@@ -111,7 +111,7 @@ function showFiles(): void {
           <p v-if="entry && !entry.editable" class="text-muted-foreground ms-auto text-xs">Read only: the pipeline writes this file</p>
           <div v-else-if="entry" role="group" aria-label="Show the file as" class="ms-auto flex gap-1">
             <ToggleButton :pressed="mode === 'read'" @click="setMode('read')">Read</ToggleButton>
-            <ToggleButton :pressed="mode === 'edit'" @click="setMode('edit')">Edit</ToggleButton>
+            <ToggleButton :pressed="mode === 'edit'" @click="(shown?.editInView($event), setMode('edit'))">Edit</ToggleButton>
           </div>
         </template>
         <p v-if="problem" role="alert">{{ problem }}</p>

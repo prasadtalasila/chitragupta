@@ -101,14 +101,14 @@ async function undo(found: CarryListed): Promise<void> {
                 </button> <span class="text-muted-foreground block text-xs">{{ found.citekeys.length }} {{ found.citekeys.length === 1 ? "citekey" : "citekeys" }} · {{ found.figures.length }} {{ found.figures.length === 1 ? "figure" : "figures" }} · {{ found.glossary.length }} glossary {{ found.glossary.length === 1 ? "term" : "terms" }}</span>
               </td>
               <td>
-                <Button v-if="found.undoable" size="sm" variant="outline" data-row-undo :disabled="busy !== null || blocked !== null" :title="blocked ?? undefined" @click="undo(found)">Undo</Button>
+                <Button v-if="found.undoable" size="sm" variant="outline" data-row-undo :disabled="busy !== null || blocked !== null" :title="blocked ?? undefined" :aria-describedby="blocked ? 'carries-undo-blocked' : undefined" @click="undo(found)">Undo</Button>
                 <span v-else data-undo-unavailable class="text-rejected-foreground text-xs">Undo unavailable: {{ unavailable(found) }}</span>
               </td>
             </tr>
           </tbody>
         </table>
       </Card>
-      <p v-if="blocked" data-undo-blocked class="text-xs">{{ blocked }}</p>
+      <p v-if="blocked" id="carries-undo-blocked" data-undo-blocked class="text-xs">{{ blocked }}</p>
       <p v-if="refused" role="alert" class="text-destructive">{{ refused }}</p>
       <section v-if="selected" data-carry-detail class="flex flex-col gap-2">
         <h3 class="text-muted-foreground text-xs font-semibold tracking-wide uppercase">The selected carry · {{ selected.id }}</h3>

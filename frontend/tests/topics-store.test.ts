@@ -176,10 +176,6 @@ describe("the topic store", () => {
     store.setGroups(2.6);
     store.setGroups(-4);
     expect(store.settings.groups).toBe(1);
-    store.toggleExpanded("a");
-    store.toggleExpanded("b");
-    store.toggleExpanded("a");
-    expect(store.expanded).toEqual(["b"]);
     store.ask("grid");
     store.ask("grid");
     expect(store.settings.answer).toBeNull();

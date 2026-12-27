@@ -7,7 +7,6 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import ContinueList from "@/landing/ContinueList.vue";
 import GenreCards from "@/landing/GenreCards.vue";
 import type { Genre } from "@/landing/genres";
-import PaperSearch from "@/landing/PaperSearch.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import ScreenLayout from "@/shell/ScreenLayout.vue";
 import { useLandingStore } from "@/stores/landing";
@@ -54,7 +53,6 @@ onBeforeUnmount(() => (shell.landingNotice = null));
             <p role="alert" class="flex-1">{{ shell.landingNotice }}</p>
             <Button variant="outline" size="xs" @click="shell.landingNotice = null">Dismiss</Button>
           </div>
-          <PaperSearch />
           <div class="grid gap-6" :class="layout.homeColumns && 'grid-cols-[2fr_3fr]'">
             <GenreCards v-if="cardsShown" @choose="choose" />
             <ContinueList>

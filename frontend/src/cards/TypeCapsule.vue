@@ -2,7 +2,8 @@
 import type { CardRows } from "./rows";
 import type { CardType } from "./types";
 
-defineProps<{ type: CardType; rows: CardRows }>();
+// `said`: the id of the element that says why the type is off in this view.
+defineProps<{ type: CardType; rows: CardRows; said: string }>();
 </script>
 
 <template>
@@ -12,6 +13,7 @@ defineProps<{ type: CardType; rows: CardRows }>();
     :aria-pressed="rows.on(type)"
     :disabled="!rows.available(type)"
     :title="rows.available(type) ? (type.none?.() ? `${type.name}: none for this draft` : undefined) : rows.only(type)"
+    :aria-describedby="rows.available(type) ? undefined : said"
     :class="[
       'rounded-full border px-2 py-0.5 font-semibold',
       !rows.on(type) && 'text-muted-foreground line-through',

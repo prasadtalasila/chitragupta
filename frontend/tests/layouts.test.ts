@@ -8,6 +8,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
 
+import { pick, pressHandle } from "./handle-press";
 import { mountWithApp, OUTLINE, stubResizeObserver, unmountAll } from "./helpers";
 
 const READER = "/paper/sample_dt_overview_2024";
@@ -88,12 +89,12 @@ describe("the layouts", () => {
   });
 
   it.each([["Resize draft steps", "rail", 280], ["Resize Agent pane", "agent", 380]] as const)(
-    "resets %s to its default on a double-click",
+    "resets %s to its default from its menu",
     async (name, pane, px) => {
       localStorage.setItem(pane === "agent" ? "chitragupta.layout.agent" : "chitragupta.layout.draft.rail", "300");
       await shellAt(1440);
-      handle(name).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-      await settle();
+      await pressHandle(handle(name));
+      await pick("Reset width");
       expect(useLayoutStore().widths[pane]).toBe(px);
     },
   );
@@ -122,8 +123,8 @@ describe("the layouts", () => {
   it("resets the Agent on a medium screen too", async () => {
     localStorage.setItem("chitragupta.layout.agent", "300");
     await shellAt(1024);
-    handle("Resize Agent pane").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    await settle();
+    await pressHandle(handle("Resize Agent pane"));
+    await pick("Reset width");
     expect(useLayoutStore().widths.agent).toBe(380);
   });
 

@@ -143,6 +143,7 @@ describe("the Carries step", () => {
     await panel();
     expect(document.querySelector<HTMLButtonElement>("[data-row-undo]")!.disabled).toBe(true);
     expect(text("[data-undo-blocked]")).toBe("Save first: the editor has unsaved changes.");
+    expect([...document.querySelectorAll("[data-row-undo]")].every((undo) => document.getElementById(undo.getAttribute("aria-describedby")!)?.hasAttribute("data-undo-blocked"))).toBe(true);
     buffers.clear();
     unmountAll();
     await panel();

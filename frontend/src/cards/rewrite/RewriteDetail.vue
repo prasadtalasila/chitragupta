@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, ref } from "vue";
+import { computed, inject, nextTick, ref, useId } from "vue";
 
 import FindSource from "@/cards/FindSource.vue";
 import { MOVED } from "@/cards/follow";
@@ -20,6 +20,7 @@ const reply = computed(() => latest(thread.value));
 const none = computed(() => unsupported(thread.value));
 const first = computed(() => thread.value.rounds.length === 1 && thread.value.state === "writing");
 const blocked = computed(() => rewrite.blocked(thread.value));
+const why = useId();
 const typed = computed({ get: () => rewrite.typed[thread.value.id] ?? "", set: (words: string) => (rewrite.typed[thread.value.id] = words) });
 
 // A button that goes or is disabled would drop the focus.
@@ -61,14 +62,15 @@ function send(): void {
           <Button v-if="rewrite.canFind(thread)" size="xs" @click="rewrite.find(thread)">Find a source</Button>
           <span v-else data-too-long class="text-muted-foreground">This sentence is too long to search</span>
         </template>
-        <Button v-if="!first && !thread.ended" size="xs" variant="outline" class="disabled:pointer-events-auto" :disabled="blocked !== null" :title="blocked ?? undefined" @click="again">Again</Button>
+        <Button v-if="!first && !thread.ended" size="xs" variant="outline" class="disabled:pointer-events-auto" :disabled="blocked !== null" :title="blocked ?? undefined" :aria-describedby="blocked === null ? undefined : why" @click="again">Again</Button>
         <Button size="xs" variant="outline" @click="rewrite.reject(thread)">{{ none || thread.ended ? "Close" : "Reject" }}</Button>
       </div>
       <FindSource v-if="none" :finder="rewrite.finder" :of="thread.id" />
       <form v-if="!first && !thread.ended" class="flex gap-1.5" @submit.prevent="send">
         <input ref="box" v-model="typed" data-refine :maxlength="MAX_INSTRUCTION" autocomplete="off" placeholder="Refine it: “again, and lead with…”" aria-label="Refine it" class="border-input bg-background min-w-0 flex-1 rounded-md border px-2 py-1">
-        <Button type="submit" size="xs" variant="outline" class="disabled:pointer-events-auto" :disabled="blocked !== null || !typed.trim()" :title="blocked ?? undefined">Send</Button>
+        <Button type="submit" size="xs" variant="outline" class="disabled:pointer-events-auto" :disabled="blocked !== null || !typed.trim()" :title="blocked ?? undefined" :aria-describedby="blocked === null ? undefined : why">Send</Button>
       </form>
+      <p v-if="!first && !thread.ended && blocked !== null" :id="why" class="text-muted-foreground text-xs">{{ blocked }}</p>
       <p v-if="rewrite.refused[thread.id] || rewrite.missed === row.id" role="alert" class="text-destructive">{{ rewrite.refused[thread.id] || MOVED }}</p>
     </div>
   </div>

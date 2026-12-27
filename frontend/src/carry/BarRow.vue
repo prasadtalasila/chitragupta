@@ -55,6 +55,7 @@ const first = computed(() => row.value.findIndex((tool) => tool.group === "carry
           v-bind="tool.attrs"
           :disabled="tool.disabled"
           :title="tool.title"
+          :aria-describedby="tool.said"
           :aria-label="tool.named"
           :aria-haspopup="tool.expanded === undefined ? undefined : 'dialog'"
           :aria-expanded="tool.expanded"

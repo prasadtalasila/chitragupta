@@ -48,8 +48,8 @@ their findings beside the text, as
 
 **Contributors**, in the draft's toolbar outside Edit, tints the words an
 agent run wrote that no one has changed since, and the equations, code
-blocks and figures it created. Hover one for the skill that wrote it. It
-works on a Markdown draft only.
+blocks and figures it created. Point at one, or tap it on a touch screen,
+for the skill that wrote it. It works on a Markdown draft only.
 
 ![Read view with the agent's untouched words tinted, and one sentence a
 person rewrote left plain](../images/web/authorship-tint-desktop.png)
@@ -57,8 +57,8 @@ person rewrote left plain](../images/web/authorship-tint-desktop.png)
 When a person has set
 [`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author), the
 button also opens a row with one toggle for each author. Agents are on
-at first. Each person has a colour, and hovering a tinted word names who
-wrote it, with "(declared)" where a person [said
+at first. Each person has a colour, and pointing at a tinted word, or
+tapping it, names who wrote it, with "(declared)" where a person [said
 so](../CLI.md#-declaring-an-author). After six people the colours
 repeat. Work recorded while no name was set is under **person**.
 

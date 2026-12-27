@@ -88,6 +88,7 @@ const tools = computed<BarTool[]>(() => {
     label: move ? "Move to…" : "Copy to…",
     disabled: why !== null,
     title: why ?? undefined,
+    said: why === null ? undefined : "carry-unavailable",
     attrs: { [move ? "data-carry-move" : "data-carry-copy"]: "" },
     run: () => carry(move),
   });
@@ -118,7 +119,7 @@ function onKeydown(event: KeyboardEvent): void {
     @keydown="onKeydown"
   >
     <span data-ignored role="status" class="text-xs empty:hidden">{{ ignored ? "The bar just changed. Press again." : "" }}</span>
-    <span v-if="!alone && (blocked ?? moveBlocked)" class="text-xs opacity-80">{{ blocked ?? `Move: ${moveBlocked}` }}</span>
+    <span v-if="!alone && (blocked ?? moveBlocked)" id="carry-unavailable" class="text-xs opacity-80">{{ blocked ?? `Move: ${moveBlocked}` }}</span>
     <slot v-if="!read" :tools="tools" :blocks="alone ? null : label"><BarRow :tools="tools" :pinned="pinned" :blocks="label" /></slot>
     <BarRow v-else :tools="tools" :pinned="pinned" :blocks="label" />
   </div>

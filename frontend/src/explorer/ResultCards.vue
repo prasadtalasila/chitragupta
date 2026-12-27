@@ -1,17 +1,8 @@
 <script setup lang="ts">
-import { useRoute, useRouter } from "vue-router";
-
+import { useExplorer } from "@/composables/useExplorer";
 import { statusWord } from "@/corpus/labels";
-import { useExplorerStore } from "@/stores/explorer";
 
-const explorer = useExplorerStore();
-const route = useRoute();
-const router = useRouter();
-
-// The details fill the Corpus tab, pushed so Back closes them too.
-function show(citekey: string): void {
-  void router.push({ query: { ...route.query, sel: citekey, view: "detail" } });
-}
+const { explorer, open } = useExplorer();
 </script>
 
 <template>
@@ -21,8 +12,9 @@ function show(citekey: string): void {
         type="button"
         :data-citekey="row.citekey"
         :aria-current="row.citekey === explorer.query.sel || undefined"
+        :data-view-focus="row.citekey === explorer.query.sel || undefined"
         class="hover:bg-accent group flex w-full flex-col items-start gap-0.5 rounded-md border p-3 text-start"
-        @click="show(row.citekey)"
+        @click="open(row.citekey)"
       >
         <span class="font-medium">{{ row.title ?? row.citekey }}</span>
         <span class="text-muted-foreground group-hover:text-accent-foreground text-xs">{{ row.authors.join(", ") }}</span>

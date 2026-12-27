@@ -121,7 +121,8 @@ describe("the screens and their pane widths", () => {
     await page.reload();
     await page.waitForSelector("[data-screen-heading]");
     expect(await agentWidths(page)).toEqual(dragged);
-    await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
+    await page.click('[aria-label="Resize Agent pane"]');
+    await page.locator("[data-handle-menu] button::-p-text(Reset width)").click();
   });
 
   it("scrolls no screen sideways at 375px", async () => {
@@ -165,7 +166,8 @@ describe("the screens and their pane widths", () => {
     expect(after.reader).toBeGreaterThan(378);
     expect(after.agent).toBeGreaterThan(before.agent! + 200);
     expect(await page.evaluate(() => localStorage.getItem("chitragupta.layout.reader.list"))).toBe(saved);
-    await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
+    await page.click('[aria-label="Resize Agent pane"]');
+    await page.locator("[data-handle-menu] button::-p-text(Reset width)").click();
   });
 
   it("puts the console under the side and flexible panes, the Agent running to the bottom", async () => {

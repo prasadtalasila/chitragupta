@@ -34,7 +34,7 @@ const after = ref(0);
 const payload = computed(() => paper.entries[citekey]?.payload ?? null);
 
 // What the Corpus page's reader holds for this paper is set aside while the overlay is open, and given back on close.
-const kept = { selected: paper.selected[citekey], top: paper.scrollTop[citekey], short: paper.showShort[citekey], revealed: paper.revealed[citekey] };
+const kept = { selected: paper.selected[citekey], top: paper.scrollTop[citekey], place: paper.place[citekey], short: paper.showShort[citekey], revealed: paper.revealed[citekey] };
 function restore<T>(held: Record<string, T>, value: T | undefined): void {
   if (value === undefined) delete held[citekey];
   else held[citekey] = value;
@@ -86,6 +86,7 @@ onBeforeUnmount(() => {
   asked++;
   restore(paper.selected, kept.selected);
   restore(paper.scrollTop, kept.top);
+  restore(paper.place, kept.place);
   restore(paper.showShort, kept.short);
   restore(paper.revealed, kept.revealed);
 });

@@ -11,12 +11,14 @@ import { ACCEPTED, settledBy } from "./settled";
 export const MOVED = "The sentence no longer reads as it did; nothing was changed.";
 
 export interface FollowSource extends Pick<SourcesSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
-  editor: (Spans & { reads(owner: string, id: string, match: string): boolean; holds(owner: string, id: string): boolean | null }) | null;
+  editor:
+    | (Spans & { reads(owner: string, id: string, match: string): boolean; claim(owner: string, id: string): string | null; holds(owner: string, id: string): boolean | null })
+    | null;
   // The editor holds text that is not on disk.
   dirty: boolean;
 }
 
-// A rewrite as the person accepted it, which is what a Save names.
+// A rewrite as the person accepted it, which is what a Save names. `text`: with the line breaks it went in with.
 export interface Taken {
   id: string;
   quote: string;
@@ -94,7 +96,7 @@ export function useFollowed<T extends Followed>(source: FollowSource, kind: Kind
   function accept(one: T, id: string, text: string, run: Taken["run"]): void {
     const landed = source.editor!.replaceClaim!(kind.name, one.id, one.quote, text);
     missed.value = landed ? null : one.id;
-    if (landed) Object.assign(one, { accepted: true, taken: { id, quote: one.quote, text, run } });
+    if (landed) Object.assign(one, { accepted: true, taken: { id, quote: one.quote, text: source.editor!.claim(kind.name, one.id)!, run } });
   }
 
   // The editor follows its own replacement through Undo and Redo: the words alone cannot tell one card's from

@@ -23,6 +23,10 @@ describe.skipIf(!SHOTS)("the documentation's screenshots of a skeleton", () => {
   it("the Skeleton step, with what is left to settle beside the points", { timeout: SLOW }, async () => {
     await go(app.page, `${kit.PAGE}?step=skeleton`, kit.card("claim"));
     await app.page.waitForSelector(`${kit.STRIP} [data-expand]:not([disabled])`);
+    await app.page.waitForFunction(() => {
+      const cards = [...document.querySelectorAll("[data-source-card]")];
+      return cards.length > 0 && !cards.some((card) => /not checked yet|re-checking/.test(card.textContent!)) && !document.querySelector("[data-cards-status]")!.textContent!.includes("checking");
+    });
     await shot(app.page, WEB, "skeleton-desktop");
   });
 

@@ -5,7 +5,9 @@ import { nextTick } from "vue";
 import * as citationsApi from "@/api/citations";
 import * as client from "@/api/client";
 import type { CitationsAbsent, CitationsNetwork, CitationsPaper, Paper } from "@/api/generated/corpus/citations";
+import { corpusView, entryOf } from "@/corpus/views";
 import AppShell from "@/shell/AppShell.vue";
+import { useShellStore } from "@/stores/shell";
 import { useCitationsStore } from "@/stores/citations";
 
 import data from "./citations-data.json"; // written by tests/fixtures/citations/make_web_data.py
@@ -72,6 +74,10 @@ export async function settled(): Promise<void> {
   }
 }
 
+export function resize(width: number): void {
+  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
+}
+
 export async function citationsAt(at = "/corpus/citations/table", width = 1440) {
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
@@ -113,5 +119,9 @@ export async function click(target: HTMLElement): Promise<void> {
 }
 
 export async function goTo(id: string): Promise<void> {
-  await click(document.querySelector(`[data-corpus-menu] [data-view-id="${id}"]`) as HTMLElement);
+  const entry = entryOf(corpusView(id)).id;
+  if (entry === "citations" && document.querySelector("[data-citations-view]")) return click(document.querySelector(`[data-view-bar] [data-view-id="${id}"]`) as HTMLElement);
+  useShellStore().lastView[entry] = id;
+  await nextTick();
+  await click(document.querySelector(`[data-corpus-menu] [data-view-id="${entry}"]`) as HTMLElement);
 }

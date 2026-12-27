@@ -169,8 +169,8 @@ export const focusedHere = (page: Page) =>
 
 export const selected = (page: Page) => page.evaluate(() => String(document.getSelection()));
 
-// Words by a drag, since a double click in Read view opens Edit view; dragged again until some are selected. Not the
-// title's: on a hosted runner Chrome selects nothing there, whatever the draft cites.
+// Dragged again until some words are selected. Not the title's: on a hosted runner Chrome selects nothing there,
+// whatever the draft cites.
 export async function selectWords(page: Page, mode: "read" | "edit"): Promise<void> {
   const words = (await page.waitForSelector(`[data-${mode}-side] ${mode === "read" ? "[data-read] > p" : ".cm-line"}`, { visible: true }))!;
   await vi.waitFor(async () => {

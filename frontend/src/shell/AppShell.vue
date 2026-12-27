@@ -4,15 +4,18 @@ import { RouterView, useRoute, useRouter } from "vue-router";
 
 import { agentKey } from "@/agent/keys";
 import { useHelp } from "@/composables/useHelp";
+import { useSearchBar } from "@/composables/useSearchBar";
 import { useSearchKeys } from "@/composables/useSearchKeys";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useShowPane } from "@/composables/useShowPane";
 import { useStepping } from "@/composables/useStepping";
+import { corpusView, entryOf } from "@/corpus/views";
 import { parseQuery, rowsKey, toQuery } from "@/explorer/query";
 import type { Action } from "@/keys/shortcuts";
 import AgentPane from "@/panes/AgentPane.vue";
 import { passageKey } from "@/paper/keys";
+import { isSearchBox } from "@/search/focus";
 import { useAgentStore } from "@/stores/agent";
 import { useConfirmStore } from "@/stores/confirm";
 import { useConnectionStore } from "@/stores/connection";
@@ -44,6 +47,7 @@ const connection = useConnectionStore();
 const agent = useAgentStore();
 const showPane = useShowPane();
 const help = useHelp();
+const searchBar = useSearchBar();
 const searchKeys = useSearchKeys();
 const stepping = useStepping();
 const helpLoaded = ref(false);
@@ -55,15 +59,26 @@ watchEffect(() => {
 
 const screen = computed(() => screenOf(route.meta));
 // Synchronously, so the screen's panes and the Agent's host are laid out for it in the same render.
-watch(screen, (next) => layout.setScreen(next), { immediate: true, flush: "sync" });
+watch(
+  screen,
+  (next) => {
+    layout.setScreen(next);
+    shell.searchOpen = next === "landing";
+  },
+  { immediate: true, flush: "sync" },
+);
 
 useShellWidth(root, (width) => layout.setWidth(width));
 // On <html> as well, so a sheet portalled to <body> gets the narrow tier's 44px targets.
 watchEffect(() => (document.documentElement.dataset.tier = layout.tier));
-// The drawer leaves with its tier, and the menu belongs to the narrow one.
+// The drawer leaves with its tier, and the menu belongs to the narrow one. The search box is drawn elsewhere on the
+// other side of 900px, so a caret in it is taken there; read before the render that removes it.
 watch(
   () => layout.tier,
-  () => shell.$patch({ corpusDrawerOpen: false, menuOpen: false }),
+  (now, before) => {
+    shell.$patch({ corpusDrawerOpen: false, menuOpen: false });
+    if ([now, before].includes("narrow") && isSearchBox(document.activeElement)) void searchBar.show();
+  },
 );
 
 // A card never waits unseen: while one waits, the Agent pane stays open on every screen.
@@ -123,26 +138,33 @@ useShortcuts((action, event) => {
   return passageKey(action, document.activeElement) || agentKey(action, agent, document.activeElement);
 });
 
+// The two lists of papers, whose rows the reader's page keeps as its results.
+function isList(name: unknown): name is string {
+  return name === "search" || name === "ledger";
+}
+
 // A new screen's heading takes focus, so a screen reader starts there; a way back from R1 lands on the grid.
 const stopFocus = router.afterEach((to, from) => {
   if (to.meta.screen === "corpus") shell.explorerPath = to.fullPath;
   if (to.name === "paper" && from.name !== "paper") {
-    shell.readerFrom = from.name === "search" ? (from.query as Record<string, string>) : null;
+    shell.readerFrom = isList(from.name) ? { name: from.name, query: from.query as Record<string, string> } : null;
     shell.readerFromQuery = from.name === "query";
   }
   if (from.name === undefined || to.name === from.name) return;
-  const back = from.name === "paper" && to.name === "search";
+  // A move along the view bar keeps focus on the link that was pressed.
+  if (to.meta.screen === "corpus" && from.meta.screen === "corpus" && entryOf(corpusView(to.meta.view)) === entryOf(corpusView(from.meta.view))) return;
+  const back = from.name === "paper" && isList(to.name);
   // Without a scroll of its own: the grid's restored offset is the way back's.
   void nextTick(() => ((back && document.querySelector<HTMLElement>("[data-results-grid]")) || document.querySelector<HTMLElement>("[data-screen-heading]"))?.focus({ preventScroll: true }));
 });
 // Back from R1 lands on the entry before it, whose selection is the paper first opened: it lands on the last one
 // instead, before the explorer draws, so the restored scroll is measured against it.
 const stopSelect = router.beforeEach((to, from) => {
-  if (from.name !== "paper" || to.name !== "search") return true;
+  if (from.name !== "paper" || !isList(to.name)) return true;
   const state = parseQuery(to.query);
   const citekey = String(from.params.citekey);
   if (state.sel === citekey || rowsKey(state) !== rowsKey(parseQuery(from.query))) return true;
-  return { name: "search", query: toQuery({ ...state, sel: citekey }), replace: true };
+  return { name: to.name, query: toQuery({ ...state, sel: citekey }), replace: true };
 });
 
 onMounted(() => {

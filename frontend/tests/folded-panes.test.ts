@@ -94,7 +94,7 @@ describe.each(SCREENS)("the folded $name pane", ({ pane, arrow, groups }) => {
 });
 
 describe.each([
-  { pane: "menu", group: "citations", first: '[data-view-id="citations-table"]', here: "papers", current: '[data-view-id="search"]' },
+  { pane: "menu", group: "citations", first: '[data-view-id="citations"]', here: "papers", current: '[data-view-id="search"]' },
   { pane: "rail", group: "review", first: '[data-step-id="style"]', here: "draft", current: '[data-step-id="content"]' },
 ] as const)("an icon of the folded $pane pane", ({ pane, group, first, here, current }) => {
   it("opens the full pane at its group on a wide window, with every group listed", async () => {

@@ -123,7 +123,7 @@ defineExpose({
     <header class="mb-2 flex shrink-0 flex-wrap items-start gap-2">
       <slot name="start" />
       <div class="min-w-0 flex-1 basis-48">
-        <h3 class="text-base font-semibold break-words">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
+        <h3 data-reader-heading tabindex="-1" class="text-base font-semibold break-words">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
         <p class="text-muted-foreground text-xs">
           {{ payload && view !== "loading" ? `${payload.citekey} · ${countOf(payload)}` : citekey }}
         </p>

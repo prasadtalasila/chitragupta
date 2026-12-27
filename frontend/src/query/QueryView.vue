@@ -89,6 +89,7 @@ function toPaper(citekey: string): void {
           :saved="summary.filed"
           :waiting="agent.waiting"
           :cannot-ask="summary.cannotAsk"
+          :said="query.result.papers.length ? 'query-cannot-ask' : undefined"
           @stop="agent.stop()"
           @again="summary.summarise()"
           @hide="summary.hide()"

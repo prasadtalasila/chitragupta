@@ -123,4 +123,22 @@ describe("the selection bar's one row, and cards that close", () => {
     expect(sent).toEqual([]);
     expect(app.problems).toEqual([]);
   });
+
+  it.each([
+    [375, "narrow"],
+    [880, "narrow"],
+  ])("gives a card's close button and Show a 44px target at %i px", async (width, tier) => {
+    await atWidth(page, width, tier);
+    await go(page, "#/drafts/dt-overview/survey?mode=edit", EDITOR);
+    const close = `${CARD} [aria-label="Hide for now"]`;
+    const show = `${HEADER} [data-hidden-rows] button`;
+    await page.waitForSelector(close, WAIT);
+    const small = (where: string) => page.$$eval(where, (found) => found.map((each) => each.getBoundingClientRect()).filter((box) => box.width < 44 || box.height < 44).length);
+    expect(await small(close)).toBe(0);
+    await page.locator(close).click();
+    await page.waitForSelector(show, WAIT);
+    expect(await small(show)).toBe(0);
+    await page.locator(show).click();
+    await page.waitForFunction((where) => !document.querySelector(where), WAIT, show);
+  });
 });

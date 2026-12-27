@@ -105,6 +105,7 @@ describe("the Show menu and the formats", () => {
     await choose("ch-staleness");
     expect(formatButton("md").getAttribute("aria-disabled")).toBe("true");
     expect(formatButton("md").title).toContain("Not built");
+    expect(document.getElementById(formatButton("md").getAttribute("aria-describedby")!)!.textContent).toContain("Markdown: not built");
     expect(document.querySelector("[data-missing]")!.textContent).toContain("Markdown: not built");
     expect(document.querySelector("[data-missing]")!.textContent).toContain("Word: not built");
     const before = vi.mocked(outputs.getOutput).mock.calls.length;

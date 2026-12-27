@@ -3,6 +3,7 @@ import json
 import pytest
 
 from chitragupta.core.draft.authorship import _files, drain
+from chitragupta.core.review.feedback import MAX_TEXT
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, SURVEY
 
@@ -75,6 +76,15 @@ def test_a_save_credits_an_accepted_rewrite_to_its_run(project, client):
     (one,) = [entry for entry in entries if "suggestion" in entry]
     assert one["by"]["agent"] == RUN["id"]
     assert (one["suggestion"], one["accepted_by"]) == ("aaaa1111", "person")
+
+
+def test_a_rewrite_as_long_as_the_core_takes_is_saved_with_its_line_breaks(project, client):
+    found = read(client)
+    wrapped = REWRITE + "\n  word" * ((MAX_TEXT - len(REWRITE)) // 5)
+    text = found["text"].replace(QUOTE, wrapped)
+    taken = {**TAKEN, "text": wrapped}
+    assert len(" ".join(wrapped.split())) <= MAX_TEXT < len(wrapped)
+    assert save(client, text, found["expect"], accepted=[taken]).status_code == 200
 
 
 @pytest.mark.parametrize(
