@@ -64,7 +64,7 @@ describe("a Source card is never shown as current for text it was not checked ag
     await click(document.querySelector("[data-editor-save]")!);
     often();
     await open(FACTORY);
-    expect(said(FACTORY)).toContain("edited, re-checks after save");
+    expect(said(FACTORY)).toContain("edited · checked when you save");
     pending.done();
     await settle();
     expect(state(FACTORY)).toBe("edited");
@@ -95,7 +95,7 @@ describe("a Source card is never shown as current for text it was not checked ag
   it("dashes every card in a buffer kept from before, until it is saved", async () => {
     buffers.set(bufferKey(DRAFT, undefined), { text: TEXT, expect: "e".repeat(64) });
     await opened();
-    expect(new Set(shown().map((one) => state(one.split(" ")[0]!)))).toEqual(new Set(["edited"]));
+    expect(new Set([FACTORY, SYNC].map(state))).toEqual(new Set(["edited"]));
     expect(said(SYNC)).not.toContain("p. 2");
     vi.mocked(getSources).mockResolvedValue(sources({ fingerprint: SAVED }));
     await click(document.querySelector("[data-editor-save]")!);

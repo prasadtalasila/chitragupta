@@ -33,6 +33,11 @@ const payload = computed(() => props.outline.payload.value);
 const differs = computed(() => new Map(store.of(draft.value!).points?.heading_mismatches.map((found) => [found.outline, found])));
 const now = computed(() => drawn(view.value, props.half));
 
+// By touch from Read, Edit opens at the first line in view; hidden, Read has none.
+function press(next: View, event: MouseEvent): void {
+  if (next === "edit" && now.value === "read") shown.value!.editInView(event);
+}
+
 watch(now, (next) => {
   if (next === "sections") return;
   mode.value = next;
@@ -62,13 +67,15 @@ watch(
   () => props.outline.discarded.value,
   () => void shown.value?.drop(),
 );
+
+defineExpose({ press });
 </script>
 
 <template>
   <section :aria-labelledby="bare ? undefined : 'outline-title'" :aria-label="bare ? 'Outline' : undefined" data-outline class="flex h-full min-h-0 flex-col gap-2">
     <div v-if="!bare" class="flex shrink-0 flex-wrap items-center gap-2">
       <h3 id="outline-title" class="text-sm font-semibold">Outline</h3>
-      <OutlineViews v-if="draft && !outline.absent.value" v-model="view" :half="half" class="ms-auto" />
+      <OutlineViews v-if="draft && !outline.absent.value" v-model="view" :half="half" class="ms-auto" @press="press" />
     </div>
     <p v-if="!draft" class="text-muted-foreground text-sm">Choose a draft to see its outline.</p>
     <p v-else-if="outline.problem.value" role="alert" class="text-sm">{{ outline.problem.value }}</p>

@@ -131,6 +131,7 @@ watch(() => props.pipeline, () => void load());
               :pressed="tab.format === found.format"
               :aria-disabled="!found.path || undefined"
               :title="found.path ? undefined : `Not built: ${found.reason}`"
+              :aria-describedby="found.path ? undefined : `not-built-${found.format}`"
               :data-format="found.format"
               @click="found.path && (found.format === 'docx' ? download(found.path) : (format = found.format))"
             >{{ FORMAT_LABELS[found.format] }}<span v-if="found.format === 'docx'" aria-hidden="true"> ↓</span></ToggleButton>
@@ -141,7 +142,7 @@ watch(() => props.pipeline, () => void load());
         </div>
         <p class="text-muted-foreground" data-note>{{ tab.note }} <span v-if="tab.path" class="font-mono">{{ nameOf(tab.path) }}</span></p>
         <ul v-if="tabs.some((found) => !found.path)" aria-label="Not built" class="text-muted-foreground list-disc ps-5 text-xs" data-missing>
-          <li v-for="found in tabs.filter((each) => !each.path)" :key="found.format">{{ FORMAT_LABELS[found.format] }}: not built, {{ found.reason }}.</li>
+          <li v-for="found in tabs.filter((each) => !each.path)" :id="`not-built-${found.format}`" :key="found.format">{{ FORMAT_LABELS[found.format] }}: not built, {{ found.reason }}.</li>
         </ul>
         <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
 

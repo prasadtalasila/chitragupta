@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, ref } from "vue";
 
 import type { CitationsNetwork } from "@/api/generated/corpus/citations";
+import { focusShown } from "@/corpus/shown";
 import { useCitationsStore } from "@/stores/citations";
 
+import { useShownCitation } from "./useShownCitation";
 import { MARKS, NAME, textsOf, valueOf } from "./values";
 
 const props = defineProps<{ network: CitationsNetwork }>();
 const citations = useCitationsStore();
+const { marked, press, escaped, onArrival } = useShownCitation();
+const table = ref<HTMLElement | null>(null);
 const columns = computed(() => props.network.fields.filter((field) => field.kind !== "text"));
 const headers = computed(() => [{ name: NAME, label: "Paper", numeric: false }, ...columns.value.map(({ name, label, kind }) => ({ name, label, numeric: kind === "range" }))]);
 
@@ -25,11 +29,19 @@ const rows = computed(() =>
     }),
   })),
 );
+
+// The popup that closed with the arrival gives the focus back to the view in the next tick, which this follows.
+onArrival(async () => {
+  await nextTick();
+  const button = table.value!.querySelector<HTMLElement>('[data-citation-row][aria-selected="true"] button')!;
+  button.scrollIntoView({ block: "center" });
+  focusShown(button);
+});
 </script>
 
 <template>
   <div class="relative overflow-x-auto">
-    <table data-citation-table class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
+    <table ref="table" data-citation-table data-view-focus tabindex="-1" class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
       <caption class="sr-only">Papers in the citation network</caption>
       <thead class="text-muted-foreground text-xs">
         <tr>
@@ -41,10 +53,10 @@ const rows = computed(() =>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="{ paper, cells } in rows" :key="paper.id" data-citation-row :data-id="paper.id" :aria-selected="citations.settings.sel === paper.id" :class="['border-t', citations.settings.sel === paper.id ? 'bg-accent' : '']">
+        <tr v-for="{ paper, cells } in rows" :key="paper.id" data-citation-row :data-id="paper.id" :aria-selected="citations.settings.sel === paper.id" :class="['border-t', citations.settings.sel === paper.id ? 'bg-accent' : '']" @keydown.esc="paper.id === marked && escaped($event)">
           <td>
             <span class="flex flex-wrap items-center gap-x-2 pb-1 whitespace-nowrap @2xl:flex-nowrap @2xl:pb-0">
-              <button type="button" class="flex items-center gap-2 py-1 text-start hover:underline" @click="citations.select(paper.id)">
+              <button type="button" class="flex items-center gap-2 py-1 text-start hover:underline" @click="press(paper.id)">
                 <span data-mark :class="['size-2 shrink-0', MARKS[paper.kind]]" aria-hidden="true" />{{ paper.name }}
               </button>
               <span v-if="paper.values.retracted === true" class="border-destructive text-destructive bg-background rounded border px-1 text-xs"><span aria-hidden="true">✕ </span>retracted</span>

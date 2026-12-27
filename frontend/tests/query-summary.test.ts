@@ -217,6 +217,17 @@ describe("the summary box", () => {
     expect(posted(fetcher, ASK)).toHaveLength(1);
   });
 
+  it("says once why neither Summarise can be asked", async () => {
+    const { agent } = await queryAt();
+    await tell(told(DONE));
+    agent.$patch({ session: { ...SESSION, binding: { draft: "content/drafts/a.md", new: false, snapshot: null, gate: "pass" } } });
+    await rested();
+    const why = "The conversation is handed a draft. Take it back first.";
+    expect(button("Summarise again").disabled).toBe(true);
+    expect(document.getElementById(button("Summarise again").getAttribute("aria-describedby")!)!.textContent).toBe(why);
+    expect(words("")!.split(why)).toHaveLength(2);
+  });
+
   it("ends its waiting when the server goes, the page is superseded, or the agent's process is another", async () => {
     await queryAt();
     await tell(told(), { kind: "closed", seq: 90, agent: null, why: "server_stopping" });

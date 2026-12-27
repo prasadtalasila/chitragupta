@@ -329,19 +329,22 @@ def test_a_nested_list_item_widens_without_its_marker():
     assert picked("Deeper", "1. First.\n   2) Deep. Deeper.\n").quote == "Deeper."
 
 
-def test_a_selection_of_only_a_citation_or_a_marker_does_not_crash():
-    for text, words in [
-        (f"[@{SYNC}]\n", f"[@{SYNC}]"),
-        (f"A claim. [@{SYNC}]\n", f"[@{SYNC}]"),
-        (f"A claim. [@{SYNC}].\n", f"@{SYNC}"),
-        ("- \n\nWords.\n", "-"),
-        ("1. \n\nWords.\n", "1."),
-    ]:
-        try:
-            held = picked(words, text)
-        except rp.CannotRewrite:
-            continue
-        assert held.quote
+@pytest.mark.parametrize(
+    "words, text, quote",
+    [
+        (f"[@{SYNC}]", f"[@{SYNC}]\n", f"[@{SYNC}]"),
+        (f"[@{SYNC}]", f"A claim. [@{SYNC}]\n", f"A claim. [@{SYNC}]"),
+        (f"@{SYNC}", f"A claim. [@{SYNC}].\n", f"A claim. [@{SYNC}]."),
+    ],
+)
+def test_a_selection_of_only_a_citation_is_its_whole_sentence(words, text, quote):
+    assert picked(words, text).quote == quote
+
+
+@pytest.mark.parametrize("words, text", [("-", "- \n\nWords.\n"), ("1.", "1. \n\nWords.\n")])
+def test_a_selection_of_only_an_empty_items_marker_is_refused(words, text):
+    with pytest.raises(rp.CannotRewrite):
+        picked(words, text)
 
 
 def test_again_finds_a_sentence_only_rewrapped_since():

@@ -4,6 +4,7 @@ import { nextTick } from "vue";
 
 import * as client from "@/api/client";
 import AppShell from "@/shell/AppShell.vue";
+import { useShellStore } from "@/stores/shell";
 import { useTopicsStore } from "@/stores/topics";
 
 import { mountWithApp, stubResizeObserver } from "./helpers";
@@ -46,6 +47,14 @@ export function heading(): string {
   return document.querySelector("[data-screen-heading]")?.textContent ?? "";
 }
 
+export function popup(): HTMLElement | null {
+  return document.querySelector("[data-detail-popup]");
+}
+
+export function chosen(): string | undefined {
+  return popup()?.getAttribute("aria-label") ?? undefined;
+}
+
 export function groups(): string[] {
   return [...document.querySelectorAll("[data-topic-table] tbody")].map((body) => body.getAttribute("data-group") as string);
 }
@@ -64,10 +73,23 @@ export async function click(target: HTMLElement) {
 }
 
 export async function switchTo(view: "table" | "graph" | "path" | "disagreements") {
-  await click(document.querySelector(`[data-corpus-menu] [data-view-id="topics-${view}"]`) as HTMLElement);
+  if (view !== "disagreements" && !document.querySelector('[data-topics-view="disagreements"]')) return click(document.querySelector(`[data-view-bar] [data-view-id="topics-${view}"]`) as HTMLElement);
+  const entry = view === "disagreements" ? view : "topics";
+  useShellStore().lastView[entry] = `topics-${view}`;
+  await nextTick();
+  await click(document.querySelector(`[data-corpus-menu] [data-view-id="${entry}"]`) as HTMLElement);
+}
+
+export function groupsButton(): HTMLElement {
+  return document.querySelector('[data-picker="Groups"]') as HTMLElement;
+}
+
+export async function openGroups() {
+  if (!document.querySelector("#topic-groups")) await click(groupsButton());
 }
 
 export async function slide(to: number, release = true) {
+  await openGroups();
   const slider = document.querySelector("#topic-groups") as HTMLInputElement;
   slider.value = String(to);
   slider.dispatchEvent(new Event("input"));
@@ -76,6 +98,5 @@ export async function slide(to: number, release = true) {
 }
 
 export function readout(): string {
-  return document.querySelector("#topic-groups-reached")?.textContent ?? "";
+  return groupsButton().textContent?.trim() ?? "";
 }
-

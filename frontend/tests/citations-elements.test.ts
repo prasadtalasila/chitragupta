@@ -37,12 +37,12 @@ describe("the elements of the citation graph", () => {
     expect(edges().map((each) => [each.data.source, each.data.target])).toEqual(whole.edges.map((edge) => [`p:${edge.citing}`, `p:${edge.cited}`]));
   });
 
-  it("carry the paper's name, kind, retraction and whether it has a reader page", () => {
-    expect(node(HOLM)).toMatchObject({ paper: HOLM, label: "Holm 2017", title: "Shadow Models for Machines (made-up paper)", kind: "external", retracted: false, reader: false });
+  it("carry the paper's name, kind and retraction", () => {
+    expect(node(HOLM)).toMatchObject({ paper: HOLM, label: "Holm 2017", title: "Shadow Models for Machines (made-up paper)", kind: "external", retracted: false });
     expect(node(JUUL).retracted).toBe(true);
-    expect(node(OVERVIEW)).toMatchObject({ kind: "corpus", reader: true });
+    expect(node(OVERVIEW)).toMatchObject({ kind: "corpus" });
     const papers = whole.papers.map((paper) => ({ ...paper, title: null, in_ledger: false }));
-    expect(node(OVERVIEW, elementsFor({ ...whole, papers }))).toMatchObject({ title: OVERVIEW, reader: false });
+    expect(node(OVERVIEW, elementsFor({ ...whole, papers }))).toMatchObject({ title: OVERVIEW });
   });
 
   it("grow with the citation count on a log scale, an unknown count smallest and marked, unlike a known 0", () => {

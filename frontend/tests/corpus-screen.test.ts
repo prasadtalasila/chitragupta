@@ -1,54 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as client from "@/api/client";
 import * as commands from "@/api/commands";
-import { CORPUS_GROUPS, CORPUS_VIEWS, corpusView, keptQuery } from "@/corpus/views";
-import { DELAY } from "@/search/schedule";
-import AppShell from "@/shell/AppShell.vue";
+import { CORPUS_VIEWS, MENU, corpusView, entryOf, keptQuery } from "@/corpus/views";
 import { useConsoleStore } from "@/stores/console";
 import { useJobsStore } from "@/stores/jobs";
 import { useShellStore } from "@/stores/shell";
 
 import { asked, explorerServer } from "./explorer-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { corpusAt, prepare, rested } from "./corpus-dom";
+import { unmountAll } from "./helpers";
 import { calls, jobsServer } from "./jobs-data";
 import { settle } from "./paper-dom";
 
 vi.mock("@/api/commands", async (original) => ({ ...(await original<typeof import("@/api/commands")>()), getView: vi.fn() }));
 
-const DOCTOR = { verb: "doctor", command: "python -m chitragupta.doctor --json", version: "9.0.0", notes: [], checks: [] };
-
-let observer: ReturnType<typeof stubResizeObserver>;
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  localStorage.clear();
-  sessionStorage.setItem("chitragupta.token", "t");
-  client.adoptToken(window);
-  observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "9.0.0", min_passage_chars: 0 });
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1200, height: 600, top: 0, bottom: 600 } as DOMRect);
-  vi.mocked(commands.getView).mockResolvedValue(DOCTOR);
-});
+beforeEach(prepare);
 
 afterEach(() => {
   useJobsStore().detach();
   unmountAll();
   vi.useRealTimers();
 });
-
-async function rested() {
-  await vi.advanceTimersByTimeAsync(DELAY);
-  await vi.dynamicImportSettled();
-  await settle();
-}
-
-async function corpusAt(at: string, width = 1440) {
-  const mounted = await mountWithApp(AppShell, {}, at);
-  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await rested();
-  return mounted;
-}
 
 function menuLink(id: string): HTMLAnchorElement {
   return document.querySelector(`[data-corpus-menu] [data-view-id="${id}"]`) as HTMLAnchorElement;
@@ -72,16 +44,15 @@ describe("the corpus menu", () => {
     await corpusAt("/corpus/search");
     const groups = [...document.querySelectorAll("[data-corpus-menu] section")].map((section) => [
       section.querySelector("h3")?.textContent,
-      [...section.querySelectorAll("a")].map((link) => link.textContent),
+      [...section.querySelectorAll("a [data-view-label]")].map((label) => label.textContent),
     ]);
     expect(groups).toEqual([
       ["Papers", ["Find", "Query", "All papers", "Usage"]],
-      ["Topics", ["Table", "Graph", "Path", "Disagreements"]],
-      ["Citations", ["Table", "Graph"]],
+      ["Topics", ["Topics", "Disagreements"]],
+      ["Citations", ["Citations"]],
       ["Maintain", ["Sync and enrich", "Discover"]],
       ["Project", ["Tokens", "Doctor"]],
     ]);
-    expect(CORPUS_GROUPS.filter((group) => CORPUS_VIEWS.filter((view) => view.group === group.id).length < 2)).toEqual([]);
     expect(document.querySelector("[data-corpus-menu]")?.tagName).toBe("NAV");
     expect(current()).toEqual(["search"]);
     expect(document.querySelector("[data-corpus-menu]")?.textContent).not.toContain("Registry");
@@ -91,11 +62,13 @@ describe("the corpus menu", () => {
     explorerServer();
     const { router } = await corpusAt("/corpus/search");
     for (const view of CORPUS_VIEWS) {
-      menuLink(view.id).click();
+      useShellStore().lastView[entryOf(view).id] = view.id;
+      await rested();
+      menuLink(entryOf(view).id).click();
       await rested();
       expect(router.currentRoute.value.path).toBe(view.path);
-      expect(current()).toEqual([view.id]);
-      expect(heading()).toBe(({ topics: `Topics · ${view.label}`, citations: `Citations · ${view.label}` } as Record<string, string>)[view.group] ?? view.label);
+      expect(current()).toEqual([entryOf(view).id]);
+      expect(heading()).toBe(entryOf(view).label);
     }
   });
 
@@ -132,7 +105,7 @@ describe("the corpus menu", () => {
     expect(useShellStore().corpusDrawerOpen).toBe(false);
     useShellStore().corpusDrawerOpen = true;
     await settle();
-    expect(document.querySelectorAll('[role="dialog"] [data-corpus-menu] a')).toHaveLength(CORPUS_VIEWS.length);
+    expect(document.querySelectorAll('[role="dialog"] [data-corpus-menu] a')).toHaveLength(MENU.length);
   });
 });
 

@@ -13,8 +13,8 @@ from chitragupta.core.refusals import NotFound
 from chitragupta.core.review._rewrite_place import CannotRewrite
 from chitragupta.webapp.agent import _rewrite, _rewrite_rounds
 from chitragupta.webapp.agent._rewrite import BESIDE, GONE
-from chitragupta.webapp.agent._session_kit import Busy, HandingOver, RewriteRuns, Starting
-from chitragupta.webapp.agent.adapter import Background, Unprompted
+from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver, RewriteRuns, Starting
+from chitragupta.webapp.agent.adapter import Background, Echoed, Unprompted
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.conftest import write_preferences
 from tests.document_schemas import mismatch
@@ -385,6 +385,28 @@ def test_a_turn_the_harness_begins_after_a_rewrite_has_no_tools_and_shows_no_tex
     assert said(live) == [BESIDE, _rewrite.UNSHOWN, "Hello."]
 
 
+def test_a_stray_turns_words_are_not_the_answer(kit):
+    async def body(kit):
+        held = await kit.begin()
+        await kit.say(text(SECRET), Echoed(), text(REPLY), end())
+        await eventually(lambda: kit.session.threads([held])[0]["state"] != "writing")
+        return kit.session.threads([held])[0], kit.seen()
+
+    told, live = play(kit, body)
+    assert told["reply"]["words"] == REPLY
+    assert SECRET not in json.dumps(live)
+
+
+def test_an_echo_of_an_ordinary_prompt_changes_nothing(kit):
+    async def body(kit):
+        await kit.open()
+        await kit.session.prompt("go on")
+        await kit.say(text("Hel"), Echoed(), text("lo."), end())
+        return kit.seen()
+
+    assert "".join(said(play(kit, body))) == "Hello."
+
+
 def test_a_turn_the_harness_began_holds_a_rewrite_back_but_no_prompt(kit):
     async def body(kit):
         await kit.open()
@@ -416,8 +438,9 @@ def test_busy_and_starting_send_nothing(kit):
         held = await kit.begin()
         with pytest.raises(Busy):
             await kit.session.rewrite(new(OTHER), None)
-        with pytest.raises(Busy):
+        with pytest.raises(Busy) as refused:
             await kit.session.refine(held, None, None)
+        assert refused.type is Busy
         await kit.say(end("interrupted"))
         kit.adapter.note = "starting"
         with pytest.raises(Starting):
@@ -498,7 +521,7 @@ def test_a_prompt_the_agent_never_got_fails_the_rewrite(kit):
 
     found = play(kit, body)
     assert [event["state"] for event in found] == ["writing", "failed"]
-    assert found[-1]["why"] == _rewrite.CRASHED
+    assert found[-1]["why"] == _rewrite.ERRORED
 
 
 @pytest.fixture
@@ -598,7 +621,7 @@ def test_a_new_prompt_may_start_while_a_reply_is_checked(slow):
         held = await kit.begin()
         await kit.say(text(REPLY), end())
         assert kit.session.threads([held])[0]["state"] == "writing"
-        with pytest.raises(Busy):
+        with pytest.raises(Checking):
             await kit.session.refine(held, None, None)
         await kit.session.prompt("go on")
         await kit.say(text("Hello."))
@@ -682,7 +705,9 @@ def test_a_follow_up_finds_the_sentence_where_it_now_is(kit):
 
 def test_ground_it_says_how_much_was_read(kit):
     async def body(kit):
-        await kit.begin(new(action="ground", label="Ground it", short="Ground it", ground=True))
+        await kit.begin(
+            new(action="ground", label="Add citation", short="Add citation", ground=True)
+        )
         return kit.rewrites()
 
     writing = play(kit, body)[0]

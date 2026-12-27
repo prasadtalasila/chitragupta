@@ -185,6 +185,10 @@ def _new_id() -> str:
     return f"r{secrets.token_hex(6)}"
 
 
+def session_run_open(draft: Path, where: Where | None) -> bool:
+    return _same_session(read_open(draft), where)
+
+
 def run_now(draft: Path, where: Where) -> dict[str, str]:
     held = read_open(draft)
     run_id = held["id"] if held is not None and _same_session(held, where) else _new_id()

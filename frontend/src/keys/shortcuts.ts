@@ -48,7 +48,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { group: "General", action: "home", keys: "Ctrl+Shift+0", description: "Go to the home screen", code: "Digit0", ctrl: true, shift: true },
   { group: "Panes", action: "console", keys: "Ctrl+Shift+`", description: "Open or fold the console", code: "Backquote", ctrl: true, shift: true },
   { group: "Drafts", action: "mode", keys: "Ctrl+Shift+E", description: "Switch the draft between Read and Edit", code: "KeyE", ctrl: true, shift: true },
-  { group: "Drafts", keys: "Double-click, or Enter on a block", description: "Edit the draft at that line, from Read" },
+  { group: "Drafts", keys: "Enter on a block", description: "Edit the draft at that line, from Read" },
   { group: "Drafts", keys: "Shift+click, or Enter on a citekey", description: "Open the cited paper at the passage matched to that sentence" },
   { group: "General", action: "help", keys: "F1", description: "Open Help", key: "F1" },
   { group: "General", action: "shortcuts", keys: "Ctrl+/", description: "Show this list of shortcuts", key: "/", primary: true },

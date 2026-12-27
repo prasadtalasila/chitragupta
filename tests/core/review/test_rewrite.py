@@ -6,7 +6,8 @@ import pytest
 from chitragupta.core.draft._preference_store import Unreadable
 from chitragupta.core.review import rewrite
 from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
-from chitragupta.core.review._rewrite_place import CannotRewrite
+from chitragupta.core.review._rewrite_place import CannotRewrite, Selected
+from chitragupta.core.review._rewrite_reply import unclosed
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
 from tests.conftest import add_citable, write_preferences
@@ -433,7 +434,7 @@ def test_the_prompt_shows_the_text_kept_on_each_side_of_part_of_a_sentence(words
         ("It drifts slowly", "It drifts...", "It drifts..."),
         ("It drifts slowly", "It drifts…", "It drifts…"),
         ("It drifts slowly", "It drifts, lags, etc.", "It drifts, lags, etc"),
-        ("It drifts slowly", 'It is "stale."', 'It is "stale."'),
+        ("It drifts slowly", 'It is "stale."', 'It is "stale"'),
         ("It drifts slowly", "It drifts (a lot.)", "It drifts (a lot.)"),
         ("It drifts slowly", "It is R&amp;", "It is R&amp;"),
         ("Threshold push matched\nthat volume by 71 percent", "Push did.", "Push did"),
@@ -446,6 +447,28 @@ def test_the_prompt_shows_the_text_kept_on_each_side_of_part_of_a_sentence(words
 def test_a_closing_mark_is_dropped_where_the_sentence_goes_on(words, said, shown):
     draft = made()
     assert reply_of(draft, asking(draft, words), said)["words"] == shown
+
+
+@pytest.mark.parametrize(
+    "words, trail, said, shown",
+    [
+        ("stale", ".", 'it is "stale."', 'it is "stale"'),
+        ("stale", ".", "*stale.*", "*stale*"),
+        ("stale", ".", r"\emph{stale.}", r"\emph{stale}"),
+        ("stale", ", but", "“stale,”", "“stale”"),
+        ("stale", ".", '"stale?"', '"stale?"'),
+        ("stale", ".", '"stale..."', '"stale..."'),
+        ("stale", " today.", '"stale."', '"stale."'),
+        ("see it", " 3 shows it.", "see Fig.", "see Fig."),
+        ("x", " Smith said so.", "as Dr.", "as Dr."),
+        ("x", " ten hours.", "approx.", "approx."),
+        ("x", " and more.", "it says no.", "it says no"),
+        ("It drifts.", f" [@{SYNC}]", "Does it drift?", "Does it drift?"),
+        ("It drifts", f" [@{SYNC}].", "Does it drift?", "Does it drift"),
+    ],
+)
+def test_a_closing_mark_fits_what_follows(words, trail, said, shown):
+    assert unclosed(Selected(words, "", "", trail, "", 1, 1, None), said) == shown
 
 
 MARKED = f"""# Twins

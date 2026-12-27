@@ -32,12 +32,13 @@ const ReviseForm = defineAsyncComponent(() => import("./ReviseForm.vue"));
 const RollbackDialog = defineAsyncComponent(() => import("@/shell/RollbackDialog.vue"));
 
 const TINT_TITLE = `Tint the agent's words no one has changed since, and the equations, code and figures it made · ${TOOL_NAMES.tint.command}`;
+const TINT_BLOCKED = "Markdown drafts only";
 const SAVE_FIRST = "Save first: the agent reads the saved file";
 
 const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", Home: "Home", End: "End" };
 
 // `references`: the draft itself is shown, and none of its dossier's files.
-const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean }>();
+const props = defineProps<{ draft: string; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean; editInView?: (event: MouseEvent) => void }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; moved: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
@@ -83,7 +84,7 @@ const all = computed<Tool[]>(() => [
   },
   { id: "gate", actions: [{ id: "gate", label: TOOL_NAMES.gate.label, title: TOOL_NAMES.gate.command, mark: gateTask.value && TASK_MARKS[gateTask.value.state], disabled: busy.value !== null, run: () => void runGate() }] },
   { id: "stamp", actions: [{ id: "stamp", label: TOOL_NAMES.stamp.label, title: TOOL_NAMES.stamp.command, mark: stampTask.value && TASK_MARKS[stampTask.value.state], disabled: busy.value !== null, run: () => void stamp() }] },
-  ...(props.mode === "edit" ? [] : [{ id: "tint" as const, actions: [{ id: "tint", label: TOOL_NAMES.tint.label, title: TINT_TITLE, pressed: tint.value.on, disabled: tex.value, note: tex.value ? "Markdown drafts only" : null, run: () => void toggleTint(props.draft) }] }]),
+  ...(props.mode === "edit" ? [] : [{ id: "tint" as const, actions: [{ id: "tint", label: TOOL_NAMES.tint.label, title: TINT_TITLE, pressed: tint.value.on, disabled: tex.value, note: tex.value ? TINT_BLOCKED : null, run: () => void toggleTint(props.draft) }] }]),
   ...(props.carry ? [{ id: "carry" as const, actions: [{ id: "carry", label: "Carry…", disabled: !!props.carryBlocked, note: props.carryBlocked, run: props.carry }] }] : []),
 ]);
 const items = ref<HTMLElement[]>([]);
@@ -206,17 +207,20 @@ onUpdated(roving);
       <div role="group" aria-label="View" class="me-2 flex shrink-0">
         <ToggleButton v-if="fits" data-tool data-mode="split" class="rounded-e-none focus-visible:z-10" :pressed="mode === 'split'" @click="emit('mode', 'split')">⫼ Side by side</ToggleButton>
         <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="emit('mode', 'read')">Read</ToggleButton>
-        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="emit('mode', 'edit')">Edit</ToggleButton>
+        <ToggleButton data-tool data-mode="edit" class="rounded-s-none focus-visible:z-10" :pressed="mode === 'edit'" @click="(editInView?.($event), emit('mode', 'edit'))">Edit</ToggleButton>
       </div>
       <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" class="flex shrink-0 items-center gap-1 whitespace-nowrap">
-        <Popover v-if="tool.id === 'revise'" v-model:open="revising">
-          <PopoverTrigger as-child>
-            <Button data-tool data-revise size="sm" variant="outline" :disabled="dirty" :title="dirty ? SAVE_FIRST : undefined">Revise…</Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
-            <ReviseForm :draft="draft" @done="revising = false" />
-          </PopoverContent>
-        </Popover>
+        <template v-if="tool.id === 'revise'">
+          <Popover v-model:open="revising">
+            <PopoverTrigger as-child>
+              <Button data-tool data-revise size="sm" variant="outline" class="disabled:pointer-events-auto" :disabled="dirty" :title="dirty ? SAVE_FIRST : undefined" :aria-describedby="dirty ? 'revise-blocked' : undefined">Revise…</Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" :collision-padding="16" aria-label="Revise this draft" class="w-[min(26rem,calc(100vw-2rem))] p-4 text-sm">
+              <ReviseForm :draft="draft" @done="revising = false" />
+            </PopoverContent>
+          </Popover>
+          <span v-if="dirty" id="revise-blocked" class="text-muted-foreground text-xs">{{ SAVE_FIRST }}</span>
+        </template>
         <Popover v-else-if="tool.id === 'hand' && writes" v-model:open="menuOpen">
           <PopoverTrigger as-child>
             <Button :ref="keepMenu" data-tool data-agent-menu size="sm" variant="outline">Agent writes<ChevronDown aria-hidden="true" /></Button>
@@ -236,16 +240,19 @@ onUpdated(roving);
         <Button v-else-if="tool.id === 'stamp'" data-tool data-stamp size="sm" variant="outline" :title="TOOL_NAMES.stamp.command" :aria-busy="busy === 'stamp' || undefined" :disabled="busy !== null" @click="stamp">
           {{ TOOL_NAMES.stamp.label }}<template v-if="stampTask"><span aria-hidden="true">{{ TASK_MARKS[stampTask.state].icon }}</span><span class="sr-only">, {{ TASK_MARKS[stampTask.state].words }}</span></template>
         </Button>
-        <ToggleButton
-          v-else-if="tool.id === 'tint'"
-          data-tool
-          data-tint
-          :pressed="tint.on"
-          :aria-disabled="tex || undefined"
-          :title="tex ? `Markdown drafts only · ${TOOL_NAMES.tint.command}` : TINT_TITLE"
-          :class="tex && 'opacity-50'"
-          @click="tex || toggleTint(draft)"
-        >{{ TOOL_NAMES.tint.label }}</ToggleButton>
+        <template v-else-if="tool.id === 'tint'">
+          <ToggleButton
+            data-tool
+            data-tint
+            :pressed="tint.on"
+            :aria-disabled="tex || undefined"
+            :aria-describedby="tex ? 'tint-blocked' : undefined"
+            :title="tex ? `${TINT_BLOCKED} · ${TOOL_NAMES.tint.command}` : TINT_TITLE"
+            :class="tex && 'opacity-50'"
+            @click="tex || toggleTint(draft)"
+          >{{ TOOL_NAMES.tint.label }}</ToggleButton>
+          <span v-if="tex" id="tint-blocked" class="text-muted-foreground text-xs">{{ TINT_BLOCKED }}</span>
+        </template>
         <template v-else>
           <Button data-tool data-carry size="sm" variant="outline" :aria-disabled="carryBlocked ? true : undefined" :aria-describedby="carryBlocked ? 'carry-blocked' : undefined" :class="carryBlocked && 'opacity-50'" @click="carryBlocked || carry!()">Carry…</Button>
           <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>

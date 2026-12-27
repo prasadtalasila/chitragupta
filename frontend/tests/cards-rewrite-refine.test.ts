@@ -8,7 +8,7 @@ import { useShellStore } from "@/stores/shell";
 
 import { save } from "./feedback-data";
 import { settle } from "./landing-dom";
-import { answered, begins, box, card, done, ends, event, failed, FIRST, GONE, ID, ids, names, OTHER, press, quotes, ready, refine, SECOND, SELECTED, setUpRewrites, tell } from "./rewrite-cards-data";
+import { answered, begins, box, card, done, ends, event, failed, FIRST, GONE, ID, ids, names, OTHER, press, quotes, ready, refine, SECOND, SELECTED, setUpRewrites, tell, whole } from "./rewrite-cards-data";
 import { button, deferred, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
@@ -44,7 +44,7 @@ describe("refining and rejecting a rewrite", () => {
     expect(document.activeElement).toBe(box());
     await tell(done(SECOND, { asked: "lead with the delay" }));
     expect(document.activeElement).toBe(box());
-    expect(useShellStore().said).toBe(`Suggested: ${SECOND}`);
+    expect(useShellStore().said).toBe(`Suggested: ${whole(SECOND)}`);
   });
 
   it("keeps what is typed while the request is on its way, and sends nothing twice or for no words", async () => {
@@ -155,7 +155,7 @@ describe("refining and rejecting a rewrite", () => {
       await tell(each);
       said.push(useShellStore().said);
     }
-    expect(said).toEqual(["Tighten: the agent is writing. The card is beside the text.", `Suggested: ${FIRST}`, "Tighten: the agent is writing. The card is beside the text.", "No rewrite: The agent wrote no rewrite.", "Tighten: the agent is writing. The card is beside the text.", "No rewrite: it changes nothing."]);
+    expect(said).toEqual(["Tighten: the agent is writing. The card is beside the text.", `Suggested: ${whole(FIRST)}`, "Tighten: the agent is writing. The card is beside the text.", "No rewrite: The agent wrote no rewrite.", "Tighten: the agent is writing. The card is beside the text.", "No rewrite: it changes nothing."]);
     expect(document.activeElement).toBe(view().contentDOM);
   });
 });

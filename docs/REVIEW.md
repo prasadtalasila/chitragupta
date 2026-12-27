@@ -464,7 +464,7 @@ run and what you type over it to you.
 ### 🪄 Rewriting one passage
 
 You can also ask for one rewrite and no critique. In the webapp, select the
-words in Edit and press **Tighten**, **Clarify**, **Ground it** or an action
+words in Edit and press **Tighten**, **Clarify**, **Add citation** or an action
 of your own
 ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)).
 In a terminal, ask in words, such as "tighten the second sentence of section

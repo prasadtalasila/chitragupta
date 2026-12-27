@@ -262,7 +262,7 @@ GUARDED = frozenset(
         "draft/dossier/_renames.py::apply_renames",
         "draft/dossier/_retrieval.py::log_retrieval",
         "draft/dossier/_retrieval.py::mark_revision",
-        "draft/dossier/_revision_log.py::log_accepted",
+        "draft/dossier/_revision_log.py::_append",
         "draft/dossier/_rollback.py::_apply",
         "draft/dossier/_sections.py::_sections_citekeys",
         "draft/dossier/_skeleton.py::write_skeleton",

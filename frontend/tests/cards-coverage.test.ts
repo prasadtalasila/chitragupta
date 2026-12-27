@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCandidates, rejectCandidate, runCoverage, unrejectCandidate } from "@/api/coverage";
+import { forgetHidden } from "@/cards/hidden";
 
 import { ANOMALY, INTEROP, OVERVIEW } from "./corpus-data";
 import { candidates, heading, Q1 } from "./coverage-data";
@@ -47,6 +48,15 @@ describe("Coverage cards beside each section heading", () => {
     expect(text(coverageRow(ANOMALY))).toContain(`${ANOMALY} · rank 2 · 2 queries`);
     expect(buttons(coverageRow(ANOMALY))).toEqual(expect.arrayContaining(["See source", "Reject"]));
     expect(text(group("Factories"))).toContain("✓ Factories · nothing to judge");
+  });
+
+  it("can hide a paper to judge for now, and rejects nothing by it", async () => {
+    await opened();
+    expect(document.querySelectorAll('[data-coverage-card] [aria-label="Hide for now"]')).toHaveLength(2);
+    await click(coverageRow(ANOMALY).querySelector<HTMLElement>('[aria-label="Hide for now"]')!);
+    expect(coverageRow(ANOMALY)).toBeUndefined();
+    expect(rejectCandidate).not.toHaveBeenCalled();
+    forgetHidden();
   });
 
   it("rejects in one click, then offers Undo and Add reason", async () => {

@@ -4,12 +4,13 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { cspNonce } from "@/lib/nonce";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
+import { onWords } from "./chosenBlock";
 import { CITE, citeListeners } from "./cited";
 import type { ReadContext } from "./render";
 import { citedLines, createTexView, type TexView } from "./tex";
 
-const props = defineProps<{ text: string; unknown: readonly string[]; marked?: string }>();
-const emit = defineEmits<{ edit: [line: number]; scrolled: [] }>();
+const props = defineProps<{ text: string; unknown: readonly string[]; marked?: string; chosen?: number | null }>();
+const emit = defineEmits<{ edit: [line: number]; chosen: [line: number | null]; scrolled: [] }>();
 const ledger = useLedgerTitlesStore();
 const host = ref<HTMLElement | null>(null);
 let view: TexView | null = null;
@@ -24,9 +25,10 @@ function mount(): void {
   view.scroller.addEventListener("scroll", () => emit("scrolled"));
 }
 
-function onDblclick(event: MouseEvent): void {
-  const line = view!.lineAt(event.clientX, event.clientY);
-  if (line !== null) emit("edit", line);
+function onClick(event: MouseEvent): void {
+  const line = (event.target as Element).closest<HTMLElement>(".cm-line");
+  const chosen = line?.textContent!.trim() && onWords(event, host.value!) && !view!.keyAt(event.clientX, event.clientY);
+  emit("chosen", chosen ? view!.lineOf(line!) : null);
 }
 
 // The keyboard's way in: Edit at the first line in view.
@@ -38,6 +40,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 watch(() => props.text, mount);
 watch(context, (next) => view!.setContext(next));
+watch(() => props.chosen, (line) => view!.choose(line ?? null));
 onMounted(() => {
   mount();
   void ledger.load();
@@ -59,5 +62,5 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="host" data-read data-tex-read class="h-full overflow-hidden" @dblclick="onDblclick" @keydown="onKeydown" :data-cites="citeHost?.active || undefined" v-on="cites" />
+  <div ref="host" data-read data-tex-read class="h-full overflow-hidden" @click="onClick" @keydown="onKeydown" :data-cites="citeHost?.active || undefined" v-on="cites" />
 </template>

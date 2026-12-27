@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { unmountAll } from "./helpers";
-import { button, click, groups, prepare, readout, settled, slide, switchTo, topicsAt } from "./topics-dom";
+import { button, chosen, click, groups, popup, prepare, readout, settled, slide, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, FakeCy, last, STANDARDS, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -61,11 +61,11 @@ describe("every setting survives a move between the Table and the Graph from the
     await topicsAt();
     await slide(2);
     await switchTo("graph");
-    expect(readout()).toBe("2");
+    expect(readout()).toBe("Groups: 2");
     expect(last().ids()).toHaveLength(3);
     await slide(5);
     await switchTo("table");
-    expect(readout()).toBe("5");
+    expect(readout()).toBe("Groups: 5");
     expect(groups()).toHaveLength(5);
   });
 
@@ -89,12 +89,12 @@ describe("every setting survives a move between the Table and the Graph from the
     await click(button(TWIN, document.querySelector(`[data-topic-row][data-label="${TWIN}"]`)!));
     await switchTo("graph");
     expect(last().classesOf(`t:${TWIN}`)).toContain("selected");
-    expect(document.querySelector("[data-topic-card] h3")?.textContent).toBe(TWIN);
+    expect(chosen()).toBe(TWIN);
     last().emit("tap", last().node(`t:${ANOMALY}`));
     await settled();
     await switchTo("table");
     expect(document.querySelector('[data-topic-row][aria-selected="true"]')?.getAttribute("data-label")).toBe(ANOMALY);
-    expect(document.querySelector("[data-topic-card] h3")?.textContent).toBe(ANOMALY);
+    expect(chosen()).toBe(ANOMALY);
   });
 
   it("keeps the search text, typed in either view", async () => {
@@ -165,12 +165,13 @@ describe("every setting survives a move between the Table and the Graph from the
     expect(last().zoom()).toBe(1.25);
   });
 
-  it("restores a selected group's members in the phone's sheet after a switch", async () => {
+  it("keeps a chosen group's popup on a phone after a switch, with nothing to open in the table", async () => {
     const { topics } = await topicsAt("/corpus/topics/graph?groups=2", 375);
     last().emit("tap", last().node("g:topic-0 +1"));
     await switchTo("table");
     expect(topics.group).toBe("topic-0 +1");
-    expect(document.querySelector('[data-pane="view"] [data-topic-details]')?.textContent).toContain("topic-0 +1");
+    expect(chosen()).toBe("topic-0 +1");
+    expect(button("Open group", popup()!)).toBeUndefined();
   });
 
   it("opens a shared link in either view with its settings, and a bare link with the defaults", async () => {

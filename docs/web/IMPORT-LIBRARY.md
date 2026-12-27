@@ -48,7 +48,7 @@ Parse failed. A column of No PDF is the terminal twin's attachment-path
 trap.
 
 ![Corpus › Papers › All papers: the five sample papers as a table, one row
-chosen and its details beside the
+chosen and its details in a popup over the
 table](../images/web/corpus-ledger-desktop.png)
 
 ## 🧠 Enriching the corpus

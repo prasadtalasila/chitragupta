@@ -113,21 +113,6 @@ describe("the screens", () => {
     expect(document.activeElement).toBe(pane("menu"));
   });
 
-  it.each([
-    ["/corpus", "Resize the corpus menu", "menu", 240],
-    [`/paper/${OVERVIEW}`, "Resize results list", "list", 260],
-    ["/", "Resize Agent pane", "agent", 380],
-  ] as const)("puts %s's pane back to its default width on a double-click of %s", async (path, name, side, px) => {
-    localStorage.setItem(side === "agent" ? "chitragupta.layout.agent" : `chitragupta.layout.${side === "list" ? "reader" : "corpus"}.${side}`, "300");
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1440, height: 800 } as DOMRect);
-    await shellAt(1440, path);
-    for (const group of document.querySelectorAll("[data-panel-group-id]:not([data-panel])")) observer.resize(group, 1440);
-    await settle();
-    document.querySelector(`[aria-label="${name}"]`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    await settle();
-    expect(useLayoutStore().widths[side]).toBe(px);
-  });
-
   it("saves a side pane's width only from its own handle, never while the Agent's moves", async () => {
     const { wrapper } = await shellAt(1440, "/corpus");
     const layout = useLayoutStore();
@@ -253,7 +238,7 @@ describe("the tabs below 900px", () => {
     tab("Corpus").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     await settle();
     expect(router.currentRoute.value.query.pane).toBe("corpus");
-    expect(document.querySelector('[data-corpus-menu] [aria-current="page"]')?.textContent).toBe("Find");
+    expect(document.querySelector('[data-corpus-menu] [aria-current="page"] [data-view-label]')?.textContent).toBe("Find");
   });
 
   it("shows the Agent tab for Ctrl+Shift+3, the menu's for Ctrl+Shift+1 and the view's for Ctrl+Shift+2", async () => {

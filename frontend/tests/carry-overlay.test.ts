@@ -31,7 +31,7 @@ function pane(html = HTML): HTMLElement {
 }
 
 async function overlay(fields: Record<string, unknown> = {}) {
-  const props = reactive({ root: pane(), sections: SECTIONS as readonly SectionEntry[], blocked: null as string | null, moveBlocked: null as string | null, chip: null as number | null, narrow: false, ...fields });
+  const props = reactive({ root: pane(), sections: SECTIONS as readonly SectionEntry[], blocked: null as string | null, moveBlocked: null as string | null, chip: null as number | null, narrow: false, chosen: null as number | null, ...fields });
   const carry = vi.fn();
   const mounted = await mountWithApp({ setup: () => () => h(ReadOverlay, { ...props, onCarry: carry }) });
   return { props, carry, ...mounted };
@@ -145,6 +145,22 @@ describe("a section's carry button beside the Read pane", () => {
     observer.resize(props.root, 300);
     await settle();
     expect(trigger()).toBeNull();
+  });
+
+  it("on the narrow tier stands only by the chosen block, and the carried mark gives its place to that block's button", async () => {
+    const { props } = await overlay({ narrow: true, chip: 5, chosen: 5 });
+    expect(trigger()).toBeNull();
+    expect(document.querySelector("[data-carried-chip]")).toBeNull();
+    props.chosen = 7;
+    await settle();
+    expect(trigger()?.getAttribute("aria-label")).toBe("Carry the section “Two”");
+    expect(document.querySelector("[data-carried-chip]")).not.toBeNull();
+    props.narrow = false;
+    props.chosen = 5;
+    await settle();
+    expect(trigger()).toBeNull();
+    await over(block(props, 3));
+    expect(trigger()?.getAttribute("aria-label")).toBe("Carry the section “One”");
   });
 
   it("moves its listeners to a new pane, and leaves none behind", async () => {

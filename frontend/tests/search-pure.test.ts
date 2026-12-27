@@ -150,7 +150,7 @@ describe("leaving the search box", () => {
   afterEach(() => (document.body.innerHTML = ""));
 
   it("goes back to the element focus came from, or to the Paper pane when that was inside the search", () => {
-    document.body.innerHTML = '<section data-pane="paper" tabindex="-1"></section><textarea></textarea><div role="search"><button>Close search</button></div>';
+    document.body.innerHTML = '<section data-pane="paper" tabindex="-1"></section><textarea></textarea><div role="search"><button>Query</button></div>';
     const prompt = document.querySelector("textarea") as HTMLTextAreaElement;
     cameFrom(prompt);
     leaveSearch();

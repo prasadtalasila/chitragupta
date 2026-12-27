@@ -6,7 +6,7 @@ import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemir
 import { scrollViewTo, topLineOf } from "@/editor/codemirror";
 import { topOf } from "@/editor/tracked";
 
-import { type Pointed, placeOf } from "./cited";
+import { type Drawn, placeOf } from "./cited";
 import { mathml } from "./math";
 import { chip, type ReadContext } from "./render";
 import { keysIn, type TexCite, texCites } from "./texCites";
@@ -16,6 +16,8 @@ const HEADING = /^\s*\\(?:part|chapter|section|subsection|subsubsection)\*?[[{]/
 const MATH =
   /(?<!(?<!\\)(?:\\\\)*\\)(?:\\begin\{(equation\*?)\}([\s\S]*?)\\end\{\1\}|\\\[([\s\S]*?)\\\]|\$\$([\s\S]+?)\$\$|(?<!\$)\$([^$\n]+?)\$|\\\(([\s\S]*?)\\\))/g;
 const CITE = /\\cite[pt]?\*?(?:\[[^\]]*\]){0,2}\{([^}]*)\}/g;
+
+const CHOSEN = Decoration.line({ attributes: { "data-chosen": "" } });
 
 export function citedLines(text: string, key: string): number[] {
   const lines = new Set<number>();
@@ -82,9 +84,10 @@ function drawn(doc: Text, context: ReadContext, cites: readonly TexCite[]) {
 
 export interface TexView {
   setContext(context: ReadContext): void;
-  lineAt(x: number, y: number): number | null;
+  lineOf(drawn: HTMLElement): number;
+  choose(line: number | null): void;
   // The cited key whose own characters are there, as text: a command drawn as chips has none.
-  keyAt(x: number, y: number): Pointed | null;
+  keyAt(x: number, y: number): Drawn | null;
   topLine(): number;
   scrollToLine(line: number): void;
   // The line's top in the scrolled content; the view shows the source, so its lines are the file's.
@@ -93,7 +96,7 @@ export interface TexView {
   destroy(): void;
 }
 
-function keyUnder(view: EditorView, cites: readonly TexCite[], x: number, y: number): Pointed | null {
+function keyUnder(view: EditorView, cites: readonly TexCite[], x: number, y: number): Drawn | null {
   // The nearest position, which may be past the line's end or in its margin.
   const at = view.posAtCoords({ x, y });
   const cite = cites.find(({ from, to }) => at !== null && from <= at && at <= to);
@@ -112,6 +115,7 @@ function keyUnder(view: EditorView, cites: readonly TexCite[], x: number, y: num
 // page load's nonce, as the editor's do.
 export function createTexView(parent: HTMLElement, doc: string, context: ReadContext, nonce: string | undefined): TexView {
   const decorations = new Compartment();
+  const chosen = new Compartment();
   const text = Text.of(doc.split(/\r?\n/));
   const cites = texCites(text);
   const view = new EditorView({
@@ -127,15 +131,17 @@ export function createTexView(parent: HTMLElement, doc: string, context: ReadCon
         EditorView.contentAttributes.of({ tabindex: "0", "aria-label": "Draft text, read only", "aria-readonly": "true" }),
         EditorView.theme({ "&": { height: "100%" } }),
         decorations.of(drawn(text, context, cites)),
+        chosen.of([]),
         ...(nonce ? [EditorView.cspNonce.of(nonce)] : []),
       ],
     }),
   });
   return {
     setContext: (next) => view.dispatch({ effects: decorations.reconfigure(drawn(view.state.doc, next, cites)) }),
-    lineAt(x, y) {
-      const at = view.posAtCoords({ x, y });
-      return at === null ? null : view.state.doc.lineAt(at).number;
+    lineOf: (found) => view.state.doc.lineAt(view.posAtDOM(found)).number,
+    choose(line) {
+      const mark = line === null ? [] : EditorView.decorations.of(Decoration.set(CHOSEN.range(view.state.doc.line(line).from)));
+      view.dispatch({ effects: chosen.reconfigure(mark) });
     },
     keyAt: (x, y) => keyUnder(view, cites, x, y),
     topLine: () => topLineOf(view),

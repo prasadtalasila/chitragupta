@@ -25,7 +25,7 @@ export function total(row: TokensRow, form: (count: number) => string, starred =
 }
 
 export const INCLUDES_EARLIER = "* includes what the same session did before the run started: no start line bounds it.";
-export const SUBAGENTS_UNKNOWN = "† marked from a Codex session: what the subagent threads it launched spent may not be included.";
+export const SUBAGENTS_UNKNOWN = "† marked from a Codex session whose subagent threads were not counted: what they spent may be missing.";
 
 export function share(row: TokensRow): string | null {
   if (!row.total) return null;

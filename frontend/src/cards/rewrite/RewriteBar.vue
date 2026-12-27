@@ -2,8 +2,9 @@
 import { PopoverAnchor } from "reka-ui";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+import BarRow from "@/carry/BarRow.vue";
+import type { BarTool } from "@/carry/barTools";
 import type { Lines } from "@/carry/where";
-import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 
 import { type AskEditor, useRewriteAsk } from "./asks";
@@ -18,7 +19,8 @@ const NAMES: Record<Form, string> = { own: "Ask for a rewrite", mine: "My action
 const WIDTHS: Record<Form, string> = { own: "w-[min(21rem,calc(100vw-2rem))]", mine: "w-[min(21rem,calc(100vw-2rem))]", edit: "w-[min(35rem,calc(100vw-2rem))]" };
 
 // `lines`: the editor's selection as last told; a new one each time it moves.
-const props = defineProps<{ draft: string; editor: AskEditor; lines: Lines }>();
+// `carry`: Copy and Move, drawn among its own; `blocks` counts what they would take.
+const props = defineProps<{ draft: string; editor: AskEditor; lines: Lines; carry: BarTool[]; blocks: string | null }>();
 const store = useRewriteStore();
 const ask = useRewriteAsk(() => props.draft, () => props.editor);
 const part = ref<HTMLElement | null>(null);
@@ -84,6 +86,20 @@ function run(action: string): void {
   void settled(ask.run(action));
 }
 
+const opens = (to: Form, label: string, more: Partial<BarTool> = {}): BarTool => ({ id: to, group: "rewrite", label, expanded: form.value === to, run: () => toggle(to), ...more });
+// In the order of use.
+const tools = computed<BarTool[]>(() => {
+  if (blocked.value) return props.carry;
+  return [
+    ...builtIn.value.map((row): BarTool => ({ id: `run-${row.id}`, group: "rewrite", label: row.label, title: row.instruction, run: () => run(row.id) })),
+    opens("own", "Ask for…"),
+    ...(mine.value.length ? [opens("mine", "My actions…", { short: "My actions ▾" })] : []),
+    ...props.carry,
+    opens("edit", "Edit actions…", { short: "✎", named: "Edit actions", title: "Edit actions" }),
+  ];
+});
+const words = computed(() => (blocked.value ? null : `${place.value.words} ${place.value.words === 1 ? "word" : "words"}`));
+
 function closed(event: Event): void {
   event.preventDefault();
   if (form.value === null) refocus();
@@ -93,18 +109,12 @@ function closed(event: Event): void {
 <template>
   <Popover :open="form !== null" @update:open="form = null">
     <PopoverAnchor as-child>
-      <span ref="part" data-rewrite role="group" aria-label="Rewrite" class="inline-flex flex-wrap items-center justify-center gap-2">
+      <div ref="part" data-rewrite class="flex w-full flex-col items-center gap-1.5">
         <span role="status" class="sr-only">{{ heard ? blocked : "" }}</span>
-        <span v-if="blocked" data-rewrite-blocked class="px-1 text-xs"><span aria-hidden="true" class="me-1">⚠</span> {{ blocked }}</span>
-        <template v-else>
-          <span data-rewrite-count>{{ place.words }} {{ place.words === 1 ? "word" : "words" }}</span>
-          <Button v-for="row in builtIn" :key="row.id" size="sm" variant="secondary" :title="row.instruction" @click="run(row.id)">{{ row.label }}</Button>
-          <Button v-if="mine.length" size="sm" variant="secondary" aria-haspopup="dialog" :aria-expanded="form === 'mine'" @click="toggle('mine')">My actions ▾</Button>
-          <Button size="sm" variant="secondary" aria-haspopup="dialog" :aria-expanded="form === 'own'" @click="toggle('own')">Ask for…</Button>
-          <Button size="sm" variant="secondary" aria-haspopup="dialog" :aria-expanded="form === 'edit'" aria-label="Edit actions" title="Edit actions" @click="toggle('edit')">✎</Button>
-        </template>
+        <span v-if="blocked" data-rewrite-blocked aria-hidden="true" class="px-1 text-xs"><span class="me-1">⚠</span> {{ blocked }}</span>
         <span v-if="form === null && (ask.refused ?? store.problem)" role="alert" class="px-1 text-xs">{{ ask.refused ?? store.problem }}</span>
-      </span>
+        <BarRow :tools="tools" pinned :words="words" :blocks="blocks" />
+      </div>
     </PopoverAnchor>
     <PopoverContent
       v-if="form"

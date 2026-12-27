@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { GripVertical } from "lucide-vue-next";
-import { computed } from "vue";
+import { computed, ref } from "vue";
+
+import HandleMenu from "@/shell/HandleMenu.vue";
 
 import type { View } from "./types";
 import { CARDS_MIN, fittedWidth } from "./width";
@@ -11,6 +13,11 @@ const props = defineProps<{ view: View; shown: number; total: number }>();
 const emit = defineEmits<{ resize: [width: number]; hide: [] }>();
 const KEYBOARD_STEP = 0.02;
 const largest = computed(() => fittedWidth(Infinity, props.total));
+const menu = ref<InstanceType<typeof HandleMenu> | null>(null);
+const items = [
+  { label: "Make narrow", run: () => emit("resize", CARDS_MIN) },
+  { label: "Hide cards", run: () => emit("hide") },
+];
 let drag: { x: number; width: number } | null = null;
 
 // Pushed against the limit a narrow window sets, the chosen width stays as it was.
@@ -20,6 +27,7 @@ function to(width: number): void {
 }
 
 function start(event: PointerEvent): void {
+  menu.value!.press(event);
   if (event.button) return;
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   drag = { x: event.clientX, width: props.shown };
@@ -67,11 +75,11 @@ function onKeydown(event: KeyboardEvent): void {
     @pointerup="drag = null"
     @pointercancel="drag = null"
     @lostpointercapture="drag = null"
-    @dblclick="emit('resize', CARDS_MIN)"
     @keydown="onKeydown"
   >
     <div class="bg-border z-10 flex h-4 w-3 items-center justify-center rounded-xs border">
       <GripVertical class="size-2.5" />
     </div>
+    <HandleMenu ref="menu" :items="items" />
   </div>
 </template>

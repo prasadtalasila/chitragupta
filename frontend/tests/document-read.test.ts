@@ -52,13 +52,14 @@ afterEach(() => {
 
 async function markdown(text = SOURCE, unknown: string[] = []) {
   const edit = vi.fn();
+  const chosen = vi.fn();
   const scrolled = vi.fn();
   const exposed = ref<InstanceType<typeof MarkdownRead> | null>(null);
   const shown = ref(text);
-  await mountWithApp({ setup: () => () => h(MarkdownRead, { draft: DRAFT, text: shown.value, unknown, onEdit: edit, onScrolled: scrolled, ref: exposed }) });
+  await mountWithApp({ setup: () => () => h(MarkdownRead, { draft: DRAFT, text: shown.value, unknown, onEdit: edit, onChosen: chosen, onScrolled: scrolled, ref: exposed }) });
   await vi.waitFor(() => expect(document.querySelector("[data-read] img")).not.toBeNull());
   await settle();
-  return { edit, scrolled, exposed, shown, root: document.querySelector<HTMLElement>("[data-read]")! };
+  return { edit, chosen, scrolled, exposed, shown, root: document.querySelector<HTMLElement>("[data-read]")! };
 }
 
 describe("MarkdownRead", () => {
@@ -87,9 +88,9 @@ describe("MarkdownRead", () => {
     expect(fetcher.mock.calls.filter(([path]) => String(path).includes("plot.png"))).toHaveLength(1);
   });
 
-  it("puts one block in the tab order, moves along them by arrow, and edits a block's line on Enter or a double-click", async () => {
+  it("puts one block in the tab order, moves along them by arrow, edits a block's line on Enter, and says the line a click chose", async () => {
     serve();
-    const { edit, root } = await markdown();
+    const { edit, chosen, root } = await markdown();
     const blocks = [...root.querySelectorAll<HTMLElement>(":scope > [data-line]")];
     expect(blocks.map((found) => found.tabIndex)).toEqual([0, -1, -1, -1]);
     blocks[0]!.focus();
@@ -102,10 +103,9 @@ describe("MarkdownRead", () => {
     expect(edit).toHaveBeenLastCalledWith(3);
     root.querySelector("button")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(edit).toHaveBeenCalledTimes(1);
-    root.querySelector("figure pre")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    expect(edit).toHaveBeenLastCalledWith(5);
-    root.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    expect(edit).toHaveBeenCalledTimes(2);
+    for (const target of [root.querySelector("figure pre")!, root]) for (const type of ["click", "dblclick"]) target.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    expect(chosen.mock.calls).toEqual([[5], [null]]);
+    expect(edit).toHaveBeenCalledTimes(1);
   });
 
   it("says its top line and scrolls to a line's block, telling of each scroll", async () => {
@@ -208,13 +208,13 @@ describe("the TeX view", () => {
     view.destroy();
   });
 
-  it("says the line at a point, the top line, and scrolls to a line", () => {
+  it("says the line a drawn one starts at, marks a line, says the top one, and scrolls to a line", () => {
     const parent = document.body.appendChild(document.createElement("div"));
     const view = createTexView(parent, TEX, { titles: {}, unknown: new Set(), figures: {} }, undefined);
-    const at = vi.spyOn(EditorView.prototype, "posAtCoords").mockReturnValueOnce(null).mockReturnValueOnce(TEX.indexOf("Inline"));
-    expect(view.lineAt(1, 1)).toBeNull();
-    expect(view.lineAt(1, 1)).toBe(3);
-    at.mockRestore();
+    const drawn = [...parent.querySelectorAll<HTMLElement>(".cm-line")];
+    expect(drawn.map((line) => view.lineOf(line))).toEqual([1, 2, 3, 4, 5, 8]);
+    view.choose(5);
+    expect(parent.querySelector("[data-chosen] math")).not.toBeNull();
     expect(view.topLine()).toBe(1);
     view.scrollToLine(99);
     expect(view.scroller).toBe(parent.querySelector(".cm-scroller"));
@@ -225,29 +225,31 @@ describe("the TeX view", () => {
 async function texRead(text = TEX) {
   serve();
   const edit = vi.fn();
+  const chosen = vi.fn();
   const scrolled = vi.fn();
   const shown = ref(text);
   const unknown = ref<string[]>([]);
   const exposed = ref<InstanceType<typeof TexRead> | null>(null);
-  await mountWithApp({ setup: () => () => h(TexRead, { text: shown.value, unknown: unknown.value, onEdit: edit, onScrolled: scrolled, ref: exposed }) });
+  await mountWithApp({ setup: () => () => h(TexRead, { text: shown.value, unknown: unknown.value, onEdit: edit, onChosen: chosen, onScrolled: scrolled, ref: exposed }) });
   await settle();
-  return { edit, scrolled, shown, unknown, exposed, host: document.querySelector<HTMLElement>("[data-tex-read]")! };
+  return { edit, chosen, scrolled, shown, unknown, exposed, host: document.querySelector<HTMLElement>("[data-tex-read]")! };
 }
 
 describe("TexRead", () => {
-  it("edits at a double-clicked line, or at the first line in view on Enter", async () => {
-    const { edit, host } = await texRead();
-    const at = vi.spyOn(EditorView.prototype, "posAtCoords").mockReturnValueOnce(null).mockReturnValueOnce(0);
-    host.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    expect(edit).not.toHaveBeenCalled();
-    host.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    expect(edit).toHaveBeenLastCalledWith(1);
+  it("says the line a click chose, none for a blank one or a citekey, and edits at the first line in view on Enter", async () => {
+    const { edit, chosen, host } = await texRead(`${TEX}\n\n\\citeauthor{${SYNC}} says.`);
+    const lines = [...host.querySelectorAll(".cm-line")];
+    const at = vi.spyOn(EditorView.prototype, "posAtCoords").mockReturnValue(null);
+    const click = (target: Element) => target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    for (const target of [host, lines[1]!, lines[1]!.querySelector(".draft-cite")!, lines[6]!]) click(target);
+    at.mockReturnValue(`${TEX}\n\n\\citeauthor{`.length + 1);
+    vi.spyOn(EditorView.prototype, "coordsForChar").mockReturnValue(RECT as DOMRect);
+    click(lines[7]!);
+    expect(chosen.mock.calls).toEqual([[null], [2], [null], [null], [null]]);
     at.mockRestore();
-    host.querySelector(".cm-content")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(edit).toHaveBeenCalledTimes(2);
-    host.querySelector(".cm-content")!.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
-    host.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(edit).toHaveBeenCalledTimes(2);
+    const content = host.querySelector(".cm-content")!;
+    for (const [target, key] of [[content, "Enter"], [content, "a"], [host, "Enter"]] as const) target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    expect(edit.mock.calls).toEqual([[1]]);
   });
 
   it("follows new text and the gate, scrolls by line, and tells of a scroll", async () => {

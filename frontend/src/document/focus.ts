@@ -64,6 +64,20 @@ export function targetIn(root: HTMLElement, line: number | null, key: string): H
   return found;
 }
 
+// The link's line starts the citing paragraph: TeX's cited lines hold the \cite, at or after it; Markdown's are the
+// blocks' own lines, at or before it.
+export function startAt(lines: number[], line: number | null, tex: boolean): number {
+  if (line === null) return 0;
+  if (!tex) return Math.max(0, lines.findLastIndex((candidate) => candidate <= line));
+  const next = lines.findIndex((candidate) => candidate >= line);
+  return next === -1 ? lines.length - 1 : next;
+}
+
+export function chooseIn(root: HTMLElement, line: number | null): void {
+  root.querySelectorAll("[data-chosen]").forEach((element) => element.removeAttribute("data-chosen"));
+  if (line !== null) [...root.querySelectorAll(`[data-line="${line}"]`)].at(-1)?.setAttribute("data-chosen", "");
+}
+
 function entries(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6, li, tbody tr, p")].filter((element) => !(element.tagName === "P" && element.parentElement!.tagName === "LI"));
 }

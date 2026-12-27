@@ -83,7 +83,7 @@ useHidden(root, cites.close);
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-1">
-    <CardPanel view="read" :types="types" :anchor="anchor" :revision="revision" :scroller="scroller" @hidden="shown = !$event">
+    <CardPanel :draft="draft" view="read" :types="types" :anchor="anchor" :revision="revision" :scroller="scroller" @hidden="shown = !$event">
       <slot />
     </CardPanel>
     <SeeSource />

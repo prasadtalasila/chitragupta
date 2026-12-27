@@ -1,22 +1,25 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from "vue";
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 
 import type { CitationsPaper } from "@/api/generated/corpus/citations";
 import { Button } from "@/components/ui/button";
-import { useCitationsStore } from "@/stores/citations";
+import PopupActions from "@/panes/PopupActions.vue";
+import { usePopupPaper } from "@/panes/usePopupPaper";
+import { type Section, useCitationsStore } from "@/stores/citations";
 import { paperLink } from "@/usage/links";
 
+import CitationLinks from "./CitationLinks.vue";
 import { doiLink, linkOf, MARKS, openAlexLink, textsOf, valueOf } from "./values";
 
-// Loaded on the first Open: the reader is no part of the Table's chunk.
-const PaperOverlay = defineAsyncComponent(() => import("@/paper/PaperOverlay.vue"));
-const props = defineProps<{ view: CitationsPaper }>();
+const SECTIONS: readonly { id: Section; name: string }[] = [{ id: "links", name: "Cites and cited by" }];
+
+// `graph`: whether the graph is behind, for where a filter hides the paper.
+const props = defineProps<{ view: CitationsPaper; graph?: boolean }>();
 const citations = useCitationsStore();
+const { read } = usePopupPaper();
 const paper = computed(() => props.view.paper);
 const byline = computed(() => [paper.value.authors.join(", "), paper.value.venue].filter(Boolean).join(" · "));
-
-const opened = ref(false);
 
 const IN_HEADING = ["title", "authors", "venue"];
 const values = computed(() =>
@@ -46,22 +49,20 @@ const rows = computed(() =>
     })
     .filter((row) => row.items.length > 0),
 );
-const neighbours = computed(() =>
-  [
-    { id: "cites", title: "Cites", papers: props.view.cites },
-    { id: "cited-by", title: "Cited by", papers: props.view.cited_by },
-  ].map((group) => ({ ...group, inside: group.papers.filter((one) => one.kind === "corpus").length })),
-);
 </script>
 
 <template>
   <section aria-labelledby="citation-paper" class="flex flex-col gap-3">
     <div class="flex flex-col gap-1">
-      <div class="flex items-start gap-3">
-        <h3 id="citation-paper" class="min-w-0 flex-1 font-semibold break-words">{{ paper.title ?? paper.name }}</h3>
-        <Button v-if="paper.in_ledger" variant="outline" size="sm" @click="opened = true">Open</Button>
-      </div>
+      <h3 id="citation-paper" class="font-semibold break-words">{{ paper.title ?? paper.name }}</h3>
       <p v-if="byline" data-byline class="text-muted-foreground text-xs">{{ byline }}</p>
+    </div>
+    <p v-if="citations.hidden" data-hidden role="status" class="bg-muted rounded-md p-3 text-xs">A filter hides this paper {{ graph ? "on the graph" : "in the table" }}.</p>
+    <PopupActions :label="paper.id" :sections="SECTIONS" :open="citations.section" prefix="citation" @change="citations.section = $event as Section | null">
+      <template #before><Button v-if="paper.in_ledger" variant="outline" size="sm" @click="read(paper.id)">Open paper</Button></template>
+    </PopupActions>
+    <CitationLinks v-if="citations.section === 'links'" :view="view" />
+    <div class="flex flex-col gap-1">
       <p data-kind class="text-xs">
         <span :class="['me-1 inline-block size-2', MARKS[paper.kind]]" aria-hidden="true" />
         <template v-if="paper.kind === 'corpus'">
@@ -82,19 +83,5 @@ const neighbours = computed(() =>
         <dd class="min-w-0 break-words"><template v-for="(item, index) in row.items" :key="index">{{ index ? ", " : "" }}<a v-if="item.href" :href="item.href" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4">{{ item.text }}</a><template v-else>{{ item.text }}</template></template></dd>
       </template>
     </dl>
-    <section v-for="group in neighbours" :key="group.id" :aria-labelledby="`citation-${group.id}`">
-      <h4 :id="`citation-${group.id}`" class="text-xs font-semibold">
-        {{ group.title }} · {{ group.papers.length }}<span v-if="group.papers.length" class="text-muted-foreground font-normal"> ({{ group.inside }} in corpus)</span>
-      </h4>
-      <p v-if="!group.papers.length" class="text-muted-foreground mt-1 text-xs">None in this network.</p>
-      <ul v-else class="mt-1 flex flex-col gap-1 text-xs">
-        <li v-for="one in group.papers" :key="one.id">
-          <button type="button" class="flex items-center gap-2 text-start underline-offset-4 hover:underline" @click="citations.select(one.id)">
-            <span :class="['size-2 shrink-0', MARKS[one.kind]]" aria-hidden="true" />{{ one.name }}
-          </button>
-        </li>
-      </ul>
-    </section>
-    <PaperOverlay v-if="opened" :citekey="paper.id" :passage="null" description="From your corpus." marker="" @close="opened = false" />
   </section>
 </template>

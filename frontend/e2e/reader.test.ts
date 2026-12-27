@@ -26,7 +26,7 @@ async function rowsAre(page: Page, count: number): Promise<void> {
   await page.waitForFunction((grid, n) => document.querySelectorAll(`${grid} [role="row"][data-citekey]`).length === n, {}, GRID, count);
 }
 
-// Search, sort by year, filter by status, scroll, select, open with Enter, then two moves in R1's list.
+// Search, sort by year, filter by status, scroll, select, open its full page, then two moves in R1's list.
 async function openFromTheTable(page: Page): Promise<number> {
   await visit(page, `#/corpus/search?${LISTED}`, "corpus");
   await rowsAre(page, 4);
@@ -40,6 +40,8 @@ async function openFromTheTable(page: Page): Promise<number> {
   });
   expect(scrolled).toBeGreaterThan(0);
   await page.keyboard.press("Enter");
+  await page.locator("[data-detail-popup] button::-p-text(Open paper)").click();
+  await page.locator("[data-detail-popup] a::-p-text(Open full page)").click();
   await page.waitForSelector(`[data-screen="reader"] ${LIST} [aria-current="true"][data-citekey="${SYNC}"]`);
   await page.waitForFunction(() => document.activeElement?.hasAttribute("data-screen-heading"));
   await page.focus(LIST);

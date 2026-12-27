@@ -42,7 +42,8 @@ def test_both_webapp_tours_run_every_screen_the_registries_list():
 
 def test_the_feature_reader_finds_every_corpus_view_and_draft_step():
     features = (SCRIPTS / "tour_features.ts").read_text(encoding="utf-8")
-    views = (FRONTEND / "corpus" / "views.ts").read_text(encoding="utf-8")
+    registry = (FRONTEND / "corpus" / "views.ts").read_text(encoding="utf-8")
+    views = registry.split("export interface MenuEntry")[0]
     plain = re.findall(r'\{ id: "[a-z-]+", group: "[a-z]+", label: "[^"]+", path: "[^"]+"', views)
     entries = re.findall(
         r'^\s*\{ id: "[a-z-]+", group: "(?!papers"\s*,\s*label: "Papers")', views, re.M

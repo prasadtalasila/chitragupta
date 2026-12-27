@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 from pathlib import Path
@@ -149,6 +150,64 @@ def test_named_finds_a_codex_rollout_under_the_given_codex_home(tmp_path, monkey
     environ = {"CODEX_HOME": str(tmp_path / "webapp-home")}
     got = _session.named("codex", "thr1", None, tmp_path, environ)
     assert got == _session.Session("codex", "thr1", rollout)
+
+
+def _codex_thread(home: Path, thread: str, parent: str | None, output: int = 5) -> Path:
+    path = home / "sessions/2026/12/31" / f"rollout-2026-12-31T10-00-00-{thread}.jsonl"
+    meta = {"id": thread, "session_id": "root", "parent_thread_id": parent}
+    total = {"input_tokens": 100, "cached_input_tokens": 50, "output_tokens": output}
+    rows = [
+        {"type": "session_meta", "payload": meta},
+        {"payload": {"type": "token_count", "info": {"total_token_usage": total}}},
+    ]
+    _touch(path).write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    return path
+
+
+def test_a_codex_subagents_command_belongs_to_the_root_session(tmp_path):
+    root = _codex_thread(tmp_path, "root", None)
+    _codex_thread(tmp_path, "child", "root", 7)
+    environ = {"CODEX_THREAD_ID": "child", "CODEX_HOME": str(tmp_path)}
+    found = _session.current(environ, tmp_path)
+    assert found == _session.Session("codex", "root", root, "child")
+    got = _session.read(found)
+    assert (got.agent, got.own["output"], got.usage["output"]) == ("child", 7, 12)
+
+
+def test_a_codex_root_threads_command_names_no_subagent(tmp_path):
+    root = _codex_thread(tmp_path, "root", None)
+    environ = {"CODEX_THREAD_ID": "root", "CODEX_HOME": str(tmp_path)}
+    assert _session.current(environ, tmp_path) == _session.Session("codex", "root", root)
+
+
+def test_a_codex_subagent_whose_root_is_gone_is_its_own_session(tmp_path):
+    child = _codex_thread(tmp_path, "child", "root")
+    environ = {"CODEX_THREAD_ID": "child", "CODEX_HOME": str(tmp_path)}
+    found = _session.current(environ, tmp_path)
+    assert found == _session.Session("codex", "child", child)
+    assert _session.read(found).subagents is False
+
+
+@pytest.mark.parametrize("given", [True, False])
+@pytest.mark.parametrize("session_id", ["child", "root"])
+def test_named_maps_a_codex_child_transcript_to_its_root(tmp_path, given, session_id):
+    root = _codex_thread(tmp_path / "home", "root", None)
+    child = _codex_thread(tmp_path / "home", "child", "root")
+    environ = {"CODEX_HOME": str(tmp_path / ("elsewhere" if given else "home"))}
+    transcript = str(child) if given else None
+    got = _session.named("codex", session_id, transcript, tmp_path, environ)
+    thread = "child" if given or session_id == "child" else None
+    assert got == _session.Session("codex", "root", root, thread)
+
+
+def test_an_unreadable_codex_rollout_names_its_own_thread_and_fails_when_read(tmp_path):
+    rollout = tmp_path / "sessions/2026/12/31/rollout-2026-12-31T10-00-00-thr1.jsonl"
+    rollout.mkdir(parents=True)
+    environ = {"CODEX_THREAD_ID": "thr1", "CODEX_HOME": str(tmp_path)}
+    found = _session.current(environ, tmp_path)
+    assert found == _session.Session("codex", "thr1", rollout)
+    with pytest.raises(OSError):
+        _session.read(found)
 
 
 def _webapp_shell(tmp_path: Path, data: Path, scope_dir: str) -> dict:

@@ -136,6 +136,17 @@ describe("Save", () => {
     expect(router.currentRoute.value.query.saved).toBe(SAVED_ID);
   });
 
+  it("says beside Summarise again why it is off when no paper is left to hold that line", async () => {
+    await queryAt(OPENED, { show: () => answer(savedQuery({ papers: [], summary: savedSummary() })) });
+    useAgentStore().$patch({ session: null });
+    await settle();
+    const again = button("Summarise again");
+    expect(again.disabled).toBe(true);
+    const line = document.getElementById(again.getAttribute("aria-describedby")!)!;
+    expect(line.closest("[data-query-summary]")).not.toBeNull();
+    expect(line.textContent).toBe(again.title);
+  });
+
   it("says the paper changed", async () => {
     const message = "The paper's text changed since it was shown; open it again.";
     await queryAt(`/corpus/query?q=${QUERY}`, { save: () => answer({ refusal: { reason: "conflict", message, exit_code: 1 } }, 409) });

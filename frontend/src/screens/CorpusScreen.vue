@@ -6,7 +6,7 @@ import CitationsView from "@/citations/CitationsView.vue";
 import CorpusIcons from "@/corpus/CorpusIcons.vue";
 import CorpusMenu from "@/corpus/CorpusMenu.vue";
 import PapersView from "@/corpus/PapersView.vue";
-import { CORPUS_GROUPS, type CorpusGroup, corpusView } from "@/corpus/views";
+import { type CorpusGroup, corpusView, entryOf } from "@/corpus/views";
 import JobPanel from "@/jobs/JobPanel.vue";
 import PaneSection from "@/panes/PaneSection.vue";
 import RunsView from "@/runs/RunsView.vue";
@@ -26,10 +26,15 @@ const shell = useShellStore();
 const side = useSidePane();
 const only = ref<CorpusGroup | null>(null);
 const view = computed(() => corpusView(route.meta.view));
-const title = computed(() => {
-  const { group, label } = view.value;
-  return group === "topics" || group === "citations" ? `${CORPUS_GROUPS.find((found) => found.id === group)!.label} · ${label}` : label;
-});
+const title = computed(() => entryOf(view.value).label);
+
+watch(
+  view,
+  (now) => {
+    shell.lastView[entryOf(now).id] = now.id;
+  },
+  { immediate: true },
+);
 
 watch(
   () => shell.corpusDrawerOpen,

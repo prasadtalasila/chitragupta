@@ -160,10 +160,11 @@ describe("See source's overlay on the cited paper", () => {
   it("closes on Escape, gives focus back to what opened it, and leaves the Corpus reader's place as it was", async () => {
     const { opener, closed, pinia } = await overlay(card(), false, (store) => {
       store.select(FACTORY, 5);
-      store.remember(FACTORY, 120);
+      store.remember(FACTORY, 120, { index: 1, part: 0.5 });
     });
     const store = usePaperStore(pinia);
     expect(store.selected[FACTORY]).toBe(2);
+    expect(store.place[FACTORY]).toBeUndefined();
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settled();
     expect(closed).toHaveBeenCalled();
@@ -171,6 +172,7 @@ describe("See source's overlay on the cited paper", () => {
     expect(document.activeElement).toBe(opener);
     expect(store.selected[FACTORY]).toBe(5);
     expect(store.scrollTop[FACTORY]).toBe(120);
+    expect(store.place[FACTORY]).toEqual({ index: 1, part: 0.5 });
   });
 
   it("closes from its ✕ and forgets a selection it made where there was none", async () => {

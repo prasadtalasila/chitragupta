@@ -155,7 +155,7 @@ describe("Verbatim cards on a copy of the sample project's survey", () => {
     await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-read-side]");
     const card = await cardAt(page, "[data-read-side]", 22);
     await named(card, "Accept");
-    expect(await card.$$eval("button", (found) => found.map((each) => each.textContent!.trim()).slice(1))).toEqual(["See source", "Accept", "Rephrase"]);
+    expect(await card.$$eval('button:not([aria-label="Hide for now"])', (found) => found.map((each) => each.textContent!.trim()).slice(1))).toEqual(["See source", "Accept", "Rephrase"]);
     await press(card, "Rephrase");
     await page.waitForFunction(() => location.hash.includes("mode=edit") && document.activeElement?.closest("[data-edit-side] .cm-content") && String(window.getSelection()).length > 0, WAIT);
     expect(await page.evaluate(() => String(window.getSelection()))).toContain("only as trustworthy as its last synchronisation");

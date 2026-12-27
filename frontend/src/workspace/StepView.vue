@@ -48,8 +48,8 @@ defineExpose({ reload: () => shown.value?.reload() });
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
     <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
     <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
-      <template #toolbar="{ fits, carry, carryBlocked, dirty, expect }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
+      <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, editInView }">
+        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
         <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />
       </template>
     </DraftDocument>

@@ -77,12 +77,12 @@ describe("the corpus's Project › Tokens", () => {
     expect(document.querySelector("[data-tokens-subagents]")).toBeNull();
   });
 
-  it("marks a figure from a Codex session and says its subagent threads may be missing", async () => {
+  it("marks a figure from a Codex session and says its subagent threads were not counted", async () => {
     const codex = { ...BY_DRAFT.rows[0]!, subagents_unknown: true };
     tokensServer({ draft: tokensAnswer({ ...BY_DRAFT, rows: [codex], summary: { ...BY_DRAFT.summary, subagents_unknown: true } }) });
     await tokensAt();
     expect(rows()[0]).toEqual(["dt-overview/survey.md", "2", "4.50M", "34.0k", "4.53M †", ""]);
-    expect(document.querySelector("[data-tokens-subagents]")?.textContent).toBe("† marked from a Codex session: what the subagent threads it launched spent may not be included.");
+    expect(document.querySelector("[data-tokens-subagents]")?.textContent).toBe("† marked from a Codex session whose subagent threads were not counted: what they spent may be missing.");
   });
 
   it("stars a figure that includes earlier session work and says why", async () => {

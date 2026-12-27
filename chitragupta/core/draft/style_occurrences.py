@@ -32,12 +32,22 @@ class Dismissal(TypedDict):
     date: str
 
 
+# Lines from 1, columns from 0 in characters, `to_col` past the last one.
+class SentenceSpan(TypedDict):
+    from_line: int
+    from_col: int
+    to_line: int
+    to_col: int
+
+
 class Occurrence(TypedDict):
     id: str
     line: int
     # Vale's `Span`: 1-based, inclusive, in code points.
     column: NotRequired[int]
     end_column: NotRequired[int]
+    # Absent for a finding about the whole draft.
+    sentence: NotRequired[SentenceSpan]
     fix: NotRequired[Fix]
     dismissed: NotRequired[Dismissal]
 
@@ -66,21 +76,50 @@ def sentence_at(text: str, line: int, column: int | None) -> str:
 
 def sentence_in(lines: list[str], line: int, column: int | None) -> str:
     """`sentence_at` for a caller that has split the text."""
-    if not 1 <= line <= len(lines):
+    return _words(lines, _sentence_span(lines, line, column))
+
+
+def _words(lines: list[str], span: SentenceSpan | None) -> str:
+    if span is None:
         return ""
-    if column is None:
-        return _collapsed(lines[line - 1])
+    held = lines[span["from_line"] - 1 : span["to_line"]]
+    held[-1] = held[-1][: span["to_col"]]
+    held[0] = held[0][span["from_col"] :]
+    return _collapsed("\n".join(held))
+
+
+def _paragraph(lines: list[str], line: int) -> tuple[int, int]:
     first = last = line - 1
     while first > 0 and lines[first - 1].strip():
         first -= 1
     while last + 1 < len(lines) and lines[last + 1].strip():
         last += 1
-    paragraph = "\n".join(lines[first : last + 1])
-    offset = sum(len(text) + 1 for text in lines[first : line - 1]) + column - 1
-    ends = list(_SENTENCE_END.finditer(paragraph))
-    start = max((m.end() for m in ends if m.end() <= offset), default=0)
-    end = min((m.end() for m in ends if m.start() >= offset), default=len(paragraph))
-    return _collapsed(paragraph[start:end])
+    return first, last
+
+
+def _sentence_span(lines: list[str], line: int, column: int | None) -> SentenceSpan | None:
+    """None for a line outside the text, and where there are no words."""
+    if not 1 <= line <= len(lines):
+        return None
+    first, last = (line - 1, line - 1) if column is None else _paragraph(lines, line)
+    text = "\n".join(lines[first : last + 1])
+    start, end = 0, len(text)
+    if column is not None:
+        offset = sum(len(row) + 1 for row in lines[first : line - 1]) + column - 1
+        ends = [m.end() for m in _SENTENCE_END.finditer(text)]
+        start = max((at for at in ends if at <= offset), default=0)
+        end = min((at for at in ends if at > offset), default=len(text))
+    held = text[start:end]
+    if not held.strip():
+        return None
+    start += len(held) - len(held.lstrip())
+    end -= len(held) - len(held.rstrip())
+    return SentenceSpan(
+        from_line=first + 1 + text.count("\n", 0, start),
+        from_col=start - (text.rfind("\n", 0, start) + 1),
+        to_line=first + 1 + text.count("\n", 0, end),
+        to_col=end - (text.rfind("\n", 0, end) + 1),
+    )
 
 
 def _collapsed(text: str) -> str:
@@ -161,7 +200,10 @@ def group(findings: list[dict], text: str) -> "list[StyleFinding]":
         if common.get("repair") == "review" and entry["repair"] == "edit":
             entry["repair"], entry["message"] = "review", common["message"]
         place = _occurrence(finding, common["line"], _fix(finding, common["match"], lines, spans))
-        sentence = sentence_in(lines, place["line"], place.get("column"))
+        span = _sentence_span(lines, place["line"], place.get("column"))
+        sentence = _words(lines, span)
+        if span is not None:
+            place["sentence"] = span
         same = (*key, sentence.casefold())
         index = seen.get(same, 0)
         seen[same] = index + 1

@@ -130,8 +130,9 @@ describe("the webapp's shell: tiers, panes, keyboard and accessibility", () => {
     await page.waitForFunction(() => document.querySelector('[data-pane="rail"]')?.checkVisibility());
   });
 
-  it("resets a pane to its default width on a double-click of its handle", async () => {
-    await page.click('[aria-label="Resize Agent pane"]', { count: 2 });
+  it("resets a pane to its default width from its handle's menu", async () => {
+    await page.click('[aria-label="Resize Agent pane"]');
+    await page.locator("[data-handle-menu] button::-p-text(Reset width)").click();
     await page.waitForFunction(() => Math.abs(document.getElementById("agent")!.getBoundingClientRect().width - 380) < 2);
   });
 

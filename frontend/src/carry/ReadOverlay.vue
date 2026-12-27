@@ -9,7 +9,7 @@ import { headings, type Picked, sectionAt } from "./where";
 
 // Drawn beside the Read pane, never inside it: the pane's blocks are patched in from rendered HTML, which would drop
 // or fight a node added there, and a button in each heading would add a tab stop to its one-block navigation.
-const props = defineProps<{ root: HTMLElement; sections: readonly SectionEntry[]; blocked: string | null; moveBlocked: string | null; chip: number | null; narrow: boolean }>();
+const props = defineProps<{ root: HTMLElement; sections: readonly SectionEntry[]; blocked: string | null; moveBlocked: string | null; chip: number | null; narrow: boolean; chosen: number | null }>();
 const emit = defineEmits<{ carry: [picked: Picked, move: boolean] }>();
 const hovered = ref<number | null>(null);
 const focused = ref<number | null>(null);
@@ -36,6 +36,10 @@ function blockAt(line: number): HTMLElement | undefined {
   return blocks().find((block) => Number(block.dataset.line) >= line);
 }
 
+function chosenBlock(): HTMLElement | null {
+  return blocks().findLast((block) => props.chosen !== null && Number(block.dataset.line) <= props.chosen) ?? null;
+}
+
 function topOf(block: HTMLElement): number {
   return block.getBoundingClientRect().top - props.root.parentElement!.getBoundingClientRect().top;
 }
@@ -48,6 +52,8 @@ function firstShown(): number | null {
 
 const line = computed(() => {
   void tick.value;
+  // The narrow tier's tall buttons would overlap: only the chosen block has its own.
+  if (props.narrow && props.chosen !== null) return headingLine(chosenBlock());
   return focused.value ?? hovered.value ?? (props.narrow ? firstShown() : null);
 });
 // Read only once a block is placed, so there is a line.
@@ -60,7 +66,8 @@ const place = computed(() => {
 const chipPlace = computed(() => {
   void tick.value;
   const block = props.chip === null ? undefined : blockAt(props.chip);
-  return block ? { top: `${topOf(block)}px` } : null;
+  // Edit here stands where the chip does.
+  return block && block !== chosenBlock() ? { top: `${topOf(block)}px` } : null;
 });
 
 const onOver = (event: Event) => (hovered.value = headingLine(event.target) ?? hovered.value);

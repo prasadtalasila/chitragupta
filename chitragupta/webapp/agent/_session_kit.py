@@ -17,6 +17,10 @@ class Busy(RuntimeError):
     pass
 
 
+class Checking(Busy):
+    """The turn is over, and its reply is not checked yet."""
+
+
 class NotListed(ValueError):
     pass
 

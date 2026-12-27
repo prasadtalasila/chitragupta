@@ -29,6 +29,7 @@ const layout = useLayoutStore();
 const root = ref<HTMLElement | null>(null);
 const width = ref(Infinity);
 const pane = ref<{ focus(): void } | null>(null);
+const outlined = ref<InstanceType<typeof OutlinePane> | null>(null);
 
 // The address says it, so a link and a reload keep it.
 const open = computed(() => route.query.retrieval === "open");
@@ -68,12 +69,12 @@ watch(
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2" data-outline-page :data-one="one || undefined">
     <div class="flex shrink-0 flex-wrap items-center gap-2">
-      <OutlineViews v-if="!outline.absent.value && !covered" v-model="view" :half="half" sections-last />
+      <OutlineViews v-if="!outline.absent.value && !covered" v-model="view" :half="half" sections-last @press="(next, event) => outlined!.press(next, event)" />
       <ToggleButton data-retrieval-toggle class="ms-auto" :pressed="open" @click="toggle">Retrieval</ToggleButton>
     </div>
     <div :class="['grid min-h-0 flex-1 gap-3', half ? 'grid-cols-2' : 'grid-cols-1']">
       <div v-show="!covered" data-outline-half class="flex min-h-0 min-w-0 flex-col">
-        <OutlinePane v-model:view="view" :outline="outline" :half="half" bare />
+        <OutlinePane ref="outlined" v-model:view="view" :outline="outline" :half="half" bare />
       </div>
       <div v-show="open" data-retrieval-half class="flex min-h-0 min-w-0 flex-col">
         <RetrievalPane v-if="loaded" ref="pane" :key="draft" :outline="outline" :entry="entry" :shown="open" @logged="emit('changed')" />

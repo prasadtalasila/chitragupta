@@ -1,5 +1,5 @@
-"""Log lines for a run: a mark for a session named from outside it (the webapp's own agent runs),
-and the start line a skill's first command writes.
+"""Log lines for a run: a start and a mark for a session named from outside it (the webapp's own
+agent turns), and the start line a skill's first command writes.
 """
 
 import sqlite3
@@ -24,7 +24,9 @@ def under_drafts(path: Path) -> str:
         return draft_relpath(path)
 
 
-def line(kind: str, found: _session.Session, got: Reading, draft: str, skill: str | None) -> dict:
+def line(
+    kind: str, found: _session.Session, got: Reading, draft: str | None, skill: str | None
+) -> dict:
     """`agent` null means the line is the whole session's: no single subagent ran the command."""
     return {
         "kind": kind,
@@ -37,6 +39,7 @@ def line(kind: str, found: _session.Session, got: Reading, draft: str, skill: st
         "usage": got.usage,
         "agent": got.agent,
         "own": got.own,
+        "subagents": got.subagents,
     }
 
 
@@ -58,13 +61,31 @@ def mark_run(
     return _log.size()
 
 
-def start_line(draft: Path, environ: Mapping[str, str], root: Path) -> None:
-    """Never in a webapp agent's shell, never outside a session; a failure is only a note."""
+def start_run(
+    harness: str, session_id: str, draft: str | None, environ: Mapping[str, str], root: Path
+) -> None:
+    """Never skipped as a repeat: with no draft, what the session spent so far is no draft's."""
+    found = _session.named(harness, session_id, None, root, environ)
+    if found is None:
+        return
+    name = None if draft is None else under_drafts(root / draft)
+    _log.append(line("start", found, _session.read(found), name, None))
+
+
+def start_line(
+    draft: Path, environ: Mapping[str, str], root: Path, needle: str | None = None
+) -> None:
+    """Never in a webapp agent's shell, never outside a session; a failure is only a note. A start
+    that repeats the open one is skipped: it would leave the spend since then to no draft.
+    `needle` is what the calling command holds instead of the draft's file name.
+    """
     found = None if in_webapp(environ) else _session.current(environ, root)
     if not isinstance(found, _session.Session):
         return
     name = under_drafts(draft)
     try:
-        _log.append(line("start", found, _session.read(found, draft.name), name, None))
+        got = _session.read(found, needle or draft.name)
+        if _log.open_start(found.harness, found.id, got.agent) != name:
+            _log.append(line("start", found, got, name, None))
     except (OSError, ValueError, sqlite3.Error) as exc:
         events.note(NO_START.format(draft=name, reason=type(exc).__name__))

@@ -17,16 +17,17 @@ from chitragupta.webapp._paths import refused
 from chitragupta.webapp._routes._writes import Body
 
 # Loose bounds only: the core refuses a name or an instruction that is too long, as the CLI does.
-Name = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+ActionName = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+ActionInstruction = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 
 
 class SaveActionBody(Body):
-    name: Name
-    instruction: Name
+    name: ActionName
+    instruction: ActionInstruction
 
 
 class DeleteActionBody(Body):
-    name: Name
+    name: ActionName
 
 
 async def listed(request: Request) -> JSONResponse:

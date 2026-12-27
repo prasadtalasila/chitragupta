@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight } from "lucide-vue-next";
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 
+import { focusShown } from "@/corpus/shown";
 import { type Column, useTopicsStore } from "@/stores/topics";
 
 import { ringsOf } from "./elements";
 import { SWATCH } from "./origins";
-import { groupRows } from "./rows";
+import { groupRows, matches } from "./rows";
+import { useShownTopic } from "./useShownTopic";
 
 const BASE: readonly { column: Column; title: string; numeric?: boolean; hint?: string }[] = [
   { column: "topic", title: "Topic" },
@@ -18,6 +20,8 @@ const BASE: readonly { column: Column; title: string; numeric?: boolean; hint?: 
 const DRAFTS: (typeof BASE)[number] = { column: "drafts", title: "Drafts", numeric: true, hint: "Papers in this topic that drafts used, rejected, or left unused" } as const;
 
 const topics = useTopicsStore();
+const { marked, press, escaped, onArrival } = useShownTopic();
+const table = ref<HTMLElement | null>(null);
 // The column shows only once the summary has loaded; a refused summary leaves the table as it was.
 const columns = computed(() => (topics.use.value ? [...BASE, DRAFTS] : BASE));
 const folded = ref<string[]>([]);
@@ -48,11 +52,22 @@ function ariaSort(column: Column): "ascending" | "descending" | "none" {
 function fold(label: string): void {
   folded.value = folded.value.includes(label) ? folded.value.filter((one) => one !== label) : [...folded.value, label];
 }
+
+onArrival(async () => {
+  const label = marked.value!;
+  if (!matches(topics.graph.value!.topics.find((topic) => topic.label === label)!, topics.settings.q)) topics.settings.q = "";
+  const holder = groups.value.find((group) => group.rows.some((row) => row.label === label))!;
+  folded.value = folded.value.filter((one) => one !== holder.label);
+  await nextTick();
+  const button = table.value!.querySelector<HTMLElement>('[data-topic-row][aria-selected="true"] button')!;
+  button.scrollIntoView({ block: "center" });
+  focusShown(button);
+});
 </script>
 
 <template>
   <div class="overflow-x-auto">
-    <table data-topic-table class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
+    <table ref="table" data-topic-table data-view-focus tabindex="-1" class="w-full text-sm [&_td]:px-2 [&_th]:px-2">
       <caption class="sr-only">Topics, grouped by the Groups cut</caption>
       <thead class="text-muted-foreground text-xs">
         <tr>
@@ -74,12 +89,12 @@ function fold(label: string): void {
           </th>
         </tr>
         <template v-if="!folded.includes(group.label)">
-          <tr v-for="row in group.rows" :key="row.label" data-topic-row :data-label="row.label" :aria-selected="topics.settings.sel === row.label" :class="topics.settings.sel === row.label ? 'bg-accent' : ''">
+          <tr v-for="row in group.rows" :key="row.label" data-topic-row :data-label="row.label" :aria-selected="topics.settings.sel === row.label" :class="topics.settings.sel === row.label ? 'bg-accent' : ''" @keydown.esc="row.label === marked && escaped($event)">
             <td>
               <input type="checkbox" :checked="topics.settings.pins.includes(row.label)" :aria-label="`Pin ${row.label}`" class="size-4" @change="topics.togglePin(row.label)">
             </td>
             <td>
-              <button type="button" class="flex items-center gap-2 py-1 text-start hover:underline" @click="topics.select(row.label)">
+              <button type="button" class="flex items-center gap-2 py-1 text-start hover:underline" @click="press(row.label)">
                 <span :class="['size-2 shrink-0 rounded-full', SWATCH[row.origin]]" aria-hidden="true" />{{ row.label }}
               </button>
             </td>

@@ -1,57 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as client from "@/api/client";
-import { DELAY } from "@/search/schedule";
-import { REST } from "@/explorer/lines";
-import AppShell from "@/shell/AppShell.vue";
 import { useAgentStore } from "@/stores/agent";
 import { useDetailStore } from "@/stores/detail";
 import { useShellStore } from "@/stores/shell";
 
 import { ROWS } from "./corpus-data";
 import { asked, explorerServer } from "./explorer-data";
-import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
+import { button, explorerAt, grid, popup, prepare, rested, row, title } from "./explorer-dom";
+import { unmountAll } from "./helpers";
 import { key, settle } from "./paper-dom";
 
 const OVERVIEW = "sample_dt_overview_2024";
 const SYNC = "sample_dt_sync_2023";
 const INTEROP = "sample_std_interop_2021";
 
-let observer: ReturnType<typeof stubResizeObserver>;
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  localStorage.clear();
-  sessionStorage.setItem("chitragupta.token", "t");
-  client.adoptToken(window);
-  observer = stubResizeObserver();
-  vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "7.7.9", min_passage_chars: 0 });
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1200, height: 600, top: 0, bottom: 600 } as DOMRect);
-  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 600 });
-});
+beforeEach(prepare);
 
 afterEach(() => {
   unmountAll();
   vi.useRealTimers();
 });
-
-async function rested(ms = DELAY) {
-  await vi.advanceTimersByTimeAsync(ms);
-  await vi.dynamicImportSettled();
-  await settle();
-}
-
-async function explorerAt(width = 1440, at = "/corpus", plan: Parameters<typeof explorerServer>[0] = {}) {
-  const fetcher = explorerServer(plan);
-  const mounted = await mountWithApp(AppShell, {}, at);
-  observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
-  await rested();
-  return { ...mounted, fetcher };
-}
-
-function grid(): HTMLElement {
-  return document.querySelector("[data-results-grid]") as HTMLElement;
-}
 
 function keys(): string[] {
   return [...document.querySelectorAll("[data-results-grid] [role='row'][data-citekey]")].map((row) => row.getAttribute("data-citekey") as string);
@@ -59,10 +27,6 @@ function keys(): string[] {
 
 function header(name: string): HTMLElement {
   return [...document.querySelectorAll<HTMLElement>("[role='columnheader']")].find((head) => head.textContent?.trim() === name) as HTMLElement;
-}
-
-function button(name: string): HTMLButtonElement {
-  return [...document.querySelectorAll<HTMLButtonElement>("button")].find((found) => found.textContent?.trim() === name) as HTMLButtonElement;
 }
 
 function type(selector: string, text: string): void {
@@ -148,47 +112,33 @@ describe("the explorer at 1440px", () => {
     expect(key(grid().querySelector("button") as HTMLElement, { key: "ArrowDown" }).defaultPrevented).toBe(false);
   });
 
-  it("opens the selected paper with Enter or a double-click, carrying the query", async () => {
-    const { router } = await explorerAt(1440, "/corpus?q=twin");
-    grid().focus();
-    expect(key(grid(), { key: "Enter" }).defaultPrevented).toBe(false);
-    key(grid(), { key: "ArrowDown" });
-    await settle();
-    key(grid(), { key: "Enter" });
-    await rested();
-    expect(router.currentRoute.value.fullPath).toBe(`/paper/${OVERVIEW}?q=twin&sel=${OVERVIEW}`);
-    await router.push("/corpus?q=twin");
-    await rested();
-    document.querySelector(`[data-citekey="${SYNC}"]`)!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
-    await rested();
-    expect(router.currentRoute.value.path).toBe(`/paper/${SYNC}`);
-  });
-
   it("asks for the selected paper's figures again after an enrich, and for none with no paper selected", async () => {
     const { fetcher } = await explorerAt();
     const asks = () => asked(fetcher, "/api/draft/figures").length;
     useDetailStore().forgetFigures();
-    await rested(REST);
+    await rested();
     expect(asks()).toBe(0);
-    (document.querySelector(`[data-citekey="${SYNC}"]`) as HTMLElement).click();
-    await rested(REST);
+    row(SYNC).click();
+    await rested();
     expect(asks()).toBe(1);
     useDetailStore().forgetFigures();
-    await rested(REST);
+    await rested();
     expect(asks()).toBe(2);
     expect(document.querySelector("[data-detail-figures]")?.textContent).toBe(`no figure index for ${SYNC}`);
   });
 
-  it("shows the details once the selection rests, each line asked once", async () => {
+  it("loads nothing while the arrows move, and each line of the details once when they open", async () => {
     const { fetcher } = await explorerAt();
-    (document.querySelector(`[data-citekey="${SYNC}"]`) as HTMLElement).click();
-    await settle();
     grid().focus();
-    key(grid(), { key: "ArrowDown" });
-    await settle();
-    key(grid(), { key: "ArrowUp" });
-    await rested(REST);
-    expect(document.querySelector("[data-detail-title]")?.textContent).toBe("State Synchronisation Strategies for Operational Digital Twins");
+    for (const pressed of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp"]) {
+      key(grid(), { key: pressed });
+      await settle();
+    }
+    await rested();
+    expect(asked(fetcher, "/api/draft")).toEqual(asked(fetcher, "/api/draft/").filter((path) => !/figures|tldr|discover/.test(path)));
+    key(grid(), { key: "Enter" });
+    await rested(0);
+    expect(popup()!.getAttribute("aria-label")).toBe("State Synchronisation Strategies for Operational Digital Twins");
     expect(document.querySelector("[data-detail-parse]")?.textContent).toMatch(/^parsed · /);
     expect(document.querySelector("[data-detail-figures]")?.textContent).toBe(`no figure index for ${SYNC}`);
     expect(document.querySelector("[data-detail-summary]")?.textContent).toBe("AbstractAn abstract.");
@@ -200,16 +150,16 @@ describe("the explorer at 1440px", () => {
   });
 
   it("asks nothing for an unparsed paper's text, and says its status", async () => {
-    const { fetcher } = await explorerAt(1440, `/corpus?sel=${INTEROP}`);
-    await rested(REST);
+    const { fetcher } = await explorerAt(1440, `/corpus?sel=${INTEROP}&view=detail`);
+    await rested();
     expect(document.querySelector("[data-detail-parse]")?.textContent).toBe("Parse failed");
     expect(asked(fetcher, "/api/paper")).toEqual([]);
   });
 
-  it("copies the citekey and says so, asks the agent, and opens the paper", async () => {
+  it("copies the citekey and says so, and asks the agent", async () => {
     const write = vi.fn(async () => undefined);
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: write } });
-    const { router } = await explorerAt(1440, `/corpus?sel=${OVERVIEW}`);
+    await explorerAt(1440, `/corpus?sel=${OVERVIEW}&view=detail`);
     button("Copy citekey").click();
     await settle();
     expect(write).toHaveBeenCalledWith(OVERVIEW);
@@ -217,17 +167,14 @@ describe("the explorer at 1440px", () => {
     button("Ask agent").click();
     await rested();
     expect(useAgentStore().draftText).toBe(`About ${OVERVIEW} (Digital Twins: Definitions, Distinctions, and a Short Taxonomy):\n\n`);
-    button("Open paper").click();
-    await rested();
-    expect(router.currentRoute.value.path).toBe(`/paper/${OVERVIEW}`);
   });
 
   it("asks about a title-less paper by its citekey alone", async () => {
-    await explorerAt(1440, `/corpus?sel=sample_dt_factory_2022`);
+    await explorerAt(1440, `/corpus?sel=sample_dt_factory_2022&view=detail`);
     button("Ask agent").click();
     await rested();
     expect(useAgentStore().draftText).toBe("About sample_dt_factory_2022 (no title):\n\n");
-    expect(document.querySelector("[data-detail-title]")?.textContent).toBe("sample_dt_factory_2022");
+    expect([popup()!.getAttribute("aria-label"), title("sample_dt_factory_2022").textContent]).toEqual(["sample_dt_factory_2022", "sample_dt_factory_2022"]);
   });
 
   it("lists an author's papers and asks the agent about them", async () => {
@@ -246,7 +193,7 @@ describe("the explorer at 1440px", () => {
     [{ rows: [] }, "No paper matches."],
   ] as const)("says %j as %s", async (plan, said) => {
     await explorerAt(1440, "/corpus", plan as never);
-    expect(document.querySelector('[data-pane="view"] [data-split-first] [role="status"]')?.textContent).toContain(said);
+    expect(document.querySelector('[data-pane="view"] [role="status"]')?.textContent).toContain(said);
   });
 
   it("asks again from Try again", async () => {

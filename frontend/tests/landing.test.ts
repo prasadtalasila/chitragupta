@@ -24,9 +24,8 @@ function landing(width = 1440, plan: Parameters<typeof landingAt>[2] = {}) {
 }
 
 describe("the landing at 1440px", () => {
-  it("shows the paper search, six genre cards and Book, and the drafts as genre, folder and title", async () => {
+  it("shows six genre cards and Book, and the drafts as genre, folder and title", async () => {
     await landing();
-    expect(document.querySelector('input[aria-label="Find a paper: citekey, author or title"]')).not.toBeNull();
     expect([...document.querySelectorAll("[data-genre]")].map((card) => card.getAttribute("data-genre"))).toEqual([...GENRES.map((genre) => genre.id), "book"]);
     expect(document.querySelector('[data-genre="book"]')?.getAttribute("aria-disabled")).toBeNull();
     expect(document.querySelector('[role="tree"]')?.getAttribute("aria-label")).toBe("Drafts");
@@ -75,20 +74,6 @@ describe("the landing at 1440px", () => {
     await settle();
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(`Open ${PASSING_TITLE}`);
     expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain(PASSING);
-  });
-
-  it("routes the paper search's Enter to Corpus › Find with its text, or with none", async () => {
-    const { router } = await landing();
-    await import("@/screens/CorpusScreen.vue");
-    const box = document.querySelector<HTMLInputElement>('input[type="search"][aria-label^="Find a paper:"]')!;
-    box.value = "  twin state ";
-    box.dispatchEvent(new Event("input"));
-    box.form!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search?q=twin+state"), WAIT);
-    await router.push("/");
-    await settle();
-    document.querySelector<HTMLFormElement>('form[aria-label="Find a paper"]')!.requestSubmit();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/corpus/search"), WAIT);
   });
 
   it("opens a draft from Continue, binding it only when the person chooses to", async () => {
@@ -151,6 +136,20 @@ describe("the landing at 1440px", () => {
     expect(document.querySelectorAll("[data-genre]")).toHaveLength(cards);
     expect(Boolean(button("New draft"))).toBe(cards === 0);
     expect(tab("Dossiers")).toBeUndefined();
+  });
+});
+
+describe("the paper search on Home", () => {
+  it.each([
+    [390, "main"],
+    [1024, null],
+    [1440, null],
+  ])("is one box at %ipx, in the pane %s", async (width, pane) => {
+    await landing(width);
+    const boxes = document.querySelectorAll('[data-search-box], [type="search"]');
+    expect(boxes).toHaveLength(1);
+    expect(boxes[0]!.closest("[data-pane]")?.getAttribute("data-pane") ?? null).toBe(pane);
+    expect(document.querySelector('form[aria-label="Find a paper"]')).toBeNull();
   });
 });
 

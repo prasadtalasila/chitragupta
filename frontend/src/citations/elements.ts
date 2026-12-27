@@ -50,7 +50,6 @@ export function elementsFor(whole: CitationsNetwork): ElementDefinition[] {
         kind: paper.kind,
         retracted: valueOf(paper, RETRACTED) === true,
         text: TEXT,
-        reader: paper.kind === "corpus" && paper.in_ledger,
         ...sized(paper),
       },
     })),

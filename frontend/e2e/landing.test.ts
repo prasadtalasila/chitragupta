@@ -47,7 +47,6 @@ describe("the landing, on a copy of the sample project", () => {
     [375, "narrow", false],
   ] as const)("lays the landing out at %ipx", async (width, tier, cards) => {
     await atWidth(page, width, tier);
-    expect(await page.$('form[aria-label="Find a paper"]')).not.toBeNull();
     expect(Boolean(await page.$('[data-genre="survey"]'))).toBe(cards);
     expect(Boolean(await page.$("[data-new-draft]"))).toBe(!cards);
     expect(await page.$('[aria-label="Continue"][role="tablist"]')).toBeNull();

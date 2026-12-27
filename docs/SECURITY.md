@@ -694,11 +694,12 @@ printed for them:
   form is the confirmation. `draft
   preferences accept`, `decline` and `remove` take none either: they change
   only `content/style/preferences.json`, under a lock, and take an id,
-  never a word or a rule. The page's **Yes**, **Not now**, **Remove** and
-  **Undo** are the confirmation. The two sign-offs' words are the agent's
-  sign-off card's, made by the same function. The page posts each of the
-  others only through its one confirmation dialog, whose focus starts on
-  Cancel.
+  never a word or a rule. Nor do a saved query's save and delete, which
+  write only its own file in `content/queries/`. The page's **Yes**,
+  **Not now**, **Remove** and **Undo** are the confirmation. The two
+  sign-offs' words are the agent's sign-off card's, made by the same
+  function. The page posts each of the others only through its one
+  confirmation dialog, whose focus starts on Cancel.
 - **A pick names a passage, never its text.** `POST
   /api/draft/dossier/pick` takes the citekey, the passage's index and a
   SHA-256 of the text the page was shown: the core reads the passage
@@ -737,14 +738,18 @@ printed for them:
   the person's next one, the server refuses every tool call, before it
   looks at the draft handed over or at an earlier answer. So a passage in
   the draft or its evidence cannot have the agent change a file or ask for
-  anything. The evidence sent for Ground it stays in the conversation
+  anything. The evidence sent for Add citation stays in the conversation
   afterwards. Codex starts and steers subagents without asking, so the
   server cannot refuse that. It refuses every call of such a subagent and
-  hides its text, until a new conversation. **Not measured:** whether Codex
-  always asks before it sends input to a shell the person approved earlier
-  (`write_stdin`). The server refuses the request when there is one. If
-  Codex sent input without asking, only the tripwire below would stop the
-  turn, after the input had gone.
+  hides its text, until a new conversation. By its source, Codex 0.173.0
+  lets no subagent start one of its own. Claude Code can begin a turn by
+  itself just before it reads a rewrite's prompt; only what it says after it
+  has read the prompt counts as the answer.
+- **Codex gets no terminal.** Codex 0.173.0 types into a terminal the
+  person once allowed (`write_stdin`) without asking again; this was
+  measured with a stand-in model. So the webapp's Codex home turns
+  `unified_exec_tty` off: Codex then refuses to open one, and a command
+  without one reads no input.
 - **A rewrite is checked before anyone sees it.** The reply's text is kept
   out of the Agent pane, the replay buffer and the logs. The server runs
   `review feedback`'s check on it, and the page gets the reply only when it

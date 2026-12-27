@@ -4,7 +4,7 @@ import { Refusal } from "@/api/client";
 import * as topicsApi from "@/api/topics";
 
 import { unmountAll } from "./helpers";
-import { button, click, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
+import { button, chosen, click, popup, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, EMERGENT, FACTORY, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async () => {
@@ -111,8 +111,8 @@ describe("papers as nodes", () => {
     last().emit("tap", last().node(`p:${FACTORY}`));
     await settled();
     const card = document.querySelector("[data-paper-card]") as HTMLElement;
-    expect(card.querySelector("h3")?.textContent).toBe(FACTORY);
-    expect(card.querySelector("a")?.getAttribute("href")).toBe(`#/paper/${FACTORY}`);
+    expect(chosen()).toBe(FACTORY);
+    expect(button("Open paper", card)).toBeDefined();
     expect(card.querySelector("[data-bridge]")?.textContent).toBe(`This paper bridges ${TWIN} and ${ANOMALY}: it is a member of each.`);
     await click(button(TWIN, card));
     expect([topics.settings.sel, topics.settings.paper]).toEqual([TWIN, null]);
@@ -123,7 +123,7 @@ describe("papers as nodes", () => {
     let fail: (error: Error) => void = () => {};
     vi.spyOn(topicsApi, "discover").mockImplementation((ask) => (ask.paper ? new Promise((_, reject) => (fail = reject)) : Promise.resolve(answerFor(ask))));
     const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&paper=${FACTORY}`, 1440, () => ({ asks: [] }) as never);
-    const details = () => document.querySelector('[data-split-second] [data-topic-details]')?.textContent;
+    const details = () => popup()?.textContent;
     expect(details()).toContain(`Reading ${FACTORY}`);
     fail(new Refusal("404", "", { reason: "not_found", message: `${FACTORY} is in no topic`, exit_code: 1 }));
     await settled();
@@ -137,24 +137,5 @@ describe("papers as nodes", () => {
     await settled();
     expect(document.querySelector("[data-paper-card] [data-bridge]")).toBeNull();
     expect(DATA.paper).toMatchObject({ citekey: FACTORY });
-  });
-});
-
-describe("the merge hierarchy in Details", () => {
-  it("lists the stored merges, leaving out a row that names a topic the Nodes choice hid", async () => {
-    await topicsAt();
-    const merges = () => [...document.querySelectorAll("[data-hierarchy] li")].map((row) => row.textContent?.trim());
-    expect(merges()).toEqual([
-      "node-0: topic-0 + anomaly detection at 0.24",
-      "node-1: topic-1 + interoperability standards at 0.41",
-      "node-2: digital twin + node-1 at 0.95",
-      "node-3: node-0 + node-2 at 1.55",
-    ]);
-    unmountAll();
-    await topicsAt("/corpus/topics/table?origins=seed");
-    expect(merges()).toEqual(["node-2: digital twin + node-1 at 0.95", "node-3: node-0 + node-2 at 1.55"]);
-    unmountAll();
-    await topicsAt("/corpus/topics/table", 1440, () => topicsServer(() => Promise.resolve({ ...EMERGENT, hierarchy: [] })));
-    expect(document.querySelector("[data-hierarchy]")).toBeNull();
   });
 });

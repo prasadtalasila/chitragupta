@@ -16,7 +16,7 @@ vi.mock("@/cards/rewrite/RewriteBar.vue", async (original) => {
 
 const ASK = "/api/agent/rewrite";
 const LIST = "/api/draft/actions/list";
-const FULL = ["Tighten", "Clarify", "Ground it", "Ask for…", "Edit actions", "Copy to…", "Move to…"];
+const FULL = ["Tighten", "Clarify", "Add citation", "Ask for…", "Copy to…", "Move to…", "Edit actions"];
 const DAMAGED = "content/style/actions.json is damaged and cannot be read.";
 const rows = (actions: object[]) => answer({ command: "c", version: "1", notes: [], verb: "draft actions list", actions });
 const turn = () => new Promise((done) => setTimeout(done, 20));
@@ -27,7 +27,10 @@ function pointer(target: Element): boolean {
 }
 
 beforeEach(setUp);
-afterEach(tearDown);
+afterEach(() => {
+  vi.useRealTimers();
+  tearDown();
+});
 
 describe("the bar over the editor", () => {
   it("opens only once its rewrite part has loaded and the actions are read, and then holds every button", async () => {
@@ -49,6 +52,24 @@ describe("the bar over the editor", () => {
     await look();
     await mounting;
     expect(seen).toEqual([FULL]);
+  });
+
+  it("opens without the actions 5 s after it asked for them, and takes them in when they come", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const list = deferred();
+    world.replies[LIST] = [list.reply];
+    const mounting = opened();
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    await mounting;
+    await select("ends here");
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(bar()).toBeNull();
+    await vi.advanceTimersByTimeAsync(3_000);
+    await settle();
+    expect(names(bar())).toEqual(["Ask for…", "Copy to…", "Move to…", "Edit actions"]);
+    list.done(rows(world.rows));
+    await settle();
+    expect(names(bar())).toEqual(FULL);
   });
 
   it("asks for the actions when the editor opens, not at the first selection", async () => {
@@ -75,7 +96,7 @@ describe("the bar over the editor", () => {
     world.replies[LIST] = [() => refusal(DAMAGED)];
     await opened();
     await select("ends here");
-    expect(names(bar())).toEqual(["Ask for…", "Edit actions", "Copy to…", "Move to…"]);
+    expect(names(bar())).toEqual(["Ask for…", "Copy to…", "Move to…", "Edit actions"]);
     expect(text(bar()!.querySelector("[role=alert]"))).toBe(DAMAGED);
     const again = deferred();
     world.replies[LIST] = [again.reply];
@@ -96,7 +117,7 @@ describe("the bar over the editor", () => {
     expect(bar()).toBeNull();
     list.done(rows(world.rows));
     await settle();
-    expect(names(bar())).toEqual(FULL.slice(0, 5));
+    expect(names(bar())).toEqual([...FULL.slice(0, 4), "Edit actions"]);
   });
 });
 
@@ -107,11 +128,13 @@ describe("a click just after the open bar changed by itself", () => {
     const { agent } = await opened();
     agent.running = true;
     await select("ends here");
+    await turn();
     agent.running = false;
     await settle();
     pointer(button(bar(), "Tighten"));
     pointer(button(bar(), "Copy to…"));
     await settle();
+    expect(text(bar()!.querySelector("[data-ignored]"))).toBe("The bar just changed. Press again.");
     expect(sentTo(ASK)).toEqual([]);
     expect(document.querySelector("[data-carry-dialog]")).toBeNull();
     soon(600);
@@ -145,6 +168,7 @@ describe("a click just after the open bar changed by itself", () => {
     const list = deferred();
     world.replies[LIST] = [list.reply];
     await select("ends here");
+    await turn();
     list.done(rows([...world.rows, mine("Numbers first")]));
     await settle();
     expect(names(bar())).toContain("My actions ▾");

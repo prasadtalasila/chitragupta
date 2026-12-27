@@ -87,7 +87,7 @@ click. In a terminal:
 
 1. Take the action's instruction from
    `python -m chitragupta.draft actions list`, or the user's own words.
-2. Hand over one `rewrite`, as in step 3. For "Ground it", cite a paper
+2. Hand over one `rewrite`, as in step 3. For "Add citation", cite a paper
    `evidence.md` keeps and add `--ground`; if none supports the claim, say
    so and write nothing.
 3. Show it. A follow-up is a new `rewrite`; an accepted one goes to

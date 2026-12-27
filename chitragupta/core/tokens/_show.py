@@ -16,7 +16,8 @@ GROUPINGS = ("draft", "skill", "harness", "session")
 NO_SKILL = "(none)"
 NO_EFFORT = "not recorded"
 SUBAGENTS_UNKNOWN = (
-    "marked from a Codex session: what the subagent threads it launched spent may not be included."
+    "marked from a Codex session whose subagent threads were not counted: "
+    "what they spent may be missing."
 )
 INCLUDES_EARLIER = (
     "includes what the same session did before the run started: no start line bounds it."
@@ -81,7 +82,7 @@ def _row(key: str, chunks: list[Chunk], by: str) -> TokensRow:
         lower_bound=any(c.lower_bound for c in chunks),
         irregular=any(c.irregular for c in chunks),
         includes_earlier=any(c.includes_earlier for c in chunks),
-        subagents_unknown=any(c.harness == "codex" and c.draft is not None for c in chunks),
+        subagents_unknown=any(c.draft is not None and not c.subagents for c in chunks),
         harness=chunks[0].harness if single else None,
         model=chunks[-1].model if single else None,
         effort=chunks[-1].effort if single else None,

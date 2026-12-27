@@ -2,6 +2,7 @@ import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
 
 import type { UncitedCard } from "@/api/generated/review/uncited-cards";
 import { useFindSource } from "@/cards/findSource";
+import { settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
 import { keyOf, UNCITED_NAME, type UncitedSource, useSharedUncited } from "./shared";
@@ -21,11 +22,12 @@ export function uncitedContext(source: UncitedSource) {
   const finder = useFindSource(() => shared.state.payload!.latex);
 
   // Edited since the cards were placed: not yet saved, or saved and not yet read again.
-  const edited = (card: UncitedCard) => source.editor!.unsaved(UNCITED_NAME, keyOf(card)) || source.editor!.saved(UNCITED_NAME, keyOf(card));
+  const settled = (card: UncitedCard) => settledBy(source.editor!.unsaved(UNCITED_NAME, keyOf(card)), source.editor!.saved(UNCITED_NAME, keyOf(card)));
+  const edited = (card: UncitedCard) => settled(card) !== null;
   const rows = () => {
     void source.revision;
     if (!source.editor) return [];
-    return (shared.state.payload?.cards ?? []).map((card) => ({ card, edited: edited(card) }));
+    return (shared.state.payload?.cards ?? []).map((card) => ({ card, edited: edited(card), settled: settled(card) }));
   };
 
   watch(() => source.enabled && source.reads, (reads) => reads && shared.join(source), { immediate: true });

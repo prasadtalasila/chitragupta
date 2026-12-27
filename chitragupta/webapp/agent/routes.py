@@ -14,6 +14,7 @@ from chitragupta.core.policy import scope
 from chitragupta.webapp.agent import events
 from chitragupta.webapp.agent._session_kit import (
     Busy,
+    Checking,
     CardMoved,
     ChoiceFixed,
     DraftBound,
@@ -84,6 +85,7 @@ REFUSALS = {
     NoSession: (404, "this tab has no agent session; open one first"),
     Stopping: (503, "the server is stopping"),
     Busy: (409, "a turn is running; wait for it to end, or interrupt it"),
+    Checking: (409, "The last answer is still being checked."),
     Starting: (409, "the agent is starting; wait until it is ready"),
     NoRequest: (404, "no approval request of this session has that id"),
     NotOffered: (422, "that answer is not offered for this request"),

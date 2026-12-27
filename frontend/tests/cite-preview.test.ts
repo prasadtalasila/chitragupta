@@ -133,7 +133,7 @@ describe("the preview at a citekey in Read view", () => {
     const { host, context, scroller } = await reading();
     context.payload = null;
     scroller.value = null;
-    host.point({ citekey: OVERVIEW, at: { line: 3, column: null }, rect: new DOMRect(10, 20, 30, 20) });
+    host.point({ citekey: OVERVIEW, at: { line: 3, column: null }, rect: new DOMRect(10, 20, 30, 20), touch: false });
     await pass(350);
     expect(part("says")).toBe("Not checked yet.");
     expect(host.shown!.rect.y).toBe(20);

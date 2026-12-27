@@ -40,8 +40,12 @@ In an open draft.
 | --- | --- | --- |
 | Switch the draft between Read and Edit | `Ctrl+Shift+E` | `Ctrl+Shift+E` |
 | Hide or show the cards beside the draft, in Edit or Read | `Ctrl+Shift+7` | `Ctrl+Shift+7` |
-| Edit the draft at that line, from Read | Double-click, or `Enter` on a block | Double-click, or `Enter` on a block |
+| Edit the draft at that line, from Read | `Enter` on a block | `Enter` on a block |
 | Open the cited paper at the passage matched to that sentence | `Shift+click`, or `Enter` on a citekey | `Shift+click`, or `Enter` on a citekey |
+
+Without the keyboard, click a paragraph in Read and press **Edit here**;
+`Esc` clears the mark. To open a cited paper, press **Open paper** in the
+preview that pointing at its citekey, or tapping it, opens.
 
 ## 📄 Papers
 
@@ -51,6 +55,10 @@ In an open paper.
 | --- | --- | --- |
 | Move between the Paper pane's passages, and select the focused one | `↑` `↓` `Home` `End` `Enter` | `↑` `↓` `Home` `End` `Enter` |
 | Go to the next or previous marked word, in a paper opened from a query | `F3` / `Shift+F3` | `F3` / `Shift+F3` |
+
+In a table of the Corpus screen, `Enter` opens the details of the chosen
+row, the arrows and `Page Down` scroll them, and `Esc` goes back one
+step: from the paper to its details, then to the table.
 
 ## 🤖 Agent
 
@@ -64,8 +72,8 @@ In an open paper.
 
 ## ↔ Resize handles
 
-While the focus is on the handle between two panes. A double-click on a
-pane's handle sets its default width.
+While the focus is on the handle between two panes. A click or a tap on
+the handle offers **Reset width** and **Hide pane**.
 
 | Command | Windows, Linux | macOS |
 | --- | --- | --- |

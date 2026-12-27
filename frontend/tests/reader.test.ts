@@ -127,7 +127,7 @@ describe("the ways back", () => {
     await rested();
     await router.replace(`/paper/${SYNC}?q=twin&sel=${SYNC}`);
     await rested();
-    const back = vi.spyOn(router, "back");
+    const back = vi.spyOn(router, "go");
     button("Results").click();
     await rested();
     expect(back).toHaveBeenCalled();

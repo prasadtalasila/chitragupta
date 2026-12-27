@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chooseOverview, go, OVERVIEW, PAPERS } from "./docs-shots";
 import { type App, atWidth, launch } from "./harness";
 
+// The px of a line of the reader: a passage is placed before it is measured.
+const LINE = 24;
 const DIALOG = "[data-confirm-write]";
 
 describe("Retrieval beside the outline, on a copy of the sample project", () => {
@@ -45,7 +47,12 @@ describe("Retrieval beside the outline, on a copy of the sample project", () => 
     await page.waitForSelector("[data-back-to-hits]");
     await page.click("[data-back-to-hits]");
     await chooseOverview(page);
-    const place = () => page.$eval('[data-retrieval-pane] [role="feed"]', (feed) => feed.parentElement!.scrollTop);
+    const place = () =>
+      page.$eval('[data-retrieval-pane] [role="feed"]', (feed) => {
+        const { top } = feed.parentElement!.getBoundingClientRect();
+        const first = [...feed.querySelectorAll("[data-passage]")].map((found) => ({ words: found.textContent, box: found.getBoundingClientRect() })).filter(({ box }) => box.bottom > top).sort((a, b) => a.box.top - b.box.top)[0]!;
+        return { words: first.words, above: top - first.box.top };
+      });
     await page.$eval('[data-retrieval-pane] [role="feed"]', (feed) => (feed.parentElement!.scrollTop = 300));
     await page.waitForFunction(() => document.querySelector('[data-retrieval-pane] [role="feed"]')!.parentElement!.scrollTop > 0);
     const at = await place();
@@ -55,7 +62,9 @@ describe("Retrieval beside the outline, on a copy of the sample project", () => 
     expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-retrieval-toggle"))).toBe(true);
     await page.keyboard.press("Enter");
     await page.waitForSelector('[data-retrieval-pane] [role="feed"]', { visible: true });
-    expect(Math.abs((await place()) - at)).toBeLessThan(5);
+    const back = await place();
+    expect(back.words).toBe(at.words);
+    expect(Math.abs(back.above - at.above)).toBeLessThan(LINE);
     expect(await page.evaluate(() => document.activeElement?.getAttribute("data-retrieval-tab"))).toBe("paper");
     expect(await page.evaluate(() => history.length)).toBe(depth);
     await page.locator('[data-retrieval-tab="search"]').click();

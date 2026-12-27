@@ -17,7 +17,7 @@ from chitragupta.core.draft.dossier._versions import (
     take,
 )
 from chitragupta.core.draft.dossier._versions_commands import taken_by
-from chitragupta.core.tokens import _mark
+from chitragupta.core.tokens import _log, _mark
 from tests.conftest import versioned_draft
 from tests.core.tokens.test_mark import _in_claude
 from tests.old_snapshots import old_agent_run
@@ -322,10 +322,11 @@ def test_mark_revision_and_stage_in_a_session_write_token_start_lines(
     _in_claude(tmp_path, monkeypatch)
 
     _retrieval.mark_revision(draft, "first")
+    _log.append({"kind": "mark", "harness": "claude-code", "session": "cc1"})
     _stage.take_skeleton(draft, SKELETON_EDITED)
     _stage.take_skeleton(draft, SKELETON)
 
-    assert [row["kind"] for row in _token_lines()] == ["start", "start"]
+    assert [row["kind"] for row in _token_lines()] == ["start", "mark", "start"]
 
 
 def test_a_webapp_turn_start_writes_no_token_start_line(isolated_config, tmp_path, monkeypatch):

@@ -1,36 +1,28 @@
 import { useRoute } from "vue-router";
 
 import { useHelp } from "@/composables/useHelp";
+import { useSearchBar } from "@/composables/useSearchBar";
 import { useWayBack } from "@/composables/useWayBack";
 import { escapeStep } from "@/keys/escape";
-import { focusSearchBox, isSearchBox, leaveSearch } from "@/search/focus";
+import { inSearchBar, isSearchBox, leaveSearch } from "@/search/focus";
 import { isTextEntry } from "@/shell/panes";
-import { useLayoutStore } from "@/stores/layout";
 import { useMarksStore } from "@/stores/marks";
 import { useQuickStore } from "@/stores/quick";
 import { useShellStore } from "@/stores/shell";
 
 // Ctrl+K and the Esc chain; each returns whether it took the key.
 export function useSearchKeys(): { find(): boolean; escape(): boolean } {
-  const layout = useLayoutStore();
   const shell = useShellStore();
   const marks = useMarksStore();
   const quick = useQuickStore();
   const help = useHelp();
   const route = useRoute();
   const wayBack = useWayBack();
-
-  async function reach(): Promise<void> {
-    if (layout.tier === "narrow") shell.searchOpen = true;
-    // The drawer is modal: focus cannot leave it while it is open.
-    shell.corpusDrawerOpen = false;
-    await new Promise((done) => requestAnimationFrame(done));
-    focusSearchBox();
-  }
+  const bar = useSearchBar();
 
   function find(): boolean {
     if (shell.menuOpen || shell.newConversationOpen || shell.shortcutsOpen || help.slug.value !== null) return false;
-    void reach();
+    void bar.show();
     return true;
   }
 
@@ -38,11 +30,12 @@ export function useSearchKeys(): { find(): boolean; escape(): boolean } {
     const active = document.activeElement;
     const inBox = isSearchBox(active);
     const step = escapeStep({
-      // Focus inside any dialog, a sheet's form included, leaves Esc to that dialog.
-      dialog: shell.anyOpen || help.slug.value !== null || Boolean(active?.closest('[role="dialog"]')),
-      // A citekey's preview takes Esc itself, after this.
-      popup: (quick.open && quick.choices.length > 0) || document.querySelector("[data-cite-preview]") !== null,
-      reader: route.name === "paper" && (active === document.body || Boolean(active?.closest('[data-pane="paper"], [data-pane="list"]'))),
+      // Focus inside any dialog, a sheet's form included, leaves Esc to that dialog; the marked words of a paper read in
+      // the details popup are nearer than it.
+      dialog: shell.anyOpen || help.slug.value !== null || Boolean(active?.closest(marks.active ? '[role="dialog"]:not([data-reading])' : '[role="dialog"]')),
+      // Each takes Esc itself, after this.
+      popup: (quick.open && quick.choices.length > 0) || document.querySelector("[data-cite-preview], [data-tint-author]") !== null,
+      reader: route.name === "paper" && !inSearchBar(active) && (active === document.body || Boolean(active?.closest('[data-pane="paper"], [data-pane="list"]'))),
       inSearch: inBox,
       inTextBox: isTextEntry(active),
       searching: inBox ? quick.text !== "" : marks.active,

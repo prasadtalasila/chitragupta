@@ -245,7 +245,7 @@ class RewriteThread(TypedDict):
     place: FeedbackPlace
     # With `done`, as `run` is.
     reply: Rewritten | None
-    # How many kept papers were sent, and how many the draft has, for Ground it.
+    # How many kept papers were sent, and how many the draft has, for Add citation.
     kept: tuple[int, int] | None
     run: FeedbackRun | None
     # With `failed`.

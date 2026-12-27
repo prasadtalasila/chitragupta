@@ -24,7 +24,7 @@ describe("SHORTCUTS", () => {
       "Ctrl+Shift+0",
       "Ctrl+Shift+`",
       "Ctrl+Shift+E",
-      "Double-click, or Enter on a block",
+      "Enter on a block",
       "Shift+click, or Enter on a citekey",
       "F1",
       "Ctrl+/",

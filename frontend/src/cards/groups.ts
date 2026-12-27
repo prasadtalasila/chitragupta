@@ -54,5 +54,6 @@ export function linesOf(group: Group): string {
   if (group.title) return group.title;
   const lines = group.rows.map((one) => one.row.line).filter((line) => line > 0);
   const named = !lines.length ? "Whole draft" : Math.min(...lines) === Math.max(...lines) ? `Line ${lines[0]}` : `Lines ${Math.min(...lines)}–${Math.max(...lines)}`;
-  return `${named} · ${group.rows.length}`;
+  const open = group.rows.filter((one) => !one.row.settled).length;
+  return open ? `${named} · ${open}` : named;
 }

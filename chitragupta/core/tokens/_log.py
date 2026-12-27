@@ -37,6 +37,7 @@ def _is_mark(raw: bytes, harness: str, session: str) -> bool:
         and row.get("kind") == "mark"
         and row.get("harness") == harness
         and row.get("session") == session
+        and row.get("agent") is None
     )
 
 
@@ -86,6 +87,19 @@ def rows(target: Path | None = None) -> list[dict]:
         if isinstance(row, dict):
             found.append(row)
     return found
+
+
+def open_start(
+    harness: str, session: str, agent: str | None, target: Path | None = None
+) -> str | None:
+    """The draft of this caller's latest start, or None once a mark followed it."""
+    caller = (harness, session, agent)
+    for row in reversed(rows(target)):
+        if (row.get("harness"), row.get("session"), row.get("agent")) != caller:
+            continue
+        if row.get("kind") in ("mark", "start"):
+            return row.get("draft") if row["kind"] == "start" else None
+    return None
 
 
 def _write(fd: int, data: bytes) -> None:

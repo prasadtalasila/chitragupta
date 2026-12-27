@@ -41,6 +41,18 @@ export function ownTab(screen: Screen): Tab {
   return OWN[screen] ?? "corpus";
 }
 
+// The narrow tier's tab that holds the flexible pane.
+export function mainTab(screen: Screen): Tab {
+  return SCREENS[screen].second ?? ownTab(screen);
+}
+
+// The narrow tier's tab an address opens; one that is no tab of the screen's, or none, opens its first.
+export function shownTab(screen: Screen, named: unknown): Tab {
+  const { second, start } = SCREENS[screen];
+  const own = ownTab(screen);
+  return (["agent", own, second] as const).find((tab) => tab !== undefined && tab === named) ?? start ?? own;
+}
+
 // The narrow tier's tab for a pane, undefined where it is the tab a link with no `pane` opens.
 export function tabOf(pane: string, screen: Screen): Tab | undefined {
   const spec = SCREENS[screen];

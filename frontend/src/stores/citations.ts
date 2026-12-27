@@ -9,8 +9,11 @@ import { type CitationsSettings, defaults, nameOf } from "@/citations/query";
 import { NAME } from "@/citations/values";
 
 import { logged } from "./console";
+import { letGo } from "./letGo";
 import { type Loaded, loaded } from "./loaded";
 import type { Viewport } from "./topics";
+
+export type Section = "links";
 
 export const GONE = "This paper is no longer in the network.";
 
@@ -27,6 +30,14 @@ function loads(settings: CitationsSettings) {
   // The importer may have rewritten the file, so what was read from the old one is asked again.
   watch(() => whole.value, () => (answers.value += 1), { flush: "sync" });
   const network = computed(() => (whole.value?.view === "network" ? whole.value : null));
+
+  // The whole network, never a filtered answer: the details of a paper a filter hides are still true.
+  const { adopted } = letGo(
+    whole,
+    (found) => (found.view === "network" ? new Set(found.papers.map((each) => each.id)) : null),
+    () => settings.sel,
+    () => (settings.sel = null),
+  );
 
   // The file went after `whole` was read: reading it again shows the missing-file message.
   function present<T extends { view: string }>(found: T | CitationsAbsent): T {
@@ -60,7 +71,7 @@ function loads(settings: CitationsSettings) {
   const newest = shallowRef<CitationsNetwork | null>(null);
   watch(network, (found) => (newest.value = found), { flush: "sync" });
   watch(() => shown.value, (found) => (newest.value = found ?? newest.value), { flush: "sync" });
-  return { inside, network, newest, whole, shown, paper };
+  return { adopted, inside, network, newest, whole, shown, paper };
 }
 
 export const useCitationsStore = defineStore("citations", () => {
@@ -70,13 +81,19 @@ export const useCitationsStore = defineStore("citations", () => {
   // The pane's width when the canvas last fitted itself to it; null once the person has moved the view.
   const fittedTo = ref<number | null>(null);
   const placed = shallowRef<Placed | null>(null);
-  const { inside, newest, whole, shown, paper } = loads(settings);
+  const { adopted, inside, newest, whole, shown, paper } = loads(settings);
   const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
   // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
   const resets = ref(0);
+  const section = ref<Section | null>(null);
+  // The core's answer leaves out the chosen paper: a filter, or words to find, hide it.
+  const hidden = computed(() => shown.state === "ready" && settings.sel !== null && !shown.value!.papers.some((one) => one.id === settings.sel));
+  watch(() => settings.sel, () => (section.value = null), { flush: "sync" });
 
   return {
     settings,
+    section,
+    hidden,
     whole,
     shown,
     paper,
@@ -91,12 +108,15 @@ export const useCitationsStore = defineStore("citations", () => {
     },
     leave(): void {
       inside.value = false;
+      section.value = null;
+      adopted();
     },
     checkAgain(): void {
       whole.retry();
     },
     adopt(next: CitationsSettings): void {
       Object.assign(settings, next);
+      adopted();
       resets.value += 1;
     },
     setFilter(name: string, values: readonly string[]): void {
@@ -110,6 +130,10 @@ export const useCitationsStore = defineStore("citations", () => {
       const preset = newest.value?.presets.find((each) => each.name === name);
       if (!preset) return;
       Object.assign(settings, { filters: [...preset.filters], find: "", sort: preset.sort, desc: preset.desc });
+      resets.value += 1;
+    },
+    dropFind(): void {
+      settings.find = "";
       resets.value += 1;
     },
     // A refusal may be the sort's, so the sort goes with the filters; else only one the network lacks does.

@@ -12,14 +12,21 @@ export interface At {
   toLine?: number;
 }
 
-export interface Pointed {
+export interface Drawn {
   citekey: string;
   at: At;
   rect: DOMRect;
 }
 
+export interface Pointed extends Drawn {
+  touch: boolean;
+}
+
 export interface CiteHost {
   readonly active: boolean;
+  // The open preview, if any.
+  readonly shown: object | null;
+  close(): void;
   point(pointed: Pointed): void;
   leave(): void;
   open(pointed: Pointed): void;
@@ -47,9 +54,9 @@ export function placeOf(at: string): At {
   return { line: Number(line), column: column === undefined ? null : Number(column), ...(toLine && { toLine: Number(toLine) }) };
 }
 
-function chipOf(target: EventTarget | null): Pointed | null {
+function chipOf(target: EventTarget | null, touch = false): Pointed | null {
   const chip = (target as Element).closest<HTMLElement>(".draft-cite[data-at]");
-  return chip && { citekey: chip.dataset.citekey!, at: placeOf(chip.dataset.at!), rect: chip.getBoundingClientRect() };
+  return chip && { citekey: chip.dataset.citekey!, at: placeOf(chip.dataset.at!), rect: chip.getBoundingClientRect(), touch };
 }
 
 function same(one: Pointed | null, other: Pointed | null): boolean {
@@ -62,7 +69,7 @@ export function focusedChip(pointed: Pointed): Element | null {
   return same(pointed, chipOf(focused)) ? focused : null;
 }
 
-export type KeyAt = (x: number, y: number) => Pointed | null;
+export type KeyAt = (x: number, y: number) => Drawn | null;
 
 // The listeners of a read view's root, for `v-on`; none without a host. `keyAt` finds a key drawn as plain text. Called
 // in the view's setup.
@@ -83,9 +90,10 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
     shown = next;
     if (next && (over || by === "hold")) host!.point(next);
   }
-  function under(event: MouseEvent): Pointed | null {
-    if ((event.target as Element).closest(".draft-cite")) return chipOf(event.target);
-    return keyAt?.(event.clientX, event.clientY) ?? null;
+  function under(event: MouseEvent, touch = false): Pointed | null {
+    if ((event.target as Element).closest(".draft-cite")) return chipOf(event.target, touch);
+    const found = keyAt?.(event.clientX, event.clientY);
+    return found ? { ...found, touch } : null;
   }
   function hover(event: PointerEvent): void {
     if (event.pointerType === "touch") return;
@@ -119,7 +127,7 @@ export function citeListeners(host: CiteHost | null, root: Ref<HTMLElement | nul
     },
     pointerup(event: PointerEvent) {
       if (event.pointerType !== "touch") return;
-      held = under(event);
+      held = under(event, true);
       show("hold");
     },
     focusin(event: FocusEvent) {

@@ -1,20 +1,22 @@
 import { useRoute, useRouter } from "vue-router";
 
 import { parseQuery, rowsKey, toQuery } from "@/explorer/query";
+import { popupDepth, stepBack } from "@/panes/stepBack";
 import { useShellStore } from "@/stores/shell";
 
-// R1's ways back to the explorer URL its query names. When the previous history entry is that list the page goes
-// back, so Back and ← Results never disagree, and the shell then selects the open paper; otherwise it pushes, and a
-// paper reached from quick-find still has a way back. A paper opened from the Query page goes back there.
+// R1's ways back to the explorer URL its query names, with the open paper selected. When that list is in the history
+// the page goes back to it, past the popup it was opened from, which the browser's own Back shows again; otherwise it
+// pushes, and a paper reached from quick-find still has a way back. A paper opened from the Query page goes back there.
 export function useWayBack(): () => Promise<void> {
   const route = useRoute();
   const router = useRouter();
   const shell = useShellStore();
   return async () => {
     const state = parseQuery(route.query);
-    const target = { name: "search", query: toQuery({ ...state, sel: String(route.params.citekey) }) };
+    const query = toQuery({ ...state, sel: String(route.params.citekey) });
     const came = shell.readerFrom;
-    if (shell.readerFromQuery || (came !== null && rowsKey(parseQuery(came)) === rowsKey(state))) router.back();
-    else await router.push(target);
+    if (shell.readerFromQuery) router.back();
+    else if (came !== null && rowsKey(parseQuery(came.query)) === rowsKey(state)) stepBack(router, popupDepth(router) || 1, { name: came.name, query });
+    else await router.push({ name: "search", query });
   };
 }

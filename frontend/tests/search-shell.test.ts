@@ -87,7 +87,7 @@ describe("Ctrl+K", () => {
     expect(document.activeElement).toBe(box());
   });
 
-  it("expands the box first on a narrow screen", async () => {
+  it("opens the search bar first on a narrow screen", async () => {
     await shellAt(375);
     expect(box()).toBeNull();
     key({ key: "k", code: "KeyK", ctrlKey: true });

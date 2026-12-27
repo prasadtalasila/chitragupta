@@ -84,9 +84,7 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
     const citekey = `${READ} [data-citekey="sample_dt_factory_2022"]`;
     await page.hover(citekey);
     await textOf(page, "body", "p. 2: a whole page, not a passage");
-    await page.keyboard.down("Shift");
-    await page.click(citekey);
-    await page.keyboard.up("Shift");
+    await page.locator("[data-cite-preview] button::-p-text(Open paper)").click();
     await textOf(page, '[role="dialog"]', "matched page");
     await shot(page, WEB, "tutorial-source-desktop");
     await page.keyboard.press("Escape");

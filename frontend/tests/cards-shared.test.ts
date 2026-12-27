@@ -12,7 +12,7 @@ import { SYNC } from "./corpus-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 import { by, DRAFT, SAVED, sources, spanOf, TEXT } from "./sources-data";
-import { button, click, deferred, disk, setUp, tearDown, text } from "./sources-dom";
+import { button, click, deferred, disk, row, setUp, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({
   getSources: vi.fn(),
@@ -49,7 +49,7 @@ async function documentAt(start: Mode) {
 const side = (name: "edit" | "read") => document.querySelector<HTMLElement>(`[data-${name}-side]`)!;
 const panelShown = (name: "edit" | "read") => side(name).querySelector('[aria-label="Cards"]') !== null;
 const readHidden = () => JSON.parse(localStorage.getItem(cardsKey("read")) ?? '{"hidden":true}').hidden;
-const cardIn = (name: "edit" | "read", citekey: string) => [...side(name).querySelectorAll<HTMLElement>("[data-source-card]")].find((found) => found.textContent!.includes(citekey))!;
+const cardIn = (name: "edit" | "read", citekey: string) => row(citekey, side(name));
 
 async function chord(target: Element = document.activeElement ?? document.body): Promise<void> {
   target.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit7", key: "&", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));

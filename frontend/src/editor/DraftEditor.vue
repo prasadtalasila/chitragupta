@@ -100,12 +100,12 @@ async function load(): Promise<void> {
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
     const mode = modeOf(props.name ?? props.draft);
-    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline);
+    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
     if (pending !== null) editor.goto(pending);
-    editor.markBase(Boolean(kept));
+    editor.markBase(kept ? (kept.base ?? true) : false);
     reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
     if (!kept) await restyle(found.text);
@@ -158,7 +158,7 @@ async function save(over?: string): Promise<void> {
     }
     // Left while the save was answering: the text kept is on disk now, or newer than it, and no editor shows it.
     const kept = buffers.get(key);
-    if (kept) return void (kept.text === text ? buffers.delete(key) : (kept.expect = expect.value));
+    if (kept) return void (kept.text === text ? buffers.delete(key) : Object.assign(kept, { expect: expect.value, base: null }));
     // Typed into while the save was answering: those words are not on disk yet.
     setDirty(editor!.text() !== text);
     theirs.value = null;
@@ -218,7 +218,7 @@ function tell(): void {
 onMounted(() => void (loaded = load()));
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", unload);
-  if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value });
+  if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value, base: editor!.base() });
   editor?.destroy();
 });
 defineExpose({
@@ -247,7 +247,7 @@ defineExpose({
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
       <FeedbackAsk v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
     </div>
-    <CardPanel view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
+    <CardPanel :draft="draft" view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />
     </CardPanel>
     <SeeSource />

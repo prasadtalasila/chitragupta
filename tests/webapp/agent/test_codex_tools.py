@@ -59,35 +59,39 @@ def test_every_command_asked_under_the_webapps_config():
 
 
 def test_codex_reports_every_fixed_key_as_the_home_writes_it():
-    assert checks.mismatches(_config("extras_off.jsonl")) == []
+    assert checks.mismatches(_config("terminal_off.jsonl")) == []
 
 
 def test_a_feature_not_reported_is_unreported_and_not_a_mismatch():
-    config = _config("extras_off.jsonl")
+    config = _config("terminal_off.jsonl")
     del config["features"]["goals"]
     assert checks.unreported(config) == ["features.goals"]
     assert checks.mismatches(config) == []
 
 
 def test_no_features_table_leaves_every_feature_unreported():
-    config = _config("extras_off.jsonl")
+    config = _config("terminal_off.jsonl")
     del config["features"]
     assert len(checks.unreported(config)) == len(checks.codex_home.FIXED["features"])
     assert checks.mismatches(config) == []
 
 
 def test_a_features_value_that_is_not_a_table_is_a_mismatch():
-    config = _config("extras_off.jsonl")
+    config = _config("terminal_off.jsonl")
     config["features"] = "off"
     assert checks.unreported(config) == []
     assert "features.goals is null, not false" in checks.mismatches(config)
 
 
 def test_a_missing_key_outside_features_is_a_mismatch_not_unreported():
-    config = _config("extras_off.jsonl")
+    config = _config("terminal_off.jsonl")
     del config["web_search"]
     assert checks.unreported(config) == []
     assert checks.mismatches(config) == ['web_search is null, not "disabled"']
+
+
+def _lines(name):
+    return [json.loads(line) for line in (CODEX / name).read_text(encoding="utf-8").splitlines()]
 
 
 def _configs(name):
@@ -134,14 +138,14 @@ def test_an_untrusted_projects_layer_sets_no_key():
     ],
 )
 def test_an_mcp_server_a_profile_or_a_policy_is_a_mismatch(key, value, want):
-    config = _config("extras_off.jsonl")
+    config = _config("terminal_off.jsonl")
     config[key] = value
     assert checks.mismatches(config) == [f"{key} is {json.dumps(value)}, not {want}"]
 
 
 @pytest.mark.parametrize("key", ["mcp_servers", "profiles", "profile", "approval_policy"])
 def test_a_key_that_must_be_empty_and_is_not_reported_is_a_mismatch(key):
-    config = _config("extras_off.jsonl")
+    config = _config("terminal_off.jsonl")
     del config[key]
     assert checks.mismatches(config) == [f"{key} is not reported"]
 
@@ -201,7 +205,7 @@ def _home(read):
 
 
 def test_every_key_of_the_webapps_own_config_comes_from_its_home():
-    read = _read("extras_off.jsonl")
+    read = _read("terminal_off.jsonl")
     assert checks.foreign(read, _home(read)) == []
 
 
@@ -238,3 +242,13 @@ def test_unreported_origins_are_refused(origins, tmp_path):
     assert checks.foreign({"origins": origins}, tmp_path) == [
         "config/read did not report where its keys come from"
     ]
+
+
+def test_codex_types_into_an_allowed_terminal_unasked_and_opens_none_under_the_webapps_home():
+    said = [line["msg"] for line in _lines("terminal_stdin.jsonl")]
+    asked = [msg["params"]["command"] for msg in said if "requestApproval" in msg.get("method", "")]
+    assert asked == ["/bin/zsh -lc 'cat > got.txt'"]
+    assert said[-1]["file"] == "unasked\n"
+    refused = _lines("terminal_off.jsonl")[-1]["msg"]
+    assert refused["file"] is False
+    assert refused["outputs"][0].startswith("TTY execution is disabled by config")

@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { writeProblem } from "@/api/problems";
 import { type Answer, settlePoint } from "@/api/skeleton";
 import { confirmThen } from "@/authored/confirm";
+import { settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 import { bufferKey, buffers } from "@/editor/buffers";
 import type { Editor } from "@/editor/codemirror";
@@ -67,11 +68,11 @@ export function skeletonContext(source: SkeletonSource) {
     if (!editor) return [];
     return items().flatMap((item) => {
       const now = editor.claim(SKELETON_NAME, item.id);
-      const edited = item.line > 0 && (editor.unsaved(SKELETON_NAME, item.id) || editor.saved(SKELETON_NAME, item.id));
+      const settled = item.line > 0 ? settledBy(editor.unsaved(SKELETON_NAME, item.id), editor.saved(SKELETON_NAME, item.id)) : null;
       // Not tracked yet, or dropped from the open text.
       if (now === null || (item.line > 0 && now === "")) return [];
       // Each on a card of its own, whatever is near: every one is a question to answer.
-      return [{ id: item.id, group: item.id, line: item.line, worst: 3.5, item, edited }];
+      return [{ id: item.id, group: item.id, line: item.line, worst: 3.5, item, edited: settled !== null, settled }];
     });
   }
 

@@ -1209,7 +1209,7 @@ read-only.
 | `skeleton <draft>` | Write `outline.md` from the draft's title and headings, with no brief, claim or query. Never replaces an existing `outline.md`. Not a [skeleton of points](#-a-skeleton-of-points-first) |
 | `points <draft>` | A [skeleton](#-a-skeleton-of-points-first)'s points, and what the author kept, moved, cut and added since it was written. Read-only without `--settle` |
 | `stage <draft> skeleton` | Check a skeleton's points, run the citation gate, keep a `skeleton` snapshot and record the stage. **Exits 1**, writing nothing, for a draft with no point, a point without support, a paragraph that is no entry, a citekey the gate refuses, or a draft already at `skeleton` or later |
-| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded and writes nothing |
+| `stage <draft> expanding` | Keep a `skeleton-edited` snapshot, record the author's cuts in `steering.md` and record the stage, before any prose is written. **Exits 1**, keeping only the snapshot and listing the questions, while a possible rewording or a paragraph that is no entry is unsettled. Run again at `expanding`, it prints what was recorded, changes neither the draft nor the recorded cuts, and starts a [token run](#-chitragupta-draft-tokens) unless this session already has one open for this draft |
 | `rename-heading <draft> --from OLD --to NEW [--apply]` | Give one `outline.md` section the heading the draft has now, and its `figures (OLD):` lines in `evidence.md` with it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the draft has no heading `NEW`, or the outline lacks `OLD`, holds it twice, or already has `NEW` |
 | `drop-pick <draft> --heading H --citekey K --digest D [--apply]` | Remove one pick's line from section `H` of `outline.md`, and its `picks:` label when nothing is left under it. Never writes the draft. **Dry run unless `--apply`**. **Exits 1** when the section has no such pick or holds it twice, **2** for a digest of the wrong shape |
 | `mark-revision <draft> [--label TEXT]` | Record a revision boundary in `retrieval.md`, so `status` totals retrieval cost per revision, and snapshot the draft (skipped when nothing changed since the latest snapshot) |
@@ -1667,8 +1667,9 @@ preferences`, so a clean report is never mistaken for a clean draft. The
 Each group line ends with the group's id, and beneath it each place it
 occurs, as a line number and an occurrence id (`line 12  3fa9c21.a7b2`).
 An occurrence id hashes the sentence it sits in, so an edit elsewhere
-keeps it and an edit to that sentence changes it. Three verbs act on an
-id, named as the first word; a refusal exits 2:
+keeps it and an edit to that sentence changes it. `--json` also gives
+where the sentence is, as `sentence`: lines from 1, columns from 0. Three
+verbs act on an id, named as the first word; a refusal exits 2:
 
 | Verb | What it does |
 | --- | --- |
@@ -1977,14 +1978,14 @@ An agent may run the reading forms. `--save`, `summary`, `delete` and
 select](web/DRAFT-ITERATION.md#-rewriting-words-you-select).
 
 The named instructions you run on selected text. Three are built in:
-`tighten`, `clarify` and `ground` (shown as "Ground it"). The rest are
-yours. The command keeps the instructions; the webapp's bar and the
-`section-feedback` skill use them.
+`tighten`, `clarify` and `ground` (shown as "Add citation"; its earlier
+name, "Ground it", still works). The rest are yours. The command keeps the
+instructions; the webapp's bar and the `section-feedback` skill use them.
 
 | Command | Does | Exit |
 | --- | --- | --- |
 | `list` | print each action with its instruction: the built-in ones, then yours | 0 |
-| `save <name> --instruction "TEXT"` | save an action, or change the one of that name, built-in ones included. Case and extra spaces in a name do not count | 2 for a name over 24 characters or on two lines, the name `own`, an instruction over 500 characters, or a 21st saved action |
+| `save <name> --instruction "TEXT"` | save an action, or change the one of that name, built-in ones included. Case and extra spaces in a name do not count | 2 for a name over 24 characters or on two lines, the name `own`, an instruction over 500 characters, a control or invisible character, or a 21st saved action |
 | `delete <name>` | delete one of yours, or give a built-in one its first wording back | 1 when no saved or changed action has that name |
 
 ```bash
@@ -2131,18 +2132,30 @@ chitragupta draft tokens mark content/drafts/survey.md --skill draft-reviser
 It reads the total from the harness's own log, so a model cannot type a
 wrong number. Outside any session, or when that log cannot be read, it
 writes no line and prints a note saying why. Run inside one Claude Code
-subagent or one OpenCode child session, it also records that
-subagent's own total (below). It also records the end of
+subagent, one Codex subagent thread or one OpenCode child session, it
+also records that subagent's own total (below), under the session that
+launched it. It also records the end of
 the run for `review authorship`, and keeps a snapshot of what it wrote
 ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)). Each
 harness's end-of-turn hook writes a `checkpoint` line the same way
 ([HARNESS.md](HARNESS.md#-the-end-of-turn-token-hook)).
 
 A skill's first command, inside a harness session, writes a `start`
-line the same way: `dossier init`, `dossier mark-revision`, and
-`dossier stage` when it saves the author's skeleton. It is never written
-in the webapp's agent pane, and a start line that cannot be read or
-written is a note, never a failure of the command.
+line the same way: `dossier init`, `dossier mark-revision`,
+`book assemble` (naming the book's `book.tex`), and `dossier stage` when
+it saves the author's skeleton or resumes an expansion with
+`dossier stage <draft> expanding`. A start that repeats the caller's open
+one, for the same draft with no mark in between, is not written. A start
+line that cannot be read or written is a note, never a failure of the
+command.
+
+In the webapp's agent pane these commands write no `start` line, because
+the webapp writes one itself as each turn begins, before the agent gets
+the prompt. It names the draft bound then, or none, so a turn on a draft
+is not charged for earlier turns that had no draft. A turn on the draft
+the previous turn marked writes none: what a background subagent spent
+between the two stays with that draft. When a start line fails, the
+webapp logs a warning and still sends the prompt.
 
 **The log.** `content/tokens.jsonl` is append-only, one JSON object per
 line, each written by a single append so two sessions never interleave:
@@ -2153,13 +2166,14 @@ line, each written by a single append so two sessions never interleave:
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null), `start` (a skill started a run on `draft`) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
+| `kind` | `mark` (a skill ran `mark`, or the webapp marked an agent-pane turn, with `skill` null), `start` (a skill started a run on `draft`, or the webapp started an agent-pane turn, with `skill` null) or `checkpoint` (an end-of-turn hook); a checkpoint's `draft` and `skill` are null |
 | `harness` | `claude-code`, `codex` or `opencode` |
 | `effort` | the effort level the harness logged for the session's last main-agent reply (OpenCode's `variant`), else null |
-| `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`) |
+| `draft` | the draft's path relative to the drafts folder, or its project-relative path for a file outside it (book-assembler's `content/rendered/<book>/book.tex`); null on a checkpoint, and on the `start` of a webapp turn with no draft bound |
 | `usage` | the session's **running total** so far, subagents included: `fresh` (uncached input), `cache_read`, `cache_write`, `output`, and `reasoning` and `cost_usd` where the harness reports them, else null. Only OpenCode reports `cost_usd` |
-| `agent` | on a `mark` or `start`, the subagent (Claude Code) or child session (OpenCode) running the command, else null: the line is the whole session's. A line written before this field existed has none, and is the whole session's too |
+| `agent` | on a `mark` or `start`, the subagent (Claude Code), subagent thread (Codex) or child session (OpenCode) running the command, else null: the line is the whole session's. A line written before this field existed has none, and is the whole session's too |
 | `own` | that subagent's running total, its own nested subagents included, in `usage`'s fields; null when `agent` is |
+| `subagents` | true when `usage` holds every subagent's spend; false on a Codex line that could not count them all (below). A Codex line written before this field existed is read as false, any other as true |
 
 It never holds prompt or response text. It sits outside every dossier,
 so a rollback never rewinds it; `dossier export` and `restore` carry the
@@ -2180,7 +2194,8 @@ skill launched.
 - **A mark** takes what the session spent since the session began, its
   previous mark, or a `start` line, whichever came last.
 - **A `start` line** leaves what came before it to no draft: it is
-  `unattributed`, session work not tied to a draft.
+  `unattributed`, session work not tied to a draft. Its own `draft`, named
+  or null, makes no difference.
 - **A mark by the main agent is the whole session's**, so every subagent
   a skill launches (deep-research's interviewers and writers,
   survey-writer's retrieval subagents) counts toward its draft for the
@@ -2200,13 +2215,19 @@ skill launched.
   cannot be read, or its transcript changed while it was read.
 - **After the session's last mark**, its draft keeps what the session
   spent up to the next end-of-turn checkpoint; anything later is
-  `unattributed`. A session that never marked is `unattributed`.
+  `unattributed`. An earlier mark has no such tail: when the session marks a
+  draft again, the same one or another, the closing reply after the
+  earlier mark goes to no draft, or to the later mark's draft if no
+  `start` line came between.
+  A session that never marked is `unattributed`.
 
 A `*` after a total means it includes what the same session did before
 the run started: a mark with no start line or earlier mark before it in
 its session. A log written before start lines existed has a `*` on the
 first mark of every session; the text and the webapp say so under the
-table.
+table. The first turn of a new webapp conversation can have a `*` too: it
+gets no `start` line when the session has no name or no log yet as it
+begins. Its figure is right all the same, since nothing came before it.
 
 **A subagent still running at its launcher's mark.** What it spent up
 to the mark is in the figure. After a main agent's mark, the draft keeps
@@ -2224,13 +2245,18 @@ the subagent marks the draft again, they move to it, and it shows
 transcript and each subagent's own, which name their launcher. OpenCode:
 the figure is the session's whole tree, child sessions included; a mark
 from one child counts that child's subtree. The child case was tried on
-a test database, not a live OpenCode run. Codex: a mark reads the thread
-its environment names. Whether a Codex subagent's spend is in its
-launcher's thread total was not verified; if it is not, a Codex skill
-that launches subagents is undercounted. So a row with a mark from a
-Codex session carries a `†` (`subagents_unknown` in the JSON), and the
-text and the webapp say under the table that those threads may not be
-included.
+a test database, not a live OpenCode run. Codex: each subagent thread
+has its own log, and its launcher's total leaves it out. The figure adds
+the root thread and every thread whose log names that root as its
+session; a mark from one subagent thread counts that thread's subtree.
+This was checked against the logs of a local model, not a signed-in run.
+
+A `†` after a total (`subagents_unknown` in the JSON) means the row has a
+mark from a Codex session whose subagent threads were not all counted:
+the line is older than the `subagents` field, the log is too old to name
+its session, the root thread's log is gone, or a subagent thread's log is
+missing, damaged or could not be read. What they spent may be missing, and the
+text and the webapp say so under the table.
 
 **An existing log's figures can go down.** Earlier releases gave a
 session's last draft everything the session spent after its mark. Take
@@ -2238,13 +2264,17 @@ one session that marked `survey.md` at 1,000,000 tokens, ended that turn
 at 1,040,000, and spent two more hours on other work, to 3,000,000.
 Earlier, `survey.md` was charged 3,000,000. Now it is charged 1,040,000,
 with a `*`, and 1,960,000 is `unattributed`. The `all` row is the same.
+A Codex figure can go up instead: earlier releases logged a subagent
+thread under its own id, so the next mark of a Codex session that spans
+the upgrade can charge its earlier subagents a second time.
 
 A `≥` before a total is a lower bound: no hook closed the session after
 its last mark, or the row holds a subagent's figure, which stops at its
-mark, so a call or two are missing. In
-the JSON, `irregular` marks a session whose running total went down
-between two of its lines; that step counts as 0. `--by session` lists
-the sessions newest first, every other grouping the largest total first.
+mark, so a call or two are missing. A `start` line right after the last
+mark drops the `≥` if nothing was spent between the two. In the JSON,
+`irregular` marks a session whose running total went down between two of
+its lines; that step counts as 0. `--by session` lists the sessions
+newest first, every other grouping the largest total first.
 Nothing shows money; `cost_usd` stays in the log.
 
 ### 📦 `chitragupta draft carry`

@@ -1,6 +1,7 @@
 import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
 
 import type { SourceCard } from "@/api/generated/review/sources";
+import { EDITED } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
 import { keyOf, SOURCES_NAME, type SourcesSource, useSharedSources } from "./shared";
@@ -32,7 +33,7 @@ export function sourcesContext(source: SourcesSource) {
   const rows = () => {
     void source.revision;
     if (!source.editor) return [];
-    return (shared.state.payload?.cards ?? []).map((card) => ({ card, state: edited(card) ? ("edited" as const) : card.state }));
+    return (shared.state.payload?.cards ?? []).map((card) => ({ card, state: edited(card) ? ("edited" as const) : card.state, settled: edited(card) ? (unsaved(card) ? EDITED : says(card)) : null }));
   };
   function says(card: SourceCard): string {
     if (source.outdated && source.editor!.saved(SOURCES_NAME, keyOf(card))) return OUT_OF_DATE;
