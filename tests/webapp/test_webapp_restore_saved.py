@@ -196,21 +196,122 @@ def test_a_new_project_keeps_the_times_of_the_backup(survey, client, restored):
     assert time.time() - survey.stat().st_mtime > 4 * 3600
 
 
+def test_a_restore_of_the_same_text_does_not_move_its_time_back(survey, client, restored):
+    _age(9)
+    export(["dt-overview/survey"], config.PROJECT_ROOT / "drafts-v1.tar.gz", at="1")
+    text = survey.read_bytes()
+    survey.write_text("# B\n", encoding="utf-8")
+    _age(5, *(name for name in _files() if name.startswith((REPORTS, RENDERS))))
+    survey.write_bytes(text)
+    _age(1, SURVEY.removeprefix("content/"))
+    before = _stale(client)
+    assert "support" in before[0] and before[1]
+    restored("drafts-v1.tar.gz")
+    assert _stale(client) == before
+
+
+def test_a_report_the_backup_had_as_stale_does_not_come_back_current(survey, client, restored):
+    names = [f"{REPORTS}.support.{each}" for each in ("json", "md")]
+    _age(5)
+    _age(7, *names)
+    export([], config.PROJECT_ROOT / "drafts-whole.tar.gz")
+    for name in names:
+        path = config.CONTENT_DIR / name
+        path.write_bytes(path.read_bytes() + b"\n")
+    assert _stale(client)[0] == set()
+    restored("drafts-whole.tar.gz")
+    assert _stale(client)[0] == {"support"}
+
+
+NOW = 1_800_000_000
+
+
+def _timed(*files, changed=(), stamp=None):
+    """Each (name, hours ago in the backup, hours ago here or None); gives hours ago after."""
+    members, here = [], {}
+    for name, sent, live in files:
+        member = tarfile.TarInfo(name)
+        member.mtime = NOW - sent * 3600
+        members.append(member)
+        if live is not None:
+            path = config.CONTENT_DIR / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"x")
+            os.utime(path, (NOW - live * 3600, NOW - live * 3600))
+            here[name] = live
+    kept = _archive_times.renew(members, set(changed))
+    return [
+        here[each.name] if each.name in kept else round((NOW - each.mtime) / 3600, 3)
+        for each in members
+    ]
+
+
+TEXT, REPORT = "drafts/t/s.md", "review/t/s.support.json"
+
+
+@pytest.fixture
+def clock(isolated_config, monkeypatch):
+    monkeypatch.setattr(_archive_times.time, "time", lambda: NOW)
+
+
 @pytest.mark.parametrize(
-    ("changed", "made", "moves"),
+    ("text", "report", "changed", "after"),
+    [
+        ((9, 2), None, (), [2]),
+        ((2, 9), None, (), [9]),
+        ((9, 2), None, (TEXT,), [0]),
+        ((9, -1), None, (TEXT,), [-1]),
+        ((9, 2), (8, 8), (REPORT,), [2, 2]),
+        ((9, 2), (8, 8), (), [2, 8]),
+        ((9, 2), (1, 8), (REPORT,), [2, 1]),
+        ((9, 2), (10, 1), (REPORT,), [2, 10]),
+        ((5, 9), (7, 1), (REPORT,), [9, 9]),
+        ((9, 2), (10, 1), (TEXT,), [0, 1]),
+        ((9, 2), (8, 8), (TEXT,), [0, 0]),
+        ((9, 9), (8, None), (), [9, 8]),
+        ((9, None), (8, None), (), [9, 8]),
+    ],
+)
+def test_a_report_is_as_current_after_as_it_was_in_the_backup(clock, text, report, changed, after):
+    files = [(TEXT, *text), *([(REPORT, *report)] if report else [])]
+    assert _timed(*files, changed=changed) == after
+
+
+@pytest.mark.parametrize("name", ["dossiers/t/s/scope.md", "drafts/t/s.bib", REPORT])
+def test_no_file_gets_an_older_time_than_it_has(clock, name):
+    if name != REPORT:
+        assert _timed((name, 9, 2), changed=[name]) == [2]
+    assert _timed((name, 1, 2), changed=[name]) == [1]
+
+
+def test_a_report_with_no_text_in_the_backup_keeps_the_time_it_was_filed(clock):
+    assert _timed((REPORT, 9, 2), changed=[REPORT]) == [9]
+
+
+@pytest.mark.parametrize(
+    ("source", "made", "moves"),
     [
         ("drafts/t/figures/f.tex", "review/t/s.figure.json", True),
+        ("drafts/t/figures/f.tex", "review/t/s.support.json", False),
         ("drafts/t/figures/f.tex", "review/u/s.figure.json", False),
         ("dossiers/t/s/evidence.md", "rendered/t/s.evidence.pdf", True),
         ("dossiers/t/s/sections.md", "rendered/t/s.evidence.pdf", True),
+        ("dossiers/t/s/evidence.md", "rendered/t/s.pdf", False),
         ("dossiers/t/s/scope.md", "rendered/t/s.evidence.pdf", False),
         ("drafts/t/s.v2.md", "rendered/t/s.v2.evidence.pdf", True),
         ("drafts/t/s.v2.md", "rendered/t/s.v2.pdf", True),
+        ("drafts/t/s.v2.md", "review/t/s.v2.accepted.json", True),
         ("drafts/t/s.v2.md", "rendered/t/s.pdf", False),
     ],
 )
-def test_a_report_moves_with_what_it_was_made_from(isolated_config, changed, made, moves):
-    members = [tarfile.TarInfo(name) for name in (changed, made, "drafts/t")]
-    members[2].type = tarfile.DIRTYPE
-    _archive_times.renew(members, {changed})
-    assert (members[1].mtime > 0, members[2].mtime) == (moves, 0)
+def test_a_report_moves_with_what_it_was_made_from(clock, source, made, moves):
+    assert _timed((source, 9, 5), (made, 8, None), changed=[source]) == [
+        5 if source.endswith("scope.md") else 0,
+        0 if moves else 8,
+    ]
+
+
+def test_a_folder_is_left_out(isolated_config):
+    folder = tarfile.TarInfo("drafts/t")
+    folder.type = tarfile.DIRTYPE
+    assert _archive_times.renew([folder], set()) == set() and folder.mtime == 0

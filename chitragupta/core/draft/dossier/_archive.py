@@ -196,9 +196,9 @@ def restore(archive: Path, force: bool = False, snapshots: bool = False) -> Rest
         if force:
             refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
             plan.saved = _archive_saved.save(plan.save) if plan.save else None
-            _archive_times.renew(members, set(differing))
+            kept = _archive_times.renew(members, set(differing))
             with _archive_saved.told_if_stopped(plan.saved, snapshots):
-                _archive_authorship.unpack(tar, members, plan.joined)
+                _archive_authorship.unpack(tar, members, plan.joined, kept)
                 if plan.tokens.add:
                     _log.append_rows(plan.tokens.add)
             plan.performed = True

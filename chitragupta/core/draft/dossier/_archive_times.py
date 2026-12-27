@@ -5,6 +5,7 @@ draft, so a text that is new here must not come back with its old time.
 import glob
 import tarfile
 import time
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config
@@ -24,49 +25,105 @@ def _left_here(member: tarfile.TarInfo, draft: PurePosixPath) -> bool:
     return any(next(folder.glob(pattern), None) is not None for folder in folders)
 
 
-def _source_key(root: str, path: PurePosixPath) -> PurePosixPath | None:
-    """The draft it is the text, evidence or section list of, or the `figures/` folder it is in."""
+# What a text, report or render is compared with: a kind, and a draft or its `figures/` folder.
+Key = tuple[str, PurePosixPath]
+
+
+def _source_key(root: str, path: PurePosixPath) -> Key | None:
     if root == "dossiers":
-        return path.parent if path.name in (EVIDENCE_MD, SECTIONS_MD) else None
+        return ("notes", path.parent) if path.name in (EVIDENCE_MD, SECTIONS_MD) else None
     if root != "drafts":
         return None
-    return path.parent if path.parent.name == FIGURES else path.with_suffix("")
+    if path.parent.name == FIGURES:
+        return "figures", path.parent
+    return ("text", path.with_suffix("")) if _archive_authorship.a_draft(path) else None
 
 
-def _made_from(root: str, path: PurePosixPath) -> tuple[PurePosixPath, ...]:
-    """The keys of what a report or render was made from."""
+def _made_from(root: str, path: PurePosixPath) -> tuple[Key, ...]:
+    """The keys of what a report or render is dated by."""
     if root == "review":
-        draft = path.with_suffix("").with_suffix("")  # `<stem>.<kind>.<format>`, of any kind.
-    elif root == "rendered":
+        stem = path.with_suffix("")  # `<stem>.<kind>.<format>`, of any kind.
+        draft = stem.with_suffix("")
+        figures = ("figures", draft.parent / FIGURES)
+        return (("text", draft), figures) if stem.suffix == ".figure" else (("text", draft),)
+    if root == "rendered":
         appendix = match_target(root, path)
-        draft = path.with_suffix("") if appendix == path else appendix
-    else:
-        return ()
-    return draft, draft.parent / FIGURES
+        if appendix != path:
+            return ("text", appendix), ("notes", appendix)
+        return (("text", path.with_suffix("")),)
+    return ()
 
 
-def renew(members: list[tarfile.TarInfo], changed: set[str]) -> None:
-    """Sets the time each file will be given. `changed`: those here with other bytes. The backup's
-    own reports stay as current, or as old, as they were beside its text.
+@dataclass
+class _File:
+    member: tarfile.TarInfo
+    root: str
+    path: PurePosixPath
+    # The time it has here, and None where it is new.
+    here: float | None
+    changed: bool
+
+
+def _files(members: list[tarfile.TarInfo], changed: set[str]) -> list[_File]:
+    found = []
+    for member in members:
+        if member.isfile():
+            root, rest = member.name.split("/", 1)
+            live = config.CONTENT_DIR / member.name
+            here = live.stat().st_mtime if live.exists() else None
+            found.append(_File(member, root, PurePosixPath(rest), here, member.name in changed))
+    return found
+
+
+@dataclass
+class _Dates:
+    """Of the sources with one key: the newest time in the backup, the newest after the restore,
+    and whether one of them comes back with other bytes than were here.
     """
+
+    sent: float
+    after: float
+    renewed: bool
+
+
+def _date_sources(files: list[_File]) -> dict[Key, _Dates]:
     now = time.time()
-    split = [(member, *member.name.split("/", 1)) for member in members if member.isfile()]
-    paths = [(member, root, PurePosixPath(rest)) for member, root, rest in split]
-    newest: dict[PurePosixPath, float] = {}
-    sources = []
-    for member, root, path in paths:
-        key = _source_key(root, path)
-        if key is None or not (member.name in changed or _left_here(member, path)):
+    found: dict[Key, _Dates] = {}
+    for file in files:
+        key, was = _source_key(file.root, file.path), file.member.mtime
+        if key is None:
             continue
-        sources.append(member)
-        newest[key] = max(newest.get(key, member.mtime), member.mtime)
-    made = []
-    for member, root, path in paths:
-        found = [newest[key] for key in _made_from(root, path) if key in newest]
-        if found and member.mtime >= max(found):
-            made.append(member)
-    order = {when: rank for rank, when in enumerate(sorted({each.mtime for each in made}))}
-    for member in made:
-        member.mtime = now + order[member.mtime] * _STEP
-    for member in sources:
-        member.mtime = now
+        renewed = file.changed or _left_here(file.member, file.path)
+        after = max(now, file.here or 0) if renewed else was if file.here is None else file.here
+        file.member.mtime = after
+        dates = found.setdefault(key, _Dates(was, after, renewed))
+        dates.sent, dates.after = max(dates.sent, was), max(dates.after, after)
+        dates.renewed |= renewed
+    return found
+
+
+def renew(members: list[tarfile.TarInfo], changed: set[str]) -> set[str]:
+    """Sets the time each file will be given, and returns those to leave as they are. `changed`:
+    those here with other bytes. No file gets an older time than it has, but for a report or render
+    the backup had as stale: the backup's own stay as they were beside its text.
+    """
+    files = _files(members, changed)
+    sources = _date_sources(files)
+    order = {when: rank for rank, when in enumerate(sorted({each.member.mtime for each in files}))}
+    kept = set()
+    for file in files:
+        member, was, keys = file.member, file.member.mtime, _made_from(file.root, file.path)
+        beside = [sources[key] for key in keys if key in sources]
+        due = max((each.after for each in beside), default=was)
+        current = all(was >= each.sent for each in beside)
+        if not current:
+            member.mtime = min(was, due - _STEP)
+        elif was < due:
+            member.mtime = due + (order[was] + 1) * _STEP
+        elif not keys:
+            member.mtime = max(was, file.here or 0)
+        # One that is the same here is dated anew only where its text comes back to it.
+        back = current and any(each.renewed for each in beside)
+        if file.here is not None and not file.changed and not back:
+            kept.add(member.name)
+    return kept

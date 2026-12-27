@@ -151,8 +151,12 @@ def _keep(labels: dict[Path, bytes]) -> None:
             )
 
 
-def unpack(tar: tarfile.TarFile, members: list[tarfile.TarInfo], joined: list[Path]) -> None:
-    """Each restored text is recorded as a return to it, never left for the next writer's step."""
+def unpack(
+    tar: tarfile.TarFile, members: list[tarfile.TarInfo], joined: list[Path], kept: set[str]
+) -> None:
+    """Each restored text is recorded as a return to it, never left for the next writer's step.
+    `kept`: the files to leave as they are here.
+    """
     from chitragupta.core.draft import authorship
 
     config.CONTENT_DIR.mkdir(parents=True, exist_ok=True)
@@ -169,7 +173,7 @@ def unpack(tar: tarfile.TarFile, members: list[tarfile.TarInfo], joined: list[Pa
     _join(tar, journals, joined, busy)
     here, after = _in_turn(texts, busy)
     with authorship.undoing(here) as labels:
-        others = [member for member in members if member not in journals]
+        others = [each for each in members if each not in journals and each.name not in kept]
         tar.extractall(config.CONTENT_DIR, members=others, filter="data")
         _keep(labels)
     authorship.person_step(*after)
