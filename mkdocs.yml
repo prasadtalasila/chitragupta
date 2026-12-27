@@ -113,6 +113,7 @@ exclude_docs: |
   /docs/INSPIRATION.md
   /docs/MODEL-COMPLIANCE.md
   /docs/AUTHORSHIP.md
+  /docs/technical-repertoire/
   /plans/
   docs/examples/sample-project/content/ledger.sqlite
   docs/examples/sample-project/content/parsed/
