@@ -201,8 +201,8 @@ Continue list on Home. It takes a backup that holds any drafts, and a new
 project can start from one.
 
 The file saved before a restore is in the draft's **Backup files** too.
-*Holds* says *dossier only*, or *no drafts* and how many other files, when
-no draft is in it.
+*Holds* says *no drafts* when no draft is in it, then how many dossiers it
+has files of, and how many other files.
 
 ## 🧳 Moving a project
 

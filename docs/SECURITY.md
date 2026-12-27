@@ -181,11 +181,14 @@ that holds a sparse file, a name both as a file and as a folder (letter case
 aside), or a file where the project has a folder, and one that would write
 outside `content/` through a link.
 
-A name with a backslash or a control character is refused on every system.
-So is, on Windows, a name Windows cannot have, such as `NUL.md`, one with a
-`:` in it or one that ends in a dot; and, where the disk ignores letter
-case, an archive with two files that differ only in case. A name that is
-fine on Linux can so be refused on Windows.
+A name is judged by the system that writes it. On Windows, a backslash
+counts as a separator, so `a\..\..\up.md` is refused as one that climbs
+out, and so is a name Windows cannot have: one with a backslash, a control
+character or a `:` in it, one that ends in a dot, or `NUL.md`. Elsewhere
+these are ordinary names of one file, which stays in its folder; the
+terminal and the webapp show a control character escaped. Where the disk
+ignores letter case, an archive with two files that differ only in case is
+refused.
 
 Every file a restore would overwrite with other bytes is saved first, by the
 core and so for the command and the webapp alike, in a new

@@ -28,6 +28,7 @@ from chitragupta.core.draft.dossier._archive_targets import refuse_blocked
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.tokens import _log
 
@@ -118,15 +119,9 @@ def export(
     for path, name in members:
         if path.is_symlink():
             raise DossierError(
-                f"{draft_relpath(config.CONTENT_DIR)}/{name} is a symlink, and a backup holds "
-                "only files. "
+                f"{draft_relpath(config.CONTENT_DIR)}/{printable(name)} is a symlink, and "
+                "a backup holds only files. "
                 "Replace it with the file it points to, then export again."
-            )
-        if why := _archive_portable.unfit(name, windows=False):
-            shown = f"{draft_relpath(config.CONTENT_DIR)}/{name}"
-            raise DossierError(
-                f"{shown!r} {why}, and no backup with such a "
-                "name can be restored. Rename the file, then export again."
             )
     out.parent.mkdir(parents=True, exist_ok=True)
     with _archive_write.held_for(out) as held:
@@ -136,6 +131,12 @@ def export(
             named = [name for _, name in members]
             carried = at is None and _archive_tokens.add_member(archive, named)
         os.replace(held, out)
+    odd = [printable(name) for name in named if _archive_portable.unfit(name, windows=True)]
+    if odd:
+        events.note(
+            "This backup cannot be restored on Windows as it is, since no file there can have the "
+            f"name of {_archive_saved.listed(odd)}."
+        )
     return out, len(members) + len(authors) + bool(carried)
 
 

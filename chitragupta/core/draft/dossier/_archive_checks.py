@@ -16,6 +16,7 @@ from chitragupta.core.draft.dossier import (
     _archive_portable,
     _archive_tokens,
 )
+from chitragupta.core.draft.dossier._archive_portable import quoted
 from chitragupta.core.draft.dossier._archive_bounds import OWN, SENT, Bounds
 from chitragupta.core.refusals import NotFound
 
@@ -78,26 +79,26 @@ def _checked_name(member: tarfile.TarInfo, bounds: Bounds) -> str:
     if len(name.parts) > bounds.depth:
         raise bounds.too_many()
     if any(_takes(part) > _PART_LIMIT for part in name.parts):
-        raise DossierError(f"{member.name[:60]!r}... is too long a name for a file. {_WHOLE}")
+        raise DossierError(f"{quoted(member.name[:60])}... is too long a name for a file. {_WHOLE}")
     if not _is_plain(member):
         raise DossierError(
-            f"{member.name!r} is not a regular file or directory "
+            f"{quoted(member.name)} is not a regular file or directory "
             f"(a link, a device node or a sparse file). {_WHOLE}"
         )
     if member.name == _archive_tokens.MEMBER and member.isfile():
         return member.name
     _archive_portable.refuse_unfit(member.name)
-    if name.is_absolute() or ".." in name.parts:
-        raise DossierError(f"{member.name!r} escapes the extraction directory. {_WHOLE}")
     if not name.parts or name.parts[0] not in ARCHIVE_ROOTS:
-        raise DossierError(f"{member.name!r} is not under {'/, '.join(ARCHIVE_ROOTS)}/. {_WHOLE}")
+        raise DossierError(
+            f"{quoted(member.name)} is not under {'/, '.join(ARCHIVE_ROOTS)}/. {_WHOLE}"
+        )
     if member.isfile() and len(name.parts) == 1:
         raise _both(member.name)
     return name.as_posix()
 
 
 def _both(name: str) -> DossierError:
-    return DossierError(f"{name!r} is a file and a folder in the archive. {_WHOLE}")
+    return DossierError(f"{quoted(name)} is a file and a folder in the archive. {_WHOLE}")
 
 
 def _new_folders(name: str, before: str) -> int:

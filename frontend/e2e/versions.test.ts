@@ -251,7 +251,7 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
   it("brings back what that restore overwrote, from the file it saved first", async () => {
     const saved = savedFirst();
     await go(page, `${AT}?step=versions`, `[data-backup="${saved}"]`);
-    expect(await words(page, `[data-backup="${saved}"]`)).toContain("dossier only");
+    expect(await words(page, `[data-backup="${saved}"]`)).toContain("no drafts, files of 1 dossier");
     await page.click(`[data-backup="${saved}"] [data-backup-restore]`);
     await page.waitForSelector(READY);
     await page.click(READY);

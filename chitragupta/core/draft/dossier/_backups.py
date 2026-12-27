@@ -26,12 +26,13 @@ from chitragupta.core.draft.dossier._archive_version import VERSION_HEADER
 from chitragupta.core.draft.dossier._versions import SNAPSHOT_JSON, VERSIONS_DIR
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import NotFound
 
 # As `Snapshot.ref` writes it.
 _VERSION = re.compile(r"(?!000)[0-9]{3}|[1-9][0-9]{3,8}")
 _VERSION_FOLDER = re.compile(
-    rf"dossiers/(.+)/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
+    rf"dossiers/((?s:.+))/{VERSIONS_DIR}/[0-9]{{3,}}(?:-[^/]*)?/{re.escape(SNAPSHOT_JSON)}"
 )
 # Whatever shape a file someone sent has, one that is kept was checked within this many seconds.
 _IN_TIME = 60
@@ -70,13 +71,12 @@ def _holds(
 ) -> str:
     if version:
         return f"version {version} only"
-    if not drafts and dossiers:
-        many = _counted(len(dossiers), "dossier") if len(dossiers) > 1 else "dossier"
-        return f"{many} only"
-    if not drafts and others:
-        return f"no drafts, {_counted(len(others), 'other file')}"
+    if not drafts:
+        of = [f"files of {_counted(len(dossiers), 'dossier')}"] if dossiers else []
+        other = [_counted(len(others), "other file")] if others else []
+        return ", ".join(["no drafts", *of, *other])
     if name is None:
-        return _counted(len(drafts), "draft") if drafts else "no drafts"
+        return _counted(len(drafts), "draft")
     if name not in drafts:
         return f"this draft's dossier and {_counted(len(drafts), 'draft')}"
     more = len(drafts) - 1
@@ -86,8 +86,8 @@ def _holds(
 
 
 def _others(names: list[str], name: str | None) -> list[str]:
-    """What a backup of no draft and no dossier holds instead, as one saved before a restore may:
-    with `name`, the reports of that draft and the files in the `figures/` beside it.
+    """What a backup of no draft holds beside dossiers, as one saved before a restore may. With
+    `name`: the reports of that draft and the files in the `figures/` beside it.
     """
     found = [each for each in names if each.startswith(("drafts/", "review/"))]
     if name is None:
@@ -122,15 +122,15 @@ def _entry(path: Path, facts: os.stat_result, name: str | None) -> BackupEntry |
     except UNREADABLE as error:
         return {**entry, "problem": f"It cannot be read: {why_unreadable(error)}"}
     drafts, dossiers = drafts_in(names), dossiers_in(names)
-    others = [] if drafts or dossiers else _others(names, name)
-    if name is not None and name not in drafts + dossiers and not others:
+    mine = drafts + dossiers
+    if name is not None and name not in mine and (mine or not _others(names, name)):
         return None
     versioned = {found[1] for each in names if (found := _VERSION_FOLDER.fullmatch(each))}
     header = headers.get(VERSION_HEADER, "")
     # The header is believed only where the names bear it out.
     alone = len(drafts) == 1 and not versioned
     version = header if alone and _VERSION.fullmatch(header) else None
-    holds = _holds(drafts, dossiers, version, versioned, others, name)
+    holds = _holds(drafts, dossiers, version, versioned, _others(names, None), name)
     return {**entry, "drafts": drafts, "version": version, "holds": holds}
 
 
@@ -174,7 +174,8 @@ def check_upload(
         if not _others(names, name):
             raise DossierError(f"This backup holds nothing of {name}.")
     elif name is not None and name not in drafts:
-        raise DossierError(f"This backup does not hold {name}. It holds: {listed(drafts)}.")
+        held = listed([printable(each) for each in drafts])
+        raise DossierError(f"This backup does not hold {name}. It holds: {held}.")
 
 
 BACKUPS = Invocation("draft dossier backups", Positional("draft", kind="path"), slow=True)

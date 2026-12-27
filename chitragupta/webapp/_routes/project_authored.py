@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier._archive import (
 from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
 from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
 from chitragupta.core.figure._layout import layout_names
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.agenda._accept import accepted_path
@@ -113,7 +114,7 @@ def _restore_said(arguments: dict[str, Any]) -> Confirmation:
     plan = restore(Path(arguments["archive"]), snapshots=True)
     joined = " Authorship journals keep every line they have here." if plan.joined else ""
     lines = [_archive_saved.will_save(plan.save)] if plan.save else []
-    lines += [f"It overwrites {draft_relpath(target)}." for target in plan.overwrite]
+    lines += [f"It overwrites {printable(draft_relpath(target))}." for target in plan.overwrite]
     return Confirmation(
         "Restore over the drafts?",
         f"This unpacks `{arguments['archive']}` under content/: {len(plan.new)} new files and "

@@ -19,6 +19,7 @@ from tests.archive_kit import tar_of, tar_with
 
 SAVED = f"drafts-before-restore-{date.today().isoformat()}.tar.gz"
 PLANNED = "What is here now of {} is saved first, in a new backup file in the project folder."
+HOLDS = "no drafts, files of 1 dossier"
 DONE = "What was here of {} was saved first, in {}."
 
 
@@ -310,16 +311,16 @@ def test_a_file_with_a_dossier_alone_is_listed_with_its_draft_and_can_be_sent(ar
     draft.unlink()
     build_dossier_restore(archive, force=True)
     everything = build_dossier_backups()["backups"]
-    assert [each["holds"] for each in everything if each["archive"] == SAVED] == ["dossier only"]
+    assert [each["holds"] for each in everything if each["archive"] == SAVED] == [HOLDS]
     mine = build_dossier_backups(str(draft))["backups"]
-    assert [each["holds"] for each in mine if each["archive"] == SAVED] == ["dossier only"]
+    assert [each["holds"] for each in mine if each["archive"] == SAVED] == [HOLDS]
     check_upload(SAVED, str(draft))
 
 
 def test_two_dossiers_alone_are_counted(draft):
     names = ("dossiers/a/scope.md", "dossiers/a/versions/001/scope.md", "dossiers/b/c/x.md")
     tar_of(config.PROJECT_ROOT / "drafts-a.tar.gz", *names)
-    assert build_dossier_backups()["backups"][0]["holds"] == "2 dossiers only"
+    assert build_dossier_backups()["backups"][0]["holds"] == "no drafts, files of 2 dossiers"
 
 
 def test_a_dossier_in_another_dossiers_folder_is_told_from_what_that_one_keeps():
@@ -363,7 +364,7 @@ def test_a_restore_that_stops_part_way_says_so_and_where_the_rest_is(
     if edited:
         _changed(draft)
 
-    def stops(tar, members, joined):
+    def stops(*_):
         draft.write_bytes(b"half")
         raise failure
 

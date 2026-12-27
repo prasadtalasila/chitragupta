@@ -128,7 +128,16 @@ def test_versions_are_claimed_only_where_the_draft_has_a_version_folder(draft, m
 
 def test_a_backup_of_a_dossier_alone_says_so(draft):
     _tar("drafts-a.tar.gz", "dossiers/topic/survey/scope.md")
-    assert _holds() == _holds(draft) == ["dossier only"]
+    assert _holds() == _holds(draft) == ["no drafts, files of 1 dossier"]
+    _tar(
+        "drafts-a.tar.gz",
+        "dossiers/topic/survey/versions/001/survey.md",
+        "review/topic/survey.agenda.md",
+        "drafts/topic/figures/loop.tex",
+        "drafts/elsewhere/figures/loop.tex",
+    )
+    said = "no drafts, files of 1 dossier, 3 other files"
+    assert _holds() == _holds(draft) == [said]
     _tar("drafts-a.tar.gz", "dossiers/topic/survey/scope.md", "drafts/topic/other.md")
     assert _holds(draft) == ["this draft's dossier and 1 draft"]
     _tar("drafts-a.tar.gz", "rendered/topic/survey.pdf")

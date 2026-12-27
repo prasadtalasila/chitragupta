@@ -162,20 +162,23 @@ it leaves out a declared author because the declaration was made later.
   saved, since you can render again.
 - A restore that stops part-way, on a full disk for example, says that some
   files may already be the backup's, and where what was here is.
-- A text that changed gets the time of the restore, so the reports and
-  renders made since count as older than it. The backup's own reports stay
-  as current as they were.
+- A file that is the same here is left alone. A text that changed gets the
+  time of the restore, so the reports and renders made since count as older
+  than it. The backup's own reports stay as current, or as old, as they were.
 - It reads the whole archive first. If the file is cut off or damaged, or
   any entry is a link or device file, has an absolute path, climbs out with
   `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and `review/`,
   it refuses the whole archive and writes nothing.
 - It refuses, before its first write, an archive with a file where this
   project has a folder, or a folder where it has a file.
-- It refuses, as early, a name with a backslash or a control character; on
-  Windows, a name Windows cannot have, such as `NUL.md` or one with a `:`;
-  and, where the disk ignores letter case, two files that differ only in
-  case. `export` refuses a backslash or a control character too, and says
-  which file to rename.
+- On Windows it refuses, as early, an archive with a name Windows cannot
+  have, such as `NUL.md`, or one with a backslash, a control character or a
+  `:`. Unpack such an archive elsewhere, rename the file, then pack it
+  again. On Linux and macOS these are ordinary names, which come back as
+  they were; `export` says when a backup holds one, since it cannot be
+  restored on Windows as it is.
+- Where the disk ignores letter case, it refuses two files that differ only
+  in case.
 - A restored word keeps the author that the record gives it, in the bundle
   or in this project. When neither record knows the text, the new words
   count as yours. If this project had no record of the draft, you can still

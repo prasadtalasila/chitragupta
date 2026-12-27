@@ -11,11 +11,12 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import DossierError, draft_relpath
+from chitragupta.core.printable import printable
 
 
 def _refused(path: str, why: str) -> DossierError:
     inside = os.path.relpath(path, config.CONTENT_DIR)
-    shown = Path(draft_relpath(config.CONTENT_DIR), inside).as_posix()
+    shown = printable(Path(draft_relpath(config.CONTENT_DIR), inside).as_posix())
     return DossierError(f"{shown} {why}. Nothing was restored.")
 
 

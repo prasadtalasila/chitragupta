@@ -515,7 +515,9 @@ def test_a_restore_over_a_dossier_whose_draft_is_gone_saves_it_first_and_it_come
     assert any(saved in note for note in found["payload"]["notes"])
     assert found["snapshot"] is None
     listed = client.get(f"/api/draft/dossier/backups?draft={SURVEY}", headers=HEADERS).json()
-    assert {each["archive"]: each["holds"] for each in listed["backups"]}[saved] == "dossier only"
+    assert {each["archive"]: each["holds"] for each in listed["backups"]}[
+        saved
+    ] == "no drafts, files of 1 dossier"
     assert confirmed(client, RESTORE, {"archive": saved}).status_code == 200
     assert {path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()} == before
 

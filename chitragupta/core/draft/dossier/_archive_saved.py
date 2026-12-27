@@ -23,6 +23,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._archive_name import SUFFIX, keep_upload
 from chitragupta.core.draft.dossier._archive_checks import UNREADABLE
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import Refusal
 
 # A sentence names at most this many.
@@ -37,8 +38,8 @@ _OWN = {
     STYLE_FIXED_MD,
     FIGURE_CONVENTIONS_MD,
 }
-_VERSION = re.compile(r"/versions/[0-9]{3,}(?:-[^/]*)?(?:/|$)")
-_AUTHORSHIP = re.compile(r"/authorship(?:/journal)?$")
+_VERSION = re.compile(r"/versions/[0-9]{3,}(?:-[^/]*)?(?:/|\Z)")
+_AUTHORSHIP = re.compile(r"/authorship(?:/journal)?\Z")
 
 
 def listed(names: list[str]) -> str:
@@ -162,7 +163,8 @@ def _named(files: list[str]) -> str:
         if not name.startswith("dossiers/")
         and not (name.startswith("drafts/") and drafts(PurePosixPath(name)))
     }
-    return listed([*sorted({*drafts_in(files), *dossiers_in(files)}), *sorted(rest)])
+    names = [*sorted({*drafts_in(files), *dossiers_in(files)}), *sorted(rest)]
+    return listed([printable(name) for name in names])
 
 
 def will_save(files: list[str]) -> str:

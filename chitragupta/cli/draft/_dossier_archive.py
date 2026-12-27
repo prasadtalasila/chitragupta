@@ -8,6 +8,7 @@ from chitragupta.core.draft.dossier import DossierListPayload
 from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
 from chitragupta.core.draft.dossier._backups import BackupEntry, DossierBackupsPayload
 from chitragupta.core.draft.dossier._rollback import DossierRollbackPayload
+from chitragupta.core.printable import printable
 from chitragupta.core.terminal_profile import quoted
 
 _SHOWN = 10
@@ -19,7 +20,7 @@ def list_lines(payload: DossierListPayload) -> Iterator[Line]:
         return
     for entry in payload["dossiers"]:
         marker = "   (draft missing)" if entry["draft_missing"] else ""
-        yield out(f"  {entry['name']}{marker}\n")
+        yield out(f"  {printable(entry['name'])}{marker}\n")
     yield out(f"\n  {len(payload['dossiers'])} dossier(s) under {payload['relpath']}.\n")
 
 
@@ -40,19 +41,11 @@ def render_export(payload: DossierExportPayload) -> str:
     return stdout_of(export_lines(payload))
 
 
-# A member's name comes from whoever made the archive: raw, it could drive the terminal.
-def _printable(text: str) -> str:
-    return "".join(
-        char if char.isprintable() else char.encode("unicode_escape").decode("ascii")
-        for char in text
-    )
-
-
 def _backup_line(entry: BackupEntry) -> str:
     when = entry["made_at"][:16].replace("T", " ")
     says = entry["problem"] or entry["holds"]
     size = f"{entry['size'] / 1024:.1f} KiB"
-    return f"  {_printable(entry['archive'])}  {when}  {size}  {_printable(says)}\n"
+    return f"  {printable(entry['archive'])}  {when}  {size}  {printable(says)}\n"
 
 
 def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
@@ -63,7 +56,7 @@ def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
     for entry in payload["backups"]:
         yield out(_backup_line(entry))
         if payload["name"] is None:
-            yield from _listed([_printable(draft) for draft in entry["drafts"]])
+            yield from _listed(entry["drafts"])
 
 
 def render_backups(payload: DossierBackupsPayload) -> str:
@@ -78,7 +71,7 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
         f"  {len(overwrite)} existing file(s) "
         f"{'overwritten' if performed else 'would be OVERWRITTEN'}\n"
     )
-    yield from _listed([_printable(path) for path in overwrite])
+    yield from _listed(overwrite)
     if payload["joined"]:
         yield out(
             f"  {len(payload['joined'])} authorship journal(s) "
@@ -102,7 +95,7 @@ def render_restore(payload: DossierRestorePayload) -> str:
 
 def _listed(paths: list[str]) -> Iterator[Line]:
     for path in paths[:_SHOWN]:
-        yield out(f"    {path}\n")
+        yield out(f"    {printable(path)}\n")
     if len(paths) > _SHOWN:
         yield out(f"    ... and {len(paths) - _SHOWN} more\n")
 

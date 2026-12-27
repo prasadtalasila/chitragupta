@@ -12,6 +12,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
+from chitragupta.core.printable import printable
 
 _BUSY = "another command is recording it"
 
@@ -104,7 +105,10 @@ def _join(
         if folder in busy:
             why = _BUSY
         if why:
-            events.note(f"[warning] {draft_relpath(path)} was not joined with the backup's: {why}")
+            events.note(
+                f"[warning] {printable(draft_relpath(path))} was not joined with the backup's: "
+                f"{why}"
+            )
 
 
 def _texts(tar: tarfile.TarFile, drafts: list[tarfile.TarInfo]) -> dict[Path, str]:
@@ -115,8 +119,8 @@ def _texts(tar: tarfile.TarFile, drafts: list[tarfile.TarInfo]) -> dict[Path, st
             found[path] = _as_read_text(tar.extractfile(member).read())
         except UnicodeDecodeError:
             events.note(
-                f"[warning] authorship of {path.name} was not recorded: the backup's copy is not "
-                "UTF-8"
+                f"[warning] authorship of {printable(path.name)} was not recorded: the backup's "
+                "copy is not UTF-8"
             )
     return found
 
@@ -131,7 +135,7 @@ def _in_turn(texts: dict[Path, str], busy: set[Path]) -> tuple[dict[Path, str], 
     for path, text in texts.items():
         folder = _record_of(path)
         if folder in busy:
-            events.note(f"[warning] authorship of {path.name} was not recorded: {_BUSY}")
+            events.note(f"[warning] authorship of {printable(path.name)} was not recorded: {_BUSY}")
         elif path.is_file() and folder not in held:
             held.add(folder)
             here[path] = text
@@ -146,8 +150,8 @@ def _keep(labels: dict[Path, bytes]) -> None:
             write_atomically(path, raw)
         except OSError as error:
             events.note(
-                f"[warning] The text was restored, but {draft_relpath(path)} could not be "
-                f"written: {error}"
+                f"[warning] The text was restored, but {printable(draft_relpath(path))} could "
+                f"not be written: {error}"
             )
 
 
