@@ -75,6 +75,29 @@ def test_the_references_confirmation_warns_of_a_heading_no_later_run_finds(proje
     assert "will not find a section called `Sources`" in _said(client, heading="Sources")
 
 
+def test_the_references_confirmation_says_a_section_of_that_name_exists(project, client):
+    _drafted(project, "\n## Sources\n\nText.\n")
+    said = _said(client, heading="Sources")
+    assert (
+        "The draft already has a section called `Sources`, which stays, so it will have two" in said
+    )
+
+
+def test_the_references_confirmation_says_only_the_first_list_is_replaced(project, client):
+    _drafted(project, "\n## References\n\nold\n\n## Bibliography\n\nkept\n")
+    said = _said(client)
+    assert "in place of `## References`" in said
+    assert "The draft has 2 reference sections: only this first one is replaced" in said
+    assert "already has a section" not in said
+
+
+@pytest.mark.parametrize("heading", ["   ", "A\n\n# B"])
+def test_a_heading_the_core_refuses_is_refused_before_the_write(project, client, heading):
+    answer = confirm(client, REFERENCES, {"draft": SURVEY, "heading": heading})
+    assert answer.status_code == 400
+    assert answer.json()["refusal"]["message"].startswith("The heading ")
+
+
 def test_the_references_confirmation_names_a_citation_the_corpus_lacks(project, client):
     (project / SURVEY).write_text("# D\n\nNo [@sample_absent_2020].\n", encoding="utf-8")
     answer = confirm(client, REFERENCES, {"draft": SURVEY})

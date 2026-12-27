@@ -171,6 +171,15 @@ class TestJson:
             ["python", "-m", "chitragupta.draft", "references", str(draft), "--json"]
         )
 
+    @pytest.mark.parametrize("heading", ["  ", "A\nB"])
+    def test_a_heading_that_is_no_heading_is_refused(self, isolated_config, capsys, heading):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("[@smith2024]\n", encoding="utf-8")
+        assert references.main([str(draft), "--heading", heading, "--json"]) == 2
+        document = refusal_in(capsys.readouterr().out, "draft references", "usage", 2)
+        assert document["refusal"]["message"].startswith("The heading ")
+        assert draft.read_text(encoding="utf-8") == "[@smith2024]\n"
+
     def test_no_ledger_is_a_document(self, isolated_config, capsys):
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("[@smith2024]\n", encoding="utf-8")

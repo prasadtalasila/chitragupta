@@ -186,6 +186,12 @@ class TestBuildDossierSetLanguage:
             _language.build_dossier_set_language(str(draft), "nonsense!")
         assert type(caught.value) is Refusal and caught.value.exit_code == 1
 
+    @pytest.mark.parametrize("tag", ["en-GB\n", "en-GB\n- genre: tutorial"])
+    def test_a_tag_with_a_line_break_is_refused(self, draft, tag):
+        dossier.init(draft, "survey")
+        with pytest.raises(Refusal, match="BCP-47"):
+            _language.build_dossier_set_language(str(draft), tag)
+
     def test_no_dossier_is_not_found(self, draft):
         with pytest.raises(NotFound, match="dossier init"):
             _language.build_dossier_set_language(str(draft), "en-GB")

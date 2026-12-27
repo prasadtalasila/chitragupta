@@ -15,7 +15,7 @@ from chitragupta.core.refusals import NotFound, Refusal
 
 # A BCP-47 tag's shape, not the checker's list: a true declaration must be recordable before any
 # style rule exists for it.
-_LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+_LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*")
 
 
 _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
@@ -43,7 +43,7 @@ def header_end(text: str) -> int:
 
 
 def check_language(tag: str) -> None:
-    if not _LANGUAGE_TAG.match(tag):
+    if not _LANGUAGE_TAG.fullmatch(tag):
         raise ValueError(
             f"{tag!r} is not a BCP-47 language tag. Expected a form like en-GB, en-US or en-IN."
         )

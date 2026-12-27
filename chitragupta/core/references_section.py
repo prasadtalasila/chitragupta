@@ -12,9 +12,13 @@ from chitragupta.core.draft._markdown_lines import _SETEXT_RE
 # open a bibliography. Every caller anchors it at both ends, as their actions are destructive. `[
 # \t]`, not `\s`, so DOTALL cannot run a title onto the next line. A letter or Roman-numeral number
 # needs its `.` or `)`.
+_ATTRIBUTE = r"(?:-|[#.][^\s{}]+|[^\s{}=]+=(?:\"[^\"\n{}]*\"|[^\s\"{}]+))"
+_ATTRIBUTES = rf"\{{[ \t]*{_ATTRIBUTE}(?:[ \t]+{_ATTRIBUTE})*[ \t]*\}}"
+# What Pandoc reads after a heading's own words: closing hashes, and attributes on either side.
+_CLOSING = rf"(?:[ \t]*{_ATTRIBUTES})?(?:[ \t]+#+)?(?:[ \t]*{_ATTRIBUTES})?"
 REFERENCE_TITLE = (
     r"(?:(?:\d+(?:\.\d+)*[.)]?|(?:[A-Z]|[IVXLC]+)[.)])[ \t]*)?"
-    r"(?:References|Bibliography|Works[ \t]+cited)"
+    r"(?:References|Bibliography|Works[ \t]+cited)" + _CLOSING
 )
 _HEADING_RE = re.compile(rf"^#{{1,6}}[ \t]*{REFERENCE_TITLE}[ \t]*$", re.IGNORECASE)
 
@@ -54,6 +58,25 @@ def setext_rows(text: str) -> dict[int, int]:
         lambda m: re.sub(r"[^\n]", " ", m.group(0)), citation_gate._blank_code(text)
     ).splitlines()
     return {row: level for row in range(len(blanked)) if (level := setext_level(blanked, row))}
+
+
+_CLOSING_RE = re.compile(rf"{_CLOSING}[ \t]*$")
+
+
+def plain_title(heading: str) -> str:
+    """A heading's own words, folded, to compare two of them by."""
+    return " ".join(_CLOSING_RE.sub("", heading.strip(), count=1).split()).casefold()
+
+
+def heading_rows(lines: list[str]) -> list[int]:
+    blanked = citation_gate._blank_code("".join(lines)).splitlines()
+    return [
+        row
+        for row, line in enumerate(blanked)
+        if _ANY_HEADING_RE.match(line.strip())
+        or _HEADING_RE.match(line.strip())
+        or setext_level(blanked, row)
+    ]
 
 
 def heading_text(line: str) -> str:

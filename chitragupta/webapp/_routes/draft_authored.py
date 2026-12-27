@@ -130,9 +130,9 @@ def _language_said(arguments: dict[str, Any]) -> Confirmation:
 
 
 def _references_said(arguments: dict[str, Any]) -> Confirmation:
-    draft, heading = arguments["draft"], arguments["heading"]
+    draft = arguments["draft"]
     try:
-        plan = plan_references(draft, heading)
+        plan = plan_references(draft, arguments["heading"])
     except MissingCitekey as exc:
         raise NotFound(
             f"`{draft}` cites what is not in your corpus: {', '.join(exc.citekeys)}. Sync the "
@@ -147,12 +147,21 @@ def _references_said(arguments: dict[str, Any]) -> Confirmation:
     )
     text = (
         f"This lists {papers_cited(plan.citekeys)} `{draft}` cites, from the ledger, under "
-        f"`## {heading}`, {where}. The rest of the text stays, and the draft is gated after."
+        f"`## {plan.heading}`, {where}. The rest of the text stays, and the draft is gated after."
     )
-    if not is_reference_title(heading):
+    if plan.more:
         text += (
-            f" A later run will not find a section called `{heading}` and will add another: it "
-            "looks for References, Bibliography or Works cited, numbered or not."
+            f" The draft has {plan.more + 1} reference sections: only this first one is replaced."
+        )
+    if plan.namesake:
+        text += (
+            f" The draft already has a section called `{plan.heading}`, which stays, so it will "
+            "have two of that name."
+        )
+    if not is_reference_title(plan.heading):
+        text += (
+            f" A later run will not find a section called `{plan.heading}` and will add "
+            "another: it looks for References, Bibliography or Works cited, numbered or not."
         )
     return Confirmation("Write the references?", text)
 
