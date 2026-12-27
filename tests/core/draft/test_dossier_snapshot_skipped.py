@@ -151,6 +151,12 @@ def _edit(path, text="changed\n"):
     path.write_text(text, encoding="utf-8")
 
 
+def _swap_line_ends(path):
+    held = path.read_bytes()
+    lines = held.replace(b"\r\n", b"\n")
+    path.write_bytes(lines if held != lines else lines.replace(b"\n", b"\r\n"))
+
+
 def _json(snap, **fields):
     held = json.loads(snap.manifest.read_text(encoding="utf-8"))
     _edit(snap.manifest, json.dumps(held | fields))
@@ -172,9 +178,7 @@ def test_the_version_of_another_file_with_the_same_text_never_counts(draft):
 
 CHANGES = {
     "the draft": lambda draft, snap: _edit(draft, VERSIONED_DRAFT + "more\n"),
-    "its line ends": lambda draft, snap: draft.write_bytes(
-        VERSIONED_DRAFT.replace("\n", "\r\n").encode()
-    ),
+    "its line ends": lambda draft, snap: _swap_line_ends(draft),
     "a dossier file": lambda draft, snap: _edit(dossier_dir(draft) / "steering.md"),
     "a new dossier file": lambda draft, snap: _edit(dossier_dir(draft) / "mine.md"),
     "a figure edited": lambda draft, snap: _edit(draft.parent / f"{LOOP}.txt"),

@@ -195,8 +195,8 @@ class TestCli:
         out = capsys.readouterr().out
         assert out.startswith("Would roll back to 001-sent:\n")
         assert (
-            "python -m chitragupta.draft dossier rollback "
-            "content/drafts/dt-for-engineers/survey.md 001-sent --force" in out
+            f"python -m chitragupta.draft dossier rollback {quoted(dossier.draft_relpath(draft))} "
+            "001-sent --force" in out
         )
         assert draft.read_text(encoding="utf-8") == "# A rewrite\n"
 
