@@ -11,23 +11,22 @@ from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
-from chitragupta.core.draft.dossier._language import build_dossier_set_language, check_language
+from chitragupta.core.draft.dossier._language import build_dossier_set_language
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback, plan_rollback
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
-from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot, check_label
-from chitragupta.core.draft.references import build_references, papers_cited, plan_references
+from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.references import build_references
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
-from chitragupta.core.reference_entries import MissingCitekey
-from chitragupta.core.references_section import is_reference_title
-from chitragupta.core.refusals import Conflict, NotFound, Refusal
+from chitragupta.core.refusals import Conflict
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
 from chitragupta.webapp._routes._reads import Many, Text
 from chitragupta.webapp._routes._writes import Body
+from chitragupta.webapp._routes.draft_said import language_said, references_said, snapshot_said
 
 MAX_LABEL = 200
 
@@ -102,68 +101,6 @@ def watched(arguments: dict[str, Any]) -> list[Path]:
 
 def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
     return lambda arguments: Confirmation(title, text.format(**arguments))
-
-
-# Refused here as `skeleton_said` does, while the label can still be changed in the dialog.
-def _snapshot_said(arguments: dict[str, Any]) -> Confirmation:
-    check_label(arguments["draft"], arguments["label"])
-    text = (
-        f"This keeps `{arguments['draft']}` as it is now, labelled `{arguments['label']}`, as its "
-        "next numbered version."
-    )
-    if arguments["new_revision"]:
-        text += " It also starts a new revision pass in the retrieval log."
-    return Confirmation("Take a snapshot?", text)
-
-
-# Refused before the dialog can write, as the core would refuse it after.
-def _language_said(arguments: dict[str, Any]) -> Confirmation:
-    try:
-        check_language(arguments["language"])
-    except ValueError as exc:
-        raise Refusal(str(exc)) from exc
-    return Confirmation(
-        "Set the language?",
-        f"This records {arguments['language']} as `{arguments['draft']}`'s language in its "
-        "scope.md, which draft style and the skills then write to.",
-    )
-
-
-def _references_said(arguments: dict[str, Any]) -> Confirmation:
-    draft = arguments["draft"]
-    try:
-        plan = plan_references(draft, arguments["heading"])
-    except MissingCitekey as exc:
-        raise NotFound(
-            f"`{draft}` cites what is not in your corpus: {', '.join(exc.citekeys)}. Sync the "
-            "corpus or correct the citation first."
-        ) from exc
-    if not plan.citekeys:
-        raise Refusal(f"`{draft}` cites {plan.cites}, so there are no references to write.")
-    where = (
-        f"in place of `{plan.replaces}` and everything under it, up to the next heading"
-        if plan.replaces
-        else "at the end of the draft"
-    )
-    text = (
-        f"This lists {papers_cited(plan.citekeys)} `{draft}` cites, from the ledger, under "
-        f"`## {plan.heading}`, {where}. The rest of the text stays, and the draft is gated after."
-    )
-    if plan.more:
-        text += (
-            f" The draft has {plan.more + 1} reference sections: only this first one is replaced."
-        )
-    if plan.namesake:
-        text += (
-            f" The draft already has a section called `{plan.heading}`, which stays, so it will "
-            "have two of that name."
-        )
-    if not is_reference_title(plan.heading):
-        text += (
-            f" A later run will not find a section called `{plan.heading}` and will add "
-            "another: it looks for References, Bibliography or Works cited, numbered or not."
-        )
-    return Confirmation("Write the references?", text)
 
 
 def drafted_version(body: Versioned) -> dict[str, Any]:
@@ -242,7 +179,7 @@ ROUTES = (
         Snapshotted,
         build_dossier_snapshot,
         lambda b: {"draft": draft_of(b), "label": b.label, "new_revision": b.new_revision},
-        _snapshot_said,
+        snapshot_said,
         watched,
         writes=the_draft,
     ),
@@ -307,7 +244,7 @@ ROUTES = (
         Referenced,
         build_references,
         lambda b: {"draft": draft_of(b), "heading": b.heading or "References"},
-        _references_said,
+        references_said,
         watched,
         the_draft,
         the_draft,
@@ -318,7 +255,7 @@ ROUTES = (
         Language,
         build_dossier_set_language,
         lambda b: {"draft": draft_of(b), "language": b.language},
-        _language_said,
+        language_said,
         watched,
         writes=the_draft,
     ),

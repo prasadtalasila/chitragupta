@@ -163,19 +163,20 @@ def plan_references(draft: str, heading: str) -> Plan:
     more = sum(map(is_reference_title, rest))
     listed = not keys and bool(used_citekeys("".join(lines)))
     names = [plain_title(title) for title in rest if not is_reference_title(title)]
-    data = held
-    if keys:
-        with ledger.reading() as con:
-            section = build_section(keys, con, heading)
-        ending = "\r\n" if any(line.endswith("\r\n") for line in raw) else "\n"
-        section = section.rstrip().replace("\n", ending)
-        data = "".join(
-            ["".join(raw[:first]).rstrip(), ending * 2, section, ending, *_after(raw[end:], ending)]
-        ).encode("utf-8")
+    data = _written(raw, (first, end), keys, heading) if keys else held
     replaces = None if start is None else lines[start].strip()
     namesake = plain_title(heading) in names
     cites = LISTED_ONLY if listed else "no paper"
     return Plan(path, held, keys, heading, data, replaces, namesake, more, cites)
+
+
+def _written(raw: list[str], replaced: tuple[int, int], keys: list[str], heading: str) -> bytes:
+    with ledger.reading() as con:
+        section = build_section(keys, con, heading)
+    ending = "\r\n" if any(line.endswith("\r\n") for line in raw) else "\n"
+    section = section.rstrip().replace("\n", ending)
+    before, after = raw[: replaced[0]], _after(raw[replaced[1] :], ending)
+    return "".join(["".join(before).rstrip(), ending * 2, section, ending, *after]).encode("utf-8")
 
 
 def _after(raw: list[str], ending: str) -> list[str]:
