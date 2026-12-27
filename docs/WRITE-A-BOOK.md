@@ -86,7 +86,7 @@ sign-offs is mechanical.
 | 5 | `registry build`, `registry check` | you or the assembler | [registries](book/REGISTRIES.md) |
 | 6 | `draft book assemble` composes `book.tex` and gates it | you, the webapp, or the skill | [assemble](book/ASSEMBLE.md) |
 | 7 | `lualatex`, `bibtexu`, `lualatex` x2; with an index, `registry index` and one more `lualatex` (`draft book assemble` runs them) | you or the assembler | [assemble](book/ASSEMBLE.md) |
-| 7b | `review union`, in a terminal | you | [assemble](book/ASSEMBLE.md) |
+| 7b | `review union` | you, in the webapp or a terminal | [assemble](book/ASSEMBLE.md) |
 | 8 | read it | **you, and only you** | [assemble](book/ASSEMBLE.md) |
 
 Steps 3b and 4 repeat per chapter. Steps 5 to 7 are what

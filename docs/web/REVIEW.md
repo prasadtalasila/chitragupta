@@ -36,8 +36,8 @@ window you see the list, then one check, with **‹ All checks** to go back.
 | This kind of document | Digest, in a verbatim digest only | `review digest` |
 | | Union, only for a draft named `book.md` or `book.tex` in a book's folder | `review union` |
 
-For a book that **Assemble** made, run `review union` in a terminal: its
-file is in `content/rendered/`, which this page does not open.
+A book that **Assemble** made is checked where it was made, on the book's
+[**Assemble** stage](WRITING-A-BOOK.md#-steps-6-and-7-assemble-and-build).
 
 The check of a draft's figures, `review figure`, is on
 [**Draft › Figures**](FIGURES-AND-TLDR.md#-figures-the-figures-step). The

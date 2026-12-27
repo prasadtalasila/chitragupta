@@ -332,6 +332,15 @@ def test_the_archive_of_one_version_is_named_for_it_from_anywhere(root, monkeypa
     assert route.arguments(route.body(names=["a"], at="first")) == {**asked, "out": named}
 
 
+@pytest.mark.parametrize(
+    "path", ["../book.tex", "content/rendered/../../../book.tex", "/etc/book.tex"]
+)
+def test_the_union_of_a_book_outside_the_project_is_403_before_the_core(client, root, path):
+    response = client.post("/api/review/union/write", json={"draft": path}, headers=HEADERS)
+    assert response.status_code == 403
+    assert response.json()["refusal"]["message"] == "`draft` resolves outside the project."
+
+
 @pytest.mark.parametrize("name", ["../drafts", "../../../etc", "/etc"])
 def test_a_dossier_name_outside_the_dossiers_is_refused(root, name):
     route = _route("/api/draft/dossier/export")

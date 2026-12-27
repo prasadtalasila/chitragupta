@@ -91,8 +91,32 @@ describe("a run that ended", () => {
   it("offers another run, and reaches the single steps the old buttons held", async () => {
     await assembleAt({ pipeline: readyPipeline(), assembly: assembly() });
     expect(button("Assemble again").disabled).toBe(false);
-    expect(document.querySelector("details summary")?.textContent).toBe("Single steps");
+    expect(document.querySelector("details:not([data-book-union]) summary")?.textContent).toBe("Single steps");
     expect([...document.querySelectorAll("[data-run]")].map((found) => found.textContent)).toEqual(["Build", "Build the back matter", "Build the index", "Check", "Excerpt"]);
+  });
+
+  it("asks of the assembled book whether every paper the chapters cite reached it", async () => {
+    const { fetcher } = await assembleAt({ pipeline: readyPipeline(), assembly: assembly() });
+    const answered = fetcher.getMockImplementation()!;
+    const tex = "content/rendered/twin-basics/book.tex";
+    const union = { notice: "n", aid: "union", verb: "review union", draft: tex, command: "c", version: "9", units_checked: [], units_unchecked: [], units_omitted: [], includes_outside_units: [], includes_unresolved: [], citekeys_outside_units: 0, appeared_determinable: true, findings: [], written: { md: "content/review/twin-basics/book.union.md" }, notes: [] };
+    fetcher.mockImplementation((path) => {
+      if (path === "/api/review/union/write") return Promise.resolve(new Response(JSON.stringify(union)));
+      return path.startsWith("/api/output?") ? Promise.resolve(new Response("# Union\n\nNothing was dropped.")) : answered(path);
+    });
+    const box = document.querySelector("[data-book-union]")!;
+    expect(box.querySelector("summary")!.textContent).toBe("Did every paper the chapters cite reach the book?");
+    expect(box.querySelectorAll("input, select")).toHaveLength(0);
+    button("Check the book").click();
+    await vi.waitFor(() => expect(box.textContent).toContain("Nothing was dropped."));
+    const [, init] = (fetcher.mock.calls as unknown as [string, RequestInit][]).find(([path]) => path === "/api/review/union/write")!;
+    expect(JSON.parse(String(init.body))).toEqual({ draft: tex, formats: "md" });
+  });
+
+  it("asks it of no book whose LaTeX is not there", async () => {
+    await assembleAt({ pipeline: readyPipeline(), assembly: assembly({ files: [] }) });
+    expect(document.querySelector("[data-done]")).not.toBeNull();
+    expect(document.querySelector("[data-book-union]")).toBeNull();
   });
 
   it("says where a run stopped, and links the stage that fixes it", async () => {

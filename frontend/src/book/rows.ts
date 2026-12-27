@@ -6,6 +6,9 @@ export const OUTLINE_VIEWS: readonly Run[] = ["GET /api/draft/spec/status", "GET
 // What the Assemble stage's own page reads; the job it starts is not a read or write view.
 export const ASSEMBLE_VIEWS: readonly Run[] = ["GET /api/draft/book/status"];
 
+// Asked of the book the assembly wrote, which no draft's Checks page opens. Its home is the check there.
+export const UNION: Run = "POST /api/review/union/write";
+
 export const BOOK_ROWS: Readonly<Partial<Record<string, readonly Run[]>>> = {
   outline: ["POST /api/draft/spec/seed"],
   assemble: [

@@ -193,6 +193,10 @@ LaTeX warnings, any figure alone on a page. **Assemble again** runs it
 again; a chapter whose inputs are those of the last run keeps its
 Markdown and Word. The run writes no prose and changes no chapter.
 
+Under the results, **Did every paper the chapters cite reach the book?**
+opens the one check that reads a whole book, `review union`. **Check the
+book** files its report and shows it on the page.
+
 [Assemble, build and sign off](../book/ASSEMBLE.md) has the terminal
 twin, and `draft book status` prints what the last run did.
 
