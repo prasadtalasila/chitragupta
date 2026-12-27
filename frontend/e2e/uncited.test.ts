@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { ElementHandle, HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { waitUntilEveryCardIsThere } from "./cards-level";
 import { type App, atWidth, launch } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
@@ -43,6 +44,7 @@ describe("Uncited cards on a copy of the sample project's survey", () => {
     page = app.page;
     await atWidth(page, 1440, "wide");
     await page.waitForFunction(() => (document.querySelector('[data-status-dot="Uncited"]')?.textContent ?? "").includes("current"), WAIT);
+    await waitUntilEveryCardIsThere(page);
   });
 
   afterAll(() => app?.close());
@@ -58,6 +60,7 @@ describe("Uncited cards on a copy of the sample project's survey", () => {
   });
 
   it("accepts the sentence once its report is current, and Undo takes the acceptance back", async () => {
+    await waitUntilEveryCardIsThere(page);
     const card = await bare(page, "[data-edit-side]");
     const id = await card.evaluate((each) => each.getAttribute("data-uncited-card")!);
     await (await named(card, "Accept")).click();
