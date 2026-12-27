@@ -42,6 +42,15 @@ describe("the backup files on the Versions step", () => {
     expect(sent(LISTED).map(([path]) => path)).toEqual([`${LISTED}draft=content%2Fdrafts%2Fdt-overview%2Fsurvey.md`]);
   });
 
+  it("lets a file's name wrap after a hyphen or before its ending, and nowhere else it fits", async () => {
+    await at(observer);
+    const cell = files()[0]!.querySelector("td")!;
+    const parts = cell.innerHTML.replace(/<!--.*?-->/g, "").split("<wbr>");
+    expect(parts).toEqual(["drafts-", "survey-", "2026-", "12-", "26", ".tar.gz"]);
+    expect(cell.className).toContain("wrap-anywhere");
+    expect(cell.className).not.toContain("break-all");
+  });
+
   it("says when there is none", async () => {
     await at(observer, { backups: backups([]) });
     expect(section().textContent).toContain("No backup files yet.");

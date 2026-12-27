@@ -7,6 +7,7 @@ import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+import BackupName from "./BackupName.vue";
 import { useOpener } from "./opener";
 
 const ONE = "Drop one file, the backup itself.";
@@ -110,7 +111,7 @@ onBeforeUnmount(() => {
         <Button data-restore-choose size="sm" variant="outline" :disabled="sending !== null" @click="picker!.click()">Choose a file…</Button>
         <input ref="picker" type="file" hidden accept=".gz,.tgz,application/gzip,application/x-gzip" aria-label="Backup file" @change="picked" />
       </div>
-      <p role="status" class="text-sm break-all empty:hidden">{{ sending ? "Uploading…" : file?.name }}</p>
+      <p role="status" class="text-sm wrap-anywhere empty:hidden"><template v-if="sending">Uploading…</template><BackupName v-else-if="file" :name="file.name" /></p>
       <p v-if="problem" role="alert" class="text-destructive text-sm">{{ problem }}</p>
       <DialogFooter class="sm:items-center">
         <p v-if="!file" id="restore-needs" class="text-muted-foreground text-xs sm:me-auto">Choose a file first.</p>

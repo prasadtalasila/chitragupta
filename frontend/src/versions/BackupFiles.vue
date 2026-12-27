@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { save } from "@/outputs/files";
 
 import BackUpEverything from "./BackUpEverything.vue";
+import BackupName from "./BackupName.vue";
 import type { Backups } from "./backups";
 import { whenOf } from "./format";
 import { type Runs, WAIT } from "./runs";
@@ -75,7 +76,7 @@ watch(found, async () => {
           </thead>
           <tbody>
             <tr v-for="entry in found.backups" :key="entry.archive" :data-backup="entry.archive" :data-new="entry.archive === made || undefined" class="data-new:bg-kept/40 border-b last:border-b-0">
-              <td class="min-w-52 font-mono text-xs break-all">{{ entry.archive }}<span v-if="entry.archive === made" class="sr-only">, new</span></td>
+              <td class="min-w-52 font-mono text-xs wrap-anywhere"><BackupName :name="entry.archive" /><span v-if="entry.archive === made" class="sr-only">, new</span></td>
               <td class="whitespace-nowrap tabular-nums">{{ whenOf(entry.made_at) }}</td>
               <!-- A damaged entry's name may match no real file, so nothing is asked for it. -->
               <td v-if="entry.problem !== null" colspan="2" class="text-destructive min-w-40">{{ entry.problem }}</td>
