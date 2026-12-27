@@ -108,7 +108,7 @@ describe("the Style step on a copy of the sample project", () => {
   });
 
   it("opens the picker with the present choice, and leaves it as it was on Escape", async () => {
-    await page.click("[data-choose-papers]");
+    await openPicker(page);
     await page.waitForFunction((where) => document.querySelectorAll(`${where} [data-chip]`).length === 3, {}, PICKER);
     await page.keyboard.press("Escape");
     await page.waitForSelector(PICKER, { hidden: true });
@@ -116,6 +116,7 @@ describe("the Style step on a copy of the sample project", () => {
   });
 
   it("fills the agent's box once the draft is handed over, and sends nothing", async () => {
+    await page.waitForSelector("[data-style-hand]");
     expect(await page.$eval("[data-ask-read]", (found) => (found as HTMLButtonElement).disabled)).toBe(true);
     await page.click("[data-style-hand]");
     await page.waitForSelector("[data-ask-read]:not([disabled])");
@@ -135,6 +136,8 @@ describe("the Style step on a copy of the sample project", () => {
     await page.waitForSelector(`${PICKER} [data-pick]`);
     await add(page, "collection:twins");
     await counted(page, "3 different papers");
+    await page.hover(`${PICKER} [data-pick="paper:${PAPERS[0]}"]`);
+    expect(await seriousViolations(page)).toEqual([]);
     for (const [width, tier] of SIZES) {
       await at(width, tier);
       const inView = await page.evaluate(() => {

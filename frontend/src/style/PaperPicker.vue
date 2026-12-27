@@ -9,7 +9,7 @@ import { idOf, type Pick, pickOf } from "./picks";
 import { parsed, useLibrary, waiting } from "./useLibrary";
 
 const SHOWN = 20;
-const ROW = "hover:bg-accent flex min-h-10 w-full items-center justify-between gap-3 px-2 py-1.5 text-start disabled:pointer-events-none disabled:text-muted-foreground max-sm:min-h-11";
+const ROW = "group hover:bg-accent flex min-h-10 w-full items-center justify-between gap-3 px-2 py-1.5 text-start disabled:pointer-events-none disabled:text-muted-foreground max-sm:min-h-11";
 
 const picks = defineModel<Pick[]>({ required: true });
 // `unknown`: the choice it opens with leaves out single papers style.md does not name.
@@ -82,7 +82,7 @@ defineExpose({ focus: () => box.value!.focus() });
         <ul data-list="collections" class="divide-y border-t">
           <li v-for="entry in offeredCollections" :key="entry.slug">
             <button type="button" :data-pick="`collection:${entry.slug}`" :class="ROW" :disabled="!entry.papers || waiting(entry) > 0" @click="add(pickOf(entry, collections), $event)">
-              <span class="min-w-0">{{ entry.display }}</span> <span class="text-muted-foreground shrink-0 text-xs">{{ collectionNote(entry) }}</span>
+              <span class="min-w-0">{{ entry.display }}</span> <span class="text-muted-foreground group-hover:text-accent-foreground shrink-0 text-xs">{{ collectionNote(entry) }}</span>
             </button>
           </li>
         </ul>
@@ -93,7 +93,7 @@ defineExpose({ focus: () => box.value!.focus() });
           <li v-for="row in shownPapers" :key="row.citekey">
             <button type="button" :data-pick="`paper:${row.citekey}`" :class="ROW" :disabled="!parsed(row)" @click="add(paperOf(row), $event)">
               <span class="min-w-0">{{ row.title ?? "No title" }}</span>{{ " " }}
-              <span class="text-muted-foreground max-w-1/2 shrink-0 text-end text-xs wrap-anywhere">{{ row.citekey }}<span v-if="!parsed(row)" class="block">{{ " not parsed yet" }}</span></span>
+              <span class="text-muted-foreground group-hover:text-accent-foreground max-w-1/2 shrink-0 text-end text-xs wrap-anywhere">{{ row.citekey }}<span v-if="!parsed(row)" class="block">{{ " not parsed yet" }}</span></span>
             </button>
           </li>
         </ul>

@@ -92,6 +92,10 @@ describe("the Checks page, on a copy of the sample project", () => {
     const last = findings.at(-1)!;
     await go(page, `${AT}?step=content&mode=edit`, ".cm-content");
     await page.click(".cm-content");
+    // The editor draws only the lines near its view, and it opens again at the first.
+    await page.keyboard.down("Control");
+    await page.keyboard.press("Home");
+    await page.keyboard.up("Control");
     await page.keyboard.type("Not saved. ");
     await go(page, `${AT}?step=checks&check=uncited&mode=edit`, READY("uncited"));
     await page.$$eval("[data-finding] a", (links) => (links.at(-1) as HTMLElement).click());
@@ -151,5 +155,8 @@ describe("the Checks page, on a copy of the sample project", () => {
       expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1440, "wide");
+    await page.waitForSelector('[data-step-id="outline"] > .ms-auto');
+    await page.hover('[data-step-id="outline"]');
+    expect(await seriousViolations(page)).toEqual([]);
   });
 });
