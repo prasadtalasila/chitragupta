@@ -47,7 +47,7 @@ export function queryRun(fields: Partial<QueryRunPayload> = {}): QueryRunPayload
   };
 }
 
-export const WORDS = { min: 100, max: 600, step: 50, default: 200 };
+export const WORDS = { min: 50, max: 600, step: 50, default: 200 };
 
 export const NO_INDEX = "Semantic search is off: this project has no embedding index. Run Maintain › Sync and enrich with the embed stage.";
 

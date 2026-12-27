@@ -174,7 +174,7 @@ def test_words_sets_the_length_asked_for_and_checked(saved, capsys, monkeypatch)
     assert "Longer than 100 words (101)" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("argv", [["--prompt", "--words", "99"], ["--words", "300"]])
+@pytest.mark.parametrize("argv", [["--prompt", "--words", "49"], ["--words", "300"]])
 def test_words_it_cannot_use_exit_2(corpus, capsys, argv):
     assert draft.main(["query", "run", "stale twin", *argv]) == 2
     assert "--words" in capsys.readouterr().err

@@ -25,7 +25,7 @@ async function slide(to: number) {
 describe("how long the summary is", () => {
   it("starts at the server's default, in the server's range, and says its value in words", async () => {
     const { fetcher } = await queryAt(AT, SUMMARY);
-    expect(["min", "max", "step"].map((name) => slider()!.getAttribute(name))).toEqual(["100", "600", "50"]);
+    expect(["min", "max", "step"].map((name) => slider()!.getAttribute(name))).toEqual(["50", "600", "50"]);
     expect(slider()!.value).toBe("200");
     expect(slider()!.getAttribute("aria-valuetext")).toBe("200 words");
     expect(page().querySelector('label[for="query-words"]')!.textContent).toBe("Summary length");
@@ -48,7 +48,7 @@ describe("how long the summary is", () => {
     expect(slider()!.value).toBe("450");
   });
 
-  it.each(["50", "601", "210", "many", ""])("takes the default for a kept length of %j", async (kept) => {
+  it.each(["49", "601", "210", "many", ""])("takes the default for a kept length of %j", async (kept) => {
     localStorage.setItem(KEPT, kept);
     await queryAt(AT, SUMMARY);
     expect(slider()!.value).toBe("200");

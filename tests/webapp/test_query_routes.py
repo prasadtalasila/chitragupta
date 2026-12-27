@@ -116,7 +116,7 @@ def test_the_state_says_why_semantic_search_is_off(client):
 
 def test_the_state_gives_the_range_of_a_summarys_length(client):
     found = get(client, STATE).json()
-    assert found["summary_words"] == {"min": 100, "max": 600, "step": 50, "default": 200}
+    assert found["summary_words"] == {"min": 50, "max": 600, "step": 50, "default": 200}
 
 
 def test_a_saved_query_is_listed_shown_and_deleted(client, found):
@@ -260,7 +260,7 @@ def test_a_summary_is_asked_for_with_the_papers_own_text(client, found, agent):
         ({"refs": []}, 422),
         ({"text": "mine"}, 422),
         ({"saved": ""}, 422),
-        ({"words": 99}, 422),
+        ({"words": 49}, 422),
         ({"words": 601}, 422),
     ],
 )

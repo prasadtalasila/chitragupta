@@ -44,7 +44,7 @@ number in its paper, so it cannot be ticked.
 
 Tick the passages you want, or none to use them all, set **Summary
 length**, and press **Summarise with agent**. This sends the request at
-once; you do not press Send. The length runs from 100 to 600 words, and
+once; you do not press Send. The length runs from 50 to 600 words, and
 the page remembers your last choice. The summary appears below the
 buttons, and it begins with "Thin evidence" when the passages do not
 answer the query.

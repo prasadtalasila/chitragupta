@@ -63,7 +63,7 @@ with `--family` on Topics, the rest here.
 ## #1702: summary length
 
 Design A, the owner's choice on 2026-12-27: a slider beside **Summarise with
-agent**, 100 to 600 words by 50, 200 at first, the last choice remembered in
+agent**, 50 to 600 words by 50, 200 at first, the last choice remembered in
 this browser. The core owns the range and the default and refuses anything
 outside it; the CLI gets `--words`. A saved summary records its limit, and one
 without a limit counts as 200. The page reads the limit from the payload.

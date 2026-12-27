@@ -1954,7 +1954,7 @@ papers with their best passages, and the queries you keep.
 | `run <text> [--k N]` | rank papers by keywords (BM25) and print up to three passages of each, numbered. `--k` counts papers (default 10) | 1 without a ledger; 2 for a `--k` below 1 |
 | `run <text> --semantic` | rank by meaning with the embedding index, reranked when `[enrich].rerank` is on. Needs the `enrich` extra and the `embed` stage | 1 when either is missing: it never falls back to keywords |
 | `run <text> --collection NAME` | search only that collection and the ones beneath it, with or without `--semantic`. A slug path or a display path, as `corpus ledger --collections` lists them | 2 when it names no collection, or several |
-| `run <text> --prompt [--words N]` | also print the prompt that asks an agent for a summary of these passages, of at most `N` words: 100 to 600, 200 without it | 2 for an `N` outside that range, or `--words` without `--prompt` |
+| `run <text> --prompt [--words N]` | also print the prompt that asks an agent for a summary of these passages, of at most `N` words: 50 to 600, 200 without it | 2 for an `N` outside that range, or `--words` without `--prompt` |
 | `run <text> --save` | also keep the query and its results in `content/queries/`, and print its id | as `run` |
 | `list [--find TEXT]` | the saved queries, newest first, with whether the corpus changed since | 0 |
 | `show <id> [--copy]` | one saved query as it was saved; `--copy` prints it as plain text, each passage quoted and cited | 1 if it is gone or damaged; 2 for a string that is no id |

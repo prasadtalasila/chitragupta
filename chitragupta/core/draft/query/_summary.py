@@ -10,7 +10,7 @@ from chitragupta.core.draft.citation_gate import extract_citekeys
 from chitragupta.core.draft.query._passages import QueryPassage
 from chitragupta.core.refusals import UsageRefused
 
-MIN_WORDS = 100
+MIN_WORDS = 50
 MAX_WORDS = 600
 WORDS_STEP = 50
 # Also what a summary saved without its limit was asked for.

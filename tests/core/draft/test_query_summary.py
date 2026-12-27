@@ -111,9 +111,9 @@ def test_the_length_asked_for_reaches_the_prompt_and_the_check():
     }
 
 
-@pytest.mark.parametrize("words", [99, 601])
+@pytest.mark.parametrize("words", [49, 601])
 def test_a_length_outside_the_range_is_refused_before_anything_is_read(isolated_config, words):
-    said = f"--words takes 100 to 600, not {words}."
+    said = f"--words takes 50 to 600, not {words}."
     with pytest.raises(UsageRefused, match=re.escape(said)):
         build_query_run(QUERY, prompt=True, words=words)
     with pytest.raises(UsageRefused, match=re.escape(said)):
