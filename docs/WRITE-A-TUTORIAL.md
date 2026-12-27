@@ -395,7 +395,7 @@ out):
 
 - Draft: `content/drafts/labs/first-twin.md`
 - Command: `python -m chitragupta.review agenda content/drafts/labs/first-twin.md --json`
-- chitragupta 9.54.0
+- chitragupta 9.55.0
 
 ## Sources
 

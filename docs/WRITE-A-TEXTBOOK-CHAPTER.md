@@ -411,7 +411,7 @@ matched words under the `verbatim-run` are left out):
 
 - Draft: `content/drafts/course/ch3-state-estimation.md`
 - Command: `python -m chitragupta.review agenda content/drafts/course/ch3-state-estimation.md --json`
-- chitragupta 9.54.0
+- chitragupta 9.55.0
 
 ## Sources
 

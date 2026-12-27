@@ -342,7 +342,7 @@ excerpt):
 
 - Draft: `content/drafts/deep-research-fidelity.md`
 - Command: `python -m chitragupta.review agenda content/drafts/deep-research-fidelity.md --json`
-- chitragupta 9.54.0
+- chitragupta 9.55.0
 
 ## Sources
 

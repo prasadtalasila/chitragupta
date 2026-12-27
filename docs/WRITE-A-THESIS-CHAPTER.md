@@ -468,7 +468,7 @@ are left out, and the findings list is an excerpt):
 
 - Draft: `content/drafts/thesis/methods.tex`
 - Command: `python -m chitragupta.review agenda content/drafts/thesis/methods.tex --json`
-- chitragupta 9.54.0
+- chitragupta 9.55.0
 
 ## Sources
 
