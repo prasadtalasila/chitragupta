@@ -11,7 +11,12 @@ from dataclasses import dataclass, field
 
 from chitragupta.core.draft.query._passages import Mode, QueryPassage, ref_of
 from chitragupta.core.draft.query._store import QuerySummary, attach_summary, now
-from chitragupta.core.draft.query._summary import check_summary, summary_label, summary_prompt
+from chitragupta.core.draft.query._summary import (
+    DEFAULT_WORDS,
+    check_summary,
+    summary_label,
+    summary_prompt,
+)
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._model_choice import ModelChoice
@@ -41,6 +46,7 @@ class Asked:
     saved: str | None
     # A slug: the page tells a summary's query from the same words asked elsewhere by it.
     collection: str | None = None
+    words: int = DEFAULT_WORDS
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     text: str = ""
     summary: QuerySummary | None = None
@@ -99,12 +105,13 @@ class SummaryRelay:
         saved: str | None = None,
         *,
         collection: str | None = None,
+        words: int = DEFAULT_WORDS,
     ) -> str:
         """Refused with a draft bound: a hostile passage could have the agent write it unasked."""
         if self.binder.state() is not None or self._choosing:
             raise DraftBound
-        asked = Asked(query, mode, shown, saved, collection)
-        await self.prompt(summary_prompt(query, shown), choice, asked)  # type: ignore[misc]
+        asked = Asked(query, mode, shown, saved, collection, words)
+        await self.prompt(summary_prompt(query, shown, words), choice, asked)  # type: ignore[misc]
         return asked.id
 
     def _reads_quotes(self) -> bool:
@@ -161,7 +168,7 @@ class SummaryRelay:
             harness=self.adapter.harness,
             model=self.models.running,
             given=[ref_of(passage) for passage in asked.shown],
-            check=check_summary(text, asked.shown),
+            check=check_summary(text, asked.shown, asked.words),
         )
         if asked.saved is None:
             self._final(asked.event("done"))

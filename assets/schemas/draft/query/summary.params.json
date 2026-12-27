@@ -12,6 +12,17 @@
       "default": null,
       "default_from": null,
       "help": null
+    },
+    {
+      "dest": "words",
+      "flag": "--words",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 200,
+      "default_from": null,
+      "help": "The length it was asked for, which it is checked against (100 to 600 words, default 200)"
     }
   ]
 }

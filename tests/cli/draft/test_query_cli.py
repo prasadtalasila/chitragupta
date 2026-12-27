@@ -166,6 +166,20 @@ def test_show_copy_prints_only_the_copied_text(saved, capsys):
     assert capsys.readouterr().out.startswith("Query: stale twin\nKeyword search, ")
 
 
+def test_words_sets_the_length_asked_for_and_checked(saved, capsys, monkeypatch):
+    draft.main(["query", "run", "stale twin", "--prompt", "--words", "350"])
+    assert "under 350 words" in capsys.readouterr().out
+    typed(monkeypatch, "word " * 101)
+    draft.main(["query", "summary", saved, "--words", "100"])
+    assert "Longer than 100 words (101)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("argv", [["--prompt", "--words", "99"], ["--words", "300"]])
+def test_words_it_cannot_use_exit_2(corpus, capsys, argv):
+    assert draft.main(["query", "run", "stale twin", *argv]) == 2
+    assert "--words" in capsys.readouterr().err
+
+
 def test_summary_is_read_from_stdin(saved, capsys, monkeypatch):
     typed(monkeypatch, "Twins drift.")
     assert draft.main(["query", "summary", saved, "--json"]) == 0

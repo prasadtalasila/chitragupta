@@ -12,7 +12,7 @@ from chitragupta.core.draft.query._copy import copied
 from chitragupta.core.draft.query._papers import QueryPaper, passages_of
 from chitragupta.core.draft.query._passages import Mode, ref_of
 from chitragupta.core.draft.query._store import QuerySummary, SavedQuery
-from chitragupta.core.draft.query._summary import check_summary
+from chitragupta.core.draft.query._summary import DEFAULT_WORDS, check_summary, refuse_length
 from chitragupta.core.draft.retrieval import query_terms
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -120,9 +120,21 @@ def build_query_show(id: str, *, copy: bool = False) -> QueryShowPayload:  # pyl
 
 
 # The summary arrives on stdin and is no argument.
-@results.command(Invocation("draft query summary", Positional("id")))
+@results.command(
+    Invocation(
+        "draft query summary",
+        Positional("id"),
+        Option("words", "--words", kind="int", default=DEFAULT_WORDS),
+    )
+)
 @ledger.unreadable_refused()
-def build_query_summary(id: str, text: str) -> QueryShowPayload:  # pylint: disable=redefined-builtin
+def build_query_summary(
+    id: str,  # pylint: disable=redefined-builtin
+    text: str,
+    *,
+    words: int = DEFAULT_WORDS,
+) -> QueryShowPayload:
+    refuse_length(words)
     if not text.strip():
         raise UsageRefused(EMPTY)
     given = passages_of(_store.load(id)["papers"])
@@ -133,7 +145,7 @@ def build_query_summary(id: str, text: str) -> QueryShowPayload:  # pylint: disa
         harness=session[0] if session else None,
         model=None,
         given=[ref_of(passage) for passage in given],
-        check=check_summary(text, given),
+        check=check_summary(text, given, words),
     )
     return shown(_store.attach_summary(id, summary))
 
