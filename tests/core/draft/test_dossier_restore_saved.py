@@ -355,9 +355,10 @@ def test_the_dossiers_of_the_largest_backup_are_found_in_one_pass():
         (KeyboardInterrupt(), KeyboardInterrupt, None),
     ],
 )
+@pytest.mark.parametrize("snapshots", [True, False])
 @pytest.mark.parametrize("edited", [True, False])
 def test_a_restore_that_stops_part_way_says_so_and_where_the_rest_is(
-    archive, draft, monkeypatch, failure, raised, said, edited
+    archive, draft, monkeypatch, failure, raised, said, edited, snapshots
 ):
     if edited:
         _changed(draft)
@@ -370,8 +371,9 @@ def test_a_restore_that_stops_part_way_says_so_and_where_the_rest_is(
     notes = []
     monkeypatch.setattr(events, "note", notes.append)
     with pytest.raises(raised) as stopped:
-        build_dossier_restore(archive, force=True)
+        build_dossier_restore(archive, force=True, snapshots=snapshots)
     told = str(stopped.value) if said else notes[-1]
     assert "stopped before it was done, so some files may already be the backup's." in told
     assert (f"What was here is in {SAVED}." in told) == edited
+    assert ("in the snapshot just taken" in told) == snapshots
     assert said is None or said in told

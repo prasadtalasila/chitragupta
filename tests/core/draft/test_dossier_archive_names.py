@@ -124,8 +124,9 @@ def test_an_export_refuses_a_name_no_restore_would_take(here, name):
         pytest.skip("this system cannot have such a name")
     if not (config.DRAFTS_DIR / name).is_file():
         pytest.skip("this system reads it as a path")
-    with pytest.raises(DossierError, match="Rename the file, then export again"):
+    with pytest.raises(DossierError, match="Rename the file, then export again") as refused:
         export([], here / "drafts-a.tar.gz")
+    assert str(refused.value).startswith(repr(f"content/drafts/{name}"))
     assert not (here / "drafts-a.tar.gz").exists()
 
 

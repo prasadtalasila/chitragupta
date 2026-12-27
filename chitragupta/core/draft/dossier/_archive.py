@@ -123,8 +123,9 @@ def export(
                 "Replace it with the file it points to, then export again."
             )
         if why := _archive_portable.unfit(name, windows=False):
+            shown = f"{draft_relpath(config.CONTENT_DIR)}/{name}"
             raise DossierError(
-                f"{draft_relpath(config.CONTENT_DIR)}/{name!r} {why}, and no backup with such a "
+                f"{shown!r} {why}, and no backup with such a "
                 "name can be restored. Rename the file, then export again."
             )
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -196,7 +197,7 @@ def restore(archive: Path, force: bool = False, snapshots: bool = False) -> Rest
             refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
             plan.saved = _archive_saved.save(plan.save) if plan.save else None
             _archive_times.renew(members, set(differing))
-            with _archive_saved.told_if_stopped(plan.saved):
+            with _archive_saved.told_if_stopped(plan.saved, snapshots):
                 _archive_authorship.unpack(tar, members, plan.joined)
                 if plan.tokens.add:
                     _log.append_rows(plan.tokens.add)

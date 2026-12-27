@@ -191,11 +191,13 @@ def save(files: list[str]) -> str:
 
 
 @contextlib.contextmanager
-def told_if_stopped(saved: str | None) -> Iterator[None]:
+def told_if_stopped(saved: str | None, snapshots: bool) -> Iterator[None]:
     """A restore that stops once it has begun to write says so, and where what was here is."""
     said = "The restore stopped before it was done, so some files may already be the backup's."
     if saved:
         said += f" What was here is in {saved}."
+    if snapshots:
+        said += " Each draft here that has a dossier is in the snapshot just taken of it."
     try:
         yield
     except (*UNREADABLE, Refusal) as error:
