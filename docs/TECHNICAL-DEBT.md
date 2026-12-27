@@ -77,7 +77,7 @@ subsections.
 
 ## 🔧 Tier 2: refactoring opportunities
 
-Measured on 2026-12-27 at 9.54.0 over `chitragupta/` and `scripts/` (not
+Measured on 2026-12-27 at 9.55.0 over `chitragupta/` and `scripts/` (not
 `tests/` or `bench/`, for the reasons in [What is not debt](#-what-is-not-debt);
 R15 is the one exception, since it duplicates config rather than test
 setup).
@@ -200,7 +200,7 @@ deletes its entry, in the PR that pays it.
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
-  `webapp/agent/session.py`, and 90 sit between 200 and 249,** the largest
+  `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py` and
   `core/draft/render_output/_pandoc.py` (249 each),
   `scripts/generate_unicode_sty.py` (248),
