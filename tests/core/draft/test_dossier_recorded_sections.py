@@ -37,7 +37,7 @@ def test_a_repeated_section_comes_once_with_what_is_read_of_it(dossier_draft):
 
 
 def test_names_that_differ_in_case_alone_are_one_section(dossier_draft):
-    rows = f"| Results | `{FERKO}` |\n| results | `{TALASILA}` |\n| | |\n"
+    rows = f"| Results | `{FERKO}` |\n| results | `{TALASILA}` |\n| | `{FERKO}` |\n"
     fill_dossier(dossier_draft, evidence=TWO_BLOCKS, sections_rows=rows)
     assert recorded(dossier_draft) == [("Results", TWICE)]
 
