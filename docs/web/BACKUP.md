@@ -18,8 +18,8 @@ snapshots, newest first. **Backup files** holds the copies you can keep
 somewhere else.
 
 ![Versions: two snapshots, newest first, each with who took it, its
-label, Diff, Roll back and Back up, and the Backup files list below
-them](../images/web/versions-desktop.png)
+label, Diff, Roll back and Back up, and below them the Backup files list
+with one file, its Download and Restore](../images/web/versions-desktop.png)
 
 | Button | What it does | Command |
 | --- | --- | --- |
@@ -84,6 +84,11 @@ Press **Diff** on a version. A report opens above the list, headed
 removed, moved or changed, the citekeys added and dropped, and the figures
 changed, from that version to the saved draft. Text you have typed and not
 saved is not compared, and the report says so.
+
+![Versions with the report "Changes since 001" open above the two lists:
+16 words changed in 1 of 8 sections, then the revision log, the section
+that changed, the citekeys and the figures, with Make the PDF and Close at
+the top](../images/web/versions-diff-desktop.png)
 
 **Close** puts the report away. A snapshot, a rollback, a restore or a
 change the agent makes closes it too, since it would be out of date.

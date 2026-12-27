@@ -155,9 +155,10 @@ button then becomes the menu **Agent writes ▾**, with **Take back** and
 **Roll back…** ([Iterating on a
 draft](DRAFT-ITERATION.md#-taking-the-agent-back-and-rolling-back)).
 
-![A draft handed to the agent: the toolbar's Agent writes menu open on
-Take back and Roll back, and the Agent pane's header naming the draft
-it writes](../images/web/agent-desktop.png)
+![A draft handed to the agent: Side by side and Edit are off, and the line
+under the toolbar says why, "The agent is writing this draft. Take it back
+to edit it.", with a Take back button; the Agent pane's header names the
+draft it writes](../images/web/agent-desktop.png)
 
 ## 🦴 If you asked for a skeleton first
 
@@ -264,9 +265,9 @@ is tagged *old*, and the step reads *out of date* in the steps list.
 
 ![Draft › Render with the draft saved after its last render: the line
 "Draft changed since last render.", the PDF, Markdown, LaTeX and Word
-cards each tagged old, Render marked out of date in the steps list, and
-staleness-chapter.pdf open in the viewer at page 1 of
-2](../images/web/render-desktop.png)
+cards each tagged old, Render marked out of date in the steps list, the
+Evidence for reviewers card, and staleness-chapter.pdf open in the viewer
+at page 1 of 2](../images/web/render-desktop.png)
 
 **Evidence for reviewers**, below the files, makes the evidence sidecar: a
 file that lists each cited paper you kept exact words from, with those

@@ -255,9 +255,10 @@ else that changes the project, it asks you first with a card
 agent** and press **Send**. The pencil in the header starts a new
 conversation.
 
-![A draft handed to the agent: the toolbar's Agent writes menu open on
-Take back and Roll back, and the Agent pane's header naming the draft it
-writes](../images/web/agent-desktop.png)
+![A draft handed to the agent: Side by side and Edit are off, and the line
+under the toolbar says why, "The agent is writing this draft. Take it back
+to edit it.", with a Take back button; the Agent pane's header names the
+draft it writes](../images/web/agent-desktop.png)
 
 ### 🧠 The agent's model and effort
 

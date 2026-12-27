@@ -109,7 +109,8 @@ export async function shot(page: Page, directory: string, name: string, around?:
   mkdirSync(directory, { recursive: true });
   const path = join(directory, `${name}.png`);
   await page.screenshot(clip ? { path, clip } : { path });
-  if (PNGQUANT) spawnSync("pngquant", ["--force", "--skip-if-larger", "--strip", "--output", path, "--", path]);
+  // 256 colours fill the Help bundle to its cap, and 64 change the author tints.
+  if (PNGQUANT) spawnSync("pngquant", ["128", "--force", "--skip-if-larger", "--strip", "--output", path, "--", path]);
   expect(statSync(path).size).toBeGreaterThan(0);
 }
 

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning } from "./cards-level";
 import { clearConsole, clickText, confirmWrite, foldConsole, go, launchSample, logged, openWide, READ, shot, SHOTS, size, SLOW, TOOLBAR, WEB } from "./docs-shots";
 import { type App, textOf } from "./harness";
 import { clickTool } from "./page-checks";
@@ -112,6 +113,7 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
     await textOf(page, "[data-edit-side]", "Saved on disk");
     await textOf(page, "[data-result-line]", "All 4 citations are in your corpus.");
     expect(chapter()).toContain(`no value at all.${SENTENCE}`);
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-edit-side]");
     await shot(page, WEB, "tutorial-edit-desktop");
   });
 

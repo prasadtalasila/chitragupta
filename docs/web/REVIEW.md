@@ -46,9 +46,9 @@ the draft, *not run* a check with none, and *failed* a run that ended with
 an error.
 
 ![Review › Checks on Verbatim: the checks on the left, grouped by
-question, and on the right one sentence of what the filed report counted,
-then its findings, each with its section and Show in
-draft](../images/web/verbatim-desktop.png)
+question, and on the right what the filed report counted and did not look
+for, then its findings, each with its section, the shared words, the paper
+and Show in draft](../images/web/verbatim-desktop.png)
 
 An open check shows one sentence of what its report counted, then each
 finding. The sentence says what the report did not look at. It is a count,
