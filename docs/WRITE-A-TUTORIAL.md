@@ -126,7 +126,8 @@ chitragupta draft dossier init content/drafts/labs/first-twin.md \
     --genre tutorial
 ```
 
-That writes eight files. **Exactly one is yours to fill in now:
+That writes eight files, and an `authorship/` folder where chitragupta
+records who wrote each word. **Exactly one file is yours to fill in now:
 `scope.md`.** One other, `rejected.md`, is unusually important in
 this genre and is described below.
 
@@ -357,6 +358,16 @@ checks. The render wraps it with a `,→` continuation marker, so it is a
 quality note and the page is not broken. A line a learner has to retype
 is still worth shortening.
 
+To see in one screen what each aid last found, and which reports are older
+than the draft:
+
+```bash
+chitragupta review results content/drafts/labs/first-twin.md
+```
+
+In the webapp these aids are on **Review › Checks**, and `draft style` is on
+**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
 ### The agenda: all of them as one worklist
 
 ```bash
@@ -383,8 +394,8 @@ out):
 > "Layer 4: the review layer".
 
 - Draft: `content/drafts/labs/first-twin.md`
-- Command: `chitragupta review agenda content/drafts/labs/first-twin.md`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/labs/first-twin.md --json`
+- chitragupta 9.54.0
 
 ## Sources
 
@@ -453,6 +464,11 @@ Back it up, because `content/drafts/` is gitignored:
 ```bash
 chitragupta draft dossier export labs/first-twin
 ```
+
+To keep a version you may want back, take a snapshot first (`draft dossier
+snapshot <draft> --label "..."`). `--at` backs up one version alone, and
+`draft dossier backups` lists the files you have
+([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 ## 🚑 When something goes wrong
 

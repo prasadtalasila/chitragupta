@@ -126,7 +126,9 @@ chitragupta draft dossier init \
     content/drafts/course/ch3-state-estimation.md --genre textbook-chapter
 ```
 
-That writes eight files. **Exactly one is yours to fill in: `scope.md`.**
+That writes eight files, and an `authorship/` folder where chitragupta
+records who wrote each word. **Exactly one file is yours to fill in:
+`scope.md`.**
 The rest (`evidence.md`, `rejected.md`, `sections.md`, `retrieval.md`,
 `steering.md`, `revisions.md`, `README.md`) are written for you as the
 chapter is produced.
@@ -308,6 +310,12 @@ diagram would teach better than prose, it hands the drawing to
 ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)). Where it cites, it cites real
 citekeys from your corpus only.
 
+To see the points before the prose, ask for a skeleton instead: "write a
+skeleton of a chapter on state estimation". The skill writes one point a
+paragraph with its citekeys, and stops. You cut and reorder the points,
+then ask to expand the skeleton into the full chapter
+([GENRE.md](GENRE.md#-a-skeleton-first)).
+
 ## ✅ Step 5: gate, references, render
 
 ```bash
@@ -366,6 +374,16 @@ What each is for here:
 with no citation is the normal state of a textbook and is not a
 finding.
 
+To see in one screen what each aid last found, and which reports are older
+than the draft:
+
+```bash
+chitragupta review results content/drafts/course/ch3-state-estimation.md
+```
+
+In the webapp these aids are on **Review › Checks**, and `draft style` is on
+**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
 ### The agenda: all of them as one worklist
 
 ```bash
@@ -392,8 +410,8 @@ matched words under the `verbatim-run` are left out):
 > "Layer 4: the review layer".
 
 - Draft: `content/drafts/course/ch3-state-estimation.md`
-- Command: `chitragupta review agenda content/drafts/course/ch3-state-estimation.md`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/course/ch3-state-estimation.md --json`
+- chitragupta 9.54.0
 
 ## Sources
 
@@ -470,6 +488,11 @@ Back it up, because `content/drafts/` is gitignored:
 ```bash
 chitragupta draft dossier export course/ch3-state-estimation
 ```
+
+To keep a version you may want back, take a snapshot first (`draft dossier
+snapshot <draft> --label "..."`). `--at` backs up one version alone, and
+`draft dossier backups` lists the files you have
+([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 ## 📗 Step 8: chapters into a book
 

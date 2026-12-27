@@ -148,8 +148,9 @@ The dossier is the draft's working memory. Create it before drafting:
 chitragupta draft dossier init content/drafts/dt/survey.md --genre survey
 ```
 
-That writes `content/dossiers/dt/survey/` with eight files. **Exactly one
-of them is yours to fill in: `scope.md`.** The other seven are written
+That writes `content/dossiers/dt/survey/` with eight files, and an
+`authorship/` folder where chitragupta records who wrote each word.
+**Exactly one file is yours to fill in: `scope.md`.** The other seven are written
 for you as the draft is produced: `evidence.md` (what was kept and
 why), `rejected.md` (what was turned down and why), `sections.md` (which
 section cites which citekey), `retrieval.md` (every search that ran),
@@ -181,6 +182,17 @@ chitragupta draft dossier set-language content/drafts/dt/survey.md en-GB
 
 `en-US` for most IEEE and ACM venues, `en-GB` for most European funders,
 `en-IN` where that is the house style.
+
+If the survey should read like papers you admire, name them now. Repeat
+`--from` to mix collections and single papers:
+
+```bash
+chitragupta draft dossier style content/drafts/dt/survey.md \
+    --from 'collection "Surveys I like"'
+```
+
+This measures how those papers write into the dossier's `style.md`, for the
+skill to aim for ([DOSSIER.md](DOSSIER.md#stylemd-the-style-learnt-from-example-papers)).
 
 Here is a filled-in survey `scope.md`, which you can copy and edit. The
 whole file is at
@@ -356,6 +368,12 @@ If they matter to you, say two more things in the same request: the
 venue or length you are aiming at, and any source you already know must
 be in there.
 
+To see the points before the prose, ask for a skeleton instead: "write a
+skeleton of a survey on digital-twin fidelity". The skill writes one point
+a paragraph with its citekeys, and stops. You cut and reorder the points,
+then ask to expand the skeleton into the full survey
+([GENRE.md](GENRE.md#-a-skeleton-first)).
+
 ## ⏳ Step 5: what the skill does while you wait
 
 In order, the skill does the following, and reports each step as it
@@ -420,7 +438,8 @@ chitragupta draft evidence content/drafts/dt/survey.md --format pdf
 ```
 
 It lists each cited source with the verbatim spans that justified it,
-grouped by the section that leans on them. If it prints `no quoted
+grouped by the section that leans on them. It holds copyrighted wording, so
+do not publish it. If it prints `no quoted
 evidence recorded`, the command worked and the run captured no
 quotations.
 
@@ -465,6 +484,16 @@ What each is for, and what a finding from it means:
 
 `draft style` has no `--write`; the agenda runs it itself.
 
+To see in one screen what each aid last found, and which reports are older
+than the draft:
+
+```bash
+chitragupta review results content/drafts/dt/survey.md
+```
+
+In the webapp these aids are on **Review › Checks**, and `draft style` is on
+**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
 ### The agenda: all of them as one worklist
 
 [AGENDA.md](AGENDA.md) explains every section of an agenda file in
@@ -504,8 +533,8 @@ excerpt:
 > "Layer 4: the review layer".
 
 - Draft: `content/drafts/dt/survey.md`
-- Command: `chitragupta review agenda content/drafts/dt/survey.md`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/dt/survey.md --json`
+- chitragupta 9.54.0
 
 ## Sources
 
@@ -635,7 +664,23 @@ chitragupta draft dossier export dt/survey
 ```
 
 That writes a `.tar.gz` holding the draft, its figures, its dossier and
-its review reports. Add `--with-rendered` to include the PDFs.
+its review reports. Add `--with-rendered` to include the PDFs. A second one
+on the same day gets a new name, so it never replaces the first.
+
+To name a version you may want back, take a snapshot, and back up that
+version alone if you like:
+
+```bash
+chitragupta draft dossier snapshot content/drafts/dt/survey.md --label "sent to Ana"
+chitragupta draft dossier export dt/survey --at "sent to Ana"
+chitragupta draft dossier backups content/drafts/dt/survey.md   # the files you have
+```
+
+The version's file holds nothing written after it, but its authorship record
+keeps words you wrote and deleted before it, and its dossier quotes your
+sources. Do not send it to anyone as if it held only the text
+([MIGRATION.md](MIGRATION.md#one-version-alone)). In the webapp all of this
+is on **Backup › Versions** ([web/BACKUP.md](web/BACKUP.md)).
 
 ## 🚑 When something goes wrong
 

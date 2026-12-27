@@ -129,7 +129,9 @@ chitragupta draft dossier init \
     content/drafts/deep-research-fidelity.md --genre deep-research
 ```
 
-That writes eight files. **Exactly one is yours to fill in: `scope.md`.**
+That writes eight files, and an `authorship/` folder where chitragupta
+records who wrote each word. **Exactly one file is yours to fill in:
+`scope.md`.**
 The rest are written as the phases run, and in this genre the main run
 transcribes what its subagents hand back, because each subagent's context
 is gone the moment it returns.
@@ -301,6 +303,16 @@ several GB). Without it the command says so, exits 0 and files no report.
 | `review verbatim` | wording shared with any parsed source | several writers drawing on one paper can converge on its phrasing |
 | `review uncited` | claims with no source | the synthesis phase is where an unsourced connecting sentence appears |
 
+To see in one screen what each aid last found, and which reports are older
+than the draft:
+
+```bash
+chitragupta review results content/drafts/deep-research-fidelity.md
+```
+
+In the webapp these aids are on **Review › Checks**, and `draft style` is on
+**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
 ### The agenda: all of them as one worklist
 
 ```bash
@@ -329,8 +341,8 @@ excerpt):
 > "Layer 4: the review layer".
 
 - Draft: `content/drafts/deep-research-fidelity.md`
-- Command: `chitragupta review agenda content/drafts/deep-research-fidelity.md`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/deep-research-fidelity.md --json`
+- chitragupta 9.54.0
 
 ## Sources
 
@@ -431,6 +443,11 @@ Back it up, because `content/drafts/` is gitignored:
 ```bash
 chitragupta draft dossier export deep-research-fidelity
 ```
+
+To keep a version you may want back, take a snapshot first (`draft dossier
+snapshot <draft> --label "..."`). `--at` backs up one version alone, and
+`draft dossier backups` lists the files you have
+([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 ## 🚑 When something goes wrong
 
