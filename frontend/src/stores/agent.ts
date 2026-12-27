@@ -213,7 +213,6 @@ export const useAgentStore = defineStore("agent", {
     async bind(draft: string | null): Promise<void> {
       if (this.choosing) return;
       this.choosing = true;
-      this.scopeNotice = null;
       try {
         await this.scoped(draft);
       } catch (error) {
@@ -225,6 +224,7 @@ export const useAgentStore = defineStore("agent", {
     // Hand to agent and Take back have no CLI command: the console names them as the webapp's own.
     async scoped(draft: string | null): Promise<void> {
       const what = draft === null ? "Take back" : `Hand ${draft} to the agent`;
+      this.scopeNotice = null;
       try {
         useConsoleStore().webapp(what, consoleText(await chooseScope(this.tab, draft)));
       } catch (error) {
