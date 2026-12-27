@@ -11,6 +11,7 @@ from chitragupta.core.draft.dossier._versions import (
     list_versions,
     resolve,
 )
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import Refusal, UsageRefused
 
 # In the tar's global header, never a member: `restore` refuses a member it does not know.
@@ -33,12 +34,13 @@ def _draft_of(name: str) -> Path:
             found[relative.as_posix()] = path
     if not found:
         raise UsageRefused(
-            f"--at backs up one draft, and {name} names none. Give its path under "
+            f"--at backs up one draft, and {printable(name)} names none. Give its path under "
             "content/drafts/ without the suffix, such as my-topic/survey."
         )
     if len(found) > 1:
         raise UsageRefused(
-            f"--at backs up one draft, and {name} names {' and '.join(found)}. Rename one of "
+            f"--at backs up one draft, and {printable(name)} names "
+            f"{' and '.join(map(printable, found))}. Rename one of "
             "them, then export again."
         )
     return next(iter(found.values()))
@@ -47,8 +49,8 @@ def _draft_of(name: str) -> Path:
 def _resolved(draft: Path, ref: str) -> Snapshot:
     if not list_versions(draft):
         raise VersionError(
-            f"{draft.name} has no snapshots yet, so --at has no version to back up. Take one with "
-            "`dossier snapshot` first."
+            f"{printable(draft.name)} has no snapshots yet, so --at has no version to back up. "
+            "Take one with `dossier snapshot` first."
         )
     return resolve(draft, ref)
 
@@ -69,7 +71,8 @@ def version_members(name: str, ref: str) -> tuple[Snapshot, list[tuple[Path, str
     snap = _resolved(draft, ref)
     if snap.draft_name != draft.name:
         raise VersionError(
-            f"{snap.path.name} is a snapshot of {snap.draft_name}, not of {draft.name}, so it "
+            f"{snap.path.name} is a snapshot of {printable(snap.draft_name)}, not of "
+            f"{printable(draft.name)}, so it "
             "cannot be backed up."
         )
     held = held_files(snap, draft, cannot="backed up")
@@ -86,7 +89,7 @@ def version_authors(name: str, snap: Snapshot) -> dict[str, bytes]:
     try:
         held = authorship.journal_upto(draft, snap)
     except Refusal as refused:
-        events.note(f"{refused} This backup leaves it out.")
+        events.note(f"{printable(str(refused))} This backup leaves it out.")
         return {}
     if held is None:
         events.note(

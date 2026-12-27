@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._archive_portable import quoted
 from chitragupta.core.draft.dossier._archive_bounds import OWN, SENT, Bounds
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import NotFound
 
 # A whitelist, so a hostile tarball cannot write elsewhere. Every root `bundle_members` emits must
@@ -253,7 +254,7 @@ def checked_archive(path: Path) -> Iterator[tuple[tarfile.TarFile, list[tarfile.
     caller write anything.
     """
     if not path.is_file():
-        raise NotFound(f"No such archive: {path}")
+        raise NotFound(f"No such archive: {printable(str(path))}")
     with contextlib.ExitStack() as stack:
         try:
             archive = stack.enter_context(_BoundedTar.open(path, mode="r:gz", bounds=OWN))

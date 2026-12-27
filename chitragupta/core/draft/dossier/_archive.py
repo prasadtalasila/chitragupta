@@ -112,7 +112,11 @@ def export(
     if not members:
         raise DossierError(
             "Nothing to export"
-            + (f" matching {', '.join(names)}" if names else f" under {config.CONTENT_DIR}")
+            + (
+                f" matching {_archive_saved.listed(names)}"
+                if names
+                else f" under {config.CONTENT_DIR}"
+            )
             + "."
         )
     # `restore` refuses a link member, so an archive holding one could never come back.
@@ -138,7 +142,7 @@ def export(
 def _note_names(names: list[str]) -> None:
     """Never a refusal: the name may be inside a version, where nobody can rename it."""
     odd = [name for name in names if _archive_portable.unfit(name, windows=True)]
-    control = [printable(name) for name in odd if _archive_portable.has_control(name)]
+    control = [name for name in odd if _archive_portable.has_control(name)]
     if control:
         events.note(
             "This backup cannot be restored until each file with a control character in its name "

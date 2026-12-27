@@ -43,8 +43,9 @@ _AUTHORSHIP = re.compile(r"/authorship(?:/journal)?$")
 
 
 def listed(names: list[str]) -> str:
+    """For a person to read, so each name is escaped here and by no caller."""
     more = len(names) - NAMED
-    named = ", ".join(names[:NAMED])
+    named = ", ".join(map(printable, names[:NAMED]))
     return named if more <= 0 else f"{named} and {more} more"
 
 
@@ -163,8 +164,7 @@ def _named(files: list[str]) -> str:
         if not name.startswith("dossiers/")
         and not (name.startswith("drafts/") and drafts(PurePosixPath(name)))
     }
-    names = [*sorted({*drafts_in(files), *dossiers_in(files)}), *sorted(rest)]
-    return listed([printable(name) for name in names])
+    return listed([*sorted({*drafts_in(files), *dossiers_in(files)}), *sorted(rest)])
 
 
 def will_save(files: list[str]) -> str:
@@ -172,6 +172,11 @@ def will_save(files: list[str]) -> str:
         f"What is here now of {_named(files)} is saved first, in a new backup file in the project "
         "folder."
     )
+
+
+def _cause(error: BaseException) -> str:
+    lines = str(failures.explained(error) or error).split("\n")
+    return "\n".join(map(printable, lines))
 
 
 def save(files: list[str]) -> str:
@@ -186,7 +191,7 @@ def save(files: list[str]) -> str:
     except OSError as error:
         raise DossierError(
             "Nothing was restored, since what is here now could not be saved first. "
-            f"{failures.explained(error) or error}"
+            f"{_cause(error)}"
         ) from error
     events.note(f"What was here of {_named(files)} was saved first, in {name}.")
     return name
@@ -203,7 +208,7 @@ def told_if_stopped(saved: str | None, snapshots: bool) -> Iterator[None]:
     try:
         yield
     except (*UNREADABLE, Refusal) as error:
-        raise DossierError(f"{said} {failures.explained(error) or error}") from error
+        raise DossierError(f"{said} {_cause(error)}") from error
     except BaseException:
         events.note(f"[warning] {said}")
         raise

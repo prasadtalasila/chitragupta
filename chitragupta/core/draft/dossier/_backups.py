@@ -172,10 +172,10 @@ def check_upload(
         if not _others(names, None):
             raise DossierError("This backup holds no drafts.")
         if not _others(names, name):
-            raise DossierError(f"This backup holds nothing of {name}.")
+            raise DossierError(f"This backup holds nothing of {printable(name)}.")
     elif name is not None and name not in drafts:
-        held = listed([printable(each) for each in drafts])
-        raise DossierError(f"This backup does not hold {name}. It holds: {held}.")
+        held = listed(drafts)
+        raise DossierError(f"This backup does not hold {printable(name)}. It holds: {held}.")
 
 
 BACKUPS = Invocation("draft dossier backups", Positional("draft", kind="path"), slow=True)
@@ -187,7 +187,7 @@ def build_dossier_backups(draft: str | None = None) -> DossierBackupsPayload:
     name = None
     if draft is not None:
         if not Path(draft).is_file():
-            raise NotFound(f"No such draft: {draft}")
+            raise NotFound(f"No such draft: {printable(draft)}")
         dossier_dir(Path(draft))  # Refuses a file outside the drafts folder.
         name = draft_name(Path(draft))
     entries = [_entry(path, facts, name) for path, facts in _found()]

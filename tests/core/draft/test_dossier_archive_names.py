@@ -1,3 +1,4 @@
+import errno
 import io
 import os
 import re
@@ -15,8 +16,10 @@ from chitragupta.core.draft.dossier._archive import (
     export,
 )
 from chitragupta.core.draft.dossier._archive_portable import ignores_case, unfit
+from chitragupta.core.draft.dossier._archive_saved import listed
 from chitragupta.core.draft.dossier._backups import build_dossier_backups, check_upload
 from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.refusals import Refusal
 from tests.archive_kit import tar_of, tar_with
 
 
@@ -174,6 +177,77 @@ def test_every_sentence_of_a_backup_escapes_a_name(here):
     notes = build_dossier_restore("drafts-a.tar.gz")["notes"]
     notes += build_dossier_restore("drafts-a.tar.gz", force=True)["notes"]
     assert [r"a\u202eb" in note and note.isprintable() for note in notes] == [True, True]
+
+
+ODD = "a\u202eb"
+ESCAPED = r"a\u202eb"
+
+
+def test_a_list_of_names_escapes_each_once_and_leaves_a_backslash_alone():
+    assert listed([ODD, "a\\b.tex", "e\x1b"]) == rf"{ESCAPED}, a\b.tex, e\x1b"
+
+
+@off_windows
+def test_the_note_about_windows_escapes_a_name(here):
+    for name in (f"{ODD}:c.md", "a\\b.tex"):
+        (config.DRAFTS_DIR / name).write_bytes(b"x")
+    (note,) = build_dossier_export([], out="drafts-a.tar.gz")["notes"]
+    assert note.isprintable()
+    assert note.endswith(rf"the name of drafts/a\b.tex, drafts/{ESCAPED}:c.md.")
+
+
+def _whose_refusal(work):
+    with pytest.raises((Refusal, OSError)) as refused:
+        work()
+    return str(refused.value)
+
+
+def test_every_refusal_of_a_backup_escapes_a_name(here, monkeypatch):
+    draft = config.DRAFTS_DIR / f"{ODD}.md"
+    draft.write_bytes(b"x")
+    tar_of(here / "drafts-a.tar.gz", "drafts/plain.md")
+    tar_of(here / "drafts-b.tar.gz", "review/plain.agenda.md")
+    tar_of(here / "drafts-c.tar.gz", f"drafts/{ODD}.md")
+    refused = [
+        lambda: export(["x", f"{ODD}/none"], here / "x.tar.gz"),
+        lambda: export([f"{ODD}/none"], here / "x.tar.gz", at="1"),
+        lambda: export([ODD], here / "x.tar.gz", at="1"),
+        lambda: check_upload("drafts-a.tar.gz", str(draft)),
+        lambda: check_upload("drafts-b.tar.gz", str(draft)),
+        lambda: check_upload("drafts-c.tar.gz", str(config.DRAFTS_DIR / "plain.md")),
+        lambda: build_dossier_backups(f"{ODD}.none"),
+        lambda: build_dossier_restore(f"{ODD}.none"),
+    ]
+    said = [_whose_refusal(work) for work in refused]
+    draft.with_suffix(".tex").write_bytes(b"x")
+    said.append(_whose_refusal(lambda: export([ODD], here / "x.tar.gz", at="1")))
+    assert [(ESCAPED in each, each.isprintable()) for each in said] == [(True, True)] * 9
+
+
+def test_a_version_of_another_draft_is_named_escaped(here):
+    draft = config.DRAFTS_DIR / f"{ODD}.md"
+    draft.write_bytes(b"x")
+    dossier.init(draft, "survey")
+    take(draft, trigger=MANUAL, label="first", with_dossier=True)
+    draft.rename(draft.with_suffix(".tex"))
+    said = _whose_refusal(lambda: export([ODD], here / "x.tar.gz", at="1"))
+    assert said.isprintable() and f"{ESCAPED}.md, not of {ESCAPED}.tex" in said
+
+
+@pytest.mark.parametrize("step", ["add", "extractall"])
+def test_the_disk_failing_on_a_file_names_it_escaped(here, monkeypatch, step):
+    path = config.DRAFTS_DIR / f"{ODD}.md"
+    path.write_bytes(b"theirs")
+    export([], here / "drafts-a.tar.gz")
+    path.write_bytes(b"mine")
+
+    def full(*_, **__):
+        raise OSError(errno.ENOSPC, "No space left", str(path))
+
+    monkeypatch.setattr(tarfile.TarFile, step, full)
+    said = _whose_refusal(lambda: build_dossier_restore("drafts-a.tar.gz", force=True))
+    assert f"{ESCAPED}.md could not be written.\nFree some space" in said
+    assert all(line.isprintable() for line in said.split("\n"))
 
 
 WINDOWS_ONLY = [
