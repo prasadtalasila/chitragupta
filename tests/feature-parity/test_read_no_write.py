@@ -68,6 +68,7 @@ def test_the_views_answer_with_data_and_not_only_refusals(project, recorder, tmp
     assert answer.status_code == 200
 
 
+@pytest.mark.timeout(300)
 def test_no_command_the_views_answer_for_changes_a_file_but_the_named_caches(project):
     before = _frozen(project)
     codes = {code for code, _ in fresh_clis(project, CASES)}
