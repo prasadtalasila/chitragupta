@@ -89,19 +89,3 @@ export function offers(assembly: Assembly, choice: string): Offer[] {
     { format: "docx", path: chapter.docx, note: "The chapter's standalone render, with its own reference list, not the book's. Download only.", reason: FAILED },
   ];
 }
-
-export type Freshness = { kind: "never" } | { kind: "unfinished"; state: Assembly["state"] } | { kind: "stale"; lines: string[] } | { kind: "current" };
-
-// Stale: the Assemble stop sees a newer unit or record, or can no longer build, or the outline has a chapter the book lacks. The inputs digests stay the assembly's own.
-export function freshness(assembly: Assembly | null, pipeline: SpecPipelinePayload): Freshness {
-  if (assembly === null) return { kind: "never" };
-  if (assembly.state !== "done") return { kind: "unfinished", state: assembly.state };
-  const lines: string[] = [];
-  const stop = pipeline.stops.find((found) => found.id === "assemble")!;
-  if (stop.state === "stale") lines.push("A chapter or its acceptance changed after the book was built.");
-  if (stop.state === "blocked") lines.push("The outline or a chapter has changed since it was signed or accepted, so the book no longer matches them.");
-  const built = new Set(assembly.chapters.map((chapter) => chapter.id));
-  const missing = (pipeline.units?.units ?? []).filter((row) => !built.has(row.id));
-  if (missing.length) lines.push(`Not in the built book: ${missing.map((row) => row.title).join(", ")}.`);
-  return lines.length ? { kind: "stale", lines } : { kind: "current" };
-}

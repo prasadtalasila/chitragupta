@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
 
 import { assemblyOf } from "@/api/assemble";
 import type { SpecPipelinePayload } from "@/api/generated/draft/spec/status";
@@ -12,9 +11,10 @@ import OutputViewer from "@/outputs/OutputViewer.vue";
 import { nameOf, open, save } from "@/outputs/files";
 import { clock, sizeOf } from "@/outputs/stamps";
 
+import BookNext from "./BookNext.vue";
 import type { Assembly } from "./assemble";
-import { BOOK_CHOICE, firstChoice, FORMAT_LABELS, type Format, freshness, groups, offers } from "./read";
-import { bookStageUrl } from "./stageUrl";
+import { BOOK_CHOICE, firstChoice, FORMAT_LABELS, type Format, groups, offers } from "./read";
+import { stageNext } from "./stages";
 
 const props = defineProps<{ pipeline: SpecPipelinePayload; book: string; selected: string | null }>();
 
@@ -28,12 +28,17 @@ const problem = ref("");
 const busy = ref(false);
 
 const shown = computed(() => groups(assembly.value!, props.pipeline));
-const state = computed(() => freshness(assembly.value, props.pipeline));
+const next = computed(() => stageNext(props.pipeline, "read"));
 const tabs = computed(() => offers(assembly.value!, choice.value!));
 const tab = computed(() => tabs.value.find((found) => found.format === format.value)!);
 const viewed = computed(() => (tab.value.path && tab.value.format !== "docx" ? { format: tab.value.format, path: `${folder.value}/${tab.value.path}`, size: null, modified: null, stale: false } : null));
 const pdfs = computed(() => assembly.value!.files.filter((file) => file.kind === "book_pdf" || file.kind === "chapter_pdf"));
-const built = computed(() => clock(assembly.value!.ended!, new Date()));
+const note = computed(() => {
+  if (!assembly.value) return null;
+  if (assembly.value.state !== "done") return "The files below may be from an earlier build, or missing.";
+  const built = clock(assembly.value.ended!, new Date());
+  return next.value?.rule === "current" ? `Built ${built}; every chapter is as it was when the book was built.` : `Built ${built}. What you read below is that build.`;
+});
 const figures = computed(() => `${folder.value}/formats`);
 
 function pick(id: string | null): void {
@@ -86,26 +91,12 @@ watch(() => props.pipeline, () => void load());
     <p v-if="offline" role="status" class="text-muted-foreground" data-read-offline>The server is not answering; this page asks again when you come back to it.</p>
     <p v-if="!loaded" role="status">Looking for the built book…</p>
 
-    <template v-else-if="assembly === null && offline" />
-
-    <section v-else-if="state.kind === 'never'" aria-label="Nothing to read" class="flex flex-wrap items-center gap-3 rounded-md border border-dashed p-3" data-never>
-      <p class="min-w-0 flex-1"><strong>This book has not been assembled yet.</strong> Assembling builds the book as a PDF and each chapter as PDF, LaTeX, Markdown and Word, and they appear here.</p>
-      <Button as-child><RouterLink :to="bookStageUrl('assemble', book)">Assemble ▸</RouterLink></Button>
-    </section>
-
     <template v-else>
-      <section v-if="state.kind === 'stale'" aria-label="Out of date" role="status" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-950 dark:bg-amber-950 dark:text-amber-50" data-stale>
-        <span aria-hidden="true">⚠</span>
-        <p class="min-w-0 flex-1"><strong>The built book is out of date.</strong> <span v-for="line in state.lines" :key="line">{{ line }} </span>What you read below is the last build.</p>
-        <Button as-child size="sm"><RouterLink :to="bookStageUrl('assemble', book)">Assemble again ▸</RouterLink></Button>
-      </section>
-      <section v-else-if="state.kind === 'unfinished'" aria-label="The last assembly" role="status" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-amber-950 dark:bg-amber-950 dark:text-amber-50" data-unfinished>
-        <span aria-hidden="true">⚠</span>
-        <p class="min-w-0 flex-1"><strong>The last assembly did not finish</strong> ({{ state.state }}), so the files below may be from an earlier build or missing.</p>
-        <Button as-child size="sm"><RouterLink :to="bookStageUrl('assemble', book)">Assemble ▸</RouterLink></Button>
-      </section>
-      <p v-else-if="built" class="text-muted-foreground" data-current>Built {{ built }}; every chapter is as it was when the book was built.</p>
+      <BookNext v-if="next && (assembly || !offline)" :next="next" :book="book" />
+      <p v-if="note" class="text-muted-foreground" data-built>{{ note }}</p>
+    </template>
 
+    <template v-if="assembly">
       <p v-if="!shown.length" class="text-muted-foreground" data-empty>Nothing was built to read: no book.pdf and no chapters.</p>
       <template v-else>
         <div class="flex flex-wrap items-center gap-3">

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useBookStore } from "@/stores/book";
 
-import { assembleJob, assembly, BOOK, type BookPlan, JOB_ID } from "./book-data";
-import { assembleAt as mountAt, readyPipeline, RUNNING } from "./book-assemble-dom";
+import { assembleJob, assembly, BOOK, type BookPlan, JOB_ID, nextOf, withNext } from "./book-data";
+import { assembleAt as mountAt, line, readyPipeline, RUNNING } from "./book-assemble-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { button, expectNoNumberedReference, settle, stubLanding, text } from "./landing-dom";
 
@@ -30,6 +30,7 @@ describe("a run in progress", () => {
     expect(text()).toContain("[term] ch-vocabulary has no ## Glossary in scope.md");
     expect(document.querySelector("[data-before]")).toBeNull();
     expect(button("Assemble…")).toBeUndefined();
+    expect(line()).toBeNull();
     expectNoNumberedReference();
   });
 
@@ -55,8 +56,22 @@ describe("a run in progress", () => {
   it("holds Assemble off for another book's run, and names it", async () => {
     await assembleAt({ pipeline: readyPipeline(), job: assembleJob({ subject: "content/drafts/other" }) });
     expect(button("Assemble…").disabled).toBe(true);
-    expect(document.querySelector("[data-why]")?.textContent).toBe("Another book is being assembled: content/drafts/other.");
+    expect(line()!.querySelector("[data-why]")!.textContent).toBe("Another book is being assembled: content/drafts/other.");
     expect(document.querySelector("[data-running]")).toBeNull();
+  });
+
+  it("names another book's run beside Assemble again too", async () => {
+    const built = withNext(readyPipeline(), "assemble", nextOf("built", "the book is built.", "read"));
+    await assembleAt({ pipeline: built, assembly: assembly(), job: assembleJob({ subject: "content/drafts/other" }) });
+    expect(button("Assemble again").disabled).toBe(true);
+    expect(document.querySelectorAll("[data-why]")).toHaveLength(1);
+  });
+
+  it("has no line while the core says a run is under way elsewhere", async () => {
+    await assembleAt({ pipeline: withNext(readyPipeline(), "assemble", null), assembly: RUNNING });
+    expect(line()).toBeNull();
+    expect(document.querySelector("[data-stopped]")!.textContent!.trim()).toBe("An assembly of this book is under way in a terminal.");
+    expect(button("Assemble…")).toBeDefined();
   });
 
   it("says the server is not answering when it cannot ask for the job", async () => {
@@ -89,7 +104,7 @@ describe("a run that ended", () => {
   });
 
   it("offers another run, and reaches the single steps the old buttons held", async () => {
-    await assembleAt({ pipeline: readyPipeline(), assembly: assembly() });
+    await assembleAt({ pipeline: withNext(readyPipeline(), "assemble", nextOf("built", "the book is built.", "read")), assembly: assembly() });
     expect(button("Assemble again").disabled).toBe(false);
     expect(document.querySelector("details:not([data-book-union]) summary")?.textContent).toBe("Single steps");
     expect([...document.querySelectorAll("[data-run]")].map((found) => found.textContent)).toEqual(["Build", "Build the back matter", "Build the index", "Check", "Excerpt"]);
@@ -121,20 +136,25 @@ describe("a run that ended", () => {
 
   it("says where a run stopped, and links the stage that fixes it", async () => {
     const stopped = assembly({ state: "blocked", ended: "2026-12-17T21:41:04+00:00", stopped_at: { step: "units", message: "1 chapter(s) are not accepted.", stage: "chapters" }, files: [], pdf: null }, { units: "failed", registry: "pending", scans: "pending" }, { units: ["Chapter not accepted: Vocabulary (ch-vocabulary): drafted"] });
-    await assembleAt({ pipeline: readyPipeline(), assembly: stopped });
+    const next = nextOf("run-failed", "fix what stopped step 1, then assemble again.", "chapters");
+    await assembleAt({ pipeline: withNext(readyPipeline(), "assemble", next), assembly: stopped });
     const box = document.querySelector("[data-stopped]")!;
     expect(box.textContent).toContain("Stopped at step 1. 1 chapter(s) are not accepted.");
-    expect(box.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=chapters`);
-    expect(box.querySelector("a")!.textContent).toBe("Fix it on Chapters ▸");
+    expect(box.querySelector("a")).toBeNull();
+    expect(line()!.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=chapters`);
+    expect(line()!.querySelector("a")!.textContent).toBe("Fix it on Chapters ▸");
+    expect(button("Assemble…").disabled).toBe(false);
     expect(text()).toContain("Chapter not accepted: Vocabulary (ch-vocabulary): drafted");
     expect(document.querySelector("[data-files]")).toBeNull();
     expect(document.querySelector("[data-before]")).not.toBeNull();
     expect(document.querySelector("[data-book-result]")!.textContent).toContain("✗ Outline signed, every chapter accepted");
   });
 
-  it("names a stop no stage fixes without a link", async () => {
+  it("offers another run where no stage fixes the stop", async () => {
     const stopped = assembly({ state: "failed", stopped_at: { step: "pdf", message: "lualatex stopped (book.log has the whole error).", stage: null }, pdf: null }, { pdf: "failed", split: "pending", formats: "pending" });
-    await assembleAt({ pipeline: readyPipeline(), assembly: stopped });
+    const next = nextOf("run-failed", "fix what stopped step 7, then assemble again.", "assemble");
+    await assembleAt({ pipeline: withNext(readyPipeline(), "assemble", next), assembly: stopped });
+    expect(line()!.querySelector("[data-assemble-start]")!.textContent).toBe("Assemble…");
     expect(document.querySelector("[data-stopped]")!.textContent).toContain("Stopped at step 7. lualatex stopped");
     expect(document.querySelector("[data-stopped] a")).toBeNull();
   });
@@ -145,8 +165,7 @@ describe("a run that ended", () => {
   ] as const)("says a run that was %s did not finish", async (state, said) => {
     await assembleAt({ pipeline: readyPipeline(), assembly: assembly({ state, ended: null }) });
     const box = document.querySelector("[data-stopped]")!;
-    expect(box.textContent).toContain("The last assembly did not finish.");
-    expect(box.textContent).toContain(said === "was cut off" ? "cut off" : "stopped");
+    expect(box.textContent).toContain(`The last assembly ${said}`);
     expect(box.querySelector("a")).toBeNull();
   });
 

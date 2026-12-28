@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAssembleStore } from "@/stores/assemble";
 
-import { assembly, BOOK, type BookPlan, pipeline, show } from "./book-data";
-import { assembleAt as mountAt, dialog, field, posted, readyPipeline, typeInto } from "./book-assemble-dom";
+import { assembly, BOOK, type BookPlan, nextOf, pipeline, show, withNext } from "./book-data";
+import { assembleAt as mountAt, dialog, field, line, posted, readyPipeline, typeInto } from "./book-assemble-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { button, expectNoNumberedReference, settle, stubLanding, text } from "./landing-dom";
 
@@ -18,7 +18,7 @@ afterEach(unmountAll);
 const assembleAt = (plan: BookPlan = {}, width = 1440) => mountAt(observer, plan, width);
 
 describe("before assembling", () => {
-  it("states what must hold, each with the stage that fixes it, and keeps Assemble off with the reason", async () => {
+  it("states what must hold, each with the stage that fixes it, and keeps Assemble off while the line says what comes first", async () => {
     await assembleAt();
     const rows = [...document.querySelectorAll("[data-check]")];
     expect(rows.map((row) => [row.getAttribute("data-check"), row.getAttribute("data-ok")])).toEqual([
@@ -29,15 +29,43 @@ describe("before assembling", () => {
     expect(text()).toContain("Changed since sign-off: ch-staleness.");
     expect(text()).toContain("1 of 2: Vocabulary is unwritten");
     const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-before] a")].map((found) => [found.textContent!.trim(), found.getAttribute("href")]);
-    expect(links).toEqual([
-      ["Outline ▸", `#/book/${BOOK}?stop=outline`],
-      ["Chapters ▸", `#/book/${BOOK}?stop=chapters`],
-    ]);
+    expect(links).toEqual([["Chapters ▸", `#/book/${BOOK}?stop=chapters`]]);
+    expect(line()!.textContent).toContain("Next: sign the outline before assembling.");
+    expect(line()!.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=outline`);
     expect(button("Assemble…").disabled).toBe(true);
-    expect(document.querySelector("[data-why]")?.textContent).toBe("Needs: outline signed, every chapter accepted.");
-    expect(text()).toContain("Waits for a signed outline and every unit accepted.");
+    expect(document.querySelector("[data-why]")).toBeNull();
+    expect(document.querySelector("[data-assemble] [data-detail]")).toBeNull();
+    expect(text()).not.toContain("Waits for a signed outline");
     expect(text()).toContain("It writes no prose and changes no chapter.");
     expectNoNumberedReference();
+  });
+
+  it("leaves the chapters to the line when they come first", async () => {
+    const next = nextOf("accept-first", "accept every chapter before assembling; 1 Vocabulary is not written yet.", "chapters", { chapter: "ch-vocabulary" });
+    await assembleAt({ pipeline: withNext(pipeline(), "assemble", next) });
+    expect([...document.querySelectorAll("[data-before] a")].map((found) => found.textContent!.trim())).toEqual(["Outline ▸"]);
+    expect(line()!.querySelector("a")!.textContent!.trim()).toBe("Chapters ▸");
+  });
+
+  it.each([
+    ["assemble", "assemble the book."],
+    ["run-unfinished", "the last run did not finish; assemble again."],
+    ["out-of-date", "assemble again; the built book is out of date."],
+  ] as const)("offers the dialog once, on the line, for %s", async (rule, said) => {
+    await assembleAt({ pipeline: withNext(readyPipeline(), "assemble", nextOf(rule, said, "assemble")), assembly: rule === "assemble" ? null : assembly() });
+    expect(line()!.textContent).toContain(`Next: ${said}`);
+    expect(document.querySelectorAll("[data-assemble-start]")).toHaveLength(1);
+    line()!.querySelector<HTMLElement>("[data-assemble-start]")!.click();
+    await settle();
+    expect(dialog()).not.toBeNull();
+  });
+
+  it("leads to Read once the book is built, and can assemble again", async () => {
+    await assembleAt({ pipeline: withNext(readyPipeline(), "assemble", nextOf("built", "the book is built.", "read")), assembly: assembly() });
+    expect(line()!.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=read`);
+    button("Assemble again").click();
+    await settle();
+    expect(dialog()).not.toBeNull();
   });
 
   it("keeps Assemble available when only the author is missing, and the dialog asks for one", async () => {
@@ -103,7 +131,7 @@ describe("the start dialog", () => {
     const old = assembly({ started: "2026-12-17T20:00:00+00:00" });
     const { fetcher } = await assembleAt({ pipeline: readyPipeline(), assembly: old });
     expect(text()).toContain("Assembled");
-    button("Assemble again").click();
+    button("Assemble…").click();
     await settle();
     (dialog().querySelector("[data-assemble-confirm]") as HTMLButtonElement).click();
     await vi.waitFor(() => expect(posted(fetcher)).toHaveLength(1));

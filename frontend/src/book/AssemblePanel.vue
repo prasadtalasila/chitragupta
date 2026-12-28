@@ -10,12 +10,13 @@ import RunsView from "@/runs/RunsView.vue";
 import { type Options, useAssembleStore } from "@/stores/assemble";
 import { useBookStore } from "@/stores/book";
 
+import BookNext from "./BookNext.vue";
 import BookResult from "./BookResult.vue";
 import AssembleStart from "./AssembleStart.vue";
 import AssembleSteps from "./AssembleSteps.vue";
-import StopWords from "./StopWords.vue";
 import { checks, currentRun, elapsed, fileGroups, findings, progress, ready, totalSize, viewOf } from "./assemble";
 import { BOOK_ROWS, UNION } from "./rows";
+import { stageNext } from "./stages";
 import { bookStageUrl, STAGE_NAMES } from "./stageUrl";
 
 const props = defineProps<{ pipeline: SpecPipelinePayload; book: string }>();
@@ -30,11 +31,10 @@ const live = computed(() => store.running && store.job!.subject === props.book);
 const run = computed(() => (live.value ? currentRun(store.assembly, store.job!.started_at) : store.assembly));
 const view = computed(() => viewOf(run.value, live.value));
 const before = computed(() => checks(props.pipeline, author.value));
-const elsewhere = computed(() => store.running && !live.value);
-const missing = computed(() => before.value.filter((found) => !found.ok && found.id !== "author"));
+const elsewhere = computed(() => (store.running && !live.value ? `Another book is being assembled: ${store.job!.subject}.` : null));
+// Read before this run began, so it says nothing of it.
+const next = computed(() => (live.value ? null : stageNext(props.pipeline, "assemble")));
 const can = computed(() => ready(before.value) && !elsewhere.value && !store.starting);
-const why = computed(() => (elsewhere.value ? `Another book is being assembled: ${store.job!.subject}.` : missing.value.length ? `Needs: ${missing.value.map((found) => found.label.toLowerCase()).join(", ")}.` : null));
-const stop = computed(() => props.pipeline.stops.find((found) => found.id === "assemble")!);
 const stopped = computed(() => (view.value === "stopped" ? run.value!.stopped_at : null));
 const built = computed(() => (view.value === "done" && run.value!.files.some((file) => file.path === "book.tex") ? `${run.value!.folder}/book.tex` : null));
 const checked = computed(() => (run.value ? { title: "What the assembly found", lines: findings(run.value) } : null));
@@ -75,7 +75,15 @@ onBeforeUnmount(() => {
     <p v-if="store.notice" role="alert" class="text-destructive" data-assemble-notice>{{ store.notice }}</p>
     <p v-if="store.offline" role="status" class="text-muted-foreground" data-assemble-offline>The server is not answering; this page asks again.</p>
 
-    <StopWords v-if="view !== 'running'" :stop="stop" />
+    <BookNext v-if="next" :next="next" :book="book">
+      <template v-if="next.stage === 'assemble'" #default>
+        <p v-if="elsewhere" class="text-muted-foreground" data-why>{{ elsewhere }}</p>
+        <Button class="min-h-11" data-assemble-start :disabled="!can" @click="asking = true">Assemble…</Button>
+      </template>
+      <template v-else-if="next.rule === 'run-failed'" #default>
+        <Button as-child class="min-h-11" data-next-go><RouterLink :to="bookStageUrl(next.stage!, book)">Fix it on {{ STAGE_NAMES[next.stage!] }} ▸</RouterLink></Button>
+      </template>
+    </BookNext>
 
     <template v-if="view === 'running'">
       <section aria-label="Assembly" role="status" class="flex flex-wrap items-center gap-3 rounded-md border p-3" data-running>
@@ -97,8 +105,8 @@ onBeforeUnmount(() => {
       </section>
       <section v-else-if="stopped || run" aria-label="Assembly" role="alert" class="flex flex-wrap items-center gap-3 rounded-md border p-3" data-stopped>
         <p v-if="stopped" class="min-w-0 flex-1"><strong>Stopped at step {{ run!.steps.find((step) => step.id === stopped!.step)!.number }}.</strong> {{ stopped.message }}</p>
-        <p v-else class="min-w-0 flex-1"><strong>The last assembly did not finish.</strong> It was {{ run!.state === "interrupted" ? "stopped" : "cut off, by the webapp stopping or from another terminal" }}; run it again.</p>
-        <Button v-if="stopped?.stage" as-child variant="outline" data-fix><RouterLink :to="bookStageUrl(stopped.stage, book)">Fix it on {{ STAGE_NAMES[stopped.stage] }} ▸</RouterLink></Button>
+        <p v-else-if="!next" class="min-w-0 flex-1"><strong>An assembly of this book is under way</strong> in a terminal.</p>
+        <p v-else class="min-w-0 flex-1">The last assembly was {{ run!.state === "interrupted" ? "stopped" : "cut off, by the webapp stopping or from another terminal" }}.</p>
       </section>
 
       <section v-if="view !== 'done'" aria-label="Before assembling" class="rounded-md border p-3" data-before>
@@ -109,7 +117,7 @@ onBeforeUnmount(() => {
             <span class="sr-only">{{ found.ok ? "holds:" : "does not hold:" }}</span>
             <strong>{{ found.label }}</strong>
             <span class="text-muted-foreground text-xs">{{ found.note }}</span>
-            <Button v-if="!found.ok && found.id !== 'author'" as-child size="sm" variant="outline" class="ms-auto"><RouterLink :to="bookStageUrl(found.stage, book)">{{ STAGE_NAMES[found.stage] }} ▸</RouterLink></Button>
+            <Button v-if="!found.ok && found.id !== 'author' && found.stage !== next?.stage" as-child size="sm" variant="outline" class="ms-auto"><RouterLink :to="bookStageUrl(found.stage, book)">{{ STAGE_NAMES[found.stage] }} ▸</RouterLink></Button>
           </li>
         </ul>
       </section>
@@ -118,9 +126,9 @@ onBeforeUnmount(() => {
         <p>book.tex, book.md, bibliography.bib, preamble.tex and copyright.tex (copied from the outline's folder, if present), the glossary, symbols, index-terms and solutions pages, one fragment per chapter, book.pdf after the LaTeX runs, one PDF per chapter, appendix and preface, and each chapter's Markdown and Word. It writes no prose and changes no chapter.</p>
       </section>
 
-      <div class="flex flex-wrap items-center gap-3">
-        <Button data-assemble-start :variant="view === 'done' ? 'outline' : 'default'" :aria-disabled="!can || undefined" :disabled="!can" @click="asking = true">{{ view === "done" ? "Assemble again" : "Assemble…" }}</Button>
-        <p v-if="why" class="text-muted-foreground" data-why>{{ why }}</p>
+      <div v-if="next?.stage !== 'assemble'" class="flex flex-wrap items-center gap-3">
+        <Button data-assemble-start variant="outline" :aria-disabled="!can || undefined" :disabled="!can" @click="asking = true">{{ view === "done" ? "Assemble again" : "Assemble…" }}</Button>
+        <p v-if="elsewhere" class="text-muted-foreground" data-why>{{ elsewhere }}</p>
       </div>
 
       <AssembleSteps v-if="view === 'stopped' && run" :assembly="run" />

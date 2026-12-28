@@ -56,8 +56,8 @@ describe("the book at 1440px", () => {
     for (const [stop, said] of [
       ["outline", "2 parts · 2 chapters"],
       ["chapters", "Keeping It Honest"],
-      ["assemble", "Waits for a signed outline"],
-      ["read", "This book has not been assembled yet."],
+      ["assemble", "sign the outline before assembling."],
+      ["read", "there is nothing to read yet."],
     ] as const) {
       await router.replace({ path: `/book/${BOOK}`, query: { stop } });
       await vi.dynamicImportSettled();
@@ -133,7 +133,7 @@ describe("the book's states and tiers", () => {
     expect(tab("Book").getAttribute("aria-selected")).toBe("true");
     link("Assemble").click();
     await settle();
-    expect(dialogText()).toContain("Waits for a signed outline");
+    expect(dialogText()).toContain("sign the outline before assembling");
     document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { firstChoice, freshness, groups, offers, rangeOf } from "@/book/read";
+import { firstChoice, groups, offers, rangeOf } from "@/book/read";
 
 import { builtAssembly, builtChapters } from "./book-built-data";
 import { pipeline, tablePipeline } from "./book-data";
@@ -31,17 +31,5 @@ describe("a choice's formats", () => {
   it("offers a book whose PDF was not built only LaTeX", () => {
     const assembly = builtAssembly({ files: builtAssembly().files.filter((file) => file.kind !== "book_pdf") });
     expect(offers(assembly, "book").map((offer) => offer.format)).toEqual(["tex"]);
-  });
-});
-
-describe("whether the built book is current", () => {
-  it("is never when there is no status, unfinished when the run did not end, and current when nothing moved", () => {
-    const every = ["ch-intro", "ch-vocabulary", "ch-staleness", "ch-sync", "ch-math"];
-    const base = tablePipeline(every);
-    const assembled = pipeline({ ...base, stops: base.stops.map((stop) => (stop.id === "assemble" ? { ...stop, state: "assembled" as const } : stop)) });
-    expect(freshness(null, assembled)).toEqual({ kind: "never" });
-    expect(freshness(builtAssembly({ state: "failed" }), assembled)).toEqual({ kind: "unfinished", state: "failed" });
-    expect(freshness(builtAssembly(), assembled)).toEqual({ kind: "current" });
-    expect(freshness(builtAssembly(), pipeline({ ...assembled, units: null }))).toEqual({ kind: "current" });
   });
 });
