@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import BookSubway from "@/book/BookSubway.vue";
 import ChaptersPanel from "@/book/ChaptersPanel.vue";
 import OutlinePanel from "@/book/OutlinePanel.vue";
-import { currentStage, stageOfStop, stageRows } from "@/book/stages";
+import { currentStage, stageNext, stageOfStop, stageRows } from "@/book/stages";
 import StopWords from "@/book/StopWords.vue";
 import SubwayDots from "@/book/SubwayDots.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -35,6 +35,14 @@ const stage = computed(() => stageRows(pipeline.value!).find((found) => found.id
 const heading = computed(() => stage.value!.label);
 
 watch(book, (found) => void books.refresh(found), { immediate: true });
+// No line on Assemble: a run is under way, perhaps in a terminal, which tells the page nothing when it ends.
+const AGAIN = 5000;
+let asking: ReturnType<typeof setTimeout> | undefined;
+watch(load, (found) => {
+  clearTimeout(asking);
+  if (found?.pipeline && found.state !== "loading" && !stageNext(found.pipeline, "assemble")) asking = setTimeout(() => void books.refresh(book.value), AGAIN);
+});
+onBeforeUnmount(() => clearTimeout(asking));
 // Below 900px a choice opens its panel in a bottom sheet.
 watch([stopId, unitId], () => (sheetOpen.value = layout.tier === "narrow"));
 

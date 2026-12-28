@@ -64,6 +64,7 @@ BookRule = Literal[
     "run-failed",
     "run-unfinished",
     "assemble",
+    "book-missing",
     "out-of-date",
     "built",
     "current",

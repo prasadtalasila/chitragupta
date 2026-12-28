@@ -17,6 +17,7 @@ from tests.conftest import (
     accept_unit,
     write_book_spec,
 )
+from tests.core.draft import book_kit
 
 BOOK_SPEC = REGISTRY_SPEC
 BROKEN = "# Book\n\n## Part I\n"
@@ -185,8 +186,6 @@ class TestPipeline:
         assert payload["current"] == "assemble"
 
     def test_a_book_whose_last_assembly_did_not_finish_is_not_assembled(self, signed_book):
-        from tests.core.draft import book_kit
-
         accept_both(signed_book)
         tex = book_tex(signed_book)
         for path in [*signed_book.glob("*.md"), *(spec.spec_dir(signed_book) / "units").glob("*")]:
@@ -208,6 +207,7 @@ class TestPipeline:
         for path in [*signed_book.glob("*.md"), *(spec.spec_dir(signed_book) / "units").glob("*")]:
             touch(path, 1_000_000)
         touch(tex, 2_000_000)
+        book_kit.context(signed_book).status.end("done")
         payload = spec_commands.build_spec_status(str(signed_book), pipeline=True)
         assert stops(payload)["assemble"] == "assembled"
         assert payload["current"] == "signoff_2"

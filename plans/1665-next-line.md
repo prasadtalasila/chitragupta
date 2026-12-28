@@ -133,6 +133,7 @@ No line shows while a run is going.
 | the last run failed at a step, and nothing changed since | fix what stopped step N, then assemble again. | the stage that fixes it, when there is one |
 | the last run was cut off or stopped, or failed before a chapter or the outline changed | the last run did not finish; assemble again. | Assemble… |
 | no book yet | assemble the book. | Assemble… |
+| `book.tex` was deleted after a finished run | book.tex is missing; assemble again. | Assemble… |
 | the book is out of date | assemble again; the built book is out of date. | Assemble… |
 | built and current | the book is built. | Read |
 
@@ -144,6 +145,7 @@ A missing author is not a rule: the assembly dialog asks for one.
 | --- | --- | --- |
 | never assembled | assemble the book; there is nothing to read yet. | Assemble |
 | the last run did not finish | the last assembly did not finish. | Assemble |
+| `book.tex` was deleted after a finished run | book.tex is missing; assemble again. | Assemble |
 | out of date | assemble again; the built book is out of date. | Assemble |
 | built and current | nothing is waiting. | no button |
 

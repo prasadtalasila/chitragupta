@@ -74,6 +74,20 @@ describe("a run in progress", () => {
     expect(button("Assemble…")).toBeDefined();
   });
 
+  it("asks again while a run is under way in a terminal, and shows what it built when it ends", async () => {
+    const plan: BookPlan = { pipeline: withNext(readyPipeline(), "assemble", null), assembly: RUNNING };
+    const { fetcher } = await assembleAt(plan);
+    expect(button("Assemble…").disabled).toBe(true);
+    const asked = () => fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length;
+    const before = asked();
+    plan.pipeline = withNext(readyPipeline(), "assemble", nextOf("built", "the book is built.", "read"));
+    plan.assembly = assembly();
+    await vi.waitFor(() => expect(document.querySelector("[data-done]")).not.toBeNull(), { timeout: 9000 });
+    expect(asked()).toBe(before + 1);
+    expect(line()!.textContent).toContain("the book is built.");
+    expect(button("Assemble again").disabled).toBe(false);
+  }, 15_000);
+
   it("says the server is not answering when it cannot ask for the job", async () => {
     await assembleAt({ pipeline: readyPipeline(), job: "offline" });
     expect(document.querySelector("[data-assemble-offline]")?.textContent).toContain("The server is not answering");

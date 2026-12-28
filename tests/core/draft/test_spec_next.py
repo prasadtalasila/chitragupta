@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core import _file_lock, config
 from chitragupta.core.draft import spec
-from chitragupta.core.draft.book._types import LOCK
+from chitragupta.core.draft.book._types import LOCK, BuiltChapter
 from chitragupta.core.draft.spec import _commands as spec_commands
 from chitragupta.core.draft.spec._next import BookFacts, out_of_date, stop_nexts
 from tests.conftest import MODEL_UNIT, REGISTRY_SPEC, accept_unit
@@ -143,7 +143,13 @@ BLOCKED = run("blocked", step="units", number=1, stage="chapters")
             "the last run did not finish; assemble again.",
         ),
         ({"assembly": None}, "assemble", "assemble", "assemble", "assemble the book."),
-        ({"assemble": "ready"}, "assemble", "assemble", "assemble", "assemble the book."),
+        (
+            {"assemble": "ready"},
+            "assemble",
+            "book-missing",
+            "assemble",
+            "book.tex is missing; assemble again.",
+        ),
         (
             {"assemble": "stale"},
             "assemble",
@@ -158,6 +164,13 @@ BLOCKED = run("blocked", step="units", number=1, stage="chapters")
             "assemble",
             "assemble",
             "assemble the book; there is nothing to read yet.",
+        ),
+        (
+            {"assemble": "ready"},
+            "signoff_2",
+            "book-missing",
+            "assemble",
+            "book.tex is missing; assemble again.",
         ),
         (
             {"assembly": FAILED},
@@ -277,13 +290,44 @@ class TestOnDisk:
 
     def test_a_book_with_no_status_file_is_not_assembled(self, finished):
         book, _ = finished
+        payload = spec_commands.build_spec_status(str(book), pipeline=True)
+        stop = next(stop for stop in payload["stops"] if stop["id"] == "assemble")
+        assert stop["state"] == "ready"
+        assert stop["detail"] == "No record of an assembly; run it."
+        assert payload["current"] == "assemble"
         found = nexts(book)
         assert [found["assemble"]["rule"], found["signoff_2"]["rule"]] == ["assemble", "assemble"]
+
+    def test_a_built_book_whose_book_tex_is_gone_says_so(self, finished):
+        book, folder = finished
+        book_kit.context(book).status.end("done")
+        (folder / "book.tex").unlink()
+        found = nexts(book)
+        assert found["assemble"]["said"] == "book.tex is missing; assemble again."
+        assert found["signoff_2"]["said"] == "book.tex is missing; assemble again."
+
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            {"state": "odd"},
+            {"steps": "none"},
+            {"steps": [{"id": "gate"}]},
+            {"chapters": ["ch-model"]},
+            {"stopped_at": {"step": "gate"}},
+            {"stopped_at": {"step": "gone", "message": "m", "stage": None}},
+        ],
+    )
+    def test_a_damaged_status_file_reads_as_none(self, finished, damage):
+        book, _ = finished
+        status = book_kit.context(book).status
+        status.doc.update(damage)
+        status.end(status.doc["state"], status.doc["stopped_at"])
+        assert nexts(book)["assemble"]["rule"] == "assemble"
 
     def test_a_chapter_the_book_lacks_puts_it_out_of_date(self, finished):
         book, _ = finished
         status = book_kit.context(book).status
-        status.doc["chapters"] = [{"id": "ch-model"}]
+        status.doc["chapters"] = [{**dict.fromkeys(BuiltChapter.__annotations__), "id": "ch-model"}]
         status.end("done")
         found = nexts(book)
         assert found["assemble"]["rule"] == "out-of-date"

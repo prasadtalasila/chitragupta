@@ -111,11 +111,12 @@ def _chapters(facts: BookFacts) -> StopNext:
     return _next("chapter", "chapters", said, chapter=row["id"])
 
 
-def _nothing_built(facts: BookFacts) -> bool:
-    """`ready` after a finished run: its `book.tex` was deleted since."""
-    if facts.assembly is None:
-        return True
-    return facts.assembly["state"] == "done" and facts.assemble == "ready"
+def _built(facts: BookFacts) -> StopNext | None:
+    """What is wrong with a finished assembly, or None."""
+    if facts.assemble == "ready":
+        return _next("book-missing", "assemble", "book.tex is missing; assemble again.")
+    reasons = out_of_date(facts)
+    return _next("out-of-date", "assemble", _STALE, reasons=reasons) if reasons else None
 
 
 def _failed(facts: BookFacts) -> StopNext | None:
@@ -138,27 +139,21 @@ def _assemble(facts: BookFacts) -> StopNext:
         said = f"{_name(row)} is {STATE_WORDS[row['state']]}."
         said = f"accept every chapter before assembling; {said}"
         return _next("accept-first", "chapters", said, chapter=row["id"])
-    if _nothing_built(facts):
+    if facts.assembly is None:
         return _next("assemble", "assemble", "assemble the book.")
     if facts.assembly["state"] != "done":
         said = "the last run did not finish; assemble again."
         return _failed(facts) or _next("run-unfinished", "assemble", said)
-    reasons = out_of_date(facts)
-    if reasons:
-        return _next("out-of-date", "assemble", _STALE, reasons=reasons)
-    return _next("built", "read", "the book is built.")
+    return _built(facts) or _next("built", "read", "the book is built.")
 
 
 def _read(facts: BookFacts) -> StopNext:
-    if _nothing_built(facts):
+    if facts.assembly is None:
         said = "assemble the book; there is nothing to read yet."
         return _next("assemble", "assemble", said)
     if facts.assembly["state"] != "done":
         return _next("run-unfinished", "assemble", "the last assembly did not finish.")
-    reasons = out_of_date(facts)
-    if reasons:
-        return _next("out-of-date", "assemble", _STALE, reasons=reasons)
-    return _next("current", None, "nothing is waiting.")
+    return _built(facts) or _next("current", None, "nothing is waiting.")
 
 
 def out_of_date(facts: BookFacts) -> list[str]:

@@ -34,7 +34,7 @@ const before = computed(() => checks(props.pipeline, author.value));
 const elsewhere = computed(() => (store.running && !live.value ? `Another book is being assembled: ${store.job!.subject}.` : null));
 // Read before this run began, so it says nothing of it.
 const next = computed(() => (live.value ? null : stageNext(props.pipeline, "assemble")));
-const can = computed(() => ready(before.value) && !elsewhere.value && !store.starting);
+const can = computed(() => next.value !== null && ready(before.value) && !elsewhere.value && !store.starting);
 const stopped = computed(() => (view.value === "stopped" ? run.value!.stopped_at : null));
 const built = computed(() => (view.value === "done" && run.value!.files.some((file) => file.path === "book.tex") ? `${run.value!.folder}/book.tex` : null));
 const checked = computed(() => (run.value ? { title: "What the assembly found", lines: findings(run.value) } : null));
@@ -63,6 +63,11 @@ watch(
     void load();
   },
 );
+
+// The run in a terminal is over: the status file is read again.
+watch(next, (now) => {
+  if (now && run.value?.state === "running") void store.attach(props.book);
+});
 
 onBeforeUnmount(() => {
   store.detach();
