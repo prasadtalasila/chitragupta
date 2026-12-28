@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from chitragupta.core.draft import retrieval, retrieval_added
 from chitragupta.core.draft.retrieval_added import SPELLING
 from chitragupta.core.corpus.discover import (
+    _around,
     _data,
     _origin,
     _overview,
@@ -18,6 +19,7 @@ from chitragupta.core.corpus.discover import (
     _walk,
 )
 from chitragupta.core.corpus.discover._payload import (
+    DiscoverAround,
     DiscoverClusters,
     DiscoverCompare,
     DiscoverGroups,
@@ -53,6 +55,7 @@ DiscoverPayload = (
     | DiscoverClusters
     | DiscoverPath
     | DiscoverCompare
+    | DiscoverAround
 )
 
 
@@ -72,6 +75,9 @@ INVOCATION = Invocation(
     Option("k", "--k", kind="int", default=5),
     Option("origins", "--origins"),
     Option("min_papers", "--min-papers", kind="int"),
+    Option("around", "--around", kind="words"),
+    Option("steps", "--steps", default="1"),
+    Option("limit", "--limit", kind="int"),
 )
 
 
@@ -92,6 +98,9 @@ def build_discover(
     k: int = 5,
     origins: str | None = None,
     min_papers: int | None = None,
+    around: Sequence[str] | None = None,
+    steps: str = "1",
+    limit: int | None = None,
 ) -> DiscoverPayload:
     """Raises `NotFound` (an artefact missing, nothing matched) and `UsageRefused`; a failed `--out`
     write is `out_error`, a verdict.
@@ -111,6 +120,9 @@ def build_discover(
         k=k,
         origins=origins,
         min_papers=_size.check(min_papers),
+        around=around or None,
+        steps=steps,
+        limit=limit,
     )
     check_one_view(args)
     try:
@@ -192,8 +204,10 @@ def _paper_view(args, topic_set) -> DiscoverPaper:
 def _run(args, origins: set) -> DiscoverPayload:
     # Filters the artefacts, not one view, so every view agrees and a filtered-out topic resolves
     # like an unknown phrase.
-    graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)
-    graph, topic_set = _size.keep_sized(graph, topic_set, args.min_papers)
+    graph, topic_set = _data.load_graph(), _data.load_topic_set()
+    args.chosen, args.missing = _around.known(graph, args.around or ())
+    graph, topic_set = _origin.keep(graph, topic_set, origins, args.chosen)
+    graph, topic_set = _size.keep_sized(graph, topic_set, args.min_papers, args.chosen)
     terms = _data.top_terms(topic_set)
 
     own = own_view(args, graph, topic_set, terms)

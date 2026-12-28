@@ -10,7 +10,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "corpus citations": "filters find missing influential fields paper sort desc"
         " around direction min_cited_by min_cites limit",
         "corpus discover": "paper why groups compare hops clusters inflation path family k origins"
-        " min_papers",
+        " min_papers around steps limit",
         "corpus ledger": "list_all status citekey collection collections find field author sort"
         " desc grouped limit",
         "corpus topics": "topic",

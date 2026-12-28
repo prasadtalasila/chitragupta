@@ -770,6 +770,12 @@ TOPIC_CASES = (
         *("--path", TWIN, ANOMALY, "--family", "overlap", "--min-papers", "2"),
         status=400,
     ),
+    _discover({"around": TWIN}, "--around", TWIN),
+    _discover(
+        {"around": [TWIN, ANOMALY], "steps": "all", "family": "semantic", "limit": "3"},
+        *("--around", TWIN, ANOMALY, "--steps", "all", "--family", "semantic", "--limit", "3"),
+    ),
+    _discover({"around": TWIN, "steps": "0"}, "--around", TWIN, "--steps", "0", status=400),
     _discover({"phrase": TWIN, "hops": "none"}, TWIN, "--hops", "none", status=400),
 )
 

@@ -66,6 +66,9 @@ VIEWS = (
             "k",
             "origins",
             "min_papers",
+            "around",
+            "steps",
+            "limit",
         ),
     ),
     ReadView(

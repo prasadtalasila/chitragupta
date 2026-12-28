@@ -32,6 +32,9 @@
     },
     {
       "$ref": "#/$defs/DiscoverCompare"
+    },
+    {
+      "$ref": "#/$defs/DiscoverAround"
     }
   ],
   "$defs": {
@@ -94,6 +97,88 @@
         "a",
         "b",
         "shared"
+      ],
+      "additionalProperties": false
+    },
+    "DiscoverAround": {
+      "title": "DiscoverAround",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "corpus discover",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "around",
+          "type": "string"
+        },
+        "chosen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "const": "all",
+              "type": "string"
+            }
+          ]
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NearTopic"
+          }
+        },
+        "total": {
+          "type": "integer"
+        },
+        "corpus": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "chosen",
+        "missing",
+        "steps",
+        "families",
+        "topics",
+        "total",
+        "corpus",
+        "notes"
       ],
       "additionalProperties": false
     },
@@ -856,6 +941,27 @@
       "required": [
         "overlap",
         "semantic"
+      ],
+      "additionalProperties": false
+    },
+    "NearTopic": {
+      "title": "NearTopic",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "step": {
+          "type": "integer"
+        },
+        "shared": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "step",
+        "shared"
       ],
       "additionalProperties": false
     },

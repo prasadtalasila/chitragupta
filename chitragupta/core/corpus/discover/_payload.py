@@ -211,6 +211,23 @@ class DiscoverPath(Envelope, results.Noted):
     resolved_via: dict[str, str]
 
 
+class NearTopic(TypedDict):
+    label: str
+    step: int  # 0 for a chosen topic
+    shared: int  # papers shared with the topics one step nearer, added up
+
+
+class DiscoverAround(Envelope, results.Noted):
+    view: Literal["around"]
+    chosen: list[str]  # as the graph writes them, in the order asked
+    missing: list[str]
+    steps: int | Literal["all"]
+    families: list[str]
+    topics: list[NearTopic]  # the chosen, then nearest first, then most shared, then by label
+    total: int  # before the limit
+    corpus: int  # topics the filters leave in the whole graph
+
+
 class DiscoverCompare(Envelope, results.Noted):
     view: Literal["compare"]
     topics: list[str]

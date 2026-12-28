@@ -508,7 +508,10 @@
       "family": "family",
       "k": "k",
       "origins": "origins",
-      "min_papers": "min_papers"
+      "min_papers": "min_papers",
+      "around": "around",
+      "steps": "steps",
+      "limit": "limit"
     },
     "only": {},
     "single": [],

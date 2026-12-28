@@ -27,6 +27,9 @@ class Discover(Query):
     k: Count | None = None
     origins: Text | None = None
     min_papers: int | None = None
+    around: Many = ()
+    steps: Text | None = None
+    limit: int | None = None
 
 
 def _arguments(q: Discover) -> dict:
@@ -45,6 +48,9 @@ def _arguments(q: Discover) -> dict:
             k=q.k,
             origins=q.origins,
             min_papers=q.min_papers,
+            around=q.around or None,
+            steps=q.steps,
+            limit=q.limit,
         ),
     }
 
