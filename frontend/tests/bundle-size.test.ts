@@ -99,6 +99,15 @@ describe("check", () => {
     expect(check(out, 5).ok).toBe(false);
   });
 
+  it("fails when the page would load the graphs' layout before a graph is opened", () => {
+    const manifest = { "index.html": { file: "assets/index.js", isEntry: true, dynamicImports: ["lazy"] }, lazy: { file: "assets/lazy.js" } };
+    const layout = "x={allowNodesInsideCircle:!1}";
+    expect(check(build(manifest, { "assets/index.js": "x", "assets/lazy.js": layout })).ok).toBe(true);
+    const early = check(build(manifest, { "assets/index.js": layout, "assets/lazy.js": "x" }));
+    expect(early.ok).toBe(false);
+    expect(early.text).toContain("assets/index.js holds cytoscape-cise, which must load with a graph.");
+  });
+
   it("says to build first when the manifest is missing", () => {
     dir = mkdtempSync(path.join(tmpdir(), "bundle-size-"));
     expect(() => check(dir)).toThrow("npm run build");
