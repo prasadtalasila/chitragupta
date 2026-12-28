@@ -1,5 +1,4 @@
 import json
-from datetime import date
 
 import pytest
 
@@ -15,6 +14,7 @@ from chitragupta.core.draft.preferences import (
 from chitragupta.core.refusals import Conflict, NotFound
 from tests.conftest import write_preferences
 from tests.core.draft._chosen import chose
+from tests.fixed_day import DAY, fix_day
 
 VERY = "proselint.Very"
 JUST = "chitragupta.Just"
@@ -185,19 +185,19 @@ class TestWords:
 
 
 class TestAccept:
-    def test_it_writes_the_file_and_the_payload(self):
+    def test_it_writes_the_file_and_the_payload(self, monkeypatch):
+        fix_day(monkeypatch, preferences)
         very_seven_times()
         payload = accept_only()
-        today = date.today().isoformat()
         assert saved() == {
             "v": 1,
-            "preferences": [{**SOUND, "date": today}],
+            "preferences": [{**SOUND, "date": DAY}],
             "declined": [],
         }
         assert payload["proposals"] == []
         assert without(payload["preferences"][0], "says") == {
             **SOUND,
-            "date": today,
+            "date": DAY,
             "replacement": None,
             "applies": True,
         }
@@ -285,12 +285,12 @@ class TestAccept:
 
 
 class TestDecline:
-    def test_it_returns_after_five_more(self):
+    def test_it_returns_after_five_more(self, monkeypatch):
+        fix_day(monkeypatch, preferences)
         very_seven_times()
         payload = build_preferences_decline("p7adf710")
         assert (payload["proposals"], payload["preferences"]) == ([], [])
-        today = date.today().isoformat()
-        assert saved()["declined"] == [{"id": "p7adf710", "date": today, "count": 7}]
+        assert saved()["declined"] == [{"id": "p7adf710", "date": DAY, "count": 7}]
         chose("two", VERY, "very", 4)
         assert build_preferences_list()["proposals"] == []
         chose("two", VERY, "very", 1)

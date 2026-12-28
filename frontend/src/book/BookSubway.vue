@@ -9,6 +9,8 @@ import { STOP_MARKS } from "./marks";
 import { currentStage, stageRows } from "./stages";
 
 defineProps<{ pipeline: SpecPipelinePayload; stop: string }>();
+// Pressed, also when it is the stage in the address already, which changes no route.
+const emit = defineEmits<{ chosen: [] }>();
 const route = useRoute();
 const list = ref<HTMLOListElement | null>(null);
 
@@ -35,6 +37,7 @@ function move(event: KeyboardEvent): void {
           replace
           :aria-current="found.id === currentStage(pipeline) ? 'step' : undefined"
           :data-selected="found.id === stop || undefined"
+          @click="emit('chosen')"
           class="hover:bg-accent data-[selected]:bg-accent flex min-h-11 items-center gap-2 rounded-md px-2"
         >
           <span aria-hidden="true" class="w-4 text-center">{{ STOP_MARKS[found.state].icon }}</span>

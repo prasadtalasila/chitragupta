@@ -1,5 +1,3 @@
-import datetime
-
 import pytest
 
 from chitragupta.core import events
@@ -7,6 +5,7 @@ from chitragupta.core.draft import dossier, style_fix, style_fixed
 from chitragupta.core.draft.style_fixed import SavedFix
 from chitragupta.core.draft.style_occurrences import group, group_id, occurrence_id
 from tests.core.draft.test_style_occurrences import vale
+from tests.fixed_day import DAY, fix_day
 
 VERY = "chitragupta.Very"
 WORDY = "chitragupta.Wordy"
@@ -49,7 +48,8 @@ def saved(text, match, replacement="", rule=VERY):
 
 
 class TestRecord:
-    def test_a_fix_writes_the_seven_columns_with_the_sentence_before_it(self, draft):
+    def test_a_fix_writes_the_seven_columns_with_the_sentence_before_it(self, draft, monkeypatch):
+        fix_day(monkeypatch, style_fixed)
         text = "One here. We Utilize it now. Two here.\n"
         [ident] = record(draft, text, "Utilize", WORDY, replace("use"))
         assert style_fixed.read(draft) == {
@@ -59,7 +59,7 @@ class TestRecord:
                 "match": "Utilize",
                 "replacement": "use",
                 "sentence": "We Utilize it now.",
-                "date": datetime.date.today().isoformat(),
+                "date": DAY,
                 "by": "person",
             }
         }
@@ -139,6 +139,7 @@ class TestRecord:
 
 class TestRecordSaved:
     def test_a_fix_the_saved_text_still_has_is_recorded_as_the_persons(self, draft, monkeypatch):
+        fix_day(monkeypatch, style_fixed)
         monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc1")
         before = "One. We utilize it.\n"
         [fix] = saved(before, "utilize", "use", WORDY)
@@ -150,7 +151,7 @@ class TestRecordSaved:
                 "match": "utilize",
                 "replacement": "use",
                 "sentence": "We utilize it.",
-                "date": datetime.date.today().isoformat(),
+                "date": DAY,
                 "by": "person",
             }
         }

@@ -177,6 +177,8 @@ def _post(client, case):
     said = client.post(
         "/api/confirm", json={"route": case.path, "body": case.request}, headers=headers
     )
+    if said.status_code != 200 and case.vale and not VALE:
+        return said
     assert said.status_code == 200, (case.label, said.text)
     body = {**case.request, "expect": said.json()["expect"]}
     return client.post(case.path, json=body, headers=headers)
@@ -203,6 +205,10 @@ def test_each_tier_4_route_writes_what_its_cli_line_writes(
     response = _post(client, filled)
     changes = _changes(before, files(project))
     answer = response.json()
+    if response.request.url.path == "/api/confirm":
+        assert answer["refusal"] == cli_side[1]["refusal"], filled.label
+        assert _kept(changes) == _kept(cli_changes) == {}, filled.label
+        return
     payload = answer["payload"] if response.status_code == 200 else answer
     hidden = ROUTES[filled.path].unprinted
     shown = {key: value for key, value in payload.items() if key not in hidden}

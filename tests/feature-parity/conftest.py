@@ -5,6 +5,13 @@ from _parity_project import build, point
 from _parity_run import BASE, app_for, record
 from fastapi.testclient import TestClient
 
+from tests.fixed_day import fix_every_day
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    fix_every_day(monkeypatch)
+
 
 @pytest.fixture(scope="session")
 def synced_sample(tmp_path_factory):

@@ -13,6 +13,9 @@
     "expect": {
       "type": "string"
     },
+    "title": {
+      "type": "string"
+    },
     "stage": {
       "enum": [
         "skeleton-planned",

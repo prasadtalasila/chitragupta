@@ -5,7 +5,7 @@ import { EditorView } from "@codemirror/view";
 
 import type { CitedSentence } from "@/api/generated/review/sources";
 import { NOT_EMAIL, PANDOC_KEY, stopped } from "@/document/bareCites";
-import { pointerMoved } from "@/document/pointer";
+import { fromTouch, mouseRests, pointerMoved } from "@/document/pointer";
 import { liveText, texCites } from "@/document/texCites";
 
 import { baseField, offset } from "./tracked";
@@ -183,7 +183,7 @@ const OVER = "data-over-cite";
 
 export function citeEditing(latex: boolean): { extension: Extension; api(view: EditorView): CiteApi } {
   let handlers: CiteHandlers | null = null;
-  let over: { citekey: string; from: number } | null = null;
+  let over: { citekey: string; from: number; tapped: boolean } | null = null;
   let read: { doc: Text; tokens: Token[] } | null = null;
 
   function under(view: EditorView, x: number, y: number): { found: Cited; from: number } | null {
@@ -220,13 +220,17 @@ export function citeEditing(latex: boolean): { extension: Extension; api(view: E
         if (!handlers || (event.buttons && !over)) return;
         const here = under(view, event.clientX, event.clientY);
         if (here && over?.from === here.from && over.citekey === here.found.citekey) return;
+        if (over?.tapped && mouseRests(event)) return;
         leave(view);
         if (!here || event.buttons || !pointerMoved()) return;
-        over = { citekey: here.found.citekey, from: here.from };
+        over = { citekey: here.found.citekey, from: here.from, tapped: fromTouch() };
         view.dom.setAttribute(OVER, "");
         handlers.point(here.found);
       },
-      mouseleave: (_event, view) => leave(view),
+      mouseleave(event, view) {
+        // The mouse at rest takes nothing from a finger.
+        if (!over?.tapped || !mouseRests(event)) leave(view);
+      },
       // The browser sends no mousemove for what a scroll takes from under the pointer.
       scroll: (_event, view) => leave(view),
       mousedown(event, view) {

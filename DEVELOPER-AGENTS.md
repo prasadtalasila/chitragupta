@@ -576,18 +576,26 @@ Before saying so, run, in this repo:
   `test (windows-latest)` job passes only when every slice did, so a slice
   that failed or did not run fails it instead of skipping it. A pull
   request's Windows run also leaves out the `windows_redundant` tests
-  (`tests/windows_redundant.py`: the feature-parity suites and the wheel
-  build, a third of its time); a push to `main` runs them. To run one
+  (`tests/windows_redundant.py`: the feature-parity suites, the wheel
+  build, and the webapp, policy and review test files that do not name
+  Windows); Ubuntu runs the same tests, and a push to `main` runs them
+  on Windows too. Name Windows in a file there whose tests can differ on
+  it. To run one
   slice locally, set the variable and pass `--cov-fail-under=0`, since a
   slice alone falls short.
 
-  **A pull request's CI run skips the ten slowest tests**, the ones
-  `tests/heavy.py` lists, which carry the `heavy` marker: about a fifth
-  of the suite's time, and the 100% floor holds without them. A push to
-  `main` and your local run keep them, so a break they would catch
+  **A pull request's CI run skips the tests `tests/heavy.py` lists**,
+  which carry the `heavy` marker: the slowest ones, and slow ones whose
+  feature other tests cover, such as a test per webapp read where one
+  test makes every read. The 100% floor holds without them. A push to
+  `main` and your local run keep them, so a break only they would catch
   surfaces on `main` and not in the PR. When a test enters or leaves the
-  ten, edit that file; a name that no longer matches only stops being
+  list, edit that file; a name that no longer matches only stops being
   skipped.
+
+  **A test that opens the webapp starts no spare process**
+  (`tests/spare_process.py`), since closing the app waits for it. Mark a
+  test `real_spare` when that process is what it checks.
 - **CI's whole `lint` job, in one command**, with your dev venv active
   so `python`, `pylint` and `ruff` resolve to the pinned ones:
 
@@ -616,8 +624,12 @@ Before saying so, run, in this repo:
   its own server and browser through `harness.ts`, with a fake agent on
   the server's `PATH`, and `CODEX_HOME` and the XDG directories in a
   scratch directory. CI's
-  `e2e` job runs them in Chrome and then in Firefox; `check_local.sh` does
-  not. They need a real `rg` on `PATH`
+  `e2e` job runs them in Chrome only, to keep the job short;
+  `check_local.sh` runs them in neither browser. **Firefox is therefore
+  yours to run**: before you open a pull request that changes `frontend/`
+  or `chitragupta/webapp/`, run `npm run e2e:firefox` and say in the PR
+  that it passed. Nothing else catches a fault only Firefox shows.
+  The tests need a real `rg` on `PATH`
   (`bash scripts/install_full_pipeline.sh ripgrep`), since the
   webapp chooses OpenCode only with one, and Vale
   (`bash scripts/install_full_pipeline.sh vale`), for the Edit view's

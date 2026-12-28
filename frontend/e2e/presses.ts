@@ -5,6 +5,10 @@ const KEPT = 12;
 type Asked = Map<HTTPRequest, { from: number; told: string | null }>;
 const logs = new WeakMap<Page, Asked>();
 
+function line(request: HTTPRequest, { from, told }: { from: number; told: string | null }): string {
+  return `${request.method()} ${request.url().replace(/^\w+:\/\/[^/]+/, "").slice(0, 110)}: ${told ?? `no answer for ${Date.now() - from} ms`}`;
+}
+
 function requestsOf(page: Page): () => string[] {
   const asked: Asked = new Map();
   logs.set(page, asked);
@@ -22,8 +26,11 @@ function requestsOf(page: Page): () => string[] {
   });
   page.on("response", (response) => end(response.request(), String(response.status())));
   page.on("requestfailed", (request) => end(request, request.failure()?.errorText ?? "failed"));
-  return () => [...asked].map(([request, { from, told }]) => `${request.method()} ${request.url().replace(/^\w+:\/\/[^/]+/, "").slice(0, 110)}: ${told ?? `no answer for ${Date.now() - from} ms`}`);
+  return () => [...asked].map(([request, one]) => line(request, one));
 }
+
+// What the page last asked the server, and what it was told.
+export const requestsSeen = (page: Page): string[] => [...logs.get(page)!].map(([request, asked]) => line(request, asked));
 
 const OWED_MS = 30_000;
 
@@ -64,6 +71,15 @@ function pressed(selector: string): unknown {
   );
 }
 
+// How long a tool of the draft's toolbar that is there may stay hidden: a person would see it come late.
+const TOOL_MS = 5_000;
+const TOOL = /\[data-(tool|tool-id|mode|more|hand|gate|stamp|tint|carry|revise|agent-menu)\b/;
+
+export async function shows(page: Page, selector: string, timeout: number): Promise<void> {
+  if (TOOL.test(selector)) await (await page.waitForSelector(selector, { timeout }))?.dispose();
+  await (await page.waitForSelector(selector, { visible: true, timeout: TOOL.test(selector) ? Math.min(TOOL_MS, timeout) : timeout }))?.dispose();
+}
+
 const ACTS = new Set(["click", "fill", "hover"]);
 
 // Puppeteer presses a hidden element as readily as a shown one, so the press lands on what is behind it: here a press waits
@@ -85,7 +101,7 @@ export function pressWhatShows(page: Page): void {
         }
         return async (...args: unknown[]) => {
           try {
-            await (await page.waitForSelector(selector, { visible: true, timeout: target.timeout }))?.dispose();
+            await shows(page, selector, target.timeout);
             await own.apply(target, args);
           } catch (error) {
             const seen = await page.evaluate(pressed, selector).catch((why: unknown) => `unreadable: ${String(why)}`);

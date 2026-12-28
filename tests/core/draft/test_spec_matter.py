@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.conftest import REPO_ROOT
+from tests.fixed_day import DAY, fix_day
 
 FULL = """# Composable Twins
 
@@ -141,12 +142,11 @@ def test_the_author_line_inside_a_fence_or_before_the_title_is_not_read():
     assert spec.parse(text)["author"] is None
 
 
-def test_the_year_is_the_calendar_year_the_sign_off_runs_in():
-    import datetime
-
+def test_the_year_is_the_calendar_year_the_sign_off_runs_in(monkeypatch):
     from chitragupta.core.draft.spec import _scaffold
 
-    assert _scaffold._this_year() == datetime.date.today().year
+    fix_day(monkeypatch, _scaffold)
+    assert str(_scaffold._this_year()) == DAY[:4]
 
 
 def test_a_generated_page_is_no_cross_reference_target(signed_book_with_matter):

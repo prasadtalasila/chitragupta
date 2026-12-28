@@ -38,3 +38,20 @@ async def end(process: Process, grace: float) -> None:
             return
         except TimeoutError:
             pass
+
+
+async def line(stream: asyncio.StreamReader) -> bytes | None:
+    """None for a line past the stream's limit, all of it skipped: `readline` drops only what has
+    arrived, and the rest would come as a line of its own.
+    """
+    too_long = False
+    while True:
+        try:
+            found = await stream.readuntil(b"\n")
+        except asyncio.IncompleteReadError as end:
+            found = end.partial
+        except asyncio.LimitOverrunError as over:
+            too_long = True
+            await stream.readexactly(over.consumed)
+            continue
+        return None if too_long else found

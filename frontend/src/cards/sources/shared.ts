@@ -91,7 +91,8 @@ function createShared(draft: string, enabled: boolean) {
   });
   const { nudge, want } = useNudges({ draft, views, state, runs });
   let asked = 0;
-  let loading = false;
+  // `awaiting`: the message that a card was accepted waits for the read that takes the card away.
+  let [loading, awaiting] = [false, false];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const checking = computed(() => Boolean(runs.checking[draft]));
   const running = computed(() => Boolean(runs.running[draft]));
@@ -117,7 +118,10 @@ function createShared(draft: string, enabled: boolean) {
     } catch (error) {
       if (mine === asked) state.trouble = loadProblem(error, "list") ?? OFFLINE;
     } finally {
-      if (mine === asked) loading = false;
+      if (mine === asked) {
+        loading = false;
+        if (awaiting) hold();
+      }
     }
   }
 
@@ -156,8 +160,9 @@ function createShared(draft: string, enabled: boolean) {
     }
   }
 
-  // Started once the read after a write has answered, so Undo has its full time after the card has gone.
+  // Started once the last read after a write has answered, so Undo has its full time after the card has gone.
   function hold(): void {
+    awaiting = false;
     clearTimeout(timer);
     timer = setTimeout(() => (state.accepted = null), SHOWN);
   }
@@ -167,8 +172,8 @@ function createShared(draft: string, enabled: boolean) {
     if (!(await write("review agenda", () => acceptSources(draft, card.agenda_ids)))) return;
     clearTimeout(timer);
     state.accepted = { citekey: card.citekey, line: card.line, ids };
+    awaiting = true;
     await load(true);
-    hold();
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {

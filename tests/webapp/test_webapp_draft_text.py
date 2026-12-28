@@ -42,6 +42,17 @@ def test_a_draft_is_read_with_the_fingerprint_a_save_must_carry(project, client)
     assert len(found["expect"]) == 64
 
 
+def test_the_text_carries_the_title_the_steps_give_and_none_where_the_draft_has_none(
+    project, client
+):
+    (entry,) = client.get(
+        "/api/draft/dossier/status", params={"draft": SURVEY, "steps": True}, headers=HEADERS
+    ).json()["dossiers"]
+    assert _read(client)["title"] == entry["title"] != "survey"
+    (project / SURVEY).write_text("No heading.\n", encoding="utf-8")
+    assert "title" not in _read(client)
+
+
 def test_a_draft_whose_file_is_gone_is_404(project, client):
     (project / SURVEY).unlink()
     answer = client.get(TEXT, params={"draft": SURVEY}, headers=HEADERS)

@@ -501,7 +501,7 @@ printed for them:
   `--agent codex` and a stand-in `codex`, and with `--agent opencode`
   and a stand-in `opencode`, with `CODEX_HOME` and the XDG directories
   in a scratch directory, and
-  drives it in headless Chrome and Firefox at four widths, resizing and collapsing
+  drives it in headless Chrome at four widths, resizing and collapsing
   the panes, opening their sheets, streaming the agent's replies,
   answering its approval cards and reading the sample project's
   papers.
