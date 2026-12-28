@@ -69,6 +69,7 @@ export async function nodeShown(page: Page, id: string, shown = true): Promise<v
 }
 
 export async function pressNode(page: Page, id: string, press: Press): Promise<void> {
+  await page.$eval(CANVAS, (host) => host.scrollIntoView({ block: "nearest" }));
   await press(page, (await node(page, id))!.point);
 }
 
@@ -210,6 +211,9 @@ export async function open(page: Page, hash: string, first: string): Promise<voi
 export const hashOf = (page: Page) => page.evaluate(() => location.hash);
 
 export async function pressButton(page: Page, name: string, press: Press): Promise<void> {
-  const { left, top, width, height } = await page.$eval(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='${name}'])`, (found) => found.getBoundingClientRect().toJSON() as DOMRect);
+  const { left, top, width, height } = await page.$eval(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='${name}'])`, (found) => {
+    found.scrollIntoView({ block: "nearest" });
+    return found.getBoundingClientRect().toJSON() as DOMRect;
+  });
   await press(page, [left + width / 2, top + height / 2]);
 }

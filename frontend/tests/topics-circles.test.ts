@@ -53,6 +53,12 @@ describe("the circles of the topic graph", () => {
     for (const [index, one] of found.entries()) for (const other of found.slice(index + 1)) expect(apart(one, other)).toBeGreaterThanOrEqual(2 * RADIUS);
   });
 
+  it.each([1, 2, 4])("leave a link of %i others long enough to press", (count) => {
+    const near = names("n", count);
+    const found = circlesOf(topics(["one"], near), joined("one", near), ["one"]);
+    for (const label of near) expect(apart(found.one!, found[label]!)).toBeGreaterThanOrEqual(89);
+  });
+
   it("are the same each time", () => {
     const near = names("n", 12);
     const ask = () => circlesOf(topics(["one"], near), joined("one", near), ["one"]);

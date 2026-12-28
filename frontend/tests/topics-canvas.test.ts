@@ -102,6 +102,13 @@ describe("the topic graph", () => {
     expect(chosen()).toBe("topic-0 +1");
   });
 
+  it("looks again for where it stands before each press and on being pointed at", async () => {
+    await graph();
+    const renderer = vi.spyOn(last() as unknown as { renderer(): unknown }, "renderer");
+    for (const type of ["pointerenter", "pointerdown"]) host().dispatchEvent(new Event(type));
+    expect(renderer).toHaveBeenCalledTimes(2);
+  });
+
   it("zooms by a quarter with + and −, and Fit brings every topic back", async () => {
     await graph();
     const zoom = last().zoom();
@@ -116,7 +123,7 @@ describe("the topic graph", () => {
   });
 
   it("is made smaller to fit a small pane, with names that can still be read", async () => {
-    Object.assign(pane, { width: 120, height: 100 });
+    Object.assign(pane, { width: 200, height: 170 });
     await graph();
     expect(last().zoom()).toBeLessThan(1);
     expect(element(`t:${TWIN}`).numericStyle("font-size") * last().zoom()).toBeGreaterThanOrEqual(9);

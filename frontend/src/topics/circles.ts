@@ -1,4 +1,4 @@
-import cytoscape, { type LayoutOptions } from "cytoscape";
+import cytoscape, { type Core, type LayoutOptions } from "cytoscape";
 import cise from "cytoscape-cise";
 
 import type { TopicGraph } from "@/api/generated/api/topic-graph";
@@ -8,6 +8,8 @@ import type { Family } from "./query";
 cytoscape.use(cise);
 
 const APART = 30;
+// The shortest link from a chosen topic, long enough to be pressed between the two.
+const REACH = 90;
 
 export interface Point {
   x: number;
@@ -71,6 +73,15 @@ function clustersOf(topics: readonly Near[], links: readonly { a: string; b: str
   return chosen.map((label) => [label, ...[...owners].filter(([, by]) => by.size === 1 && by.has(label)).map(([one]) => one)]).filter((cluster) => cluster.length > 1);
 }
 
+// CiSE draws the circle of a few topics so small that no link can be pressed.
+function spread(cy: Core, topics: readonly Near[], chosen: readonly string[]): void {
+  const middles = chosen.map((label) => cy.getElementById(label).position());
+  const near = topics.filter(({ step }) => step === 1).map(({ label }) => cy.getElementById(label).position());
+  const shortest = Math.min(...near.flatMap((at) => middles.map((middle) => Math.hypot(at.x - middle.x, at.y - middle.y))));
+  const by = Math.max(1, REACH / Math.max(shortest, 1));
+  cy.nodes().positions((node) => ({ x: node.position("x") * by, y: node.position("y") * by }));
+}
+
 export function circlesOf(topics: readonly (Near & { radius: number })[], links: readonly { a: string; b: string }[], chosen: readonly string[]): Places {
   if (!topics.length) return {};
   const cy = cytoscape({
@@ -92,6 +103,7 @@ export function circlesOf(topics: readonly (Near & { radius: number })[], links:
   } as unknown as LayoutOptions).run();
   // CiSE stands a chosen topic on its circle, among the ones around it.
   for (const [label, ...others] of clusters) if (others.length > 2) cy.getElementById(label!).position(centreOf(others.map((other) => cy.getElementById(other).position())));
+  spread(cy, topics, chosen);
   // It also drops circles with no link between them far apart, or one over another.
   let x = 0;
   for (const component of cy.elements().components()) {

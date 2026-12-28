@@ -84,7 +84,9 @@ describe("the view of the citation graph", () => {
     Object.assign(scroller(), { scrollLeft: 77, scrollTop: 5 });
     scroller().dispatchEvent(new Event("scroll"));
     const first = last();
+    const gone = scroller();
     await goTo("citations-table");
+    gone.dispatchEvent(new Event("scroll"));
     expect(first.destroyed()).toBe(true);
     await goTo("citations-graph");
     expect(made).toHaveLength(2);
@@ -156,6 +158,13 @@ describe("the view of the citation graph", () => {
     await settled();
     expect(target.renderedPosition().x).toBeLessThan(x - 5);
     expect(last().pan().x).toBe(-scroller().scrollLeft);
+  });
+
+  it("looks again for where it stands before each press and on being pointed at", async () => {
+    await graphAt();
+    const renderer = vi.spyOn(last() as unknown as { renderer(): unknown }, "renderer");
+    for (const type of ["pointerenter", "pointerdown"]) document.querySelector("[data-citation-canvas]")!.dispatchEvent(new Event(type));
+    expect(renderer).toHaveBeenCalledTimes(2);
   });
 
   it("repaints on a change of theme, without a new layout", async () => {

@@ -19,7 +19,7 @@ const years = computed(() => {
 </script>
 
 <template>
-  <div data-axis-years class="bg-background sticky bottom-0 z-20 col-start-1 row-start-2 grid border-t">
+  <div data-axis-years class="bg-background sticky bottom-0 z-20 col-start-1 row-span-full row-start-1 grid self-end border-t">
     <svg :width="layout.width" height="25" class="fill-foreground col-start-1 row-start-1 text-[11px]">
       <text v-for="each in years" :key="each.year" :x="each.middle" y="17" text-anchor="middle">{{ each.text }}</text>
     </svg>

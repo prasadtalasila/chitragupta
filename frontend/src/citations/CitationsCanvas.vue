@@ -7,8 +7,9 @@ import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { focusShown } from "@/corpus/shown";
 import { readTokens } from "@/graph/tokens";
+import { findPointerAfresh } from "@/graph/pointer";
 import { reducedMotion } from "@/lib/motion";
-import { useClearOfPopup } from "@/panes/popup";
+import { type Box, useClearOfPopup } from "@/panes/popup";
 import { useCitationsStore } from "@/stores/citations";
 import { useLayoutStore } from "@/stores/layout";
 import { useThemeStore } from "@/stores/theme";
@@ -27,6 +28,8 @@ const YEARS = 26;
 const COLUMN = 72;
 const COLUMN_NARROW = 56;
 const GLIDE = 300;
+// The room a chosen paper's border takes.
+const EDGE = 4;
 
 const props = defineProps<{ network: CitationsNetwork }>();
 const citations = useCitationsStore();
@@ -36,6 +39,8 @@ const { press, letGo, escaped, onArrival } = useShownCitation();
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const host = useTemplateRef<HTMLElement>("host");
 const pane = reactive({ width: 0, height: 0 });
+// Beyond the last paper, so that one at the edge can be scrolled out from under the popup; gone when it closes.
+const room = reactive({ right: 0, bottom: 0 });
 const pointed = ref<string | null>(null);
 let cy: Core | null = null;
 
@@ -66,8 +71,10 @@ function measure(): void {
 }
 
 function follow(): void {
+  // The browser may tell of a scroll after the graph is gone.
+  if (!cy) return;
   const { scrollLeft, scrollTop } = scroller.value!;
-  cy!.pan({ x: -scrollLeft, y: -scrollTop });
+  cy.pan({ x: -scrollLeft, y: -scrollTop });
   citations.scrolled = { around: JSON.stringify(chosen.value), left: scrollLeft, top: scrollTop };
 }
 
@@ -92,13 +99,23 @@ function nearest(before: Layout, after: Layout): string | null {
   return near[0]?.id ?? null;
 }
 
+// A browser may scroll by whole pixels alone, and part of one would leave the paper under the popup.
+const away = (by: number) => Math.sign(by) * Math.ceil(Math.abs(by));
+// The counts cover the left of the pane too.
+const beside = ({ x1, y1, x2, y2 }: Box) => ({ x1: x1 - COUNTS - EDGE, y1: y1 - EDGE, x2: x2 + EDGE, y2: y2 + EDGE });
+
 const clear = useClearOfPopup(
-  scroller,
+  host,
   () => {
     const node = cy!.getElementById(nodeId(citations.settings.sel ?? ""));
-    return node.empty() ? [] : [node.renderedBoundingBox(), node.renderedBoundingBox({ includeLabels: false })];
+    return node.empty() ? [] : [node.renderedBoundingBox(), node.renderedBoundingBox({ includeLabels: false })].map(beside);
   },
-  (by) => scrollTo(scroller.value!.scrollLeft - by.x, scroller.value!.scrollTop - by.y),
+  (by) => {
+    const [left, top] = [scroller.value!.scrollLeft + away(-by.x), scroller.value!.scrollTop + away(-by.y)];
+    room.right = Math.max(room.right, left + pane.width - layout.value.width);
+    room.bottom = Math.max(room.bottom, top + pane.height - layout.value.height);
+    void nextTick(() => scroller.value && scrollTo(left, top));
+  },
 );
 
 function mark(): void {
@@ -122,6 +139,8 @@ function draw(added: string | undefined): void {
   const size = JSON.stringify(pane);
   const resized = drawnFor !== size;
   drawnFor = size;
+  // The room itself brings a scroll bar, which takes from the pane.
+  if (!resized) Object.assign(room, { right: 0, bottom: 0 });
   pointed.value = null;
   mark();
   if (added !== undefined) show(added);
@@ -129,6 +148,7 @@ function draw(added: string | undefined): void {
   else if (citations.scrolled?.around === JSON.stringify(chosen.value)) scrollTo(citations.scrolled.left, citations.scrolled.top);
   else show(chosen.value[0]!);
   if (before && !resized && !reducedMotion()) glide(before, after);
+  if (resized) clear();
 }
 
 // The links come back when the papers have arrived: their corners are of the places they end in.
@@ -211,6 +231,7 @@ watch(
   () => {
     pointed.value = null;
     mark();
+    if (citations.settings.sel === null) Object.assign(room, { right: 0, bottom: 0 });
     clear();
   },
   { flush: "post" },
@@ -253,14 +274,14 @@ onBeforeUnmount(() => {
     >
       <!-- The bands scroll and the axes stick; the canvas is no larger than the pane and is moved under them, since a
            browser limits how large one may be. -->
-      <div class="relative grid" :style="{ width: `${layout.width}px`, gridTemplateRows: `${layout.height}px ${YEARS}px` }">
+      <div class="relative grid" :style="{ width: `${layout.width + room.right}px`, gridTemplateRows: `${layout.height}px ${room.bottom}px ${YEARS}px` }">
         <svg :width="layout.width" :height="layout.height" class="col-start-1 row-start-1">
           <rect v-for="(band, index) in layout.bands" :key="band.year" :x="band.x" y="0" :width="band.width" :height="layout.height" :class="index % 2 ? 'fill-transparent' : 'fill-foreground/5'" />
           <line v-for="step in layout.steps" :key="step.count" :x1="COUNTS" :x2="layout.width" :y1="step.y" :y2="step.y" class="stroke-foreground/15" :stroke-dasharray="step.strong ? undefined : '2 4'" />
         </svg>
         <!-- cytoscape's own class sets another position on its container. -->
         <div class="sticky top-0 left-0 col-start-1 row-start-1 self-start justify-self-start">
-          <div ref="host" data-citation-canvas :style="{ width: `${pane.width}px`, height: `${pane.height}px` }" />
+          <div ref="host" data-citation-canvas @pointerenter.capture="findPointerAfresh(cy)" @pointerdown.capture="findPointerAfresh(cy)" :style="{ width: `${pane.width}px`, height: `${pane.height}px` }" />
         </div>
         <AxisCounts :layout="layout" :width="COUNTS" />
         <AxisYears :layout="layout" :left="COUNTS" />

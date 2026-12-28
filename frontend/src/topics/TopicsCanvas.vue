@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
 import type { DiscoverPath } from "@/api/generated/corpus/discover";
 import { Button } from "@/components/ui/button";
 import { focusShown } from "@/corpus/shown";
+import { findPointerAfresh } from "@/graph/pointer";
 import { reducedMotion } from "@/lib/motion";
 import { useClearOfPopup } from "@/panes/popup";
 import { useThemeStore } from "@/stores/theme";
@@ -194,7 +195,9 @@ function listen(): void {
   cy!.on("viewport", () => (topics.viewport = { of: structureOf(elements.value), zoom: cy!.zoom(), pan: { ...cy!.pan() } }));
   cy!.on("dragpan scrollzoom pinchzoom", () => (fitted = false));
   cy!.on("resize", () => {
-    if (fitted) fit();
+    if (!fitted) return;
+    fit();
+    clear();
   });
 }
 
@@ -244,6 +247,6 @@ onBeforeUnmount(() => {
       <Button variant="outline" size="icon-sm" aria-label="Zoom out" title="Zoom out" @click="zoomBy(1 / STEP)">−</Button>
       <Button variant="outline" size="sm" @click="fit">Fit</Button>
     </div>
-    <div ref="host" data-topic-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="min-h-64 w-full flex-1" @keydown.esc="escaped" />
+    <div ref="host" data-topic-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="min-h-64 w-full flex-1" @keydown.esc="escaped" @pointerenter.capture="findPointerAfresh(cy)" @pointerdown.capture="findPointerAfresh(cy)" />
   </div>
 </template>
