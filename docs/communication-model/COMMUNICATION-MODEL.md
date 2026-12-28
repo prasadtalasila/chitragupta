@@ -208,10 +208,6 @@ from lesson design (Wilson's learner personas; the Carpentries on
 identifying a target audience). With no graph, "already knows" is a
 plain list. With one, it is a marking of the graph's elements.
 
-Two worked samples, derived from a published curriculum:
-[sdf-graduate.md](reader-profiles/sdf-graduate.md), and
-[se-graduate.md](reader-profiles/se-graduate.md). Each stands alone.
-
 "Reader" is the general word; a learner is the reader of a teaching
 genre. "Profile" is preferred to "persona": a persona is a named,
 imagined person, which is one way to present a profile.
