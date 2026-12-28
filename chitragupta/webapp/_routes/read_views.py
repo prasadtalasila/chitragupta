@@ -75,6 +75,8 @@ VIEWS = (
             **_same("find", "missing", "influential", "fields", "paper", "sort", "desc"),
         },
     ),
+    ReadView("/api/draft/paper", "draft paper", _same("citekey", "passage", "page", "at", "words")),
+    ReadView("/api/corpus/pdf", "corpus pdf", _same("citekey")),
     ReadView(
         "/api/draft/gate",
         "draft gate",

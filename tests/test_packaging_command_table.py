@@ -90,7 +90,7 @@ REVIEW_FLAT_AIDS = {
     "feedback",
 }
 
-CORPUS_VERBS = {"sync", "ledger", "topics", "discover", "citations"}
+CORPUS_VERBS = {"sync", "ledger", "topics", "discover", "citations", "pdf"}
 
 
 _VERB_BREAKDOWN_RE = re.compile(r"verbs and aids \(([\d\s+]+)\)")

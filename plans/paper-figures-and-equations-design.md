@@ -44,7 +44,8 @@ Measured on the owner's 638 parsed papers:
    core's reason. A paper with an index and no figures shows no message.
 
 **Non-goals:** maths inside a sentence, which the parser does not record
-as LaTeX; showing the PDF page; repairing misread equations.
+as LaTeX; showing the PDF page, which [a later
+design](paper-pdf-switch-design.md) added; repairing misread equations.
 
 ## Approaches
 

@@ -7,6 +7,7 @@
 # the draft steps from the sources the webapp is built from.
 
 [excluded]
+"corpus pdf" = "prints a path on the recording host; tests and the webapp run it"
 "draft actions list" = "no tour selects text to rewrite yet; tests and the webapp run it"
 "draft actions save" = "no tour selects text to rewrite yet; tests and the webapp run it"
 "draft actions delete" = "no tour selects text to rewrite yet; tests and the webapp run it"

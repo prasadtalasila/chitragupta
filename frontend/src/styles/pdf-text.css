@@ -1,0 +1,51 @@
+/* From pdfjs-dist's web/pdf_viewer.css: only what laying invisible, selectable text over a drawn page takes. In the page's
+   one stylesheet, since Firefox logs an error when a reload abandons a stylesheet of a chunk's own. */
+.pdf-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+    user-select: text;
+  }
+
+  > span {
+    z-index: 1;
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  ::selection {
+    background: rgb(0 90 255 / 0.3);
+  }
+
+  /* Without it, a drag into the gap between two lines selects to the end of the page. */
+  > .pdf-text-end {
+    position: absolute;
+    inset: 100% 0 0;
+    z-index: 0;
+    user-select: none;
+  }
+
+  &.selecting > .pdf-text-end {
+    top: 0;
+  }
+}

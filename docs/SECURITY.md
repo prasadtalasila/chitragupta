@@ -541,6 +541,11 @@ printed for them:
   It refuses a name the index does not hold, an index entry or a link
   that leads outside `content/docling/`, a file that is not an image,
   and one over 10 MB. It writes nothing.
+- **A paper's PDF is served by its citekey alone.** `GET /api/paper/pdf`
+  takes no path. The file is the one the ledger recorded for that
+  citekey, and one that lies or links outside the bibliography's own
+  folder is refused. It writes nothing, and the PDF is drawn by the
+  page's own code, never by a browser plugin.
 - **The corpus routes read the ledger read-only.** `GET
   /api/corpus/ledger` writes nothing, and `GET
   /api/draft/retrieve/search` writes only its named search cache when

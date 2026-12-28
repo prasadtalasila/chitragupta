@@ -3,13 +3,16 @@ its order. Writes nothing.
 """
 
 import hashlib
+import math
 import re
+from collections.abc import Sequence
 from typing import NotRequired, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import passages
+from chitragupta.core.draft._passage_at import Point, Selection, passage_at
 from chitragupta.core.draft.passages import Passage, Source
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -39,7 +42,7 @@ def _passage(found: Passage) -> PaperPassage:
     )
 
 
-def paper_passages(citekey: str) -> PaperPayload:
+def _boxed(citekey: str) -> tuple[PaperPayload, list[list[float] | None]]:
     problem = citekey_problem(citekey)
     if problem:
         raise UsageRefused(f"{citekey!r} is not a usable citekey: {problem}")
@@ -53,7 +56,7 @@ def paper_passages(citekey: str) -> PaperPayload:
         found, reason = passages.source_passages(con, citekey)
     finally:
         con.close()
-    return PaperPayload(
+    payload = PaperPayload(
         citekey=citekey,
         title=row[0],
         status=row[1],
@@ -61,15 +64,24 @@ def paper_passages(citekey: str) -> PaperPayload:
         reason=reason,
         passages=[_passage(each) for each in found],
     )
+    return payload, [each.box for each in found]
+
+
+def paper_passages(citekey: str) -> PaperPayload:
+    return _boxed(citekey)[0]
 
 
 # Not on `PaperPayload`: `/api/paper` keeps its shape, and its validator sits in the page's initial
 # bundle.
 class PaperDocument(PaperPayload, Envelope, results.Noted):
-    # `focus`, only with `--passage`: the named passage's index in the whole paper. `first`, with
-    # `--passage` or `--page`: the index of `passages[0]`, so a window keeps a pick's indexes.
+    # `focus`, with `--passage`, or `--at` when one passage is there: that passage's index in the
+    # whole paper. `box`, with `focus`: its place on its page, None when the parse gave none.
+    # `first`, with `--passage`, `--page` or that one passage: the index of `passages[0]`, so a
+    # window keeps a pick's indexes. `selection`, only with `--at`: how many passages are there.
     focus: NotRequired[int]
+    box: NotRequired[list[float] | None]
     first: NotRequired[int]
+    selection: NotRequired[Selection]
 
 
 DIGEST = re.compile(r"^[0-9a-f]{8,64}$")
@@ -107,6 +119,25 @@ def _on_page(document: PaperPayload, page: int) -> tuple[int, int]:
     return indexes[0], indexes[-1]
 
 
+def _point(raw: str) -> Point:
+    try:
+        x, y = (float(part) for part in raw.split(","))
+    except ValueError:
+        x = y = math.nan
+    if not (math.isfinite(x) and math.isfinite(y)):
+        raise UsageRefused("--at takes X,Y in PDF points.")
+    return x, y
+
+
+def _sense(passage: str | None, page: int | None, at: Sequence[str], words: str | None) -> None:
+    if page is not None and passage is not None:
+        raise UsageRefused("Give --page or --passage, not both.")
+    if at and page is None:
+        raise UsageRefused("Give --page with --at.")
+    if words is not None and not at:
+        raise UsageRefused("Give --at with --words.")
+
+
 @results.command(
     Invocation(
         "draft paper",
@@ -114,20 +145,34 @@ def _on_page(document: PaperPayload, page: int) -> tuple[int, int]:
         Option("passage", "--passage"),
         Option("context", "--context", kind="int", default=0),
         Option("page", "--page", kind="int"),
+        Option("at", "--at", kind="append"),
+        Option("words", "--words"),
     )
 )
-def build_paper(
-    citekey: str, *, passage: str | None = None, context: int = 0, page: int | None = None
+def build_paper(  # pylint: disable=too-many-arguments
+    citekey: str,
+    *,
+    passage: str | None = None,
+    context: int = 0,
+    page: int | None = None,
+    at: Sequence[str] = (),
+    words: str | None = None,
 ) -> PaperDocument:
-    if page is not None and passage is not None:
-        raise UsageRefused("Give --page or --passage, not both.")
-    document = PaperDocument(**paper_passages(citekey))  # type: ignore[typeddict-item]
+    _sense(passage, page, at, words)
+    points = [_point(raw) for raw in at]
+    payload, boxes = _boxed(citekey)
+    document = PaperDocument(**payload)  # type: ignore[typeddict-item]
+    whole = document["passages"]
     if passage is not None:
-        focus, first = _window(document["passages"], passage, context)
-        document.update(
-            passages=document["passages"][first : focus + context + 1], focus=focus, first=first
-        )
-    if page is not None:
+        focus, first = _window(whole, passage, context)
+        shown = whole[first : focus + context + 1]
+        document.update(passages=shown, focus=focus, box=boxes[focus], first=first)
+    elif page is not None and points:
+        selection, index = passage_at(whole, boxes, page, points, words)
+        document.update(passages=[], selection=selection)
+        if index is not None:
+            document.update(passages=[whole[index]], focus=index, box=boxes[index], first=index)
+    elif page is not None:
         first, last = _on_page(document, page)
-        document.update(passages=document["passages"][first : last + 1], first=first)
+        document.update(passages=whole[first : last + 1], first=first)
     return document

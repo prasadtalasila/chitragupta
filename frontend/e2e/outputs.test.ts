@@ -6,6 +6,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, FIREFOX, launch, seriousViolations } from "./harness";
+import { drag, linesOf } from "./pdf-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SURVEY = "dt-overview/survey";
@@ -111,6 +112,16 @@ describe("the output steps' writes, on a copy of the sample project", () => {
     expect(await page.$eval(`${VIEW} [data-output-viewer] [data-page]`, (found) => found.textContent ?? "")).toMatch(/^1 \/ \d+$/);
     await page.locator(`${VIEW} [aria-label="Next page"]`).click();
     await page.waitForFunction(() => document.querySelector("[data-output-viewer] [data-page]")?.textContent?.startsWith("2 /"));
+    expect(app.problems).toEqual([]);
+  });
+
+  it("selects the text of a line dragged over in the PDF", async () => {
+    await page.locator(`${VIEW} [aria-label="Previous page"]`).click();
+    await page.waitForFunction(() => document.querySelector("[data-output-viewer] [data-page]")?.textContent?.startsWith("1 /"));
+    const [line] = await linesOf(page, "[data-output-viewer]");
+    const chosen = await drag(page, line!);
+    expect(chosen.length).toBeGreaterThan(line!.words.length / 2);
+    expect(line!.words.replace(/\s+/g, " ")).toContain(chosen);
     expect(app.problems).toEqual([]);
   });
 

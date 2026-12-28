@@ -253,6 +253,7 @@ ROWS = (
     Row(162, "review results", 1, **_RD),
     Row(163, "figure list", 1, **_RD),
     Row(164, "draft dossier upkeep", 1, **_RD),
+    Row(165, "corpus pdf", 1, **_RD),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

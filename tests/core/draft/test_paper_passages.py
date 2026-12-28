@@ -280,3 +280,69 @@ class TestPage:
         _five()
         with pytest.raises(UsageRefused, match="^Give --page or --passage, not both.$"):
             build_paper(OVERVIEW, page=2, passage=_digest(1))
+
+
+BOXED = [
+    {"text": "On page one.", "page": 1, "label": "text", "bbox": [50, 700, 300, 600]},
+    {"text": "Lower on page one.", "page": 1, "label": "text", "bbox": [50, 580.5, 300, 500]},
+    {"text": "No box on page two.", "page": 2, "label": "text"},
+]
+
+
+class TestPlace:
+    @pytest.fixture(autouse=True)
+    def boxed(self, isolated_config):
+        add_item(OVERVIEW, title=TITLE)
+        plant_sidecar(OVERVIEW, BOXED)
+
+    def test_a_place_answers_the_passage_with_its_index_and_box(self):
+        document = build_paper(OVERVIEW, page=1, at=["60,570", "200,510"])
+        assert (document["selection"], document["focus"], document["first"]) == ("one", 1, 1)
+        assert document["box"] == [50, 580.5, 300, 500]
+        assert [p["text"] for p in document["passages"]] == ["Lower on page one."]
+        assert document["command"].endswith("--page 1 --at 60,570 --at 200,510 --json")
+        assert mismatch(document, "draft paper") is None
+
+    @pytest.mark.parametrize(
+        ("at", "selection"), [(["400,20"], "none"), (["60,650", "60,570"], "several")]
+    )
+    def test_no_single_passage_holds_no_passages(self, at, selection):
+        document = build_paper(OVERVIEW, page=1, at=at)
+        assert (document["selection"], document["passages"]) == (selection, [])
+        assert not {"focus", "first", "box"} & document.keys()
+        assert mismatch(document, "draft paper") is None
+
+    def test_the_words_find_what_no_box_does(self):
+        document = build_paper(OVERVIEW, page=2, at=["60,570"], words="box on page two")
+        assert (document["selection"], document["focus"], document["box"]) == ("one", 2, None)
+
+    def test_a_page_with_no_passages_is_none_not_a_refusal(self):
+        assert build_paper(OVERVIEW, page=9, at=["60,570"])["selection"] == "none"
+
+    def test_a_digest_answers_its_box(self):
+        document = build_paper(OVERVIEW, passage=passage_digest("On page one."), context=1)
+        assert document["box"] == [50, 700, 300, 600]
+        assert "selection" not in document
+
+    def test_a_passage_without_a_box_says_none(self):
+        assert build_paper(OVERVIEW, passage=passage_digest("No box on page two."))["box"] is None
+
+    @pytest.mark.parametrize("bbox", [[1, 2, 3], [1, 2, None, 4], "box", [1, 2, 3, float("inf")]])
+    def test_a_box_that_is_not_four_numbers_is_none(self, bbox):
+        plant_sidecar(OVERVIEW, [{**BOXED[0], "bbox": bbox}])
+        assert build_paper(OVERVIEW, passage=passage_digest("On page one."))["box"] is None
+
+    @pytest.mark.parametrize(
+        ("asked", "said"),
+        [
+            ({"at": ["1,2"]}, "Give --page with --at."),
+            ({"page": 1, "words": "twin"}, "Give --at with --words."),
+            ({"page": 1, "at": ["3"]}, "--at takes X,Y in PDF points."),
+            ({"page": 1, "at": ["a,b"]}, "--at takes X,Y in PDF points."),
+            ({"page": 1, "at": ["nan,1"]}, "--at takes X,Y in PDF points."),
+        ],
+    )
+    def test_a_place_that_makes_no_sense_is_refused(self, asked, said):
+        with pytest.raises(UsageRefused) as raised:
+            build_paper(OVERVIEW, **asked)
+        assert str(raised.value) == said

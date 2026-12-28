@@ -16,9 +16,10 @@ BACKING_MODULES = {
     "topics": "topics",
     "discover": "discover",
     "citations": "citations",
+    "pdf": "pdf",
 }
 
-SILENT_NO_OP_MODULES = ["ledger", "topics", "citations"]
+SILENT_NO_OP_MODULES = ["ledger", "topics", "citations", "pdf"]
 
 LOCATED = {module.rsplit(".", 1)[-1]: module for module, _ in entrypoint.VERBS.values()}
 
@@ -213,7 +214,8 @@ class TestHelpIsOneCommandPerLine:
             "  ledger     Read-only view of what that run recorded -- takes no lock\n"
             "  topics     Read-only view of which papers each seed topic matched\n"
             "  discover   Resolve a phrase to a topic and walk its papers and neighbours\n"
-            "  citations  Read-only view of the papers your corpus cites and is cited by\n\n"
+            "  citations  Read-only view of the papers your corpus cites and is cited by\n"
+            "  pdf        Where one paper's PDF is, or why there is none\n\n"
             "  Run 'chitragupta corpus COMMAND --help' for a command's flags.\n"
         )
 

@@ -26,6 +26,7 @@ from chitragupta.webapp._routes import (
     jobs,
     init_draft_authored,
     output_files,
+    paper_pdf_reads,
     picks,
     preferences,
     project_authored,
@@ -46,7 +47,14 @@ from chitragupta.webapp._routes import (
 )
 
 
-READS = (draft_reads, review_reads, project_reads, topic_reads, citation_reads)
+READS = (
+    draft_reads,
+    review_reads,
+    project_reads,
+    topic_reads,
+    citation_reads,
+    paper_pdf_reads,
+)
 WRITES = (draft_writes, review_writes, project_writes)
 AUTHORED = (
     draft_authored,

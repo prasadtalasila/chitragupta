@@ -9,6 +9,8 @@ const WORDS: Readonly<Record<string, string>> = {
   title: "Title",
 };
 
+export const WHOLE = "A whole page is not quotable";
+
 export function labelWord(label: string | null): string | null {
   return (label !== null && WORDS[label]) || null;
 }

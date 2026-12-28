@@ -9,7 +9,7 @@ import { useShellStore } from "@/stores/shell";
 
 import { keyOf, type Placed } from "./figures";
 import FormulaText from "./FormulaText.vue";
-import { lineOf } from "./labels";
+import { lineOf, WHOLE } from "./labels";
 import PaperFigure from "./PaperFigure.vue";
 import PassageText from "./PassageText.vue";
 
@@ -17,7 +17,6 @@ defineProps<{ passage: PaperPassage; index: number; name: string; whole: boolean
 defineEmits<{ ask: [] }>();
 const shell = useShellStore();
 const outline = inject(OUTLINE, null);
-const WHOLE = "A whole page is not quotable";
 </script>
 
 <template>

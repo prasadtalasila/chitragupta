@@ -130,6 +130,7 @@ citekeys out.
 | --- | --- | --- |
 | `corpus sync` | bib read, ledger update, PDF text extraction, renamed-, duplicate- and stale-citekey reports | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | `corpus ledger` | what the corpus holds, by citekey, collection or status, or found by citekey, author or title | [CLI.md](CLI.md) |
+| `corpus pdf` | where one paper's PDF is; the webapp shows the same file, and picks a passage from text you select in it | [CLI.md](CLI.md#-chitragupta-corpus-pdf) |
 | `corpus topics` | the topic clustering, once the enrichment layer has built it | [TOPIC-MODELLING.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TOPIC-MODELLING.md) |
 | `corpus discover` | the topics, papers and neighbours your corpus holds for any phrase | [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) |
 | `corpus citations` | what your papers cite and what cites them: which papers you are missing, and which of yours are cited most. Reads an optional file `chitragupta-importer` builds from OpenAlex | [CLI.md](CLI.md#-chitragupta-corpus-citations) |

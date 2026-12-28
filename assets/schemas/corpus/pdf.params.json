@@ -1,0 +1,17 @@
+{
+  "leaf": "corpus pdf",
+  "help": "Print the path of one synced paper's PDF, so another program can open it, or say why there is none. Takes no lock.",
+  "parameters": [
+    {
+      "dest": "citekey",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": null
+    }
+  ]
+}

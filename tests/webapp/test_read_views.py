@@ -15,6 +15,7 @@ from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import (
     citation_reads,
     draft_reads,
+    paper_pdf_reads,
     project_reads,
     review_reads,
     topic_reads,
@@ -28,6 +29,7 @@ NO_VIEW = {
     "/api/status": "the server's own state, which no CLI leaf prints",
     "/api/paper": "`draft paper`'s passages without the envelope, which the paper pane reads",
     "/api/paper/figure": "an image a paper's figure index names, which no CLI leaf prints",
+    "/api/paper/pdf": "a paper's PDF, whose path `corpus pdf` prints",
     "/api/output": "a file a write route produced, which no CLI leaf prints",
     "/api/jobs/current": "the server's own job state, which no CLI leaf prints",
     "/api/jobs/{job_id}/events": "a running job's stream, the lines its CLI child prints",
@@ -52,7 +54,14 @@ NO_VIEW = {
 }
 ROUTES = {
     route.path: route
-    for module in (draft_reads, review_reads, project_reads, topic_reads, citation_reads)
+    for module in (
+        draft_reads,
+        review_reads,
+        project_reads,
+        topic_reads,
+        citation_reads,
+        paper_pdf_reads,
+    )
     for route in module.ROUTES
 }
 PATHLESS = {
@@ -61,6 +70,8 @@ PATHLESS = {
     "/api/corpus/topics",
     "/api/corpus/discover",
     "/api/corpus/citations",
+    "/api/corpus/pdf",
+    "/api/draft/paper",
     "/api/draft/dossier/discover",
     "/api/review/activity",
     "/api/doctor",
@@ -373,6 +384,9 @@ TOO_LONG = [
     ("/api/corpus/citations", {"filter": LONG}),
     ("/api/corpus/citations", {"find": LONG}),
     ("/api/corpus/citations", {"missing": "perhaps"}),
+    ("/api/draft/paper", {"citekey": "k", "page": "1", "at": ["1,2"] * 201}),
+    ("/api/draft/paper", {"citekey": "k", "page": "1", "at": "1,2", "words": LONG}),
+    ("/api/draft/paper", {"citekey": "k", "page": "0"}),
 ]
 
 

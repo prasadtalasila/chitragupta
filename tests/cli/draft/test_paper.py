@@ -160,3 +160,21 @@ def test_a_page_and_a_passage_together_exit_2(isolated_config, capsys):
     _five()
     assert paper.main([OVERVIEW, "--page", "2", "--passage", "0" * 64]) == 2
     assert "Give --page or --passage, not both." in capsys.readouterr().err
+
+
+def test_a_place_prints_the_passage_there(isolated_config, capsys):
+    add_item(OVERVIEW)
+    plant_sidecar(OVERVIEW, [{"text": "Boxed.", "page": 1, "bbox": [50, 700, 300, 600]}])
+    argv = [OVERVIEW, "--page", "1", "--at", "60,650", "--words", "Boxed"]
+    document = assert_same_dict("draft paper", argv, capsys)
+    assert (document["selection"], document["focus"]) == ("one", 0)
+
+
+def test_a_place_with_no_single_passage_says_so(isolated_config, capsys):
+    add_item(OVERVIEW)
+    boxes = [[50, 700, 300, 600], [50, 580, 300, 500]]
+    plant_sidecar(OVERVIEW, [{"text": f"No. {b}", "page": 1, "bbox": b} for b in boxes])
+    assert paper.main([OVERVIEW, "--page", "1", "--at", "400,20"]) == 0
+    assert capsys.readouterr().out.endswith("\nNo passage holds that place.\n")
+    assert paper.main([OVERVIEW, "--page", "1", "--at", "60,650", "--at", "60,550"]) == 0
+    assert capsys.readouterr().out.endswith("\nThe selection covers several passages.\n")

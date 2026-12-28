@@ -410,13 +410,13 @@ class TestUpsertReferenceRehashSkip:
         ledger.mark_parsed(ledger_con, ref.citekey, parsed_file("out"))
 
         calls = []
-        original_hash_pdf = ledger_upsert._hash_pdf
+        original_hash_pdf = ledger_upsert.hash_pdf
 
         def spy(path):
             calls.append(path)
             return original_hash_pdf(path)
 
-        monkeypatch.setattr(ledger_upsert, "_hash_pdf", spy)
+        monkeypatch.setattr(ledger_upsert, "hash_pdf", spy)
 
         needs_parse = ledger.upsert_reference(ledger_con, ref)
 
@@ -433,13 +433,13 @@ class TestUpsertReferenceRehashSkip:
         os.utime(pdf, (future, future))
 
         calls = []
-        original_hash_pdf = ledger_upsert._hash_pdf
+        original_hash_pdf = ledger_upsert.hash_pdf
 
         def spy(path):
             calls.append(path)
             return original_hash_pdf(path)
 
-        monkeypatch.setattr(ledger_upsert, "_hash_pdf", spy)
+        monkeypatch.setattr(ledger_upsert, "hash_pdf", spy)
 
         ledger.upsert_reference(ledger_con, ref)
 
@@ -484,7 +484,7 @@ class TestAPdfThatVanishesMidSync:
         def vanish(path):
             raise FileNotFoundError(2, "No such file or directory", path)
 
-        monkeypatch.setattr(ledger_upsert, "_hash_pdf", vanish)
+        monkeypatch.setattr(ledger_upsert, "hash_pdf", vanish)
 
         assert ledger.upsert_reference(ledger_con, ref) is False
         row = ledger_con.execute(

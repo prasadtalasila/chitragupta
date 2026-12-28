@@ -48,6 +48,7 @@ Put `bibliography.bib` and its PDFs in `papers/` first.
 | Search as a skill does | `chitragupta draft retrieve search "stale data" --k 15` |
 | Look closer at one paper | `chitragupta draft retrieve evidence "stale data" --citekey <citekey>` |
 | Read a paper's passages | `chitragupta draft paper <citekey>` |
+| Find a paper's PDF | `chitragupta corpus pdf <citekey>` |
 | Find the page a phrase is on | `chitragupta review verbatim locate <citekey> "stale data"` |
 
 ## 🕸 Explore topics and citations

@@ -45,6 +45,28 @@
       "default": null,
       "default_from": null,
       "help": "Show only the passages of page N, printed in full; not with --passage, and refused when the paper has no passage on that page"
+    },
+    {
+      "dest": "at",
+      "flag": "--at",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --page, show only the passage at this place on the PDF's page, in points from its bottom-left corner. Repeatable: every place given must be in the same passage"
+    },
+    {
+      "dest": "words",
+      "flag": "--words",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "With --at, the words at that place, which find the passage when its place does not"
     }
   ]
 }

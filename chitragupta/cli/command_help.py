@@ -16,6 +16,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "citations": (
                 "read-only view of the papers your corpus cites and is cited by -- takes no lock"
             ),
+            "pdf": "where one paper's PDF is, or why there is none",
         },
     ),
     "draft": (

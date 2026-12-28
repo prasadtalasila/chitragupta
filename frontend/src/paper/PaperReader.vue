@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
 
 import type { PaperPayload } from "@/api/generated/api/paper";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,11 @@ import { FIGURES_WAIT_MS, IMAGES, placed } from "./figures";
 import { countOf, plural } from "./labels";
 import PassageFeed, { type Marked } from "./PassageFeed.vue";
 import { shortCount, shownIndexes } from "./short";
+import { usePaperPdf } from "./usePaperPdf";
+import ViewSwitch from "./ViewSwitch.vue";
+
+// pdf.js and the PDF routes' validators, loaded with the first PDF opened.
+const PaperPdf = defineAsyncComponent(() => import("./PaperPdf.vue"));
 
 // `only`: the passages a focused view shows, in place of the feed's own; `marked`: one passage highlighted under a header.
 const props = defineProps<{ citekey: string; only?: readonly number[] | null; marked?: Marked | null }>();
@@ -68,6 +73,15 @@ watch(
   { immediate: true },
 );
 onBeforeUnmount(() => clearTimeout(wait));
+const pdf = usePaperPdf(() => (loaded.value === "ready" || loaded.value === "empty" ? payload.value : null));
+const { view: shape, why: noPdf, blob, failed: pdfFailed } = pdf;
+const switched = computed(() => view.value === "ready" || view.value === "empty");
+const inPdf = computed(() => switched.value && shape.value === "pdf");
+// The cited passage's page, else that of the passage at the top of the text.
+const pdfPage = computed(() => {
+  const at = props.marked?.index ?? paper.place[props.citekey]?.index ?? 0;
+  return payload.value!.passages.slice(at).find((passage) => passage.page !== null)?.page ?? 1;
+});
 const hidden = computed(() => payload.value!.passages.length - rows.value.length);
 
 // A scroll asked for while the passages wait for the figure index is made once they are drawn.
@@ -119,18 +133,22 @@ defineExpose({
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col" :aria-busy="view === 'loading' || undefined">
+  <!-- It scrolls as a whole only in a window too short for its header and the least of the text or the PDF. -->
+  <div class="-mx-1 flex h-full min-h-0 flex-col overflow-y-auto p-1" :aria-busy="view === 'loading' || undefined">
     <header class="mb-2 flex shrink-0 flex-wrap items-start gap-2">
       <slot name="start" />
       <div class="min-w-0 flex-1 basis-48">
         <h3 data-reader-heading tabindex="-1" class="text-base font-semibold break-words">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
         <p class="text-muted-foreground text-xs">
-          {{ payload && view !== "loading" ? `${payload.citekey} · ${countOf(payload)}` : citekey }}
+          {{ payload && view !== "loading" ? `${payload.citekey} · ${countOf(payload)}` : citekey }}<template v-if="switched && noPdf"> · <span data-no-pdf>{{ noPdf }}</span></template>
         </p>
       </div>
+      <ViewSwitch v-if="switched" v-model="shape" :why="noPdf" />
       <template v-if="view === 'ready'">
-        <Button v-if="selected !== null" variant="outline" size="sm" @click="ask(payload!, selected)">Ask agent</Button>
-        <UnavailableButton v-else why="Select a passage first">Ask agent</UnavailableButton>
+        <template v-if="!inPdf">
+          <Button v-if="selected !== null" variant="outline" size="sm" @click="ask(payload!, selected)">Ask agent</Button>
+          <UnavailableButton v-else why="Select a passage first">Ask agent</UnavailableButton>
+        </template>
         <Button variant="outline" size="sm" data-write-summary @click="writeSummary">Write summary</Button>
       </template>
       <slot name="end" />
@@ -140,14 +158,14 @@ defineExpose({
         The server is not answering; this text was loaded earlier.
       </p>
       <p v-if="view === 'loading'">Loading the paper…</p>
-      <template v-else-if="view === 'empty'">
+      <template v-else-if="view === 'empty' && !inPdf">
         <p>No passages to show for {{ citekey }}.</p>
         <p class="text-muted-foreground">{{ payload?.reason }}</p>
       </template>
       <p v-else-if="view === 'error'">{{ entry?.problem }}</p>
       <p v-else-if="view === 'offline'">The paper cannot load while the server is not answering.</p>
     </div>
-    <p v-if="view === 'ready' && !only && (showShort ? shorts : hidden) > 0" class="text-muted-foreground mb-2 flex shrink-0 items-center gap-2 text-xs">
+    <p v-if="view === 'ready' && !inPdf && !only && (showShort ? shorts : hidden) > 0" class="text-muted-foreground mb-2 flex shrink-0 items-center gap-2 text-xs">
       <template v-if="showShort">
         {{ plural(shorts, "short passage") }} shown
         <Button variant="outline" size="sm" aria-label="Hide short passages" @click="paper.setShowShort(citekey, false)">
@@ -161,7 +179,7 @@ defineExpose({
         </Button>
       </template>
     </p>
-    <p v-if="view === 'ready' && !only && figuresNote" data-figures-note class="text-muted-foreground mb-2 shrink-0 text-xs wrap-anywhere">{{ figuresNote }}</p>
+    <p v-if="view === 'ready' && !inPdf && !only && figuresNote" data-figures-note class="text-muted-foreground mb-2 shrink-0 text-xs wrap-anywhere">{{ figuresNote }}</p>
     <Button
       v-if="view === 'error' || view === 'offline'"
       variant="outline"
@@ -171,7 +189,15 @@ defineExpose({
     >
       Try again
     </Button>
-    <template v-if="view === 'ready'">
+    <template v-if="inPdf">
+      <PaperPdf v-if="blob" :key="citekey" :citekey="citekey" :payload="payload!" :blob="blob" :changed="pdf.changed.value" :start="pdfPage" :cited="marked && !marked.page ? marked.index : null" />
+      <template v-else-if="pdfFailed">
+        <p role="alert" class="text-destructive text-sm">The PDF could not load.</p>
+        <Button variant="outline" size="sm" class="mt-2 self-start" @click="pdf.load()">Try again</Button>
+      </template>
+      <p v-else role="status" class="text-sm">Loading the PDF…</p>
+    </template>
+    <template v-else-if="view === 'ready'">
       <slot name="before" />
       <PassageFeed :key="citekey" ref="feed" :citekey="citekey" :payload="payload!" :rows="rows" :placed="figures" :marked="marked" @ask="(index) => ask(payload!, index)" />
       <slot name="after" />

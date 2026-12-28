@@ -96,8 +96,8 @@ def test_every_job_body_runs_the_command_of_its_row():
 
 
 def test_the_census_sizes_are_pinned():
-    assert len(rows.ROWS) == 162
-    assert len(_routed()) == 148
+    assert len(rows.ROWS) == 163
+    assert len(_routed()) == 149
     assert Counter(entry.kind for entry in NO_ROUTE.values()) == {
         "CLI_ONLY": 4,
         "AGENT": 2,
@@ -106,6 +106,6 @@ def test_the_census_sizes_are_pinned():
     }
     assert Counter(entry.kind for entry in WEBAPP_ONLY.values()) == {
         "SESSION": 12,
-        "SUPPORT": 18,
+        "SUPPORT": 19,
         "EDITOR": 8,
     }

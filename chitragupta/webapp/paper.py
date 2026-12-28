@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
+from chitragupta.core.corpus.paper_pdf import build_pdf
 from chitragupta.core.draft.draft_figures import FigureRecord, build_figures
 from chitragupta.core.draft.draft_figures import figures as indexed_figures
 from chitragupta.core.draft.paper_passages import build_paper
@@ -74,8 +75,19 @@ async def figure_image(
     return FileResponse(path, media_type=MEDIA[path.suffix.lower()])
 
 
+async def pdf(request: Request, citekey: Citekey) -> Response:
+    refusal = refused(request, ("citekey",))
+    if refusal:
+        return refusal
+    found = await _executor.call(request, build_pdf, citekey, write_scope=READ)
+    if found["path"] is None:
+        raise NotFound(str(found["reason"]))
+    return FileResponse(found["path"], media_type="application/pdf")
+
+
 def add(app: FastAPI) -> None:
     app.add_api_route("/api/paper", read_paper, methods=["GET"], response_model=None)
     app.add_api_route("/api/paper/figure", figure_image, methods=["GET"], response_model=None)
+    app.add_api_route("/api/paper/pdf", pdf, methods=["GET"], response_model=None)
     app.add_api_route("/api/draft/tldr/show", tldr_show, methods=["GET"], response_model=None)
     app.add_api_route("/api/draft/figures", figures, methods=["GET"], response_model=None)

@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("chitragupta.sync")
 
 
-def _hash_pdf(path: str) -> str:
+def hash_pdf(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -52,7 +52,7 @@ def _pdf_identity(ref: Reference, row, on_missing_pdf) -> tuple[int | None, int 
         )
         # Trust an unchanged (size, mtime) instead of re-hashing: a same-size edit that preserves
         # mtime is missed, an accepted gap.
-        return pdf_size, pdf_mtime_ns, (row[0] if stat_unchanged else _hash_pdf(ref.pdf_path))
+        return pdf_size, pdf_mtime_ns, (row[0] if stat_unchanged else hash_pdf(ref.pdf_path))
     except OSError as exc:
         logger.warning("no-pdf  %s: %s", ref.citekey, exc)
         if on_missing_pdf is not None:
