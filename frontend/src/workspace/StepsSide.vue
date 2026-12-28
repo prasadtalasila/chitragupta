@@ -6,7 +6,7 @@ import type { Group } from "./catalogue";
 import StepMenu from "./StepMenu.vue";
 
 const advanced = defineModel<boolean>("advanced", { required: true });
-defineProps<{ load: StepsLoad | undefined; entry: StepsEntry | null; ticked: readonly string[]; current: string; only?: Group | null; staleRender?: boolean; asides?: Readonly<Record<string, string | undefined>> }>();
+defineProps<{ load: StepsLoad | undefined; entry: StepsEntry | null; ticked: readonly string[]; current: string; only?: Group | null; staleRender?: boolean; asides?: Readonly<Record<string, string | undefined>>; next?: string | null }>();
 const emit = defineEmits<{ select: [id: string]; tick: [id: string]; palette: [] }>();
 </script>
 
@@ -26,6 +26,7 @@ const emit = defineEmits<{ select: [id: string]; tick: [id: string]; palette: []
       :only="only"
       :stale-render="staleRender"
       :asides="asides"
+      :next="next"
       @select="emit('select', $event)"
       @tick="emit('tick', $event)"
       @palette="emit('palette')"

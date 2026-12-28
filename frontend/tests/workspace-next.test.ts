@@ -7,6 +7,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useOutcomeStore } from "@/stores/outcome";
 import { useStepsStore } from "@/stores/steps";
 import { NEXT, type NextRule } from "@/workspace/next";
+import StepMenu from "@/workspace/StepMenu.vue";
 import SaveFirstDialog from "@/workspace/SaveFirstDialog.vue";
 
 import { SESSION } from "./agent-dom";
@@ -14,7 +15,7 @@ import { withToken } from "./agent-server";
 import { binding } from "./draft-dom";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
-import { stepsAt } from "./steps-dom";
+import { stepButton, stepsAt } from "./steps-dom";
 import { DRAFT, KEY, stepsAnswer, stepsEntry, type StepsPlan } from "./steps-data";
 
 const TEXT = `# Twins\n\nOne.\n\nTwo [@${KEY}].\n`;
@@ -216,5 +217,55 @@ describe("a draft's next line", () => {
     observer = stubLanding();
     await at("scope");
     expect(document.querySelector("[data-result-line]")!.textContent).toContain("is not a parsed paper");
+  });
+});
+
+describe("the next badge in the step panel", () => {
+  const badges = () => [...document.querySelectorAll("[data-step-next]")].map((found) => found.closest("[data-step-id]")!.getAttribute("data-step-id"));
+
+  it("marks the step the next line names, and keeps that step's own mark for a screen reader", async () => {
+    await at("review-stale");
+    expect(badges()).toEqual(["report"]);
+    const button = stepButton("report");
+    expect(button.querySelector("[data-step-next]")!.textContent).toBe("next");
+    expect(button.textContent!.replace(/\s+/g, " ")).toContain("done, next");
+  });
+
+  it("marks the skeleton while it waits to be read", async () => {
+    await at("skeleton", "?step=content", { stage: "skeleton" });
+    expect(badges()).toEqual(["skeleton"]);
+    expect(stepButton("skeleton").querySelector(".sr-only")!.textContent).toContain("ready to expand");
+  });
+
+  it("shows the badge in place of a step's count, which a screen reader still hears", async () => {
+    await mountWithApp(StepMenu, { advanced: false, ticked: ["skeleton"], current: "content", entry: entryOf("skeleton", { stage: "skeleton" }), asides: { skeleton: "3 to settle" }, next: "skeleton" });
+    const aside = stepButton("skeleton").querySelector("[data-step-aside]")!;
+    expect([aside.classList.contains("sr-only"), aside.textContent!.trim()]).toEqual([true, ", 3 to settle"]);
+    expect(badges()).toEqual(["skeleton"]);
+  });
+
+  it.each(["done", "unchecked"] as const)("marks nothing for %s", async (rule) => {
+    await at(rule);
+    expect(badges()).toEqual([]);
+  });
+
+  it("marks nothing for a step the author has not added, and the bar still names it", async () => {
+    await at("library-changed");
+    expect(stepButton("upkeep")).toBeNull();
+    expect(badges()).toEqual([]);
+    expect(go()!.textContent!.trim()).toBe("Open Upkeep");
+  });
+
+  it("goes with the bar", async () => {
+    await at("render");
+    expect(badges()).toEqual(["render"]);
+    useAgentStore().$patch({ session: { ...SESSION, binding: binding(DRAFT) } });
+    await settle();
+    expect(badges()).toEqual([]);
+  });
+
+  it("shows in the Steps tab on a phone", async () => {
+    await at("render", "?pane=rail", {}, {}, 390);
+    expect(badges()).toEqual(["render"]);
   });
 });

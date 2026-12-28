@@ -24,6 +24,7 @@ import { menuTotal } from "@/tokens/format";
 import { type Group, mergedOf, prepMarks, stepOf, unwritten } from "@/workspace/catalogue";
 import StageChip from "@/workspace/StageChip.vue";
 import { useHold, useHoldWatch } from "@/workspace/hold";
+import { NEXT } from "@/workspace/next";
 import { LAST_DRAFT_KEY, type Mode, modeOf } from "@/workspace/modes";
 import { ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
@@ -86,7 +87,7 @@ const asides = computed(() => ({
   tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload),
   ...(settling.value ? { skeleton: `${settling.value} to settle` } : {}),
 }));
-const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value }));
+const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value, next: next.value && NEXT[next.value.rule].step }));
 
 async function loadText(found: string): Promise<void> {
   try {
