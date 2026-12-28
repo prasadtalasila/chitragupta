@@ -5,8 +5,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
-Status: **implementation plan, awaiting the owner's review.** Nothing is
-built.
+Status: **built as 9.57.0.**
 
 **Goal:** Every draft and every book stage shows one core-chosen sentence
 saying what comes next, in the CLI and the webapp.

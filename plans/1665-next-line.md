@@ -1,6 +1,8 @@
 # #1665: a "Next" line on every draft and every book stage
 
-Status: **design, approved by the owner on 2026-12-28.** Not built yet. The
+Status: **design, approved by the owner on 2026-12-28.** Built as
+9.57.0; two things changed on the way: a signed outline keeps its Sign
+button in the box under the line, and the review button opens Report. The
 build order is in [1665-next-line-build.md](1665-next-line-build.md).
 
 **Written for** the person building #1665. **Assumed**: the webapp's draft
