@@ -88,6 +88,10 @@ export function resize(width: number): void {
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);
 }
 
+export function resizeTo(element: Element): void {
+  observer.resize(element, 0);
+}
+
 export async function citationsAt(at = "/corpus/citations/table", width = 1440) {
   const mounted = await mountWithApp(AppShell, {}, at);
   observer.resize(document.querySelector("body [data-tier]") as HTMLElement, width);

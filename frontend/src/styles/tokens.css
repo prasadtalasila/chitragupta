@@ -27,6 +27,15 @@
   --topic-corroborated: light-dark(oklch(0.5 0.2 305), oklch(0.74 0.15 305));
   --topic-emergent: light-dark(oklch(0.56 0 0), oklch(0.7 0 0));
   --topic-path: light-dark(oklch(0.55 0.2 265), oklch(0.75 0.15 265));
+  /* The citation graph: the papers chosen, in the order they were, with their links, and a paper whose year is estimated. */
+  --chosen-1: light-dark(oklch(0.55 0.17 41), oklch(0.76 0.16 57));
+  --chosen-2: light-dark(oklch(0.5 0.22 303), oklch(0.72 0.18 305));
+  --chosen-3: light-dark(oklch(0.52 0.2 4), oklch(0.72 0.18 350));
+  --chosen-4: light-dark(oklch(0.52 0.09 195), oklch(0.8 0.11 195));
+  --chosen-5: light-dark(oklch(0.42 0.07 60), oklch(0.72 0.07 70));
+  --chosen-6: light-dark(oklch(0.38 0.12 280), oklch(0.82 0.08 285));
+  --estimated: light-dark(oklch(0.78 0.16 86), oklch(0.8 0.16 86));
+  --scroll-thumb: light-dark(oklch(0.72 0 0), oklch(0.55 0 0));
   /* A draft's verdict on a paper: a pill's fill and its text, which also fills the Usage bar. */
   --kept: light-dark(oklch(0.93 0.04 255), oklch(0.32 0.07 258));
   --kept-foreground: light-dark(oklch(0.4 0.15 262), oklch(0.88 0.06 255));

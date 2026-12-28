@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { button, citationsAt, click, DATA, HOLM, POSTERS, prepare, refusal, rows, serve, settled } from "./citations-fixture";
+import { button, citationsAt, click, DATA, HOLM, OVERVIEW, POSTERS, prepare, refusal, rows, serve, settled } from "./citations-fixture";
+import { defaults } from "@/citations/query";
 import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
 import { AT, at, chips, clears, control, controls, field, filtersButton, named, open, openPanel, panel, press, status, tick, toolbar, type } from "./citations-toolbar-fixture";
@@ -20,8 +21,8 @@ function preset(label: string): HTMLButtonElement {
 }
 
 describe("the citations toolbar", () => {
-  it.each(["table", "graph"])("stands above the %s, and not in a project without the file", async (name) => {
-    const { server, citations } = await open(`/corpus/citations/${name}`);
+  it.each(["table", `graph?around=${OVERVIEW}`])("stands above the %s, and not in a project without the file", async (name) => {
+    const { server, citations } = await open(`/corpus/citations/${name}`, name === "table" ? {} : { around: DATA.around.one.around });
     expect(toolbar().compareDocumentPosition(filtersButton()) & Node.DOCUMENT_POSITION_CONTAINED_BY).toBeTruthy();
     expect(filtersButton().textContent!.trim()).toBe("Filters");
     expect(clears()).toHaveLength(0);
@@ -90,7 +91,7 @@ describe("the citations toolbar", () => {
     const { citations } = await open(`${at(CITED)}&find=twin&sort=year&desc=1&sel=${HOLM}`);
     expect(named("Filter papers…").value).toBe("twin");
     await click(clears()[0]!);
-    expect(citations.settings).toEqual({ filters: [], find: "", sort: "year", desc: true, sel: HOLM });
+    expect(citations.settings).toEqual({ ...defaults(), sort: "year", desc: true, sel: HOLM });
     expect(named("Filter papers…").value).toBe("");
     expect(document.activeElement).toBe(filtersButton());
     expect(clears()).toHaveLength(0);
@@ -191,7 +192,7 @@ describe("the presets", () => {
     await settled();
     expect(preset(missing.label).getAttribute("aria-pressed")).toBe("true");
     for (const change of [{ find: "x" }, { desc: !missing.desc }, { sort: "year" }, { filters: missing.filters.slice(1) }]) {
-      citations.adopt({ filters: missing.filters, find: "", sort: missing.sort, desc: missing.desc, sel: null, ...change });
+      citations.adopt({ ...defaults(), filters: missing.filters, sort: missing.sort, desc: missing.desc, ...change });
       await settled();
       expect(preset(missing.label).getAttribute("aria-pressed")).toBe("false");
     }

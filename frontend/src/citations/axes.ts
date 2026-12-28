@@ -51,7 +51,7 @@ const STEP = 30;
 const APART = 26;
 const COLUMN = 50;
 const PANES = 3;
-const MOST_PANES = 6;
+export const MOST_PANES = 6;
 const GROWTH = 20;
 
 const sum = (numbers: readonly number[]) => numbers.reduce((total, each) => total + each, 0);

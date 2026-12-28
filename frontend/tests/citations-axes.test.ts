@@ -47,6 +47,12 @@ describe("where the papers stand", () => {
     expect(found.steps[0]!.count).toBe(0);
   });
 
+  it("papers of one year and one count stand side by side, in the order of their IDs", () => {
+    const found = layoutOf([dated(null, 2020, "b"), dated(null, 2020, "a")], PANE, SHAPE).at;
+    expect(found.b!.y).toBe(found.a!.y);
+    expect(found.b!.x - found.a!.x).toBeGreaterThanOrEqual(72);
+  });
+
   it("a crowded step is taller than one with a single paper", () => {
     const { steps } = layoutOf([...CROWD, dated(3)], PANE, SHAPE);
     const at = (count: number) => steps.find((step) => step.count === count)!.y;

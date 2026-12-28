@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getCitations, getCitationsPaper } from "@/api/citations";
 import { adoptToken } from "@/api/client";
+import { getPaperRow } from "@/api/explorer";
 
 import { DATA, HOLM } from "./citations-fixture";
 
@@ -38,5 +39,17 @@ describe("the citations route", () => {
     await expect(getCitations({})).rejects.toThrow("shape: paper");
     answering({ view: "network" });
     await expect(getCitations({})).rejects.toThrow("refused: shape");
+  });
+});
+
+describe("one paper of the ledger", () => {
+  it("is asked for by its citekey, and refused in another view", async () => {
+    const row = { citekey: "sample_dt_sync_2023", title: null, authors: [], status: "parsed", failure_kind: null, item_type: "article", year: null, doi: null, pdf_path: null, parsed_path: null, parse_error: null, last_synced: null, citable: true };
+    const payload = { verb: "corpus ledger", command: "c", version: "v", notes: [], view: "item", citekey: row.citekey, row };
+    const fetcher = answering(payload);
+    expect(await getPaperRow("sample_dt_sync_2023")).toEqual(row);
+    expect(fetcher.mock.calls[0]![0]).toBe("/api/corpus/ledger?citekey=sample_dt_sync_2023");
+    answering({ verb: "corpus ledger", command: "c", version: "v", notes: [], view: "items", status: null, collection: null, find: null, field: "all", author: null, sort: "citekey", desc: false, rows: [] });
+    await expect(getPaperRow("sample_dt_sync_2023")).rejects.toThrow("shape: items");
   });
 });

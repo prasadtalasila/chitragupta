@@ -1,8 +1,6 @@
 import { onBeforeUnmount, onMounted, type Ref, ref, watch } from "vue";
 
-function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+import { reducedMotion } from "@/lib/motion";
 
 // Follows the conversation while its end is in view, and leaves a reader who scrolled up alone.
 export function useStickToBottom(sentinel: Ref<HTMLElement | null>, changed: () => unknown) {

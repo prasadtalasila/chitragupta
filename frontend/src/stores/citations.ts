@@ -110,6 +110,8 @@ export const useCitationsStore = defineStore("citations", () => {
   const settings = reactive<CitationsSettings>(defaults());
   // How much + and − have drawn out the citation axis.
   const stretch = ref(1);
+  // Where the graph was scrolled to, for the papers it was drawn around, kept outside the URL.
+  const scrolled = ref<{ around: string; left: number; top: number } | null>(null);
   const { adopted, inside, drawing, newest, whole, shown, graph, paper } = loads(settings);
   const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
   // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
@@ -120,6 +122,7 @@ export const useCitationsStore = defineStore("citations", () => {
     const now = drawing.value ? graph : shown;
     return now.state === "ready" && settings.sel !== null && !now.value!.papers.some((one) => one.id === settings.sel);
   });
+  const narrowed = computed(() => settings.around.length > 0 && (settings.direction !== "both" || settings.minCitedBy > 1 || settings.minCites > 1));
   // Papers the network no longer has, taken out of the choice and named once.
   const dropped = ref<string[]>([]);
   watch(
@@ -136,6 +139,7 @@ export const useCitationsStore = defineStore("citations", () => {
     settings,
     section,
     hidden,
+    narrowed,
     whole,
     shown,
     paper,
@@ -144,6 +148,7 @@ export const useCitationsStore = defineStore("citations", () => {
     drawing,
     dropped,
     stretch,
+    scrolled,
     resets,
     // Nothing is read before the group is entered, and a view a new width mounts again has not left it.
     enter(): void {

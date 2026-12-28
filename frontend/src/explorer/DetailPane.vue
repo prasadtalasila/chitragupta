@@ -61,6 +61,7 @@ async function copy(): Promise<void> {
     </div>
     <div class="flex flex-wrap gap-2">
       <Button size="sm" @click="read(row.citekey)">Open paper</Button>
+      <slot name="actions" />
       <Button size="sm" variant="outline" @click="ask">Ask agent</Button>
       <Button size="sm" variant="outline" @click="copy">Copy citekey</Button>
     </div>

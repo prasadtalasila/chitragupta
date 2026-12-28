@@ -94,7 +94,7 @@ const QUERY_KEYS = ["q", "mode", "tab", "saved"];
 
 const ASK_KEYS = ["ask", "about", "paper", "a", "b", "hops", "by", "k", "origins"];
 
-const CITATION_KEYS = ["filter", "find", "sort", "desc", "sel"];
+const CITATION_KEYS = ["filter", "find", "sort", "desc", "sel", "around", "dir", "cited", "cites", "many", "names", "fit"];
 
 function keysOf(view: CorpusView): readonly string[] {
   if (view.kind === "papers") return view.id === "search" ? PAPER_KEYS : PAPER_KEYS.filter((key) => key !== "q" && key !== "in");
