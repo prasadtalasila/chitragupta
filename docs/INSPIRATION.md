@@ -268,12 +268,13 @@ been rechecked.
 
 ## 📖 The technical repertoire
 
-[technical-repertoire/](technical-repertoire/README.md) describes how twelve
-books tell a technical story. **Taken:** the structure of the storytelling,
-described in our own words: the order of the beats, the ways of explaining,
-the kinds of exercise, and counts such as sentence length. **Not taken:** any
-text, figure, exercise or quotation. Each page was compared with its book for
-shared runs of eight words, and only titles, names and licence wording matched.
+[technical-repertoire/](communication-model/technical-repertoire/README.md)
+describes how twelve books tell a technical story. **Taken:** the structure of
+the storytelling, described in our own words: the order of the beats, the ways
+of explaining, the kinds of exercise, and counts such as sentence length.
+**Not taken:** any text, figure, exercise or quotation. Each page was compared
+with its book for shared runs of eight words, and only titles, names and
+licence wording matched.
 
 | Book | Rights, as the book states them |
 | --- | --- |

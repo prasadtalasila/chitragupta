@@ -68,7 +68,8 @@ that switch.
 | [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md) | What does the provenance report say, and how do I read it? |
 | [PLAGIARISM.md](PLAGIARISM.md) | How much of a draft's wording came from its sources? What the verbatim `overlap`/`scan` checks catch, and (just as important) what they cannot see, since these drafts are LLM-written and the tier that catches a genuine restatement does not run everywhere |
 | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
-| [technical-repertoire/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/technical-repertoire/README.md) | How do good books explain technical subjects? A catalogue of writing techniques, each with a check, and the twelve books it was drawn from |
+| [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, not built: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
+| [technical-repertoire/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/technical-repertoire/README.md) | How do good books explain technical subjects? A catalogue of writing techniques, each with a check, and the twelve books it was drawn from |
 
 ## ↔ Terminal and webapp, side by side
 

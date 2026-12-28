@@ -171,7 +171,7 @@ describe("linkedDocuments", () => {
     expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual(["docs/SECURITY.md", "SOUL.md", "docs/RAG.md"]);
   });
 
-  it("leaves out plans, bench documents, example outputs and the technical repertoire, and keeps an example's hand-written guide", () => {
+  it("leaves out plans, bench documents, example outputs and the communication model, and keeps an example's hand-written guide", () => {
     const markdown = [
       "[a](../plans/README.md)",
       `[b](${MAIN}bench/RESULTS.md)`,
@@ -182,7 +182,8 @@ describe("linkedDocuments", () => {
       "[g](examples/dossiers/survey/scope.md)",
       "[h](examples/codex/README.md)",
       "[i](../planset/README.md)",
-      "[j](technical-repertoire/README.md)",
+      "[j](communication-model/COMMUNICATION-MODEL.md)",
+      "[k](communication-model/technical-repertoire/README.md)",
     ].join(" ");
     expect(linkedDocuments(markdown, "docs/GUIDE.md")).toEqual([
       "docs/examples/dossiers/survey/scope.md",
