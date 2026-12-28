@@ -88,7 +88,7 @@ chitragupta draft spec write content/drafts/twins < spec-edited.md
 `status --pipeline` prints the whole book as five stops: the outline,
 this sign-off, the chapters, assembly, and your final read. The last one
 always says `unrecorded`, because no command records that you read the
-book.
+book. Under a stop, `Next:` says what it needs next.
 
 ```bash
 chitragupta draft spec status content/drafts/twins --pipeline

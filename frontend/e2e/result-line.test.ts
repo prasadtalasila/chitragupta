@@ -6,6 +6,7 @@ import { clickTool } from "./page-checks";
 
 const READ = "[data-read-side] [data-read]";
 const LINE = "[data-result-line]";
+const NEXT = "[data-next]";
 const MISSING = "sample_dt_sync_2023";
 const TOGGLE = "[data-console-toggle]";
 
@@ -27,15 +28,14 @@ describe("the result line under the draft's toolbar", () => {
 
   afterAll(() => app?.close());
 
-  it("says as the draft opens which citation is missing, with the console folded", async () => {
-    await page.waitForSelector(`${LINE}[data-state="failed"]`);
-    expect(await page.$eval(LINE, (found) => found.textContent)).toContain(MISSING);
-    expect(await page.$(`${LINE} time`)).toBeNull();
+  it("leaves a missing citation to the next line as the draft opens, with the console folded", async () => {
+    await page.waitForFunction((next) => document.querySelector(next)?.textContent?.includes("not in your library."), {}, NEXT);
+    expect(await page.$eval(LINE, (found) => found.textContent!.trim())).toBe("");
     expect(await consoleOpen(page)).toBe("false");
   });
 
   it("goes to the missing citation in Read", async () => {
-    await page.click(`${LINE} [data-show-unknown]`);
+    await page.click(`${NEXT} [data-next-go]`);
     await page.waitForFunction((read) => {
       const target = document.querySelector(`${read} [data-target]`);
       if (!target) return false;

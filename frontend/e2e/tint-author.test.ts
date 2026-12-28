@@ -29,7 +29,12 @@ function wordAt(page: Page, blocks: string, index: number, corner: "left" | "rig
       const rows = [...new Set(marks.map((each) => Math.round(each.box.top)))].toSorted((a, b) => a - b);
       const row = rows[where === "last" ? rows.length - 1 : where === "second" ? Math.min(1, rows.length - 1) : 0];
       const inRow = marks.filter((each) => Math.round(each.box.top) === row).toSorted((a, b) => a.box.left - b.box.left);
-      const { mark, box: at } = where === "left" ? inRow[0]! : inRow.at(-1)!;
+      const { mark } = where === "left" ? inRow[0]! : inRow.at(-1)!;
+      // A paragraph taller than the pane has a word of its own out of sight, where nobody could tap it.
+      const pane = holder.parentElement!.getBoundingClientRect();
+      const { top, bottom } = mark.getBoundingClientRect();
+      if (top < pane.top || bottom > pane.bottom) mark.scrollIntoView({ block: "nearest" });
+      const at = mark.getBoundingClientRect();
       return { at: [at.left + at.width / 2, at.top + at.height / 2] as [number, number], title: mark.title, line: Number(holder.dataset.line) };
     },
     blocks,
