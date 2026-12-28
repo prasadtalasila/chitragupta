@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
@@ -26,7 +26,7 @@ import StageChip from "@/workspace/StageChip.vue";
 import { useHold, useHoldWatch } from "@/workspace/hold";
 import { NEXT } from "@/workspace/next";
 import { LAST_DRAFT_KEY, type Mode, modeOf } from "@/workspace/modes";
-import { ownTitle } from "@/workspace/ownTitle";
+import { fileTitle, ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { titleOnly } from "@/workspace/prep";
 import StepIcons from "@/workspace/StepIcons.vue";
@@ -34,6 +34,7 @@ import StepPalette from "@/workspace/StepPalette.vue";
 import StepsSide from "@/workspace/StepsSide.vue";
 import StepView from "@/workspace/StepView.vue";
 import { useTicks } from "@/workspace/ticks";
+import { PLACING } from "@/workspace/usePlaced";
 import UsageBack from "@/usage/UsageBack.vue";
 
 const route = useRoute();
@@ -55,8 +56,14 @@ const only = ref<Group | null>(null);
 const { key, draft } = useDraftKey(async () => undefined);
 const load = computed(() => steps.drafts[draft.value]);
 const entry = computed(() => load.value?.entry ?? null);
-// The core's title once the steps load; the path until then, and the key until the list names it.
-const title = computed(() => entry.value?.title ?? (draft.value || key.value));
+const text = ref<string | null>(null);
+// Read with the text, so the heading does not come, go or change as the steps load, nor are points shown as prose.
+const textTitle = ref<string | null>(null);
+const textStage = ref<StepsEntry["stage"]>(null);
+const textFailed = ref(false);
+const named = computed(() => entry.value?.title ?? textTitle.value);
+// The core's title; the path until the text loads, and the key until the list names it.
+const title = computed(() => named.value ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
 // The skeleton is there to be edited, so its step opens in Edit.
 const asked = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
@@ -67,14 +74,12 @@ const mode = computed(() => hold.mode(asked.value));
 const focus = computed(() => placeOf(route.query));
 const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value)).length);
 const ticks = useTicks(draft);
-const text = ref<string | null>(null);
-// Read with the text, so points are never shown as prose while the steps load.
-const textStage = ref<StepsEntry["stage"]>(null);
 const stage = computed(() => (entry.value ? entry.value.stage : textStage.value));
 const bare = computed(() => text.value !== null && titleOnly(text.value));
-// The draft's own text shows its title; while the steps load, no heading comes and goes above it.
+// The draft's own text shows its title; until its title is known, no heading comes and goes above it.
 const awaited = computed(() => (load.value?.state ?? "loading") === "loading");
-const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (entry.value ? ownTitle(draft.value, entry.value.title) : awaited.value));
+const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (named.value === null ? awaited.value : ownTitle(draft.value, named.value)));
+provide(PLACING, { settled: computed(() => text.value !== null || (textFailed.value && !awaited.value)), placed: new Set<string>() });
 const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
 const handed = computed(() => agent.holding === draft.value);
@@ -92,9 +97,9 @@ const side = computed(() => ({ load: load.value, entry: entry.value, ticked: tic
 async function loadText(found: string): Promise<void> {
   try {
     const loaded = await holds.read(found);
-    if (found === draft.value) [text.value, textStage.value] = [loaded.text, loaded.stage ?? null];
+    if (found === draft.value) [text.value, textTitle.value, textStage.value] = [loaded.text, loaded.title ?? fileTitle(found), loaded.stage ?? null];
   } catch {
-    if (found === draft.value) text.value = null;
+    if (found === draft.value) [text.value, textFailed.value] = [null, true];
   }
 }
 
@@ -126,7 +131,7 @@ watch(
   { immediate: true },
 );
 watch(draft, (found) => {
-  [text.value, textStage.value] = [null, null];
+  [text.value, textTitle.value, textStage.value, textFailed.value] = [null, null, null, false];
   refresh(found);
   writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
 });

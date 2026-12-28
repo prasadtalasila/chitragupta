@@ -144,7 +144,8 @@ Each install puts the build that `e2e/chrome-version` or
 `e2e/firefox-version` pins into the gitignored `.cache/puppeteer/`.
 `CHROME_PATH` and `FIREFOX_PATH` override the pinned browser. Chrome is
 driven over the DevTools protocol and Firefox over WebDriver BiDi, both
-through `puppeteer-core`. CI's `e2e` job runs both.
+through `puppeteer-core`. CI's `e2e` job runs Chrome
+only, so run Firefox here before a pull request that changes the webapp.
 
 In Firefox the whole suite runs except the checks that need the DevTools
 protocol, each marked `it.skipIf(FIREFOX)`: an emulated colour scheme or

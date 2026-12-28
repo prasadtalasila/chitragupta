@@ -389,6 +389,8 @@ the page: 8 dispatched end-to-end runs with it passed in both browsers.
 | `touch.test.ts`, a graph node in "opens and closes a topic group" | once, in Chrome | Nothing more than the timeout |
 | `screen-sizes.test.ts`, the toolbar's one row at 768 x 1024 | once, in Chrome | How many rows it had, or the buttons in order; it may be read before the toolbar settles |
 | `tint-author.test.ts`, the author's name after a tap in "names it clear of Edit here" | once, in Firefox under heavy load | The marked paragraph, Edit here, the selection, open dialogs, the focus |
+| `uncited.test.ts`, the message and the card gone after Accept | 7 times on CI, never in some 570 local runs | The messages, every Uncited card with its buttons, the status dots, the last requests and their answers |
+| `tests/test_git_hooks.py`, "a deleted workflow does not trigger it", on Windows | once in 1,502 Windows slices | Nothing more: bash itself ended with 0x80000004, a debug exception, before the hook said anything |
 | `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | once | Nothing more than the failed check |
 
 `tests/test_content_guard.py`'s end-to-end tests run a nested pytest,

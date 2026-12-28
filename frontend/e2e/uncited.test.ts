@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { waitUntilEveryCardIsThere } from "./cards-level";
 import { type App, atWidth, launch } from "./harness";
+import { saying } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const ACCEPTED = "content/review/dt-overview/survey.accepted.json";
@@ -34,6 +35,14 @@ async function bare(page: Page, side: string): Promise<ElementHandle<HTMLElement
 async function named(within: ElementHandle<Element>, name: string): Promise<ElementHandle<HTMLButtonElement>> {
   return (await within.waitForSelector(`::-p-xpath(.//button[normalize-space(.)="${name}" and not(@disabled)])`, STEP)) as ElementHandle<HTMLButtonElement>;
 }
+
+const cardsNow = () => ({
+  toast: document.querySelector("[data-uncited-messages]")?.textContent ?? null,
+  cards: [...document.querySelectorAll("[data-edit-side] [data-uncited-card]")].map((each) => [each.getAttribute("data-uncited-card"), each.getAttribute("data-state"), [...each.querySelectorAll("button")].map((button) => `${button.textContent!.trim()}${button.disabled ? " (off)" : ""}`)]),
+  dots: [...document.querySelectorAll("[data-status-dot]")].map((each) => each.textContent),
+  focus: document.activeElement?.outerHTML.slice(0, 120),
+  dialogs: [...document.querySelectorAll('[role="dialog"], [role="alert"]')].map((each) => each.textContent?.slice(0, 120)),
+});
 
 describe("Uncited cards on a copy of the sample project's survey", () => {
   let app: App;
@@ -64,11 +73,11 @@ describe("Uncited cards on a copy of the sample project's survey", () => {
     const card = await bare(page, "[data-edit-side]");
     const id = await card.evaluate((each) => each.getAttribute("data-uncited-card")!);
     await (await named(card, "Accept")).click();
-    await page.waitForFunction((key) => document.querySelector("[data-uncited-toast]") && !document.querySelector(`[data-uncited-card="${key}"]`), STEP, id);
+    await saying(page, page.waitForFunction((key) => document.querySelector("[data-uncited-toast]") && !document.querySelector(`[data-uncited-card="${key}"]`), STEP, id), cardsNow);
     expect(await page.$eval("[data-uncited-toast]", (found) => found.textContent!.replace(/\s+/g, " ").trim())).toBe("Accepted the uncited sentence at line 16 · Undo");
     expect(recorded(app).length).toBeGreaterThan(0);
     await page.locator("[data-uncited-toast] button").click();
-    await page.waitForFunction((key) => !document.querySelector("[data-uncited-toast]") && document.querySelector(`[data-uncited-card="${key}"]`), STEP, id);
+    await saying(page, page.waitForFunction((key) => !document.querySelector("[data-uncited-toast]") && document.querySelector(`[data-uncited-card="${key}"]`), STEP, id), cardsNow);
     expect(recorded(app)).toEqual([]);
   });
 

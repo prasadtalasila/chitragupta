@@ -1,5 +1,3 @@
-import datetime
-
 import pytest
 
 from chitragupta.core.draft import dossier, style_check, style_dismissed, style_language
@@ -8,6 +6,7 @@ from chitragupta.core.draft.style_occurrences import group
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import UsageRefused
 from tests.core.draft.test_style_occurrences import vale
+from tests.fixed_day import DAY, fix_day
 
 TEXT = "Intro line.\n\nIt is simply good. Another simply here.\n"
 
@@ -75,8 +74,9 @@ class TestDismiss:
         }
         assert "dismissed" not in found["occurrences"][1]
 
-    def test_the_date_is_today(self, draft, fake_check):
-        assert dismiss(draft)["date"] == datetime.date.today().isoformat()
+    def test_the_date_is_today(self, draft, fake_check, monkeypatch):
+        fix_day(monkeypatch, style_dismissed)
+        assert dismiss(draft)["date"] == DAY
 
     def test_a_paragraph_inserted_elsewhere_keeps_it_dismissed(self, draft, fake_check):
         dismiss(draft)

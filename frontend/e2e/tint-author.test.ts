@@ -220,12 +220,12 @@ describe("who wrote a tinted word, by touch at 390px", () => {
   it("a citekey tapped in Edit has its preview without the hint too", async () => {
     await page.locator('[role="toolbar"][aria-label="Draft"] [data-mode="edit"]').click();
     await page.waitForSelector("[data-edit-side] .cm-content", { visible: true });
-    // The mouse last pressed Edit and rests there: as the cards come in and move the page, Chrome tells of it again, which
-    // ends what the finger began.
-    await answered(page);
-    await rested(page);
+    const parked = middle(await box(page, '[role="toolbar"][aria-label="Draft"] [data-mode="edit"]'));
+    await page.mouse.move(...parked);
     const { x, y } = await spot(page, { after: "both ways [" });
     await byTouch(page, [x, y]);
+    // As when the cards come in and move the page: the browser tells again of the mouse, which rests where it was.
+    await page.mouse.move(...parked);
     await page.waitForSelector(PREVIEW);
     expect(await page.$eval(PREVIEW, (found) => [found.textContent!.includes("Open paper"), found.querySelector("[data-preview-hint]")])).toEqual([true, null]);
     await page.keyboard.press("Escape");

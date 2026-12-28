@@ -144,6 +144,19 @@ describe("the book's states and tiers", () => {
     expect([...document.querySelectorAll('[role="dialog"] thead th')].map((found) => found.textContent?.trim())).not.toContain("Gate");
   });
 
+  it("opens the stage already in the address at 375px too, as after a reload, and again once closed", async () => {
+    await bookAt(375, {}, "?stop=chapters");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    for (let round = 0; round < 2; round++) {
+      link("Chapters").click();
+      await settle();
+      expect(dialogText()).toContain("Chapters by part");
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await settle();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    }
+  });
+
   it("asks the pipeline once more for the refreshes asked while a read is in flight", async () => {
     const { fetcher, pinia } = await bookAt(1440, {}, "?stop=assemble");
     const asked = () => fetcher.mock.calls.filter(([path]) => String(path).includes("pipeline=true")).length;

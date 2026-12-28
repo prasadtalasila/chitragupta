@@ -1,6 +1,7 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
 
 export { answered, pressWhatShows } from "./presses";
+import { requestsSeen, shows } from "./presses";
 
 // The server still runs what the page before a reload asked for, refuses the new page's beside it, and the page asks
 // again; Versions left and opened again does the same with its list of backups. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
@@ -250,7 +251,7 @@ export async function clickTool(page: Page, id: string): Promise<void> {
   const bar = '[role="toolbar"][aria-label="Draft"]';
   const [inRow, more, item] = [`${bar} [data-tool-id="${id}"] [data-tool]`, `${bar} [data-more]`, `[data-more-item="${id}"]`];
   const press = async () => {
-    await page.waitForSelector(`${inRow}, ${more}`, { visible: true });
+    await shows(page, `${inRow}, ${more}`, page.getDefaultTimeout());
     if (await page.$(inRow)) return page.locator(inRow).click();
     await page.locator(more).click();
     await page.locator(item).click();
@@ -281,6 +282,6 @@ export async function saying<T>(page: Page, wait: Promise<T>, shown: () => unkno
     return await wait;
   } catch (error) {
     const seen = await page.evaluate(shown).catch((why: unknown) => `unreadable: ${String(why)}`);
-    throw new Error(`${(error as Error).message}; the page showed ${JSON.stringify(seen)}`, { cause: error });
+    throw new Error(`${(error as Error).message}; the page showed ${JSON.stringify(seen)}; requests: ${JSON.stringify(requestsSeen(page))}`, { cause: error });
   }
 }

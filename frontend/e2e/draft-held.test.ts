@@ -78,7 +78,7 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("shows no toolbar before the steps say which there are, so a press on Hand to agent never meets another", async () => {
+  it("shows Read and Edit with the text, and no other tool before the steps say which there are, so a press on Hand to agent never meets another", async () => {
     const other = await page.browserContext().newPage();
     pressWhatShows(other);
     const held: HTTPRequest[] = [];
@@ -90,15 +90,38 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     await goToStart(other, "#/drafts/dt-overview/survey?step=content");
     await other.waitForSelector(`${READ} [data-line]`);
     expect(held.length).toBeGreaterThan(0);
-    const seen = () => other.$$eval('[role="toolbar"][aria-label="Draft"] [data-tool]', (found) => found.map((each) => each.checkVisibility({ visibilityProperty: true })));
-    expect(new Set(await seen())).toEqual(new Set([false]));
+    const seen = (which: string) => other.$$eval(`[role="toolbar"][aria-label="Draft"] [data-tool]${which}`, (found) => found.map((each) => each.checkVisibility({ visibilityProperty: true })));
+    expect(new Set(await seen(":not([data-mode])"))).toEqual(new Set([false]));
+    expect(new Set(await seen("[data-mode]"))).toEqual(new Set([true]));
+    const at = () => other.$eval("[data-tool][data-mode=read]", (found) => JSON.stringify(found.getBoundingClientRect()));
+    const before = await at();
     waits = false;
     await Promise.all(held.map((request) => request.continue()));
+    await other.waitForSelector("[data-hand]", { visible: true });
+    expect(await at()).toBe(before);
     await clickTool(other, "hand");
     await locked(other, HELD);
     expect(await other.$$eval("[data-tool-id]", (found) => found.slice(0, 2).map((each) => (each as HTMLElement).dataset.toolId))).toEqual(["revise", "hand"]);
     await takeBack(other);
     await other.close();
+  });
+
+  it("keeps its toolbar in sight on each return to Content, while the text is read again", async () => {
+    await open(page, "step=content", `${READ} [data-line]`);
+    await page.waitForSelector("[data-hand]", { visible: true });
+    await open(page, "step=scope", "[data-step=scope] [data-read] [data-line]");
+    await page.evaluate(() => {
+      const seen: boolean[] = ((window as unknown as { seen: boolean[] }).seen = []);
+      const look = () => {
+        const tools = [...document.querySelectorAll('[data-step=content] [role="toolbar"][aria-label="Draft"] [data-tool]')];
+        if (tools.length) seen.push(tools.every((each) => each.checkVisibility({ visibilityProperty: true })));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await open(page, "step=content", `[data-step=content] ${READ} [data-line]`);
+    const seen = await page.evaluate(() => (window as unknown as { seen: boolean[] }).seen);
+    expect(new Set(seen)).toEqual(new Set([true]));
   });
 
   it("opens in Read in a second tab, which gets Edit again once the first takes the draft back", async () => {

@@ -201,9 +201,8 @@ class ClaudeAdapter:
 
     async def _pump(self, process: Process, stderr: asyncio.Task) -> None:
         while True:
-            try:
-                line = await process.stdout.readline()
-            except ValueError:
+            line = await _pipes.line(process.stdout)
+            if line is None:
                 self._queue.put_nowait(
                     error("Claude Code wrote a line too long to read; it was skipped.")
                 )

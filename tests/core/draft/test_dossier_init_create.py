@@ -1,5 +1,4 @@
 import shutil
-from datetime import date
 
 import pytest
 
@@ -13,6 +12,7 @@ from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._style import StyleError
 from chitragupta.core.refusals import Conflict, Refusal, UsageRefused
 from tests.core.draft import test_dossier_style as styles
+from tests.fixed_day import fix_every_day
 
 KEYS = styles.KEYS
 SPEC = styles.SPEC
@@ -96,16 +96,15 @@ def test_an_objection_with_an_arrow_is_refused_and_nothing_remains(target):
     assert not dossier.dossier_dir(target).exists()
 
 
-def test_blank_scope_values_change_nothing(target):
+def test_blank_scope_values_change_nothing(target, monkeypatch):
+    fix_every_day(monkeypatch)
     build_dossier_init(str(target), "survey", title="T")
     plain = scope_text(target)
     scope = {"condition": " ", "key_terms": [" "], "reader": " "}
     shutil.rmtree(dossier.dossier_dir(target))
     target.unlink()
     build_dossier_init(str(target), "survey", title="T", scope=scope)
-    assert scope_text(target).replace(date.today().isoformat(), "D") == plain.replace(
-        date.today().isoformat(), "D"
-    )
+    assert scope_text(target) == plain
 
 
 def test_create_writes_outline_that_parses(target):
