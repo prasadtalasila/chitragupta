@@ -1,6 +1,6 @@
 # A citation graph that can be read (#1701): design
 
-Status: **approved, being built.** Approved by the owner on 2026-12-28. Built
+Status: **built in PR #1721 (9.57.0).** Approved by the owner on 2026-12-28. Built
 in one PR with #1707.
 
 ## Why
@@ -29,7 +29,8 @@ spreading the rest out.
    number is kept when the papers or filters change, up to what there is.
 7. **Links.** The arrow runs from the cited paper to the paper citing it. Links
    share a line at the chosen paper's height and drop beside each neighbour,
-   never through another paper.
+   never through another paper: where one is in the way, a link runs a little
+   above or below that line.
 8. **Names** are off at first; a button shows them. Pointing at a paper shows
    its name, title, year and citations.
 9. **A click opens the All papers popup**, with **Add to graph** or **Remove

@@ -1,6 +1,6 @@
 # A topic graph around the topics you choose (#1707): design
 
-Status: **approved, being built.** Approved by the owner on 2026-12-28. Built
+Status: **built in PR #1721 (9.57.0).** Approved by the owner on 2026-12-28. Built
 in one PR with #1701.
 
 ## Why
@@ -89,6 +89,9 @@ table).
 | Other topics | Hidden | Dim: draws 1,040 links whatever is chosen, so `devops` loses its own 17 |
 | Too many | Slider | A fixed limit |
 | Papers of a topic | Table in the overlay | Papers as nodes: up to 83 more nodes |
+
+More than 80 topics are placed in plain circles instead, since CiSE then
+takes seconds with the page standing still.
 
 CiSE needs two corrections: the chosen topic is moved to the middle of its
 circle, and circles with no link between them are placed side by side.
