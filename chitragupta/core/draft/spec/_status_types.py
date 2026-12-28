@@ -50,11 +50,42 @@ BookState = Literal["signed", "unsigned", "changed", "problems"]
 SpecStatusPart = TypedDict("SpecStatusPart", SpecStatusPayload.__annotations__)
 
 
+BookStage = Literal["outline", "chapters", "assemble", "read"]
+BookRule = Literal[
+    "fix-outline",
+    "sign",
+    "sign-again",
+    "signed",
+    "sign-first",
+    "no-chapters",
+    "chapter",
+    "all-accepted",
+    "accept-first",
+    "run-failed",
+    "run-unfinished",
+    "assemble",
+    "out-of-date",
+    "built",
+    "current",
+]
+
+
+class StopNext(TypedDict):
+    rule: BookRule
+    # Follows "Next: ".
+    said: str
+    # Where its button leads; None for no button.
+    stage: BookStage | None
+    chapter: str | None
+    reasons: list[str]
+
+
 class PipelineStop(TypedDict):
     id: StopId
     label: str
     state: StopState
     detail: str | None
+    next: StopNext | None
 
 
 class SpecPipelinePayload(Envelope, results.Noted):

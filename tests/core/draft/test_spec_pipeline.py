@@ -85,6 +85,7 @@ class TestUnitKeys:
             "units": ["ch-cost-only"],
             "part": "part-1",
             "part_title": "Part I: Foundations",
+            "number": "2",
         }
 
     def test_a_chapter_names_the_part_the_outline_puts_it_under(self, signed_book):
@@ -93,6 +94,22 @@ class TestUnitKeys:
             ("ch-model", "part-foundations", "Part I: Foundations"),
             ("ch-data", "part-foundations", "Part I: Foundations"),
         }
+
+    def test_a_chapters_number_is_the_books(self, isolated_config):
+        outline = "# Book\n\n- solutions: none\n\n"
+        for title, part, chapters in (
+            ("Front matter", "front", ("preface",)),
+            ("One", "part-one", ("ch-a",)),
+            ("Two", "part-two", ("ch-b",)),
+            ("Appendices", "appendices", ("app-a", "app-b")),
+        ):
+            outline += f"## {title} {{#{part}}}\n\n"
+            for each in chapters:
+                outline += f"### {each} {{#{each}}}\n\nA brief.\n\n"
+        book = config.DRAFTS_DIR / "numbered"
+        write_book_spec(book, outline)
+        rows = unit_commands.build_unit_status(str(book))["chapters"]
+        assert [row["number"] for row in rows] == ["", "1", "2", "A", "B"]
 
     def test_the_chapters_follow_their_units(self, signed_book):
         accept_unit(signed_book, "ch-model", MODEL_UNIT)

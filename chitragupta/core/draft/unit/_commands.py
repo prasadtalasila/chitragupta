@@ -2,6 +2,8 @@
 it.
 """
 
+from collections.abc import Iterable, Iterator
+from itertools import count
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -13,6 +15,7 @@ from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
 from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
+from chitragupta.core.draft.spec._matter import APPENDICES, BACK, FRONT
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.draft.unit import (
@@ -73,6 +76,8 @@ class ChapterRow(TypedDict):
     units: list[str]
     part: str
     part_title: str
+    # As the book numbers it: "1", "A", or "" for front and back matter.
+    number: str
 
 
 class UnitStatusPayload(Envelope, results.Noted):
@@ -232,10 +237,20 @@ def chapter_state(states: list[str]) -> ChapterState:
     return "drafted"
 
 
+def _numbers(parts: Iterable[str]) -> Iterator[str]:
+    chapters, appendices = count(1), count(ord("A"))
+    for part in parts:
+        if part in (FRONT, BACK):
+            yield ""
+        else:
+            yield chr(next(appendices)) if part == APPENDICES else str(next(chapters))
+
+
 def _chapters(rows: list[UnitRow], entries: dict[str, dict]) -> list[ChapterRow]:
     grouped: dict[str, list[UnitRow]] = {}
     for row in rows:
         grouped.setdefault(row["chapter"], []).append(row)
+    numbers = _numbers(entries[chapter]["ancestors"][-1] for chapter in grouped)
     return [
         ChapterRow(
             id=chapter,
@@ -244,8 +259,9 @@ def _chapters(rows: list[UnitRow], entries: dict[str, dict]) -> list[ChapterRow]
             units=[row["id"] for row in held],
             part=entries[chapter]["ancestors"][-1],
             part_title=entries[chapter]["ancestor_titles"][-1],
+            number=number,
         )
-        for chapter, held in grouped.items()
+        for (chapter, held), number in zip(grouped.items(), numbers, strict=True)
     ]
 
 

@@ -4,11 +4,13 @@ decide.
 
 from pathlib import Path
 
-from chitragupta.core import config
+from chitragupta.core import _file_lock, config
 from chitragupta.core.draft.book._status import read_status
+from chitragupta.core.draft.book._types import LOCK, AssembleStatus
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.spec import SPEC_MD, spec_path
 from chitragupta.core.draft.spec._commands import build_spec_status
+from chitragupta.core.draft.spec._next import BookFacts, stop_nexts
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.draft.unit import UNITS_DIRNAME, draft_path
 from chitragupta.core.draft.spec._status_types import (
@@ -35,7 +37,7 @@ SIGNOFF_2 = (
 
 
 def _stop(stop_id: StopId, state: StopState, detail: str | None = None) -> PipelineStop:
-    return PipelineStop(id=stop_id, label=LABELS[stop_id], state=state, detail=detail)
+    return PipelineStop(id=stop_id, label=LABELS[stop_id], state=state, detail=detail, next=None)
 
 
 def _signoff(spec: SpecStatusPayload) -> PipelineStop:
@@ -102,6 +104,13 @@ def pipeline(book: str) -> SpecPipelinePayload:
         *_stops(Path(book), spec, units),
         _stop("signoff_2", "unrecorded", SIGNOFF_2),
     ]
+    folder = book_tex(Path(book)).parent
+    assembly = read_status(folder)
+    assemble = next(stop["state"] for stop in stops if stop["id"] == "assemble")
+    facts = BookFacts(problem, spec, units, assemble, assembly, _running(folder, assembly))
+    nexts = stop_nexts(facts)
+    for stop in stops:
+        stop["next"] = nexts[stop["id"]]
     return SpecPipelinePayload(
         view="pipeline",
         book=draft_relpath(Path(book)),
@@ -113,6 +122,11 @@ def pipeline(book: str) -> SpecPipelinePayload:
             (s["id"] for s in stops if s["state"] not in ("done", "assembled")), "signoff_2"
         ),
     )
+
+
+def _running(folder: Path, assembly: AssembleStatus | None) -> bool:
+    says_so = assembly is not None and assembly["state"] == "running"
+    return says_so and _file_lock.is_held(folder / LOCK)
 
 
 def _entry(spec_file: Path) -> BookEntry:

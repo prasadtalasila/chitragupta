@@ -7,6 +7,8 @@ from chitragupta.core.envelope import Envelope
 
 STATUS_FILE = "assemble-status.json"
 STEP = "assemble_step"
+# Held for a run, so a status file that says `running` with it free is a killed one.
+LOCK = "assemble.lock"
 
 StepId = Literal[
     "units",

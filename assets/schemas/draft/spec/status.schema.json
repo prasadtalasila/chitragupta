@@ -78,6 +78,9 @@
         },
         "part_title": {
           "type": "string"
+        },
+        "number": {
+          "type": "string"
         }
       },
       "required": [
@@ -86,7 +89,8 @@
         "state",
         "units",
         "part",
-        "part_title"
+        "part_title",
+        "number"
       ],
       "additionalProperties": false
     },
@@ -161,13 +165,24 @@
               "type": "null"
             }
           ]
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StopNext"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "id",
         "label",
         "state",
-        "detail"
+        "detail",
+        "next"
       ],
       "additionalProperties": false
     },
@@ -465,6 +480,75 @@
         "chapters",
         "state",
         "notes"
+      ],
+      "additionalProperties": false
+    },
+    "StopNext": {
+      "title": "StopNext",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "enum": [
+            "fix-outline",
+            "sign",
+            "sign-again",
+            "signed",
+            "sign-first",
+            "no-chapters",
+            "chapter",
+            "all-accepted",
+            "accept-first",
+            "run-failed",
+            "run-unfinished",
+            "assemble",
+            "out-of-date",
+            "built",
+            "current"
+          ],
+          "type": "string"
+        },
+        "said": {
+          "type": "string"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "enum": [
+                "outline",
+                "chapters",
+                "assemble",
+                "read"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chapter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "rule",
+        "said",
+        "stage",
+        "chapter",
+        "reasons"
       ],
       "additionalProperties": false
     },

@@ -309,11 +309,24 @@ class TestSpecStatusViews:
             f"{dossier.draft_relpath(book)}: Composable Digital Twins",
             "[x] Spec, done",
             f"[x] Sign-off 1, done -- Signed at digest {spec.recorded_digest(book)}.",
+            "    Next: the outline is signed.",
             "[>] Chapters, current -- 1 / 2",
+            "    Next: 1 chapter waits for you. Start with 2 The data half, not written yet.",
             "[ ] Assemble, blocked -- Waits for a signed outline and every unit accepted.",
+            "    Next: accept every chapter before assembling; 2 The data half is not written yet.",
             "[~] Sign-off 2, unrecorded -- Not recorded: reading the assembled book is your "
             "own judgement, and no command records it.",
+            "    Next: assemble the book; there is nothing to read yet.",
         ]
+
+    def test_a_next_lines_reasons_follow_it(self, book, capsys):
+        path = spec.spec_path(book)
+        text = path.read_text("utf-8")
+        path.write_text(text[: text.index("### The data half")], encoding="utf-8")
+        spec_cli.main(["status", str(book), "--pipeline"])
+        out = capsys.readouterr().out.splitlines()
+        at = out.index("    Next: sign the outline again; a chapter was removed.")
+        assert out[at + 1] == "        No longer in the outline: ch-data"
 
     def test_a_pipeline_that_does_not_parse_marks_its_spec(self, book, capsys):
         spec.spec_path(book).write_text("# Book\n\n## Part I\n", encoding="utf-8")
