@@ -48,8 +48,8 @@ defineExpose({ reload: () => shown.value?.reload() });
         <SkeletonMore :draft="draft" :dirty="dirty" @wrote="emit('changed')" />
       </SkeletonStrip>
       <DraftDocument ref="shown" :draft="draft" :mode="mode" skeleton class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')" @dirty="dirty = $event">
-        <template #toolbar="{ fits, carry, carryBlocked, expect, editInView }">
-          <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
+        <template #toolbar="{ fits, carry, carryBlocked, expect, reading, editInView }">
+          <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :reading="reading" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
         </template>
       </DraftDocument>
     </div>

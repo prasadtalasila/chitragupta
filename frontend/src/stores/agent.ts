@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
-import { markRaw } from "vue";
 
+import { newControl, PATIENCE_MS } from "@/agent/control";
 import { type Choice, NO_CHOICE } from "@/agent/modelChoice";
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
 import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
@@ -14,12 +14,6 @@ import { useConnectionStore } from "@/stores/connection";
 import { useConsoleStore } from "@/stores/console";
 
 export type View = "superseded" | "error" | "offline" | "loading" | "empty" | "conversation";
-
-interface Control {
-  controller: AbortController | null;
-  timer: ReturnType<typeof setTimeout> | null;
-  attempt: number;
-}
 
 export const useAgentStore = defineStore("agent", {
   state: () => ({
@@ -40,9 +34,11 @@ export const useAgentStore = defineStore("agent", {
     rollbackNotice: null as string | null,
     earlier: false,
     superseded: false,
+    // The first session has taken longer than a page waits for it.
+    late: false,
     // Bumped per applied event, so the conversation can follow the stream without a deep watch.
     revision: 0,
-    control: markRaw<Control>({ controller: null, timer: null, attempt: 0 }),
+    control: newControl(),
   }),
   getters: {
     view(): View {
@@ -51,6 +47,10 @@ export const useAgentStore = defineStore("agent", {
       if (useConnectionStore().link === "offline") return "offline";
       if (!this.session || this.session.state === "starting") return "loading";
       return this.items.length ? "conversation" : "empty";
+    },
+    // A session may still come any moment, and say the agent writes a draft.
+    awaited(): boolean {
+      return this.session === null && this.view === "loading" && !this.late;
     },
     // The draft this tab's agent holds. A superseded tab hears no more of its session, so it knows of none.
     holding(): string | null {
@@ -81,6 +81,7 @@ export const useAgentStore = defineStore("agent", {
     },
     async attach(): Promise<void> {
       this.detach();
+      this.control.patience ??= setTimeout(() => (this.late = true), PATIENCE_MS);
       const controller = new AbortController();
       this.control.controller = controller;
       let read: EventReader;

@@ -8,8 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import type { MenuAction } from "./moreActions";
 
-// `pending`: what waits in here and is marked nowhere else. `unplaced`: what it will hold is not known yet.
-const { variant = "outline" } = defineProps<{ actions: readonly MenuAction[]; pending?: string | null; variant?: "outline" | "secondary"; unplaced?: boolean }>();
+// `pending`: what waits in here and is marked nowhere else.
+const { variant = "outline" } = defineProps<{ actions: readonly MenuAction[]; pending?: string | null; variant?: "outline" | "secondary" }>();
 const open = ref(false);
 const forming = ref(false);
 const trigger = ref<InstanceType<typeof Button> | null>(null);
@@ -38,7 +38,7 @@ defineExpose({ open, focus: () => (trigger.value!.$el as HTMLElement).focus() })
 <template>
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
-      <Button ref="trigger" data-tool data-more size="sm" :variant="variant" :class="['relative', unplaced && 'invisible']" :aria-label="pending ? `More actions, ${pending} pending` : 'More actions'"><Ellipsis aria-hidden="true" /><span v-if="pending" data-more-sign aria-hidden="true" class="border-foreground absolute end-1 top-1 size-1.5 rounded-full border" /></Button>
+      <Button ref="trigger" data-tool data-more size="sm" :variant="variant" class="relative" :aria-label="pending ? `More actions, ${pending} pending` : 'More actions'"><Ellipsis aria-hidden="true" /><span v-if="pending" data-more-sign aria-hidden="true" class="border-foreground absolute end-1 top-1 size-1.5 rounded-full border" /></Button>
     </PopoverTrigger>
     <PopoverContent data-more-menu align="end" :collision-padding="16" aria-label="More actions" :class="forming ? 'w-[min(26rem,calc(100vw-2rem))] p-4 text-sm' : 'flex w-64 flex-col gap-1 p-1'" @close-auto-focus="closed">
       <slot v-if="forming" name="form" :done="() => (open = false)" />

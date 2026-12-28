@@ -16,7 +16,6 @@ import { useAgentStore } from "@/stores/agent";
 import { useConsoleStore } from "@/stores/console";
 import { useOutcomeStore } from "@/stores/outcome";
 import { useShellStore } from "@/stores/shell";
-import { useStepsStore } from "@/stores/steps";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
 import { HELD_ID, useHold } from "./hold";
@@ -27,6 +26,7 @@ import MoreMenu from "./MoreMenu.vue";
 import { TOOL_NAMES } from "./toolNames";
 import { useHand } from "./useHand";
 import { useOneRow } from "./useOneRow";
+import { usePlaced } from "./usePlaced";
 import { useReferences } from "./useReferences";
 
 // Loaded on first open, to keep it out of the initial JS (the 170 KB budget).
@@ -39,15 +39,12 @@ const TINT_BLOCKED = "Markdown drafts only";
 const SAVE_FIRST = "Save first: the agent reads the saved file";
 
 // `name`: the dossier's file shown, and none is the draft. `references`: the draft itself is shown, and none of its dossier's files.
-const props = defineProps<{ draft: string; name?: string | null; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean; editInView?: (event: MouseEvent) => void }>();
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode; fits: boolean; entry: StepsEntry | null; expect: string; reading?: boolean; carry?: (() => void) | null; carryBlocked?: string | null; dirty?: boolean; references?: boolean; editInView?: (event: MouseEvent) => void }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; moved: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
-const { held, known } = useHold(() => props.draft);
-const steps = useStepsStore();
-// The steps say which tools there are, and the text whether a strip goes above them: shown before, a tool would move
-// from under a press.
-const unplaced = computed(() => !known.value || (!props.entry && steps.drafts[props.draft]?.state === "loading"));
+const { held } = useHold(() => props.draft);
+const placed = usePlaced({ draft: () => props.draft, entry: () => props.entry, reading: () => props.reading });
 const shut = computed(() => (held.value ? { "aria-disabled": true, "aria-describedby": HELD_ID } : {}));
 const shell = useShellStore();
 const log = useConsoleStore();
@@ -98,7 +95,7 @@ const { row, inMenu, measuring } = useOneRow(all, {
   items,
   keyOf: (tool) => [tool.id, bound.value, ...tool.actions.flatMap((action) => [action.label, action.mark?.icon, action.note])].join(" "),
   forced: () => !props.fits || Boolean(props.references),
-  lost: () => (more.value ? more.value.focus() : tools().at(-1)!.focus()),
+  lost: () => (more.value ? more.value.focus() : tools().at(-1)?.focus()),
 });
 // A form left open as its tool went to the menu must not open by itself when the tool comes back.
 watch(row, (shown) => {
@@ -185,13 +182,13 @@ function focusMenu(): void {
 
 <template>
   <div class="flex flex-col gap-1">
-    <div ref="bar" role="toolbar" aria-label="Draft" class="flex min-w-0 items-center gap-1" @keydown="onKeydown" @focusin="onFocusin">
+    <div ref="bar" role="toolbar" aria-label="Draft" :class="['flex min-w-0 items-center gap-1', !placed && 'invisible']" @keydown="onKeydown" @focusin="onFocusin">
       <div role="group" aria-label="View" class="me-2 flex shrink-0">
         <ToggleButton v-if="fits" data-tool data-mode="split" v-bind="shut" class="rounded-e-none focus-visible:z-10 aria-disabled:opacity-50" :pressed="mode === 'split'" @click="edit('split', $event)">⫼ Side by side</ToggleButton>
         <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="emit('mode', 'read')">Read</ToggleButton>
         <ToggleButton data-tool data-mode="edit" v-bind="shut" class="rounded-s-none focus-visible:z-10 aria-disabled:opacity-50" :pressed="mode === 'edit'" @click="edit('edit', $event)">Edit</ToggleButton>
       </div>
-      <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" :class="['flex shrink-0 items-center gap-1 whitespace-nowrap', unplaced && 'invisible']">
+      <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" class="flex shrink-0 items-center gap-1 whitespace-nowrap">
         <template v-if="tool.id === 'revise'">
           <Popover v-model:open="revising">
             <PopoverTrigger as-child>
@@ -241,7 +238,7 @@ function focusMenu(): void {
           <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
         </template>
       </div>
-      <MoreMenu v-if="rest.length || measuring" ref="more" :unplaced="unplaced" :actions="rest" :pending="references.pending.value">
+      <MoreMenu v-if="rest.length || measuring" ref="more" :actions="rest" :pending="references.pending.value">
         <p v-if="bound && !writes && inMenu.some((tool) => tool.id === 'hand')" data-agent-note class="text-muted-foreground px-3 pb-1 text-xs">The agent writes <DraftName :draft="bound" /></p>
         <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
       </MoreMenu>

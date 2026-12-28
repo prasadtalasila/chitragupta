@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
 import { chooseTab, DOSSIER, edit, open, PAPERS, SURVEY } from "./notes-kit";
-import { clickTool, goToStart } from "./page-checks";
+import { clickTool, goToStart, pressWhatShows } from "./page-checks";
 import { smallTargets } from "./reads";
 
 const HELD = "The agent is writing this draft. Take it back to edit it.";
@@ -78,8 +78,9 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("shows no tool before the steps say which there are, so a press on Hand to agent never meets another", async () => {
+  it("shows no toolbar before the steps say which there are, so a press on Hand to agent never meets another", async () => {
     const other = await page.browserContext().newPage();
+    pressWhatShows(other);
     const held: HTTPRequest[] = [];
     let waits = true;
     await other.setRequestInterception(true);
@@ -89,7 +90,7 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     await goToStart(other, "#/drafts/dt-overview/survey?step=content");
     await other.waitForSelector(`${READ} [data-line]`);
     expect(held.length).toBeGreaterThan(0);
-    const seen = () => other.$$eval("[data-tool-id], [data-more]", (found) => found.map((each) => each.checkVisibility({ visibilityProperty: true })));
+    const seen = () => other.$$eval('[role="toolbar"][aria-label="Draft"] [data-tool]', (found) => found.map((each) => each.checkVisibility({ visibilityProperty: true })));
     expect(new Set(await seen())).toEqual(new Set([false]));
     waits = false;
     await Promise.all(held.map((request) => request.continue()));
@@ -103,6 +104,7 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
   it("opens in Read in a second tab, which gets Edit again once the first takes the draft back", async () => {
     await open(page, "step=content", "[data-read]");
     const other = await page.browserContext().newPage();
+    pressWhatShows(other);
     await other.goto(app.url);
     await goToStart(other, "#/drafts/dt-overview/survey?step=content&mode=edit");
     await other.waitForSelector(".cm-content");
@@ -122,6 +124,7 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     await locked(page, HELD);
     const copied = await page.evaluate(() => Object.entries({ ...sessionStorage }));
     const other = await page.browserContext().newPage();
+    pressWhatShows(other);
     await other.evaluateOnNewDocument((entries) => entries.forEach(([name, value]) => sessionStorage.setItem(name, value)), copied);
     await other.goto(page.url());
     await locked(other, HELD);
