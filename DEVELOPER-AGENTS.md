@@ -593,6 +593,14 @@ Before saying so, run, in this repo:
   list, edit that file; a name that no longer matches only stops being
   skipped.
 
+  **CI's `lint` job runs the feature-parity suites and the source scans**
+  (`tests/lint_job.py`, the `lint_job` marker), and Ubuntu's `test` job
+  leaves them out: `lint` has the time, and they need neither TeX nor the
+  enrich extra. Where a tool is missing on both sides a parity test
+  compares two refusals and passes, so one that needs TeX or an enrich
+  package belongs in that file's list of exceptions. Your local run and
+  Windows keep them all.
+
   **A test that opens the webapp starts no spare process**
   (`tests/spare_process.py`), since closing the app waits for it. Mark a
   test `real_spare` when that process is what it checks.

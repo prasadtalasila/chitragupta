@@ -45,36 +45,42 @@ jobs:
         run: cp config.toml.example config.toml
 
       # No `restore-keys` (#512): `uv sync --inexact` never uninstalls, so a prefix hit keeps removed packages.
-      - name: Name the runner image for the venv cache key
+      # The lock is hashed without this project's own version, which every pull request changes. The install
+      # script is part of the key, so a change to it is installed by it.
+      - name: Name the venv cache
         id: image
         shell: bash
-        run: echo "os=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+        run: |
+          locked=$(awk '/^name = "chitragupta-cli"/ {print; getline; next} {print}' uv.lock | tr -d '\r' | sha256sum | cut -c1-32)
+          echo "key=venv-${RUNNER_OS}-${ImageOS:-unknown}-${locked}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the .venv-full cache
         id: venv-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .venv-full
-          key: venv-${{ runner.os }}-${{ steps.image.outputs.os }}-${{ hashFiles('uv.lock') }}
+          path: |
+            .venv-full
+            ~/.texlive*/texmf-var
+          key: ${{ steps.image.outputs.key }}-${{ hashFiles('scripts/install_full_pipeline.sh', 'scripts/uv-requirements.txt') }}
 
-      # Runs unconditionally, even on a cache hit: it doubles as the install script's end-to-end test.
-      - name: Install OS + Python dependencies (os-deps + python-deps)
+      - name: Install OS dependencies
         if: runner.os == 'Linux'
-        run: bash scripts/install_full_pipeline.sh all
+        run: bash scripts/install_full_pipeline.sh os-deps
+
+      # On main even with a cache hit: it doubles as the install script's end-to-end test.
+      - name: Install Python dependencies
+        if: github.ref == 'refs/heads/main' || steps.venv-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash scripts/install_full_pipeline.sh python-deps
 
       - name: Swap torch for the cpu-only build (no GPU on a hosted runner)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && (github.ref == 'refs/heads/main' || steps.venv-cache.outputs.cache-hit != 'true')
         run: bash scripts/install_full_pipeline.sh cpu-torch
 
       # Pinned, wheels-only (S8544); bump with docs.yml, release.yml and scripts/uv-requirements.txt.
       - name: Install uv
         shell: bash
         run: pip install --only-binary ':all:' uv==0.13.9
-
-      - name: Install Python dependencies (python-deps only -- os-deps is Linux/apt-only)
-        if: runner.os != 'Linux'
-        shell: bash
-        run: bash scripts/install_full_pipeline.sh python-deps
 
       - name: Install dev dependencies (pytest/pytest-cov)
         shell: bash
@@ -89,22 +95,26 @@ jobs:
             echo "venv cache: MISS for ${{ steps.venv-cache.outputs.cache-primary-key }} (installing from an empty .venv-full)"
           fi
 
-      - name: Save the .venv-full cache (main only, on a miss)
-        if: github.ref == 'refs/heads/main' && steps.venv-cache.outputs.cache-hit != 'true' && matrix.shard == 1
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .venv-full
-          key: ${{ steps.venv-cache.outputs.cache-primary-key }}
-
       # numba compiles pynndescent's cache=True functions on the first `import bertopic`;
-      # cold, that takes most of the 60 s test timeout on Windows, so it runs here, untimed.
-      - name: Compile numba's cache for BERTopic's imports
+      # cold, that takes most of the 60 s test timeout on Windows, so it runs here, untimed,
+      # as does LuaTeX's font index, which the first figure of each worker would build. Both are cached.
+      - name: Compile numba's cache for BERTopic's imports, and LuaTeX's font index
         shell: bash
         env:
           HF_HUB_OFFLINE: "1"
         run: |
           export VIRTUAL_ENV="$PWD/.venv-full"
           uv run --active --no-sync python -c "import bertopic"
+          if [ "$RUNNER_OS" = "Linux" ]; then luaotfload-tool --update --quiet; fi
+
+      - name: Save the .venv-full cache (main only, on a miss)
+        if: github.ref == 'refs/heads/main' && steps.venv-cache.outputs.cache-hit != 'true' && matrix.shard == 1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .venv-full
+            ~/.texlive*/texmf-var
+          key: ${{ steps.venv-cache.outputs.cache-primary-key }}
 
       # `--no-sync` keeps the cpu-torch swap; marking more tests `slow` fails the 100% floor.
       # `-v` names each test as it finishes, so a cancelled or hung job's log still says
@@ -116,12 +126,13 @@ jobs:
       # `-n logical`: `-n auto` counts physical cores, so half a hosted runner's vCPUs sat idle (`created: 2/2 workers`).
       # `heavy` (tests/heavy.py): the slowest tests, and slow ones whose feature others cover; a pull request
       # skips them, a push to main runs them, and the 100% floor holds without them.
+      # `lint_job` (tests/lint_job.py): run by the lint job; the floor holds without them too.
       - name: Run test suite with coverage
         if: matrix.of == 1
         shell: bash
         env:
           HF_HUB_OFFLINE: "1"
-          MARKERS: ${{ github.event_name == 'pull_request' && 'not slow and not heavy' || 'not slow' }}
+          MARKERS: ${{ github.event_name == 'pull_request' && 'not slow and not lint_job and not heavy' || 'not slow and not lint_job' }}
         run: |
           export VIRTUAL_ENV="$PWD/.venv-full"
           set -o pipefail
@@ -319,6 +330,39 @@ jobs:
 
       - name: Vale config parses and the exemptions hold
         run: bash scripts/check_style_exemptions.sh
+
+      # Tests, so scripts/check_local.sh leaves them to pytest. Here because this job has the time and they need
+      # neither TeX nor the enrich extra; tests/lint_job.py keeps those that do in Ubuntu's test job.
+      # Cached, since apt's mirror has taken 8 minutes over these 32 MB. Per runner image, whose packages they fit.
+      - name: Name the runner image for the package cache
+        id: image
+        run: echo "os=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the packages the parity tests need
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/parity-debs
+          key: parity-debs-${{ steps.image.outputs.os }}-pandoc-poppler-utils-ripgrep
+
+      - name: Install what the parity tests and the source scans need
+        run: |
+          mkdir -p ~/parity-debs
+          if ! ls ~/parity-debs/pandoc_*.deb >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends --download-only pandoc poppler-utils ripgrep
+            cp /var/cache/apt/archives/*.deb ~/parity-debs/
+          fi
+          sudo dpkg -i ~/parity-debs/*.deb
+          pandoc --version | head -1 && command -v pdftotext rg
+          pip install --only-binary ':all:' uv==0.13.9
+          uv sync --locked --no-build --no-install-project --extra dev
+
+      - name: Run the parity tests and the source scans
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: >-
+          .venv/bin/python -m pytest -n logical --dist loadgroup -m lint_job -rfs -q
+          tests/feature-parity tests/test_*_scan.py
 
   # Every step is also in scripts/check_local.sh; tests/test_check_local.py pins the pair.
   frontend:

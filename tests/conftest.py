@@ -24,6 +24,7 @@ from tests._ledger_items import plant_sidecar as plant_sidecar
 pytest_plugins = [
     "tests.document_schemas",
     "tests.heavy",
+    "tests.lint_job",
     "tests.shard",
     "tests.spare_process",
     "tests.windows_redundant",
