@@ -507,7 +507,8 @@
       "path": "path",
       "family": "family",
       "k": "k",
-      "origins": "origins"
+      "origins": "origins",
+      "min_papers": "min_papers"
     },
     "only": {},
     "single": [],

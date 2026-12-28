@@ -147,6 +147,17 @@
       "default": null,
       "default_from": null,
       "help": "show only topics of these origins, comma-separated: seed, keyword, corroborated, emergent (a corroborated topic -- named by hand and extracted from the corpus -- is shown by seed and by keyword too)"
+    },
+    {
+      "dest": "min_papers",
+      "flag": "--min-papers",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only topics with N papers or more (default: 1)"
     }
   ]
 }

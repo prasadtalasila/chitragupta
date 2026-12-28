@@ -16,11 +16,15 @@ PATH = "/api/corpus/discover/graph"
 Origins = Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)]
 
 
-async def topic_graph(request: Request, origins: Origins = None) -> JSONResponse:
-    refusal = refused(request, ("origins",))
+async def topic_graph(
+    request: Request, origins: Origins = None, min_papers: int | None = None
+) -> JSONResponse:
+    refusal = refused(request, ("origins", "min_papers"))
     if refusal:
         return refusal
-    return JSONResponse(await _executor.call(request, scope.run, READ, read_topic_graph, origins))
+    return JSONResponse(
+        await _executor.call(request, scope.run, READ, read_topic_graph, origins, min_papers)
+    )
 
 
 def add(app: FastAPI) -> None:

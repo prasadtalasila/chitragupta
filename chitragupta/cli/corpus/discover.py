@@ -143,6 +143,12 @@ def build_parser() -> argparse.ArgumentParser:
             "and extracted from the corpus -- is shown by seed and by keyword too)"
         ),
     )
+    parser.add_argument(
+        "--min-papers",
+        type=int,
+        metavar="N",
+        help="show only topics with N papers or more (default: 1)",
+    )
     return parser
 
 
@@ -192,6 +198,7 @@ def _build(args: argparse.Namespace) -> DiscoverPayload:
         out=args.out,
         k=args.k,
         origins=args.origins,
+        min_papers=args.min_papers,
     )
 
 

@@ -9,7 +9,8 @@ DISPLAY: dict[str, frozenset[str]] = {
     for verb, names in {
         "corpus citations": "filters find missing influential fields paper sort desc"
         " around direction min_cited_by min_cites limit",
-        "corpus discover": "paper why groups compare hops clusters inflation path family k origins",
+        "corpus discover": "paper why groups compare hops clusters inflation path family k origins"
+        " min_papers",
         "corpus ledger": "list_all status citekey collection collections find field author sort"
         " desc grouped limit",
         "corpus topics": "topic",

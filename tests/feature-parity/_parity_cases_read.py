@@ -764,6 +764,12 @@ TOPIC_CASES = (
         "seed",
         status=400,
     ),
+    _discover({"min_papers": "2"}, "--min-papers", "2"),
+    _discover(
+        {"path": [TWIN, ANOMALY], "family": "overlap", "min_papers": "2"},
+        *("--path", TWIN, ANOMALY, "--family", "overlap", "--min-papers", "2"),
+        status=400,
+    ),
     _discover({"phrase": TWIN, "hops": "none"}, TWIN, "--hops", "none", status=400),
 )
 

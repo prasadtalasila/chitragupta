@@ -65,6 +65,7 @@ VIEWS = (
             "family",
             "k",
             "origins",
+            "min_papers",
         ),
     ),
     ReadView(

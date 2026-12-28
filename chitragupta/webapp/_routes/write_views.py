@@ -152,7 +152,7 @@ VIEWS = (
         "corpus discover",
         "Write the overview",
         _same("out", "phrase", "paper", "why", "groups", "compare", "hops", "clusters")
-        | _same("inflation", "path", "family", "k", "origins"),
+        | _same("inflation", "path", "family", "k", "origins", "min_papers"),
     ),
     WriteView("/api/figure/look", "figure look", "Look", _same("figure"), LOOK_FILES),
     WriteView(
