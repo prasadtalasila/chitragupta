@@ -1,6 +1,5 @@
 import pytest
 
-from chitragupta.cli.corpus import citations
 from chitragupta.core.corpus.citations import build_citations
 from tests.citations_project import SOURCE, SPACE, ElementTree, with_edges, without_attribute
 
@@ -81,26 +80,3 @@ def test_a_file_without_years_estimates_none(citations_corpus):
 def test_years_that_are_text_are_not_read(citations_corpus):
     plant({B: "in press"}, (A, B), kind="string")
     assert estimate() is None
-
-
-@pytest.mark.parametrize(
-    "edges, said",
-    [
-        ([(A, B), (D, A)], "about 2017 (cites a paper from 2011, first cited in 2022; "),
-        ([(A, B)], "about 2011 (cites a paper from 2011; "),
-        ([(D, A)], "about 2022 (first cited in 2022; "),
-    ],
-)
-def test_the_text_says_where_an_estimate_comes_from(citations_corpus, capsys, edges, said):
-    plant({B: 2011, D: 2022}, *edges)
-    assert citations.main(["--paper", A]) == 0
-    assert f"\nYear: {said}your bibliography gives none)\n" in capsys.readouterr().out
-
-
-def test_a_paper_outside_the_corpus_is_not_said_to_lack_a_bibliography_entry(
-    citations_corpus, capsys
-):
-    plant({B: 2011}, ("W1000000001", B))
-    assert citations.main(["--paper", "W1000000001"]) == 0
-    said = "\nYear: about 2011 (cites a paper from 2011; the network gives none)\n"
-    assert said in capsys.readouterr().out

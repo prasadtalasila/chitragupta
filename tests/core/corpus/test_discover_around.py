@@ -1,6 +1,5 @@
 import pytest
 
-from chitragupta.cli.corpus import discover
 from chitragupta.core.corpus.discover import build_discover
 from chitragupta.core.refusals import UsageRefused
 from tests.core.corpus.test_discover import write_artefacts
@@ -17,8 +16,7 @@ OVERLAP = {
 SEMANTIC = [("alpha", "zeta"), ("alpha", "beta")]
 
 
-@pytest.fixture
-def topics(isolated_config):
+def plant_topics(isolated_config):
     papers = [f"p{n}" for n in range(1, 6)]
     nodes = [
         {"label": label, "provenance": "emergent" if label == "beta" else "seed", "size": size}
@@ -46,6 +44,11 @@ def topics(isolated_config):
     ]
     write_artefacts(isolated_config, graph=graph, topic_set={"topics": held, "uncovered": []})
     write_phrase_files()
+
+
+@pytest.fixture
+def topics(isolated_config):
+    plant_topics(isolated_config)
 
 
 def found(*names, **options):
@@ -140,20 +143,3 @@ def test_it_refuses(topics, options, said):
     with pytest.raises(UsageRefused) as refusal:
         build_discover(**options)
     assert str(refusal.value).startswith(said)
-
-
-def test_the_text_lists_each_topic_and_ends_with_how_many(topics, capsys):
-    assert discover.main(["--around", "alpha", "nothing", "--limit", "3"]) == 0
-    assert capsys.readouterr().out.splitlines() == [
-        "0  alpha",
-        "1  beta   2 shared",
-        "1  delta  1 shared",
-        "",
-        "3 of 5 topics around alpha; 7 in the corpus.",
-        "Not in the graph: nothing.",
-    ]
-
-
-def test_the_text_of_nothing_known(topics, capsys):
-    assert discover.main(["--around", "nothing"]) == 0
-    assert capsys.readouterr().out == "Not in the graph: nothing.\n"

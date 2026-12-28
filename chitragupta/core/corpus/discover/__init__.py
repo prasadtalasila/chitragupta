@@ -74,10 +74,10 @@ INVOCATION = Invocation(
     Option("out", "--out", kind="path"),
     Option("k", "--k", kind="int", default=5),
     Option("origins", "--origins"),
-    Option("min_papers", "--min-papers", kind="int"),
     Option("around", "--around", kind="words"),
     Option("steps", "--steps", default="1"),
     Option("limit", "--limit", kind="int"),
+    Option("min_papers", "--min-papers", kind="int"),
 )
 
 

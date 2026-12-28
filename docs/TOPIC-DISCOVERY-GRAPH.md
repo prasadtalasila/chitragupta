@@ -32,8 +32,9 @@ Four constraints govern every change to the graph views.
    fuses them into one weight, one ring, one partition or one path length.
 4. **Reproducible pictures.** The same artefact and the same settings
    give the same picture: a circle around each topic chosen, by
-   `cytoscape-cise` with `randomize: false`, or the groups in a ring, by
-   `cose` once one is open. Every setting is in the route's query, so a
+   `cytoscape-cise` with `randomize: false`, or by plain arithmetic for
+   more than 80 topics; or the groups in a ring, by `cose` once one is
+   open. Every setting is in the route's query, so a
    link reopens the same view.
 
 ---
@@ -127,4 +128,6 @@ cytoscape.js is for, bundled from npm into the graph view's own chunk.
 The screen uses the `cytoscape-cise` layout for the topics around a
 choice, with two corrections of its own: the chosen topic goes to the
 middle of its circle, and circles with no link between them stand side by
-side. It uses `cose` for open groups.
+side. For more than 80 topics it computes plain circles instead, since
+the layout takes seconds there and the page stands still meanwhile. It
+uses `cose` for open groups.
