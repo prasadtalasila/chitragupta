@@ -1,4 +1,6 @@
-import type { ClickOptions, HTTPRequest, Locator, Page } from "puppeteer-core";
+import type { HTTPRequest, Page } from "puppeteer-core";
+
+export { answered, pressWhatShows } from "./presses";
 
 // The server still runs what the page before a reload asked for, refuses the new page's beside it, and the page asks
 // again; Versions left and opened again does the same with its list of backups. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
@@ -36,14 +38,6 @@ export async function reportInText(page: Page): Promise<void> {
       logged(...args.map((arg) => (arg instanceof Error ? `${arg.name}: ${arg.message}\n${arg.stack ?? ""}` : arg)));
     };
   });
-}
-
-// Puppeteer presses a hidden element as readily as a shown one, so the press lands on what is behind it: here a press waits
-// until a person could make it.
-export function pressWhatShows(page: Page): void {
-  const find = page.locator.bind(page) as (selector: string) => Locator<Element>;
-  const shown = (selector: string) => find(selector).setVisibility("visible");
-  Object.assign(page, { locator: shown, click: (selector: string, options?: ClickOptions) => shown(selector).click(options) });
 }
 
 // The router listens for a changed fragment only once its first navigation has finished, and the new screen's
