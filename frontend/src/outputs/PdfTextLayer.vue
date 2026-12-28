@@ -2,7 +2,6 @@
 import type { PDFPageProxy, TextLayer } from "pdfjs-dist";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import "./pdf-text.css";
 import { type Point, pointsOf } from "./pdfPoints";
 
 export interface Drawn {

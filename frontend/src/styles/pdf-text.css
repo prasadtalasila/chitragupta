@@ -1,4 +1,5 @@
-/* From pdfjs-dist's web/pdf_viewer.css: only what laying invisible, selectable text over a drawn page takes. */
+/* From pdfjs-dist's web/pdf_viewer.css: only what laying invisible, selectable text over a drawn page takes. In the page's
+   one stylesheet, since Firefox logs an error when a reload abandons a stylesheet of a chunk's own. */
 .pdf-text {
   position: absolute;
   inset: 0;
