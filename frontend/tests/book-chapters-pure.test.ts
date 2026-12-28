@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { acceptedLines, agendaWord, chapterGroups, chapterWord, contractLines, count, gateWord, label, nextLine, ready, relative, shown, writeRequest } from "@/book/chapters";
+import { acceptedLines, agendaWord, chapterGroups, chapterWord, contractLines, count, gateWord, label, ready, relative, shown, writeRequest } from "@/book/chapters";
 
 import { stepsEntry } from "./steps-data";
 import { acceptedMany, tablePipeline } from "./book-data";
@@ -10,7 +10,7 @@ const lines = () => groups().flatMap((group) => group.chapters);
 const line = (id: string) => lines().find((found) => found.id === id)!;
 
 describe("the chapters table's rows", () => {
-  it("groups the chapters by part in outline order and numbers them, lettering the appendices", () => {
+  it("groups the chapters by part in outline order, each with the number the core gives it", () => {
     expect(groups().map((group) => [group.id, group.accepted, group.chapters.map((found) => found.number)])).toEqual([
       ["part-what", 0, ["1", "2"]],
       ["part-honest", 1, ["3", "4"]],
@@ -30,8 +30,6 @@ describe("the chapters table's rows", () => {
     expect(["all", "needs", "stale", "accepted"].map((filter) => count(groups(), filter as "all"))).toEqual([6, 4, 1, 2]);
     expect(shown(line("ch-drift"), "needs")).toBe(true);
     expect(shown(line("ch-sync"), "needs")).toBe(false);
-    expect(nextLine(groups())?.id).toBe("ch-vocabulary");
-    expect(nextLine(chapterGroups(tablePipeline(["ch-sync"])))).toBeNull();
   });
 
   it("says the gate and the agenda from the chapter's steps, and a dash for a chapter not written", () => {

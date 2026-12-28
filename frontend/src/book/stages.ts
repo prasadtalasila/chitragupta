@@ -2,6 +2,8 @@ import type { PipelineStop, SpecPipelinePayload } from "@/api/generated/draft/sp
 
 import { STAGE_NAMES, type Stage, STAGES } from "./stageUrl";
 
+export type StopNext = NonNullable<PipelineStop["next"]>;
+
 export interface StageRow {
   id: Stage;
   label: string;
@@ -28,6 +30,11 @@ export function stageRows(pipeline: SpecPipelinePayload): StageRow[] {
     const stop = id === "outline" ? outline : id === "read" ? stopOf(pipeline, "signoff_2") : stopOf(pipeline, id);
     return { id, label: STAGE_NAMES[id], state: id === "read" ? readState(pipeline) : stop.state, stop };
   });
+}
+
+// The stage's own line, as the core chose it.
+export function stageNext(pipeline: SpecPipelinePayload, stage: Stage): StopNext | null {
+  return stageRows(pipeline).find((row) => row.id === stage)!.stop.next;
 }
 
 export function currentStage(pipeline: SpecPipelinePayload): Stage {

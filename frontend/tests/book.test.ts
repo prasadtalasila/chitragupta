@@ -4,7 +4,7 @@ import AppShell from "@/shell/AppShell.vue";
 import { useBookStore } from "@/stores/book";
 import { useLayoutStore } from "@/stores/layout";
 
-import { BOOK, bookServer, type BookPlan, pipeline } from "./book-data";
+import { BOOK, bookServer, type BookPlan, nextOf, pipeline } from "./book-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { button, expectNoNumberedReference, settle, stubLanding, tab, text } from "./landing-dom";
 
@@ -45,9 +45,8 @@ describe("the book at 1440px", () => {
     expect(subway()).toEqual(["!Outline, changed since sign-off", "○Chapters, pending", "○Assemble, blocked", "○Read, pending"]);
     expect(link("Outline").getAttribute("aria-current")).toBe("step");
     expect(document.querySelector('nav[aria-label="Breadcrumb"]')?.textContent).toBe("Digital Twin Basics · Book");
-    expect(text()).toContain("Chapters changed: ch-staleness");
+    expect(text()).toContain("sign the outline again; Staleness changed.");
     expect(text()).toContain("No longer in the outline: ch-old");
-    expect(text()).toContain("Chapters whose part changed: ch-vocabulary");
     expect(button("Sign the outline…").disabled).toBe(false);
     expectNoNumberedReference();
   });
@@ -91,7 +90,7 @@ describe("the book's states and tiers", () => {
   });
 
   it("draws an outline that does not parse as a stop with its problems", async () => {
-    const broken = pipeline({ title: null, spec: null, units: null, current: "spec", stops: [{ id: "spec", label: "Spec", state: "problems", detail: "[spec] a problem\n1 problem(s) in /abs/spec.md." }, ...pipeline().stops.slice(1)] });
+    const broken = pipeline({ title: null, spec: null, units: null, current: "spec", stops: [{ id: "spec", label: "Spec", state: "problems", detail: "[spec] a problem\n1 problem(s) in /abs/spec.md.", next: nextOf("fix-outline", "fix the outline.", "outline") }, ...pipeline().stops.slice(1)] });
     await bookAt(1440, { pipeline: broken });
     expect(text()).toContain("[spec] a problem");
     expect(text()).not.toContain("/abs/spec.md");

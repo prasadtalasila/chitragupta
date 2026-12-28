@@ -158,7 +158,7 @@ describe("accepting several chapters", () => {
 describe("writing a chapter", () => {
   it("asks the agent to write the next chapter from the banner when it is not written", async () => {
     await chaptersAt({ pipeline: tablePipeline(["ch-drift"]) });
-    button("Write chapter 1…").click();
+    button("Write chapter 4…").click();
     await vi.waitFor(() => expect(useAgentStore().draftText).toContain("Write “Vocabulary”"));
   });
 

@@ -30,25 +30,16 @@ export const FILTERS: readonly { id: Filter; label: string }[] = [
 
 export const CHAPTER_VIEWS = ["GET /api/draft/unit/contract", "GET /api/draft/unit/status", "POST /api/draft/unit/accept", "POST /api/draft/unit/accept-many"] as const;
 
-const UNNUMBERED = ["front", "back"];
-
-function numberOf(part: string, counts: { chapter: number; appendix: number }): string {
-  if (UNNUMBERED.includes(part)) return "";
-  if (part === "appendices") return String.fromCharCode(64 + ++counts.appendix);
-  return String(++counts.chapter);
-}
-
 // Parts in outline order, each with its chapters; the first unit's draft is the chapter's, as the outline is written today.
 export function chapterGroups(pipeline: SpecPipelinePayload): PartGroup[] {
   const units = pipeline.units!;
-  const counts = { chapter: 0, appendix: 0 };
   const groups: PartGroup[] = [];
   for (const chapter of units.chapters) {
     if (groups.at(-1)?.id !== chapter.part) groups.push({ id: chapter.part, title: chapter.part_title, chapters: [], accepted: 0 });
     const group = groups.at(-1)!;
     group.chapters.push({
       id: chapter.id,
-      number: numberOf(chapter.part, counts),
+      number: chapter.number,
       title: chapter.title,
       state: chapter.state,
       units: chapter.units,
@@ -91,10 +82,6 @@ export function agendaWord(line: ChapterLine, entry: StepsEntry | null): string 
 // A chapter the gate is known to refuse is not offered for a bulk accept; the core gates each one again.
 export function ready(line: ChapterLine, entry: StepsEntry | null): boolean {
   return (line.state === "drafted" || line.state === "stale") && entry?.gate?.ok !== false;
-}
-
-export function nextLine(groups: readonly PartGroup[]): ChapterLine | null {
-  return groups.flatMap((group) => group.chapters).find((line) => line.state !== "accepted") ?? null;
 }
 
 export function chapterWord(n: number): string {

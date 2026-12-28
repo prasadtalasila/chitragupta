@@ -10,6 +10,7 @@ import { useLandingStore } from "@/stores/landing";
 import { useLayoutStore } from "@/stores/layout";
 import { useStepsStore } from "@/stores/steps";
 
+import BookNext from "./BookNext.vue";
 import BookResult from "./BookResult.vue";
 import {
   agendaWord,
@@ -21,13 +22,13 @@ import {
   FILTERS,
   gateWord,
   label,
-  nextLine,
   PRIMARY,
   ready,
   shown,
   STATE_WORDS,
 } from "./chapters";
 import ChapterMenu, { type MenuItem } from "./ChapterMenu.vue";
+import { stageNext } from "./stages";
 import { bookStageUrl } from "./stageUrl";
 import { useChapters } from "./useChapters";
 
@@ -44,7 +45,9 @@ const overlay = ref<ChapterLine | null>(null);
 
 const groups = computed(() => chapterGroups(props.pipeline));
 const lines = computed(() => groups.value.flatMap((group) => group.chapters));
-const next = computed(() => nextLine(groups.value));
+const next = computed(() => stageNext(props.pipeline, "chapters")!);
+// The chapter the core names, when its line is about one.
+const opens = computed(() => lines.value.find((line) => line.id === next.value.chapter));
 const wide = computed(() => layout.tier !== "narrow");
 const chosen = computed(() => lines.value.filter((line) => picked.value.includes(line.id)));
 const acceptable = computed(() => chosen.value.filter((line) => line.state === "drafted" || line.state === "stale"));
@@ -67,6 +70,8 @@ function toggleAll(): void {
   const ids = everyShown.value.map((line) => line.id);
   picked.value = ids.every((id) => picked.value.includes(id)) ? picked.value.filter((id) => !ids.includes(id)) : [...new Set([...picked.value, ...ids])];
 }
+
+const numbered = (line: ChapterLine) => (line.number ? ` chapter ${line.number}` : "");
 
 function review(line: ChapterLine): void {
   if (line.state === "unwritten") void chapters.write(line);
@@ -120,16 +125,11 @@ watch(
 
 <template>
   <div class="flex flex-col gap-3 text-sm" data-chapters>
-    <section v-if="next" aria-label="Next" class="flex flex-wrap items-center gap-3 rounded-md border p-3" data-next>
-      <p class="min-w-0 flex-1">
-        <strong>Next:</strong> {{ chapterWord(count(groups, "needs")) }} {{ count(groups, "needs") === 1 ? "waits" : "wait" }} for you. Start with {{ label(next) }}, {{ STATE_WORDS[next.state] }}.
-      </p>
-      <Button class="min-h-11" data-next-go @click="review(next)">{{ next.state === "unwritten" ? `Write chapter ${next.number}…` : `Review chapter ${next.number} ▸` }}</Button>
-    </section>
-    <section v-else aria-label="Next" class="flex flex-wrap items-center gap-3 rounded-md border p-3" data-next>
-      <p class="flex-1"><strong>Next:</strong> every chapter is accepted. Assemble the book.</p>
-      <Button as-child class="min-h-11"><RouterLink :to="bookStageUrl('assemble', book)">Assemble ▸</RouterLink></Button>
-    </section>
+    <BookNext :next="next" :book="book">
+      <template v-if="opens" #default>
+        <Button class="min-h-11" data-next-go @click="review(opens)">{{ opens.state === "unwritten" ? `Write${numbered(opens)}…` : `Review${numbered(opens)} ▸` }}</Button>
+      </template>
+    </BookNext>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div role="group" aria-label="Show chapters" class="flex flex-wrap gap-1">
         <ToggleButton v-for="found in FILTERS" :key="found.id" class="min-h-11" :pressed="filter === found.id" :data-filter="found.id" @click="filter = found.id">

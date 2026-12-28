@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useConsoleStore } from "@/stores/console";
 
-import { BOOK, tablePipeline } from "./book-data";
+import { BOOK, nextOf, tablePipeline, withNext } from "./book-data";
 import { cells, chaptersAt, draft, more, press, restart, result, row, tick, useChaptersScreen } from "./book-chapters-dom";
 import { button, expectNoNumberedReference, settle, text } from "./landing-dom";
 
@@ -28,7 +28,7 @@ describe("the chapters table", () => {
 
   it("names the next step, and the filters cut the table to what needs action", async () => {
     await chaptersAt();
-    expect(document.querySelector("[data-next]")?.textContent).toContain("4 chapters wait for you. Start with 1 Vocabulary, drafted, not accepted.");
+    expect(document.querySelector("[data-next]")?.textContent).toContain("Next: the core's own words on Vocabulary.");
     expect([...document.querySelectorAll("[data-filter]")].map((found) => found.textContent!.trim())).toEqual(["All 6", "Needs action 4", "Stale 1", "Accepted 2"]);
     press(document, '[data-filter="stale"]');
     await settle();
@@ -41,11 +41,29 @@ describe("the chapters table", () => {
 
   it("opens the next chapter in the overlay, or asks the agent to write it when it is not written", async () => {
     await chaptersAt();
+    expect(document.querySelector("[data-next-go]")!.textContent!.trim()).toBe("Review chapter 1 ▸");
     press(document, "[data-next-go]");
     await vi.waitFor(() => expect(document.querySelector("[data-chapter-overlay]")).not.toBeNull(), { timeout: 5000 });
     restart();
     await chaptersAt({ pipeline: tablePipeline(["ch-drift"]) });
-    expect(button("Write chapter 1…")).toBeDefined();
+    expect(button("Write chapter 4…")).toBeDefined();
+  });
+
+  it("names no number for a chapter that has none", async () => {
+    const next = nextOf("chapter", "start.", "chapters", { chapter: "ch-intro" });
+    await chaptersAt({ pipeline: withNext(tablePipeline(), "chapters", next) });
+    expect(document.querySelector("[data-next-go]")!.textContent!.trim()).toBe("Review ▸");
+    restart();
+    const unwritten = tablePipeline(["ch-intro"]);
+    unwritten.units!.chapters[0]!.state = "unwritten";
+    await chaptersAt({ pipeline: withNext(unwritten, "chapters", next) });
+    expect(document.querySelector("[data-next-go]")!.textContent!.trim()).toBe("Write…");
+  });
+
+  it.each(["sign-first", "no-chapters"] as const)("sends %s to the Outline stage", async (rule) => {
+    await chaptersAt({ pipeline: withNext(tablePipeline(), "chapters", nextOf(rule, "the outline first.", "outline")) });
+    const link = document.querySelector("[data-next] a")!;
+    expect([link.textContent!.trim(), link.getAttribute("href")]).toEqual(["Outline ▸", `#/book/${BOOK}?stop=outline`]);
   });
 
   it("points to Assemble once every chapter is accepted", async () => {
