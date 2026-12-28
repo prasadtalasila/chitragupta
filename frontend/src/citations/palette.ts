@@ -63,6 +63,8 @@ export function styleOf(colour: Palette): StylesheetJson {
         "edge-distances": "node-position",
         "segment-weights": ((edge: { data(name: string): number[] }) => edge.data("weights")) as never,
         "segment-distances": ((edge: { data(name: string): number[] }) => edge.data("distances")) as never,
+        "source-endpoint": "data(start)",
+        "target-endpoint": "data(end)",
         "segment-radii": 6 as never,
         "target-arrow-shape": "triangle",
         "arrow-scale": 0.8,

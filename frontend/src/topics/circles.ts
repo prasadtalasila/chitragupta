@@ -12,7 +12,9 @@ const APART = 30;
 const REACH = 90;
 const STARTS = 12;
 // Room for a topic in a ring.
-const SLOT = 60;
+const SLOT = 50;
+// As many topics as CiSE places without a wait.
+const MOST = 80;
 
 export interface Point {
   x: number;
@@ -103,29 +105,49 @@ function covered(places: Places, topics: readonly Sized[], links: readonly Pair[
   return links.reduce((sum, link) => sum + over(link), 0);
 }
 
-// The topics the chosen ones share in a ring, the chosen ones around it, and what lies further outside both.
-function ringed(topics: readonly Sized[], turn: number): Places {
-  const steps = (keep: (step: number) => boolean) => topics.filter(({ step }) => keep(step));
-  const [chosen, shared, further] = [steps((step) => step === 0), steps((step) => step === 1), steps((step) => step > 1)];
-  const inner = Math.max(REACH, (shared.length * SLOT) / (2 * Math.PI));
-  const outer = Math.max(4 * inner, (further.length * SLOT) / (2 * Math.PI));
-  const ring = (of: readonly Sized[], radius: number, from: number) =>
-    of.map(({ label }, index) => {
-      const angle = from + (2 * Math.PI * index) / of.length;
-      return [label, { x: radius * Math.cos(angle), y: radius * Math.sin(angle) }] as const;
-    });
-  return Object.fromEntries([...ring(shared, inner, (2 * Math.PI * turn) / (STARTS * Math.max(shared.length, 1))), ...ring(chosen, 2.5 * inner, 0), ...ring(further, outer, 0.1)]);
+function ring(of: readonly string[], middle: Point, radius: number, from = 0): [string, Point][] {
+  return of.map((label, index) => {
+    const angle = from + (2 * Math.PI * index) / of.length;
+    return [label, { x: middle.x + radius * Math.cos(angle), y: middle.y + radius * Math.sin(angle) }];
+  });
 }
 
-// Where every topic is shared, CiSE has no circle to keep a chosen one off the links of the rest: then the clearest of a few rings.
+const radiusFor = (count: number) => (count ? Math.max(REACH, (count * SLOT) / (2 * Math.PI)) : 0);
+
+// Without a search for the best places: each chosen topic in its circle, what they share between them, the rest outside.
+function plain(topics: readonly Sized[], chosen: readonly string[], clusters: string[][], turn: number): Places {
+  const own = new Map(clusters.map(([label, ...others]) => [label!, others]));
+  const held = new Set([...chosen, ...clusters.flat()]);
+  const shared = topics.filter(({ label, step }) => step === 1 && !held.has(label)).map(({ label }) => label);
+  const further = topics.filter(({ step }) => step > 1).map(({ label }) => label);
+  const inner = radiusFor(shared.length);
+  const widest = Math.max(...clusters.map((cluster) => radiusFor(cluster.length - 1)), 0);
+  const round = chosen.length < 2 ? 0 : Math.max(2.5 * inner, inner + widest + REACH, (widest + REACH / 2) / Math.sin(Math.PI / chosen.length));
+  const middles = ring(chosen, { x: 0, y: 0 }, round);
+  const placed = [...middles, ...ring(shared, { x: 0, y: 0 }, inner, (2 * Math.PI * turn) / (STARTS * shared.length))];
+  for (const [label, middle] of middles) {
+    const others = own.get(label) ?? [];
+    placed.push(...ring(others, middle, radiusFor(others.length)));
+  }
+  for (let radius = round + widest + REACH, from = 0; from < further.length; radius += SLOT) {
+    const holds = Math.floor((2 * Math.PI * radius) / SLOT);
+    placed.push(...ring(further.slice(from, from + holds), { x: 0, y: 0 }, radius));
+    from += holds;
+  }
+  return Object.fromEntries(placed);
+}
+
+// CiSE takes seconds for a few hundred topics, with the page standing still. And where every topic is shared it has no
+// circle to keep a chosen one off the links of the rest: then the clearest of its own and a few plain ones.
 export function circlesOf(topics: readonly Sized[], links: readonly Pair[], chosen: readonly string[]): Places {
   if (!topics.length) return {};
   const clusters = clustersOf(topics, links, chosen);
+  if (topics.length > MOST) return plain(topics, chosen, clusters, 0);
   let best = laidOut(topics, links, chosen, clusters);
   if (clusters.length || chosen.length < 2) return best;
   let fewest = covered(best, topics, links);
   for (let turn = 1; turn < STARTS && fewest; turn += 1) {
-    const places = ringed(topics, turn);
+    const places = plain(topics, chosen, clusters, turn);
     const over = covered(places, topics, links);
     if (over < fewest) [best, fewest] = [places, over];
   }

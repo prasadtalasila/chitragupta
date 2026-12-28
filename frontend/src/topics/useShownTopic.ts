@@ -21,11 +21,11 @@ export function useShownTopic() {
       watch(
         () => [shown.marked.value, shown.here.value, topics.showing, topics.around.state] as const,
         ([marked, , showing, state]) => {
-          if (marked === null || showing !== "graph" || state === "loading") return;
+          if (marked === null || showing !== "graph" || (state !== "ready" && state !== "idle")) return;
           const arrival = shown.memo(() => ({ judged: false }));
           if (arrival.judged) return;
           arrival.judged = true;
-          if (!drawn()) topics.togglePin(marked);
+          if (!drawn() && !topics.settings.pins.includes(marked)) topics.togglePin(marked);
         },
         { immediate: true, flush: "post" },
       );

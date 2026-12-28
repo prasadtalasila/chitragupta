@@ -19,6 +19,7 @@ import AxisCounts from "./AxisCounts.vue";
 import AxisYears from "./AxisYears.vue";
 import CitationTip from "./CitationTip.vue";
 import { elementsFor, nodeId, placeable } from "./elements";
+import { glide } from "./glide";
 import { columnFor, namesFor } from "./names";
 import { styleOf, TOKENS } from "./palette";
 import { useShownCitation } from "./useShownCitation";
@@ -27,7 +28,6 @@ import { useShownCitation } from "./useShownCitation";
 const YEARS = 26;
 const COLUMN = 72;
 const COLUMN_NARROW = 56;
-const GLIDE = 300;
 // The room a chosen paper's border takes.
 const EDGE = 4;
 
@@ -51,6 +51,8 @@ const layout = computed(() => layoutOf(pane.width ? dated.value : [], pane, { co
 // What the canvas holds, which follows `layout` once the page has its size, and the pane it was drawn for.
 const placed = shallowRef<Layout | null>(null);
 let drawnFor = "";
+// What came while the pane was behind a tab, where nothing can be scrolled: the paper to bring into view, if any.
+let waiting: { show?: string } | null = null;
 let arrived = 0;
 
 const label = computed(
@@ -66,13 +68,17 @@ const told = computed(() => {
 
 function measure(): void {
   const { clientWidth, clientHeight } = scroller.value!;
-  // A pane behind a tab has no size, and the graph waits for its first.
-  if (clientWidth !== 0) Object.assign(pane, { width: clientWidth, height: Math.max(clientHeight - YEARS, 0) });
+  if (clientWidth === 0) return;
+  Object.assign(pane, { width: clientWidth, height: Math.max(clientHeight - YEARS, 0) });
+  // A browser gives back the scroll of a pane that shows again without telling of it.
+  void nextTick(() => (waiting && cy ? draw(undefined) : follow()));
 }
+
+const behind = () => scroller.value!.clientWidth === 0;
 
 function follow(): void {
   // The browser may tell of a scroll after the graph is gone.
-  if (!cy) return;
+  if (!cy || behind()) return;
   const { scrollLeft, scrollTop } = scroller.value!;
   cy.pan({ x: -scrollLeft, y: -scrollTop });
   citations.scrolled = { around: JSON.stringify(chosen.value), left: scrollLeft, top: scrollTop };
@@ -123,7 +129,12 @@ function mark(): void {
 }
 
 function draw(added: string | undefined): void {
-  if (pane.width === 0) return;
+  if (behind()) {
+    waiting = { show: added ?? waiting?.show };
+    return;
+  }
+  const wanted = added ?? waiting?.show;
+  waiting = null;
   const [before, after] = [placed.value, layout.value];
   const names = citations.settings.names ? namesFor(props.network.papers, chosen.value, after) : new Map();
   const anchor = before && nearest(before, after);
@@ -143,32 +154,12 @@ function draw(added: string | undefined): void {
   if (!resized) Object.assign(room, { right: 0, bottom: 0 });
   pointed.value = null;
   mark();
-  if (added !== undefined) show(added);
+  if (wanted !== undefined) show(wanted);
   else if (from) scrollTo(scroller.value!.scrollLeft + after.at[anchor]!.x - from.x, scroller.value!.scrollTop + after.at[anchor]!.y - from.y);
   else if (citations.scrolled?.around === JSON.stringify(chosen.value)) scrollTo(citations.scrolled.left, citations.scrolled.top);
   else show(chosen.value[0]!);
-  if (before && !resized && !reducedMotion()) glide(before, after);
+  if (before && !resized && !reducedMotion()) arrived = glide(cy!, before, after);
   if (resized) clear();
-}
-
-// The links come back when the papers have arrived: their corners are of the places they end in.
-function glide(before: Layout, after: Layout): void {
-  const moved = cy!.nodes().filter((node) => {
-    const [was, now] = [before.at[node.data("paper")], after.at[node.data("paper")]!];
-    return was !== undefined && (was.x !== now.x || was.y !== now.y);
-  });
-  if (moved.empty()) return;
-  cy!.edges().addClass("waiting");
-  moved.forEach((node) => {
-    node.position({ ...before.at[node.data("paper")]! });
-    node.animate({ position: { ...after.at[node.data("paper")]! } }, { duration: GLIDE });
-  });
-  // On a slow machine the glide may not be over yet.
-  arrived = window.setTimeout(() => {
-    cy!.nodes().stop(true);
-    cy!.nodes().forEach((node) => void node.position({ ...after.at[node.data("paper")]! }));
-    cy!.edges().removeClass("waiting");
-  }, GLIDE);
 }
 
 function stretchBy(by: number): void {
@@ -216,6 +207,10 @@ onMounted(() => {
 onArrival(async () => {
   await nextTick();
   await nextTick();
+  if (behind()) {
+    waiting = { show: citations.settings.sel! };
+    return;
+  }
   show(citations.settings.sel!);
   clear();
   focusShown(scroller.value!);

@@ -10,7 +10,7 @@ def bound_of(steps: str) -> int | None:
     """None is every step."""
     if steps == "all":
         return None
-    if steps.isdigit() and int(steps) >= 1:
+    if steps.isdecimal() and int(steps) >= 1:
         return int(steps)
     raise UsageRefused("--steps takes a positive number, or 'all'.")
 

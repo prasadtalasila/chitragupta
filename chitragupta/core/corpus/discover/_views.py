@@ -148,7 +148,7 @@ def groups_view(args, graph) -> dict:
 def hops_view(args, resolution, graph) -> dict:
     if args.hops == "all":
         bound = None
-    elif args.hops.isdigit() and int(args.hops) >= 1:
+    elif args.hops.isdecimal() and int(args.hops) >= 1:
         bound = int(args.hops)
     else:
         raise UsageRefused("--hops takes a positive hop count, or 'all'.")

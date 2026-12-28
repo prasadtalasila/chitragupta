@@ -72,6 +72,19 @@ describe("the circles of the topic graph", () => {
     for (const label of near) expect(apart(found.one!, found[label]!)).toBeGreaterThanOrEqual(89);
   });
 
+  it.each([1, 2, 5])("are plain and quick for hundreds of topics around %i, none touching another", (many) => {
+    const chosen = names("c", many);
+    const own = chosen.map((label) => names(`${label}-`, 40));
+    const both = names("s", many > 1 ? 20 : 0);
+    const far = names("f", 300).map((label) => ({ label, step: 2, radius: RADIUS }));
+    const links = [...chosen.flatMap((label, index) => joined(label, [...own[index]!, ...both])), ...far.map(({ label }, index) => ({ a: own[0]![index % 40]!, b: label }))];
+    const found = circlesOf([...topics(chosen, [...own.flat(), ...both]), ...far], links, chosen);
+    for (const [index, label] of chosen.entries()) for (const other of own[index]!) expect(apart(found[label]!, found[other]!)).toBeCloseTo((40 * 50) / (2 * Math.PI));
+    const all = Object.values(found);
+    expect(all).toHaveLength(many * 41 + both.length + 300);
+    for (const [index, one] of all.entries()) for (const other of all.slice(index + 1)) if (apart(one, other) < 2 * RADIUS) expect([one, other]).toBeNull();
+  });
+
   it("are the same each time", () => {
     const near = names("n", 12);
     const ask = () => circlesOf(topics(["one"], near), joined("one", near), ["one"]);

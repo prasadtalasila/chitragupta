@@ -67,6 +67,42 @@ describe("the view of the citation graph", () => {
     expect(drawn()).toEqual(idsOf(DATA.around.reviews));
   });
 
+  it("draws an answer that comes behind a tab when it shows again, where it was scrolled to", async () => {
+    const { citations } = await graphAt();
+    await resizePane({ width: 300 });
+    const target = paper(HOLM).position().x;
+    Object.assign(scroller(), { scrollLeft: 120 });
+    scroller().dispatchEvent(new Event("scroll"));
+    const kept = { ...citations.scrolled! };
+    await resizePane({ width: 0 });
+    Object.assign(scroller(), { scrollLeft: 0 });
+    citations.setFilter("work_type", ["review"]);
+    await settled();
+    expect([citations.scrolled, last().pan().x, last().nodes().length]).toEqual([kept, -120, one.papers.length]);
+    Object.assign(scroller(), { scrollLeft: 120 });
+    await resizePane({ width: 300 });
+    expect(drawn()).toEqual(idsOf(DATA.around.reviews));
+    expect(last().pan().x).toBe(-scroller().scrollLeft);
+    expect(target).toBeGreaterThan(0);
+  });
+
+  it("agrees with its axes again after a visit to another tab", async () => {
+    await graphAt();
+    await resizePane({ width: 300 });
+    await resizePane({ width: 0 });
+    Object.assign(scroller(), { scrollLeft: 90 });
+    await resizePane({ width: 300 });
+    expect(last().pan().x).toBe(-90);
+  });
+
+  it("brings a paper sent to it behind a tab into view when it first shows", async () => {
+    pane.width = 0;
+    await graphAt(`?around=${OVERVIEW}&sel=${HOLM}&show=node`);
+    expect(last().nodes()).toHaveLength(0);
+    await resizePane({ width: 200, height: 226 });
+    expect(inView(HOLM)).toBe(true);
+  });
+
   it("goes to the first paper chosen when nothing that was in view is left", async () => {
     const { citations } = await graphAt(`?around=${ANOMALY}&around=${OVERVIEW}`, (ask) => Promise.resolve(ask.around ? (ask.filter ? DATA.around.reviews : one) : DATA.whole));
     await resizePane({ width: 200 });

@@ -76,7 +76,7 @@ async function remove(id: string, index: number): Promise<void> {
       autocomplete="off"
       :aria-label="`${label}: ${empty}`"
       :aria-expanded="offered.length > 0"
-      :aria-controls="list"
+      :aria-controls="offered.length ? list : undefined"
       aria-autocomplete="list"
       :aria-activedescendant="offered.length ? `${list}-${active}` : undefined"
       :placeholder="empty"

@@ -110,6 +110,26 @@ interface Placed {
   scrolls: boolean;
 }
 
+// Where something else is painted over the popup: a browser finds nothing inert at a point, so the view behind is not for a moment.
+function coveredAt(page: Page): Promise<string[]> {
+  return page.$eval(POPUP, (popup) => {
+    const { left, top, width, height } = popup.getBoundingClientRect();
+    const steps = Array.from({ length: 21 }, (_, index) => 0.02 + index * 0.048);
+    const behind = document.querySelector<HTMLElement>("[data-popup-view]")!;
+    const { inert } = behind;
+    behind.inert = false;
+    const over = steps.flatMap((across) =>
+      steps.flatMap((down) => {
+        const [x, y] = [left + across * width, top + down * height];
+        const seen = document.elementFromPoint(x, y);
+        return popup.contains(seen) ? [] : [`${Math.round(x)}, ${Math.round(y)}: ${seen?.outerHTML.slice(0, 80)}`];
+      }),
+    );
+    behind.inert = inert;
+    return over;
+  });
+}
+
 export async function wellPlaced(page: Page, side: "right" | "bottom"): Promise<void> {
   const placed = () =>
     page.evaluate((popup) => {
@@ -121,6 +141,7 @@ export async function wellPlaced(page: Page, side: "right" | "bottom"): Promise<
       } as Placed;
     }, POPUP);
   const { popup, view, heading, bar, pane, scrolls } = await placed();
+  expect(await coveredAt(page)).toEqual([]);
   expect(scrolls).toBe(false);
   expect(popup.top).toBeGreaterThanOrEqual(Math.max(heading.bottom, bar.bottom));
   expect([popup.left >= view.left, popup.right <= view.right, popup.top >= view.top, popup.bottom <= view.bottom]).toEqual([true, true, true, true]);

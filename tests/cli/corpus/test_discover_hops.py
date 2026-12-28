@@ -25,6 +25,7 @@ class TestHopsCli:
         write_artefacts(isolated_config, graph=WHY_GRAPH, topic_set=WHY_TOPIC_SET)
         assert discover.main(["machine learning", "--hops", "zero"]) == 2
         assert discover.main(["machine learning", "--hops", "0"]) == 2
+        assert discover.main(["machine learning", "--hops", "²"]) == 2
         assert "--hops" in capsys.readouterr().err
 
     def test_family_composes_with_hops(self, isolated_config, capsys):

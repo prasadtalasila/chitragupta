@@ -138,7 +138,7 @@ function close(): void {
     @pointerup.capture="presses.swallow"
     @click.capture="presses.swallow"
   >
-    <div ref="view" data-popup-view tabindex="-1" :inert="open || undefined" class="flex h-full min-h-0 flex-col overflow-y-auto px-3 pb-3">
+    <div ref="view" data-popup-view tabindex="-1" :inert="open || undefined" class="isolate flex h-full min-h-0 flex-col overflow-y-auto px-3 pb-3">
       <slot />
     </div>
     <template v-if="open">

@@ -1,9 +1,10 @@
+import type { ElementDefinition } from "cytoscape";
 import { describe, expect, it, vi } from "vitest";
 
 import type { CitationsNetwork, Paper } from "@/api/generated/corpus/citations";
 import { layoutOf } from "@/citations/axes";
 import { colourOf, elementsFor, placeable } from "@/citations/elements";
-import { columnFor, namesFor } from "@/citations/names";
+import { CHOSEN, columnFor, namesFor, OTHER } from "@/citations/names";
 import { styleOf, TOKENS } from "@/citations/palette";
 import { readTokens } from "@/graph/tokens";
 
@@ -71,6 +72,55 @@ describe("what the citation graph draws", () => {
     const { nodes, edges } = drawn(network);
     expect(nodes).toHaveLength(one.papers.length - 1);
     expect(edges).toHaveLength(one.edges.length - 1);
+  });
+});
+
+describe("the links of a whole graph", () => {
+  // A year and a count for each of forty papers, the same on every run.
+  function crowd(seed: number, chosen: number): CitationsNetwork {
+    let state = seed;
+    const next = (most: number) => (state = (state * 48271) % 2147483647) % most;
+    const papers = Array.from({ length: 40 }, (_, index) => ({ ...one.papers[0]!, id: `p${index}`, kind: "external" as const, values: { year: 2008 + next(16), cited_by_count: Math.floor(1.2 ** next(45)) } }));
+    const ids = papers.slice(0, chosen).map((paper) => paper.id);
+    const edges = papers.slice(chosen).flatMap(({ id }, index) => {
+      const own = ids[index % chosen]!;
+      return index % 7 === 0 ? [{ citing: id, cited: own }, { citing: own, cited: id }] : [index % 2 ? { citing: id, cited: own } : { citing: own, cited: id }];
+    });
+    return { ...one, papers, edges, around: { ...one.around!, chosen: ids, years: {} } } as CitationsNetwork;
+  }
+
+  // The straight stretches cytoscape draws between the ends.
+  function way(edge: ElementDefinition, at: Record<string, { x: number; y: number }>) {
+    const [from, to] = [edge.data.source, edge.data.target].map((id: string) => at[id.slice(2)]!) as [{ x: number; y: number }, { x: number; y: number }];
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const length = Math.hypot(dx, dy);
+    const bends = (edge.data.weights as number[]).map((weight, index) => {
+      const aside = edge.data.distances[index] as number;
+      return { x: from.x + dx * weight - (dy / length) * aside, y: from.y + dy * weight + (dx / length) * aside };
+    });
+    const end = (value: string, mark: { x: number; y: number }) => (value.includes("px") ? { x: mark.x + parseFloat(value), y: mark.y + parseFloat(value.split(" ")[1]!) } : mark);
+    return [end(edge.data.start, from), ...bends, end(edge.data.end, to)];
+  }
+
+  it.each([[1, 72], [2, 72], [3, 72], [1, 56]])("run level or upright and through no other paper, around %i chosen in columns of %i px", (chosen, column) => {
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const network = crowd(seed * 7919, chosen);
+      const layout = layoutOf(placeable(network).dated, { width: 900, height: 600 }, { column, fit: false, stretch: 1 });
+      const edges = elementsFor(network, layout, new Map()).filter((each) => each.group === "edges");
+      for (const edge of edges) {
+        const points = way(edge, layout.at);
+        for (const [index, a] of points.slice(0, -1).entries()) {
+          const b = points[index + 1]!;
+          expect(Math.min(Math.abs(a.x - b.x), Math.abs(a.y - b.y))).toBeLessThan(0.01);
+          for (const [id, { x, y }] of Object.entries(layout.at)) {
+            if ([edge.data.source, edge.data.target].includes(`p:${id}`)) continue;
+            const half = (network.around!.chosen.includes(id) ? CHOSEN : OTHER) / 2;
+            const over = x > Math.min(a.x, b.x) - half && x < Math.max(a.x, b.x) + half && y > Math.min(a.y, b.y) - half && y < Math.max(a.y, b.y) + half;
+            expect(over, `seed ${seed}: ${edge.data.id} over ${id}`).toBe(false);
+          }
+        }
+      }
+    }
   });
 });
 

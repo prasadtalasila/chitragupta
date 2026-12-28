@@ -3,8 +3,8 @@ import type { ElementDefinition } from "cytoscape";
 import type { CitationsNetwork, Field, Paper, YearRange } from "@/api/generated/corpus/citations";
 
 import type { Dated, Layout } from "./axes";
-import { cornersOf } from "./corners";
-import type { Name } from "./names";
+import { cornersOf, type Mark, routeOf } from "./corners";
+import { CHOSEN, type Name, OTHER } from "./names";
 import { valueOf } from "./values";
 
 export const YEAR = "year";
@@ -53,6 +53,9 @@ function offsetOf(index: number, chosen: number, column: number): number {
   return Math.max(9, Math.min(20, column * 0.42)) + (index - (chosen - 1) / 2) * Math.min(5, column * 0.09);
 }
 
+const OUTSIDE = "outside-to-node";
+const endpoint = (end: { x: number; y: number } | null) => (end ? `${end.x}px ${end.y}px` : OUTSIDE);
+
 export function elementsFor(network: CitationsNetwork, layout: Layout, names: ReadonlyMap<string, Name>): ElementDefinition[] {
   const { chosen } = network.around!;
   const { at } = layout;
@@ -69,11 +72,16 @@ export function elementsFor(network: CitationsNetwork, layout: Layout, names: Re
     ];
     return { group: "nodes", data: { id: nodeId(paper.id), paper: paper.id, label: name?.text ?? "", shift: name?.shift ?? 0 }, position: { ...at[paper.id]! }, classes: classes.join(" ") };
   });
+  const markOf = (id: string): Mark & { id: string } => ({ id, ...at[id]!, half: (chosen.includes(id) ? CHOSEN : OTHER) / 2 });
+  const marks = Object.keys(at).map(markOf);
   // The arrow runs from the cited paper to the paper citing it, in the colour of the chosen one.
   const edges = network.edges.filter(({ citing, cited }) => at[citing] && at[cited]).map(({ citing, cited }): ElementDefinition => {
     const out = chosen.includes(cited);
     const index = chosen.indexOf(out ? cited : citing);
-    const corners = cornersOf(at[cited]!, at[citing]!, at[out ? citing : cited]!, out ? -1 : 1, offsetOf(index, chosen.length, layout.column));
+    const [near, far] = out ? [cited, citing] : [citing, cited];
+    const turn = at[far]!.x + (out ? -1 : 1) * offsetOf(index, chosen.length, layout.column);
+    const { points, end } = routeOf(markOf(near), at[far]!, turn, marks.filter(({ id }) => id !== near && id !== far), layout.height);
+    const corners = { ...cornersOf(at[cited]!, at[citing]!, out ? points : points.toReversed()), start: out ? endpoint(end) : OUTSIDE, end: out ? OUTSIDE : endpoint(end) };
     return { group: "edges", data: { id: `e:${JSON.stringify([citing, cited])}`, source: nodeId(cited), target: nodeId(citing), ...corners }, classes: `from-${colourOf(index)}` };
   });
   return [...nodes, ...edges];

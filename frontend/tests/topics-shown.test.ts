@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Refusal } from "@/api/client";
+
 import { unmountAll } from "./helpers";
 import { key } from "./paper-dom";
 import { button, chosen, click, popup, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
-import { ANOMALY, element, filtered, GRAPH, last, topicsServer, TWIN } from "./topics-fixture";
+import { ANOMALY, answerFor, element, filtered, GRAPH, last, topicsServer, TWIN } from "./topics-fixture";
 
 vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
@@ -63,6 +65,21 @@ describe("a topic shown on the other view, marked and with its popup closed", ()
     topics.togglePin(ANOMALY);
     await settled();
     expect(topics.settings.pins).toEqual([ANOMALY]);
+  });
+
+  it("keeps the choice when the graph cannot be read, and adds the topic once it can", async () => {
+    const down = () => {
+      const server = topicsServer();
+      server.asked.mockImplementation((ask) => (ask.around && failing ? Promise.reject(new Refusal("no answer")) : Promise.resolve(answerFor(ask))));
+      return server;
+    };
+    let failing = true;
+    const { topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&${sel}&show=node`, 1440, down);
+    expect(topics.settings.pins).toEqual([TWIN]);
+    failing = false;
+    await click(button("Try again"));
+    expect(topics.settings.pins).toEqual([TWIN]);
+    expect(element(`t:${TWIN}`).hasClass("selected")).toBe(true);
   });
 
   it("opens the group that hides the topic, where the groups are shown", async () => {

@@ -128,6 +128,7 @@ def test_a_chosen_topic_stays_through_the_filters_and_is_counted(topics):
     [
         ({"around": ["alpha"], "steps": "0"}, "--steps takes a positive number, or 'all'."),
         ({"around": ["alpha"], "steps": "some"}, "--steps takes a positive number, or 'all'."),
+        ({"around": ["alpha"], "steps": "²"}, "--steps takes a positive number, or 'all'."),
         ({"around": ["alpha"], "limit": 0}, "--limit must be 1 or more."),
         ({"steps": "2"}, "--steps and --limit need --around."),
         ({"limit": 4}, "--steps and --limit need --around."),

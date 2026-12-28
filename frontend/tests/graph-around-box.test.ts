@@ -24,7 +24,9 @@ describe("the box of what a graph is drawn around", () => {
     expect(options(found)).toHaveLength(8);
     expect(options(found)[1]!.text()).toBe("Paper 1 1 links");
     expect(input(found).attributes("aria-expanded")).toBe("true");
+    expect(input(found).attributes("aria-controls")).toBe(found.find('[role="listbox"]').attributes("id"));
     await input(found).setValue("  ");
+    expect(input(found).attributes("aria-controls")).toBeUndefined();
     expect(options(found)).toHaveLength(0);
   });
 
