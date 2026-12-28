@@ -5,7 +5,7 @@ import { layoutOf } from "@/citations/axes";
 import { colourOf, elementsFor, placeable } from "@/citations/elements";
 import { columnFor, namesFor } from "@/citations/names";
 import { styleOf, TOKENS } from "@/citations/palette";
-import { readTokens } from "@/topics/palette";
+import { readTokens } from "@/graph/tokens";
 
 import { DATA, HOLM, OVERVIEW } from "./citations-fixture";
 

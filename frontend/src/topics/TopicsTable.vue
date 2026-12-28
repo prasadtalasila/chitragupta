@@ -5,9 +5,8 @@ import { computed, nextTick, ref } from "vue";
 import { focusShown } from "@/corpus/shown";
 import { type Column, useTopicsStore } from "@/stores/topics";
 
-import { ringsOf } from "./elements";
 import { SWATCH } from "./origins";
-import { groupRows, matches } from "./rows";
+import { aroundRows, groupRows, matches } from "./rows";
 import { useShownTopic } from "./useShownTopic";
 
 const BASE: readonly { column: Column; title: string; numeric?: boolean; hint?: string }[] = [
@@ -28,17 +27,16 @@ const folded = ref<string[]>([]);
 const groups = computed(() => {
   const graph = topics.graph.value!;
   const cut = topics.cut.value?.groups ?? [{ label: "All topics", members: graph.topics.map((topic) => topic.label) }];
-  return groupRows(graph, cut, topics.settings.families, topics.settings.q, topics.sort, topics.use.value);
+  const near = topics.settings.pins.length ? topics.near.value : null;
+  const listed = near ? aroundRows(topics.whole.value!, cut, near.topics.map((topic) => topic.label)) : { graph, groups: cut };
+  return groupRows(listed.graph, listed.groups, topics.settings.families, topics.settings.q, topics.sort, topics.use.value);
 });
 
-// Each topic's hop from the nearest pin, as the pins' routes put it; shown only while something is pinned.
-const hops = computed(() => (topics.settings.pins.length ? ringsOf(topics.settings.pins, topics.rings.value ?? []) : null));
-const span = computed(() => columns.value.length + (hops.value ? 2 : 1));
+// Each topic's steps from the nearest pinned one, as the core counts them; shown only while something is pinned.
+const steps = computed(() => (topics.settings.pins.length && topics.near.value ? new Map(topics.near.value.topics.map((topic) => [topic.label, topic.step])) : null));
+const span = computed(() => columns.value.length + (steps.value ? 2 : 1));
 
-function hopOf(label: string): string {
-  const hop = hops.value!.get(label);
-  return hop === undefined ? "—" : hop === 0 ? "pinned" : String(hop);
-}
+const stepOf = (label: string) => steps.value!.get(label) || "pinned";
 
 function sortBy(column: Column): void {
   topics.sort = { column, desc: topics.sort.column === column ? !topics.sort.desc : false };
@@ -56,7 +54,9 @@ function fold(label: string): void {
 onArrival(async () => {
   const label = marked.value!;
   if (!matches(topics.graph.value!.topics.find((topic) => topic.label === label)!, topics.settings.q)) topics.settings.q = "";
-  const holder = groups.value.find((group) => group.rows.some((row) => row.label === label))!;
+  const holder = groups.value.find((group) => group.rows.some((row) => row.label === label));
+  // Not among the topics around the pinned ones, so its row is not there to go to.
+  if (!holder) return;
   folded.value = folded.value.filter((one) => one !== holder.label);
   await nextTick();
   const button = table.value!.querySelector<HTMLElement>('[data-topic-row][aria-selected="true"] button')!;
@@ -75,7 +75,7 @@ onArrival(async () => {
           <th v-for="col in columns" :key="col.column" scope="col" :aria-sort="ariaSort(col.column)" :class="col.numeric ? 'text-end' : 'text-start'">
             <button type="button" class="hover:text-foreground py-1" :data-sort="col.column" :title="col.hint" @click="sortBy(col.column)">{{ col.title }}</button>
           </th>
-          <th v-if="hops" scope="col" class="text-end">Hop</th>
+          <th v-if="steps" scope="col" class="text-end">Steps</th>
         </tr>
       </thead>
       <tbody v-for="group in groups" :key="group.label" :data-group="group.label">
@@ -103,7 +103,7 @@ onArrival(async () => {
             <td>{{ row.role }}</td>
             <td class="text-end tabular-nums">{{ row.links }}</td>
             <td v-if="topics.use.value" class="text-end tabular-nums" data-drafts>{{ row.drafts ? `${row.drafts.used} · ${row.drafts.rejected} · ${row.drafts.unused}` : "—" }}</td>
-            <td v-if="hops" class="text-end tabular-nums" :class="hops.has(row.label) ? '' : 'text-muted-foreground'" data-hop>{{ hopOf(row.label) }}</td>
+            <td v-if="steps" class="text-end tabular-nums" data-step>{{ stepOf(row.label) }}</td>
           </tr>
         </template>
       </tbody>

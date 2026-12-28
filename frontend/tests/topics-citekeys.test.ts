@@ -5,10 +5,7 @@ import { INTEROP, key, stubPage, SYNC } from "./paper-dom";
 import { button, chosen, click, popup, prepare, settled, topicsAt } from "./topics-dom";
 import { GRAPH, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(() => {
   stubPage();

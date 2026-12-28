@@ -18,8 +18,8 @@ export function asked(path: string, ask: Ask): string {
   return text ? `${path}?${text}` : path;
 }
 
-export function getTopicGraph(origins?: string): Promise<TopicGraph> {
-  return getPayload(asked("/api/corpus/discover/graph", { origins }), validateGraph);
+export function getTopicGraph(origins?: string, minPapers?: string): Promise<TopicGraph> {
+  return getPayload(asked("/api/corpus/discover/graph", { origins, min_papers: minPapers }), validateGraph);
 }
 
 export function discover(ask: Ask): Promise<DiscoverPayload> {

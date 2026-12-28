@@ -3,12 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unmountAll } from "./helpers";
 import { key } from "./paper-dom";
 import { button, chosen, click, popup, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
-import { ANOMALY, FACTORY, filtered, GRAPH, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
+import { ANOMALY, element, filtered, GRAPH, last, topicsServer, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 const into = vi.fn(function (this: Element) {
   return this;
@@ -29,14 +26,12 @@ const esc = () => key(document.activeElement!, { key: "Escape" });
 
 describe("a topic shown on the other view, marked and with its popup closed", () => {
   it("Open in table goes to the table with the row chosen and in view, and the popup closed", async () => {
-    const { router, topics } = await topicsAt(`/corpus/topics/graph?${sel}&groups=2&edges=semantic`);
-    await click(button("Show papers", popup()!));
+    const { router } = await topicsAt(`/corpus/topics/graph?${sel}&groups=2&edges=semantic`);
     await click(button("Open in table", popup()!));
     expect(router.currentRoute.value.path).toBe("/corpus/topics/table");
     expect(router.currentRoute.value.query).toEqual({ sel: TWIN, groups: "2", edges: "semantic", show: "row" });
     expect([popup(), marked(), document.activeElement]).toEqual([null, [TWIN], row()]);
     expect(into.mock.contexts).toEqual([row()]);
-    expect(topics.section).toBeNull();
     router.back();
     await vi.waitFor(() => expect(chosen()).toBe(TWIN));
     expect(router.currentRoute.value.path).toBe("/corpus/topics/graph");
@@ -58,30 +53,32 @@ describe("a topic shown on the other view, marked and with its popup closed", ()
     expect(chosen()).toBe(ANOMALY);
   });
 
-  it("the table's popup offers Open in graph instead, which opens the group that hides the topic and keeps the rest dim", async () => {
-    const { router, topics } = await topicsAt(`/corpus/topics/table?${sel}&groups=2&open=${encodeURIComponent("topic-0")}`);
+  it("the table's popup offers Open in graph instead, which draws the graph around the topic", async () => {
+    const { router, topics } = await topicsAt(`/corpus/topics/table?${sel}&groups=2`);
     await click(button("Open in graph", popup()!));
-    expect(router.currentRoute.value.query).toEqual({ sel: TWIN, groups: "2", open: "topic-0", show: "node" });
-    expect([popup(), topics.expanded, document.activeElement]).toEqual([null, ["digital twin +2"], canvas()]);
-    expect(last().classesOf(`t:${TWIN}`)).toContain("selected");
-    expect(last().classesOf("p:sample_dt_sync_2023")).toContain("dim");
-    expect(last().classesOf(`t:${STANDARDS}`)).not.toContain("dim");
+    expect(router.currentRoute.value.query).toEqual({ pin: [TWIN], sel: TWIN, groups: "2", show: "node" });
+    expect([popup(), document.activeElement]).toEqual([null, canvas()]);
+    expect(element(`t:${TWIN}`).classes()).toEqual(expect.arrayContaining(["selected", "chosen"]));
+    topics.togglePin(TWIN);
+    topics.togglePin(ANOMALY);
+    await settled();
+    expect(topics.settings.pins).toEqual([ANOMALY]);
   });
 
-  it("brings the shown node into the pane where the graph was last left elsewhere, and opens nothing with a topic pinned", async () => {
-    const { topics } = await topicsAt(`/corpus/topics/graph?groups=2&pin=${encodeURIComponent(ANOMALY)}`);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 800, bottom: 600 } as DOMRect);
-    last().boxes[`t:${TWIN}`] = { x1: 900, y1: 100, x2: 940, y2: 140 };
-    await topicsAtNode();
-    expect(last().panned).toContainEqual({ x: -140, y: 0 });
-    expect([topics.expanded, document.activeElement]).toEqual([[], canvas()]);
+  it("opens the group that hides the topic, where the groups are shown", async () => {
+    const { topics } = await topicsAt(`/corpus/topics/graph?groups=2&grouped=1&${sel}&show=node`);
+    expect([topics.settings.pins, topics.settings.opened, document.activeElement]).toEqual([[], ["digital twin +2"], canvas()]);
+    expect(element(`t:${TWIN}`).hasClass("selected")).toBe(true);
+  });
 
-    async function topicsAtNode() {
-      window.location.hash = `#/corpus/topics/graph?groups=2&pin=${encodeURIComponent(ANOMALY)}&${sel}&show=node`;
-      window.dispatchEvent(new PopStateEvent("popstate"));
-      await vi.waitFor(() => expect(topics.settings.sel).toBe(TWIN));
-      await settled();
-    }
+  it("only marks a topic the graph draws already, and brings it into the pane", async () => {
+    const { topics, router } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(ANOMALY)}`);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, right: 900, bottom: 700 } as DOMRect);
+    last().panBy({ x: 2000, y: 0 });
+    await router.push(`/corpus/topics/graph?pin=${encodeURIComponent(ANOMALY)}&${sel}&show=node`);
+    await settled();
+    expect([topics.settings.pins, document.activeElement]).toEqual([[ANOMALY], canvas()]);
+    expect(element(`t:${TWIN}`).renderedPosition().x).toBeLessThan(900);
   });
 
   it("unfolds the group and clears the filter text that hide the row", async () => {
@@ -114,9 +111,9 @@ describe("a topic shown on the other view, marked and with its popup closed", ()
   it("opens the popup from the marked node", async () => {
     const { router } = await topicsAt(`/corpus/topics/graph?groups=5&${sel}&show=node`);
     expect(popup()).toBeNull();
-    last().emit("tap", last().node(`t:${TWIN}`));
+    element(`t:${TWIN}`).emit("tap");
     await settled();
-    expect([chosen(), router.currentRoute.value.query]).toEqual([TWIN, { groups: "5", sel: TWIN }]);
+    expect([chosen(), router.currentRoute.value.query]).toEqual([TWIN, { groups: "5", pin: [TWIN], sel: TWIN }]);
   });
 
   it("drops the mark with the next choice, whose popup opens without moving the table", async () => {
@@ -158,14 +155,12 @@ describe("a topic shown on the other view, marked and with its popup closed", ()
     const { topics, router } = await topicsAt(`/corpus/topics/graph?groups=5&${sel}&show=node`);
     const go = async () => {
       if (way === "Esc") key(canvas(), { key: "Escape" });
-      else last().emit("tap", last(), null);
+      else last().emit("tap");
       await settled();
     };
-    last().emit("tap", last().node(`t:${TWIN}`), null);
     expect(topics.settings.sel).toBe(TWIN);
     await go();
-    expect([topics.settings.sel, popup(), router.currentRoute.value.query]).toEqual([null, null, { groups: "5" }]);
-    expect(last().classesOf("t:topic-0")).not.toContain("dim");
+    expect([topics.settings.sel, popup(), router.currentRoute.value.query]).toEqual([null, null, { groups: "5", pin: [TWIN] }]);
     await go();
     expect(topics.settings.sel).toBeNull();
   });
@@ -173,12 +168,9 @@ describe("a topic shown on the other view, marked and with its popup closed", ()
   it("opens the popup for what is no topic of the view, or marked for the other one", async () => {
     const { router } = await topicsAt(`/corpus/topics/table?${sel}&show=node`);
     expect(chosen()).toBe(TWIN);
-    await router.push(`/corpus/topics/table?${sel}&paper=${FACTORY}&show=row`);
+    await router.push("/corpus/topics/table?sel=gone&show=row");
     await settled();
-    expect(chosen()).toBe(FACTORY);
-    await router.push(`/corpus/topics/table?${sel}&origins=emergent&show=row`);
-    await settled();
-    expect(chosen()).toBe(TWIN);
+    expect(chosen()).toBe("gone");
   });
 
   it("shows the answer asked for over a marked topic", async () => {

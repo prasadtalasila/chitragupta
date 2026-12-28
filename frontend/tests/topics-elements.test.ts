@@ -1,120 +1,126 @@
 import { describe, expect, it } from "vitest";
 
-import type { DiscoverCompare, DiscoverGroups, DiscoverHops, DiscoverPath } from "@/api/generated/corpus/discover";
-import { type Drawn, edgeId, elementsFor, ringsOf, structureOf } from "@/topics/elements";
+import type { DiscoverGroups, DiscoverPath } from "@/api/generated/corpus/discover";
+import { type Link, type Near, type Places } from "@/topics/circles";
+import { type Around, aroundElements, CHOSEN, edgeId, type Grouped, groupedElements, radiusOf, structureOf } from "@/topics/elements";
+import { TEXT, textAt, topicNames } from "@/topics/names";
 
-import { ANOMALY, ANOMALY_PAPER, DATA, FACTORY, GRAPH, STANDARDS, TWIN } from "./topics-fixture";
+import { ANOMALY, DATA, FACTORY, GRAPH, STANDARDS, TWIN } from "./topics-fixture";
 
 const TWO = (DATA.groups["2"] as DiscoverGroups).groups;
 const SINGLES = GRAPH.topics.map((topic) => ({ label: topic.label, members: [topic.label] }));
-const BASE: Drawn = { graph: GRAPH, families: ["overlap", "semantic"], groups: TWO, expanded: [], pins: [], rings: [], open: [], bridges: null, path: null, selected: null };
+const GROUPED: Grouped = { graph: GRAPH, families: ["overlap", "semantic"], groups: TWO, opened: [], named: true, selected: null, link: null };
 
-function ids(drawn: Partial<Drawn>): string[] {
-  return elementsFor({ ...BASE, ...drawn }).map((element) => String(element.data.id));
-}
+const near: Near[] = [{ label: TWIN, step: 0 }, { label: ANOMALY, step: 1 }, { label: STANDARDS, step: 1 }];
+const links: Link[] = [{ a: ANOMALY, b: TWIN, family: "semantic" }, { a: TWIN, b: STANDARDS, family: "semantic" }];
+const places: Places = { [TWIN]: { x: 0, y: 0 }, [ANOMALY]: { x: 100, y: 0 }, [STANDARDS]: { x: -100, y: 0 } };
+const AROUND: Around = { graph: GRAPH, near, links, places, names: new Map([[TWIN, { text: TWIN, side: "bottom" }], [ANOMALY, { text: ANOMALY, side: "right" }]]), text: 12, path: null, selected: null, link: null };
 
-function classes(drawn: Partial<Drawn>, id: string): string {
-  return String(elementsFor({ ...BASE, ...drawn }).find((element) => element.data.id === id)?.classes);
-}
+const around = (own: Partial<Around> = {}, id: string) => aroundElements({ ...AROUND, ...own }).find((each) => each.data.id === id)!;
+const grouped = (own: Partial<Grouped> = {}) => groupedElements({ ...GROUPED, ...own });
+const classes = (own: Partial<Grouped>, id: string) => String(grouped(own).find((each) => each.data.id === id)?.classes);
 
-describe("the canvas's elements", () => {
-  it("draw a closed group as one box and bundle its edges, one per group pair and family", () => {
-    const drawn = elementsFor(BASE);
-    expect(drawn.filter((element) => element.data.kind === "group").map((element) => element.data.label)).toEqual(["topic-0 +1 · 2", "digital twin +2 · 3"]);
-    const bundles = drawn.filter((element) => element.group === "edges");
-    expect(bundles).toHaveLength(1);
-    expect(bundles[0]!.data).toMatchObject({ family: "semantic", count: 6 });
-    expect(bundles[0]!.classes).toBe("semantic bundle");
+describe("the topics around a choice", () => {
+  it("stand where they were placed, the chosen one larger and the rest by their papers", () => {
+    expect(aroundElements(AROUND).filter((each) => each.group === "nodes")).toHaveLength(3);
+    expect(around({}, `t:${TWIN}`)).toMatchObject({ position: { x: 0, y: 0 }, classes: "seed chosen side-bottom", data: { name: TWIN, label: TWIN, size: 2 * CHOSEN, papers: 5, text: 12 } });
+    expect(around({}, `t:${ANOMALY}`)).toMatchObject({ position: { x: 100, y: 0 }, classes: "seed side-right", data: { size: 2 * radiusOf(2) } });
+    expect(radiusOf(60)).toBeGreaterThan(radiusOf(2));
+    expect(radiusOf(5000)).toBe(17);
   });
 
-  it("open a group in place inside its box, and keep a bundle to a closed one", () => {
-    const drawn = elementsFor({ ...BASE, expanded: ["digital twin +2"] });
-    expect(drawn.find((element) => element.data.id === "g:digital twin +2")?.classes).toBe("box");
-    expect(drawn.find((element) => element.data.id === `t:${TWIN}`)?.data.parent).toBe("g:digital twin +2");
-    expect(drawn.filter((element) => element.group === "edges").every((element) => String(element.classes).includes("bundle") || element.data.source !== element.data.target)).toBe(true);
-    expect(drawn.filter((element) => String(element.classes).includes("bundle")).map((element) => element.data.count)).toEqual([2, 2, 2]);
+  it("keep the name of one that has no room for it, to show on pointing", () => {
+    expect(around({}, `t:${STANDARDS}`)).toMatchObject({ classes: "seed unnamed", data: { name: STANDARDS, label: "" } });
   });
 
-  it("draw a lone topic without a box, and edges between open topics one by one", () => {
-    const drawn = elementsFor({ ...BASE, groups: SINGLES, selected: TWIN });
-    expect(drawn.some((element) => element.data.kind === "box" || element.data.kind === "group")).toBe(false);
-    expect(drawn.filter((element) => element.group === "edges")).toHaveLength(10);
-    expect(classes({ groups: SINGLES, selected: TWIN }, `t:${TWIN}`)).toBe("seed selected");
+  it("are joined by the links given, the chosen one marked in both its kinds", () => {
+    const both: Link[] = [...links, { a: TWIN, b: ANOMALY, family: "overlap" }];
+    const chosen = { links: both, link: [ANOMALY, TWIN] };
+    expect(around(chosen, edgeId("semantic", TWIN, ANOMALY)).classes).toBe("semantic selected");
+    expect(around(chosen, edgeId("overlap", TWIN, ANOMALY))).toMatchObject({ classes: "overlap selected", data: { kind: "link", a: TWIN, b: ANOMALY } });
+    expect(around(chosen, edgeId("semantic", TWIN, STANDARDS)).classes).toBe("semantic");
+    expect(around({ selected: ANOMALY }, `t:${ANOMALY}`).classes).toBe("seed selected side-right");
   });
 
-  it("skip a family the Edges choice leaves out, and a group member the graph lacks", () => {
-    expect(ids({ groups: SINGLES, families: ["overlap"] }).filter((id) => id.startsWith("e:"))).toEqual([]);
-    expect(ids({ groups: [{ label: "x", members: ["gone", TWIN] }, { label: "y", members: ["gone"] }] })).toEqual([`t:${TWIN}`]);
-  });
-
-  it("draw an overlap edge solid and weigh it by its shared papers", () => {
-    const shared = { a: TWIN, b: ANOMALY, jaccard: 0.4, overlap_coeff: 1, p_value: 0.01, shared: [FACTORY, ANOMALY_PAPER] };
-    const drawn = elementsFor({ ...BASE, groups: SINGLES, graph: { ...GRAPH, edges_overlap: [shared] } });
-    expect(drawn.find((element) => element.data.id === edgeId("overlap", TWIN, ANOMALY))).toMatchObject({ data: { weight: 2, family: "overlap" }, classes: "overlap" });
-  });
-
-  it("take a topic's ring from the nearest pin's route", () => {
-    const rings = ringsOf([TWIN], [DATA.hops[TWIN] as DiscoverHops, { ...(DATA.hops[ANOMALY] as DiscoverHops), rings: [{ hop: 2, topics: [{ label: "topic-0" }, { label: TWIN }] }] }]);
-    expect(rings.get(TWIN)).toBe(0);
-    expect(rings.get("topic-0")).toBe(1);
-    expect(rings.get(STANDARDS)).toBe(1);
-  });
-
-  it("draw every topic in rings while one is pinned, dimming what no pin reached", () => {
-    const rings = [{ ...(DATA.hops[TWIN] as DiscoverHops), rings: [{ hop: 1, topics: [{ label: ANOMALY }] }] }];
-    const drawn = elementsFor({ ...BASE, pins: [TWIN], rings });
-    const node = (label: string) => drawn.find((element) => element.data.id === `t:${label}`)!;
-    expect(node(TWIN).data.ring).toBe(0);
-    expect(node(TWIN).classes).toBe("seed pinned");
-    expect(node(ANOMALY).data.ring).toBe(1);
-    expect(node("topic-0")).toMatchObject({ data: { ring: 2 }, classes: "emergent context" });
-    expect(drawn.find((element) => element.data.id === edgeId("semantic", TWIN, ANOMALY))?.classes).toBe("semantic");
-    expect(drawn.find((element) => element.data.id === edgeId("semantic", TWIN, "topic-0"))?.classes).toBe("semantic context");
-    expect(elementsFor({ ...BASE, pins: [TWIN], families: ["overlap"] }).filter((element) => element.group === "edges")).toEqual([]);
-  });
-
-  it("mark the hops of a path the route walked", () => {
+  it("are marked where the route's path walked", () => {
     const path = DATA.pathSemantic as DiscoverPath;
-    expect(classes({ pins: [TWIN, STANDARDS], path }, edgeId("semantic", TWIN, STANDARDS))).toBe("semantic path");
-    expect(classes({ pins: [TWIN, STANDARDS], path }, `t:${STANDARDS}`)).toBe("seed pinned path");
-    expect(classes({ pins: [TWIN, STANDARDS], path: DATA.pathOverlap as DiscoverPath }, edgeId("semantic", TWIN, STANDARDS))).toBe("semantic");
-  });
-
-  it("draw an opened topic's papers once each, a paper the compare route names as a bridge marked", () => {
-    const drawn = elementsFor({ ...BASE, groups: SINGLES, open: [TWIN, ANOMALY], bridges: DATA.compare as DiscoverCompare });
-    const papers = drawn.filter((element) => element.data.kind === "paper");
-    expect(papers.map((paper) => paper.data.label).sort()).toEqual(["sample_dt_factory_2022", "sample_dt_overview_2024", "sample_dt_sync_2023", "sample_ml_anomaly_2023", "sample_std_interop_2021"]);
-    expect(papers.find((paper) => paper.data.label === FACTORY)?.classes).toBe("paper bridge");
-    expect(papers.find((paper) => paper.data.label === "sample_dt_sync_2023")?.classes).toBe("paper");
-    expect(drawn.filter((element) => element.data.id === `m:${ANOMALY}|${ANOMALY_PAPER}`)).toHaveLength(1);
-    expect(classes({ groups: SINGLES, open: [TWIN] }, `t:${TWIN}`)).toBe("seed opened");
-  });
-
-  it("open the group an opened topic sits in, and draw no papers for a topic the graph does not show", () => {
-    expect(ids({ open: [TWIN] })).toContain(`t:${TWIN}`);
-    expect(ids({ open: [TWIN], graph: { ...GRAPH, topics: GRAPH.topics.filter((topic) => topic.label !== TWIN) } }).some((id) => id.startsWith("p:"))).toBe(false);
+    expect(around({ path }, edgeId("semantic", TWIN, STANDARDS)).classes).toBe("semantic path");
+    expect(around({ path }, `t:${STANDARDS}`).classes).toBe("seed path unnamed");
+    expect(around({ path }, `t:${ANOMALY}`).classes).toBe("seed side-right");
   });
 });
 
-describe("the latched or hovered topic's neighbourhood", () => {
-  it("stays bright while the rest dims, boxes kept", () => {
-    const drawn = elementsFor({ ...BASE, groups: SINGLES, focus: "topic-0", graph: { ...GRAPH, edges_semantic: GRAPH.edges_semantic.filter((edge) => edge.a === "topic-0" || edge.b === "topic-0").slice(0, 1) } });
-    const dim = drawn.filter((element) => String(element.classes).includes("dim")).map((element) => element.data.id);
-    const near = GRAPH.edges_semantic.filter((edge) => edge.a === "topic-0" || edge.b === "topic-0")[0]!;
-    const other = near.a === "topic-0" ? near.b : near.a;
-    expect(dim).toEqual(GRAPH.topics.map((topic) => `t:${topic.label}`).filter((id) => id !== "t:topic-0" && id !== `t:${other}`));
-    const boxed = elementsFor({ ...BASE, expanded: ["digital twin +2"], focus: TWIN });
-    expect(boxed.find((element) => element.data.id === "g:digital twin +2")?.classes).toBe("box");
-    expect(boxed.find((element) => element.data.id === `t:${TWIN}`)?.classes).toBe("seed");
+describe("the groups", () => {
+  it("draw a closed group as one box and bundle its edges, one per group pair and family", () => {
+    const drawn = grouped();
+    expect(drawn.filter((each) => each.data.kind === "group").map((each) => each.data.label)).toEqual(["topic-0 +1 · 2", "digital twin +2 · 3"]);
+    const bundles = drawn.filter((each) => each.group === "edges");
+    expect(bundles).toHaveLength(1);
+    expect(bundles[0]).toMatchObject({ data: { family: "semantic", count: 6 }, classes: "semantic bundle" });
   });
 
-  it("dims nothing for a topic the canvas does not draw", () => {
-    expect(elementsFor({ ...BASE, focus: TWIN }).some((element) => String(element.classes).includes("dim"))).toBe(false);
+  it("open a group in place inside its box, and keep a bundle to a closed one", () => {
+    const drawn = grouped({ opened: ["digital twin +2"] });
+    expect(drawn.find((each) => each.data.id === "g:digital twin +2")?.classes).toBe("box");
+    expect(drawn.find((each) => each.data.id === `t:${TWIN}`)?.data.parent).toBe("g:digital twin +2");
+    expect(drawn.filter((each) => String(each.classes).includes("bundle")).map((each) => each.data.count)).toEqual([2, 2, 2]);
   });
 
-  it("changes the structure only when an element or where it hangs does", () => {
-    const one = elementsFor({ ...BASE, groups: SINGLES });
-    expect(structureOf(one)).toBe(structureOf(elementsFor({ ...BASE, groups: SINGLES, selected: TWIN, focus: TWIN })));
-    expect(structureOf(one)).not.toBe(structureOf(elementsFor(BASE)));
+  it("open all together", () => {
+    const drawn = grouped({ opened: "all" });
+    expect(drawn.filter((each) => each.data.kind === "box")).toHaveLength(2);
+    expect(drawn.filter((each) => each.data.kind === "topic")).toHaveLength(5);
+  });
+
+  it("draw a lone topic without a box, and edges between open topics one by one", () => {
+    const drawn = grouped({ groups: SINGLES });
+    expect(drawn.some((each) => each.data.kind === "box" || each.data.kind === "group")).toBe(false);
+    expect(drawn.filter((each) => each.group === "edges")).toHaveLength(10);
+    expect(classes({ groups: SINGLES, selected: TWIN }, `t:${TWIN}`)).toBe("seed selected");
+    expect(classes({ groups: SINGLES, link: [TWIN, ANOMALY] }, edgeId("semantic", TWIN, ANOMALY))).toBe("semantic selected");
+  });
+
+  it("leave the names out when they are off, and keep them to show on pointing", () => {
+    expect(grouped({ groups: SINGLES, named: false }).find((each) => each.data.id === `t:${TWIN}`)?.data).toMatchObject({ label: "", name: TWIN });
+  });
+
+  it("skip a kind the Links filter leaves out, and a group member the graph lacks", () => {
+    expect(grouped({ groups: SINGLES, families: ["overlap"] }).filter((each) => each.group === "edges")).toEqual([]);
+    expect(grouped({ groups: [{ label: "x", members: ["gone", TWIN] }, { label: "y", members: ["gone"] }] }).map((each) => each.data.id)).toEqual([`t:${TWIN}`]);
+    const shared = { a: TWIN, b: ANOMALY, jaccard: 0.4, overlap_coeff: 1, p_value: 0.01, shared: [FACTORY] };
+    expect(classes({ groups: SINGLES, graph: { ...GRAPH, edges_overlap: [shared] } }, edgeId("overlap", TWIN, ANOMALY))).toBe("overlap");
+  });
+});
+
+describe("what lays the graph out again", () => {
+  it("is another topic, link or place, and never a mark or a name", () => {
+    const drawn = structureOf(aroundElements(AROUND));
+    expect(structureOf(aroundElements({ ...AROUND, selected: TWIN, link: [TWIN, ANOMALY], names: new Map() }))).toBe(drawn);
+    expect(structureOf(aroundElements({ ...AROUND, links: links.slice(1) }))).not.toBe(drawn);
+    expect(structureOf(aroundElements({ ...AROUND, places: { ...places, [TWIN]: { x: 1, y: 0 } } }))).not.toBe(drawn);
+    expect(structureOf(grouped({ opened: "all" }))).not.toBe(structureOf(grouped()));
+  });
+});
+
+describe("the names of the topics", () => {
+  const one = (label: string, step: number) => ({ label, step, radius: 9 });
+
+  it("stand away from the chosen topic, which has its own under it", () => {
+    const at = { mid: { x: 0, y: 0 }, east: { x: 120, y: 5 }, west: { x: -120, y: 5 }, north: { x: 0, y: -120 }, south: { x: 0, y: 120 } };
+    const found = topicNames([one("mid", 0), ...["east", "west", "north", "south"].map((label) => one(label, 1))], at);
+    expect(Object.fromEntries([...found].map(([label, { side }]) => [label, side]))).toEqual({ mid: "bottom", east: "right", west: "left", north: "top", south: "bottom" });
+  });
+
+  it("take another side where theirs is taken, and are left out where none is free", () => {
+    const at = { mid: { x: 0, y: 0 }, east: { x: 120, y: 0 }, beside: { x: 150, y: 0 } };
+    expect(topicNames([one("mid", 0), one("east", 1), one("beside", 1)], at).get("east")!.side).not.toBe("right");
+    const crowd = Array.from({ length: 49 }, (_, index) => one(`a long name ${index}`, index ? 1 : 0));
+    const grid = Object.fromEntries(crowd.map(({ label }, index) => [label, { x: (index % 7) * 20, y: Math.floor(index / 7) * 20 }]));
+    const found = topicNames(crowd, grid);
+    expect(found.size).toBeLessThan(crowd.length);
+  });
+
+  it("are never smaller than can be read, however far the graph is zoomed out", () => {
+    expect([textAt(1), textAt(1.25), textAt(0.7), textAt(0.1)]).toEqual([TEXT, TEXT, 14, 20]);
   });
 });

@@ -8,10 +8,7 @@ import { unmountAll } from "./helpers";
 import { click, popup, prepare, settled, switchTo, topicsAt } from "./topics-dom";
 import { ANOMALY, answerFor, DATA, GRAPH, last, STANDARDS, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());
@@ -42,10 +39,8 @@ describe("the pair row", () => {
   it("offers the two paths and Why no edge in the Path view only, for exactly two pins, a path only for a drawn family", async () => {
     await topicsAt(`/corpus/topics/table?${PAIR}`);
     expect(asks()).toEqual([]);
-    expect(document.querySelector("#topic-hops")).not.toBeNull();
     unmountAll();
     const { topics } = await topicsAt(`/corpus/topics/path?pin=${encodeURIComponent(TWIN)}`);
-    expect(document.querySelector("#topic-hops")).toBeNull();
     expect(asks()).toEqual([]);
     topics.togglePin(STANDARDS);
     await new Promise((done) => setTimeout(done));

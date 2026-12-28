@@ -10,10 +10,7 @@ import { expectFolded, unmountAll } from "./helpers";
 import { button, click, heading, pageAt, prepare, settled } from "./topics-dom";
 import { ANOMALY, DATA, FACTORY, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());
@@ -98,7 +95,7 @@ describe("which papers are about a subject", () => {
     expect(links()).toContain(`#/paper/${FACTORY}`);
     expect(document.querySelector("[data-read-as]")).toBeNull();
     await click(one("[data-in-graph]"));
-    expect(at(router)).toContain("/corpus/topics/graph?sel=digital+twin");
+    expect(at(router)).toContain("/corpus/topics/graph?pin=digital+twin&sel=digital+twin");
   });
 
   it("says which topic a phrase was read as, with the core's note", async () => {
@@ -133,9 +130,9 @@ describe("which papers are about a subject", () => {
 
   it("saves the overview as Markdown and offers the file", async () => {
     const post = vi.spyOn(outputsApi, "postWrite").mockResolvedValue({ out_error: null } as never);
-    await pageAt(on(`ask=subject&about=${TWIN}&origins=seed`));
+    await pageAt(on(`ask=subject&about=${TWIN}&origins=seed&papers=2`));
     await click(button("Save as Markdown", answer()));
-    expect(post).toHaveBeenCalledWith(expect.objectContaining({ path: "/api/corpus/discover/out" }), { phrase: [TWIN], out: "content/rendered/topic-overview-digital-twin.md", origins: "seed" });
+    expect(post).toHaveBeenCalledWith(expect.objectContaining({ path: "/api/corpus/discover/out" }), { phrase: [TWIN], out: "content/rendered/topic-overview-digital-twin.md", origins: "seed", min_papers: 2 });
     expect(one("[data-file]").getAttribute("data-file")).toBe("content/rendered/topic-overview-digital-twin.md");
     post.mockResolvedValue({ out_error: "Could not write the overview" } as never);
     await click(button("Save as Markdown", answer()));

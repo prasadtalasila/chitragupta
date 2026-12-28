@@ -6,17 +6,18 @@ import type { CitationsNetwork } from "@/api/generated/corpus/citations";
 import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { focusShown } from "@/corpus/shown";
+import { readTokens } from "@/graph/tokens";
 import { reducedMotion } from "@/lib/motion";
 import { useClearOfPopup } from "@/panes/popup";
 import { useCitationsStore } from "@/stores/citations";
 import { useLayoutStore } from "@/stores/layout";
 import { useThemeStore } from "@/stores/theme";
-import { readTokens } from "@/topics/palette";
 
 import { COUNTS, type Layout, layoutOf, MOST_PANES } from "./axes";
 import AxisCounts from "./AxisCounts.vue";
 import AxisYears from "./AxisYears.vue";
-import { countOf, elementsFor, nodeId, placeable, yearOf } from "./elements";
+import CitationTip from "./CitationTip.vue";
+import { elementsFor, nodeId, placeable } from "./elements";
 import { columnFor, namesFor } from "./names";
 import { styleOf, TOKENS } from "./palette";
 import { useShownCitation } from "./useShownCitation";
@@ -26,8 +27,6 @@ const YEARS = 26;
 const COLUMN = 72;
 const COLUMN_NARROW = 56;
 const GLIDE = 300;
-const TIP = 300;
-const NUMBERS = new Intl.NumberFormat("en");
 
 const props = defineProps<{ network: CitationsNetwork }>();
 const citations = useCitationsStore();
@@ -53,20 +52,11 @@ const label = computed(
   () => `The citation graph: ${dated.value.length} papers by year and by citations, and ${props.network.edges.length} links, each from the cited paper to the paper citing it. The Table lists the papers. Click a paper for its details.`,
 );
 
-const tip = computed(() => {
+// The paper under the pointer; an answer without it comes before the drawing that lets it go.
+const told = computed(() => {
+  const at = placed.value?.at[pointed.value ?? ""];
   const paper = props.network.papers.find((each) => each.id === pointed.value);
-  const at = paper && placed.value?.at[paper.id];
-  if (!at) return null;
-  const count = countOf(paper);
-  const year = yearOf(props.network, paper);
-  const above = at.y - scroller.value!.scrollTop > pane.height / 2;
-  return {
-    name: paper.name,
-    title: paper.title,
-    facts: `${Object.hasOwn(props.network.around!.years, paper.id) ? `about ${year}, estimated` : year} · ${count === null ? "citations unknown" : `${NUMBERS.format(count)} citation${count === 1 ? "" : "s"}`}`,
-    above,
-    place: { left: `${Math.max(COUNTS, Math.min(at.x + 14, scroller.value!.scrollLeft + pane.width - TIP - 8))}px`, top: `${at.y + (above ? -12 : 12)}px`, width: `${TIP}px` },
-  };
+  return at && paper ? { paper, at } : null;
 });
 
 function measure(): void {
@@ -153,7 +143,12 @@ function glide(before: Layout, after: Layout): void {
     node.position({ ...before.at[node.data("paper")]! });
     node.animate({ position: { ...after.at[node.data("paper")]! } }, { duration: GLIDE });
   });
-  arrived = window.setTimeout(() => cy!.edges().removeClass("waiting"), GLIDE);
+  // On a slow machine the glide may not be over yet.
+  arrived = window.setTimeout(() => {
+    cy!.nodes().stop(true);
+    cy!.nodes().forEach((node) => void node.position({ ...after.at[node.data("paper")]! }));
+    cy!.edges().removeClass("waiting");
+  }, GLIDE);
 }
 
 function stretchBy(by: number): void {
@@ -269,11 +264,7 @@ onBeforeUnmount(() => {
         </div>
         <AxisCounts :layout="layout" :width="COUNTS" />
         <AxisYears :layout="layout" :left="COUNTS" />
-        <div v-if="tip" data-citation-tip :class="['bg-background pointer-events-none absolute z-30 rounded-md border px-2.5 py-1.5 text-xs shadow-lg', tip.above ? '-translate-y-full' : '']" :style="tip.place">
-          <p class="font-semibold break-words">{{ tip.name }}</p>
-          <p v-if="tip.title">{{ tip.title }}</p>
-          <p class="text-muted-foreground">{{ tip.facts }}</p>
-        </div>
+        <CitationTip v-if="told" :network="network" :paper="told.paper" :at="told.at" :pane="pane" :scroller="scroller!" />
       </div>
     </div>
   </div>
