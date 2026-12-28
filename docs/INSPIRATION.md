@@ -20,6 +20,7 @@ came from.
 
 - [The drafting layer's method](#-the-drafting-layers-method)
 - [The writing standards' sources](#-the-writing-standards-sources)
+- [The technical repertoire](#-the-technical-repertoire)
 - [Code standards](#-code-standards)
 - [Harness engineering](#-harness-engineering)
 - [The feature roadmap](#-the-feature-roadmap)
@@ -264,6 +265,34 @@ borrowed is the *ideas*, credited here. An 8-word shingle check
 **0% overlap** in November 2026; prose
 written since, including the genre files' connecting sentences, has not
 been rechecked.
+
+## 📖 The technical repertoire
+
+[technical-repertoire/](communication-model/technical-repertoire/README.md)
+describes how twelve books tell a technical story. **Taken:** the structure of
+the storytelling, described in our own words: the order of the beats, the ways
+of explaining, the kinds of exercise, and counts such as sentence length.
+**Not taken:** any passage, figure or exercise. A few phrases of up to five
+words are quoted, to name a habit or point at a slip. Each page was compared
+with its book for shared runs of eight words, and only titles, names and
+licence wording matched. Haverbeke, OpenStax, Hardy and Abbott have a page
+each. The other eight books are cited by chapter in the tables and have no
+page here.
+
+| Book | Rights, as the book states them |
+| --- | --- |
+| Alread and Leslie, *Design-Tech* | All rights reserved |
+| Fox and Patterson, *Engineering Software as a Service* | Personal use only; no redistribution |
+| Haverbeke, *Eloquent JavaScript* | CC BY-NC 3.0 |
+| Kurose and Ross, *Computer Networking* | All rights reserved |
+| Lee and Seshia, *Introduction to Embedded Systems* | CC BY-NC-ND 4.0 |
+| OpenStax College, *Precalculus* | CC BY 4.0. Download for free at <http://cnx.org/content/col11667/latest/> |
+| Tanenbaum, Feamster and Wetherall, *Computer Networks* | All rights reserved |
+| Abbott, *Flatland* | Not protected by copyright in the United States |
+| Hardy, *A Mathematician's Apology* | Public domain in Canada, as the edition states |
+| Kernighan, *Understanding the Digital World* | All rights reserved |
+| Lee, *Plato and the Nerd* | CC BY-NC-ND 4.0 |
+| Lee, *The Coevolution* | CC BY-NC-ND 4.0 |
 
 ## 🤝 Code standards
 
