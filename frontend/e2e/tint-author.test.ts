@@ -179,6 +179,7 @@ describe("who wrote a tinted word, by touch at 390px", () => {
 
   it("opens by a mouse click too, and nothing at the end of a swipe", async () => {
     const { at } = await wordAt(page, `${READ} > p`, 0, "left", "center");
+    await rested(page);
     await byMouse(page, at);
     await page.waitForSelector(AUTHOR);
     await page.keyboard.press("Escape");
