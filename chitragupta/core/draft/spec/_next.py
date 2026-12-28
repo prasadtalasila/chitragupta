@@ -24,6 +24,8 @@ class BookFacts(NamedTuple):
     assemble: StopState
     assembly: AssembleStatus | None
     running: bool
+    # The outline, a chapter or its acceptance: what stopped the run may be fixed.
+    changed_since_run: bool
 
 
 STATE_WORDS: dict[ChapterState, str] = {
@@ -116,9 +118,10 @@ def _nothing_built(facts: BookFacts) -> bool:
     return facts.assembly["state"] == "done" and facts.assemble == "ready"
 
 
-def _failed(assembly: AssembleStatus) -> StopNext | None:
+def _failed(facts: BookFacts) -> StopNext | None:
+    assembly = facts.assembly
     stopped = assembly["stopped_at"]
-    if stopped is None:
+    if stopped is None or facts.changed_since_run:
         return None
     number = next(step["number"] for step in assembly["steps"] if step["id"] == stopped["step"])
     said = f"fix what stopped step {number}, then assemble again."
@@ -139,7 +142,7 @@ def _assemble(facts: BookFacts) -> StopNext:
         return _next("assemble", "assemble", "assemble the book.")
     if facts.assembly["state"] != "done":
         said = "the last run did not finish; assemble again."
-        return _failed(facts.assembly) or _next("run-unfinished", "assemble", said)
+        return _failed(facts) or _next("run-unfinished", "assemble", said)
     reasons = out_of_date(facts)
     if reasons:
         return _next("out-of-date", "assemble", _STALE, reasons=reasons)

@@ -130,8 +130,8 @@ No line shows while a run is going.
 | --- | --- | --- |
 | the outline is not signed as it stands | sign the outline before assembling. | Outline |
 | a chapter is not accepted | accept every chapter before assembling; TITLE is STATE. | Chapters |
-| the last run failed at a step | fix what stopped step N, then assemble again. | the stage that fixes it, when there is one |
-| the last run was cut off or stopped | the last run did not finish; assemble again. | Assemble… |
+| the last run failed at a step, and nothing changed since | fix what stopped step N, then assemble again. | the stage that fixes it, when there is one |
+| the last run was cut off or stopped, or failed before a chapter or the outline changed | the last run did not finish; assemble again. | Assemble… |
 | no book yet | assemble the book. | Assemble… |
 | the book is out of date | assemble again; the built book is out of date. | Assemble… |
 | built and current | the book is built. | Read |

@@ -5,10 +5,10 @@ decide.
 from pathlib import Path
 
 from chitragupta.core import _file_lock, config
-from chitragupta.core.draft.book._status import read_status
+from chitragupta.core.draft.book._status import read_status, status_path
 from chitragupta.core.draft.book._types import LOCK, AssembleStatus
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.spec import SPEC_MD, spec_path
+from chitragupta.core.draft.spec import SPEC_MD, signoff_path, spec_path
 from chitragupta.core.draft.spec._commands import build_spec_status
 from chitragupta.core.draft.spec._next import BookFacts, stop_nexts
 from chitragupta.core.draft.spec._read import SpecProblems
@@ -55,6 +55,21 @@ def book_tex(book: Path) -> Path:
     return (mirrored or config.RENDERED_DIR) / "book.tex"
 
 
+def _inputs(book: Path, units: UnitStatusPayload) -> list[Path]:
+    records = spec_path(book).parent / UNITS_DIRNAME
+    drafts = [draft_path(book, row["id"]) for row in units["units"]]
+    return drafts + [records / f"{row['id']}.json" for row in units["units"]]
+
+
+def _changed_since_run(book: Path, units: UnitStatusPayload | None, folder: Path) -> bool:
+    ran = status_path(folder)
+    if units is None or not ran.is_file():
+        return False
+    held = [*_inputs(book, units), spec_path(book), signoff_path(book)]
+    at = ran.stat().st_mtime
+    return any(path.is_file() and path.stat().st_mtime > at for path in held)
+
+
 def _assemble(book: Path, units: UnitStatusPayload, signed: bool) -> PipelineStop:
     if not signed or units["accepted"] < len(units["units"]) or not units["units"]:
         return _stop("assemble", "blocked", "Waits for a signed outline and every unit accepted.")
@@ -62,10 +77,7 @@ def _assemble(book: Path, units: UnitStatusPayload, signed: bool) -> PipelineSto
     name = draft_relpath(tex)
     if not tex.is_file():
         return _stop("assemble", "ready", f"No {name} yet.")
-    inputs = [draft_path(book, row["id"]) for row in units["units"]]
-    records = spec_path(book).parent / UNITS_DIRNAME
-    inputs += [records / f"{row['id']}.json" for row in units["units"]]
-    newer = [path for path in inputs if path.stat().st_mtime > tex.stat().st_mtime]
+    newer = [path for path in _inputs(book, units) if path.stat().st_mtime > tex.stat().st_mtime]
     if newer:
         return _stop("assemble", "stale", f"{name} is older than {draft_relpath(newer[0])}.")
     last = read_status(tex.parent)
@@ -107,7 +119,15 @@ def pipeline(book: str) -> SpecPipelinePayload:
     folder = book_tex(Path(book)).parent
     assembly = read_status(folder)
     assemble = next(stop["state"] for stop in stops if stop["id"] == "assemble")
-    facts = BookFacts(problem, spec, units, assemble, assembly, _running(folder, assembly))
+    facts = BookFacts(
+        problem=problem,
+        spec=spec,
+        units=units,
+        assemble=assemble,
+        assembly=assembly,
+        running=_running(folder, assembly),
+        changed_since_run=_changed_since_run(Path(book), units, folder),
+    )
     nexts = stop_nexts(facts)
     for stop in stops:
         stop["next"] = nexts[stop["id"]]

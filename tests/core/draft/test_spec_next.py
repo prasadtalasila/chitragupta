@@ -50,6 +50,7 @@ READY = BookFacts(
     assemble="assembled",
     assembly=run(),
     running=False,
+    changed_since_run=False,
 )
 UNWRITTEN = units(chapter("a"), chapter("b", "unwritten", "2"), chapter("c", "stale", "A"))
 FAILED = run("failed", step="pdf", number=7)
@@ -129,6 +130,13 @@ BLOCKED = run("blocked", step="units", number=1, stage="chapters")
         ),
         (
             {"assembly": run("interrupted")},
+            "assemble",
+            "run-unfinished",
+            "assemble",
+            "the last run did not finish; assemble again.",
+        ),
+        (
+            {"assembly": BLOCKED, "changed_since_run": True},
             "assemble",
             "run-unfinished",
             "assemble",
@@ -280,6 +288,21 @@ class TestOnDisk:
         found = nexts(book)
         assert found["assemble"]["rule"] == "out-of-date"
         assert found["assemble"]["reasons"] == ["Not in the built book: The data half."]
+
+    def test_a_stopped_run_is_not_blamed_once_a_chapter_changed(self, finished):
+        book, folder = finished
+        book_kit.context(book).status.end(
+            "failed", {"step": "gate", "message": "m", "stage": "chapters"}
+        )
+        assert nexts(book)["assemble"]["rule"] == "run-failed"
+        os.utime(folder / "assemble-status.json", (999_999, 999_999))
+        assert nexts(book)["assemble"]["rule"] == "run-unfinished"
+
+    def test_an_unwritten_chapter_is_no_change(self, signed_book):
+        book_kit.context(signed_book).status.end(
+            "blocked", {"step": "units", "message": "m", "stage": "chapters"}
+        )
+        assert nexts(signed_book)["assemble"]["rule"] == "accept-first"
 
     def test_the_probe_creates_no_lock_file(self, finished):
         book, folder = finished
