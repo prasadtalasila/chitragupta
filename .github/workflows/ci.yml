@@ -114,8 +114,8 @@ jobs:
       # reports by test name. `-rfs` lists those skips' reasons for the step below.
       # `--dist loadgroup`: tests/test_wheel_contents.py builds a wheel per worker; its xdist_group keeps them on one.
       # `-n logical`: `-n auto` counts physical cores, so half a hosted runner's vCPUs sat idle (`created: 2/2 workers`).
-      # `heavy` (tests/heavy.py): the ten slowest tests, a fifth of the suite's time; a pull request skips them,
-      # a push to main runs them, and the 100% floor holds without them.
+      # `heavy` (tests/heavy.py): the slowest tests, and slow ones whose feature others cover; a pull request
+      # skips them, a push to main runs them, and the 100% floor holds without them.
       - name: Run test suite with coverage
         if: matrix.of == 1
         shell: bash
@@ -362,9 +362,9 @@ jobs:
   e2e:
     name: Webapp end-to-end
     runs-on: ubuntu-26.04
-    # Over 94 finished runs to 2026-12-26: median 10.3 minutes, 90th percentile 13.2, longest 15.0. By 2026-12-28
-    # main took 21.3 and a pull request 17.1, then 25: a slow runner was cut off at 25 in the second it finished.
-    timeout-minutes: 35
+    # Chrome only: Firefox took 60% of this job's test time, so it is run locally (DEVELOPER-AGENTS.md).
+    # Without its steps, seven runs of 2026-12-27 and 28 took 6.8 to 8.9 minutes.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -412,20 +412,6 @@ jobs:
         env:
           CHITRAGUPTA_PYTHON: ${{ github.workspace }}/.venv/bin/python
         run: npm --prefix frontend run e2e
-
-      - name: Restore the pinned Firefox
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: frontend/.cache/puppeteer/firefox
-          key: firefox-${{ runner.os }}-${{ hashFiles('frontend/e2e/firefox-version') }}
-
-      - name: Install the pinned Firefox
-        run: npm --prefix frontend run e2e:firefox:browser
-
-      - name: Run the end-to-end test in Firefox
-        env:
-          CHITRAGUPTA_PYTHON: ${{ github.workspace }}/.venv/bin/python
-        run: npm --prefix frontend run e2e:firefox
 
   # No path filter: narrowing filters fail invisibly. TORCH_VARIANT=cpu keeps the image small.
   docker-build:

@@ -152,6 +152,7 @@ REGISTER = {
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.EXISTS.format"): PURE,
     ("_routes/draft_text.py", "chitragupta.core.draft.dossier._stage.stage_of_draft"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.draft_title.draft_title"): SAVED,
     ("_routes/skeleton_keep.py", "chitragupta.core.draft.dossier._stage.save_edited"): KEPT,
     ("_routes/skeleton_authored.py", "chitragupta.core.draft.dossier._stage.check_plannable"): (
         AUTHORED

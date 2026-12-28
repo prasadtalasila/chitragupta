@@ -29,6 +29,7 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 BASE = f"http://127.0.0.1:{PORT}"
 WAIT = 60
 WARM = ("tests.webapp._spare_builders",)
+pytestmark = pytest.mark.real_spare
 
 
 class Kept(io.BytesIO):

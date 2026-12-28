@@ -23,6 +23,7 @@ from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._stage import Stage, stage_of_draft
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.style_fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
@@ -51,6 +52,8 @@ class DraftText(TypedDict):
     draft: str
     text: str
     expect: str
+    # Only when the draft has one of its own; the steps then give the same.
+    title: NotRequired[str]
     # Only when the dossier records one: a skeleton is never shown as if it were prose.
     stage: NotRequired[Stage]
     # Only while a session, of any tab, holds the draft: nobody edits it then.
@@ -132,8 +135,12 @@ def _read(draft: str) -> DraftText:
         raise NotFound(f"No draft at {draft}: its dossier is there, but the draft is not.")
     text = path.read_text(encoding="utf-8")
     found = DraftText(draft=draft, text=text, expect=fingerprint([path]))
-    stage = stage_of_draft(path)
-    return found if stage is None else {**found, "stage": stage}
+    title, stage = draft_title(path), stage_of_draft(path)
+    if title != path.stem:
+        found["title"] = title
+    if stage is not None:
+        found["stage"] = stage
+    return found
 
 
 def _log_accepted(

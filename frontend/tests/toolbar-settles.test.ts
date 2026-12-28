@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, ref } from "vue";
 
 import { useRovingBar } from "@/composables/useRovingBar";
+import { READING } from "@/carry/useCarry";
 import { useAgentStore } from "@/stores/agent";
 
 import { SESSION } from "./agent-dom";
 import { answer } from "./corpus-data";
-import { REPLIES, reset } from "./held-dom";
+import { disk, REPLIES, reset } from "./held-dom";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { stubLanding } from "./landing-dom";
 import { all, find, pageAt, type Reply, shown, words } from "./pages-dom";
@@ -27,7 +28,10 @@ afterEach(() => {
 });
 
 const names = () => all("[data-tool-id]").map((found) => found.dataset.toolId);
-const hidden = () => new Set(all('[role="toolbar"][aria-label="Draft"] [data-tool]').map((found) => found.closest(".invisible") !== null));
+const BAR = '[role="toolbar"][aria-label="Draft"]';
+const hiddenOf = (selector: string) => new Set(all(`${BAR} ${selector}`).map((found) => found.closest(".invisible") !== null));
+const hidden = () => hiddenOf("[data-tool]:not([data-mode])");
+const views = () => hiddenOf("[data-tool][data-mode]");
 
 function held() {
   let done!: (found: unknown) => void;
@@ -43,10 +47,10 @@ async function page(replies: Record<string, Reply>, session: object | null = SES
 }
 
 describe("the draft's toolbar while its page loads", () => {
-  it("offers nothing until the steps say which tools there are, so none moves from under a press", async () => {
+  it("shows the views at once, and the other tools when the steps say which there are, so none moves from under a press", async () => {
     const steps = held();
     await page({ [STEPS]: steps.reply });
-    expect([names()[0], hidden()]).toEqual(["hand", new Set([true])]);
+    expect([names()[0], hidden(), views()]).toEqual(["hand", new Set([true]), new Set([false])]);
     steps.answers(await answer(stepsAnswer(stepsEntry({ stage: "draft" }))));
     await shown();
     expect([names().slice(0, 2), hidden()]).toEqual([["revise", "hand"], new Set([false])]);
@@ -65,17 +69,53 @@ describe("the draft's toolbar while its page loads", () => {
   it("waits for the text, which can put the strip of an unwritten draft above it, the view switch too", async () => {
     const text = held();
     await page({ [TEXT]: text.reply });
-    expect([hidden(), find("[data-prep-strip]")]).toEqual([new Set([true]), null]);
+    expect([hidden(), views(), find("[data-prep-strip]")]).toEqual([new Set([true]), new Set([true]), null]);
     text.answers(await answer({ draft: "content/drafts/dt-overview/survey.md", text: "# Twins\n", expect: "e".repeat(64) }));
     await shown();
-    expect([hidden(), find("[data-prep-strip]") === null]).toEqual([new Set([false]), false]);
+    expect([hidden(), views(), find("[data-prep-strip]") === null]).toEqual([new Set([false]), new Set([false]), false]);
   });
 
-  it.each([true, false])("waits for the document's own read, after which Carry joins the row or, the read refused, does not: %s", async (reads) => {
+  it("shows the views once the steps are in where the text cannot be read", async () => {
+    const steps = held();
+    await page({ [TEXT]: () => answer({ detail: "boom" }, 500), [STEPS]: steps.reply });
+    expect(views()).toEqual(new Set([true]));
+    steps.answers(await answer(stepsAnswer(stepsEntry({ stage: "draft" }))));
+    await shown();
+    expect(views()).toEqual(new Set([false]));
+  });
+
+  it("keeps the views back while an agent holds the draft and this tab's session has not said it is its own", async () => {
+    disk.elsewhere = true;
+    await page({}, null);
+    expect(views()).toEqual(new Set([true]));
+    useAgentStore().$patch({ session: { ...SESSION } });
+    await shown();
+    expect(views()).toEqual(new Set([false]));
+  });
+
+  it("stays shown on each return to a step, while the text is read again", async () => {
+    const again = held();
+    let reads: Reply = REPLIES[TEXT]!;
+    const { router } = await page({ [TEXT]: (path, body) => reads(path, body) });
+    expect([names().includes("carry"), hidden()]).toEqual([true, new Set([false])]);
+    const before = names();
+    await router.replace({ path: router.currentRoute.value.path, query: { step: "scope" } });
+    await shown();
+    reads = again.reply;
+    await router.replace({ path: router.currentRoute.value.path, query: { step: "content" } });
+    await shown();
+    expect(words(find("[data-read-side]"))).toBe("Loading the text…");
+    expect([names(), hidden(), views()]).toEqual([before, new Set([false]), new Set([false])]);
+    find("[data-carry]").click();
+    await shown();
+    expect(words(find("[data-carry-note]"))).toBe(READING);
+  });
+
+  it.each([true, false])("waits for the document's own read, after which Carry stays in the row or, the read refused, leaves it: %s", async (reads) => {
     const own = held();
     let asked = 0;
     await page({ [TEXT]: (path, body) => (asked++ ? own.reply(path, body) : REPLIES[TEXT]!(path, body)) });
-    expect([asked > 1, names().includes("carry"), hidden()]).toEqual([true, false, new Set([true])]);
+    expect([asked > 1, names().includes("carry"), hidden()]).toEqual([true, true, new Set([true])]);
     own.answers(await (reads ? REPLIES[TEXT]!(TEXT, {}) : answer({ detail: "boom" }, 500)));
     await shown();
     expect([names().includes("carry"), hidden()]).toEqual([reads, new Set([false])]);

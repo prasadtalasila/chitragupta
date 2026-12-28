@@ -144,7 +144,10 @@ function createShared(draft: string, enabled: boolean) {
       state.accepted = { line: now.line, ids: card.agenda_ids.filter((id) => !now.accepted_ids.includes(id)) };
       return true;
     }, false);
-    if (done) await load();
+    if (done) {
+      void load();
+      await newest();
+    }
     clearTimeout(timer);
     hold();
   }

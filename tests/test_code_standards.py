@@ -94,7 +94,7 @@ class TestTheCli:
         assert result.returncode == 0
         assert "no findings" in result.stdout.lower()
 
-    def test_json_emits_a_findings_list(self):
+    def test_json_from_the_command_line_emits_a_findings_list(self):
         result = self._run("--json")
         assert result.returncode == 0
         assert json.loads(result.stdout)["findings"] == []
