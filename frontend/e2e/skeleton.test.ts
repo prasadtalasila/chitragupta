@@ -82,8 +82,9 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
   });
 
   it("brings the last card's buttons whole into view with the wheel, though the text has no more to scroll", async () => {
-    const seen = () => page.$$eval("[data-edit-side] [data-card-group]", (groups) => {
-      const last = groups.at(-1)!;
+    // Read in one go: a redraw between finding the cards and reading them leaves cards that are in no list.
+    const seen = () => page.evaluate(() => {
+      const last = [...document.querySelectorAll("[data-edit-side] [data-card-group]")].at(-1)!;
       return last.getBoundingClientRect().bottom <= last.closest("ul")!.parentElement!.getBoundingClientRect().bottom;
     });
     expect(await seen()).toBe(false);

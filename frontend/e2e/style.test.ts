@@ -172,6 +172,7 @@ async function still(page: Page): Promise<void> {
 }
 
 async function pressRole(page: Page, role: string, label: string): Promise<void> {
-  const found = await page.waitForSelector(`::-p-aria([name="${label}"][role="${role}"])`);
-  await found!.click();
+  // Not ::-p-aria: Firefox searches its accessibility tree anew for each look, over a second at rest and without end on a
+  // busy machine.
+  await page.locator(`[role="${role}"]::-p-text(${label})`).click();
 }

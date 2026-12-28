@@ -388,6 +388,7 @@ the page: 8 dispatched end-to-end runs with it passed in both browsers.
 | `authored.test.ts`, the "Filed under" toast | once | The toast's text and the console's last lines |
 | `touch.test.ts`, a graph node in "opens and closes a topic group" | once, in Chrome | Nothing more than the timeout |
 | `screen-sizes.test.ts`, the toolbar's one row at 768 x 1024 | once, in Chrome | How many rows it had, or the buttons in order; it may be read before the toolbar settles |
+| `tint-author.test.ts`, the author's name after a tap in "names it clear of Edit here" | once, in Firefox under heavy load | The marked paragraph, Edit here, the selection, open dialogs, the focus |
 | `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | once | Nothing more than the failed check |
 
 `tests/test_content_guard.py`'s end-to-end tests run a nested pytest,

@@ -46,7 +46,8 @@ export async function words(page: Page, selector: string, index = 0): Promise<[n
   );
 }
 
-export const rested = (page: Page, ms = 600) => page.evaluate((wait) => new Promise((done) => setTimeout(done, wait)), ms);
+// Two frames as well: a scroll is told of with the next frame, which a busy browser may draw later than the time given.
+export const rested = (page: Page, ms = 600) => page.evaluate((wait) => new Promise<void>((done) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => done())), wait)), ms);
 export const chosen = (page: Page) => page.$$eval(CHOSEN, (found) => found.map((each) => Number((each as HTMLElement).dataset.line)));
 
 export async function cursorLine(page: Page): Promise<string> {

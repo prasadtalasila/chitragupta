@@ -5,6 +5,7 @@ import type { ElementHandle, HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { answered } from "./page-checks";
 
 const SURVEY = "content/drafts/dt-overview/survey.md";
 const AT = "#/drafts/dt-overview/survey";
@@ -225,11 +226,13 @@ describe("a draft's versions and backups, on a copy of the sample project", () =
   });
 
   it("brings a deleted draft back from the downloaded file on Home, as it was at the snapshot", async () => {
+    await go(page, "#/", "[data-home-restore]:not([disabled])");
+    // Versions asks for the draft's backups again after each upload, and would find no draft.
+    await answered(page);
     rmSync(join(app.project, SURVEY));
     // A restore saves only what it would change.
     appendFileSync(steering(), MINE);
     for (const name of backups(app.project)) rmSync(join(app.project, name));
-    await go(page, "#/", "[data-home-restore]:not([disabled])");
     await page.click("[data-home-restore]");
     await page.waitForSelector(RESTORE);
     await choose(page, downloaded());

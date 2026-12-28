@@ -47,7 +47,7 @@ describe("Figures, Working notes and Upkeep on a copy of the sample project", ()
     expect(app.problems).toEqual([]);
   });
 
-  it("lists the draft's figures, draws one's picture, and files the check on them", async () => {
+  it("lists the draft's figures, draws one's picture, and files the check on them", { timeout: 3 * LOOK }, async () => {
     app.expected.push("503 /api/figure/look");
     plantFigures(app);
     edit(app, `${FIGURES}/flow.tex`, (text) => text.replace(/%% cg-figstyle:begin[\s\S]*?cg-figstyle:end[^\n]*\n/, ""));
@@ -66,7 +66,7 @@ describe("Figures, Working notes and Upkeep on a copy of the sample project", ()
     expect(app.problems).toEqual([]);
   });
 
-  it("takes a picture away once the figure is another", async () => {
+  it("takes a picture away once the figure is another", { timeout: 2 * LOOK }, async () => {
     if ((await page.$(`${FLOW} img`)) === null) return;
     edit(app, `${FIGURES}/flow.tex`, (text) => text.replace("Intake", "Take in"));
     await page.reload();

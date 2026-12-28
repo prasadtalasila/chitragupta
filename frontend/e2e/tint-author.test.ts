@@ -5,6 +5,7 @@ import { writeAsAnaAndBen } from "./authors-kit";
 import { spot } from "./citekey-kit";
 import { SLOW } from "./docs-shots";
 import { type App, FIREFOX, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { answered, saying } from "./page-checks";
 import { byMouse, byTouch, longPress, sized } from "./popup-kit";
 import { box, chosen, EDIT_HERE, middle, openDraft, overlap, PHONE, READ, rested } from "./read-kit";
 
@@ -49,7 +50,14 @@ const gone = (page: Page, selector: string) => page.waitForFunction((found) => !
 
 // Named in whole inside the screen, with Edit here drawn, on top and not under it.
 async function bothShown(page: Page, title: string): Promise<void> {
-  await page.waitForSelector(AUTHOR);
+  await saying(page, page.waitForSelector(AUTHOR), () => ({
+    chosen: document.querySelector("[data-chosen]")?.textContent?.slice(0, 60) ?? null,
+    editHere: document.querySelector("[data-edit-chosen]") !== null,
+    selected: document.getSelection()?.toString().slice(0, 60),
+    tinted: document.querySelectorAll("mark.agent-tint").length,
+    dialogs: [...document.querySelectorAll('[role="dialog"]')].map((each) => each.textContent?.slice(0, 80)),
+    focus: document.activeElement?.outerHTML.slice(0, 100),
+  }));
   await page.waitForSelector(EDIT_HERE);
   await rested(page, 300);
   const [author, edit] = await Promise.all([box(page, AUTHOR), box(page, EDIT_HERE)]);
@@ -75,6 +83,7 @@ describe("who wrote a tinted word, by touch at 390px", () => {
     await sized(page, PHONE);
     await page.locator('[role="tab"]::-p-text(Draft)').click();
     await page.waitForSelector(MARK, { visible: true });
+    await answered(page);
   }, SLOW);
   afterAll(() => app?.close());
 
@@ -206,6 +215,9 @@ describe("who wrote a tinted word, by touch at 390px", () => {
   it("a citekey tapped in Edit has its preview without the hint too", async () => {
     await page.locator('[role="toolbar"][aria-label="Draft"] [data-mode="edit"]').click();
     await page.waitForSelector("[data-edit-side] .cm-content", { visible: true });
+    // The mouse last pressed Edit and rests there: as the cards come in and move the page, Chrome tells of it again, which
+    // ends what the finger began.
+    await answered(page);
     await rested(page);
     const { x, y } = await spot(page, { after: "both ways [" });
     await byTouch(page, [x, y]);
