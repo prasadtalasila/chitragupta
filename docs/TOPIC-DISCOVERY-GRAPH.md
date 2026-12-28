@@ -31,21 +31,21 @@ Four constraints govern every change to the graph views.
    questions, and their disagreement is itself a discovery cue. No view
    fuses them into one weight, one ring, one partition or one path length.
 4. **Reproducible pictures.** The same artefact and the same settings
-   give the same picture: a `circle` placement refined by `cose` with
-   `randomize: false`, and a `concentric` layout by hop once a topic is
-   pinned. Every setting is in the route's query, so a link reopens the
-   same view.
+   give the same picture: a circle around each topic chosen, by
+   `cytoscape-cise` with `randomize: false`, or the groups in a ring, by
+   `cose` once one is open. Every setting is in the route's query, so a
+   link reopens the same view.
 
 ---
 
 ## 2. What is stored, what is served, what the browser does
 
 **The rule.** A number a reader could screenshot and quote in a paper is
-a claim about the corpus, so the `topic-graph` stage computes it once and
-stores it in `content/topic_graph.json`. A number that depends on the
-reader's settings (the Groups cut, a hop count, a family, an origin
-filter) is computed by the core when the screen asks for it, never by
-the browser.
+a claim about the corpus, so the `topic-graph` stage computes it once
+and stores it in `content/topic_graph.json`. A number that depends on
+the reader's settings (the Groups cut, a number of steps, a family, an
+origin or a least number of papers) is computed by the core when the
+screen asks for it, never by the browser.
 
 **Stored by the stage** (`chitragupta/core/corpus/enrich/topic_graph.py`):
 
@@ -60,14 +60,14 @@ the browser.
 edge families, the merge tree, `uncovered` and each topic's brokerage.
 It leaves out the three larger stored fields: `--why`, `--clusters` and
 `--path` read them in the core, and the screen asks those views for
-their answers. The Groups cut, the hop rings and the bridges between
-opened topics are the core's `--groups`, `--hops` and `--compare`.
+their answers. The Groups cut and the topics around the chosen ones, in
+their order, are the core's `--groups` and `--around`.
 
-**In the browser:** rendering, pan and zoom, hover and click-latched
-highlighting, type-ahead and pins, the layouts, the table's sort, and
-marking which hops of a path leave the current origin filter (the
-stored next-hop matrices span the whole graph, so the core's `--path`
-does not take `--origins`).
+**In the browser:** rendering, pan and zoom, type-ahead, the layouts, the
+table's sort, listing the papers two topics both hold, and marking which
+hops of a path leave the current filters (the stored next-hop matrices
+span the whole graph, so the core's `--path` takes neither `--origins`
+nor `--min-papers`).
 
 **When a new field may be stored.** All three must hold:
 
@@ -98,8 +98,8 @@ proposal can start from the recorded reasoning.
   screen cannot print them. `discover --why` prints the gate threshold.
 - **PageRank and betweenness in `analysis`.** The stored brokerage
   covers degree, ego density, effective size and constraint only.
-- **A cluster-aware layout (`cytoscape-cise`) and a relax layout
-  (`cytoscape-fcose`).** Both are extra npm packages in the canvas chunk.
+- **A relax layout (`cytoscape-fcose`).** One more npm package in the
+  canvas chunk, beside `cytoscape-cise`.
 - **Origin as border style.** Origin is node colour today. Border style
   would free the fill for cluster membership and survives colour-vision
   differences better.
@@ -124,6 +124,7 @@ why `topic_mcl.py` has its own loop, pinned by `mcl_cases.json`.
 For rendering, no. networkx draws static matplotlib figures. The
 interactive canvas (compound nodes, collapse, hover, pins) is what
 cytoscape.js is for, bundled from npm into the graph view's own chunk.
-The screen uses cytoscape's `circle`, `cose` and `concentric` layouts,
-and highlights the latched or hovered topic's neighbourhood over the
-drawn elements, which belongs to rendering.
+The screen uses the `cytoscape-cise` layout for the topics around a
+choice, with two corrections of its own: the chosen topic goes to the
+middle of its circle, and circles with no link between them stand side by
+side. It uses `cose` for open groups.

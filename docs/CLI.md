@@ -298,7 +298,7 @@ show`. A document with several shapes says which in `view`:
 
 | Command | `view` |
 | --- | --- |
-| `corpus discover` | `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`, `clusters`, `path` or `compare` |
+| `corpus discover` | `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`, `clusters`, `path`, `compare` or `around` |
 | `corpus ledger` | `summary`, `item`, `items`, `found`, `collections` or `no_ledger` |
 | `corpus citations` | `network`, `fields`, `paper` or `no_network` |
 | `review agenda`, `review digest` | `report`, or `recheck` for a `--baseline` comparison. Their filed `.json` is always a `report` |
@@ -969,10 +969,14 @@ resolution ladder; [EXPLORE-CLI.md](EXPLORE-CLI.md) walks the views.
 | `--clusters` | -- | The stored MCL partitions of both edge families and where they disagree |
 | `--inflation X` | `2.0` | Which stored inflation `--clusters` reads (1.2 to 4.0 by 0.1) |
 | `--path TOPIC TOPIC` | -- | The strongest chain between two topics over one family, each hop with its evidence. Requires `--family`; "no path" exits `0` |
-| `--family F` | -- | `overlap` or `semantic`, never one fused weight. Required by `--path`; optional on `--hops` |
+| `--family F` | -- | `overlap` or `semantic`, never one fused weight. Required by `--path`; optional on `--hops` and `--around` |
 | `--why TOPIC TOPIC` | -- | Why there is no overlap edge between two topics, with the stored threshold |
 | `--hops N` | -- | With a phrase: the topic's neighbourhood as rings by hop distance. `N` is a positive count or `all` |
-| `--origins LIST` | every class | Only topics of these origins: `seed`, `keyword`, `corroborated`, `emergent`. **`seed` and `keyword` each include the corroborated topics**, so `corroborated` alone asks for that intersection. Composes with every view but `--path` (exit `2`). An unknown class exits `1` |
+| `--around TOPIC [TOPIC ...]` | -- | These topics, by their exact labels in any case, then the topics linked to them: nearest first, then those sharing most papers. A label the graph lacks is named at the end, with exit `0` |
+| `--steps N` | `1` | With `--around`: how many links away to go, a positive count or `all` |
+| `--limit N` | all | With `--around`: show N topics, counting the ones you named, which are never left out |
+| `--min-papers N` | `1` | Only topics with at least N papers. Composes with every view but `--path` (exit `2`); a topic named with `--around` always stays |
+| `--origins LIST` | every class | Only topics of these origins: `seed`, `keyword`, `corroborated`, `emergent`. **`seed` and `keyword` each include the corroborated topics**, so `corroborated` alone asks for that intersection. Composes with every view but `--path` (exit `2`); a topic named with `--around` always stays. An unknown class exits `1` |
 | `--out FILE` | -- | Also write the topic view as a Markdown overview: papers, linked topics, and verbatim member-paper snippets |
 | `--k N` | `5` | Results to show when falling back to paper search. With `[retrieval].spelling_correction` on, that search notes any correction on stderr |
 
@@ -981,12 +985,14 @@ chitragupta corpus discover "digital twin" --out overview.md
 chitragupta corpus discover --paper kritzinger_digital_2018
 chitragupta corpus discover --compare "digital twin" "physical twin" "application"
 chitragupta corpus discover --path "digital twin" "devops" --family overlap
+chitragupta corpus discover --around "digital twin" "devops" --steps 2 --limit 30
 ```
 
 One view per call: a phrase, `--paper`, `--groups`, `--compare`,
-`--clusters`, `--path` and `--why` each exit `2` beside another. So do
-`--hops` without a phrase, `--family` without `--hops` or `--path`,
-`--out` without a phrase, and `--k` below 1.
+`--clusters`, `--path`, `--around` and `--why` each exit `2` beside
+another. So do `--hops` without a phrase, `--family` without `--hops`,
+`--path` or `--around`, `--steps` or `--limit` without `--around`, `--out`
+without a phrase, and `--k`, `--limit` or `--min-papers` below 1.
 
 Exits `1` when the graph artefact is missing, cannot be read whole, or
 predates what the view needs (naming the stage to run), when a view
@@ -1021,6 +1027,11 @@ shows the same network in the webapp.
 | `--paper ID` | -- | Show one paper in full, by its citekey or OpenAlex ID: its values, what it cites and what cites it |
 | `--sort NAME` | most corpus links first | Order by `name` or by any attribute `--fields` lists. Unknown values come last |
 | `--desc` | off | With `--sort`: highest first |
+| `--around ID` | -- | Show only this paper and the papers it cites or that cite it. Repeatable: with two, everything linked to either. The papers you name come first, then the most linked |
+| `--direction D` | `both` | With `--around`: `cited-by` for the papers that cite it, `cites` for the ones it cites |
+| `--min-cited-by N` | `1` | With `--around`: of the papers that cite it, those with at least N links in the network |
+| `--min-cites N` | `1` | With `--around`: the same for the papers it cites |
+| `--limit N` | all | With `--around`: show N papers, counting the ones you named, which are never left out |
 
 ```console
 $ chitragupta corpus citations --missing
@@ -1075,6 +1086,22 @@ A value the network does not have is unknown, never zero. A filter hides
 the papers it cannot judge, and the last line counts them: `9 of 11
 papers. 1 hidden: cited_by_count unknown.`
 
+A filter never hides a paper you name with `--around`:
+
+```console
+$ chitragupta corpus citations --around sample_dt_sync_2023 --direction cites
+sample_dt_sync_2023      sample_dt_sync_2023      corpus    2
+sample_std_interop_2021  sample_std_interop_2021  corpus    3
+W1000000001              Holm 2017                external  4
+W1000000002              Iversen 2019             external  3
+W1000000003              Juul 2018                external  3  retracted
+
+5 of 5 papers around sample_dt_sync_2023.
+```
+
+`--paper` gives a paper with no year an estimated one, between the newest
+paper it cites and the first that cites it, and says which two.
+
 `--missing` and `--influential` set filters and a sort of their own, and
 combine with `--filter`, `--find` and `--sort`. `--paper` and `--fields`
 each print their own answer and ignore the other options. When your
@@ -1085,8 +1112,9 @@ Exits `0` when no paper matches. Exits `1` when the file is there but
 cannot be used, with the reason on stderr, and when `--paper` names a
 paper the network does not hold. Exits `2` on a filter, sort or preset
 the network lacks the attribute for, on a value of the wrong kind, and
-on `--missing` with `--influential`. With no ledger yet, corpus papers
-show without their titles and DOIs.
+on `--missing` with `--influential`, on `--around` with either of them,
+`--paper` or `--fields`, and on its four options without it. With no
+ledger yet, corpus papers show without their titles and DOIs.
 
 ### 📎 `chitragupta corpus pdf`
 

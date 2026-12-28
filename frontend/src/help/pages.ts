@@ -34,7 +34,7 @@ export const SCREEN_HELP: Readonly<Record<Exclude<Screen, "corpus" | "draft">, H
 };
 
 const CORPUS = ui("-corpus");
-const TOPICS = explore("-the-grouped-opening-view");
+const TOPICS = explore("-the-graph-around-the-topics-you-choose");
 const CITATIONS = explore("-citations-what-your-corpus-cites-and-what-cites-it");
 
 export const CORPUS_HELP: Readonly<Record<string, HelpPlace>> = {

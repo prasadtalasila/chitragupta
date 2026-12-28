@@ -10,6 +10,9 @@ cytoscape.use(cise);
 const APART = 30;
 // The shortest link from a chosen topic, long enough to be pressed between the two.
 const REACH = 90;
+const STARTS = 12;
+// Room for a topic in a ring.
+const SLOT = 60;
 
 export interface Point {
   x: number;
@@ -26,6 +29,9 @@ export interface Link {
   b: string;
   family: Family;
 }
+
+type Sized = Near & { radius: number };
+type Pair = Pick<Link, "a" | "b">;
 
 export type Places = Record<string, Point>;
 
@@ -82,15 +88,64 @@ function spread(cy: Core, topics: readonly Near[], chosen: readonly string[]): v
   cy.nodes().positions((node) => ({ x: node.position("x") * by, y: node.position("y") * by }));
 }
 
-export function circlesOf(topics: readonly (Near & { radius: number })[], links: readonly { a: string; b: string }[], chosen: readonly string[]): Places {
+// How many topics lie on a link between two others.
+function covered(places: Places, topics: readonly Sized[], links: readonly Pair[]): number {
+  const over = ({ a, b }: Pair) => {
+    const [from, to] = [places[a]!, places[b]!];
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    return topics.filter(({ label, radius }) => {
+      if (label === a || label === b) return false;
+      const at = places[label]!;
+      const along = Math.max(0, Math.min(1, ((at.x - from.x) * dx + (at.y - from.y) * dy) / Math.max(dx * dx + dy * dy, 1)));
+      return Math.hypot(at.x - from.x - along * dx, at.y - from.y - along * dy) <= radius;
+    }).length;
+  };
+  return links.reduce((sum, link) => sum + over(link), 0);
+}
+
+// The topics the chosen ones share in a ring, the chosen ones around it, and what lies further outside both.
+function ringed(topics: readonly Sized[], turn: number): Places {
+  const steps = (keep: (step: number) => boolean) => topics.filter(({ step }) => keep(step));
+  const [chosen, shared, further] = [steps((step) => step === 0), steps((step) => step === 1), steps((step) => step > 1)];
+  const inner = Math.max(REACH, (shared.length * SLOT) / (2 * Math.PI));
+  const outer = Math.max(4 * inner, (further.length * SLOT) / (2 * Math.PI));
+  const ring = (of: readonly Sized[], radius: number, from: number) =>
+    of.map(({ label }, index) => {
+      const angle = from + (2 * Math.PI * index) / of.length;
+      return [label, { x: radius * Math.cos(angle), y: radius * Math.sin(angle) }] as const;
+    });
+  return Object.fromEntries([...ring(shared, inner, (2 * Math.PI * turn) / (STARTS * Math.max(shared.length, 1))), ...ring(chosen, 2.5 * inner, 0), ...ring(further, outer, 0.1)]);
+}
+
+// Where every topic is shared, CiSE has no circle to keep a chosen one off the links of the rest: then the clearest of a few rings.
+export function circlesOf(topics: readonly Sized[], links: readonly Pair[], chosen: readonly string[]): Places {
   if (!topics.length) return {};
+  const clusters = clustersOf(topics, links, chosen);
+  let best = laidOut(topics, links, chosen, clusters);
+  if (clusters.length || chosen.length < 2) return best;
+  let fewest = covered(best, topics, links);
+  for (let turn = 1; turn < STARTS && fewest; turn += 1) {
+    const places = ringed(topics, turn);
+    const over = covered(places, topics, links);
+    if (over < fewest) [best, fewest] = [places, over];
+  }
+  return best;
+}
+
+function laidOut(topics: readonly Sized[], links: readonly Pair[], chosen: readonly string[], clusters: string[][]): Places {
   const cy = cytoscape({
     headless: true,
     styleEnabled: true,
     style: [{ selector: "node", style: { width: "data(size)", height: "data(size)" } }],
     elements: [...topics.map(({ label, radius }) => ({ data: { id: label, size: radius * 2 } })), ...links.map(({ a, b }, index) => ({ data: { id: `link ${index}`, source: a, target: b } }))],
   });
-  const clusters = clustersOf(topics, links, chosen);
+  // CiSE goes on from where the topics stand, and leaves in one line those that all start at one place: the chosen ones
+  // start around the others.
+  cy.nodes().positions((node, index) => {
+    const at = chosen.indexOf(node.id());
+    const [angle, radius] = at < 0 ? [2.4 * index, 120] : [(2 * Math.PI * at) / chosen.length, 300];
+    return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
+  });
   cy.layout({
     name: "cise",
     clusters,

@@ -53,6 +53,19 @@ describe("the circles of the topic graph", () => {
     for (const [index, one] of found.entries()) for (const other of found.slice(index + 1)) expect(apart(one, other)).toBeGreaterThanOrEqual(2 * RADIUS);
   });
 
+  it.each([[2, 1], [2, 3], [2, 8], [3, 3], [3, 7]])("draw no link through another topic where %i choices share all their %i others", (many, count) => {
+    const [chosen, both] = [names("c", many), names("s", count)];
+    const links = [...chosen.flatMap((label) => joined(label, both)), ...chosen.flatMap((a, index) => joined(a, chosen.slice(index + 1)))];
+    const found = circlesOf(topics(chosen, both), links, chosen);
+    for (const { a, b } of links) {
+      for (const label of [...chosen, ...both].filter((one) => one !== a && one !== b)) {
+        const [from, to, at] = [found[a]!, found[b]!, found[label]!];
+        const along = Math.max(0, Math.min(1, ((at.x - from.x) * (to.x - from.x) + (at.y - from.y) * (to.y - from.y)) / apart(from, to) ** 2));
+        expect(apart(at, { x: from.x + along * (to.x - from.x), y: from.y + along * (to.y - from.y) }), `${label} on ${a} to ${b}`).toBeGreaterThan(RADIUS);
+      }
+    }
+  });
+
   it.each([1, 2, 4])("leave a link of %i others long enough to press", (count) => {
     const near = names("n", count);
     const found = circlesOf(topics(["one"], near), joined("one", near), ["one"]);
