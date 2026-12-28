@@ -21,6 +21,7 @@ export const DATA = data as unknown as {
   reviews: CitationsNetwork;
   none: CitationsNetwork;
   yearDesc: CitationsNetwork;
+  around: Record<"one" | "two" | "reviews" | "none" | "alone" | "gone", CitationsNetwork>;
   paper: Record<string, CitationsPaper>;
 };
 
@@ -34,7 +35,16 @@ export function refusal(code: string, message: string): client.Refusal {
   return new client.Refusal(code, message, { reason: code, message } as never);
 }
 
+function aroundFor(chosen: readonly string[], filters: readonly string[]): CitationsNetwork {
+  if (chosen.includes("gone")) return DATA.around.gone;
+  if (chosen.includes(ANOMALY)) return DATA.around.alone;
+  if (filters.includes(POSTERS)) return DATA.around.none;
+  if (filters.length) return DATA.around.reviews;
+  return chosen.length > 1 ? DATA.around.two : DATA.around.one;
+}
+
 export function answerFor(ask: Ask): CitationsNetwork {
+  if (ask.around) return aroundFor(ask.around as readonly string[], (ask.filter as readonly string[] | undefined) ?? []);
   if (ask.sort) return { ...DATA.yearDesc, sort: ask.sort as string, desc: ask.desc === "true" };
   const filters = ask.filter as readonly string[] | undefined;
   if (filters?.includes(POSTERS)) return DATA.none;

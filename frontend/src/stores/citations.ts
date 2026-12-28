@@ -4,14 +4,12 @@ import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { getCitations, getCitationsPaper } from "@/api/citations";
 import { Refusal } from "@/api/client";
 import type { CitationsAbsent, CitationsNetwork, CitationsPaper, Preset } from "@/api/generated/corpus/citations";
-import type { Placed } from "@/citations/places";
-import { type CitationsSettings, defaults, nameOf } from "@/citations/query";
+import { type CitationsSettings, defaults, nameOf, type Side } from "@/citations/query";
 import { NAME } from "@/citations/values";
 
 import { logged } from "./console";
 import { letGo } from "./letGo";
 import { type Loaded, loaded } from "./loaded";
-import type { Viewport } from "./topics";
 
 export type Section = "links";
 
@@ -22,9 +20,26 @@ function saidGone(error: unknown): never {
   throw error;
 }
 
+const counted = (found: CitationsNetwork) => `${found.papers.length} of ${found.around?.total ?? found.total} papers`;
+
+function askOf(settings: CitationsSettings) {
+  const find = settings.find.trim();
+  const around = settings.around.length > 0;
+  return {
+    filter: settings.filters.length ? [...settings.filters] : undefined,
+    find: find || undefined,
+    around: around ? [...settings.around] : undefined,
+    direction: around && settings.direction !== "both" ? settings.direction : undefined,
+    min_cited_by: around && settings.minCitedBy > 1 ? String(settings.minCitedBy) : undefined,
+    min_cites: around && settings.minCites > 1 ? String(settings.minCites) : undefined,
+  };
+}
+
 function loads(settings: CitationsSettings) {
   // False empties `whole`, and with it `shown` and `paper`, so a new visit asks them of the file as it is then.
   const inside = ref(false);
+  // Whether the graph is on screen: only the view shown asks for its papers.
+  const drawing = ref(false);
   const answers = ref(0);
   const whole = loaded<CitationsAbsent | CitationsNetwork>(() => (inside.value ? { key: "", run: () => getCitations({}) } : null));
   // The importer may have rewritten the file, so what was read from the old one is asked again.
@@ -47,18 +62,26 @@ function loads(settings: CitationsSettings) {
   }
 
   const ask = computed(() => {
-    const find = settings.find.trim();
-    if (!settings.filters.length && !find && settings.sort === null) return null;
-    return { filter: [...settings.filters], find: find || undefined, sort: settings.sort ?? undefined, desc: settings.desc ? "true" : undefined };
+    const asking = { ...askOf(settings), sort: settings.sort ?? undefined, desc: settings.desc ? "true" : undefined };
+    return Object.values(asking).some(Boolean) ? asking : null;
   });
   const shown: Loaded<CitationsNetwork> = loaded(
     () => {
       const [all, asking] = [network.value, ask.value];
-      if (all === null) return null;
+      if (all === null || drawing.value) return null;
       const key = `${answers.value} ${JSON.stringify(asking)}`;
       if (asking === null) return { key, run: () => Promise.resolve(all) };
       const run = () => getCitations(asking).then((found) => present<CitationsNetwork>(found));
-      return { key, run: () => logged("corpus citations", run(), { open: false, brief: (found) => `${found.papers.length} of ${found.total} papers` }) };
+      return { key, run: () => logged("corpus citations", run(), { open: false, brief: counted }) };
+    },
+    { keep: true },
+  );
+  const graph: Loaded<CitationsNetwork> = loaded(
+    () => {
+      if (network.value === null || !drawing.value || !settings.around.length) return null;
+      const asking = { ...askOf(settings), limit: settings.many === null ? undefined : String(settings.many) };
+      const run = () => getCitations(asking).then((found) => present<CitationsNetwork>(found));
+      return { key: `${answers.value} ${JSON.stringify(asking)}`, run: () => logged("corpus citations", run(), { open: false, brief: counted }) };
     },
     { keep: true },
   );
@@ -71,23 +94,42 @@ function loads(settings: CitationsSettings) {
   const newest = shallowRef<CitationsNetwork | null>(null);
   watch(network, (found) => (newest.value = found), { flush: "sync" });
   watch(() => shown.value, (found) => (newest.value = found ?? newest.value), { flush: "sync" });
-  return { adopted, inside, network, newest, whole, shown, paper };
+  watch(() => graph.value, (found) => (newest.value = found ?? network.value ?? newest.value), { flush: "sync" });
+  // The importer rewrote the file after `whole` was read, so the names and what a search offers are behind the graph.
+  watch(
+    () => graph.value,
+    (found) => {
+      const known = new Set(network.value?.papers.map((each) => each.id));
+      if (found?.papers.some((each) => !known.has(each.id))) whole.retry();
+    },
+  );
+  return { adopted, inside, drawing, newest, whole, shown, graph, paper };
 }
 
 export const useCitationsStore = defineStore("citations", () => {
   const settings = reactive<CitationsSettings>(defaults());
-  // The canvas's zoom and pan, and where its papers stand, kept outside the URL.
-  const viewport = ref<Viewport | null>(null);
-  // The pane's width when the canvas last fitted itself to it; null once the person has moved the view.
-  const fittedTo = ref<number | null>(null);
-  const placed = shallowRef<Placed | null>(null);
-  const { adopted, inside, newest, whole, shown, paper } = loads(settings);
+  // How much + and − have drawn out the citation axis.
+  const stretch = ref(1);
+  const { adopted, inside, drawing, newest, whole, shown, graph, paper } = loads(settings);
   const names = computed(() => (newest.value?.fields ?? []).map((field) => field.name));
   // Grows when the settings are replaced as a whole, so text still being typed is dropped and not sent after them.
   const resets = ref(0);
   const section = ref<Section | null>(null);
-  // The core's answer leaves out the chosen paper: a filter, or words to find, hide it.
-  const hidden = computed(() => shown.state === "ready" && settings.sel !== null && !shown.value!.papers.some((one) => one.id === settings.sel));
+  // The core's answer leaves out the selected paper: a filter, words to find, or what the graph draws.
+  const hidden = computed(() => {
+    const now = drawing.value ? graph : shown;
+    return now.state === "ready" && settings.sel !== null && !now.value!.papers.some((one) => one.id === settings.sel);
+  });
+  // Papers the network no longer has, taken out of the choice and named once.
+  const dropped = ref<string[]>([]);
+  watch(
+    () => (graph.value ?? shown.value)?.around?.missing,
+    (missing) => {
+      if (!missing?.length) return;
+      settings.around = settings.around.filter((one) => !missing.includes(one));
+      dropped.value = missing;
+    },
+  );
   watch(() => settings.sel, () => (section.value = null), { flush: "sync" });
 
   return {
@@ -98,9 +140,10 @@ export const useCitationsStore = defineStore("citations", () => {
     shown,
     paper,
     newest,
-    viewport,
-    fittedTo,
-    placed,
+    graph,
+    drawing,
+    dropped,
+    stretch,
     resets,
     // Nothing is read before the group is entered, and a view a new width mounts again has not left it.
     enter(): void {
@@ -109,6 +152,7 @@ export const useCitationsStore = defineStore("citations", () => {
     leave(): void {
       inside.value = false;
       section.value = null;
+      dropped.value = [];
       adopted();
     },
     checkAgain(): void {
@@ -139,8 +183,27 @@ export const useCitationsStore = defineStore("citations", () => {
     // A refusal may be the sort's, so the sort goes with the filters; else only one the network lacks does.
     clearFilters(): void {
       const kept = shown.state !== "error" && (settings.sort === NAME || names.value.includes(settings.sort ?? ""));
-      Object.assign(settings, { filters: [], find: "", ...(kept ? {} : { sort: null, desc: false }) });
+      Object.assign(settings, { filters: [], find: "", direction: "both", minCitedBy: 1, minCites: 1, ...(kept ? {} : { sort: null, desc: false }) });
       resets.value += 1;
+    },
+    addAround(id: string): void {
+      dropped.value = [];
+      if (!settings.around.includes(id)) settings.around = [...settings.around, id];
+    },
+    removeAround(id: string): void {
+      dropped.value = [];
+      settings.around = settings.around.filter((one) => one !== id);
+    },
+    // The last direction left is refused: a graph of the chosen papers alone says nothing.
+    setDirection(side: Side, on: boolean): boolean {
+      const other: Side = side === "cites" ? "cited-by" : "cites";
+      if (!on && settings.direction === side) return false;
+      if (on && settings.direction === other) settings.direction = "both";
+      else if (!on) settings.direction = other;
+      return true;
+    },
+    setMany(many: number | null): void {
+      settings.many = many;
     },
     // `first`: whether a first click on this name runs highest first; the next one reverses the sort last asked for.
     sortBy(name: string, first: boolean): void {

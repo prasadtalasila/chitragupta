@@ -25,7 +25,7 @@ import { useShownCitation } from "./useShownCitation";
 // Its own chunk: cytoscape loads when the graph view first shows, never with the table.
 const CitationsCanvas = defineAsyncComponent(() => import("./CitationsCanvas.vue"));
 
-defineProps<{ view: CitationsView }>();
+const props = defineProps<{ view: CitationsView }>();
 const route = useRoute();
 const router = useRouter();
 const citations = useCitationsStore();
@@ -51,6 +51,11 @@ watch(
     if (!sameQuery(query, route.query)) void router.replace({ path: route.path, query: withShown(withPaper(query, route.query), route.query) });
   },
   { deep: true },
+);
+watch(
+  () => props.view,
+  (view) => (citations.drawing = view === "graph"),
+  { immediate: true, flush: "sync" },
 );
 citations.enter();
 prepare();
