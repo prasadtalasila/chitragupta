@@ -705,6 +705,42 @@
       ],
       "additionalProperties": false
     },
+    "NextEntry": {
+      "title": "NextEntry",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "enum": [
+            "scope",
+            "skeleton-planned",
+            "skeleton",
+            "expanding",
+            "unwritten",
+            "gate",
+            "unchecked",
+            "unreviewed",
+            "review-stale",
+            "findings",
+            "render",
+            "library-changed",
+            "done"
+          ],
+          "type": "string"
+        },
+        "said": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "said",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
     "OrphanEntry": {
       "title": "OrphanEntry",
       "type": "object",
@@ -1320,6 +1356,16 @@
               "type": "null"
             }
           ]
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NextEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -1339,7 +1385,8 @@
         "stage",
         "skeleton",
         "language",
-        "references_heading"
+        "references_heading",
+        "next"
       ],
       "additionalProperties": false
     },

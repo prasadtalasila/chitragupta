@@ -76,6 +76,7 @@ class TestTaskRules:
         assert entry["reason"] == "No dossier for this draft."
         assert entry["dossier_missing"] is True
         assert entry["title"] == "A survey"
+        assert entry["next"] is None
 
     def test_a_scope_with_no_genre_says_so(self, draft):
         dossier.init(draft, "survey")
@@ -84,6 +85,20 @@ class TestTaskRules:
         entry = entry_of(draft)
         assert entry["reason"] == "scope.md records no genre, so this draft's steps are not known."
         assert entry["dossier_missing"] is False
+        assert entry["next"] is None
+
+    def test_a_new_dossier_needs_its_scope_first(self, draft):
+        dossier.init(draft, "survey")
+        assert entry_of(draft)["next"] == {
+            "rule": "scope",
+            "said": "describe what this draft is about.",
+            "evidence": "scope.md lacks the reader or what it covers.",
+        }
+
+    def test_a_draft_no_ledger_can_check_is_told_to_sync(self, draft):
+        dossier.init(draft, "survey")
+        fill_scope(draft, {"reader": "An engineer.", "covers": "Twins."})
+        assert entry_of(draft)["next"]["rule"] == "unchecked"
 
     def test_the_research_paper_has_no_table(self, draft):
         dossier.init(draft, "research-paper")
