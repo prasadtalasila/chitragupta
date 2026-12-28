@@ -384,7 +384,7 @@ A preset shows only when the network has the attributes it needs.
 ### 🔎 A paper's popup, and what an outside paper is
 
 The popup shows every value the network has for the chosen paper. **Open
-paper**, for a paper your ledger has, reads it [in the
+paper**, for a paper your corpus has, reads it [in the
 popup](#-the-details-popup).
 **Cites and cited by** opens the papers it cites and the papers that cite
 it, with how many of each are in your corpus; click one to choose it.
