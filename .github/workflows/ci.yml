@@ -362,9 +362,9 @@ jobs:
   e2e:
     name: Webapp end-to-end
     runs-on: ubuntu-26.04
-    # Over 94 finished runs to 2026-12-26: median 10.3 minutes, 90th percentile 13.2, longest 15.0;
-    # a slow runner was cut off at 15 with Firefox still running.
-    timeout-minutes: 25
+    # Over 94 finished runs to 2026-12-26: median 10.3 minutes, 90th percentile 13.2, longest 15.0. By 2026-12-28
+    # main took 21.3 and a pull request 17.1, then 25: a slow runner was cut off at 25 in the second it finished.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
