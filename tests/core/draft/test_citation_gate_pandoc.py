@@ -914,12 +914,9 @@ class TestPathologicalInputsStayLinear:
 
     @staticmethod
     def _seconds(text: str) -> float:
-        best = float("inf")
-        for _ in range(3):
-            start = time.perf_counter()
-            citation_gate.extract_citekeys(text)
-            best = min(best, time.perf_counter() - start)
-        return best
+        start = time.perf_counter()
+        citation_gate.extract_citekeys(text)
+        return time.perf_counter() - start
 
     @pytest.mark.timeout(120)
     @pytest.mark.parametrize(
@@ -974,7 +971,9 @@ class TestPathologicalInputsStayLinear:
         ],
     )
     def test_grows_linearly(self, make):
-        assert self._seconds(make(16)) < 40 * self._seconds(make(1)) + 0.5
+        small, large = make(1), make(16)
+        limit = 40 * min(self._seconds(small) for _ in range(3)) + 0.5
+        assert any(self._seconds(large) < limit for _ in range(3))
 
 
 SUFFIX_RULE = re.compile(r"""suffix(?:\.lower\(\))?\s*==\s*["']\.tex["']""")

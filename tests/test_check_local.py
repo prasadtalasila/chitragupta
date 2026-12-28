@@ -27,6 +27,14 @@ _INSTEAD_STEPS = {
     ),
 }
 
+# The lint job's own part of the test suite, which the script leaves to pytest.
+_SUITE_STEPS = (
+    "Name the runner image for the package cache",
+    "Restore the packages the parity tests need",
+    "Install what the parity tests and the source scans need",
+    "Run the parity tests and the source scans",
+)
+
 _INSTALL_PREFIXES = (
     "python -m pip install ",
     "npm install -g ",
@@ -67,7 +75,8 @@ def _script_steps(script_text: str) -> list[tuple[str, str, str]]:
 
 def _divergences(workflow_text: str, script_text: str) -> list[str]:
     jobs = yaml.safe_load(workflow_text)["jobs"]
-    steps = [step for job in _PINNED_JOBS if job in jobs for step in jobs[job]["steps"]]
+    every = [step for job in _PINNED_JOBS if job in jobs for step in jobs[job]["steps"]]
+    steps = [step for step in every if step.get("name") not in _SUITE_STEPS]
     problems = _unpinnable_steps(steps)
     ci_steps = [step for step in steps if "run" in step]
     local_steps = _script_steps(script_text)
@@ -135,6 +144,10 @@ class TestTheScriptMatchesTheLintJob:
     def test_the_script_states_at_least_one_step_of_each_shape(self):
         verbs = {verb for verb, _, _ in _script_steps(SCRIPT.read_text(encoding="utf-8"))}
         assert verbs == {"run", "need", "instead"}
+
+    def test_the_steps_left_to_pytest_are_still_the_lint_jobs(self):
+        steps = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))["jobs"]["lint"]["steps"]
+        assert set(_SUITE_STEPS) <= {step.get("name") for step in steps}
 
     def test_the_script_is_under_shellchecks_glob(self):
         assert SCRIPT.parent.name == "scripts" and SCRIPT.suffix == ".sh"

@@ -18,6 +18,9 @@ async function sized(page: Page, width: number, height: number, tier: string): P
   await page.waitForSelector(`body [data-tier="${tier}"]`);
 }
 
+// The page is told of a new size with the next frame, and draws what it made of it with the one after.
+const drawn = (page: Page) => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
+
 async function go(page: Page, hash: string, ready: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
   await page.waitForSelector(ready, { visible: true });
@@ -116,15 +119,24 @@ describe("a phone, a tablet and a wide screen", () => {
       const bar = document.querySelector(at)!;
       return bar.scrollWidth <= bar.clientWidth;
     }, {}, TOOLBAR);
-    const row = await page.$$eval(`${TOOLBAR} [data-tool-id]`, (all) => all.map((found) => found.getAttribute("data-tool-id")));
-    const tops = await page.$$eval(`${TOOLBAR} [data-tool]`, (all) => all.map((found) => found.getBoundingClientRect().top));
-    expect(new Set(tops).size).toBe(1);
-    const split = (await page.$(`${TOOLBAR} [data-mode="split"]`)) !== null;
-    let menu: (string | null)[] = [];
-    if (await page.$(`${TOOLBAR} [data-more]`)) {
+    await drawn(page);
+    const folded = (await page.$(`${TOOLBAR} [data-more]`)) !== null;
+    if (folded) {
       await page.locator(`${TOOLBAR} [data-more]`).click();
       await page.waitForSelector("[data-more-item]", { visible: true });
-      menu = await page.$$eval("[data-more-item]", (all) => all.map((found) => found.getAttribute("data-more-item")));
+    }
+    // Read at once: a tool that moved between the row and the menu would be in neither of two reads.
+    const { row, menu, tops, split } = await page.evaluate((at) => {
+      const ids = (selector: string, name: string) => [...document.querySelectorAll(selector)].map((found) => found.getAttribute(name));
+      return {
+        row: ids(`${at} [data-tool-id]`, "data-tool-id"),
+        menu: ids("[data-more-item]", "data-more-item"),
+        tops: [...document.querySelectorAll(`${at} [data-tool]`)].map((found) => found.getBoundingClientRect().top),
+        split: document.querySelector(`${at} [data-mode="split"]`) !== null,
+      };
+    }, TOOLBAR);
+    expect(new Set(tops).size).toBe(1);
+    if (folded) {
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector("[data-more-item]"));
     }

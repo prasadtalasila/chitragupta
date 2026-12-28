@@ -1,3 +1,4 @@
+import functools
 import inspect
 import io
 import json
@@ -176,6 +177,21 @@ def _plant(monkeypatch, verb, exc):
                 for name, value in list(vars(module).items()):
                     if value is original:
                         monkeypatch.setattr(module, name, planted)
+
+
+# Building a group's parser is most of the time of a call, and it holds nothing a planted refusal changes.
+@pytest.fixture(autouse=True, scope="module")
+def _each_parser_built_once():
+    with pytest.MonkeyPatch.context() as patch:
+        for name, module in list(sys.modules.items()):
+            build = getattr(module, "build_parser", None)
+            if (
+                name.startswith("chitragupta.cli")
+                and build
+                and not inspect.signature(build).parameters
+            ):
+                patch.setattr(module, "build_parser", functools.cache(build))
+        yield
 
 
 def _run(argv, capsys):

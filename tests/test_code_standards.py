@@ -119,8 +119,10 @@ class TestTheCliInProcess:
         assert scan.main([]) == 0
         assert "no findings" in capsys.readouterr().out.lower()
 
-    def test_json_emits_a_findings_list(self, scan, capsys):
-        assert scan.main(["--json"]) == 0
+    def test_json_emits_a_findings_list(self, scan, tmp_path, capsys):
+        path = tmp_path / "m.py"
+        path.write_text("x = 1\n", encoding="utf-8")
+        assert scan.main(["--json", str(path)]) == 0
         assert json.loads(capsys.readouterr().out)["findings"] == []
 
     def test_a_crossing_is_named_in_the_text_form(self, scan, tmp_path, capsys):

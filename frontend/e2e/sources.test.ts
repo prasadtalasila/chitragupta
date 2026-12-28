@@ -6,15 +6,25 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import { type App, atWidth, launch, widthOf } from "./harness";
+import { saying } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022"];
 const ACCEPTED = "content/review/dt-overview/survey.accepted.json";
 const START = "#/drafts/dt-overview/survey?mode=edit";
 const WAIT = { timeout: 60_000 };
+// Shorter than the test itself, whose end would take the wait's own words away.
+const STEP = { timeout: 20_000 };
 
 function flagged(page: Page) {
   return page.waitForFunction(() => [...document.querySelectorAll("[data-source-card]")].find((each) => ["weak", "no support"].includes(each.getAttribute("data-state") ?? "")), WAIT);
 }
+
+const overlayNow = () => ({
+  passages: [...document.querySelectorAll("[data-source-overlay] article[data-passage]")].map((each) => each.getAttribute("aria-label")),
+  buttons: [...document.querySelectorAll("[data-source-overlay] button")].map((each) => each.textContent!.trim()),
+  open: [...document.querySelectorAll('[role="dialog"], [data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]')].map((each) => `${each.getAttribute("data-state")} ${each.textContent!.trim().slice(0, 60)}`),
+  focus: document.activeElement?.outerHTML.slice(0, 120),
+});
 
 function recorded(app: App): unknown[] {
   return JSON.parse(readFileSync(join(app.project, ACCEPTED), "utf8")).accepted;
@@ -106,11 +116,11 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
       const button = await overlay.$(`::-p-xpath(.//button[normalize-space(.)="${name}"])`);
       if (!button) continue;
       await button.click();
-      await page.waitForFunction((count) => document.querySelectorAll("[data-source-overlay] article[data-passage]").length === count + 1, WAIT, before);
+      await saying(page, page.waitForFunction((count) => document.querySelectorAll("[data-source-overlay] article[data-passage]").length === count + 1, STEP, before), overlayNow);
     }
     expect(await shown()).toBeGreaterThan(1);
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"), WAIT);
+    await saying(page, page.waitForFunction(() => !document.querySelector("[data-source-overlay]"), STEP), overlayNow);
     expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("See source");
   });
 

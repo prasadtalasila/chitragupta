@@ -3,6 +3,7 @@
 # never rewards deleting a why-comment. A ratchet, not a wall: today's
 # offenders are frozen in the register, and an entry that comes back under
 # its threshold fails until it is deleted, so the register can only shrink.
+import functools
 import importlib.util
 import sys
 from pathlib import Path
@@ -30,8 +31,9 @@ CODE_LINE_ROOTS = scan.CODE_LINE_ROOTS
 statement_count = scan.statement_count
 functions = scan.functions
 code_lines = scan.code_lines
-long_functions = scan.long_functions
-long_files = scan.long_files
+# The whole tree is read once for every test here.
+long_functions = functools.cache(scan.long_functions)
+long_files = functools.cache(scan.long_files)
 _python_files = scan._python_files
 _relative = scan._relative
 
