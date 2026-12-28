@@ -1,7 +1,6 @@
 import json
 import shutil
 import tarfile
-from datetime import date
 
 import pytest
 
@@ -17,6 +16,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.refusals import OutsideProject, UsageRefused
+from tests.fixed_day import DAY, fix_day
 
 NAME = "dt-for-engineers"
 MARKER = "\n<!-- figure: figures/loop -->\n"
@@ -185,15 +185,15 @@ def test_version_members_names_every_file_for_the_archive(draft):
     assert [name for _, name in members] == sorted(name for _, name in members)
 
 
-def test_a_second_backup_the_same_day_takes_a_new_name(draft, here):
-    today = date.today().isoformat()
+def test_a_second_backup_the_same_day_takes_a_new_name(draft, here, monkeypatch):
+    fix_day(monkeypatch, _archive_name)
     made = [_archive.build_dossier_export([NAME])["archive"] for _ in range(3)]
-    stem = f"drafts-{NAME}-{today}"
+    stem = f"drafts-{NAME}-{DAY}"
     assert made == [f"{stem}.tar.gz", f"{stem}-2.tar.gz", f"{stem}-3.tar.gz"]
     made = [_archive.build_dossier_export([NAME], at="first")["archive"] for _ in range(2)]
-    stem = f"drafts-{NAME}-v001-{today}"
+    stem = f"drafts-{NAME}-v001-{DAY}"
     assert made == [f"{stem}.tar.gz", f"{stem}-2.tar.gz"]
-    assert _archive.build_dossier_export([])["archive"] == f"drafts-all-{today}.tar.gz"
+    assert _archive.build_dossier_export([])["archive"] == f"drafts-all-{DAY}.tar.gz"
 
 
 def test_a_dangling_link_counts_as_a_name_in_use(here, monkeypatch):

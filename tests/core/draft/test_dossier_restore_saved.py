@@ -2,25 +2,30 @@ import errno
 import shutil
 import tarfile
 import time
-from datetime import date
 
 import pytest
 
 from chitragupta.core import config, events
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import person_step
-from chitragupta.core.draft.dossier import DossierError, _archive_authorship
+from chitragupta.core.draft.dossier import DossierError, _archive_authorship, _archive_saved
 from chitragupta.core.draft.dossier._archive import build_dossier_restore, export
 from chitragupta.core.draft.dossier._backups import build_dossier_backups, check_upload
 from chitragupta.core.draft.dossier._archive_saved import dossiers_in
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from tests.archive_kit import tar_of, tar_with
+from tests.fixed_day import DAY, fix_day
 
-SAVED = f"drafts-before-restore-{date.today().isoformat()}.tar.gz"
+SAVED = f"drafts-before-restore-{DAY}.tar.gz"
 PLANNED = "What is here now of {} is saved first, in a new backup file in the project folder."
 HOLDS = "no drafts, files of 1 dossier"
 DONE = "What was here of {} was saved first, in {}."
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    fix_day(monkeypatch, _archive_saved)
 
 
 @pytest.fixture

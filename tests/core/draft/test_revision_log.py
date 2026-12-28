@@ -1,5 +1,3 @@
-from datetime import date
-
 import pytest
 
 from chitragupta.core.draft.authorship import Accepted
@@ -8,6 +6,7 @@ from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.draft_diff import _revlog
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.authorship.helpers import make_draft
+from tests.fixed_day import DAY, fix_day
 
 pytestmark = pytest.mark.usefixtures("isolated_config")
 
@@ -26,7 +25,11 @@ Above it all.
 
 {TRUST}
 """
-TODAY = date.today().isoformat()
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    fix_day(monkeypatch, _revision_log)
 
 
 def one(quote, text, action="tighten", label="Tighten", ident="aaaa1111"):
@@ -53,7 +56,7 @@ def test_the_entry_names_the_sections_once_and_each_rewrite_by_its_label():
     after = after.replace("It ends.", "It stops.")
     assert logged(drafted(), after, first, second, third, before=BEFORE) == (
         "# Revisions\n\n"
-        f"## {TODAY} -- 3 rewrites accepted in the webapp\n\n"
+        f"## {DAY} -- 3 rewrites accepted in the webapp\n\n"
         "Sections: 2. Keeping the twin true, Other\n"
         '- Tighten: "Comparing periodic pull, threshold push and event-driven updates…"\n'
         '- Own instruction, "lead with it": "Trust is behavioural as much as technical."\n'
@@ -64,9 +67,9 @@ def test_the_entry_names_the_sections_once_and_each_rewrite_by_its_label():
 def test_one_rewrite_is_singular_and_a_section_comes_from_its_heading():
     draft = drafted()
     text = logged(draft, BEFORE.replace("It ends.", "It stops."), one("It ends.", "It stops."))
-    assert f"## {TODAY} -- 1 rewrite accepted in the webapp\n" in text
+    assert f"## {DAY} -- 1 rewrite accepted in the webapp\n" in text
     entry = _revlog.entries(text)[0]
-    assert (entry.date, entry.sections) == (TODAY, "2. Keeping the twin true")
+    assert (entry.date, entry.sections) == (DAY, "2. Keeping the twin true")
 
 
 def test_text_above_the_first_heading_names_no_section():

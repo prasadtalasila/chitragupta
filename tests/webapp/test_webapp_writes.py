@@ -2,19 +2,20 @@ import asyncio
 import shutil
 import dataclasses
 import threading
-from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier, render_output
+from chitragupta.core.draft.dossier import _archive_name
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, draft_writes, project_writes, review_writes
+from tests.fixed_day import DAY, fix_day
 from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -310,6 +311,7 @@ def _route(path):
 
 def test_the_archive_takes_the_clis_default_name_at_the_root_from_anywhere(root, monkeypatch):
     route = _route("/api/draft/dossier/export")
+    fix_day(monkeypatch, _archive_name)
     named = free_archive_name(["dt"]).as_posix()
     assert route.arguments(route.body(names=["dt"])) == {"names": ["dt"], "with_rendered": False}
     monkeypatch.chdir(root / "content" / "drafts")
@@ -329,7 +331,8 @@ def test_the_archive_of_one_version_is_named_for_it_from_anywhere(root, monkeypa
     asked = {"names": ["a"], "with_rendered": False, "at": "first"}
     assert route.arguments(route.body(names=["a"], at="first")) == asked
     monkeypatch.chdir(root / "content" / "drafts")
-    named = f"../../drafts-a-v001-{date.today().isoformat()}.tar.gz"
+    fix_day(monkeypatch, _archive_name)
+    named = f"../../drafts-a-v001-{DAY}.tar.gz"
     assert route.arguments(route.body(names=["a"], at="first")) == {**asked, "out": named}
 
 
