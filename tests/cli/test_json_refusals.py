@@ -24,6 +24,7 @@ ARGV = {
     "corpus topics": [],
     "corpus discover": ["a phrase"],
     "corpus citations": [],
+    "corpus pdf": ["k"],
     "draft gate": [DRAFT],
     "draft retrieve search": ["q"],
     "draft retrieve evidence": ["q", "--citekey", "k"],

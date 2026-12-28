@@ -14,6 +14,11 @@ REFUSALS = {NotFound: ("[error] ", "stderr"), UsageRefused: ("[error] ", "stderr
 DIGITS = 8
 OPENING = 70
 
+NO_ONE_PASSAGE = {
+    "several": "The selection covers several passages.",
+    "none": "No passage holds that place.",
+}
+
 DESCRIPTION = (
     "One synced paper's passages, in reading order: each line's index and the first "
     f"{DIGITS} digits of its digest are what `draft dossier pick` names a passage by."
@@ -43,6 +48,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Show only the passages of page N, printed in full; not with --passage, and "
         "refused when the paper has no passage on that page",
     )
+    parser.add_argument(
+        "--at",
+        action="append",
+        metavar="X,Y",
+        help="With --page, show only the passage at this place on the PDF's page, in points from "
+        "its bottom-left corner. Repeatable: every place given must be in the same passage",
+    )
+    parser.add_argument(
+        "--words",
+        metavar="TEXT",
+        help="With --at, the words at that place, which find the passage when its place does not",
+    )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -54,7 +71,12 @@ def main(argv: "list[str] | None" = None) -> int:
     return run(
         "draft paper",
         lambda: build_paper(
-            args.citekey, passage=args.passage, context=args.context, page=args.page
+            args.citekey,
+            passage=args.passage,
+            context=args.context,
+            page=args.page,
+            at=args.at or (),
+            words=args.words,
         ),
         render_text,
         as_json=args.json,
@@ -70,6 +92,9 @@ def _opening(text: str) -> str:
 
 def render_text(payload: PaperDocument) -> str:
     head = f"{payload['citekey']}: {payload['title'] or '(no title)'} ({payload['status']})\n"
+    selection = payload.get("selection", "one")
+    if selection != "one":
+        return head + NO_ONE_PASSAGE[selection] + "\n"
     if not payload["passages"]:
         return head + f"{payload['reason'] or 'no passages'}\n"
     lines = [head]

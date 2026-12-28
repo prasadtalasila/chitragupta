@@ -48,7 +48,8 @@ the next.
 **Open paper**, or a citekey, opens the paper in the same popup, which
 then fills the pane. **‹ Details** or `Esc` goes back to the details,
 **✕** closes both, and **Open full page** goes to the reader. The address
-holds the open paper too.
+holds the open paper too. **PDF**, beside the paper's title, shows [the
+PDF itself](OUTLINE-AND-RETRIEVAL.md#-the-papers-pdf).
 
 ![Topics on a phone: the Table, Graph and Path bar above the filter, the
 Nodes, Edges and Groups controls, topics grouped under a cut of two, and

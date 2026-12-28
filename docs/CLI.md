@@ -501,7 +501,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-148 of the 162 commands and modes have a route in the webapp; 14 do not,
+149 of the 163 commands and modes have a route in the webapp; 14 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -613,7 +613,7 @@ Book screen).
 | `draft style-notes write` | authored content, after a confirmation | `POST /api/draft/style-notes/write` |
 | `draft style-notes show` | nothing | `GET /api/draft/style-notes/show` |
 | `draft dossier init --style-from` | authored content, after a confirmation | `POST /api/draft/dossier/init/style` |
-| `draft paper` | nothing | `GET /api/paper` |
+| `draft paper` | nothing | `GET /api/paper`, `GET /api/draft/paper` |
 | `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
 | `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
 | `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
@@ -674,6 +674,7 @@ Book screen).
 | `review results` | nothing | `GET /api/review/results` |
 | `figure list` | nothing | `GET /api/figure/list` |
 | `draft dossier upkeep` | nothing | `GET /api/draft/dossier/upkeep` |
+| `corpus pdf` | nothing | `GET /api/corpus/pdf` |
 
 ## ⌨ Every command and flag
 
@@ -1086,6 +1087,21 @@ paper the network does not hold. Exits `2` on a filter, sort or preset
 the network lacks the attribute for, on a value of the wrong kind, and
 on `--missing` with `--influential`. With no ledger yet, corpus papers
 show without their titles and DOIs.
+
+### 📎 `chitragupta corpus pdf`
+
+Print where one synced paper's PDF is, so you can open it in another
+program. **Takes no lock and needs no venv.** The webapp's reader shows
+the same file under **PDF**.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `<citekey>` | print the PDF's full path, or why there is none to show | 1 if the citekey isn't in the ledger; 2 for a citekey that is not a safe name |
+
+A second line says so when the PDF changed since the last sync: its
+pages may then not match the parsed text until the next one. With
+`--json`, `path` is null when `reason` says why, `changed` is true or
+false, and `stamp` stays the same while the file is untouched.
 
 ### ✅ `chitragupta draft gate`
 
@@ -1964,6 +1980,7 @@ pane shows them, so a terminal can choose a passage to pick.
 | `<citekey>` | list that paper's passages | 1 if the citekey isn't in the ledger; 2 for a citekey that is not a safe name |
 | `<citekey> --passage DIGEST [--context N]` | print the passage whose digest starts with `DIGEST` (8 to 64 hex digits) and `N` passages either side (default 0), in full, the matched one marked `*` | as above, and 2 when the paper was re-parsed and no longer holds that passage, or for a digest or `N` of the wrong shape |
 | `<citekey> --page N` | print the passages of page `N` in full. Not with `--passage` | as above, and 2 when the paper has no passage on that page. A paper with no passages at all says why |
+| `<citekey> --page N --at X,Y [--at X,Y …] [--words TEXT]` | print the one passage at those places on page `N` of the PDF, in points from the page's bottom-left corner. `TEXT` finds it when no passage was parsed at that place. The webapp asks this for text you select in a PDF | as above, and 2 for a place of the wrong shape, or `--at` without `--page`. No single passage there is an answer, exit 0 |
 
 Each line holds the passage's index, its page and label, the first eight
 digits of the SHA-256 of its text, and its opening words. The index and
@@ -1976,7 +1993,10 @@ prints the reason instead.
 
 With `--passage`, `--json` adds `focus`, the matched passage's index in
 the whole paper, and `first`, the index of the first passage printed.
-With `--page` it adds `first` alone.
+With `--page` it adds `first` alone. `box` comes with `focus`: the
+passage's left, top, right and bottom on its page, or null when the
+parse recorded none. With `--at` it adds `selection`: `one`, `several`
+or `none`, and the passages are empty unless it is `one`.
 
 ### ❓ `chitragupta draft query`
 

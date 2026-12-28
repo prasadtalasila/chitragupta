@@ -25,6 +25,8 @@ const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
   "POST /api/draft/dossier/mark-revision": "Nothing posts it: the snapshot dialog's tick starts a revision pass with the snapshot, in one write.",
   "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
+  "GET /api/corpus/pdf": "The paper reader asks it whether there is a PDF to show.",
+  "GET /api/draft/paper": "The paper reader's PDF asks it which passage a selection is in.",
 };
 
 const SHARED: Readonly<Record<Run, string>> = {

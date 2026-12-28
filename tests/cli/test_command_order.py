@@ -14,7 +14,7 @@ ORDER = {
         "figure",
         "webapp",
     ],
-    "corpus": ["sync", "ledger", "topics", "discover", "citations"],
+    "corpus": ["sync", "ledger", "topics", "discover", "citations", "pdf"],
     "draft": [
         "gate",
         "dossier",

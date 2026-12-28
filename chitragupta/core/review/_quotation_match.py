@@ -12,28 +12,14 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from chitragupta.core.draft._flat_text import SLIVER, flatten, strip_markers
 from chitragupta.core.draft.passages import Passage, distinctive
-
-# Numeric-only: stripping `[sic]` would eat content a quote may carry.
-_REFERENCE_MARKER = re.compile(r"\[[\d\s,;–—-]+\]")
 
 # Both mean "the source differs here": cut out, surrounding pieces aligned.
 _ELISION = re.compile(r"\s*(?:\[[^\]]*\]|\.\.\.|…)\s*")
 
-# Flattened length below which a fragment is a sliver. Not tuned; a larger value drops short real
-# anchors.
-SLIVER = 8
-
 # The bound *is* the safety property (see the module docstring).
 ADJACENT = 2
-
-
-def flatten(text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", text).lower())
-
-
-def strip_markers(text: str) -> str:
-    return _REFERENCE_MARKER.sub(" ", text)
 
 
 def fragments(quote: str) -> list[str]:

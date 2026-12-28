@@ -16,13 +16,19 @@ import { DRAFT } from "./steps-data";
 
 const pdfjs = vi.hoisted(() => {
   const render = vi.fn((): { promise: Promise<void>; cancel: () => void } => ({ promise: Promise.resolve(), cancel: vi.fn() }));
-  const page = { getViewport: vi.fn(({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale })), render };
+  const page = { getViewport: vi.fn(({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale })), render, getTextContent: vi.fn(() => Promise.resolve({ items: [] })) };
+  class TextLayer {
+    cancel(): void {}
+    render(): Promise<void> {
+      return Promise.resolve();
+    }
+  }
   const doc = { numPages: 3, getPage: vi.fn(() => Promise.resolve(page)) };
   const destroy = vi.fn();
-  return { getDocument: vi.fn(() => ({ promise: Promise.resolve(doc), destroy })), GlobalWorkerOptions: { workerSrc: "" }, doc, page, render, destroy };
+  return { getDocument: vi.fn(() => ({ promise: Promise.resolve(doc), destroy })), GlobalWorkerOptions: { workerSrc: "" }, TextLayer, doc, page, render, destroy };
 });
 
-vi.mock("pdfjs-dist", () => ({ getDocument: pdfjs.getDocument, GlobalWorkerOptions: pdfjs.GlobalWorkerOptions }));
+vi.mock("pdfjs-dist", () => ({ getDocument: pdfjs.getDocument, GlobalWorkerOptions: pdfjs.GlobalWorkerOptions, TextLayer: pdfjs.TextLayer }));
 vi.mock("pdfjs-dist/build/pdf.worker.min.mjs?url", () => ({ default: "/assets/pdf.worker.min.mjs" }));
 vi.mock("@/outputs/files", async (original) => ({ ...(await original<typeof import("@/outputs/files")>()), save: vi.fn() }));
 vi.mock("@/api/outputs", () => ({ getOutput: vi.fn(), postWrite: vi.fn() }));

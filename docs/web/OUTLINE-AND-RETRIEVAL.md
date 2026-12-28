@@ -149,6 +149,34 @@ section.
 the chosen draft's outline, and the Pick into selector in the paper's
 header](../images/web/reader-desktop.png)
 
+## 📎 The paper's PDF
+
+**Text | PDF**, beside the title of any open paper, switches between the
+parsed text and the PDF itself. The PDF opens at the page you were
+reading. From a [card's See source](DRAFT-ITERATION.md) it opens at the
+cited passage, with an outline around it.
+
+Select text in the PDF to copy it, or to use the two buttons above it:
+
+- **Pick**, beside an outline, files the whole passage your selection is
+  in, exactly as Pick does in the text.
+- **Ask agent** adds that passage to the prompt.
+
+Both stay greyed out until your selection is inside one passage, and the
+line under them says why:
+
+| It says | Because |
+| --- | --- |
+| Select text in the PDF first | nothing is selected |
+| Select text inside one paragraph | the selection crosses into another passage |
+| This text is not in the parsed paper: copy only | the parser left these words out, as it does page headings and captions, or put them in a passage that starts on another page |
+| This page has no selectable text | the page is a scan |
+| The PDF changed since the last sync: copy only | its pages may not match the text. **Sync** reads it again |
+
+**PDF** is greyed out, with the reason, when the paper has no PDF or its
+file has moved. `chitragupta corpus pdf <citekey>` prints where the file
+is.
+
 ## ✍ Step 4: ask for the draft
 
 With the outline settled, ask the agent for the draft, as [Write a

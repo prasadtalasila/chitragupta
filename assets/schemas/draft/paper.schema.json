@@ -63,8 +63,29 @@
     "focus": {
       "type": "integer"
     },
+    "box": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "first": {
       "type": "integer"
+    },
+    "selection": {
+      "enum": [
+        "one",
+        "several",
+        "none"
+      ],
+      "type": "string"
     },
     "notes": {
       "type": "array",

@@ -44,6 +44,7 @@ Fill `papers/` outside the webapp first
 | Keep the answer | **Save**, on the Query page |
 | Send passages to a draft's outline | tick them, then **Send to section…** |
 | Read a paper | click its title in **Corpus › Papers › Find**, or **Open paper** in its details |
+| See its actual PDF | **PDF**, beside the paper's title |
 | See which drafts used a paper | **Corpus › Papers › Usage** |
 
 ## 🕸 Explore topics and citations

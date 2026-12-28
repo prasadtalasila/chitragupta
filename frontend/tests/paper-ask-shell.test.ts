@@ -40,7 +40,7 @@ function askButtons(): HTMLButtonElement[] {
 }
 
 function headerAsk(): HTMLButtonElement {
-  return document.querySelector("header")?.querySelector("button") as HTMLButtonElement;
+  return [...document.querySelectorAll<HTMLButtonElement>("header button")].find((found) => found.textContent?.trim() === "Ask agent")!;
 }
 
 function said(): string {

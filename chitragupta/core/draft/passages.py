@@ -7,6 +7,7 @@ because each layer must be able to invalidate its own.
 `Passage` carries `text=None`: the guarantee is structural, not advisory.
 """
 
+import math
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -63,6 +64,8 @@ class Passage:
     # For display only: tests/core/draft/test_page_text_readers.py fails when another module reads
     # it.
     page_text: str | None = None
+    # Left, top, right, bottom, in PDF points from the page's bottom-left corner.
+    box: list[float] | None = None
 
     @property
     def quotable(self) -> bool:
@@ -78,6 +81,14 @@ def _page_number(raw) -> int | None:
     None. `bool` is excluded explicitly, or `True` would read as page 1.
     """
     if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        return None
+    return raw
+
+
+def _box(raw) -> list[float] | None:
+    if not isinstance(raw, list) or len(raw) != 4:
+        return None
+    if not all(isinstance(side, (int, float)) and math.isfinite(side) for side in raw):
         return None
     return raw
 
@@ -123,6 +134,7 @@ def _from_sidecar(path: Path) -> list[Passage] | None:
                 words=distinctive(text),
                 text=text,
                 label=label if isinstance(label, str) else None,
+                box=_box(rec.get("bbox")),
             )
         )
     return found or None

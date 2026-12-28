@@ -22,6 +22,7 @@ VERBS = {
         "topics": "chitragupta.cli.corpus.topics",
         "discover": "chitragupta.cli.corpus.discover",
         "citations": "chitragupta.cli.corpus.citations",
+        "pdf": "chitragupta.cli.corpus.pdf",
     }.items()
 }
 

@@ -613,6 +613,41 @@ PAPER_CASES = (
     ),
 )
 
+PLACE = "/api/draft/paper"
+
+
+def _place(request, *argv, **extra):
+    return Case(
+        row=104,
+        method="GET",
+        path=PLACE,
+        request={"citekey": OVERVIEW, **request},
+        argv=("draft", "paper", OVERVIEW, *argv),
+        **extra,
+    )
+
+
+PLACE_CASES = (
+    _place({}),
+    _place({"page": "1", "at": ["60,650", "70,640"]}, *"--page 1 --at 60,650 --at 70,640".split()),
+    _place({"page": "1", "at": "1,1", "words": "twin"}, *"--page 1 --at 1,1 --words twin".split()),
+    _place({"at": "1,1"}, "--at", "1,1", status=400),
+)
+
+PDF_INFO = "/api/corpus/pdf"
+
+PDF_CASES = (
+    _get(165, PDF_INFO, {"citekey": OVERVIEW}, "corpus", "pdf", OVERVIEW),
+    Case(
+        row=165,
+        method="GET",
+        path=PDF_INFO,
+        request={"citekey": ".."},
+        argv=("corpus", "pdf", ".."),
+        status=400,
+    ),
+)
+
 PICK_TARGETS = "/api/draft/dossier/pick-targets"
 
 PICK_CASES = (
@@ -802,6 +837,8 @@ CASES = (
     *AID_CASES,
     *PROJECT_CASES,
     *PAPER_CASES,
+    *PLACE_CASES,
+    *PDF_CASES,
     *PICK_CASES,
     *STYLE_CASES,
     *TOPIC_CASES,

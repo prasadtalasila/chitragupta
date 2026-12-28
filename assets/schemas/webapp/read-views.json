@@ -69,6 +69,30 @@
     "optional": []
   },
   {
+    "path": "/api/draft/paper",
+    "leaf": "draft paper",
+    "fields": {
+      "citekey": "citekey",
+      "passage": "passage",
+      "page": "page",
+      "at": "at",
+      "words": "words"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/corpus/pdf",
+    "leaf": "corpus pdf",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/gate",
     "leaf": "draft gate",
     "fields": {

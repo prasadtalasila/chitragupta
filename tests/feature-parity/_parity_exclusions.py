@@ -174,6 +174,9 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
         "SUPPORT",
         "an image of a paper, which a terminal opens from the path `draft figures` prints",
     ),
+    ("GET", "/api/paper/pdf"): Only(
+        "SUPPORT", "a paper's PDF, which a terminal opens from the path `corpus pdf` prints"
+    ),
     ("GET", "/api/draft/figure"): Only(
         "EDITOR", "an image a draft references, which a terminal opens in a viewer", FIGURE_PROOF
     ),

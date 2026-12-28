@@ -140,7 +140,7 @@ defineExpose({ focusPassage, scrollToPassage });
 <template>
   <div
     ref="scroller"
-    class="min-h-0 flex-1 overflow-y-auto"
+    class="min-h-40 flex-1 overflow-y-auto"
     @scroll.passive="scrolled"
   >
     <div
