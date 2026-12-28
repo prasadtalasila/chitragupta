@@ -6,6 +6,7 @@ import { nextTick } from "vue";
 import * as citationsApi from "@/api/citations";
 import { Refusal } from "@/api/client";
 import type { CitationsNetwork } from "@/api/generated/corpus/citations";
+import { defaults } from "@/citations/query";
 import { useCitationsStore } from "@/stores/citations";
 import { useConsoleStore } from "@/stores/console";
 import { useLayoutStore } from "@/stores/layout";
@@ -41,7 +42,7 @@ describe("the citations store", () => {
   it("asks for nothing more while there is no network", async () => {
     const server = serve(() => Promise.resolve(DATA.absent));
     const store = useCitationsStore();
-    store.adopt({ filters: [REVIEWS], find: "x", sort: "year", desc: true, sel: HOLM });
+    store.adopt({ ...defaults(), filters: [REVIEWS], find: "x", sort: "year", desc: true, sel: HOLM });
     store.enter();
     await flushPromises();
     expect(server.asks()).toEqual([{}]);
@@ -106,11 +107,11 @@ describe("the citations store", () => {
   it("clears the filters and the find, and a sort only when the network lacks it", async () => {
     const { store } = await ready();
     for (const [sort, left] of [["year", "year"], ["name", "name"], ["gone", null]] as const) {
-      store.adopt({ filters: ["gone:1"], find: "x", sort, desc: true, sel: HOLM });
+      store.adopt({ ...defaults(), filters: ["gone:1"], find: "x", sort, desc: true, sel: HOLM });
       store.clearFilters();
-      expect(store.settings).toEqual({ filters: [], find: "", sort: left, desc: left !== null, sel: HOLM });
+      expect(store.settings).toEqual({ ...defaults(), filters: [], find: "", sort: left, desc: left !== null, sel: HOLM });
     }
-    store.adopt({ filters: ["gone:1"], find: "", sort: null, desc: false, sel: null });
+    store.adopt({ ...defaults(), filters: ["gone:1"] });
     store.clearFilters();
     await flushPromises();
     expect(store.shown.value).toEqual(DATA.whole);

@@ -28,6 +28,8 @@ export interface AskState {
   // How many papers a search lists when no topic matches the subject.
   k: number;
   origins: Origin[];
+  // The fewest papers a topic must have.
+  papers: number;
 }
 
 const PAIRS: Readonly<Record<PairQuestion, string>> = {
@@ -48,6 +50,11 @@ function oneOf<T extends string>(value: string, allowed: readonly T[]): T {
   return allowed.find((item) => item === value) ?? allowed[0]!;
 }
 
+function kept(query: LocationQuery): Pick<AskState, "origins" | "papers"> {
+  const { origins, papers } = parseSettings({ origins: query.origins ?? null, papers: query.papers ?? null });
+  return { origins, papers };
+}
+
 export function parseAsk(query: LocationQuery): AskState {
   const k = Number(text(query.k));
   return {
@@ -59,12 +66,16 @@ export function parseAsk(query: LocationQuery): AskState {
     hops: oneOf(text(query.hops), HOPS),
     by: oneOf(text(query.by), FAMILIES),
     k: Number.isInteger(k) && k > FOUND ? k : FOUND,
-    origins: parseSettings({ origins: query.origins ?? null }).origins,
+    ...kept(query),
   };
 }
 
 export function originsOf(state: AskState): string | undefined {
   return state.origins.length === ORIGINS.length ? undefined : state.origins.join(",");
+}
+
+export function minPapersOf(state: AskState): string | undefined {
+  return state.papers === 1 ? undefined : String(state.papers);
 }
 
 export function toAskQuery(state: AskState): LocationQueryRaw {
@@ -78,6 +89,7 @@ export function toAskQuery(state: AskState): LocationQueryRaw {
     ["by", state.by === "overlap" ? "" : state.by],
     ["k", state.k === FOUND ? "" : String(state.k)],
     ["origins", originsOf(state)],
+    ["papers", minPapersOf(state)],
   ];
   return Object.fromEntries(entries.filter(([, value]) => value));
 }
@@ -99,22 +111,22 @@ export function topicsOf(state: AskState): string[] {
   return isPair(state.question) ? [state.a, state.b] : [];
 }
 
-// The core walks a path over every topic and refuses `origins` with it.
+// The core walks a path over every topic and refuses both filters with it.
 export function askOf(state: AskState): Ask {
-  const origins = originsOf(state);
+  const kept = { origins: originsOf(state), min_papers: minPapersOf(state) };
   const pair = [state.a, state.b];
   switch (state.question) {
     case "subject":
-      return { phrase: state.about, k: String(state.k), origins };
+      return { phrase: state.about, k: String(state.k), ...kept };
     case "paper":
-      return { paper: state.paper, origins };
+      return { paper: state.paper, ...kept };
     case "around":
-      return { phrase: state.a, hops: state.hops, origins };
+      return { phrase: state.a, hops: state.hops, ...kept };
     case "share":
-      return { compare: pair, origins };
+      return { compare: pair, ...kept };
     case "connect":
       return { path: pair, family: state.by };
     case "why":
-      return { why: pair, origins };
+      return { why: pair, ...kept };
   }
 }

@@ -30,18 +30,30 @@ class Field(TypedDict):
     choices: list[Choice]  # choice only; most frequent first, then by value
 
 
+Value = Scalar | list[str]
+
+
 def fields_of(attributes: Mapping[str, str], papers: Collection[Paper]) -> list[Field]:
     types = {**DERIVED, **attributes, **DERIVED}
-    return [
-        _field(name, declared, [p["values"][name] for p in papers if name in p["values"]])
-        for name, declared in types.items()
-    ]
+    known = {name: _known(name, papers) for name in types}
+    return [_field(name, _kind(types[name], values), values) for name, values in known.items()]
 
 
-def _field(name: str, declared: str, values: list[Scalar | list[str]]) -> Field:
-    found = Counter(item for value in values for item in set(items(value)))
-    kind = _kind(declared, len(found), len(values))
-    chosen = found.items() if kind == "choice" else ()
+def recounted(fields: Collection[Field], papers: Collection[Paper]) -> list[Field]:
+    """Each keeps the kind the whole network gave it, so a filter means the same either way."""
+    return [_field(each["name"], each["kind"], _known(each["name"], papers)) for each in fields]
+
+
+def _known(name: str, papers: Collection[Paper]) -> list[Value]:
+    return [paper["values"][name] for paper in papers if name in paper["values"]]
+
+
+def _counted(values: Collection[Value]) -> Counter[str]:
+    return Counter(item for value in values for item in set(items(value)))
+
+
+def _field(name: str, kind: FieldKind, values: list[Value]) -> Field:
+    chosen = _counted(values).items() if kind == "choice" else ()
     numbers = values if kind == "range" else ()
     label = name.replace("_", " ")
     return {
@@ -58,10 +70,11 @@ def _field(name: str, declared: str, values: list[Scalar | list[str]]) -> Field:
     }
 
 
-def _kind(declared: str, distinct: int, known: int) -> FieldKind:
+def _kind(declared: str, values: Collection[Value]) -> FieldKind:
     if declared == "boolean":
         return "boolean"
     if declared in TYPED:
         return "range"
-    few = distinct <= ALWAYS_CHOICE or (distinct <= MAX_CHOICES and distinct * 2 <= known)
+    distinct = len(_counted(values))
+    few = distinct <= ALWAYS_CHOICE or (distinct <= MAX_CHOICES and distinct * 2 <= len(values))
     return "choice" if few else "text"

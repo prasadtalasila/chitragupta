@@ -2,11 +2,10 @@ import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Core } from "cytoscape";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { fitted, graph, over } from "./citations-kit";
+import { graph, pointOf, stands } from "./citations-kit";
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
 import { byMouse, closeBy, openedAs, settledPopup } from "./popup-kit";
 
@@ -17,6 +16,7 @@ const READY = { table: "[data-citation-row]", graph: CANVAS } as const;
 const HOLM = "W1000000001";
 const OVERVIEW = "sample_dt_overview_2024";
 const CITED = "cited_by_count:10..";
+const AROUND = `?around=${OVERVIEW}`;
 
 type View = keyof typeof READY;
 
@@ -40,7 +40,8 @@ async function reload(page: Page): Promise<void> {
 async function visit(page: Page, view: View, query = "", papers = 11): Promise<void> {
   await page.evaluate((to) => (location.hash = to), `#/corpus/citations/${view}${query}`);
   await page.waitForSelector(`[data-citations-view="${view}"] ${READY[view]}`);
-  await answered(page, papers);
+  if (view === "table") await answered(page, papers);
+  else await stands(page);
 }
 
 async function choose(page: Page, view: View): Promise<void> {
@@ -78,101 +79,61 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     expect(await seriousViolations(page)).toEqual([]);
     copyFileSync(FIXTURE, file);
     await press(page, "Check again");
-    await page.waitForSelector(CANVAS);
-    expect((await graph(page)).ids).toHaveLength(11);
+    await page.waitForSelector("[data-citations-start]");
+    expect(await page.$(CANVAS)).toBeNull();
     expect(asked).toHaveLength(2);
+    expect(await seriousViolations(page)).toEqual([]);
     expect(app.problems).toEqual([]);
   });
 
   it("draws the graph under style-src 'self' with no <style> of cytoscape's and no CSP refusal", async () => {
     await visit(page, "table");
     const styles = await page.$$eval("style", (found) => found.length);
-    await visit(page, "graph");
+    await visit(page, "graph", AROUND);
     expect(await page.$$eval("style", (found) => found.length)).toBe(styles);
     expect(await page.$eval("[data-citation-canvas]", (host) => getComputedStyle(host).position)).toBe("relative");
     expect(app.problems).toEqual([]);
   });
 
-  it("shows the same papers in the Table and the Graph for no filter, a range and each preset", async () => {
-    await visit(page, "table");
-    expect(await table(page)).toEqual((await visit(page, "graph"), await graph(page)).ids);
-    await visit(page, "graph", `?filter=${CITED}`, 9);
-    const { ids } = await graph(page);
-    expect(ids).toHaveLength(9);
-    await choose(page, "table");
-    expect(await page.evaluate(() => location.hash)).toBe(`#/corpus/citations/table?filter=${CITED}`);
-    expect(await table(page)).toEqual(ids);
-    for (const [preset, papers] of [["Missing from my corpus", 5], ["Influential in my corpus", 5]] as const) {
-      await press(page, preset);
-      await page.waitForFunction((label) => [...document.querySelectorAll('[aria-pressed="true"]')].some((each) => each.textContent?.trim() === label), {}, preset);
-      await answered(page, papers);
-      const listed = await table(page);
-      expect(listed).toHaveLength(papers);
-      await choose(page, "graph");
-      expect((await graph(page)).ids).toEqual(listed);
+  it("shows around a paper the same papers in the Table and the Graph, with a filter and without", async () => {
+    for (const [filter, papers] of [["", 10], [`&filter=${CITED}`, 9]] as const) {
+      await visit(page, "graph", `${AROUND}${filter}`);
+      const { ids } = await graph(page);
+      expect(ids).toHaveLength(papers);
       await choose(page, "table");
+      expect(await page.evaluate(() => location.hash)).toBe(`#/corpus/citations/table?${filter ? `filter=${CITED}&` : ""}around=${OVERVIEW}`);
+      await page.waitForFunction((want) => document.querySelectorAll("[data-citation-row]").length === want, {}, papers);
+      expect(await table(page)).toEqual(ids);
     }
   });
 
-  it("moves no paper when a filter is set or cleared, nor the zoom", async () => {
-    await visit(page, "graph");
-    const before = await graph(page);
-    await visit(page, "graph", `?filter=${CITED}`, 9);
-    const filtered = await graph(page);
-    expect(filtered.ids).toHaveLength(9);
-    await press(page, "Clear filters");
-    await answered(page, 11);
-    for (const after of [filtered, await graph(page)]) expect({ ...after, ids: [] }).toEqual({ ...before, ids: [] });
-  });
-
-  it("has every paper inside the pane when the filter it opened with is cleared, the view unmoved", async () => {
-    await page.evaluate(() => (location.hash = "#/corpus/ledger"));
-    await page.waitForFunction(() => !document.querySelector("[data-citations-view]"));
-    await reload(page);
-    await visit(page, "graph", "?filter=work_type:review", 2);
-    const before = await graph(page);
-    expect(before.ids).toHaveLength(2);
-    await press(page, "Clear filters");
-    await answered(page, 11);
-    expect({ ...(await graph(page)), ids: [] }).toEqual({ ...before, ids: [] });
-    expect((await fitted(page)).margin).toBeGreaterThanOrEqual(0);
-  });
-
-  it("keeps the filter, the paper, the zoom, the pan and the places over a visit to the Table", async () => {
-    await visit(page, "graph", `?filter=${CITED}`, 9);
-    const box = await page.$eval("[data-citation-canvas]", (host) => [host.getBoundingClientRect().left + 40, host.getBoundingClientRect().top + 40] as const);
-    const first = await graph(page);
-    await page.mouse.move(...box);
-    for (let attempt = 0; (await graph(page)).zoom === first.zoom; attempt += 1) {
-      if (attempt === 50) throw new Error("the wheel never zoomed the graph");
-      await page.mouse.wheel({ deltaY: -200 });
-      await new Promise((done) => setTimeout(done, 100));
+  it("shows the same papers in the Table for each preset as before", async () => {
+    await visit(page, "table");
+    expect(await table(page)).toHaveLength(11);
+    for (const preset of ["Missing from my corpus", "Influential in my corpus"]) {
+      await press(page, preset);
+      await answered(page, 5);
+      expect(await table(page)).toHaveLength(5);
     }
-    await page.mouse.down();
-    await page.mouse.move(box[0] + 30, box[1] + 20, { steps: 4 });
-    await page.mouse.up();
-    expect((await graph(page)).pan).not.toEqual(first.pan);
-    await visit(page, "graph", `?filter=${CITED}&sel=${HOLM}`, 9);
-    await openedAs(page, "Holm 2017");
-    await settledPopup(page);
+  });
+
+  it("draws at once what a filter leaves, and the same places again when it is cleared", async () => {
+    await visit(page, "graph", AROUND);
     const before = await graph(page);
-    const hash = await page.evaluate(() => location.hash);
-    expect(hash).toContain(`sel=${HOLM}`);
-    await choose(page, "table");
-    expect(await page.$eval('[data-citation-row][aria-selected="true"]', (row) => row.getAttribute("data-id"))).toBe(HOLM);
-    await choose(page, "graph");
-    await settledPopup(page);
-    expect(await graph(page)).toEqual(before);
-    expect(await page.evaluate(() => location.hash)).toBe(hash);
+    await visit(page, "graph", `${AROUND}&filter=work_type:review`);
+    expect((await graph(page)).ids).toHaveLength(2);
+    await press(page, "Clear filters");
+    await page.waitForFunction(() => !location.hash.includes("filter"));
+    expect((await stands(page)).places).toEqual(before.places);
   });
 
   it("does no more on a double-click than on a click", async () => {
     await reload(page);
-    await visit(page, "graph");
-    await page.mouse.click(...(await over(page, OVERVIEW)), { count: 2 });
+    await visit(page, "graph", AROUND);
+    await page.mouse.click(...(await pointOf(page, OVERVIEW)), { count: 2 });
     await openedAs(page, OVERVIEW);
     await settledPopup(page);
-    expect(await page.evaluate(() => location.hash)).toBe(`#/corpus/citations/graph?sel=${OVERVIEW}`);
+    expect(await page.evaluate(() => location.hash)).toBe(`#/corpus/citations/graph?sel=${OVERVIEW}&around=${OVERVIEW}`);
     await closeBy(page, "Esc", byMouse);
     await choose(page, "table");
     await page.click(`[data-citation-row][data-id="${HOLM}"] button`, { count: 2 });
@@ -184,7 +145,7 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
   it.each(["table", "graph"] as const)("has no serious axe-core violation on the %s, in both themes at 1440 and 390px, and no sideways scroll", async (view) => {
     for (const [width, tier] of [[1440, "wide"], [390, "narrow"]] as const) {
       await atWidth(page, width, tier);
-      await visit(page, view);
+      await visit(page, view, view === "graph" ? AROUND : "");
       for (const theme of ["light", "dark"]) {
         await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
         expect(await seriousViolations(page)).toEqual([]);
@@ -192,23 +153,6 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
       expect(await hasHorizontalScroll(page)).toBe(false);
     }
     await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
-    await atWidth(page, 1440, "wide");
-  });
-
-  it("fits the graph on a phone after a paper chosen in the table", async () => {
-    await reload(page);
-    await atWidth(page, 390, "narrow");
-    await visit(page, "table");
-    await page.click(`[data-citation-row][data-id="${HOLM}"] button`);
-    await openedAs(page, "Holm 2017");
-    await page.evaluate(() => (location.hash = "#/corpus/citations/graph"));
-    await page.waitForSelector(CANVAS);
-    await page.waitForSelector("[data-citation-canvas]", { visible: true });
-    await page.waitForFunction(() => (document.querySelector("[data-citation-canvas]") as unknown as { _cyreg: { cy: Core } })._cyreg.cy.zoom() !== 1);
-    const { across, height, margin } = await fitted(page);
-    expect(height).toBeGreaterThan(300);
-    expect(across).toBeGreaterThan(100);
-    expect(margin).toBeGreaterThanOrEqual(0);
     await atWidth(page, 1440, "wide");
   });
 
@@ -222,6 +166,7 @@ describe("the corpus screen's Citations views, on a copy of the sample project",
     await visit(page, "table");
     expect(await page.$$eval("[data-citation-table] th", (found) => found.map((each) => each.textContent?.trim()))).toContain("H index");
     await page.click("[data-filters]");
+    await page.click('[role="dialog"][aria-label="Filters"] summary');
     await page.locator('[aria-label="H index from"]').fill("5");
     await answered(page, 1);
     expect(await table(page)).toEqual([HOLM]);

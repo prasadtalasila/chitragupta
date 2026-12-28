@@ -65,3 +65,13 @@ def paper_of(name):
 
 def fields_by_name():
     return {field["name"]: field for field in build_citations(fields=True)["fields"]}
+
+
+def with_edges(*edges, source=SOURCE):
+    root = ElementTree.fromstring(source)
+    holder = root.find(f"{SPACE}graph/{SPACE}edges")
+    holder.clear()
+    for at, (citing, cited) in enumerate(edges):
+        given = {"id": str(at), "source": citing, "target": cited}
+        ElementTree.SubElement(holder, f"{SPACE}edge", given)
+    plant_network(ElementTree.tostring(root, encoding="unicode"))

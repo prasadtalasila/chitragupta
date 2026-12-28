@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[3]
 TARGET = ROOT / "frontend/tests/citations-data.json"
 PAPERS = ("W1000000001", "W1000000006", "sample_dt_overview_2024", "sample_ml_anomaly_2023")
 
+OVERVIEW = PAPERS[2]
+
 
 def answers():
     from chitragupta.core.corpus.citations import build_citations as build
@@ -21,6 +23,14 @@ def answers():
         "reviews": build(filters=["work_type:review"]),
         "none": build(filters=["work_type:poster"]),
         "yearDesc": build(sort="year", desc=True),
+        "around": {
+            "one": build(around=[OVERVIEW], limit=30),
+            "two": build(around=[OVERVIEW, PAPERS[0]], limit=30),
+            "reviews": build(around=[OVERVIEW], filters=["work_type:review"], limit=30),
+            "none": build(around=[OVERVIEW], filters=["work_type:poster"], limit=30),
+            "alone": build(around=["sample_ml_anomaly_2023"], limit=30),
+            "gone": build(around=["gone", OVERVIEW], limit=30),
+        },
         "paper": {name: build(paper=name) for name in PAPERS},
     }
 

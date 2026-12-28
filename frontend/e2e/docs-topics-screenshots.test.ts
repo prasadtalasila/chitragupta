@@ -26,19 +26,22 @@ describe.skipIf(!SHOTS)("the docs' Topics screenshots, on a copy of the sample p
       if (open) {
         await page.click(open);
         await page.waitForSelector("[data-choice], [data-cut]");
+      } else {
+        // The graph glides to its place, and its popup reads.
+        await new Promise((done) => setTimeout(done, 1_000));
       }
       await shot(page, DISCOVERY, name);
       if (open) await page.keyboard.press("Escape");
     };
-    await topics("#/corpus/topics/graph?groups=2", "[data-topic-canvas] canvas", "grouped");
+    await topics("#/corpus/topics/graph?groups=2&grouped=1", "[data-topic-canvas] canvas", "grouped");
     await topics("#/corpus/topics/table?groups=3", "[data-topic-row]", "resolution", '[data-picker="Groups"]');
-    await topics("#/corpus/topics/graph?pin=digital%20twin&sel=digital%20twin", "[data-topic-canvas] canvas", "ego-rings");
+    await topics("#/corpus/topics/graph?pin=digital%20twin", "[data-topic-canvas] canvas", "topic-circles");
     await topics("#/corpus/topics/disagreements", "[data-answer-card] [data-semantic-only]", "disagreement");
     await topics("#/corpus/topics/graph?pin=digital%20twin&pin=interoperability%20standards&ask=path-semantic", "[data-topic-canvas] canvas", "path");
     await topics("#/corpus/topics/path?pin=digital%20twin&pin=anomaly%20detection&ask=why", "[data-answer-card] [data-says]", "absence");
-    await topics("#/corpus/topics/graph?open=digital%20twin&open=anomaly%20detection&paper=sample_dt_factory_2022", "[data-topic-canvas] canvas", "papers");
-    await topics("#/corpus/topics/table?origins=seed,keyword,corroborated", "[data-topic-row]", "origins", '[data-picker="Nodes"]');
-    await topics("#/corpus/topics/graph?pin=digital%20twin&edges=semantic&hops=all", "[data-topic-canvas] canvas", "families", '[data-picker="Edges"]');
+    await topics("#/corpus/topics/graph?pin=digital%20twin&sel=digital%20twin", "[data-papers-table]", "topic-papers");
+    await topics("#/corpus/topics/graph?pin=digital%20twin&link=digital%20twin&link=anomaly%20detection", "[data-link-card]", "link-papers");
+    await topics("#/corpus/topics/table?origins=seed,keyword,corroborated", "[data-topic-row]", "topic-filters", "[data-filters]");
     await go(page, "#/corpus/discover?ask=share&a=digital%20twin&b=anomaly%20detection&origins=seed,keyword,corroborated", "[data-answer] li");
     await shot(page, DISCOVERY, "ask", '[data-pane="view"]', -140);
     await size(page, PHONE, "narrow");

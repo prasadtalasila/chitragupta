@@ -1,5 +1,5 @@
 import { getPayload } from "@/api/client";
-import type { LedgerPayload } from "@/api/generated/corpus/ledger";
+import type { LedgerPayload, LedgerRow } from "@/api/generated/corpus/ledger";
 import validateLedger from "@/api/generated/corpus/ledger.validate.js";
 import type { FiguresPayload } from "@/api/generated/draft/figures";
 import validateFigures from "@/api/generated/draft/figures.validate.js";
@@ -41,4 +41,11 @@ export function getTldr(citekey: string): Promise<TldrShowPayload> {
 
 export function getFigures(citekey: string): Promise<FiguresPayload> {
   return getPayload(`/api/draft/figures?${new URLSearchParams({ citekey })}`, validateFigures);
+}
+
+// One paper as All papers lists it; null when the ledger has none.
+export async function getPaperRow(citekey: string): Promise<LedgerRow | null> {
+  const payload = await getPayload(`/api/corpus/ledger?${asked([["citekey", citekey]])}`, validateLedger);
+  if (payload.view !== "item") throw new Error(`shape: ${payload.view}`);
+  return payload.row;
 }

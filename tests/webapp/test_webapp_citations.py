@@ -67,6 +67,7 @@ def test_repeated_filters(client, citations_corpus):
         ({"paper": "W1000000004"}, {"paper": "W1000000004"}),
         ({"sort": "year"}, {"sort": "year"}),
         ({"sort": "year", "desc": "true"}, {"sort": "year", "desc": True}),
+        ({"around": ["W1000000004"], "limit": "2"}, {"around": ["W1000000004"], "limit": 2}),
     ],
 )
 def test_each_other_field_reaches_the_builder(client, citations_corpus, params, arguments):

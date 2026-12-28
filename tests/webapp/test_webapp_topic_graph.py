@@ -32,6 +32,13 @@ def test_origins_filters_the_topics_and_names_the_classes_shown(client, isolated
     assert mismatch(body, "api/topic-graph") is None
 
 
+def test_min_papers_leaves_out_the_smaller_topics(client, isolated_config):
+    prepare(isolated_config)
+    body = _get(client, min_papers="3").json()
+    assert [topic["label"] for topic in body["topics"]] == ["machine learning"]
+    assert _get(client, min_papers="0").status_code == 400
+
+
 def test_an_unknown_origin_is_refused_in_the_clis_words(client, isolated_config):
     prepare(isolated_config)
     response = _get(client, origins="nowhere")

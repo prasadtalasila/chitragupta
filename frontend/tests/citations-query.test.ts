@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { defaults, nameOf, parseSettings, sameQuery, toSettingsQuery } from "@/citations/query";
+import { type CitationsSettings, defaults, nameOf, parseSettings, sameQuery, toSettingsQuery } from "@/citations/query";
 
-const EVERY = { filters: ["work_type:review", "year:2020.."], find: "twin", sort: "year", desc: true, sel: "W1000000001" };
+const EVERY: CitationsSettings = {
+  filters: ["work_type:review", "year:2020.."],
+  find: "twin",
+  sort: "year",
+  desc: true,
+  sel: "W1000000001",
+  around: ["sample_dt_overview_2024", "W1000000001"],
+  direction: "cites",
+  minCitedBy: 2,
+  minCites: 5,
+  many: 60,
+  names: true,
+  fit: true,
+};
 
 describe("the citation settings in the URL", () => {
   it("leave every default out", () => {
@@ -12,8 +25,32 @@ describe("the citation settings in the URL", () => {
 
   it("carry every setting and read it back, a filter as it was written", () => {
     const query = toSettingsQuery(EVERY);
-    expect(query).toEqual({ filter: ["work_type:review", "year:2020.."], find: "twin", sort: "year", desc: "1", sel: "W1000000001" });
+    expect(query).toEqual({
+      filter: ["work_type:review", "year:2020.."],
+      find: "twin",
+      sort: "year",
+      desc: "1",
+      sel: "W1000000001",
+      around: ["sample_dt_overview_2024", "W1000000001"],
+      dir: "cites",
+      cited: "2",
+      cites: "5",
+      many: "60",
+      names: "1",
+      fit: "1",
+    });
     expect(parseSettings(query as never)).toEqual(EVERY);
+  });
+
+  it("say when every paper is drawn", () => {
+    expect(toSettingsQuery({ ...defaults(), many: null })).toEqual({ many: "all" });
+    expect(parseSettings({ many: "all" })).toEqual({ ...defaults(), many: null });
+  });
+
+  it("read a bad direction, minimum or number as the default", () => {
+    expect(parseSettings({ dir: "up", cited: "0", cites: "-2", many: "lots", names: "yes", fit: "0" })).toEqual(defaults());
+    expect(parseSettings({ cited: "2.5", cites: "9999999", many: "" })).toEqual(defaults());
+    expect(parseSettings({ around: ["a", "a", null] })).toEqual({ ...defaults(), around: ["a"] });
   });
 
   it("read a bad value as the default", () => {

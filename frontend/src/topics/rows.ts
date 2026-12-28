@@ -57,6 +57,17 @@ export function sorted(rows: Row[], sort: Sort): Row[] {
   return [...(sort.desc ? ordered.reverse() : ordered), ...unknown.sort((a, b) => a.label.localeCompare(b.label))];
 }
 
+// The whole graph's topics around a choice, under the cut's groups: a chosen topic the filters took out of the cut heads
+// the list, since it always stays.
+export function aroundRows(whole: TopicGraph, cut: readonly TopicGroup[], near: readonly string[]): { graph: TopicGraph; groups: TopicGroup[] } {
+  const held = new Set(cut.flatMap((group) => group.members));
+  const apart = near.filter((label) => !held.has(label));
+  return {
+    graph: { ...whole, topics: whole.topics.filter((topic) => near.includes(topic.label)) },
+    groups: [...(apart.length ? [{ label: "Chosen, outside the filters", members: apart }] : []), ...cut],
+  };
+}
+
 // The Groups cut's groups in the core's order, each its matching topics sorted; an empty group is left out.
 export function groupRows(graph: TopicGraph, groups: readonly TopicGroup[], families: readonly Family[], text: string, sort: Sort, use: readonly DraftUse[] | null = null): GroupRows[] {
   const byLabel = new Map(graph.topics.map((topic) => [topic.label, topic]));

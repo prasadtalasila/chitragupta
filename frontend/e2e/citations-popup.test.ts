@@ -14,7 +14,8 @@ const OVERVIEW = "sample_dt_overview_2024";
 const HOLM = "W1000000001";
 const GRAPH = "#/corpus/citations/graph";
 const TABLE = "#/corpus/citations/table";
-const CANVAS = "[data-citation-canvas]";
+const CANVAS = "[data-citation-scroll]";
+const AROUND = `around=${OVERVIEW}`;
 const ROW = `[data-citation-row][data-id="${OVERVIEW}"]`;
 const BODY = `${POPUP} [data-popup-body]`;
 const BAR = `${POPUP} [data-popup-actions]`;
@@ -28,9 +29,9 @@ async function middle(page: Page, selector: string): Promise<[number, number]> {
   return [left + width / 2, top + height / 2];
 }
 
-async function threeInARow(page: Page, other: string, rows: boolean): Promise<void> {
+async function twoInARow(page: Page, other: string, rows: boolean): Promise<void> {
   const seen = await page.$$eval(`${BAR} button`, (all) => all.map((each) => [each.textContent!.trim(), each.getBoundingClientRect().top] as const));
-  expect(seen.map(([name]) => name)).toEqual(["Open paper", "Cites and cited by", other]);
+  expect(seen.map(([name]) => name)).toEqual(["Cites and cited by", other]);
   if (rows) expect(new Set(seen.map(([, top]) => top)).size).toBe(1);
 }
 
@@ -45,7 +46,7 @@ async function buttonsStayInView(page: Page): Promise<void> {
   expect(bar.top).toBeGreaterThanOrEqual(body.top - 1);
   expect(bar.bottom).toBeLessThanOrEqual(body.bottom);
   const [x, y] = await middle(page, `${BAR} button`);
-  expect(await page.evaluate((left, top) => document.elementFromPoint(left, top)?.textContent?.trim(), x, y)).toBe("Open paper");
+  expect(await page.evaluate((left, top) => document.elementFromPoint(left, top)?.textContent?.trim(), x, y)).toBe("Cites and cited by");
 }
 
 describe("what a cited paper's popup offers, on a copy of the sample project", () => {
@@ -62,9 +63,10 @@ describe("what a cited paper's popup offers, on a copy of the sample project", (
 
   it.each([PHONE, TABLET, LAPTOP])("lists what a paper cites and is cited by at $width px by $hand, reads it and comes back with the list open", async (at) => {
     await sized(page, at);
-    await open(page, `${GRAPH}?sel=${OVERVIEW}`, `p:${OVERVIEW}`);
+    await open(page, `${GRAPH}?sel=${OVERVIEW}&${AROUND}`, `p:${OVERVIEW}`);
     await openedAs(page, OVERVIEW);
-    await threeInARow(page, "Open in table", at.tier !== "wide");
+    await page.waitForFunction((popup) => document.querySelector(`${popup} [data-detail-summary]`) && !document.querySelector(popup)!.textContent!.includes("Loading…"), {}, POPUP);
+    await twoInARow(page, "Open in table", at.tier !== "wide");
     await settledPopup(page);
     await pressButton(page, "Cites and cited by", at.press);
     await page.waitForSelector("#citation-links");
@@ -89,13 +91,13 @@ describe("what a cited paper's popup offers, on a copy of the sample project", (
 
   it.each([PHONE, TABLET, LAPTOP])("goes to the table and back to the graph at $width px by $hand, the paper marked and in view each time", async (at) => {
     await sized(page, at);
-    await open(page, `${GRAPH}?sel=${OVERVIEW}&filter=cited_by_count:10..`, `p:${OVERVIEW}`);
+    await open(page, `${GRAPH}?sel=${OVERVIEW}&filter=cited_by_count:10..&${AROUND}`, `p:${OVERVIEW}`);
     await openedAs(page, OVERVIEW);
     await settledPopup(page);
     await pressButton(page, "Open in table", at.press);
     await closed(page);
     await focusIsOn(page, `${ROW}[aria-selected="true"] button`);
-    expect(await hashOf(page)).toBe(`${TABLE}?filter=cited_by_count:10..&sel=${OVERVIEW}&show=row`);
+    expect(await hashOf(page)).toBe(`${TABLE}?filter=cited_by_count:10..&sel=${OVERVIEW}&${AROUND}&show=row`);
     await still(600);
     await at.press(page, await middle(page, `${ROW} button`));
     await openedAs(page, OVERVIEW);
@@ -104,7 +106,7 @@ describe("what a cited paper's popup offers, on a copy of the sample project", (
     await closed(page);
     await nodeShown(page, `p:${OVERVIEW}`);
     await focusIsOn(page, CANVAS);
-    expect(await hashOf(page)).toBe(`${GRAPH}?filter=cited_by_count:10..&sel=${OVERVIEW}&show=node`);
+    expect(await hashOf(page)).toBe(`${GRAPH}?filter=cited_by_count:10..&sel=${OVERVIEW}&${AROUND}&show=node`);
     await still(400);
     await pressNode(page, `p:${OVERVIEW}`, at.press);
     await openedAs(page, OVERVIEW);
@@ -113,13 +115,13 @@ describe("what a cited paper's popup offers, on a copy of the sample project", (
   it.each([TABLET, LAPTOP])("lets the paper shown go at $width px by Esc and by a press by $hand on empty canvas", async (at) => {
     await sized(page, at);
     for (const way of ["Esc", "press"]) {
-      await open(page, `${GRAPH}?sel=${OVERVIEW}&show=node`, `p:${OVERVIEW}`);
+      await open(page, `${GRAPH}?sel=${OVERVIEW}&${AROUND}&show=node`, `p:${OVERVIEW}`);
       await focusIsOn(page, CANVAS);
       expect(await page.$(POPUP)).toBeNull();
       const { left, top } = await box(page, CANVAS);
       if (way === "Esc") await page.keyboard.press("Escape");
-      else await at.press(page, [left + 3, top + 3]);
-      await page.waitForFunction((to) => location.hash === to, {}, GRAPH);
+      else await at.press(page, [left + 60, top + 3]);
+      await page.waitForFunction((to) => location.hash === to, {}, `${GRAPH}?${AROUND}`);
       expect(await page.$(POPUP)).toBeNull();
     }
   });

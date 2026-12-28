@@ -44,7 +44,7 @@ describe.each([PHONE, TABLET])("one tap chooses and a button acts, on a touch sc
   });
 
   it("opens and closes a topic group", async () => {
-    await open(page, "#/corpus/topics/graph?groups=2", `g:${GROUP}`);
+    await open(page, "#/corpus/topics/graph?groups=2&grouped=1", `g:${GROUP}`);
     await pressNode(page, `g:${GROUP}`, byTouch);
     await openedAs(page, GROUP);
     await clearOf(page, `g:${GROUP}`);

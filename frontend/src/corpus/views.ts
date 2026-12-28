@@ -88,13 +88,13 @@ export function corpusView(id: unknown): CorpusView {
 }
 
 const PAPER_KEYS = ["q", "in", "author", "status", "collection", "sort", "desc", "sel"];
-const TOPIC_KEYS = ["pin", "sel", "paper", "origins", "edges", "groups", "inflation", "ask", "q", "hops", "open"];
+const TOPIC_KEYS = ["pin", "sel", "link", "origins", "edges", "groups", "inflation", "ask", "q", "hops", "papers", "many", "names", "grouped", "opened"];
 
 const QUERY_KEYS = ["q", "mode", "tab", "saved"];
 
-const ASK_KEYS = ["ask", "about", "paper", "a", "b", "hops", "by", "k", "origins"];
+const ASK_KEYS = ["ask", "about", "paper", "a", "b", "hops", "by", "k", "origins", "papers"];
 
-const CITATION_KEYS = ["filter", "find", "sort", "desc", "sel"];
+const CITATION_KEYS = ["filter", "find", "sort", "desc", "sel", "around", "dir", "cited", "cites", "many", "names", "fit"];
 
 function keysOf(view: CorpusView): readonly string[] {
   if (view.kind === "papers") return view.id === "search" ? PAPER_KEYS : PAPER_KEYS.filter((key) => key !== "q" && key !== "in");
@@ -104,11 +104,11 @@ function keysOf(view: CorpusView): readonly string[] {
   return view.kind === "citations" ? CITATION_KEYS : [];
 }
 
-// The pages the Nodes filter holds for.
+// The pages the Topics and Papers filters hold for.
 const FILTERED: readonly CorpusKind[] = ["topics", "questions"];
 
 // Moving between views keeps the query the next view reads: the papers' filters, or the topics' or citations' settings.
 export function keptQuery(from: CorpusView, to: CorpusView, query: LocationQuery): LocationQueryRaw {
-  const kept = from.kind === to.kind ? keysOf(to) : FILTERED.includes(from.kind) && FILTERED.includes(to.kind) ? ["origins"] : [];
+  const kept = from.kind === to.kind ? keysOf(to) : FILTERED.includes(from.kind) && FILTERED.includes(to.kind) ? ["origins", "papers"] : [];
   return Object.fromEntries(kept.filter((key) => query[key] !== undefined).map((key) => [key, query[key]]));
 }

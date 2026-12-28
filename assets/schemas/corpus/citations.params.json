@@ -89,6 +89,65 @@
       "default": false,
       "default_from": null,
       "help": "with --sort: highest first"
+    },
+    {
+      "dest": "around",
+      "flag": "--around",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only this paper and the papers linked to it (repeatable)"
+    },
+    {
+      "dest": "direction",
+      "flag": "--direction",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "both",
+        "cited-by",
+        "cites"
+      ],
+      "default": "both",
+      "default_from": null,
+      "help": "with --around: papers that cite it, papers it cites, or both (default: both)"
+    },
+    {
+      "dest": "min_cited_by",
+      "flag": "--min-cited-by",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 1,
+      "default_from": null,
+      "help": "with --around: of the papers citing it, those with N links or more (default: 1)"
+    },
+    {
+      "dest": "min_cites",
+      "flag": "--min-cites",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": 1,
+      "default_from": null,
+      "help": "with --around: of the papers it cites, those with N links or more (default: 1)"
+    },
+    {
+      "dest": "limit",
+      "flag": "--limit",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "with --around: show N papers, counting the ones you chose (default: all)"
     }
   ]
 }

@@ -53,9 +53,12 @@ Fill `papers/` outside the webapp first
 | --- | --- |
 | List the topics | **Corpus › Topics**, then **Table** |
 | See how they connect | **Corpus › Topics**, then **Graph** |
-| See a topic's papers and neighbours | click it, then **Show papers** or **Look around** |
-| Find a path between two topics | pin both, then **Path** on the same page |
+| See what surrounds a topic | **Corpus › Topics › Graph**, and type it into **Around** |
+| See a topic's papers | click it |
+| See the papers two topics share | click the line between them |
+| Find a path between two topics | choose both in **Around**, then **Path** on the same page |
 | See what your papers cite | **Corpus › Citations** |
+| Draw what a paper cites and what cites it | **Corpus › Citations › Graph**, and type it into **Around** |
 
 ## ✍ Write a draft
 

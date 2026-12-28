@@ -7,6 +7,7 @@ from typing import Literal, TypedDict
 from chitragupta.core import events
 from chitragupta.core.corpus.discover import (
     _absence,
+    _around,
     _clusters,
     _compare,
     _data,
@@ -68,6 +69,7 @@ _VIEWS = (
     ("compare", "--compare", "give it topics"),
     ("clusters", "--clusters", "give it an --inflation at most"),
     ("path", "--path", "give it two topics, --family,"),
+    ("around", "--around", "give it topics"),
     ("paper", "--paper", "give it a citekey"),
 )
 
@@ -85,8 +87,14 @@ def check_one_view(args) -> None:
         raise UsageRefused(f"{flag} is its own view: {how} and nothing else.")
     if args.hops is not None and not phrase:
         raise UsageRefused("--hops needs a phrase: it rings one topic's neighbourhood.")
-    if args.family is not None and args.hops is None and args.path is None:
-        raise UsageRefused("--family chooses the edges of --hops or --path; give one of them.")
+    if args.family is not None and not (args.hops or args.path or args.around):
+        raise UsageRefused(
+            "--family chooses the edges of --hops, --path or --around; give one of them."
+        )
+    if not args.around and (args.steps != "1" or args.limit is not None):
+        raise UsageRefused("--steps and --limit need --around.")
+    if args.limit is not None and args.limit < 1:
+        raise UsageRefused("--limit must be 1 or more.")
     if args.out is not None and not phrase:
         raise UsageRefused("--out writes a topic's overview; give it a phrase and no other view.")
     if args.k < 1:
@@ -95,7 +103,7 @@ def check_one_view(args) -> None:
 
 def own_view(args, graph, topic_set, terms) -> "dict | None":
     """None when no such view was asked for."""
-    if any(_given(getattr(args, name)) for name, _flag, _how in _VIEWS[:5]):
+    if any(_given(getattr(args, name)) for name, _flag, _how in _VIEWS[:6]):
         _data.check_fresh(graph, topic_set)
     if args.groups is not None:
         return groups_view(args, graph)
@@ -107,6 +115,8 @@ def own_view(args, graph, topic_set, terms) -> "dict | None":
         return clusters_view(args, graph, topic_set)
     if args.path:
         return path_view(args, graph, topic_set, terms)
+    if args.around:
+        return around_view(args, graph)
     return None
 
 
@@ -138,7 +148,7 @@ def groups_view(args, graph) -> dict:
 def hops_view(args, resolution, graph) -> dict:
     if args.hops == "all":
         bound = None
-    elif args.hops.isdigit() and int(args.hops) >= 1:
+    elif args.hops.isdecimal() and int(args.hops) >= 1:
         bound = int(args.hops)
     else:
         raise UsageRefused("--hops takes a positive hop count, or 'all'.")
@@ -146,6 +156,18 @@ def hops_view(args, resolution, graph) -> dict:
     data = _hops.build_hops(graph, resolution.label, bound, families)
     data["resolved_via"] = resolution.via
     return show({"view": "hops", **data})
+
+
+def around_view(args, graph) -> dict:
+    data = _around.build_around(
+        graph,
+        args.chosen,
+        args.missing,
+        bound=_around.bound_of(args.steps),
+        families=[args.family] if args.family else None,
+        limit=args.limit,
+    )
+    return show({"view": "around", **data})
 
 
 def clusters_view(args, graph, topic_set) -> dict:

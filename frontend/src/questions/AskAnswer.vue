@@ -9,7 +9,7 @@ import PathAnswer from "@/topics/PathAnswer.vue";
 import WhyAnswer from "@/topics/WhyAnswer.vue";
 
 import PaperItems from "./PaperItems.vue";
-import { type AskState, FOUND, originsOf, toAskQuery } from "./query";
+import { type AskState, FOUND, minPapersOf, originsOf, toAskQuery } from "./query";
 import SaveOverview from "./SaveOverview.vue";
 
 // `labels`: the topics the filter from Topics leaves in.
@@ -36,7 +36,7 @@ const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 
 const outside = (label: string) => !props.labels.has(label);
 
 function asking(change: Partial<AskState>): RouteLocationRaw {
-  return { path: "/corpus/discover", query: toAskQuery({ question: "subject", about: "", paper: "", a: "", b: "", hops: "1", by: "overlap", k: FOUND, origins: props.state.origins, ...change }) };
+  return { path: "/corpus/discover", query: toAskQuery({ question: "subject", about: "", paper: "", a: "", b: "", hops: "1", by: "overlap", k: FOUND, origins: props.state.origins, papers: props.state.papers, ...change }) };
 }
 
 const graph = computed<RouteLocationRaw | null>(() => {
@@ -49,8 +49,8 @@ const graph = computed<RouteLocationRaw | null>(() => {
     why: { pin: [a, b], ask: "why" },
   };
   const query = own[props.answer.view];
-  const origins = originsOf(props.state);
-  return query ? { path: "/corpus/topics/graph", query: { ...query, ...(origins && { origins }) } } : null;
+  const [origins, papers] = [originsOf(props.state), minPapersOf(props.state)];
+  return query ? { path: "/corpus/topics/graph", query: { ...query, ...(origins && { origins }), ...(papers && { papers }) } } : null;
 });
 </script>
 
@@ -92,6 +92,6 @@ const graph = computed<RouteLocationRaw | null>(() => {
   <WhyAnswer v-else :answer="why" />
   <div v-if="graph" class="flex flex-wrap items-center gap-2">
     <Button as-child variant="outline" size="sm"><RouterLink :to="graph" data-in-graph>Show in the graph</RouterLink></Button>
-    <SaveOverview v-if="topic" :key="topic.topic.label" :label="topic.topic.label" :origins="originsOf(state)" />
+    <SaveOverview v-if="topic" :key="topic.topic.label" :label="topic.topic.label" :origins="originsOf(state)" :min-papers="state.papers" />
   </div>
 </template>

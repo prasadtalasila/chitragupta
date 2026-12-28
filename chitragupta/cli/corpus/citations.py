@@ -2,9 +2,11 @@
 
 import argparse
 from collections.abc import Sequence
+from typing import get_args
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.corpus.citations import CitationsPayload, build_citations
+from chitragupta.core.corpus.citations._around import Around, Direction
 from chitragupta.core.corpus.citations._fields import Choice, Field
 from chitragupta.core.corpus.citations._gexf import UNPRINTABLE
 from chitragupta.core.corpus.citations._papers import SEPARATOR, Paper, Scalar, items
@@ -12,6 +14,7 @@ from chitragupta.core.corpus.citations._payload import (
     CitationsNetwork,
     CitationsPaper,
 )
+from chitragupta.core.corpus.citations._years import YEAR, YearRange
 from chitragupta.core.progname import prog_for
 
 DESCRIPTION = (
@@ -29,7 +32,10 @@ EPILOG = (
     "$ %(prog)s --filter retracted:no\n"
     "$ %(prog)s --filter doi:unknown\n"
     "Repeating a name means OR; different names mean AND. A range is 10.., ..20, 10..20 "
-    "or 10, and any name takes known or unknown."
+    "or 10, and any name takes known or unknown.\n\n"
+    "--around shows one paper and what it is linked to, or several and everything linked "
+    "to any of them: the papers you chose first, then the most linked. A filter never hides "
+    "a paper you chose."
 )
 
 BUILD = build_citations  # pylint: disable=invalid-name
@@ -76,8 +82,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="order by name or by any attribute --fields lists (default: most corpus links first)",
     )
     parser.add_argument("--desc", action="store_true", help="with --sort: highest first")
+    _add_around(parser)
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
+
+
+def _add_around(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--around",
+        action="append",
+        metavar="ID",
+        help="show only this paper and the papers linked to it (repeatable)",
+    )
+    parser.add_argument(
+        "--direction",
+        choices=get_args(Direction),
+        default="both",
+        help="with --around: papers that cite it, papers it cites, or both (default: both)",
+    )
+    parser.add_argument(
+        "--min-cited-by",
+        type=int,
+        default=1,
+        metavar="N",
+        help="with --around: of the papers citing it, those with N links or more (default: 1)",
+    )
+    parser.add_argument(
+        "--min-cites",
+        type=int,
+        default=1,
+        metavar="N",
+        help="with --around: of the papers it cites, those with N links or more (default: 1)",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        metavar="N",
+        help="with --around: show N papers, counting the ones you chose (default: all)",
+    )
 
 
 def main(argv=None) -> int:
@@ -96,6 +138,11 @@ def main(argv=None) -> int:
             fields=args.fields,
             sort=args.sort,
             desc=args.desc,
+            around=args.around or (),
+            direction=args.direction,
+            min_cited_by=args.min_cited_by,
+            min_cites=args.min_cites,
+            limit=args.limit,
         ),
         render_text,
         as_json=args.json,
@@ -150,9 +197,18 @@ def _network(payload: CitationsNetwork) -> list[str]:
     lines = _stale(payload) if payload["stale"] else []
     if papers:
         lines += [*_rows(papers, payload["sort"]), ""]
-    elif total:
+    elif total and not payload["around"]:
         lines += ["No paper matches these filters.", ""]
+    around = payload["around"]
+    if around is not None:
+        return [*lines, *_around(around, len(papers), _hidden(payload))]
     return [*lines, f"{len(papers)} of {total} papers.{_hidden(payload)}"]
+
+
+def _around(around: Around, shown: int, hidden: str) -> list[str]:
+    missing = f"Not in the network: {_text(around['missing'])}."
+    asked = [f"{shown} of {around['total']} papers around {_text(around['chosen'])}.{hidden}"]
+    return [*(asked if around["chosen"] else []), *([missing] if around["missing"] else [])]
 
 
 def _stale(payload: CitationsNetwork) -> list[str]:
@@ -191,15 +247,17 @@ def _choices(choices: Sequence[Choice]) -> str:
 
 def _paper(payload: CitationsPaper) -> list[str]:
     paper = payload["paper"]
-    values = paper["values"]
+    shown = {name: _text(value) for name, value in paper["values"].items()}
+    if payload["estimated_year"]:
+        shown[YEAR] = _estimate(payload["estimated_year"], paper["kind"] == "corpus")
     about = (paper["name"], paper["title"], paper["authors"], paper["venue"])
     return [
         *(_text(each) for each in about if each),
         "",
         *(
-            f"{_text(field['label'])}: {_text(values[field['name']])}"
+            f"{_text(field['label'])}: {shown[field['name']]}"
             for field in payload["fields"]
-            if field["name"] in values
+            if field["name"] in shown
         ),
         "",
         *_linked("Cites", payload["cites"]),
@@ -207,6 +265,15 @@ def _paper(payload: CitationsPaper) -> list[str]:
         *_linked("Cited by", payload["cited_by"]),
         *(line for advice in payload["advice"] for line in ("", _text(advice))),
     ]
+
+
+def _estimate(found: YearRange, in_corpus: bool) -> str:
+    known = [
+        *([f"cites a paper from {found['after']}"] if found["after"] is not None else []),
+        *([f"first cited in {found['before']}"] if found["before"] is not None else []),
+    ]
+    source = "your bibliography" if in_corpus else "the network"
+    return f"about {found['year']} ({', '.join(known)}; {source} gives none)"
 
 
 def _linked(heading: str, papers: Sequence[Paper]) -> list[str]:

@@ -3,12 +3,9 @@ import type { Router } from "vue-router";
 
 import { unmountAll } from "./helpers";
 import { button, chosen, click, popup, prepare, resize, settled, topicsAt } from "./topics-dom";
-import { ANOMALY, filtered, last, topicsServer, TWIN } from "./topics-fixture";
+import { ANOMALY, element, filtered, topicsServer, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 const into = vi.fn();
 
@@ -70,14 +67,14 @@ describe("the arrival of a topic shown on a view", () => {
   });
 
   it("keeps closed at a new width the group closed on the graph since", async () => {
-    const { topics } = await topicsAt(`/corpus/topics/graph?groups=2&${sel}&show=node`);
-    expect(topics.expanded).toEqual(["digital twin +2"]);
-    topics.expanded = [];
+    const { topics } = await topicsAt(`/corpus/topics/graph?groups=2&grouped=1&${sel}&show=node`);
+    expect(topics.settings.opened).toEqual(["digital twin +2"]);
+    topics.closeAll();
     await settled();
     resize(1000);
     await settled();
-    expect(topics.expanded).toEqual([]);
-    expect(last().ids()).toContain("g:digital twin +2");
+    expect(topics.settings.opened).toEqual([]);
+    expect(element("g:digital twin +2").hasClass("group")).toBe(true);
   });
 
   it("is handled again after a reload", async () => {
@@ -93,7 +90,7 @@ describe("the arrival of a topic shown on a view", () => {
     await click(button("Open in table", popup()!));
     await click(row());
     await click(button("Open in graph", popup()!));
-    last().emit("tap", last().node(`t:${TWIN}`));
+    element(`t:${TWIN}`).emit("tap");
     await settled();
     await click(button("Open in table", popup()!));
     expect(into).toHaveBeenCalledTimes(2);
@@ -136,29 +133,5 @@ describe("the arrival of a topic shown on a view", () => {
     await settled();
     expect(into).toHaveBeenCalledTimes(3);
     expect(document.activeElement).toBe(row(ANOMALY));
-  });
-});
-
-describe("the section open in a topic's popup", () => {
-  const LINK = `/corpus/topics/table?${sel}`;
-  const open = () => ["Show papers", "Look around"].map((name) => button(name, popup()!).getAttribute("aria-expanded"));
-
-  it("is closed for a later link once the page is left", async () => {
-    const { router, topics } = await topicsAt(LINK);
-    await click(button("Look around", popup()!));
-    await router.push("/corpus/usage");
-    await settled();
-    expect(topics.section).toBeNull();
-    await router.push(LINK);
-    await settled();
-    expect([chosen(), ...open()]).toEqual([TWIN, "false", "false"]);
-  });
-
-  it("stays open at a new width", async () => {
-    await topicsAt(LINK);
-    await click(button("Show papers", popup()!));
-    resize(1000);
-    await settled();
-    expect(open()).toEqual(["true", "false"]);
   });
 });

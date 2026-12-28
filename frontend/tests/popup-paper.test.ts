@@ -6,12 +6,9 @@ import { usePaperStore } from "@/stores/paper";
 import { unmountAll } from "./helpers";
 import { articles, INTEROP, key, OVERVIEW, stubPage, SYNC } from "./paper-dom";
 import { button, chosen, click, popup, prepare, resize, settled, switchTo, topicsAt } from "./topics-dom";
-import { ANOMALY_PAPER, FACTORY, TWIN } from "./topics-fixture";
+import { ANOMALY, FACTORY, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(() => {
   stubPage();
@@ -22,7 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const PAPER = `/corpus/topics/table?paper=${FACTORY}`;
+const PAPER = "/corpus/topics/table?sel=digital+twin";
 const reader = () => popup()?.querySelector<HTMLElement>("[data-reader-heading]") ?? null;
 const back = () => button("‹ Details", popup()!);
 const esc = () => key(document.activeElement!, { key: "Escape" });
@@ -36,8 +33,8 @@ async function at(path: string) {
 
 async function opened(path = PAPER) {
   const mounted = await at(path);
-  button("Open paper", popup()!).focus();
-  await click(button("Open paper", popup()!));
+  button(FACTORY, popup()!).focus();
+  await click(button(FACTORY, popup()!));
   await vi.waitFor(() => expect(articles()).toHaveLength(3));
   return mounted;
 }
@@ -59,15 +56,15 @@ describe("a paper read in the details popup", () => {
   it.each(["‹ Details", "Esc", "the browser's Back"])("goes back to the details by %s, with the focus on what opened the paper", async (way) => {
     const { router, query, topics } = await opened();
     const { position } = router.options.history.state as { position: number };
-    expect(query()).toEqual({ paper: FACTORY, read: FACTORY });
+    expect(query()).toEqual({ sel: TWIN, read: FACTORY });
     if (way === "Esc") esc();
     else if (way === "‹ Details") back().click();
     else router.back();
     await vi.waitFor(() => expect(reader()).toBeNull());
     await settled();
-    expect([query(), chosen(), topics.settings.paper]).toEqual([{ paper: FACTORY }, FACTORY, FACTORY]);
+    expect([query(), chosen(), topics.settings.sel]).toEqual([{ sel: TWIN }, TWIN, TWIN]);
     expect(router.options.history.state).toMatchObject({ position: position - 1, forward: `${PAPER}&read=${FACTORY}` });
-    expect(document.activeElement).toBe(button("Open paper", popup()!));
+    expect(document.activeElement).toBe(button(FACTORY, popup()!));
     esc();
     await settled();
     expect(popup()).toBeNull();
@@ -80,7 +77,7 @@ describe("a paper read in the details popup", () => {
     await vi.waitFor(() => expect(reader()).toBeNull());
     await settled();
     if (how === "closed") await click(popup()!.querySelector('[aria-label="Close"]') as HTMLElement);
-    else topics.selectPaper(ANOMALY_PAPER);
+    else topics.select(ANOMALY);
     await settled();
     router.forward();
     await vi.waitFor(() => expect(reader()).not.toBeNull());
@@ -92,27 +89,25 @@ describe("a paper read in the details popup", () => {
     await vi.waitFor(() => expect(reader()).toBeNull());
     await settled();
     stop();
-    expect([chosen(), topics.settings.paper, query()]).toEqual([FACTORY, FACTORY, { paper: FACTORY }]);
-    expect(shown).toEqual([{ paper: FACTORY }]);
+    expect([chosen(), topics.settings.sel, query()]).toEqual([TWIN, TWIN, { sel: TWIN }]);
+    expect(shown).toEqual([{ sel: TWIN }]);
     expect(router.options.history.state.position).toBe(position - 1);
     router.forward();
     await vi.waitFor(() => expect(reader()).not.toBeNull());
-    expect(query()).toEqual({ paper: FACTORY, read: FACTORY });
+    expect(query()).toEqual({ sel: TWIN, read: FACTORY });
   });
 
-  it.each(["topic", "paper"])("✕ on a paper lets the %s's details go too, and the browser's Back does not show them again", async (kind) => {
+  it.each(["topic", "link"])("✕ on a paper lets the %s's details go too, and the browser's Back does not show them again", async (kind) => {
     const { router, query, topics } = await at("/corpus/topics/table");
     if (kind === "topic") topics.select(TWIN);
-    else topics.selectPaper(FACTORY);
+    else topics.chooseLink(TWIN, ANOMALY);
     await settled();
-    const open = kind === "topic" ? "Show papers" : "Open paper";
-    await click(button(open, popup()!));
-    if (kind === "topic") await click(popup()!.querySelector<HTMLElement>("#topic-papers button")!);
+    await click(popup()!.querySelector<HTMLElement>("[data-papers-table] button")!);
     expect(query().read).toBeDefined();
     const left = window.history.length;
     await click(popup()!.querySelector<HTMLElement>('[aria-label="Close"]')!);
     await vi.waitFor(() => expect(popup()).toBeNull());
-    expect([query().sel, query().paper, query().read]).toEqual([undefined, undefined, undefined]);
+    expect([query().sel, query().link, query().read]).toEqual([undefined, undefined, undefined]);
     expect(window.history.length).toBe(left);
     router.back();
     await settled();
@@ -126,13 +121,13 @@ describe("a paper read in the details popup", () => {
     back().click();
     await vi.waitFor(() => expect(reader()).toBeNull());
     expect(before).toHaveBeenCalledTimes(1);
-    expect(query()).toEqual({ paper: FACTORY });
+    expect(query()).toEqual({ sel: TWIN });
   });
 
   it("closes both by ✕", async () => {
     const { query, topics } = await opened();
     await click(popup()!.querySelector('[aria-label="Close"]') as HTMLElement);
-    expect([popup(), query(), topics.settings.paper]).toEqual([null, {}, null]);
+    expect([popup(), query(), topics.settings.sel]).toEqual([null, {}, null]);
   });
 
   it("closes both by ✕ over an answer", async () => {
@@ -159,11 +154,11 @@ describe("a paper read in the details popup", () => {
     expect(popup()!.textContent).toContain("no current parsed text");
   });
 
-  it("drops the paper when another topic or paper is chosen", async () => {
-    for (const other of ["topic", "paper"]) {
+  it("drops the paper when another topic or a link is chosen", async () => {
+    for (const other of ["topic", "link"]) {
       const { query, topics } = await opened();
-      if (other === "topic") topics.select(TWIN);
-      else topics.selectPaper(ANOMALY_PAPER);
+      if (other === "topic") topics.select(ANOMALY);
+      else topics.chooseLink(TWIN, ANOMALY);
       await settled();
       expect(reader()).toBeNull();
       expect(query()).not.toHaveProperty("read");
@@ -176,18 +171,18 @@ describe("a paper read in the details popup", () => {
     const { query, topics } = await opened();
     topics.setGroups(3);
     await settled();
-    expect(query()).toEqual({ paper: FACTORY, groups: "3", read: FACTORY });
+    expect(query()).toEqual({ sel: TWIN, groups: "3", read: FACTORY });
     expect(reader()).not.toBeNull();
     back().click();
     await vi.waitFor(() => expect(reader()).toBeNull());
-    expect(query()).toEqual({ paper: FACTORY, groups: "3" });
-    await click(button("Open paper", popup()!));
+    expect(query()).toEqual({ sel: TWIN, groups: "3" });
+    await click(button(FACTORY, popup()!));
     await switchTo("path");
-    expect([reader(), query()]).toEqual([null, { paper: FACTORY, groups: "3" }]);
+    expect([reader(), query()]).toEqual([null, { sel: TWIN, groups: "3" }]);
   });
 
   it.each([
-    [`paper=${FACTORY}&read=${FACTORY}`, FACTORY, { paper: FACTORY }],
+    [`link=${encodeURIComponent(TWIN)}&link=${encodeURIComponent(ANOMALY)}&read=${FACTORY}`, FACTORY, { link: [TWIN, ANOMALY] }],
     [`sel=${encodeURIComponent(TWIN)}&read=${OVERVIEW}`, OVERVIEW, { sel: TWIN }],
   ])("opens from a link that names it, %s, and leaves no second entry on the way back", async (search, citekey, left) => {
     const { query, router } = await at(`/corpus/topics/table?${search}`);

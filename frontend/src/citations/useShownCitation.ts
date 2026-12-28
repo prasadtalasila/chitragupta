@@ -28,7 +28,15 @@ export function useShownCitation() {
   function judge(): void {
     if (shown.marked.value === null) return;
     const arrival = shown.memo<Arrival>(() => ({ brought: settings(), phase: "asked" }));
-    if (arrival.phase === "settled" || citations.shown.state !== "ready") return;
+    if (arrival.phase === "settled") return;
+    if (citations.drawing) {
+      // The graph draws what surrounds a choice, so a paper sent to it is one unless it is drawn already.
+      if (citations.settings.around.length && citations.graph.state !== "ready") return;
+      arrival.phase = "settled";
+      if (!citations.settings.around.length || citations.hidden) citations.addAround(citations.settings.sel!);
+      return;
+    }
+    if (citations.shown.state !== "ready") return;
     if (settings() !== arrival.brought || !citations.hidden) {
       arrival.phase = "settled";
       return;
@@ -44,11 +52,11 @@ export function useShownCitation() {
 
   return {
     ...shown,
-    onArrival: (act: () => void) => onArrival(() => citations.shown.state === "ready" && !citations.hidden, act),
+    onArrival: (act: () => void) => onArrival(() => (citations.drawing ? citations.graph : citations.shown).state === "ready" && !citations.hidden, act),
     // Judged once, on the first answer: words typed to find a paper give way first, and a filter that still hides it
     // leaves the popup open. What the person sets after the arrival is theirs.
     prepare(): void {
-      watch(() => [shown.marked.value, shown.here.value, citations.shown.state, citations.hidden, settings()], judge, { immediate: true, flush: "post" });
+      watch(() => [shown.marked.value, shown.here.value, citations.shown.state, citations.graph.state, citations.hidden, settings()], judge, { immediate: true, flush: "post" });
     },
   };
 }

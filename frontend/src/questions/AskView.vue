@@ -17,7 +17,7 @@ import { type Family, type Hops, ORIGINS } from "@/topics/query";
 
 import AskAnswer from "./AskAnswer.vue";
 import PickField from "./PickField.vue";
-import { askOf, type AskState, FOUND, isPair, lacks, originsOf, parseAsk, type Question, QUESTIONS, toAskQuery, topicsOf } from "./query";
+import { askOf, type AskState, FOUND, isPair, lacks, minPapersOf, originsOf, parseAsk, type Question, QUESTIONS, toAskQuery, topicsOf } from "./query";
 
 const REACHES: readonly { hops: Hops; title: string }[] = [
   { hops: "1", title: "1 step" },
@@ -37,17 +37,22 @@ const { reading, back } = usePopupPaper();
 // The address is the one state of the page.
 const state = computed(() => parseAsk(route.query));
 const graph = loaded<TopicGraph>(() => {
-  const origins = originsOf(state.value);
-  return { key: origins ?? "", run: () => getTopicGraph(origins) };
+  const [origins, minPapers] = [originsOf(state.value), minPapersOf(state.value)];
+  return { key: JSON.stringify([origins, minPapers]), run: () => getTopicGraph(origins, minPapers) };
 });
 const ready = computed(() => graph.value !== null);
 const labels = computed(() => new Set(graph.value?.topics.map((topic) => topic.label)));
 const hidden = computed(() => ORIGINS.filter((origin) => !state.value.origins.includes(origin)));
+// What the filters set on Topics leave out here too.
+const left = computed(() => [
+  ...(hidden.value.length ? [`${hidden.value.join(", ")} topics are left out.`] : []),
+  ...(state.value.papers > 1 ? [`Topics of fewer than ${state.value.papers} papers are left out.`] : []),
+]);
 // The core reads a name it lacks as the nearest topic, which for these questions would answer about another one.
 const absent = computed(() => {
   const name = topicsOf(state.value).find((topic) => !labels.value.has(topic));
   if (name === undefined) return null;
-  return hidden.value.length ? `“${name}” is not among the topics shown: the filter from Topics may leave it out.` : `“${name}” is not a topic.`;
+  return left.value.length ? `“${name}” is not among the topics shown: the filter from Topics may leave it out.` : `“${name}” is not a topic.`;
 });
 const missing = computed(() => lacks(state.value) ?? absent.value);
 const answer = loaded<DiscoverPayload>(() => {
@@ -99,9 +104,9 @@ onMounted(() => void ledger.load());
           <span class="text-muted-foreground text-xs">Linked by</span>
           <ToggleButton v-for="link in LINKS" :key="link.by" :pressed="state.by === link.by" @click="set({ by: link.by })">{{ link.title }}</ToggleButton>
         </div>
-        <div v-if="hidden.length" data-topics-filter class="bg-muted flex flex-wrap items-center gap-2 rounded-md p-3 text-xs">
-          <p>A filter from Topics is on: {{ hidden.join(", ") }} topics are left out.</p>
-          <Button variant="outline" size="sm" @click="set({ origins: [...ORIGINS] })">Show all topics</Button>
+        <div v-if="left.length" data-topics-filter class="bg-muted flex flex-wrap items-center gap-2 rounded-md p-3 text-xs">
+          <p>A filter from Topics is on. {{ left.join(" ") }}</p>
+          <Button variant="outline" size="sm" @click="set({ origins: [...ORIGINS], papers: 1 })">Show all topics</Button>
         </div>
         <section data-answer aria-label="Answer" aria-live="polite" class="flex flex-col gap-3 rounded-md border p-4 text-sm">
           <p v-if="missing !== null" class="text-muted-foreground">{{ missing }}</p>

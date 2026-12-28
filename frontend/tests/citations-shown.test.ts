@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Refusal } from "@/api/client";
 
-import { drawn, last, paper, prepareGraph } from "./citations-canvas-fixture";
+import { last, paper, prepareGraph, scroller } from "./citations-canvas-fixture";
 import { button, citationsAt, click, DATA, HOLM, OVERVIEW, resize, row, serve, settled } from "./citations-fixture";
 import { named, press, type } from "./citations-toolbar-fixture";
 import { unmountAll } from "./helpers";
@@ -21,7 +21,6 @@ afterEach(unmountAll);
 
 const popup = () => document.querySelector<HTMLElement>("[data-detail-popup]");
 const marked = () => [...document.querySelectorAll('[data-citation-row][aria-selected="true"]')].map((found) => found.getAttribute("data-id"));
-const canvas = () => document.querySelector("[data-citation-canvas]") as HTMLElement;
 const rowButton = (id: string) => row(id).querySelector("button")!;
 const esc = () => key(document.activeElement!, { key: "Escape" });
 const hiding = (ask: { find?: unknown; filter?: unknown }) => {
@@ -164,49 +163,49 @@ describe("a paper shown on the table, marked with its popup closed", () => {
 });
 
 describe("a paper shown on the graph, marked with its popup closed", () => {
-  it("brings the node into view with the focus on the canvas and the popup closed", async () => {
-    await at("graph", "&show=node");
-    expect([popup(), document.activeElement, paper(OVERVIEW).hasClass("selected")]).toEqual([null, canvas(), true]);
+  const graph = async (more: string, id = OVERVIEW) => {
+    serve();
+    return citationsAt(`/corpus/citations/graph?sel=${id}${more}&show=node`);
+  };
+
+  it("draws the graph around it when nothing is chosen, with the focus there and the popup closed", async () => {
+    const { citations } = await graph("");
+    expect(citations.settings.around).toEqual([OVERVIEW]);
+    expect([popup(), document.activeElement, paper(OVERVIEW).hasClass("selected")]).toEqual([null, scroller(), true]);
   });
 
-  it("opens the popup from the marked node, and a press on empty canvas lets it go", async () => {
-    const { router } = await at("graph", "&show=node");
+  it("adds it to a graph that leaves it out, and only marks it in one that has it", async () => {
+    const { citations } = await graph("&filter=work_type:review&around=sample_dt_overview_2024", HOLM);
+    expect(citations.settings.around).toEqual([OVERVIEW, HOLM]);
+    unmountAll();
+    const other = await graph(`&around=${OVERVIEW}`, HOLM);
+    expect(other.citations.settings.around).toEqual([OVERVIEW]);
+    expect([popup(), paper(HOLM).hasClass("selected")]).toEqual([null, true]);
+  });
+
+  it("opens the popup from the marked paper, and a press on empty canvas lets it go", async () => {
+    const { router } = await graph("");
     paper(OVERVIEW).emit("tap");
     await settled();
-    expect([popup()?.getAttribute("aria-label"), router.currentRoute.value.query]).toEqual([OVERVIEW, { sel: OVERVIEW }]);
-    await router.replace(`/corpus/citations/graph?sel=${OVERVIEW}&show=node`);
+    expect([popup()?.getAttribute("aria-label"), router.currentRoute.value.query]).toEqual([OVERVIEW, { sel: OVERVIEW, around: [OVERVIEW] }]);
+    await router.replace(`/corpus/citations/graph?sel=${OVERVIEW}&around=${OVERVIEW}&show=node`);
     await settled();
     last().emit("tap");
     await settled();
-    expect([popup(), router.currentRoute.value.query]).toEqual([null, {}]);
+    expect([popup(), router.currentRoute.value.query]).toEqual([null, { around: [OVERVIEW] }]);
   });
 
-  it("lets the marked node go on Esc on the canvas", async () => {
-    const { router } = await at("graph", "&show=node");
+  it("lets the marked paper go on Esc", async () => {
+    const { router } = await graph("");
     esc();
     await settled();
-    expect([popup(), router.currentRoute.value.query]).toEqual([null, {}]);
+    expect([popup(), router.currentRoute.value.query]).toEqual([null, { around: [OVERVIEW] }]);
   });
 
-  it("keeps the filter's papers on the graph, and says a filter hides this one on the graph", async () => {
-    const { router } = await at("graph", "&filter=work_type:review&show=node", HOLM);
-    expect(drawn()).not.toContain(HOLM);
-    expect(router.currentRoute.value.query).toEqual({ filter: ["work_type:review"], sel: HOLM });
-    expect(popup()!.querySelector("[data-hidden]")!.textContent).toBe("A filter hides this paper on the graph.");
-  });
-
-  it("moves no view for a filter, so that arriving is the one move", async () => {
-    const { citations } = await at("graph", "&show=node");
-    const before = { zoom: last().zoom(), pan: { ...last().pan() } };
+  it("opens no popup for a filter that later leaves it out", async () => {
+    const { citations, router } = await graph(`&around=${OVERVIEW}`, HOLM);
     citations.setFilter("work_type", ["review"]);
     await settled();
-    expect({ zoom: last().zoom(), pan: { ...last().pan() } }).toEqual(before);
-  });
-
-  it("opens no popup for a filter that later hides the marked node", async () => {
-    const { citations, router } = await at("graph", "&show=node", HOLM);
-    citations.setFilter("work_type", ["review"]);
-    await settled();
-    expect([popup(), router.currentRoute.value.query.show]).toEqual([null, "node"]);
+    expect([popup(), router.currentRoute.value.query.show, citations.settings.around]).toEqual([null, "node", [OVERVIEW]]);
   });
 });

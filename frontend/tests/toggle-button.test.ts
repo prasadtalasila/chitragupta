@@ -11,7 +11,6 @@ const PRESSED_BUTTON = /<Button\b(?:[^>"]|"[^"]*")*aria-pressed/;
 const OWN_MARK: Readonly<Record<string, string>> = {
   "components/ToggleButton.vue": "the shared toggle itself",
   "citations/PresetButtons.vue": "a preset has a tint and weight of its own",
-  "topics/TopicCard.vue": "the label says the state: Pin or Unpin, Open or Close",
   "workspace/AuthorToggles.vue": "the author swatches fill and outline their own square",
 };
 

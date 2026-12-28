@@ -12,27 +12,29 @@ import {
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const NETWORK = resolve(fileURLToPath(new URL("../..", import.meta.url)), "tests", "fixtures", "citations", "network.gexf");
-const CITATIONS = "#/corpus/citations/graph";
+const CITATIONS = "#/corpus/citations/graph?around=sample_dt_overview_2024&fit=1";
 const FACTORY = "sample_dt_factory_2022";
 const OVERVIEW = "sample_dt_overview_2024";
-const LINKED = `${CITATIONS}?sel=${OVERVIEW}&read=${OVERVIEW}`;
+const LINKED = `${CITATIONS}&sel=${OVERVIEW}&read=${OVERVIEW}`;
 
 const PLACES = [
-  { ...TABLET, from: "Topics", citekey: FACTORY, chosen: "#/corpus/topics/graph?groups=5&open=digital%20twin" },
-  { ...LAPTOP, from: "Citations", citekey: OVERVIEW, chosen: CITATIONS },
+  { ...TABLET, from: "Topics", citekey: FACTORY, id: "t:digital twin", label: "digital twin", opener: FACTORY, chosen: "#/corpus/topics/graph?pin=digital+twin" },
+  { ...LAPTOP, from: "Citations", citekey: OVERVIEW, id: `p:${OVERVIEW}`, label: OVERVIEW, opener: "Open paper", chosen: CITATIONS },
 ];
 
 const still = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 interface Place {
+  id: string;
+  opener: string;
   citekey: string;
   press: Press;
   details: string;
   pan: { x: number; y: number };
 }
 
-async function readAndBack(page: Page, way: "‹ Details" | "Esc" | "Back", { citekey, press, details, pan }: Place): Promise<void> {
-  await pressButton(page, "Open paper", press);
+async function readAndBack(page: Page, way: "‹ Details" | "Esc" | "Back", { id, opener, citekey, press, details, pan }: Place): Promise<void> {
+  await pressButton(page, opener, press);
   await reads(page, citekey);
   expect(await hashOf(page)).toBe(`${details}&read=${citekey}`);
   await fillsView(page);
@@ -41,10 +43,10 @@ async function readAndBack(page: Page, way: "‹ Details" | "Esc" | "Back", { ci
   else if (way === "Back") await page.goBack();
   else await pressButton(page, way, press);
   await page.waitForFunction((popup) => !document.querySelector(popup), {}, READING);
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Open paper");
+  await page.waitForFunction((text) => document.activeElement?.textContent?.trim() === text, {}, opener);
   expect(await hashOf(page)).toBe(details);
   await settledPopup(page);
-  expect((await node(page, `p:${citekey}`))!.pan).toEqual(pan);
+  expect((await node(page, id))!.pan).toEqual(pan);
 }
 
 describe("a paper read in the details popup, on a copy of the sample project", () => {
@@ -61,14 +63,15 @@ describe("a paper read in the details popup, on a copy of the sample project", (
 
   it.each(PLACES)("reads a paper from $from at $width px by $hand in the pane's whole view, and goes back to its details each way", async (at) => {
     await sized(page, at);
-    await open(page, at.chosen, `p:${at.citekey}`);
-    await pressNode(page, `p:${at.citekey}`, at.press);
-    await openedAs(page, at.citekey);
-    await clearOf(page, `p:${at.citekey}`);
+    await open(page, at.chosen, at.id);
+    await still(600);
+    await pressNode(page, at.id, at.press);
+    await openedAs(page, at.label);
+    await clearOf(page, at.id);
     const details = await hashOf(page);
-    const { pan } = (await node(page, `p:${at.citekey}`))!;
+    const { pan } = (await node(page, at.id))!;
     for (const way of ["‹ Details", "Esc", "Back"] as const) await readAndBack(page, way, { ...at, details, pan });
-    await pressButton(page, "Open paper", at.press);
+    await pressButton(page, at.opener, at.press);
     await reads(page, at.citekey);
     expect(await seriousViolations(page)).toEqual([]);
     await page.reload();
@@ -76,7 +79,7 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     await fillsView(page);
     await still(600);
     await closeBy(page, "✕", at.press);
-    expect(await hashOf(page)).toBe(at.from === "Topics" ? at.chosen.replace("%20", "+") : at.chosen);
+    expect(await hashOf(page)).toBe(at.chosen);
   });
 
   it.each(PLACES)("acts once on a double press by $hand at $width px on Open paper and on ‹ Details", async (at) => {
@@ -86,12 +89,13 @@ describe("a paper read in the details popup, on a copy of the sample project", (
       await at.press(on, point);
     };
     await sized(page, at);
-    await open(page, at.chosen, `p:${at.citekey}`);
-    await pressNode(page, `p:${at.citekey}`, at.press);
-    await openedAs(page, at.citekey);
+    await open(page, at.chosen, at.id);
+    await still(600);
+    await pressNode(page, at.id, at.press);
+    await openedAs(page, at.label);
     await settledPopup(page);
     const details = await hashOf(page);
-    await pressButton(page, "Open paper", twice);
+    await pressButton(page, at.opener, twice);
     await reads(page, at.citekey);
     await still(700);
     expect(await hashOf(page)).toBe(`${details}&read=${at.citekey}`);
@@ -99,12 +103,12 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     await page.waitForFunction((popup) => !document.querySelector(popup), {}, READING);
     await still(700);
     expect(await hashOf(page)).toBe(details);
-    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Open paper");
+    await page.waitForFunction((text) => document.activeElement?.textContent?.trim() === text, {}, at.opener);
   });
 
   it.each(["closed", "changed"])("goes back to the details of the paper read after they were %s and the browser's Forward", async (how) => {
     await sized(page, LAPTOP);
-    await open(page, `${CITATIONS}?sel=${OVERVIEW}`, `p:${OVERVIEW}`);
+    await open(page, `${CITATIONS}&sel=${OVERVIEW}`, `p:${OVERVIEW}`);
     await openedAs(page, OVERVIEW);
     await settledPopup(page);
     await pressButton(page, "Open paper", LAPTOP.press);
@@ -123,7 +127,7 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     await page.keyboard.press("Escape");
     await page.waitForFunction((popup) => !document.querySelector(popup), {}, READING);
     await page.waitForSelector(`${POPUP}[aria-label="${OVERVIEW}"]`);
-    expect(await hashOf(page)).toBe(`${CITATIONS}?sel=${OVERVIEW}`);
+    expect(await hashOf(page)).toBe(`${CITATIONS}&sel=${OVERVIEW}`);
   });
 
   it("follows the pane when its handle is dragged and the window changes, and hides nothing", async () => {

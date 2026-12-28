@@ -9,10 +9,7 @@ import { unmountAll } from "./helpers";
 import { button, click, pageAt, prepare, settled } from "./topics-dom";
 import { ANOMALY, ANOMALY_PAPER, answerFor, DATA, FACTORY, GRAPH, STANDARDS, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());
@@ -117,7 +114,7 @@ describe("the Nodes filter set on Topics", () => {
 
   it("applies to the answer and the suggestions, says so, and can be taken off here", async () => {
     const { fetched, router } = await pageAt(on(`ask=around&a=${TWIN}&origins=seed,keyword,corroborated`));
-    expect(one("[data-topics-filter]").textContent).toContain("A filter from Topics is on: emergent topics are left out.");
+    expect(one("[data-topics-filter]").textContent).toContain("A filter from Topics is on. emergent topics are left out.");
     expect(fetched.asks).toEqual([{ phrase: TWIN, hops: "1", origins: "seed,keyword,corroborated" }]);
     expect([...one("#ask-a-suggest").querySelectorAll("option")].map((option) => option.value)).not.toContain("topic-0");
     await click(button("Show all topics"));
@@ -125,6 +122,15 @@ describe("the Nodes filter set on Topics", () => {
     expect(fetched.asks.at(-1)).toEqual({ phrase: TWIN, hops: "1", origins: undefined });
     expect(document.querySelector("[data-topics-filter]")).toBeNull();
     expect([...one("#ask-a-suggest").querySelectorAll("option")].map((option) => option.value)).toContain("topic-0");
+  });
+
+  it("leaves out topics of fewer papers too, says so, and hands the number to the graph", async () => {
+    const { fetched, router } = await pageAt(on(`ask=around&a=${TWIN}&papers=3`));
+    expect(fetched.loaded).toHaveBeenLastCalledWith(undefined, "3");
+    expect(one("[data-topics-filter]").textContent).toContain("A filter from Topics is on. Topics of fewer than 3 papers are left out.");
+    expect(fetched.asks).toEqual([{ phrase: TWIN, hops: "1", origins: undefined, min_papers: "3" }]);
+    await click(one("[data-in-graph]"));
+    expect(at(router)).toContain("papers=3");
   });
 
   it.each([

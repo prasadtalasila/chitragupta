@@ -7,6 +7,7 @@ topic, so agreement never hides a hand-written one.
 """
 
 import copy
+from collections.abc import Collection
 
 from chitragupta.core import config
 from chitragupta.core.corpus import seed_topics
@@ -69,17 +70,24 @@ def selected(origins: set) -> set:
     return {origin for origin in CLASSES if SHOWN_BY[origin] & origins}
 
 
-def keep(graph: dict, topic_set: dict, origins: set) -> tuple:
+def keep(
+    graph: dict, topic_set: dict, origins: set, always: Collection[str] = ()
+) -> tuple[dict, dict]:
+    """The labels in `always` stay whatever their origin."""
+    shown = selected(origins)
+    topics = annotate(copy.deepcopy(graph["topics"]))
+    dropped = {topic["label"] for topic in topics if topic["origin"] not in shown}
+    return without(graph, topic_set, dropped - set(always))
+
+
+def without(graph: dict, topic_set: dict, dropped: Collection[str]) -> tuple[dict, dict]:
     """Both artefacts are filtered in step, since views refuse on drift between them. `uncovered`,
     `edges_withheld` and the hierarchy are left as written: rescaling or recutting would publish
     numbers no stage produced. Copies, so the loaded artefacts are left as read.
     """
-    shown = selected(origins)
     graph = copy.deepcopy(graph)
     topic_set = copy.deepcopy(topic_set)
-    dropped = {t["label"] for t in annotate(graph["topics"]) if t["origin"] not in shown}
-    for topic in graph["topics"]:
-        del topic["origin"]
+    dropped = set(dropped)
     # Subtractive: a label the graph does not know is drift the views must still see and refuse on.
     kept = [i for i, t in enumerate(graph["topics"]) if t["label"] not in dropped]
     graph["topics"] = [t for t in graph["topics"] if t["label"] not in dropped]

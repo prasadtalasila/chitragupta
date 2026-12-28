@@ -1,82 +1,88 @@
 import type { ElementDefinition } from "cytoscape";
 
-import type { CitationsNetwork, Field, Paper } from "@/api/generated/corpus/citations";
+import type { CitationsNetwork, Field, Paper, YearRange } from "@/api/generated/corpus/citations";
 
+import type { Dated, Layout } from "./axes";
+import { cornersOf, type Mark, routeOf } from "./corners";
+import { CHOSEN, type Name, OTHER } from "./names";
 import { valueOf } from "./values";
 
-const SMALLEST = 14;
-const LARGEST = 44;
-const ALIKE = 24;
-
-// The size of a name and the width of a link, before any zoom.
-export const TEXT = 11;
-export const LINE = 1.5;
-
+export const YEAR = "year";
 export const COUNT = "cited_by_count";
 export const RETRACTED = "retracted";
 
+// How many colours the chosen papers have before the first one comes round again.
+export const COLOURS = 6;
+
 export const nodeId = (paper: string) => `p:${paper}`;
-const edgeId = (index: number) => `e:${index}`;
+export const colourOf = (index: number) => (index % COLOURS) + 1;
 
 export function declares(fields: readonly Field[], name: string): boolean {
   return fields.some((field) => field.name === name);
 }
 
-function countOf(paper: Paper): number | null {
+export function countOf(paper: Paper): number | null {
   const count = valueOf(paper, COUNT);
   return typeof count === "number" ? Math.max(0, count) : null;
 }
 
-// A log scale, since a few papers have a hundred times the citations of the rest.
-function sizer(whole: CitationsNetwork): (paper: Paper) => { size: number; unknown: boolean } {
-  if (!declares(whole.fields, COUNT)) return () => ({ size: ALIKE, unknown: false });
-  const most = whole.papers.reduce((highest, paper) => Math.max(highest, countOf(paper) ?? 0), 1);
-  return (paper) => {
-    const count = countOf(paper);
-    return { size: SMALLEST + ((LARGEST - SMALLEST) * Math.log1p(count ?? 0)) / Math.log1p(most), unknown: count === null };
-  };
+export function estimateOf(network: CitationsNetwork, paper: string): YearRange | null {
+  const years = network.around!.years;
+  return Object.hasOwn(years, paper) ? years[paper]! : null;
 }
 
-export function elementsFor(whole: CitationsNetwork): ElementDefinition[] {
-  const sized = sizer(whole);
-  return [
-    ...whole.papers.map((paper) => ({
-      group: "nodes" as const,
-      data: {
-        id: nodeId(paper.id),
-        paper: paper.id,
-        label: paper.name,
-        title: paper.title ?? paper.name,
-        kind: paper.kind,
-        retracted: valueOf(paper, RETRACTED) === true,
-        text: TEXT,
-        ...sized(paper),
-      },
-    })),
-    ...whole.edges.map((edge, index) => ({ group: "edges" as const, data: { id: edgeId(index), source: nodeId(edge.citing), target: nodeId(edge.cited), line: LINE } })),
-  ];
+export function yearOf(network: CitationsNetwork, paper: Paper): number | null {
+  const year = valueOf(paper, YEAR);
+  return typeof year === "number" ? Math.floor(year) : (estimateOf(network, paper.id)?.year ?? null);
 }
 
-// Each element's classes. The paper under the pointer, else the selected one, and its neighbours stay bright.
-export function marksFor(whole: CitationsNetwork, shown: CitationsNetwork, selected: string | null, hovered: string | null = null): Map<string, string> {
-  const visible = new Set(shown.papers.map((paper) => paper.id));
-  const focus = [hovered, selected].find((id) => id !== null && visible.has(id)) ?? null;
-  const near = new Set([focus]);
-  const lit = (bright: boolean) => (focus === null ? "" : bright ? "near" : "dim");
-  const marks = new Map<string, string>();
-  for (const [index, { citing, cited }] of whole.edges.entries()) {
-    const own = citing === focus || cited === focus;
-    if (own) near.add(citing).add(cited);
-    marks.set(edgeId(index), lit(own));
+// The papers that have a place across, and those that cannot be drawn for want of one.
+export function placeable(network: CitationsNetwork): { dated: Dated[]; undated: string[] } {
+  const dated: Dated[] = [];
+  const undated: string[] = [];
+  for (const paper of network.papers) {
+    const year = yearOf(network, paper);
+    if (year === null) undated.push(paper.id);
+    else dated.push({ id: paper.id, year, count: countOf(paper), estimated: estimateOf(network, paper.id) !== null });
   }
-  for (const { id } of whole.papers) {
-    const classes = [visible.has(id) ? "" : "hidden", lit(near.has(id)), id === selected ? "selected" : ""];
-    marks.set(nodeId(id), classes.filter(Boolean).join(" "));
-  }
-  return marks;
+  return { dated, undated };
 }
 
-// What a change must lay out afresh: the papers and their links, in any order.
-export function structureOf(whole: CitationsNetwork): string {
-  return JSON.stringify([whole.papers.map((paper) => paper.id).sort(), whole.edges.map((edge) => JSON.stringify([edge.citing, edge.cited])).sort()]);
+// Side by side where the links of several chosen papers meet at one neighbour.
+function offsetOf(index: number, chosen: number, column: number): number {
+  return Math.max(9, Math.min(20, column * 0.42)) + (index - (chosen - 1) / 2) * Math.min(5, column * 0.09);
+}
+
+const OUTSIDE = "outside-to-node";
+const endpoint = (end: { x: number; y: number } | null) => (end ? `${end.x}px ${end.y}px` : OUTSIDE);
+
+export function elementsFor(network: CitationsNetwork, layout: Layout, names: ReadonlyMap<string, Name>): ElementDefinition[] {
+  const { chosen } = network.around!;
+  const { at } = layout;
+  const nodes = network.papers.filter((paper) => at[paper.id]).map((paper): ElementDefinition => {
+    const index = chosen.indexOf(paper.id);
+    const name = names.get(paper.id);
+    const classes = [
+      paper.kind,
+      ...(index < 0 ? [] : ["chosen", `chosen-${colourOf(index)}`]),
+      ...(estimateOf(network, paper.id) ? ["estimated"] : []),
+      ...(countOf(paper) === null ? ["uncounted"] : []),
+      ...(valueOf(paper, RETRACTED) === true ? ["retracted"] : []),
+      ...(name ? [name.above ? "above" : "below"] : []),
+    ];
+    return { group: "nodes", data: { id: nodeId(paper.id), paper: paper.id, label: name?.text ?? "", shift: name?.shift ?? 0 }, position: { ...at[paper.id]! }, classes: classes.join(" ") };
+  });
+  const markOf = (id: string): Mark & { id: string } => ({ id, ...at[id]!, half: (chosen.includes(id) ? CHOSEN : OTHER) / 2 });
+  const marks = Object.keys(at).map(markOf);
+  // The arrow runs from the cited paper to the paper citing it, in the colour of the chosen one.
+  const edges = network.edges.filter(({ citing, cited }) => at[citing] && at[cited]).map(({ citing, cited }): ElementDefinition => {
+    const out = chosen.includes(cited);
+    const index = chosen.indexOf(out ? cited : citing);
+    const [near, far] = out ? [cited, citing] : [citing, cited];
+    const turn = at[far]!.x + (out ? -1 : 1) * offsetOf(index, chosen.length, layout.column);
+    const { points, end } = routeOf(markOf(near), at[far]!, turn, marks.filter(({ id }) => id !== near && id !== far), layout.height);
+    const corners = { ...cornersOf(at[cited]!, at[citing]!, out ? points : points.toReversed()), start: out ? endpoint(end) : OUTSIDE, end: out ? OUTSIDE : endpoint(end) };
+    return { group: "edges", data: { id: `e:${JSON.stringify([citing, cited])}`, source: nodeId(cited), target: nodeId(citing), ...corners }, classes: `from-${colourOf(index)}` };
+  });
+  return [...nodes, ...edges];
 }

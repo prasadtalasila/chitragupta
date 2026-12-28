@@ -6,10 +6,7 @@ import { unmountAll } from "./helpers";
 import { openGroups, prepare, readout, slide, topicsAt } from "./topics-dom";
 import { GRAPH, topicsServer } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());

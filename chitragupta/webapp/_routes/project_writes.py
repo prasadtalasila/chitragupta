@@ -38,6 +38,10 @@ class Discover(Body):
     family: Literal["overlap", "semantic"] | None = None
     k: Count | None = None
     origins: Text | None = None
+    min_papers: int | None = None
+    around: Some | None = None
+    steps: Text | None = None
+    limit: int | None = None
 
 
 def _listed(value: tuple[str, ...] | None) -> list[str] | None:
@@ -63,6 +67,10 @@ def _discover(body: Discover) -> dict:
             family=body.family,
             k=body.k,
             origins=body.origins,
+            min_papers=body.min_papers,
+            around=_listed(body.around),
+            steps=body.steps,
+            limit=body.limit,
         ),
     }
 

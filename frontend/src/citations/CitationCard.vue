@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { getPaperRow } from "@/api/explorer";
 import type { CitationsPaper } from "@/api/generated/corpus/citations";
+import type { LedgerRow } from "@/api/generated/corpus/ledger";
 import { Button } from "@/components/ui/button";
+import DetailPane from "@/explorer/DetailPane.vue";
 import PopupActions from "@/panes/PopupActions.vue";
 import { usePopupPaper } from "@/panes/usePopupPaper";
 import { type Section, useCitationsStore } from "@/stores/citations";
+import { loaded } from "@/stores/loaded";
 import PaperLink from "@/topics/PaperLink.vue";
 
 import CitationLinks from "./CitationLinks.vue";
@@ -18,6 +22,9 @@ const props = defineProps<{ view: CitationsPaper; graph?: boolean }>();
 const citations = useCitationsStore();
 const { read } = usePopupPaper();
 const paper = computed(() => props.view.paper);
+// Shown as All papers shows it; a paper the ledger cannot give keeps what the network says.
+const row = loaded<LedgerRow | null>(() => (paper.value.in_ledger ? { key: paper.value.id, run: () => getPaperRow(paper.value.id) } : null));
+const chosen = computed(() => citations.settings.around.includes(paper.value.id));
 const byline = computed(() => [paper.value.authors.join(", "), paper.value.venue].filter(Boolean).join(" · "));
 
 const IN_HEADING = ["title", "authors", "venue"];
@@ -48,17 +55,41 @@ const rows = computed(() =>
     })
     .filter((row) => row.items.length > 0),
 );
+
+const estimate = computed(() => {
+  const found = props.view.estimated_year;
+  if (!found) return null;
+  const known = [found.after === null ? "" : `it cites a paper from ${found.after}`, found.before === null ? "" : `${found.after === null ? "it " : ""}is first cited in ${found.before}`].filter(Boolean);
+  return `About ${found.year}, estimated: ${known.join(" and ")}. ${paper.value.kind === "corpus" ? "Your bibliography" : "The network"} has no year for it.`;
+});
+const hidden = computed(() => {
+  if (props.graph) return "This paper is not on the graph.";
+  return citations.settings.around.length ? "This paper is not around your choice, or a filter hides it." : "A filter hides this paper in the table.";
+});
+
+// The graph then shows what was asked for, which the popup would cover.
+function toggle(): void {
+  if (chosen.value) citations.removeAround(paper.value.id);
+  else citations.addAround(paper.value.id);
+  citations.select(null);
+}
 </script>
 
 <template>
   <section aria-labelledby="citation-paper" class="flex flex-col gap-3">
     <div class="flex flex-col gap-1">
       <h3 id="citation-paper" class="font-semibold break-words">{{ paper.title ?? paper.name }}</h3>
-      <p v-if="byline" data-byline class="text-muted-foreground text-xs">{{ byline }}</p>
+      <p v-if="byline && !row.value" data-byline class="text-muted-foreground text-xs">{{ byline }}</p>
     </div>
-    <p v-if="citations.hidden" data-hidden role="status" class="bg-muted rounded-md p-3 text-xs">A filter hides this paper {{ graph ? "on the graph" : "in the table" }}.</p>
+    <p v-if="citations.hidden" data-hidden role="status" class="bg-muted rounded-md p-3 text-xs">{{ hidden }}</p>
+    <DetailPane v-if="row.value" :row="row.value">
+      <template v-if="graph" #actions><Button size="sm" variant="outline" @click="toggle">{{ chosen ? "Remove from graph" : "Add to graph" }}</Button></template>
+    </DetailPane>
     <PopupActions :label="paper.id" :sections="SECTIONS" :open="citations.section" prefix="citation" @change="citations.section = $event as Section | null">
-      <template #before><Button v-if="paper.in_ledger" variant="outline" size="sm" @click="read(paper.id)">Open paper</Button></template>
+      <template v-if="!row.value" #before>
+        <Button v-if="paper.in_ledger" variant="outline" size="sm" @click="read(paper.id)">Open paper</Button>
+        <Button v-if="graph" variant="outline" size="sm" @click="toggle">{{ chosen ? "Remove from graph" : "Add to graph" }}</Button>
+      </template>
     </PopupActions>
     <CitationLinks v-if="citations.section === 'links'" :view="view" />
     <div class="flex flex-col gap-1">
@@ -76,6 +107,7 @@ const rows = computed(() =>
       </p>
     </div>
     <p v-for="(note, index) in view.advice" :key="index" data-advice class="bg-muted rounded-md p-3 text-xs break-words">{{ note }}</p>
+    <p v-if="estimate" data-estimated class="text-xs">{{ estimate }}</p>
     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
       <template v-for="row in rows" :key="row.name">
         <dt class="text-muted-foreground">{{ row.label }}</dt>

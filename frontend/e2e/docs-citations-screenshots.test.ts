@@ -29,6 +29,8 @@ describe.skipIf(!SHOTS)("the docs' Citations screenshots, on a copy of the sampl
       await page.reload();
       await page.waitForSelector(ready, { timeout: SLOW });
       await foldConsole(page);
+      // The graph glides to its place, and a popup reads.
+      await new Promise((done) => setTimeout(done, 1_500));
       if (open) {
         await page.click(open);
         await page.waitForSelector("[data-filter]");
@@ -41,7 +43,7 @@ describe.skipIf(!SHOTS)("the docs' Citations screenshots, on a copy of the sampl
     await citations("#/corpus/citations/table?sel=W1000000001", CARD, "citations-table");
     await citations("#/corpus/citations/table?sel=sample_dt_overview_2024", CARD, "citations-corpus-paper");
     await citations("#/corpus/citations/table?filter=cited_by_count:10..", "[data-citation-row]", "citations-filters", "[data-filters]");
-    await citations("#/corpus/citations/graph?sel=W1000000004", CARD, "citations-graph");
+    await citations("#/corpus/citations/graph?around=sample_dt_overview_2024", "[data-citation-canvas] canvas", "citations-graph");
     expect(app.problems).toEqual([]);
   });
 });

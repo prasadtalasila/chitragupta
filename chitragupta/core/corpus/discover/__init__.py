@@ -9,14 +9,17 @@ from types import SimpleNamespace
 from chitragupta.core.draft import retrieval, retrieval_added
 from chitragupta.core.draft.retrieval_added import SPELLING
 from chitragupta.core.corpus.discover import (
+    _around,
     _data,
     _origin,
     _overview,
     _render,
     _resolve,
+    _size,
     _walk,
 )
 from chitragupta.core.corpus.discover._payload import (
+    DiscoverAround,
     DiscoverClusters,
     DiscoverCompare,
     DiscoverGroups,
@@ -52,6 +55,7 @@ DiscoverPayload = (
     | DiscoverClusters
     | DiscoverPath
     | DiscoverCompare
+    | DiscoverAround
 )
 
 
@@ -70,6 +74,10 @@ INVOCATION = Invocation(
     Option("out", "--out", kind="path"),
     Option("k", "--k", kind="int", default=5),
     Option("origins", "--origins"),
+    Option("around", "--around", kind="words"),
+    Option("steps", "--steps", default="1"),
+    Option("limit", "--limit", kind="int"),
+    Option("min_papers", "--min-papers", kind="int"),
 )
 
 
@@ -89,6 +97,10 @@ def build_discover(
     out: str | None = None,
     k: int = 5,
     origins: str | None = None,
+    min_papers: int | None = None,
+    around: Sequence[str] | None = None,
+    steps: str = "1",
+    limit: int | None = None,
 ) -> DiscoverPayload:
     """Raises `NotFound` (an artefact missing, nothing matched) and `UsageRefused`; a failed `--out`
     write is `out_error`, a verdict.
@@ -107,18 +119,22 @@ def build_discover(
         out=out,
         k=k,
         origins=origins,
+        min_papers=_size.check(min_papers),
+        around=around or None,
+        steps=steps,
+        limit=limit,
     )
     check_one_view(args)
     try:
         chosen = _origin.parse(origins)
     except ValueError as bad:
         raise UsageRefused(str(bad), exit_code=1) from bad
-    if path and chosen != set(_origin.CLASSES):
+    if path and (chosen != set(_origin.CLASSES) or args.min_papers > 1):
         # --path walks stored next-hop matrices indexed over the *whole* graph; a subset cannot be
         # answered without recomputing.
         raise UsageRefused(
             "--path walks the stored next-hop matrices, which are indexed over the "
-            "whole graph -- it does not compose with --origins."
+            "whole graph -- it does not compose with --origins or --min-papers."
         )
     return _run(args, chosen)
 
@@ -175,11 +191,12 @@ def _paper_view(args, topic_set) -> DiscoverPaper:
     if data is None:
         # With --origins, "in no topic" is usually the filter's doing, so don't send the reader off
         # to re-run enrich.
-        why = (
-            f"none of its topics are of the origins you asked for ({args.origins})"
-            if args.origins
-            else "is the citekey right, and has the enrich pipeline run since it was synced?"
-        )
+        if args.origins:
+            why = f"none of its topics are of the origins you asked for ({args.origins})"
+        elif args.min_papers > 1:
+            why = f"each of its topics has fewer than {args.min_papers} papers"
+        else:
+            why = "is the citekey right, and has the enrich pipeline run since it was synced?"
         raise NotFound(f"{args.paper} is in no topic -- {why}")
     return show({"view": "paper", **data})
 
@@ -187,7 +204,10 @@ def _paper_view(args, topic_set) -> DiscoverPaper:
 def _run(args, origins: set) -> DiscoverPayload:
     # Filters the artefacts, not one view, so every view agrees and a filtered-out topic resolves
     # like an unknown phrase.
-    graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)
+    graph, topic_set = _data.load_graph(), _data.load_topic_set()
+    args.chosen, args.missing = _around.known(graph, args.around or ())
+    graph, topic_set = _origin.keep(graph, topic_set, origins, args.chosen)
+    graph, topic_set = _size.keep_sized(graph, topic_set, args.min_papers, args.chosen)
     terms = _data.top_terms(topic_set)
 
     own = own_view(args, graph, topic_set, terms)
