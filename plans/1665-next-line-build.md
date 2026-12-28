@@ -5,7 +5,7 @@
 > superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.
 
-Status: **built as 9.57.0.**
+Status: **built as 9.58.0.**
 
 **Goal:** Every draft and every book stage shows one core-chosen sentence
 saying what comes next, in the CLI and the webapp.
@@ -31,7 +31,7 @@ shared component; it never chooses a rule.
   most 170,000 bytes gzipped (`npm run size`).
 - At most 25 statements per function and 250 code lines per module.
 - Few comments, none in tests; no issue numbers in `docs/`, skills or code.
-- One PR, one MINOR bump: 9.56.0 to 9.57.0, or the next free MINOR if `main`
+- One PR, one MINOR bump: 9.56.0 to 9.58.0, or the next free MINOR if `main`
   has moved.
 - After a change to a core payload type: `python -m scripts.gen_schemas`, then
   `node scripts/gen-api.mjs` in `frontend/`.
@@ -533,5 +533,5 @@ def test_the_probe_creates_no_lock_file(signed_book): ...
 - [ ] **Step 5:** Bump the version, mark both plan files as built, then run
   `bash scripts/check_local.sh` and the full `pytest -n auto --cov`. Expected:
   PASS.
-- [ ] **Step 6: Commit** `Document the next line and bump to 9.57.0`. Push and
+- [ ] **Step 6: Commit** `Document the next line and bump to 9.58.0`. Push and
   open the PR only when the owner says so.
