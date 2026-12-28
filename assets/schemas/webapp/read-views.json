@@ -62,7 +62,12 @@
       "fields": "fields",
       "paper": "paper",
       "sort": "sort",
-      "desc": "desc"
+      "desc": "desc",
+      "around": "around",
+      "direction": "direction",
+      "min_cited_by": "min_cited_by",
+      "min_cites": "min_cites",
+      "limit": "limit"
     },
     "only": {},
     "single": [],

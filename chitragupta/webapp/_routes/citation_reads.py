@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import Field
 
 from chitragupta.core.corpus.citations import build_citations
-from chitragupta.webapp._routes._reads import Query, ReadRoute, Text, given
+from chitragupta.webapp._routes._reads import Many, Query, ReadRoute, Text, given
 
 # Above `Many`'s bound: one field's tick list alone can hold 100 values.
 MAX_FILTERS = 200
@@ -20,6 +20,11 @@ class Citations(Query):
     paper: Text | None = None
     sort: Text | None = None
     desc: bool = False
+    around: Many = ()
+    direction: Text | None = None
+    min_cited_by: int | None = None
+    min_cites: int | None = None
+    limit: int | None = None
 
 
 def _arguments(q: Citations) -> dict:
@@ -29,7 +34,10 @@ def _arguments(q: Citations) -> dict:
         "influential": q.influential,
         "fields": q.fields,
         "desc": q.desc,
+        "around": q.around,
         **given(find=q.find, paper=q.paper, sort=q.sort),
+        **given(direction=q.direction, limit=q.limit),
+        **given(min_cited_by=q.min_cited_by, min_cites=q.min_cites),
     }
 
 

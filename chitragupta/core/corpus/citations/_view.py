@@ -4,11 +4,10 @@ import hashlib
 import os
 import shlex
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config, results
-from chitragupta.core.corpus.citations import _filters, _presets
+from chitragupta.core.corpus.citations import _around, _filters, _presets, _shown_papers
 from chitragupta.core.corpus.citations._advice import advice_for
 from chitragupta.core.corpus.citations._fields import Field, fields_of
 from chitragupta.core.corpus.citations._gexf import Network, read_network
@@ -45,6 +44,11 @@ INVOCATION = Invocation(
     Option("paper", "--paper"),
     Option("sort", "--sort"),
     Flag("desc", "--desc"),
+    Option("around", "--around", kind="append"),
+    Option("direction", "--direction", default="both"),
+    Option("min_cited_by", "--min-cited-by", default=1),
+    Option("min_cites", "--min-cites", default=1),
+    Option("limit", "--limit"),
 )
 
 
@@ -59,6 +63,11 @@ def build_citations(  # pylint: disable=too-many-arguments
     fields: bool = False,
     sort: str | None = None,
     desc: bool = False,
+    around: Sequence[str] = (),
+    direction: str = "both",
+    min_cited_by: int = 1,
+    min_cites: int = 1,
+    limit: int | None = None,
 ) -> CitationsPayload:
     """Raises CitationNetworkError (a file that cannot be used), NotFound (a `paper` the network
     lacks), UsageRefused and UnreadableLedger. No file is the `no_network` view: a stage, not a
@@ -66,6 +75,19 @@ def build_citations(  # pylint: disable=too-many-arguments
     """
     if missing and influential:
         raise UsageRefused("Give --missing or --influential, not both.")
+    ask = _around.asked(
+        around,
+        direction=direction,
+        min_cited_by=min_cited_by,
+        min_cites=min_cites,
+        limit=limit,
+        others={
+            "--paper": paper is not None,
+            "--fields": fields,
+            "--missing": missing,
+            "--influential": influential,
+        },
+    )
     network = read_network(config.CITATION_NETWORK_PATH)
     if network is None:
         return _absent()
@@ -81,14 +103,12 @@ def build_citations(  # pylint: disable=too-many-arguments
         "missing" if missing else "influential" if influential else None
     )
     query = _query(declared, filters, preset, sort, desc)
-    return _network(network, papers, declared, query, " ".join((find or "").split()) or None)
-
-
-@dataclass(frozen=True)
-class _Query:
-    filters: tuple[_filters.Filter, ...]
-    sort: str
-    desc: bool
+    words = " ".join((find or "").split()) or None
+    if ask is None:
+        shown = _shown_papers.whole(network.edges, papers, declared, query, words)
+    else:
+        shown = _shown_papers.surrounding(network.edges, papers, declared, query, words, ask)
+    return _network(network, len(papers), declared, query, words, shown)
 
 
 def _query(
@@ -97,7 +117,7 @@ def _query(
     preset: _presets.PresetName | None,
     sort: str | None,
     desc: bool,
-) -> _Query:
+) -> _shown_papers.Query:
     asked = [_filters.parse(each, declared) for each in filters]
     default = (DEFAULT_SORT, True)
     if preset is not None:
@@ -110,30 +130,27 @@ def _query(
     once: dict[tuple[str, str], _filters.Filter] = {}
     for each in asked:
         once.setdefault(each.key, each)
-    return _Query(tuple(once.values()), *(default if sort is None else (sort, desc)))
+    order = default if sort is None else (sort, desc)
+    return _shown_papers.Query(tuple(once.values()), *order, sorted=sort is not None)
 
 
-def _network(
+def _network(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     network: Network,
-    papers: Mapping[str, Paper],
+    total: int,
     declared: Mapping[str, Field],
-    query: _Query,
+    query: _shown_papers.Query,
     find: str | None,
+    shown: _shown_papers.Shown,
 ) -> CitationsNetwork:
-    passed, hidden, hidden_total = _filters.kept(papers.values(), query.filters, find)
-    shown = {paper["id"] for paper in passed}
     return {
         "view": "network",
-        "papers": _filters.ordered(passed, query.sort, query.desc),
-        "edges": [
-            {"citing": citing, "cited": cited}
-            for citing, cited in dict.fromkeys(network.edges)
-            if citing in shown and cited in shown
-        ],
-        "total": len(papers),
-        "hidden_unknown": hidden,
-        "hidden_unknown_total": hidden_total,
-        "fields": list(declared.values()),
+        "papers": shown.papers,
+        "edges": [{"citing": citing, "cited": cited} for citing, cited in shown.edges],
+        "around": shown.around,
+        "total": total,
+        "hidden_unknown": shown.hidden,
+        "hidden_unknown_total": shown.hidden_total,
+        "fields": shown.fields,
         "filters": [each.expression for each in query.filters],
         "find": find,
         "sort": query.sort,

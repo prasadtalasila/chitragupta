@@ -3,6 +3,7 @@
 from typing import Annotated, Literal, TypedDict
 
 from chitragupta.core import results
+from chitragupta.core.corpus.citations._around import Around
 from chitragupta.core.corpus.citations._fields import Field
 from chitragupta.core.corpus.citations._filters import Hidden
 from chitragupta.core.corpus.citations._papers import Paper
@@ -26,6 +27,7 @@ class CitationsNetwork(Envelope, results.Noted):
     view: Literal["network"]
     papers: list[Paper]
     edges: list[Edge]  # both ends kept
+    around: Around | None
     total: int
     hidden_unknown: list[Hidden]
     hidden_unknown_total: int

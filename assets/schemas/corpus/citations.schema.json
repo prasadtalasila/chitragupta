@@ -17,6 +17,53 @@
     }
   ],
   "$defs": {
+    "Around": {
+      "title": "Around",
+      "type": "object",
+      "properties": {
+        "chosen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "direction": {
+          "enum": [
+            "both",
+            "cited-by",
+            "cites"
+          ],
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "linked": {
+          "type": "integer"
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "required": [
+        "chosen",
+        "missing",
+        "direction",
+        "total",
+        "linked",
+        "links"
+      ],
+      "additionalProperties": false
+    },
     "Choice": {
       "title": "Choice",
       "type": "object",
@@ -162,6 +209,16 @@
             "$ref": "#/$defs/Edge"
           }
         },
+        "around": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Around"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "total": {
           "type": "integer"
         },
@@ -238,6 +295,7 @@
         "view",
         "papers",
         "edges",
+        "around",
         "total",
         "hidden_unknown",
         "hidden_unknown_total",

@@ -73,6 +73,7 @@ VIEWS = (
         {
             "filter": "filters",
             **_same("find", "missing", "influential", "fields", "paper", "sort", "desc"),
+            **_same("around", "direction", "min_cited_by", "min_cites", "limit"),
         },
     ),
     ReadView("/api/draft/paper", "draft paper", _same("citekey", "passage", "page", "at", "words")),

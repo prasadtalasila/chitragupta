@@ -796,6 +796,19 @@ CITATION_CASES = (
     _citations({"paper": OUTSIDE_PAPER}, "--paper", OUTSIDE_PAPER),
     _citations({"paper": SYNC}, "--paper", SYNC),
     _citations({"sort": "year", "desc": "true"}, "--sort", "year", "--desc"),
+    _citations({"around": SYNC}, "--around", SYNC),
+    _citations(
+        {
+            "around": [SYNC, OUTSIDE_PAPER],
+            "direction": "cites",
+            "min_cites": "2",
+            "min_cited_by": "3",
+            "limit": "4",
+        },
+        *("--around", SYNC, "--around", OUTSIDE_PAPER, "--direction", "cites"),
+        *("--min-cites", "2", "--min-cited-by", "3", "--limit", "4"),
+    ),
+    _citations({"around": SYNC, "limit": "0"}, "--around", SYNC, "--limit", "0", status=400),
     _citations({"filter": "colour:red"}, "--filter", "colour:red", status=400),
     _citations({"paper": "W1999999999"}, "--paper", "W1999999999", status=404),
 )
