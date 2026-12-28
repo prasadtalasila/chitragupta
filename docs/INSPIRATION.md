@@ -272,9 +272,12 @@ been rechecked.
 describes how twelve books tell a technical story. **Taken:** the structure of
 the storytelling, described in our own words: the order of the beats, the ways
 of explaining, the kinds of exercise, and counts such as sentence length.
-**Not taken:** any text, figure, exercise or quotation. Each page was compared
+**Not taken:** any passage, figure or exercise. A few phrases of up to five
+words are quoted, to name a habit or point at a slip. Each page was compared
 with its book for shared runs of eight words, and only titles, names and
-licence wording matched.
+licence wording matched. Haverbeke, OpenStax, Hardy and Abbott have a page
+each. The other eight books are cited by chapter in the tables and have no
+page here.
 
 | Book | Rights, as the book states them |
 | --- | --- |

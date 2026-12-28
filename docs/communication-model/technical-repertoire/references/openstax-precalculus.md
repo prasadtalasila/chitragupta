@@ -302,9 +302,8 @@ was traced, 243 in all.
 | **Total** | **60** | **79** | **54** | **50** | **243** |
 
 - **Practice rules.** 175 of 243 (72%) repeat a method with new numbers, against
-  35 of 110 in two chapters of [Tanenbaum and
-  co-authors](tanenbaum-feamster-wetherall-computer-networks.md). Only 12 can be
-  copied from the page.
+  35 of 110 in two chapters of Tanenbaum and co-authors. Only 12 can be copied
+  from the page.
 - **No exercise of the four names a passage or an example.** The tie is the
   order: exercises follow the objectives.
 - **Every aim has an example; one is not fully exercised.** The four sections

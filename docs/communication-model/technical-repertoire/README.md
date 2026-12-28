@@ -23,7 +23,7 @@ and none of the checks proposed in them is built unless the page says so.
 | Directory | What it holds |
 | --- | --- |
 | [catalogue/](#the-catalogue) | Each technique, defined once |
-| [references/](#the-books) | One page per book: how it tells its story |
+| [references/](#the-books) | How a book tells its story, for four of the twelve books |
 | references/best-practices/ | The marks for narrator, thread, way of explaining and rhythm, and what to borrow from each book: [technical](references/best-practices/technical.md), [general](references/best-practices/general.md) |
 | chapter-arcs/ | The order of the moves in a chapter: [technical](chapter-arcs/technical.md), [general](chapter-arcs/general.md) |
 | section-arcs/ | The order of the moves in a section: [technical](section-arcs/technical.md), [general](section-arcs/general.md) |
@@ -72,22 +72,26 @@ is never a fault. The books were not written to these rules.
 | Short name | Book | How much was read |
 | --- | --- | --- |
 | **Technical** | | |
-| F&P | [Fox and Patterson, *Engineering Software as a Service*](references/fox-patterson-engineering-saas.md) | All |
+| F&P | Fox and Patterson, *Engineering Software as a Service*, second edition, version 2.0b7 (2021) | All |
 | OS | [OpenStax, *Precalculus*](references/openstax-precalculus.md) | All |
-| A&L | [Alread and Leslie, *Design-Tech*](references/alread-leslie-design-tech.md) | All |
-| T | [Tanenbaum, Feamster and Wetherall, *Computer Networks*](references/tanenbaum-feamster-wetherall-computer-networks.md) | About 80% |
-| K&R | [Kurose and Ross, *Computer Networking*](references/kurose-ross-computer-networking.md) | About 42%: chapters 1 to 3 |
-| L&S | [Lee and Seshia, *Introduction to Embedded Systems*](references/lee-seshia-introduction-to-embedded-systems.md) | All |
+| A&L | Alread and Leslie, *Design-Tech*, first edition (2007) | All |
+| T | Tanenbaum, Feamster and Wetherall, *Computer Networks*, sixth edition, Global Edition (2021) | About 80% |
+| K&R | Kurose and Ross, *Computer Networking*, ninth edition (copyright 2026) | About 42%: chapters 1 to 3 |
+| L&S | Lee and Seshia, *Introduction to Embedded Systems*, second edition, version 2.3 (2017) | All |
 | Hav | [Haverbeke, *Eloquent JavaScript*](references/haverbeke-eloquent-javascript.md) | All |
 | **General audience** | | |
-| Ker | [Kernighan, *Understanding the Digital World*](references/kernighan-understanding-the-digital-world.md) | All |
-| Lee P | [Lee, *Plato and the Nerd*](references/lee-plato-and-the-nerd.md) | In part |
-| Lee C | [Lee, *The Coevolution*](references/lee-coevolution.md) | In part |
+| Ker | Kernighan, *Understanding the Digital World* (2017) | All |
+| Lee P | Lee, *Plato and the Nerd* (2017) | In part |
+| Lee C | Lee, *The Coevolution* (2020) | In part |
 | Hardy | [Hardy, *A Mathematician's Apology*](references/hardy-a-mathematicians-apology.md) | All |
 | Abbott | [Abbott, *Flatland*](references/abbott-flatland.md), a novel | All |
 
-"All" leaves out bibliographies and indexes. The rights in each book, and what
-was taken from it, are in [INSPIRATION.md](../../INSPIRATION.md#-the-technical-repertoire).
+"All" leaves out bibliographies and indexes. Four books have a page of their
+own. The other eight reserve all rights or forbid redistribution or derivatives,
+so their pages stay out of this repository until it is settled whether a
+detailed description of them may be published here. The rights in each book, and
+what was taken from it, are in
+[INSPIRATION.md](../../INSPIRATION.md#-the-technical-repertoire).
 
 ## How far to trust this
 

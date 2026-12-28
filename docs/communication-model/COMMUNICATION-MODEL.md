@@ -645,8 +645,11 @@ One per concept:
   through non-commercial and no-derivatives Creative Commons licences,
   to all rights reserved. Whether a description of a work's structure
   may be redistributed under MIT when the work forbids derivatives is a
-  legal question to settle before any profile ships in the repository.
-  Until then a profile stays in the author's own project.
+  legal question that is not settled. Until it is, the repository holds a
+  page for four works only: two that are out of copyright where their
+  editions say so, and two whose Creative Commons licences allow
+  adaptation, one of them for non-commercial use. The profiles of the
+  other works stay in the author's own project.
 - **Diagrams.** The two diagrams and their draw.io sources are original
   to this page and can ship under the repository's licence. The second
   uses three terms from the MAGE paper and says so.

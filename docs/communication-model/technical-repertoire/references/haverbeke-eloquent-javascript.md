@@ -104,9 +104,9 @@ is also told that the effort is theirs to make.
 
 An empty cell means that no figure was recorded.
 
-"We" here often means building code together. In [Lee's popular
-books](lee-coevolution.md), which use it about as often, it more often means
-reasoning together, or people in general.
+"We" here often means building code together. In Lee's popular books,
+which use it about as often, it more often means reasoning together, or people
+in general.
 
 ## To write this way
 

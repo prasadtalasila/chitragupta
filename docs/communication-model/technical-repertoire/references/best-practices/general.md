@@ -200,8 +200,6 @@ Each item names the technique or the arc shape that it is a case of.
 
 ### Kernighan, *Understanding the Digital World*
 
-[The book's page](../kernighan-understanding-the-digital-world.md)
-
 1. Offer a comparison, name its weak point, and replace or limit it (4, 5, 9.4):
    [WE3](../../catalogue/ways-of-explaining.md#we3).
 2. Carry one small program through several settings (3.1, 5.2, 5.3, 7.4):
@@ -224,8 +222,6 @@ Each item names the technique or the arc shape that it is a case of.
 
 ### Lee, *Plato and the Nerd*
 
-[The book's page](../lee-plato-and-the-nerd.md)
-
 1. State the chapter's claims in a short abstract before it starts (all 12
    chapters): [CS6](../../catalogue/arcs.md#cs6).
 2. Take a familiar word, quote its definition, and show where it stops being
@@ -242,8 +238,6 @@ Each item names the technique or the arc shape that it is a case of.
    [WE3](../../catalogue/ways-of-explaining.md#we3).
 
 ### Lee, *The Coevolution*
-
-[The book's page](../lee-coevolution.md)
 
 1. Open on something that happened, and find the odd question in it (1, 3, 4,
    10): [CA1](../../catalogue/arcs.md#ca1) and

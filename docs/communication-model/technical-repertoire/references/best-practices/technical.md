@@ -216,8 +216,6 @@ Each item names the technique or the arc shape that it is a case of.
 
 ### Fox and Patterson, *Engineering Software as a Service*
 
-[The book's page](../fox-patterson-engineering-saas.md)
-
 1. Close a section with a question, and an answer that gives the reason (4.6.4,
    6.6.3, 10.2.1): [EX11](../../catalogue/exercises.md#ex11).
 2. State a false belief as a heading, grant why it tempts, and refute it (3.8,
@@ -256,8 +254,6 @@ Each item names the technique or the arc shape that it is a case of.
 
 ### Alread and Leslie, *Design-Tech*
 
-[The book's page](../alread-leslie-design-tech.md)
-
 1. Give a rule of thumb as a number, its reason, and the case that breaks it
    (2.1, 2.3, 3.5): [WE15](../../catalogue/ways-of-explaining.md#we15).
 2. Set the legal minimum beside good practice, and label both (2.1 to 2.3):
@@ -275,8 +271,6 @@ Each item names the technique or the arc shape that it is a case of.
    [NA13](../../catalogue/narrator.md#na13).
 
 ### Tanenbaum, Feamster and Wetherall, *Computer Networks*
-
-[The book's page](../tanenbaum-feamster-wetherall-computer-networks.md)
 
 1. Go round one small cycle: need, obvious answer, the case that breaks it,
    smallest repair, its price (3.1, 4.2, 5.2, 8.9):
@@ -299,8 +293,6 @@ Each item names the technique or the arc shape that it is a case of.
 
 ### Kurose and Ross, *Computer Networking*
 
-[The book's page](../kurose-ross-computer-networking.md)
-
 1. Build the real design through numbered versions, naming the flaw in each
    (3.4): [WE12](../../catalogue/ways-of-explaining.md#we12).
 2. Return to one family of everyday scenes, say what stands for what, and make
@@ -318,8 +310,6 @@ Each item names the technique or the arc shape that it is a case of.
    (problems of 3): [EX7](../../catalogue/exercises.md#ex7).
 
 ### Lee and Seshia, *Introduction to Embedded Systems*
-
-[The book's page](../lee-seshia-introduction-to-embedded-systems.md)
 
 1. Choose one small system and describe it again with every new idea (the
    pedestrian crossing, 3 to 6 and 13 to 15):
