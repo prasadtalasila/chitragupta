@@ -6,6 +6,7 @@ from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.carry.undo import undo_carry
 from tests.core.draft.carry.conftest import FIGURE, MATH_MD, extend
+from tests.fixed_day import fix_every_day
 
 TWO = "2. Keeping the twin true"
 THREE = "3. Using the state stream"
@@ -31,6 +32,11 @@ REPORTED = (
     "checklist",
     "citations",
 )
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    fix_every_day(monkeypatch)
 
 
 def _crlf(raw):

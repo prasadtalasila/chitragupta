@@ -1,7 +1,6 @@
 import io
 import json
 import re
-from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -9,9 +8,10 @@ import pytest
 from chitragupta.cli import draft
 from chitragupta.cli.draft._query_render import render_run, render_show
 from chitragupta.core import config
-from chitragupta.core.draft.query import build_query_run
+from chitragupta.core.draft.query import _store, build_query_run
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.query_kit import FACTORY, INTEROP, OVERVIEW, collect, para, paper
+from tests.fixed_day import DAY, fix_moment
 
 
 @pytest.fixture
@@ -94,7 +94,8 @@ def test_prompt_prints_the_prompt_after_the_results(corpus, capsys):
 
 
 @pytest.fixture
-def saved(corpus, capsys):
+def saved(corpus, capsys, monkeypatch):
+    fix_moment(monkeypatch, _store)
     held = build_query_run("stale twin", save=True)["saved"]
     capsys.readouterr()
     return held
@@ -121,8 +122,7 @@ def test_list_shows_a_line_per_query_and_what_changed(saved, capsys, monkeypatch
     assert_same_dict("draft query list", [], capsys)
     draft.main(["query", "list"])
     out = capsys.readouterr().out
-    day = datetime.now().strftime("%Y-%m-%d")
-    assert f"{saved}\n  stale twin\n  {day}, keyword, 2 paper(s), 2 passage(s), summary" in out
+    assert f"{saved}\n  stale twin\n  {DAY}, keyword, 2 paper(s), 2 passage(s), summary" in out
     assert "corpus changed since" in out
     assert "20261223-broken-0a1b2c\n  damaged: it can only be deleted\n" in out
     assert "20271223-later-0a1b2c\n  written by a later version of chitragupta" in out

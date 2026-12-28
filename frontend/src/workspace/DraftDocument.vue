@@ -206,7 +206,7 @@ defineExpose({ fits, opened, reload: () => load(), refresh, editAt, editInView, 
 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
-    <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :reading="carryable && text === null && problem === null" :edit-in-view="editInView" :carry="carryable && text !== null ? carry.here : null" :carry-blocked="carry.blocked.value" />
+    <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :reading="carryable && text === null && problem === null" :edit-in-view="editInView" :carry="carryable && problem === null ? carry.here : null" :carry-blocked="carry.blocked.value" />
     <ResultLine :outcome="result.outcome.value" :gate="result.gate.value" @show="result.show" @command="result.command" />
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />

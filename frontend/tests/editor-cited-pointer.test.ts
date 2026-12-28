@@ -63,6 +63,21 @@ describe("the pointer on a citekey in Edit view", () => {
     expect(handlers.leave).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps a tapped key when the mouse, which has not moved, is told of again, and leaves it once the mouse moves", () => {
+    const { page, handlers } = read();
+    const at = { screenX: 7001, screenY: 7 };
+    move(page, "Twins", 0, at);
+    const finger = Object.assign(new MouseEvent("pointerdown", { bubbles: true }), { pointerType: "touch" });
+    page.view.contentDOM.dispatchEvent(finger);
+    page.view.contentDOM.dispatchEvent(Object.assign(new MouseEvent("mousemove", { bubbles: true, cancelable: true, clientX: page.on(`@${SYNC}`)[0], clientY: page.on(`@${SYNC}`)[1] })));
+    expect(handlers.point).toHaveBeenCalledOnce();
+    mouse(page.view, "mouseleave", [0, 0], at);
+    move(page, "Twins", 0, at);
+    expect(handlers.leave).not.toHaveBeenCalled();
+    move(page, "Twins", 0, { ...at, screenX: 7002 });
+    expect(handlers.leave).toHaveBeenCalledOnce();
+  });
+
   it("is still on the same key after text is typed above it", () => {
     const { page, handlers } = read();
     move(page, `@${SYNC}`);

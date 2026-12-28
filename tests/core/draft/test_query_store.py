@@ -9,6 +9,7 @@ from chitragupta.core.draft.query import _store, build_query_list, build_query_r
 from chitragupta.core.draft.query._store import attach_summary, delete, load, save, saved_files
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.core.draft.query_kit import OVERVIEW, para, paper, ref
+from tests.fixed_day import DAY, fix_moment
 
 QUERY = "Stale state: digital twin?"
 
@@ -30,9 +31,10 @@ def summary_of(papers, text="Twins drift."):
     }
 
 
-def test_the_id_is_the_date_a_slug_and_six_hex_digits(papers):
+def test_the_id_is_the_date_a_slug_and_six_hex_digits(papers, monkeypatch):
+    fix_moment(monkeypatch, _store)
     saved = save(QUERY, "keyword", 10, papers)
-    day = datetime.now().strftime("%Y%m%d")
+    day = DAY.replace("-", "")
     assert re.fullmatch(rf"{day}-stale-state-digital-twin-[0-9a-f]{{6}}", saved["id"])
 
 

@@ -15,7 +15,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import authorship, dossier, style_profile
 from chitragupta.core.draft.authorship import _store
-from chitragupta.core.draft.dossier import _archive_saved, _rollback, _style, _versions
+from chitragupta.core.draft.dossier import _rollback, _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
@@ -26,7 +26,7 @@ from tests.conftest import (
     prune_fixture,
     write_unit_draft,
 )
-from tests.fixed_day import fix_day
+from tests.fixed_day import fix_every_day
 
 BOOK_SPEC = UNIT_SPEC
 
@@ -39,6 +39,11 @@ class _Frozen(datetime):
     @classmethod
     def now(cls, tz=None):
         return cls(2026, 12, 1, 9, 30, 0)
+
+
+@pytest.fixture(autouse=True)
+def _one_day(monkeypatch):
+    fix_every_day(monkeypatch)
 
 
 @pytest.fixture
@@ -359,9 +364,8 @@ class TestDossier:
 
     @pytest.mark.parametrize("force", [[], ["--force"]])
     def test_restore_plans_or_writes_the_same_files(
-        self, dossier_draft, force, tmp_path, capsys, written, monkeypatch
+        self, dossier_draft, force, tmp_path, capsys, written
     ):
-        fix_day(monkeypatch, _archive_saved)
         archive = tmp_path / "b.tar.gz"
         dossier.init(dossier_draft, "survey")
         dossier.export([], archive)

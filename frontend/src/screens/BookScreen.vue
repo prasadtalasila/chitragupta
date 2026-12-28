@@ -62,7 +62,7 @@ function select(id: string): void {
           <p v-else-if="load?.state === 'offline'">The server is not answering; this pipeline was loaded earlier.</p>
         </div>
         <template v-if="pipeline">
-          <BookSubway v-if="layout.tier === 'narrow'" :pipeline="pipeline" :stop="stopId" />
+          <BookSubway v-if="layout.tier === 'narrow'" :pipeline="pipeline" :stop="stopId" @chosen="sheetOpen = true" />
           <template v-else>
             <OutlinePanel v-if="stage?.id === 'outline'" :pipeline="pipeline" :book="book" />
             <ChaptersPanel v-else-if="stage?.id === 'chapters' && pipeline.units" :pipeline="pipeline" :book="book" :selected="unitId" />
