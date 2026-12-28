@@ -46,10 +46,10 @@ describe("the language on Scope and the references on Content, on a copy of the 
     await go(page, "#/drafts/dt-overview/survey?step=references", '[data-step="content"] [data-read-side] h1');
     const file = join(app.project, SURVEY);
     const own = /^#+ (.*(?:References|Bibliography))$/m.exec(readFileSync(file, "utf-8"))?.[1] ?? "References";
-    await page.click("[data-more]");
+    await page.locator("[data-more]").click();
     await page.waitForSelector('[data-more-item="references"]', { visible: true });
     expect(await page.$$eval("[data-more-item]", (all) => all.at(-1)!.getAttribute("data-more-item"))).toBe("references");
-    await page.click('[data-more-item="references"]');
+    await page.locator('[data-more-item="references"]').click();
     await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
     expect(await page.$eval(`${DIALOG} input[name="heading"]`, (found) => (found as HTMLInputElement).value)).toBe(own);
     await page.click(`${DIALOG} input[name="heading"]`, { count: 3 });
@@ -74,7 +74,7 @@ describe("the language on Scope and the references on Content, on a copy of the 
         return send(...args);
       };
     });
-    await page.click("[data-more]");
+    await page.locator("[data-more]").click();
     await page.locator('[data-more-item="references"]').click();
     await page.waitForSelector(`${DIALOG} input[name="heading"]`);
     await page.click(`${DIALOG} input[name="heading"]`, { count: 3 });

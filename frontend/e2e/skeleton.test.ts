@@ -51,7 +51,7 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await confirmed();
     await says("[data-no-skeleton]", "The skeleton is not written yet");
     expect(kit.read(app.project, `${kit.DOSSIER}/scope.md`)).toContain("- stage: skeleton-planned");
-    await page.click("[data-prep-hand]");
+    await page.locator("[data-prep-hand]").click();
     await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value !== "", WAIT, kit.PROMPT);
     expect(await prompt()).toBe(`Write the skeleton of a Textbook chapter in ${kit.DRAFT} with the skeleton-writer skill.`);
   });

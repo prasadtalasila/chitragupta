@@ -15,6 +15,7 @@ import { NO_SECTION, UNSAVED } from "@/outline/useOutline";
 import SummaryBox from "@/query/SummaryBox.vue";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
 import { useAgentStore } from "@/stores/agent";
+import { useHoldsStore } from "@/stores/holds";
 import { NEEDS_WIDTH } from "@/workspace/modes";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
 
@@ -56,17 +57,14 @@ describe("an unavailable button", () => {
     const button = document.querySelector("button")!;
     dimmed(button);
     expect(describedBy(button).textContent).toBe("Because.");
-    expect(describedBy(button).classList.contains("text-muted-foreground")).toBe(true);
-    expect(describedBy(button).classList.contains("text-xs")).toBe(true);
+    expect([...describedBy(button).classList]).toEqual(expect.arrayContaining(["text-muted-foreground", "text-xs"]));
     button.focus();
     await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toBe("Because."));
     expect(describedBy(button).textContent).toBe("Because.");
   });
 
   it("points at a line that already says it, and draws none of its own", async () => {
-    const line = document.createElement("p");
-    line.id = "elsewhere";
-    line.textContent = "Said above.";
+    const line = Object.assign(document.createElement("p"), { id: "elsewhere", textContent: "Said above." });
     document.body.append(line);
     await mountWithApp(UnavailableButton, { why: "Said above.", said: "elsewhere" }, "/");
     expect(document.querySelector("button")!.getAttribute("aria-describedby")).toBe("elsewhere");
@@ -158,6 +156,7 @@ describe("Revise…", () => {
   async function toolbar(props: Record<string, unknown>) {
     withToken();
     await mountWithApp(DraftToolbar, { draft: DRAFT, mode: "read", fits: true, entry: stepsEntry({ stage: "draft" }), expect: "", ...props });
+    useHoldsStore().elsewhere[DRAFT] = false;
     useAgentStore().$patch({ session: { ...SESSION } });
     await agentSettle();
     return document.querySelector<HTMLButtonElement>("[data-revise]")!;

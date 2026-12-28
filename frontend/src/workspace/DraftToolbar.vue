@@ -16,6 +16,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useConsoleStore } from "@/stores/console";
 import { useOutcomeStore } from "@/stores/outcome";
 import { useShellStore } from "@/stores/shell";
+import { useStepsStore } from "@/stores/steps";
 
 import { type Mode, NEEDS_WIDTH } from "./modes";
 import { HELD_ID, useHold } from "./hold";
@@ -42,7 +43,11 @@ const props = defineProps<{ draft: string; name?: string | null; mode: Mode; fit
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; moved: [] }>();
 const agent = useAgentStore();
 const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft, () => props.entry?.stage === "skeleton-planned");
-const { held } = useHold(() => props.draft);
+const { held, known } = useHold(() => props.draft);
+const steps = useStepsStore();
+// The steps say which tools there are, and the text whether a strip goes above them: shown before, a tool would move
+// from under a press.
+const unplaced = computed(() => !known.value || (!props.entry && steps.drafts[props.draft]?.state === "loading"));
 const shut = computed(() => (held.value ? { "aria-disabled": true, "aria-describedby": HELD_ID } : {}));
 const shell = useShellStore();
 const log = useConsoleStore();
@@ -186,7 +191,7 @@ function focusMenu(): void {
         <ToggleButton data-tool :class="['rounded-none border-e-0 focus-visible:z-10', fits ? 'border-s-0' : 'rounded-s-md']" data-mode="read" :pressed="mode === 'read'" @click="emit('mode', 'read')">Read</ToggleButton>
         <ToggleButton data-tool data-mode="edit" v-bind="shut" class="rounded-s-none focus-visible:z-10 aria-disabled:opacity-50" :pressed="mode === 'edit'" @click="edit('edit', $event)">Edit</ToggleButton>
       </div>
-      <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" class="flex shrink-0 items-center gap-1 whitespace-nowrap">
+      <div v-for="tool in row" :key="tool.id" ref="items" :data-tool-id="tool.id" :class="['flex shrink-0 items-center gap-1 whitespace-nowrap', unplaced && 'invisible']">
         <template v-if="tool.id === 'revise'">
           <Popover v-model:open="revising">
             <PopoverTrigger as-child>
@@ -236,7 +241,7 @@ function focusMenu(): void {
           <span v-if="carryBlocked" id="carry-blocked" class="text-muted-foreground text-xs">{{ carryBlocked }}</span>
         </template>
       </div>
-      <MoreMenu v-if="rest.length || measuring" ref="more" :actions="rest" :pending="references.pending.value">
+      <MoreMenu v-if="rest.length || measuring" ref="more" :unplaced="unplaced" :actions="rest" :pending="references.pending.value">
         <p v-if="bound && !writes && inMenu.some((tool) => tool.id === 'hand')" data-agent-note class="text-muted-foreground px-3 pb-1 text-xs">The agent writes <DraftName :draft="bound" /></p>
         <template #form="{ done }"><ReviseForm :draft="draft" @done="done" /></template>
       </MoreMenu>

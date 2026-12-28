@@ -118,7 +118,7 @@ describe("the Style step on a copy of the sample project", () => {
   it("fills the agent's box once the draft is handed over, and sends nothing", async () => {
     await page.waitForSelector("[data-style-hand]");
     expect(await page.$eval("[data-ask-read]", (found) => (found as HTMLButtonElement).disabled)).toBe(true);
-    await page.click("[data-style-hand]");
+    await page.locator("[data-style-hand]").click();
     await page.waitForSelector("[data-ask-read]:not([disabled])");
     await page.click("[data-ask-read]");
     await page.waitForFunction(() => (document.querySelector("#agent-prompt") as HTMLTextAreaElement).value.includes("learnt-style.md"));

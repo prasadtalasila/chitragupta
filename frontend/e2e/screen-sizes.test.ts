@@ -92,7 +92,7 @@ describe("a phone, a tablet and a wide screen", () => {
     expect(new Set(boxes.map(({ top }) => top)).size).toBe(1);
     for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     expect(await hasHorizontalScroll(page)).toBe(false);
-    await page.click(`${TOOLBAR} [data-more]`);
+    await page.locator(`${TOOLBAR} [data-more]`).click();
     await page.waitForSelector("[data-more-item]", { visible: true });
     const items = await page.$$eval("[data-more-item]", (all) => all.map((found) => [found.getAttribute("data-more-item"), found.getBoundingClientRect().height] as const));
     expect(items.map(([id]) => id)).toEqual(["split", ...ORDER.slice(1 - items.length)]);
@@ -122,7 +122,7 @@ describe("a phone, a tablet and a wide screen", () => {
     const split = (await page.$(`${TOOLBAR} [data-mode="split"]`)) !== null;
     let menu: (string | null)[] = [];
     if (await page.$(`${TOOLBAR} [data-more]`)) {
-      await page.click(`${TOOLBAR} [data-more]`);
+      await page.locator(`${TOOLBAR} [data-more]`).click();
       await page.waitForSelector("[data-more-item]", { visible: true });
       menu = await page.$$eval("[data-more-item]", (all) => all.map((found) => found.getAttribute("data-more-item")));
       await page.keyboard.press("Escape");

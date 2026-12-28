@@ -146,7 +146,7 @@ describe("the landing, on a copy of the sample project", () => {
     await page.waitForSelector("[data-prep-strip]");
     expect(await textOf(page, "[data-agent-grant]", "Reads only")).toBe("Reads only");
     expect(await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value)).toBe("");
-    await page.click("[data-prep-hand]");
+    await page.locator("[data-prep-hand]").click();
     await textOf(page, "[data-agent-grant]", FILE.split("/").pop()!.replace(/\.md$/, ""));
     await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value !== "", {}, BOX);
     const prompt = await page.$eval(BOX, (area) => (area as HTMLTextAreaElement).value);

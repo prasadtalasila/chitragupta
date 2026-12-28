@@ -1,4 +1,4 @@
-import type { Page } from "puppeteer-core";
+import type { HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, textOf } from "./harness";
@@ -76,6 +76,28 @@ describe("a draft handed to the agent, on a copy of the sample project", () => {
     await page.locator("[data-mode=edit]").click();
     await page.waitForSelector(".cm-content");
     expect(app.problems).toEqual([]);
+  });
+
+  it("shows no tool before the steps say which there are, so a press on Hand to agent never meets another", async () => {
+    const other = await page.browserContext().newPage();
+    const held: HTTPRequest[] = [];
+    let waits = true;
+    await other.setRequestInterception(true);
+    other.on("request", (request) => void (waits && request.url().includes("steps=true") ? held.push(request) : request.continue()));
+    await other.setViewport({ width: 1920, height: 1080 });
+    await other.goto(app.url);
+    await goToStart(other, "#/drafts/dt-overview/survey?step=content");
+    await other.waitForSelector(`${READ} [data-line]`);
+    expect(held.length).toBeGreaterThan(0);
+    const seen = () => other.$$eval("[data-tool-id], [data-more]", (found) => found.map((each) => each.checkVisibility({ visibilityProperty: true })));
+    expect(new Set(await seen())).toEqual(new Set([false]));
+    waits = false;
+    await Promise.all(held.map((request) => request.continue()));
+    await clickTool(other, "hand");
+    await locked(other, HELD);
+    expect(await other.$$eval("[data-tool-id]", (found) => found.slice(0, 2).map((each) => (each as HTMLElement).dataset.toolId))).toEqual(["revise", "hand"]);
+    await takeBack(other);
+    await other.close();
   });
 
   it("opens in Read in a second tab, which gets Edit again once the first takes the draft back", async () => {
