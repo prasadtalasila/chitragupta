@@ -17,6 +17,60 @@
     }
   ],
   "$defs": {
+    "Around": {
+      "title": "Around",
+      "type": "object",
+      "properties": {
+        "chosen": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "direction": {
+          "enum": [
+            "both",
+            "cited-by",
+            "cites"
+          ],
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "linked": {
+          "type": "integer"
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "years": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/YearRange"
+          }
+        }
+      },
+      "required": [
+        "chosen",
+        "missing",
+        "direction",
+        "total",
+        "linked",
+        "links",
+        "years"
+      ],
+      "additionalProperties": false
+    },
     "Choice": {
       "title": "Choice",
       "type": "object",
@@ -162,6 +216,16 @@
             "$ref": "#/$defs/Edge"
           }
         },
+        "around": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Around"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "total": {
           "type": "integer"
         },
@@ -238,6 +302,7 @@
         "view",
         "papers",
         "edges",
+        "around",
         "total",
         "hidden_unknown",
         "hidden_unknown_total",
@@ -287,6 +352,16 @@
             "$ref": "#/$defs/Paper"
           }
         },
+        "estimated_year": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YearRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "fields": {
           "type": "array",
           "items": {
@@ -315,6 +390,7 @@
         "paper",
         "cites",
         "cited_by",
+        "estimated_year",
         "fields",
         "advice",
         "notes"
@@ -538,6 +614,41 @@
         "filters",
         "sort",
         "desc"
+      ],
+      "additionalProperties": false
+    },
+    "YearRange": {
+      "title": "YearRange",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "year",
+        "after",
+        "before"
       ],
       "additionalProperties": false
     }

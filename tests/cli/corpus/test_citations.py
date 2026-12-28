@@ -345,3 +345,24 @@ def order(argv):
 def test_each_view_renders_from_its_payload_alone(citations_corpus, tmp_path, monkeypatch, asked):
     payload = build_citations(**asked)
     assert_renders_from_its_payload(citations.render_text, payload, tmp_path, monkeypatch)
+
+
+def test_around_ends_with_how_many_and_around_what(citations_corpus, capsys):
+    said = lines(capsys, "--around", UNMATCHED, "--around", "sample_dt_sync_2023", "--limit", "3")
+    assert said[-1] == f"3 of 9 papers around {UNMATCHED}; sample_dt_sync_2023."
+    assert [line.split()[0] for line in said[:2]] == [UNMATCHED, "sample_dt_sync_2023"]
+
+
+def test_around_names_what_the_network_lacks(citations_corpus, capsys):
+    said = lines(capsys, "--around", UNMATCHED, "--around", "nothing")
+    assert said[-2:] == [f"1 of 1 papers around {UNMATCHED}.", "Not in the network: nothing."]
+
+
+def test_around_nothing_the_network_has(citations_corpus, capsys):
+    assert lines(capsys, "--around", "nothing") == ["Not in the network: nothing."]
+
+
+def test_around_json_carries_its_command(citations_corpus, capsys):
+    argv = ["--around", UNMATCHED, "--direction", "cites", "--min-cites", "2", "--limit", "5"]
+    document = assert_same_dict("corpus citations", argv, capsys)
+    assert document["command"].endswith(" ".join([*argv, "--json"]))

@@ -5,7 +5,7 @@ import { defaults, inflationOf, parseSettings, sameQuery, toSettingsQuery, type 
 const EVERY: TopicsSettings = {
   pins: ["digital twin", "anomaly detection"],
   sel: "digital twin",
-  paper: "sample_dt_factory_2022",
+  link: null,
   origins: ["seed", "emergent"],
   families: ["semantic"],
   groups: 3,
@@ -13,7 +13,11 @@ const EVERY: TopicsSettings = {
   answer: "path-semantic",
   q: "twin",
   hops: "all",
-  open: ["digital twin", "anomaly detection"],
+  papers: 3,
+  many: 50,
+  names: false,
+  grouped: false,
+  opened: ["digital twin", "a group"],
 };
 
 describe("the topic settings in the URL", () => {
@@ -27,7 +31,6 @@ describe("the topic settings in the URL", () => {
     expect(query).toEqual({
       pin: ["digital twin", "anomaly detection"],
       sel: "digital twin",
-      paper: "sample_dt_factory_2022",
       origins: "seed,emergent",
       edges: "semantic",
       groups: "3",
@@ -35,15 +38,35 @@ describe("the topic settings in the URL", () => {
       ask: "path-semantic",
       q: "twin",
       hops: "all",
-      open: ["digital twin", "anomaly detection"],
+      papers: "3",
+      many: "50",
+      names: "0",
+      opened: ["digital twin", "a group"],
     });
     expect(parseSettings(query as never)).toEqual(EVERY);
   });
 
+  it("carry a link, the groups with all of them open, and every topic drawn", () => {
+    const state: TopicsSettings = { ...defaults(), link: ["a", "b"], grouped: true, opened: "all", many: null };
+    const query = toSettingsQuery(state);
+    expect(query).toEqual({ link: ["a", "b"], grouped: "1", opened: "*", many: "all" });
+    expect(parseSettings(query as never)).toEqual(state);
+  });
+
+  it("have no link beside a chosen topic, nor one of a single topic, and no groups while a topic is pinned", () => {
+    expect(parseSettings({ link: ["a", "b"], sel: "c" }).link).toBeNull();
+    expect([parseSettings({ link: "a" }).link, parseSettings({ link: ["a", "a"] }).link]).toEqual([null, null]);
+    expect(parseSettings({ grouped: "1", pin: "a" }).grouped).toBe(false);
+  });
+
+  it("open what an older address pinned, at the steps it gave, and pass over what is gone from the page", () => {
+    expect(parseSettings({ pin: ["a", "b"], hops: "2", open: ["a"], paper: "x" })).toEqual({ ...defaults(), pins: ["a", "b"], hops: "2" });
+  });
+
   it("read a bad value as the default, so any URL is some state", () => {
     expect(
-      parseSettings({ origins: "nowhere", edges: "", groups: "0", inflation: "x", ask: "everything", hops: "9", pin: ["a", "a", ""], open: ["a", "b", "c", "d"], q: [null] }),
-    ).toEqual({ ...defaults(), pins: ["a"], open: ["a", "b", "c"] });
+      parseSettings({ origins: "nowhere", edges: "", groups: "0", inflation: "x", ask: "everything", hops: "9", pin: ["a", "a", ""], papers: "-1", many: "few", names: "no", q: [null] }),
+    ).toEqual({ ...defaults(), pins: ["a"] });
     expect(parseSettings({ groups: "2.5" }).groups).toBe(8);
   });
 

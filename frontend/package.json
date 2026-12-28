@@ -30,6 +30,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cytoscape": "3.34.2",
+    "cytoscape-cise": "2.0.1",
     "katex": "0.19.1",
     "lucide-vue-next": "1.0.0",
     "markdown-it": "15.0.3",

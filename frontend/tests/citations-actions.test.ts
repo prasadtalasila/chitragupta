@@ -32,7 +32,7 @@ describe("a cited paper's buttons", () => {
     expect(names()).toEqual(["Open paper", "Cites and cited by", "Open in graph"]);
     unmountAll();
     await at(HOLM, "graph");
-    expect(names()).toEqual(["Cites and cited by", "Open in table"]);
+    expect(names()).toEqual(["Add to graph", "Cites and cited by", "Open in table"]);
     unmountAll();
     const answer = DATA.paper[OVERVIEW]!;
     serve().paper.mockResolvedValue({ ...answer, paper: { ...answer.paper, in_ledger: false } });
@@ -106,8 +106,8 @@ describe("Open in table and Open in graph", () => {
     await click(links());
     await click(button("Open in graph", popup()));
     const query = { filter: "work_type:review", sort: "year", desc: "1", sel: OVERVIEW };
-    expect([router.currentRoute.value.path, router.currentRoute.value.query]).toEqual(["/corpus/citations/graph", { ...query, show: "node" }]);
-    expect([document.querySelector("[data-detail-popup]"), document.activeElement?.hasAttribute("data-citation-canvas")]).toEqual([null, true]);
+    expect([router.currentRoute.value.path, router.currentRoute.value.query]).toEqual(["/corpus/citations/graph", { ...query, filter: ["work_type:review"], around: [OVERVIEW], show: "node" }]);
+    expect([document.querySelector("[data-detail-popup]"), document.activeElement?.hasAttribute("data-citation-scroll")]).toEqual([null, true]);
   });
 
   it("go from the graph to the table with the row in view and the popup closed", async () => {

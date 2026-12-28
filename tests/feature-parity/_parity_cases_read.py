@@ -764,6 +764,18 @@ TOPIC_CASES = (
         "seed",
         status=400,
     ),
+    _discover({"min_papers": "2"}, "--min-papers", "2"),
+    _discover(
+        {"path": [TWIN, ANOMALY], "family": "overlap", "min_papers": "2"},
+        *("--path", TWIN, ANOMALY, "--family", "overlap", "--min-papers", "2"),
+        status=400,
+    ),
+    _discover({"around": TWIN}, "--around", TWIN),
+    _discover(
+        {"around": [TWIN, ANOMALY], "steps": "all", "family": "semantic", "limit": "3"},
+        *("--around", TWIN, ANOMALY, "--steps", "all", "--family", "semantic", "--limit", "3"),
+    ),
+    _discover({"around": TWIN, "steps": "0"}, "--around", TWIN, "--steps", "0", status=400),
     _discover({"phrase": TWIN, "hops": "none"}, TWIN, "--hops", "none", status=400),
 )
 
@@ -796,6 +808,19 @@ CITATION_CASES = (
     _citations({"paper": OUTSIDE_PAPER}, "--paper", OUTSIDE_PAPER),
     _citations({"paper": SYNC}, "--paper", SYNC),
     _citations({"sort": "year", "desc": "true"}, "--sort", "year", "--desc"),
+    _citations({"around": SYNC}, "--around", SYNC),
+    _citations(
+        {
+            "around": [SYNC, OUTSIDE_PAPER],
+            "direction": "cites",
+            "min_cites": "2",
+            "min_cited_by": "3",
+            "limit": "4",
+        },
+        *("--around", SYNC, "--around", OUTSIDE_PAPER, "--direction", "cites"),
+        *("--min-cites", "2", "--min-cited-by", "3", "--limit", "4"),
+    ),
+    _citations({"around": SYNC, "limit": "0"}, "--around", SYNC, "--limit", "0", status=400),
     _citations({"filter": "colour:red"}, "--filter", "colour:red", status=400),
     _citations({"paper": "W1999999999"}, "--paper", "W1999999999", status=404),
 )

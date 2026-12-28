@@ -74,7 +74,17 @@ unreached from here: 65 topics
 
 The walk is over both families together, so "two hops" means over
 whichever family got there first. `--family overlap` or `--family
-semantic` walks one, as the webapp's **Edges** picker does.
+semantic` walks one, as the webapp's **Links** filter does.
+
+`--around` does the same for several topics at once, and is what the
+webapp's graph draws:
+
+```bash
+chitragupta corpus discover --around "digital twin" "devops" --steps 2 --limit 30
+```
+
+Each line gives how many steps away a topic is and how many papers it
+shares with the topics one step nearer.
 
 ## 🧩 The broad areas
 
@@ -177,13 +187,16 @@ This prints every topic the paper belongs to, with scores.
 | why two topics have no overlap edge | `chitragupta corpus discover --why "A" "B"` |
 | several topics side by side | `chitragupta corpus discover --compare "A" "B" ["C" ...]` |
 | a topic's neighbourhood as rings | `chitragupta corpus discover "PHRASE" --hops 2 [--family F]` |
+| what surrounds several topics | `chitragupta corpus discover --around "A" "B" [--steps 2] [--limit 30]` |
+| only topics with enough papers | `chitragupta corpus discover --min-papers 5` |
 | a Markdown overview to seed a draft | `chitragupta corpus discover "PHRASE" --out overview.md` |
 | only the topics you named | `chitragupta corpus discover --origins seed` |
 | only the topics the model found | `chitragupta corpus discover --origins emergent` |
 | which papers each seed phrase matched | `chitragupta corpus topics [--topic "PHRASE"]` ([CLI.md](CLI.md#-chitragupta-corpus-topics)) |
 | what your drafts did with a topic's papers | `chitragupta draft dossier discover --topics` ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)) |
-| the whole graph, drawn | the webapp's Corpus › Topics, then **Graph** ([web/EXPLORE.md](web/EXPLORE.md)) |
+| the topics around the ones you choose, drawn | the webapp's Corpus › Topics, then **Graph** ([web/EXPLORE.md](web/EXPLORE.md)) |
 | what your corpus cites and what cites it | `chitragupta corpus citations` ([CLI.md](CLI.md#-chitragupta-corpus-citations)) |
+| what one paper cites and what cites it | `chitragupta corpus citations --around CITEKEY` |
 | any of the above, machine-readable | add `--json` |
 
 Except the drawn graph, every one of the webapp's Topics views has a

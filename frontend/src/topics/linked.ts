@@ -2,13 +2,16 @@ import type { LinkedTopics } from "@/api/generated/corpus/discover";
 
 import type { Family } from "./query";
 
-// Each linked topic and how the core linked it, in the families the Edges choice keeps.
-export function linksBy(linked: LinkedTopics, families: readonly Family[]): Map<string, string[]> {
-  const says: Readonly<Record<Family, [string, string][]>> = {
-    overlap: linked.overlap.map(({ label, shared }) => [label, `shares ${shared.length} paper${shared.length === 1 ? "" : "s"}`]),
-    semantic: linked.semantic.map(({ label }) => [label, "close in meaning"]),
-  };
-  const found = new Map<string, string[]>();
-  for (const [label, said] of families.flatMap((family) => says[family])) found.set(label, [...(found.get(label) ?? []), said]);
-  return found;
+export interface LinkedTopic {
+  label: string;
+  // Null when nearness alone links the two.
+  shared: number | null;
+}
+
+// Each linked topic once, in the kinds the Links filter keeps: those sharing most papers first, as the core orders them.
+export function linkedTopics(linked: LinkedTopics, families: readonly Family[]): LinkedTopic[] {
+  const found = new Map<string, LinkedTopic>();
+  if (families.includes("overlap")) for (const { label, shared } of linked.overlap) found.set(label, { label, shared: shared.length });
+  if (families.includes("semantic")) for (const { label } of linked.semantic) if (!found.has(label)) found.set(label, { label, shared: null });
+  return [...found.values()].sort((a, b) => (b.shared ?? 0) - (a.shared ?? 0));
 }

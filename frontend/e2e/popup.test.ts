@@ -13,13 +13,16 @@ import {
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const NETWORK = resolve(fileURLToPath(new URL("../..", import.meta.url)), "tests", "fixtures", "citations", "network.gexf");
-const TOPICS = "#/corpus/topics/graph?groups=2";
-const CITATIONS = "#/corpus/citations/graph";
+const TOPICS = "#/corpus/topics/graph?groups=2&grouped=1";
+const CITATIONS = "#/corpus/citations/graph?around=sample_dt_overview_2024&fit=1";
+const PINNED = "#/corpus/topics/graph?pin=digital+twin";
 const HOLM = "W1000000001";
 const TWIN = "digital twin";
 const GROUP = "interoperability standards +3";
 
-async function chooseAndClose(page: Page, id: string, way: (typeof WAYS)[number], { press, side }: { press: Press; side: "right" | "bottom" }): Promise<void> {
+const settled = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+async function chooseAndClose(page: Page, id: string, way: (typeof WAYS)[number], { press, side }: { press: Press; side: "right" | "bottom" }, back?: { x: number; y: number }): Promise<void> {
   const before = await hashOf(page);
   await pressNode(page, id, press);
   await page.waitForSelector(POPUP);
@@ -28,7 +31,10 @@ async function chooseAndClose(page: Page, id: string, way: (typeof WAYS)[number]
   await wellPlaced(page, side);
   const { pan } = (await node(page, id))!;
   await closeBy(page, way, press);
-  expect((await node(page, id))!.pan).toEqual(pan);
+  await settled(page);
+  const now = (await node(page, id))!.pan;
+  const from = back ?? pan;
+  expect([Math.abs(now.x - from.x) < 1, Math.abs(now.y - from.y) < 1]).toEqual([true, true]);
   expect(await hashOf(page)).toBe(before);
 }
 
@@ -76,12 +82,12 @@ describe("details in a popup, on a copy of the sample project", () => {
 
   it.each([PHONE, TABLET, LAPTOP])("opens a topic at $width px by $hand, clear of the popup, scrolls it by the keys and closes it each way", async (at) => {
     await sized(page, at);
-    await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);
+    await open(page, PINNED, `t:${TWIN}`);
     for (const way of WAYS) {
       await chooseAndClose(page, await furthest(page, at.axis), way, at);
       await focusIsOn(page, "[data-topic-canvas]");
     }
-    await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);
+    await open(page, PINNED, `t:${TWIN}`);
     await pressNode(page, `t:${TWIN}`, at.press);
     await openedAs(page, TWIN);
     await keysScroll(page);
@@ -94,8 +100,8 @@ describe("details in a popup, on a copy of the sample project", () => {
     await sized(page, at);
     await open(page, CITATIONS, `p:${HOLM}`);
     for (const way of WAYS) {
-      await chooseAndClose(page, await furthest(page, at.axis), way, at);
-      await focusIsOn(page, "[data-citation-canvas]");
+      await chooseAndClose(page, await furthest(page, at.axis), way, at, { x: 0, y: 0 });
+      await focusIsOn(page, "[data-citation-scroll]");
     }
     await open(page, CITATIONS, `p:${HOLM}`);
     await pressNode(page, `p:${HOLM}`, at.press);
@@ -122,18 +128,18 @@ describe("details in a popup, on a copy of the sample project", () => {
 
   it("keeps the focus in the popup after a click on its title, where Page Down scrolls and Esc closes", async () => {
     await sized(page, LAPTOP);
-    await open(page, `#/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
+    await open(page, `${PINNED}&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
     await openedAs(page, TWIN);
     await page.click(`${POPUP} h2`);
     await keysScroll(page);
     await page.click(`${POPUP} h2`);
     await closeBy(page, "Esc", byMouse);
-    expect(await hashOf(page)).toBe("#/corpus/topics/graph?groups=5");
+    expect(await hashOf(page)).toBe(PINNED);
   });
 
   it.each([TABLET, LAPTOP])("chooses nothing behind at $width px on the second press of a double press by $hand that closes it", async (at) => {
     await sized(page, at);
-    await open(page, `#/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
+    await open(page, `${PINNED}&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
     await openedAs(page, TWIN);
     await settledPopup(page);
     const other = await besidePopup(page);
@@ -145,14 +151,14 @@ describe("details in a popup, on a copy of the sample project", () => {
     }
     await page.waitForFunction((popup) => !document.querySelector(popup), {}, POPUP);
     await new Promise((done) => setTimeout(done, 700));
-    expect(await hashOf(page)).toBe("#/corpus/topics/graph?groups=5");
+    expect(await hashOf(page)).toBe(PINNED);
     await at.press(page, point);
     await openedAs(page, other.replace(/^t:/, ""));
   });
 
   it.each([TABLET, LAPTOP])("stays open at $width px when the second press of a double press by $hand on a row lands on Close", async (at) => {
     await sized(page, at);
-    await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);
+    await open(page, PINNED, `t:${TWIN}`);
     await page.click('[data-view-bar] [data-view-id="topics-table"]');
     const row = `[data-topic-row][data-label="${TWIN}"] button`;
     await page.waitForSelector(row);
@@ -181,15 +187,15 @@ describe("details in a popup, on a copy of the sample project", () => {
 
   it("scrolls the toolbar away on a short phone, so the chosen topic shows above the popup", async () => {
     await sized(page, { ...PHONE, height: 640 });
-    await open(page, "#/corpus/topics/graph?groups=5", `t:${TWIN}`);
-    await page.evaluate((sel) => (location.hash = `#/corpus/topics/graph?groups=5&sel=${sel}`), encodeURIComponent(TWIN));
+    await open(page, PINNED, `t:${TWIN}`);
+    await page.evaluate((sel) => (location.hash = `#/corpus/topics/graph?pin=digital+twin&sel=${sel}`), encodeURIComponent(TWIN));
     await openedAs(page, TWIN);
     await clearOf(page, `t:${TWIN}`);
   });
 
   it("keeps the popup, its focus and its choice in view when a side pane folds and the window changes tier", async () => {
     await sized(page, LAPTOP);
-    await open(page, `#/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
+    await open(page, `${PINNED}&sel=${encodeURIComponent(TWIN)}`, `t:${TWIN}`);
     await openedAs(page, TWIN);
     await page.click('[aria-label="Hide the Agent pane"]');
     await page.waitForFunction(() => document.querySelector('[data-pane="view"]')!.getBoundingClientRect().width > 1_000);

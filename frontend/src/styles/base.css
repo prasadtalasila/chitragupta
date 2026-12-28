@@ -39,6 +39,13 @@
   --color-topic-corroborated: var(--topic-corroborated);
   --color-topic-emergent: var(--topic-emergent);
   --color-topic-path: var(--topic-path);
+  --color-chosen-1: var(--chosen-1);
+  --color-chosen-2: var(--chosen-2);
+  --color-chosen-3: var(--chosen-3);
+  --color-chosen-4: var(--chosen-4);
+  --color-chosen-5: var(--chosen-5);
+  --color-chosen-6: var(--chosen-6);
+  --color-estimated: var(--estimated);
   --color-kept: var(--kept);
   --color-kept-foreground: var(--kept-foreground);
   --color-rejected: var(--rejected);

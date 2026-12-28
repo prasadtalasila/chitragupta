@@ -4,6 +4,9 @@ import { gzipSync } from "node:zlib";
 
 export const BUDGET = 170_000;
 
+// An option of cytoscape-cise, which no build renames.
+const GRAPH_ONLY = "allowNodesInsideCircle";
+
 export interface ManifestChunk {
   file: string;
   isEntry?: boolean;
@@ -51,9 +54,8 @@ export function check(outDir: string, budget = BUDGET): { ok: boolean; text: str
     throw new Error(`${manifestFile} does not exist: run 'npm run build' in frontend/`);
   }
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8")) as Manifest;
-  const measured = initialFiles(manifest).map((file) => ({
-    file,
-    bytes: gzipSync(readFileSync(path.join(outDir, file)), { level: 9 }).length,
-  }));
-  return report(measured, budget);
+  const files = initialFiles(manifest).map((file) => ({ file, content: readFileSync(path.join(outDir, file)) }));
+  const { ok, text } = report(files.map(({ file, content }) => ({ file, bytes: gzipSync(content, { level: 9 }).length })), budget);
+  const early = files.filter(({ content }) => content.includes(GRAPH_ONLY)).map(({ file }) => `${file} holds cytoscape-cise, which must load with a graph.`);
+  return { ok: ok && !early.length, text: [text, ...early].join("\n") };
 }

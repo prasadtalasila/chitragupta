@@ -13,7 +13,7 @@ const READY: readonly (readonly [string, string, string, string])[] = [
   ["ledger", "ledger", "All papers", '[data-results-grid] [role="row"][data-citekey]'],
   ["search", "search", "Find", 'input[aria-label="Find papers"]'],
   ["topics-table", "topics", "Topics", "[data-topic-row]"],
-  ["topics-graph", "topics", "Topics", "[data-topic-canvas] canvas"],
+  ["topics-graph", "topics", "Topics", "[data-topics-start]"],
   ["topics-path", "topics", "Topics", "[data-topic-search]"],
   ["topics-disagreements", "disagreements", "Disagreements", "[data-answer-card]"],
   ["citations-table", "citations", "Citations", "[data-citations-view]"],

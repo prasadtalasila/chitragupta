@@ -11,10 +11,18 @@ afterEach(() => {
 });
 
 describe("the filters panel", () => {
-  it("draws one control for each field of the payload, by its kind, choices first and texts last, and scrolls", async () => {
+  it("draws one control for each field of the payload: year and count first, then the choices most papers have, the rest under More filters, and scrolls", async () => {
     await open();
     const drawn = await openPanel();
-    const wanted = (["choice", "range", "boolean", "text"] as const).flatMap((kind) => DATA.whole.fields.filter((each) => each.kind === kind));
+    const axes = ["year", "cited_by_count"].map((name) => DATA.whole.fields.find((each) => each.name === name)!);
+    const often = DATA.whole.fields.filter((each) => each.kind === "choice" && each.known * 2 >= 11);
+    const rest = (["choice", "range", "boolean", "text"] as const).flatMap((kind) => DATA.whole.fields.filter((each) => each.kind === kind && ![...axes, ...often].includes(each)));
+    const wanted = [...axes, ...often, ...rest];
+    const more = drawn.querySelector("details")!;
+    expect(more.open).toBe(false);
+    expect(more.querySelector("summary")!.textContent).toBe(`More filters ${rest.length}`);
+    expect([...more.querySelectorAll('[role="group"][data-filter]')]).toHaveLength(rest.length);
+    expect(drawn.querySelector("[data-filters-total]")).toBeNull();
     expect(controls().map(labelOf)).toEqual(wanted.map((each) => each.label));
     expect(controls().map((each) => each.dataset.filter)).toEqual(wanted.map((each) => each.kind));
     expect(drawn.querySelector("h3")?.textContent).toBe("Filters");

@@ -3,16 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Refusal } from "@/api/client";
 import * as topicsApi from "@/api/topics";
 import AppShell from "@/shell/AppShell.vue";
-import { useThemeStore } from "@/stores/theme";
 
 import { mountWithApp, unmountAll } from "./helpers";
 import { button, chosen, click, groups, heading, popup, prepare, resize, rows, settled, switchTo, topicsAt } from "./topics-dom";
-import { GRAPH, last, topicsServer, TWIN } from "./topics-fixture";
+import { element, GRAPH, ids, topicsServer, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());
@@ -53,78 +49,31 @@ describe("the Topics views", () => {
     const { router } = await topicsAt("/corpus/topics/table?groups=2");
     await switchTo("graph");
     expect(router.currentRoute.value.fullPath).toBe("/corpus/topics/graph?groups=2");
+    await click(button("Show groups"));
     expect(document.querySelector('[data-corpus-menu] [aria-current="page"] [data-view-label]')?.textContent).toBe("Topics");
-    expect(last().ids()).toEqual(["g:topic-0 +1", "g:digital twin +2", "b:semantic:g:digital twin +2|g:topic-0 +1"]);
-    expect(last().layouts).toEqual(["circle", "cose"]);
-    expect(last().fitted).toBe(1);
+    expect(ids()).toEqual(["g:topic-0 +1", "g:digital twin +2", "b:semantic:g:digital twin +2|g:topic-0 +1"]);
     expect(document.querySelector("#__________cytoscape_stylesheet")?.hasAttribute("hidden")).toBe(true);
     await switchTo("graph");
     expect(router.currentRoute.value.path).toBe("/corpus/topics/graph");
   });
 
   it("opens and closes a group from its details, and selects a member from the list", async () => {
-    const { topics } = await topicsAt("/corpus/topics/graph?groups=2&open=topic-1");
-    last().emit("tap", last().node("g:digital twin +2"));
+    const { topics } = await topicsAt("/corpus/topics/graph?groups=2&grouped=1&opened=digital+twin+%2B2");
+    element("g:digital twin +2").emit("tap");
     await settled();
     expect(chosen()).toBe("digital twin +2");
     expect([...popup()!.querySelectorAll("li")].map((item) => item.textContent?.trim())).toEqual(["topic-1", TWIN, "interoperability standards"]);
     expect(document.body.textContent).not.toMatch(/double-click/i);
     await click(button("Close group", popup()!));
-    expect(topics.settings.open).toEqual([]);
-    expect(last().ids()).not.toContain(`t:${TWIN}`);
+    expect(topics.settings.opened).toEqual([]);
+    expect(ids()).not.toContain(`t:${TWIN}`);
     await click(button("Open group", popup()!));
-    expect(topics.expanded).toEqual(["digital twin +2"]);
-    expect(last().ids()).toContain(`t:${TWIN}`);
-    await click(button("Close group", popup()!));
-    expect(topics.expanded).toEqual([]);
+    expect(topics.settings.opened).toEqual(["digital twin +2"]);
+    expect(ids()).toContain(`t:${TWIN}`);
     await click(button(TWIN, popup()!));
     expect(topics.settings.sel).toBe(TWIN);
     expect(topics.group).toBeNull();
     expect(chosen()).toBe(TWIN);
-  });
-
-  it("selects a topic or paper on a tap, and names a node on hover", async () => {
-    const { topics } = await topicsAt("/corpus/topics/graph?groups=5&open=digital+twin");
-    const cy = last();
-    cy.emit("tap", cy.node(`t:${TWIN}`));
-    expect(topics.settings.sel).toBe(TWIN);
-    cy.emit("tap", cy.node("p:sample_dt_factory_2022"));
-    expect(topics.settings.paper).toBe("sample_dt_factory_2022");
-    cy.emit("tap", { data: () => "edge" });
-    expect(topics.settings.sel).toBe(TWIN);
-    const host = document.querySelector("[data-topic-canvas]") as HTMLElement;
-    cy.emit("mouseover", cy.node("p:sample_dt_factory_2022"));
-    expect(host.title).toBe(GRAPH.topics.find((topic) => topic.label === TWIN)!.members.find((member) => member.citekey === "sample_dt_factory_2022")!.title);
-    cy.emit("mouseover", cy.node(`t:${TWIN}`));
-    expect(host.title).toBe(TWIN);
-    cy.emit("mouseout", cy.node(`t:${TWIN}`));
-    expect(host.hasAttribute("title")).toBe(false);
-  });
-
-  it("does not open the reader or a topic's papers on a second click in a row", async () => {
-    const { topics, router } = await topicsAt("/corpus/topics/graph?groups=5&open=digital+twin");
-    for (const id of ["p:sample_dt_factory_2022", "t:topic-0"]) {
-      last().emit("tap", last().node(id));
-      last().emit("dbltap", last().node(id));
-      await settled();
-    }
-    expect(router.currentRoute.value.path).toBe("/corpus/topics/graph");
-    expect(topics.settings.open).toEqual([TWIN]);
-  });
-
-  it("repaints from the tokens when the theme changes, and lets cytoscape go on leaving the view", async () => {
-    await topicsAt("/corpus/topics/graph");
-    const cy = last();
-    useThemeStore().toggle();
-    await settled();
-    expect(cy.styles).toHaveLength(2);
-    useThemeStore().$patch({ mode: "system", systemDark: false });
-    await settled();
-    useThemeStore().$patch({ systemDark: true });
-    await settled();
-    expect(cy.styles).toHaveLength(4);
-    await switchTo("table");
-    expect(cy.destroyed).toBe(true);
   });
 
   it("says the graph is loading, why it failed and that the server is silent, with Try again", async () => {
@@ -163,16 +112,17 @@ describe("the topic screen without a cut", () => {
     await topicsAt("/corpus/topics/table", 1440, server as never);
     expect(groups()).toEqual(["All topics"]);
     await switchTo("graph");
-    expect(last().ids().filter((id) => id.startsWith("t:"))).toHaveLength(5);
+    await click(button("Show groups"));
+    expect(ids().filter((id) => id.startsWith("t:"))).toHaveLength(5);
   });
 
   it("marks a path the route walked, and nothing for another answer", async () => {
     const pair = `pin=${encodeURIComponent(TWIN)}&pin=interoperability+standards`;
     const { topics } = await topicsAt(`/corpus/topics/graph?${pair}&ask=path-semantic`);
-    expect(last().classesOf(`t:${TWIN}`)).toContain("path");
+    expect(element(`t:${TWIN}`).hasClass("path")).toBe(true);
     topics.ask("why");
     await settled();
-    expect(last().classesOf(`t:${TWIN}`)).not.toContain("path");
+    expect(element(`t:${TWIN}`).hasClass("path")).toBe(false);
   });
 
   it("selects a topic from its row", async () => {
@@ -181,19 +131,14 @@ describe("the topic screen without a cut", () => {
     expect(topics.settings.sel).toBe(TWIN);
     expect(document.querySelector(`[data-topic-row][data-label="${TWIN}"]`)?.getAttribute("aria-selected")).toBe("true");
   });
-
-  it("lays a pinned topic's neighbours out in rings", async () => {
-    await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}`);
-    expect(last().layouts).toEqual(["circle", "concentric"]);
-  });
 });
 
 describe("the Topics views on a phone", () => {
   it("fills the pane with the graph, at a fixed height, and opens the popup on a tap", async () => {
-    await topicsAt("/corpus/topics/graph?groups=2", 375);
+    await topicsAt("/corpus/topics/graph?groups=2&grouped=1", 375);
     expect(document.querySelector('[data-split], [role="tablist"][aria-label*="Details"]')).toBeNull();
-    expect(document.querySelector("[data-topic-canvas]")?.closest(".flex-col.h-\\[60dvh\\]")).not.toBeNull();
-    last().emit("tap", last().node("g:topic-0 +1"));
+    expect(document.querySelector("[data-topic-canvas]")?.closest(".min-h-\\[60dvh\\]")).not.toBeNull();
+    element("g:topic-0 +1").emit("tap");
     await settled();
     expect(chosen()).toBe("topic-0 +1");
   });

@@ -8,7 +8,7 @@ import { useShellStore } from "@/stores/shell";
 import { useTopicsStore } from "@/stores/topics";
 
 import { mountWithApp, stubResizeObserver } from "./helpers";
-import { FakeCy, topicsServer } from "./topics-fixture";
+import { made, pane, topicsServer } from "./topics-fixture";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 
@@ -17,7 +17,8 @@ export function prepare(): void {
   sessionStorage.setItem("chitragupta.token", "t");
   client.adoptToken(window);
   observer = stubResizeObserver();
-  FakeCy.made = [];
+  made.length = 0;
+  Object.assign(pane, { width: 900, height: 700 });
   vi.spyOn(client, "getStatus").mockResolvedValue({ project: "demo", version: "8.7.0", min_passage_chars: 0 });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1200, height: 600, top: 0, bottom: 600 } as DOMRect);

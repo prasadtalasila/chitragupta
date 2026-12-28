@@ -1,34 +1,19 @@
 import { defineStore } from "pinia";
 import { computed, reactive, type Ref, ref, watch } from "vue";
 
-import type { TopicGraph } from "@/api/generated/api/topic-graph";
-import type {
-  DiscoverClusters,
-  DiscoverCompare,
-  DiscoverGroups,
-  DiscoverHops,
-  DiscoverPaper,
-  DiscoverPath,
-  DiscoverPayload,
-  DiscoverTopic,
-  DiscoverWhy,
-} from "@/api/generated/corpus/discover";
-import { type Ask, discover, type DraftUse, getDraftUse, getTopicGraph } from "@/api/topics";
 import {
   type Answer,
   defaults,
   type Family,
   FAMILIES,
   inflationOf,
-  OPEN_CAP,
   type Origin,
   ORIGINS,
   type TopicsSettings,
 } from "@/topics/query";
 
-import { logged } from "./console";
 import { letGo } from "./letGo";
-import { type Loaded, loaded, type Request } from "./loaded";
+import { type Loads, loads } from "./topicsLoads";
 
 export type Column = "topic" | "papers" | "origin" | "role" | "links" | "drafts";
 
@@ -37,108 +22,44 @@ export interface Sort {
   desc: boolean;
 }
 
-// What the topic's popup shows under its buttons.
-export type Section = "papers" | "around";
+export type Detail = "uncovered" | "answer" | "group" | "link" | "topic";
 
-export type Reach = "1" | "2";
-
-export type Detail = "uncovered" | "answer" | "group" | "paper" | "topic";
-
+// `of`: what was drawn, since zoom and pan mean nothing for another drawing.
 export interface Viewport {
+  of: string;
   zoom: number;
   pan: { x: number; y: number };
 }
 
-function viewOf<T extends DiscoverPayload>(view: T["view"]) {
-  return (payload: DiscoverPayload): T => {
-    if (payload.view !== view) throw new Error(`shape: ${payload.view}`);
-    return payload as T;
-  };
-}
-
-function discovered(ask: Ask): Promise<DiscoverPayload> {
-  return logged("corpus discover", discover(ask), { open: false });
-}
-
-function keyOf(ask: unknown): string {
-  return JSON.stringify(ask);
-}
+// More topics than this side by side, each in its own box, cannot be read.
+export const OPEN_ALL_MOST = 60;
 
 function choose<T extends string>(chosen: readonly T[], all: readonly T[], item: T, on: boolean): T[] | null {
   const next = all.filter((one) => (one === item ? on : chosen.includes(one)));
   return next.length ? next : null;
 }
 
-function asking<T extends DiscoverPayload>(view: T["view"], ask: () => Ask | null): () => Request<T> | null {
-  return () => {
-    const found = ask();
-    return found === null ? null : { key: keyOf(found), run: () => discovered(found).then(viewOf<T>(view)) };
-  };
-}
-
-// `--path` refuses `--origins`: the stored next-hop matrices span the whole graph.
-function answerAsk(settings: TopicsSettings, origins: string | undefined): { view: "path" | "why" | "clusters"; ask: Ask } | null {
-  const answer = settings.answer;
-  if (answer === "grid") return { view: "clusters", ask: { clusters: "true", inflation: settings.inflation.toFixed(1), origins } };
-  if (settings.pins.length !== 2) return null;
-  if (answer === "why") return { view: "why", ask: { why: settings.pins, origins } };
-  if (answer === "path-overlap" || answer === "path-semantic") return { view: "path", ask: { path: settings.pins, family: answer.slice(5) } };
-  return null;
-}
-
-// Every answer the view shows, each asked of a route with the settings it depends on and nothing else.
-function loads(settings: TopicsSettings, section: Ref<Section | null>, reach: Ref<Reach>) {
-  // Left out when every class is chosen, as `--origins` is left out.
-  const origins = computed(() => (settings.origins.length === ORIGINS.length ? undefined : settings.origins.join(",")));
-  const family = computed<Family | undefined>(() => (settings.families.length === 1 ? settings.families[0] : undefined));
-  const asked = computed(() => answerAsk(settings, origins.value));
-  return {
-    // The request behind `answered`, as its key.
-    askedFor: computed(() => keyOf(asked.value)),
-    graph: loaded<TopicGraph>(() => ({ key: origins.value ?? "", run: () => getTopicGraph(origins.value) })),
-    // Kept apart from the graph: what the drafts decided, never merged into the overlap or semantic numbers.
-    use: loaded<DraftUse[]>(() => ({ key: "", run: getDraftUse })),
-    cut: loaded(asking<DiscoverGroups>("groups", () => ({ groups: String(settings.groups), origins: origins.value }))),
-    topic: loaded(asking<DiscoverTopic>("topic", () => (settings.sel ? { phrase: settings.sel, origins: origins.value } : null))),
-    paper: loaded(asking<DiscoverPaper>("paper", () => (settings.paper ? { paper: settings.paper, origins: origins.value } : null))),
-    bridges: loaded(asking<DiscoverCompare>("compare", () => (settings.open.length > 1 ? { compare: settings.open, origins: origins.value } : null))),
-    around: loaded(asking<DiscoverHops>("hops", () => (section.value === "around" ? { phrase: settings.sel!, hops: reach.value, family: family.value, origins: origins.value } : null))),
-    rings: loaded<DiscoverHops[]>(() => {
-      if (!settings.pins.length) return null;
-      const asks = settings.pins.map((pin) => ({ phrase: pin, hops: settings.hops, family: family.value, origins: origins.value }));
-      return { key: keyOf({ asks }), run: () => Promise.all(asks.map((ask) => discovered(ask).then(viewOf<DiscoverHops>("hops")))) };
-    }),
-    answered: loaded<DiscoverPath | DiscoverWhy | DiscoverClusters>(() => {
-      const found = asked.value;
-      return found === null ? null : { key: keyOf(found.ask), run: () => discovered(found.ask).then(viewOf<DiscoverPath | DiscoverWhy | DiscoverClusters>(found.view)) };
-    }),
-  };
-}
-
-function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): { adopted(): void } {
-  // A topic the Nodes choice took off the graph is unpinned, unselected and closed, as the canvas no longer draws it.
+function prune(settings: TopicsSettings, { graph, whole, around, near }: Pick<Loads, "graph" | "whole" | "around" | "near">, dropped: Ref<string[]>): { adopted(): void } {
+  // A pinned topic stays whatever the filters, and goes only with the topic itself: an enrich, or an old address.
+  function drop(gone: readonly string[]): void {
+    if (!gone.length) return;
+    settings.pins = settings.pins.filter((label) => !gone.includes(label));
+    dropped.value = [...gone];
+  }
   watch(
-    () => graph.value,
-    (found) => {
+    () => [whole.value, settings.pins] as const,
+    ([found]) => {
       if (!found) return;
-      const shown = new Set(found.topics.map((one) => one.label));
-      const kept = (list: string[]) => list.filter((label) => shown.has(label));
-      if (kept(settings.pins).length !== settings.pins.length) settings.pins = kept(settings.pins);
-      if (kept(settings.open).length !== settings.open.length) settings.open = kept(settings.open);
+      const known = new Set(found.topics.map((one) => one.label));
+      drop(settings.pins.filter((label) => !known.has(label)));
     },
   );
+  watch(() => (around.value ?? near.value)?.missing, (missing) => drop(missing ?? []));
   const topic = letGo(
     graph,
-    (found) => new Set(found.topics.map((one) => one.label)),
+    (found) => new Set([...found.topics.map((one) => one.label), ...settings.pins]),
     () => settings.sel,
     () => (settings.sel = null),
-  );
-  // The papers drawn: those of the topics opened.
-  const paper = letGo(
-    graph,
-    (found) => new Set(found.topics.filter((one) => settings.open.includes(one.label)).flatMap((one) => one.members.map((member) => member.citekey))),
-    () => settings.paper,
-    () => Object.assign(settings, { sel: null, paper: null }),
   );
   // An answer about a pair closes when the pair does; a path closes with its family.
   watch(
@@ -149,36 +70,31 @@ function prune(settings: TopicsSettings, graph: Loaded<TopicGraph>): { adopted()
       if (answer?.startsWith("path-") && !settings.families.includes(answer.slice(5) as Family)) settings.answer = null;
     },
   );
-  return {
-    adopted(): void {
-      topic.adopted();
-      paper.adopted();
-    },
-  };
+  return topic;
 }
 
-function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Ref<boolean>, adopted: () => void) {
+function setters(settings: TopicsSettings, group: Ref<string | null>, dropped: Ref<string[]>, adopted: () => void) {
   return {
     adopt(next: TopicsSettings): void {
-      if (next.sel !== settings.sel || next.paper !== settings.paper) group.value = null;
+      if (next.sel !== settings.sel || next.link !== null) group.value = null;
       Object.assign(settings, next);
       adopted();
     },
     togglePin(label: string): void {
+      dropped.value = [];
       settings.pins = settings.pins.includes(label) ? settings.pins.filter((one) => one !== label) : [...settings.pins, label];
+      settings.grouped = false;
     },
     select(label: string | null): void {
-      settings.sel = label;
-      settings.paper = null;
+      Object.assign(settings, { sel: label, link: null });
       group.value = null;
     },
     selectGroup(label: string | null): void {
       group.value = label;
-      settings.sel = null;
-      settings.paper = null;
+      Object.assign(settings, { sel: null, link: null });
     },
-    selectPaper(citekey: string | null): void {
-      settings.paper = citekey;
+    chooseLink(a: string, b: string): void {
+      Object.assign(settings, { sel: null, link: [a, b] });
       group.value = null;
     },
     // The last class or family left is refused: an empty canvas reads as an empty corpus.
@@ -192,24 +108,33 @@ function setters(settings: TopicsSettings, group: Ref<string | null>, capped: Re
       if (next !== null) settings.families = next;
       return next !== null;
     },
+    setPapers(count: number): void {
+      settings.papers = Math.max(1, Math.round(count) || 1);
+    },
+    setMany(many: number | null): void {
+      settings.many = many;
+    },
     setGroups(count: number): void {
       settings.groups = Math.max(1, Math.round(count));
     },
     setInflation(value: number): void {
       settings.inflation = inflationOf(value);
     },
-    // Papers show for three topics at a time; a fourth is refused, and the refusal said until the next change.
-    toggleOpen(label: string): boolean {
-      capped.value = !settings.open.includes(label) && settings.open.length >= OPEN_CAP;
-      if (capped.value) return false;
-      settings.open = settings.open.includes(label) ? settings.open.filter((one) => one !== label) : [...settings.open, label];
-      return true;
+    clearFilters(): void {
+      const { hops, origins, families, papers } = defaults();
+      Object.assign(settings, { hops, origins, families, papers });
+    },
+    openAll(): void {
+      settings.opened = "all";
+    },
+    closeAll(): void {
+      settings.opened = [];
     },
   };
 }
 
 // What the details show, in the order they are preferred: null when there is nothing to show.
-function details(settings: TopicsSettings, { group, expanded, section }: { group: Ref<string | null>; expanded: Ref<string[]>; section: Ref<Section | null> }, { cut, answered, askedFor }: Pick<ReturnType<typeof loads>, "cut" | "answered" | "askedFor">) {
+function details(settings: TopicsSettings, group: Ref<string | null>, { cut, answered, askedFor, whole }: Pick<Loads, "cut" | "answered" | "askedFor" | "whole">) {
   // True in the Path and Disagreements views, which show the answer themselves.
   const answersBeside = ref(false);
   // The answer whose details were closed: the graph keeps its path until another is asked for.
@@ -218,11 +143,27 @@ function details(settings: TopicsSettings, { group, expanded, section }: { group
   watch(chosenGroup, (found) => {
     if (found === null) group.value = null;
   });
+  // The two topics of the chosen link and how they are linked, in the kinds the Links filter keeps; null once they are not.
+  const chosenLink = computed(() => {
+    const [a, b] = settings.link ?? [];
+    const found = whole.value;
+    if (a === undefined || found === null) return null;
+    const joins = (edge: { a: string; b: string }) => (edge.a === a && edge.b === b) || (edge.a === b && edge.b === a);
+    const overlap = settings.families.includes("overlap") ? found.edges_overlap.find(joins) : undefined;
+    const semantic = settings.families.includes("semantic") ? found.edges_semantic.find(joins) : undefined;
+    return overlap || semantic ? { a, b: b!, overlap: overlap ?? null, semantic: semantic ?? null } : null;
+  });
+  watch(
+    () => [settings.link, whole.value, chosenLink.value] as const,
+    ([link, found, linked]) => {
+      if (link !== null && found !== null && linked === null) settings.link = null;
+    },
+  );
   const detail = computed<Detail | null>(() => {
     if (!answersBeside.value && settings.answer === "uncovered") return "uncovered";
     if (!answersBeside.value && settings.answer !== null && answered.state !== "idle" && dismissed.value !== askedFor.value) return "answer";
     if (chosenGroup.value !== null) return "group";
-    if (settings.paper !== null) return "paper";
+    if (chosenLink.value !== null) return "link";
     return settings.sel === null ? null : "topic";
   });
   function ask(answer: Answer | null): void {
@@ -233,30 +174,16 @@ function details(settings: TopicsSettings, { group, expanded, section }: { group
   function closeDetail(): void {
     if (detail.value === "uncovered") settings.answer = null;
     else if (detail.value === "answer") dismissed.value = askedFor.value;
-    Object.assign(settings, { sel: null, paper: null });
+    Object.assign(settings, { sel: null, link: null });
     group.value = null;
   }
-  // What the address does not hold is dropped with the page, so a later link opens as it says.
-  function leave(): void {
-    dismissed.value = null;
-    group.value = null;
-    section.value = null;
-  }
-  // The graph also draws a group open while the papers of one of its topics show, so closing it closes those.
-  const groupOpen = computed(() => {
-    const { label, members } = chosenGroup.value!;
-    return expanded.value.includes(label) || members.some((member) => settings.open.includes(member));
-  });
+  const groupOpen = computed(() => settings.opened === "all" || settings.opened.includes(chosenGroup.value!.label));
   function toggleGroup(): void {
-    const { label, members } = chosenGroup.value!;
-    if (!groupOpen.value) {
-      expanded.value = [...expanded.value, label];
-      return;
-    }
-    expanded.value = expanded.value.filter((one) => one !== label);
-    settings.open = settings.open.filter((one) => !members.includes(one));
+    const { label } = chosenGroup.value!;
+    const open = settings.opened === "all" ? cut.value!.groups.map((one) => one.label) : settings.opened;
+    settings.opened = groupOpen.value ? open.filter((one) => one !== label) : [...open, label];
   }
-  return { answersBeside, chosenGroup, detail, ask, closeDetail, leave, groupOpen, toggleGroup };
+  return { answersBeside, dismissed, chosenGroup, chosenLink, detail, ask, closeDetail, groupOpen, toggleGroup };
 }
 
 export const useTopicsStore = defineStore("topics", () => {
@@ -264,16 +191,22 @@ export const useTopicsStore = defineStore("topics", () => {
   // Kept per view, outside the URL: the table's sort and the canvas's zoom and pan.
   const sort = ref<Sort>({ column: "topic", desc: false });
   const viewport = ref<Viewport | null>(null);
-  const expanded = ref<string[]>([]);
   // A group box clicked on the canvas.
   const group = ref<string | null>(null);
-  const capped = ref(false);
-  const section = ref<Section | null>(null);
-  const reach = ref<Reach>("1");
-  // At once, so nothing is asked about a topic no longer chosen.
-  watch([() => settings.sel, () => settings.paper], () => (section.value = null), { flush: "sync" });
-  const loaded = loads(settings, section, reach);
-  const { adopted } = prune(settings, loaded.graph);
+  // Pinned topics the graph no longer has, taken out of the choice and named once.
+  const dropped = ref<string[]>([]);
+  const found = loads(settings);
+  const { adopted } = prune(settings, found, dropped);
+  const { dismissed, ...shown } = details(settings, group, found);
+  const filtered = computed(() => settings.hops !== "1" || settings.papers > 1 || settings.origins.length < ORIGINS.length || settings.families.length < FAMILIES.length);
 
-  return { settings, sort, viewport, expanded, group, capped, section, reach, ...loaded, ...setters(settings, group, capped, adopted), ...details(settings, { group, expanded, section }, loaded) };
+  // What the address does not hold is dropped with the page, so a later link opens as it says.
+  function leave(): void {
+    dismissed.value = null;
+    group.value = null;
+    dropped.value = [];
+    found.showing.value = null;
+  }
+
+  return { settings, sort, viewport, group, dropped, filtered, leave, ...found, ...setters(settings, group, dropped, adopted), ...shown };
 });

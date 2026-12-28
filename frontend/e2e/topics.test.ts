@@ -2,7 +2,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
-import { closeBy, LAPTOP, openedAs, PHONE, POPUP, pressButton, READING, sized, TABLET } from "./popup-kit";
+import { closeBy, LAPTOP, openedAs, PHONE, POPUP, READING, sized, TABLET } from "./popup-kit";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const CANVAS = "[data-topic-canvas] canvas";
@@ -10,7 +10,7 @@ const CANVAS = "[data-topic-canvas] canvas";
 const VIEWS = ["table", "graph", "path", "disagreements"] as const;
 const READY: Readonly<Record<(typeof VIEWS)[number], string>> = {
   table: "[data-topic-row]",
-  graph: CANVAS,
+  graph: `${CANVAS}, [data-topics-start]`,
   path: "[data-topic-search]",
   disagreements: "[data-answer-card] [data-semantic-only]",
 };
@@ -21,7 +21,7 @@ async function visit(page: Page, hash: string): Promise<void> {
 }
 
 async function pin(page: Page, label: string, chips: number): Promise<void> {
-  const shown = () => page.waitForFunction((want) => document.querySelectorAll("[data-pair-row] [data-chip]").length === want, { timeout: 5_000 }, chips);
+  const shown = () => page.waitForFunction((want) => document.querySelectorAll("[data-around]").length === want, { timeout: 5_000 }, chips);
   await page.$eval(`[aria-label="Pin ${label}"]`, (tick) => (tick as HTMLInputElement).click());
   await shown().catch(async () => {
     await page.$eval(`[aria-label="Pin ${label}"]:not(:checked)`, (tick) => (tick as HTMLInputElement).click());
@@ -61,7 +61,7 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
       document.addEventListener("securitypolicyviolation", (event) => seen.push(`${event.effectiveDirective}: ${event.sample}`));
       (window as unknown as { styles: number }).styles = document.querySelectorAll("style").length;
     });
-    await visit(page, "#/corpus/topics/graph");
+    await visit(page, "#/corpus/topics/graph?pin=digital+twin");
     await page.waitForSelector(CANVAS);
     const found = await page.evaluate(() => {
       const container = document.querySelector("[data-topic-canvas]") as HTMLElement;
@@ -91,6 +91,8 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await page.waitForFunction(() => document.querySelectorAll("[data-topic-table] tbody").length === 2);
     await choose(page, "graph");
     expect(await page.evaluate(() => location.hash)).toBe("#/corpus/topics/graph?groups=2");
+    await page.$$eval("[data-topics-start] button", (buttons) => buttons[0]!.click());
+    await page.waitForSelector('[data-picker="Groups"]');
     expect(await page.$eval('[data-picker="Groups"]', (button) => button.textContent?.trim())).toBe("Groups: 2");
     await choose(page, "table");
     expect(await page.$$eval("[data-topic-table] tbody", (bodies) => bodies.map((body) => body.getAttribute("data-group")))).toEqual(["interoperability standards +3", "digital twin"]);
@@ -108,7 +110,7 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     const says = await page.waitForSelector("[data-popup-view] [data-answer-card] [data-says]");
     expect(await says!.evaluate((found) => found.textContent)).toContain("is what chance predicts");
     await choose(page, "graph");
-    expect(await page.$$eval("[data-chip]", (chips) => chips.map((chip) => chip.textContent?.trim()))).toEqual(["digital twin", "anomaly detection"]);
+    expect(await page.$$eval("[data-around]", (chips) => chips.map((chip) => chip.textContent?.trim()))).toEqual(["digital twin", "anomaly detection"]);
     await page.evaluate(() => (location.hash = "#/corpus/topics/table"));
   });
 
@@ -124,7 +126,7 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await page.waitForFunction(() => location.hash === "#/corpus/topics/table?groups=2");
     await page.evaluate(() => (location.hash = "#/topics/graph?groups=3"));
     await page.waitForFunction(() => location.hash === "#/corpus/topics/graph?groups=3");
-    await page.waitForSelector(CANVAS);
+    await page.waitForSelector("[data-topics-start]");
   });
 
   it.each([PHONE, TABLET, LAPTOP])("has no serious axe-core violation and no sideways scroll at $width px with the menu, Groups or the popup open, in both themes", async (at) => {
@@ -143,13 +145,22 @@ describe("the corpus screen's Topics views, on a copy of the sample project", ()
     await visit(page, "#/corpus/topics/table?sel=digital%20twin");
     await openedAs(page, "digital twin");
     await readsWell(page, "the details", `${POPUP} [data-popup-body]`);
-    await pressButton(page, "Show papers", at.press);
-    await page.waitForSelector("#topic-papers");
-    await readsWell(page, "the papers", `${POPUP} [data-popup-body]`);
-    await page.click("#topic-papers button");
+    await page.click(`${POPUP} [data-papers-table] button`);
     await page.waitForSelector(`${READING} article[data-passage]`);
     await readsWell(page, "a paper", READING);
     await closeBy(page, "✕", at.press);
+    await atWidth(page, 1440, "wide");
+  });
+
+  it.each([PHONE, TABLET, LAPTOP])("has no serious axe-core violation on a graph around a topic at $width px, nor with its Filters open, in both themes", async (at) => {
+    await sized(page, at);
+    await visit(page, "#/corpus/topics/graph?pin=digital+twin&hops=2&papers=2");
+    await page.waitForSelector(CANVAS);
+    await readsWell(page, "the graph", "[data-topic-toolbar]");
+    await page.click("[data-filters]");
+    await page.waitForSelector("[data-steps]");
+    await readsWell(page, "Filters", '[data-slot="popover-content"]');
+    await page.keyboard.press("Escape");
     await atWidth(page, 1440, "wide");
   });
 

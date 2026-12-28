@@ -1,211 +1,161 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useThemeStore } from "@/stores/theme";
+import type { CitationsNetwork } from "@/api/generated/corpus/citations";
 
-import { drawn, GRAPH, graphAt, idsOf, laid, last, made, paper, places, prepareGraph } from "./citations-canvas-fixture";
-import { ANOMALY, answerFor, button, citationsAt, click, DATA, details, goTo, HOLM, OVERVIEW, POSTERS, row, serve, settled, view } from "./citations-fixture";
-import { press } from "./citations-toolbar-fixture";
+import { drawn, graphAt, last, made, pane, paper, places, prepareGraph, resizePane, scroller } from "./citations-canvas-fixture";
+import { button, click, DATA, HOLM, OVERVIEW, resize, settled } from "./citations-fixture";
+import { named } from "./citations-toolbar-fixture";
 import { unmountAll } from "./helpers";
 
 vi.mock("cytoscape", async (original) => (await import("./citations-canvas-fixture")).headless(original));
 
-beforeEach(prepareGraph);
-afterEach(unmountAll);
+beforeEach(() => prepareGraph());
+afterEach(() => {
+  unmountAll();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-const host = () => document.querySelector("[data-citation-canvas]") as HTMLElement;
-const legend = () => [...document.querySelectorAll('[aria-label="Legend"] li')].map((item) => (item.querySelector("span:not([aria-hidden])") ?? item).textContent!.trim());
+const { one } = DATA.around;
+const idsOf = (network: CitationsNetwork) => network.papers.map((each) => each.id).sort();
+const grid = () => scroller().firstElementChild as HTMLElement;
+const height = () => Number.parseInt(grid().style.gridTemplateRows, 10);
+const width = () => Number.parseInt(grid().style.width, 10);
+const legend = () => [...document.querySelectorAll('[aria-label="Legend"] li')].map((item) => [...item.children].at(-1)!.textContent!.trim());
+const inView = (id: string) => {
+  const { x, y } = paper(id).renderedPosition();
+  return x >= 0 && x <= pane.width && y >= 0 && y <= pane.height - 26;
+};
+
+async function withYears(change: Partial<NonNullable<CitationsNetwork["around"]>>, papers = one.papers) {
+  return graphAt(undefined, (ask) => Promise.resolve(ask.around ? { ...one, papers, around: { ...one.around!, ...change } } : DATA.whole));
+}
 
 describe("the citation graph", () => {
-  it("draws every paper and link in place of the table, with its legend and a name that counts them", async () => {
+  it("draws nothing, and loads no canvas, until a paper is chosen", async () => {
+    const { server } = await graphAt("");
+    expect(made).toHaveLength(0);
+    expect(server.asks()).toEqual([{}]);
+    expect(document.querySelector("[data-citations-start]")).not.toBeNull();
+  });
+
+  it("draws the papers around a choice and only the links that touch it, from the cited to the citing paper", async () => {
     await graphAt();
-    expect(document.querySelector("[data-citation-table]")).toBeNull();
-    expect(drawn()).toEqual(idsOf(DATA.whole));
-    expect(last().edges()).toHaveLength(25);
-    expect(legend()).toEqual(["in corpus", "outside", "retracted", "cites", "bigger = cited more", "dashed = citations unknown"]);
-    expect(host().getAttribute("role")).toBe("img");
-    expect(host().tabIndex).toBe(0);
-    expect(host().getAttribute("aria-label")).toContain("11 papers and 25 links");
-    expect(host().getAttribute("aria-label")).toContain("The Table lists the same papers");
+    expect(drawn()).toEqual(idsOf(one));
+    expect(last().edges().map((edge) => [edge.target().data("paper"), edge.source().data("paper")])).toEqual(one.edges.map(({ citing, cited }) => [citing, cited]));
+    expect(scroller().getAttribute("role")).toBe("img");
+    expect(scroller().tabIndex).toBe(0);
+    expect(scroller().getAttribute("aria-label")).toContain(`${one.papers.length} papers by year and by citations, and ${one.edges.length} links, each from the cited paper to the paper citing it`);
     expect(document.querySelector("#__________cytoscape_stylesheet")?.hasAttribute("hidden")).toBe(true);
+    expect(last().zoom()).toBe(1);
+    expect([last().userZoomingEnabled(), last().userPanningEnabled(), last().autoungrabify()]).toEqual([false, false, true]);
   });
 
-  it("leaves out of the legend what the file cannot tell", async () => {
-    const fields = DATA.whole.fields.filter((field) => !["retracted", "cited_by_count"].includes(field.name));
-    await graphAt("", () => Promise.resolve({ ...DATA.whole, fields }));
-    expect(legend()).toEqual(["in corpus", "outside", "cites"]);
-  });
-
-  it("explains the dashed border only when some paper has no citation count", async () => {
-    const fields = DATA.whole.fields.map((field) => (field.name === "cited_by_count" ? { ...field, known: 11 } : field));
-    await graphAt("", () => Promise.resolve({ ...DATA.whole, fields }));
-    expect(legend().at(-1)).toBe("bigger = cited more");
-  });
-
-  it("shows for a filter exactly the papers the table lists, moving none, laying out once and never fitting again", async () => {
-    const { citations } = await graphAt();
-    const before = places();
-    const fitted = vi.spyOn(last(), "fit");
-    citations.setFilter("work_type", ["review"]);
-    await settled();
-    expect(drawn()).toEqual(idsOf(DATA.reviews));
-    expect(host().getAttribute("aria-label")).toContain(`${DATA.reviews.papers.length} papers and ${DATA.reviews.edges.length} links`);
-    citations.clearFilters();
-    await settled();
-    expect(drawn()).toHaveLength(11);
-    expect(places()).toEqual(before);
-    expect([laid.count, fitted.mock.calls.length, made.length]).toEqual([1, 0, 1]);
-  });
-
-  it("keeps the old marks while a new answer is on its way", async () => {
-    const { citations } = await graphAt("", (ask) => (ask.sort ? new Promise(() => {}) : Promise.resolve({ ...answerFor(ask) })));
-    citations.setFilter("work_type", ["review"]);
-    await settled();
-    citations.sortBy("year", true);
-    await settled();
-    expect(drawn()).toEqual(idsOf(DATA.reviews));
-  });
-
-  it("selects on a click, so the popup shows it and the rest dims until it closes, and does nothing on a link or empty space", async () => {
-    const { citations } = await graphAt();
-    for (const release of [() => press(document.activeElement as HTMLElement, "Escape"), () => (document.querySelector('[aria-label="Close"]') as HTMLElement).click()]) {
-      paper(HOLM).emit("tap");
-      await settled();
-      expect(citations.settings.sel).toBe(HOLM);
-      expect(details().querySelector("h3")?.textContent).toContain("Shadow Models");
-      expect(document.activeElement).toBe(document.querySelector("[data-popup-body]"));
-      expect([paper(HOLM), paper(OVERVIEW), paper(ANOMALY)].map((node) => node.classes().join(" "))).toEqual(["near selected", "near", "dim"]);
-      await release();
-      await settled();
-      expect(citations.settings.sel).toBeNull();
-      expect(document.activeElement).toBe(host());
-      expect(last().elements(".dim")).toHaveLength(0);
-    }
-    last().edges()[0]!.emit("tap");
-    last().emit("tap");
-    expect(citations.settings.sel).toBeNull();
-  });
-
-  it("previews the paper under the pointer, with its title", async () => {
-    const { citations } = await graphAt();
-    paper(HOLM).emit("mouseover");
-    await settled();
-    expect(host().title).toContain("Shadow Models for Machines");
-    expect(paper(ANOMALY).hasClass("dim")).toBe(true);
-    expect(citations.settings.sel).toBeNull();
-    paper(HOLM).emit("mouseout");
-    await settled();
-    expect(host().hasAttribute("title")).toBe(false);
-    expect(last().elements(".dim")).toHaveLength(0);
-  });
-
-  it("lets go of a paper under the pointer that a filter hides or a new draw replaces", async () => {
-    const { citations } = await graphAt();
-    const ways = [
-      () => citations.setFilter("work_type", ["review"]),
-      () => citations.checkAgain(),
-    ];
-    for (const way of ways) {
-      citations.clearFilters();
-      await settled();
-      paper(HOLM).emit("mouseover");
-      await settled();
-      way();
-      await settled();
-      expect(host().hasAttribute("title")).toBe(false);
-      citations.clearFilters();
-      await settled();
-      expect(last().elements(".dim")).toHaveLength(0);
-    }
-    paper(OVERVIEW).emit("mouseover");
-    citations.setFilter("work_type", ["review"]);
-    await settled();
-    expect(host().hasAttribute("title")).toBe(true);
-  });
-
-  it("does not open the reader on a second click in a row", async () => {
-    const { router } = await graphAt();
-    paper(OVERVIEW).emit("tap");
-    paper(OVERVIEW).emit("dbltap");
-    await settled();
-    expect(router.currentRoute.value.path).toBe(GRAPH);
-  });
-
-  it("moves the graph so the chosen paper is not under the popup", async () => {
-    const { citations } = await graphAt();
-    const { x, y } = paper(HOLM).renderedPosition();
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      return { left: this.matches("[data-detail-popup]") ? x - 5 : 0, top: 0, right: 800, bottom: 800 } as DOMRect;
-    });
-    paper(HOLM).emit("tap");
-    await settled();
-    expect(paper(HOLM).renderedBoundingBox().x2).toBeLessThanOrEqual(x - 5);
-    expect(paper(HOLM).renderedPosition().y).toBe(y);
-    const pan = { ...last().pan() };
-    citations.select(null);
-    await settled();
-    expect(last().pan()).toEqual(pan);
-  });
-
-  it("draws a file read again anew, laying it out only when its papers or links changed", async () => {
-    const { citations, server } = await graphAt();
-    last().viewport({ zoom: 0.7, pan: { x: 12, y: 34 } });
-    const before = places();
-    const papers = DATA.whole.papers.map((each) => (each.id === HOLM ? { ...each, name: "Holm 2018" } : each));
-    server.network.mockResolvedValue({ ...DATA.whole, papers });
-    citations.checkAgain();
-    await settled();
-    expect(paper(HOLM).data("label")).toBe("Holm 2018");
-    expect(places()).toEqual(before);
-    expect([laid.count, last().zoom()]).toEqual([1, 0.7]);
-    server.network.mockResolvedValue({ ...DATA.whole, edges: DATA.whole.edges.slice(5) });
-    citations.checkAgain();
-    await settled();
-    expect(last().edges()).toHaveLength(20);
-    expect(laid.count).toBe(2);
-    expect(last().zoom()).not.toBe(0.7);
-  });
-
-  it("reads the network again when a filter's answer has a paper the graph lacks", async () => {
-    const { citations, server } = await graphAt();
-    const added = { ...DATA.whole.papers[0]!, id: "W1000000099", name: "New 2026" };
-    server.network.mockImplementation((ask) => {
-      const found = answerFor(ask);
-      return Promise.resolve({ ...found, papers: [...found.papers, added], total: 12 });
-    });
-    citations.setFilter("work_type", ["review"]);
-    await settled();
-    expect(drawn()).toEqual([...idsOf(DATA.reviews), added.id].sort());
-    expect(server.asks()).toHaveLength(4);
-  });
-
-  it("repaints on a change of theme, without a new layout", async () => {
+  it("keeps the years at the bottom of what scrolls and the counts at its left, in elements of their own", async () => {
     await graphAt();
-    const style = vi.spyOn(last(), "style");
-    useThemeStore().$patch({ systemDark: true });
-    await settled();
-    expect(style).toHaveBeenCalledTimes(1);
-    useThemeStore().toggle();
-    await settled();
-    expect(style).toHaveBeenCalledTimes(2);
-    expect(laid.count).toBe(1);
+    const years = scroller().querySelector("[data-axis-years]")!;
+    const counts = scroller().querySelector("[data-axis-counts]")!;
+    expect(years.classList).toContain("sticky");
+    expect(years.classList).toContain("bottom-0");
+    expect(counts.classList).toContain("sticky");
+    expect(counts.classList).toContain("left-0");
+    expect([...years.querySelectorAll("text")].map((text) => text.textContent)).toEqual(["2017", "2018", "2019", "2021", "2022", "2023", "2024", "2025", "2026"]);
+    expect([...counts.querySelectorAll("text")].map((text) => text.textContent)).toEqual(expect.arrayContaining(["10", "100", "1,000"]));
   });
 
-  it("gives way to the message when no paper matches", async () => {
-    await graphAt(`?filter=${POSTERS}`);
-    expect(view().textContent).toContain("No paper matches these filters");
-    expect(host()).toBeNull();
-    await click(button("Clear filters"));
-    expect(drawn()).toHaveLength(11);
+  it("moves the drawing under the axes as the pane is scrolled", async () => {
+    await graphAt();
+    Object.assign(scroller(), { scrollLeft: 120, scrollTop: 40 });
+    scroller().dispatchEvent(new Event("scroll"));
+    expect(last().pan()).toEqual({ x: -120, y: -40 });
   });
 
-  it("opens the popup on a phone, and keeps it over a visit to the table", async () => {
-    serve();
-    await citationsAt(GRAPH, 390);
-    expect(host().closest('[class*="60dvh"]')).not.toBeNull();
-    paper(HOLM).emit("tap");
+  it("is laid out once, for the size its pane has when it first shows", async () => {
+    pane.width = 0;
+    await graphAt();
+    expect(last().nodes()).toHaveLength(0);
+    expect(grid().querySelectorAll("rect")).toHaveLength(0);
+    const added = vi.spyOn(last(), "add");
+    await resizePane({ width: 600 });
+    expect(added).toHaveBeenCalledTimes(1);
+    expect(drawn()).toEqual(idsOf(one));
+    await resizePane({ width: 0 });
+    await resizePane({ width: 600 });
+    expect(added).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives a paper 72 pixels, 56 on a phone, and the longest name's width with names on", async () => {
+    const { citations } = await graphAt();
+    const [holm, others] = [places()[HOLM]!, places()];
+    expect(width()).toBeGreaterThan(9 * 72);
+    pane.width = 300;
+    await resizePane({ width: 300 });
+    const plain = width();
+    expect(plain).toBeGreaterThanOrEqual(9 * 72);
+    resize(390);
     await settled();
-    expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Holm 2017");
-    await goTo("citations-table");
-    expect(row(HOLM).getAttribute("aria-selected")).toBe("true");
+    expect(width()).toBeLessThan(plain);
+    resize(1440);
+    await settled();
+    await click(button("Names"));
+    expect(citations.settings.names).toBe(true);
+    expect(width()).toBeGreaterThan(9 * 130);
+    expect(last().nodes().filter((node) => node.data("label") !== "").length).toBeGreaterThan(0);
+    await click(button("Names"));
+    expect(width()).toBe(plain);
+    expect(last().nodes().every((node) => node.data("label") === "")).toBe(true);
+    expect(holm.y).toBe(others[HOLM]!.y);
+  });
+
+  it("keeps the paper in the middle where it was when the names widen the graph", async () => {
+    const { citations } = await graphAt();
+    await resizePane({ width: 400 });
+    Object.assign(scroller(), { scrollLeft: 200 });
+    scroller().dispatchEvent(new Event("scroll"));
+    const middle = last().nodes().map((node) => ({ id: node.data("paper") as string, x: node.renderedPosition().x })).sort((a, b) => Math.abs(a.x - 200) - Math.abs(b.x - 200))[0]!;
+    citations.settings.names = true;
+    await settled();
+    expect(Math.abs(paper(middle.id).renderedPosition().x - middle.x)).toBeLessThan(80);
+    expect(inView(middle.id)).toBe(true);
+  });
+
+  it("is a half taller with +, back with −, never less than the pane nor more than six", async () => {
+    await graphAt();
+    const [taller, shorter] = [named<HTMLButtonElement>("Stretch the citation axis"), named<HTMLButtonElement>("Shrink the citation axis")];
+    expect([height(), shorter.disabled]).toEqual([600, true]);
+    await click(taller);
+    expect(height()).toBe(900);
+    await click(shorter);
+    expect(height()).toBe(600);
+    for (let press = 0; press < 5; press += 1) await click(taller);
+    expect([height(), taller.disabled]).toEqual([3600, true]);
+  });
+
+  it("fits the whole graph in the pane with Fit, and goes back to the scrolled one; + and − leave it", async () => {
+    const { citations } = await graphAt();
+    await resizePane({ width: 300 });
+    const before = width();
+    await click(button("Fit"));
+    expect([width(), height()]).toEqual([300, 600]);
+    expect(button("Fit").getAttribute("aria-pressed")).toBe("true");
+    expect(last().nodes().filter((node) => node.renderedPosition().x >= 300 || node.renderedPosition().y >= 600)).toHaveLength(0);
+    await click(button("Fit"));
+    expect(width()).toBe(before);
+    await click(button("Fit"));
+    await click(named("Stretch the citation axis"));
+    expect([citations.settings.fit, height()]).toEqual([false, 900]);
+  });
+});
+
+describe("the legend of the citation graph", () => {
+  it("names each paper chosen with its links, then only the kinds that are drawn, and the arrow", async () => {
+    await graphAt(`?around=${OVERVIEW}&around=${HOLM}`);
+    expect(legend()).toEqual([`${OVERVIEW} and its links`, "Holm 2017 and its links", "in corpus", "outside", "retracted", "from the cited paper to the paper citing it"]);
+  });
+
+  it("explains an estimated year and an unknown count where there is one", async () => {
+    const papers = one.papers.filter((each) => each.kind === "corpus").map((each) => (each.id === OVERVIEW ? each : { ...each, values: { year: 2020 } }));
+    await withYears({ years: { [OVERVIEW]: { year: 2015, after: 2015, before: null } } }, papers);
+    expect(legend()).toEqual([`${OVERVIEW} and its links`, "in corpus", "year estimated", "citations unknown", "from the cited paper to the paper citing it"]);
   });
 });

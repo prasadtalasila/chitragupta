@@ -2,12 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { unmountAll } from "./helpers";
 import { button, chosen, click, groups, popup, prepare, readout, settled, slide, switchTo, topicsAt } from "./topics-dom";
-import { ANOMALY, FakeCy, last, STANDARDS, TWIN } from "./topics-fixture";
+import { ANOMALY, element, ids, last, made, STANDARDS, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 
@@ -21,21 +18,12 @@ async function typeIn(text: string) {
   await settled();
 }
 
-async function press(key: string) {
-  box().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
-  await settled();
-}
-
 function chips(): string[] {
-  return [...document.querySelectorAll("[data-chip]")].map((chip) => chip.textContent?.trim() as string);
+  return [...document.querySelectorAll("[data-around]")].map((chip) => chip.textContent?.trim() as string);
 }
 
 function ticked(): string[] {
   return [...document.querySelectorAll<HTMLInputElement>('[data-topic-row] input[type="checkbox"]')].filter((tick) => tick.checked).map((tick) => tick.closest("[data-topic-row]")!.getAttribute("data-label") as string);
-}
-
-function hops(): HTMLSelectElement {
-  return document.querySelector("#topic-hops") as HTMLSelectElement;
 }
 
 function inflation(): HTMLInputElement {
@@ -49,11 +37,6 @@ async function inflate(value: string) {
   await settled();
 }
 
-async function chooseHops(value: string) {
-  hops().value = value;
-  hops().dispatchEvent(new Event("change"));
-  await settled();
-}
 afterEach(() => unmountAll());
 
 describe("every setting survives a move between the Table and the Graph from the menu", () => {
@@ -61,8 +44,9 @@ describe("every setting survives a move between the Table and the Graph from the
     await topicsAt();
     await slide(2);
     await switchTo("graph");
+    await click(button("Show groups"));
     expect(readout()).toBe("Groups: 2");
-    expect(last().ids()).toHaveLength(3);
+    expect(ids()).toHaveLength(3);
     await slide(5);
     await switchTo("table");
     expect(readout()).toBe("Groups: 5");
@@ -75,47 +59,40 @@ describe("every setting survives a move between the Table and the Graph from the
     await settled();
     await switchTo("graph");
     expect(chips()).toEqual([TWIN]);
-    expect(last().classesOf(`t:${TWIN}`)).toContain("pinned");
-    await typeIn("anomaly");
-    await press("Enter");
-    await click(document.querySelector(`[aria-label="Unpin ${TWIN}"]`) as HTMLElement);
+    expect(element(`t:${TWIN}`).hasClass("chosen")).toBe(true);
+    const around = document.querySelector('[role="combobox"][aria-label^="Around"]') as HTMLInputElement;
+    around.value = "anomaly";
+    around.dispatchEvent(new Event("input"));
+    await settled();
+    around.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settled();
+    await click(document.querySelector(`[aria-label="Remove ${TWIN}"]`) as HTMLElement);
     expect(chips()).toEqual([ANOMALY]);
     await switchTo("table");
     expect(ticked()).toEqual([ANOMALY]);
   });
 
-  it("keeps the selected topic: chosen in the table, latched on the canvas, and back", async () => {
-    await topicsAt();
+  it("keeps the selected topic: chosen in the table, marked on the canvas, and back", async () => {
+    await topicsAt(`/corpus/topics/table?pin=${encodeURIComponent(STANDARDS)}`);
     await click(button(TWIN, document.querySelector(`[data-topic-row][data-label="${TWIN}"]`)!));
     await switchTo("graph");
-    expect(last().classesOf(`t:${TWIN}`)).toContain("selected");
+    expect(element(`t:${TWIN}`).hasClass("selected")).toBe(true);
     expect(chosen()).toBe(TWIN);
-    last().emit("tap", last().node(`t:${ANOMALY}`));
+    element(`t:${ANOMALY}`).emit("tap");
     await settled();
     await switchTo("table");
     expect(document.querySelector('[data-topic-row][aria-selected="true"]')?.getAttribute("data-label")).toBe(ANOMALY);
     expect(chosen()).toBe(ANOMALY);
   });
 
-  it("keeps the search text, typed in either view", async () => {
+  it("keeps the search text of the table over a visit to the graph", async () => {
     await topicsAt();
-    await typeIn("synthetic");
-    await switchTo("graph");
-    expect(box().value).toBe("synthetic");
     await typeIn("twin");
+    await switchTo("graph");
+    expect(box()).toBeNull();
     await switchTo("table");
     expect(box().value).toBe("twin");
     expect(document.querySelectorAll("[data-topic-row]")).toHaveLength(3);
-  });
-
-  it("keeps the hops, chosen in either view", async () => {
-    await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}`);
-    await chooseHops("1");
-    await switchTo("table");
-    expect(hops().value).toBe("1");
-    await chooseHops("all");
-    await switchTo("graph");
-    expect(hops().value).toBe("all");
   });
 
   it("keeps the pins across the views, and leaves a path's answer in the Path view", async () => {
@@ -124,7 +101,7 @@ describe("every setting survives a move between the Table and the Graph from the
     expect(document.querySelector("[data-answer-card] h3")?.textContent).toBe("Path over semantic nearness");
     await switchTo("graph");
     expect(router.currentRoute.value.query).toEqual({ pin: [TWIN, STANDARDS] });
-    expect(last().classesOf(`t:${STANDARDS}`)).not.toContain("path");
+    expect(element(`t:${STANDARDS}`).hasClass("path")).toBe(false);
     await switchTo("path");
     expect(document.querySelectorAll("[data-pair-row] [data-chip]")).toHaveLength(2);
     await click(document.querySelector('[data-ask="why"]') as HTMLElement);
@@ -143,31 +120,30 @@ describe("every setting survives a move between the Table and the Graph from the
   });
 
   it("keeps the table's sort and the canvas's zoom and pan, each in its own view", async () => {
-    const { topics } = await topicsAt();
+    const { topics } = await topicsAt(`/corpus/topics/table?pin=${encodeURIComponent(TWIN)}`);
     await click(document.querySelector('[data-sort="papers"]') as HTMLElement);
     await switchTo("graph");
     const cy = last();
     cy.viewport({ zoom: 2, pan: { x: 30, y: -10 } });
-    cy.emit("viewport", cy, null);
     await switchTo("table");
     expect(document.querySelector('[data-sort="papers"]')?.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
-    expect(topics.viewport).toEqual({ zoom: 2, pan: { x: 30, y: -10 } });
+    expect(topics.viewport).toMatchObject({ zoom: 2, pan: { x: 30, y: -10 } });
     await switchTo("graph");
-    expect(last()).not.toBe(cy);
-    expect([last().zoom(), last().pan(), last().fitted]).toEqual([2, { x: 30, y: -10 }, 0]);
-  });
-
-  it("caps the zoom a fit gives a small graph", async () => {
-    vi.spyOn(FakeCy.prototype, "fit").mockImplementation(function (this: FakeCy) {
-      this.zoom(3);
-    });
-    await topicsAt("/corpus/topics/graph");
+    expect(made).toHaveLength(2);
+    expect([last().zoom(), last().pan()]).toEqual([2, { x: 30, y: -10 }]);
+    topics.togglePin(ANOMALY);
+    await settled();
+    await switchTo("table");
+    topics.togglePin(ANOMALY);
+    topics.setFamily("semantic", false);
+    await settled();
+    await switchTo("graph");
     expect(last().zoom()).toBe(1.25);
   });
 
   it("keeps a chosen group's popup on a phone after a switch, with nothing to open in the table", async () => {
-    const { topics } = await topicsAt("/corpus/topics/graph?groups=2", 375);
-    last().emit("tap", last().node("g:topic-0 +1"));
+    const { topics } = await topicsAt("/corpus/topics/graph?groups=2&grouped=1", 375);
+    element("g:topic-0 +1").emit("tap");
     await switchTo("table");
     expect(topics.group).toBe("topic-0 +1");
     expect(chosen()).toBe("topic-0 +1");

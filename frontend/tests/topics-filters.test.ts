@@ -1,29 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Refusal } from "@/api/client";
-import * as topicsApi from "@/api/topics";
+import { chipsOf, without } from "@/topics/filters";
+import { defaults } from "@/topics/query";
 
 import { unmountAll } from "./helpers";
-import { button, chosen, click, popup, prepare, rows, settled, switchTo, topicsAt } from "./topics-dom";
-import { ANOMALY, answerFor, DATA, EMERGENT, FACTORY, last, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
+import { button, click, prepare, rows, settled, topicsAt } from "./topics-dom";
+import { ANOMALY, filtered, GRAPH, ids, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());
 
-function picker(name: string): HTMLElement {
-  return document.querySelector(`[data-picker="${name}"]`) as HTMLElement;
-}
+const pin = (label = TWIN) => `pin=${encodeURIComponent(label)}`;
+const filters = () => document.querySelector("[data-topic-toolbar] [data-filters]") as HTMLElement;
+const chips = () => [...document.querySelectorAll("[data-topic-toolbar] [data-chip]")].map((chip) => chip.textContent!.trim());
+const toolbar = () => document.querySelector("[data-topic-toolbar]") as HTMLElement;
+const papers = () => document.querySelector('[aria-label="Papers at least"]') as HTMLInputElement;
 
-async function open(name: string) {
-  await click(picker(name));
-}
-
-async function untick(value: string, on = false) {
+async function tick(value: string, on: boolean): Promise<HTMLInputElement> {
   const box = document.querySelector(`[data-choice="${value}"]`) as HTMLInputElement;
   box.checked = on;
   box.dispatchEvent(new Event("change", { bubbles: true }));
@@ -31,111 +26,104 @@ async function untick(value: string, on = false) {
   return box;
 }
 
-function note(): string {
-  return document.querySelector("[role='dialog'] [role='status']")?.textContent ?? "";
-}
+describe("the chips of the topic filters", () => {
+  it("say each filter that is set, Steps only where something is pinned", () => {
+    expect(chipsOf(defaults())).toEqual([]);
+    const set = { ...defaults(), pins: ["a"], hops: "all" as const, origins: ["seed" as const, "emergent" as const], families: ["semantic" as const], papers: 3 };
+    expect(chipsOf(set).map((chip) => chip.text)).toEqual(["Steps: all", "Topics: seed or emergent", "Links: semantic nearness", "Papers: ≥ 3"]);
+    expect(chipsOf({ ...set, hops: "2" })[0]!.text).toBe("Steps: 2");
+    expect(chipsOf({ ...set, pins: [] }).map((chip) => chip.name)).toEqual(["topics", "links", "papers"]);
+    for (const { name } of chipsOf(set)) expect(chipsOf({ ...set, ...without(name) }).map((chip) => chip.name)).not.toContain(name);
+  });
+});
 
-describe("the Nodes picker", () => {
-  it("says its state while shut, and the whole view follows a class going out", async () => {
-    const { topics, fetched } = await topicsAt(`/corpus/topics/table?pin=topic-0&sel=topic-0`);
-    expect(picker("Nodes").textContent).toBe("Nodes: all 4 origins");
-    await open("Nodes");
-    for (const origin of ["seed", "keyword", "corroborated"]) await untick(origin);
-    expect(picker("Nodes").textContent).toBe("Nodes: emergent only");
-    expect(fetched.loaded).toHaveBeenLastCalledWith("emergent");
-    expect(rows()).toEqual(["topic-0", "topic-1"]);
-    await untick("seed", true);
-    expect(picker("Nodes").textContent).toBe("Nodes: seed, emergent only");
-    await untick("keyword", true);
-    await untick("corroborated", true);
-    await untick("emergent");
-    expect(picker("Nodes").textContent).toBe("Nodes: all but emergent");
-    expect([topics.settings.pins, topics.settings.sel]).toEqual([[], null]);
+describe("the Filters button of the topics", () => {
+  it("holds Steps, Topics, Links and Papers, and asks the core at once", async () => {
+    const { fetched, topics } = await topicsAt(`/corpus/topics/graph?${pin()}`);
+    await click(filters());
+    const panel = document.querySelector('[role="dialog"][aria-label="Filters"]')!;
+    expect([...panel.querySelectorAll("legend")].map((legend) => legend.textContent)).toEqual(["Steps", "Topics", "Links"]);
+    await click(document.querySelector('[data-steps="2"]') as HTMLElement);
+    expect(fetched.asks.at(-1)).toMatchObject({ around: [TWIN], steps: "2" });
+    await tick("overlap", false);
+    expect(fetched.asks.at(-1)).toMatchObject({ family: "semantic" });
+    papers().value = "3";
+    papers().dispatchEvent(new Event("change"));
+    await settled();
+    expect(fetched.asks.at(-1)).toMatchObject({ around: [TWIN], min_papers: "3" });
+    expect(filters().textContent).toBe("Filters · 3");
+    expect(topics.settings).toMatchObject({ hops: "2", families: ["semantic"], papers: 3 });
+    papers().value = "-2";
+    papers().dispatchEvent(new Event("change"));
+    await settled();
+    expect([topics.settings.papers, papers().value]).toEqual([1, "1"]);
   });
 
-  it("refuses to untick the last class, saying why, and forgets the refusal when reopened", async () => {
-    await topicsAt("/corpus/topics/table?origins=emergent", 1440, () => topicsServer((origins) => Promise.resolve(origins ? EMERGENT : EMERGENT)));
-    await open("Nodes");
-    const box = await untick("emergent");
-    expect(box.checked).toBe(true);
-    expect(note()).toContain("an empty canvas would read as an empty corpus");
+  it("has no Steps before a topic is pinned", async () => {
+    await topicsAt();
+    await click(filters());
+    expect(document.querySelector("[data-steps]")).toBeNull();
+    expect(document.querySelector('[role="dialog"][aria-label="Filters"]')!.textContent).not.toContain("always stay");
+  });
+
+  it.each([["Topics", "origins=emergent", "emergent"], ["Links", "edges=semantic", "semantic"]])("refuses to turn off the last of %s, saying why, and forgets it when reopened", async (name, query, last) => {
+    await topicsAt(`/corpus/topics/table?${query}`);
+    await click(filters());
+    const said = () => document.querySelector(`[data-choices="${name}"] [role="status"]`)?.textContent;
+    const box = await tick(last, false);
+    expect([box.checked, said()]).toEqual([true, "One stays on: an empty canvas would read as an empty corpus."]);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settled();
-    await open("Nodes");
-    expect(note()).toBe("");
+    await click(filters());
+    expect(said()).toBeUndefined();
+  });
+
+  it("takes each filter back by its chip, with the focus on the next and then on Filters, and all by Clear filters", async () => {
+    const { topics } = await topicsAt(`/corpus/topics/graph?${pin()}&hops=2&origins=seed&papers=2`);
+    expect(chips()).toEqual(["Steps: 2", "Topics: seed", "Papers: ≥ 2"]);
+    await click(document.querySelector('[aria-label="Remove Steps"]') as HTMLElement);
+    expect([topics.settings.hops, document.activeElement?.getAttribute("aria-label")]).toEqual(["1", "Remove Topics"]);
+    await click(document.querySelector('[aria-label="Remove Papers"]') as HTMLElement);
+    expect(document.activeElement).toBe(filters());
+    await click(button("Clear filters"));
+    expect([topics.filtered, chips(), document.activeElement === filters()]).toEqual([false, [], true]);
+    expect(topics.settings.pins).toEqual([TWIN]);
+  });
+
+  it("leaves the smaller topics out of the table and the groups, and says how many are left", async () => {
+    const { fetched } = await topicsAt("/corpus/topics/table?papers=3");
+    expect(fetched.loaded).toHaveBeenLastCalledWith(undefined, "3");
+    expect(fetched.asks.at(-1)).toEqual({ groups: "8", origins: undefined, min_papers: "3" });
+    expect(rows()).toEqual(["topic-0", TWIN, STANDARDS]);
+    expect(toolbar().textContent).toContain("3 of 5 topics");
   });
 });
 
-describe("the Edges picker", () => {
-  it("takes a family out of the canvas, the hop walk and the path buttons, and refuses the last", async () => {
-    const { fetched, topics } = await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}&pin=${encodeURIComponent(STANDARDS)}&ask=path-overlap`);
-    expect(picker("Edges").textContent).toBe("Edges: both");
-    await open("Edges");
-    await untick("overlap");
-    expect(picker("Edges").textContent).toBe("Edges: semantically near only");
-    expect(fetched.asks.at(-1)).toEqual({ phrase: STANDARDS, hops: "2", family: "semantic", origins: undefined });
-    expect(topics.settings.answer).toBeNull();
-    expect(document.querySelector("[data-answer-card]")).toBeNull();
-    expect(last().ids().every((id) => !id.startsWith("e:overlap"))).toBe(true);
-    const box = await untick("semantic");
-    expect([box.checked, note()]).toEqual([true, "One stays on: an empty canvas would read as an empty corpus."]);
-    await switchTo("path");
-    expect([...document.querySelectorAll("[data-pair-row] [data-ask]")].map((found) => found.getAttribute("data-ask"))).toEqual(["path-semantic", "why"]);
-  });
-});
+describe("the topics that are drawn", () => {
+  it("are the core's, with how many there are and the slider; none outside its answer", async () => {
+    const more = Array.from({ length: 40 }, (_, index) => ({ ...GRAPH.topics[0]!, label: `more ${index}` }));
+    const { topics, fetched } = await topicsAt(`/corpus/topics/graph?${pin()}`, 1440, () => topicsServer(() => Promise.resolve({ ...GRAPH, topics: [...GRAPH.topics, ...more] })));
+    expect(ids().filter((id) => id.startsWith("t:")).sort()).toEqual(GRAPH.topics.map((topic) => `t:${topic.label}`).sort());
+    expect(toolbar().textContent).toContain("5 of 5 topics");
+    fetched.asked.mockImplementation((ask) => Promise.resolve({ ...answerWith(23, 60), limit: ask.limit } as never));
+    topics.togglePin(ANOMALY);
+    await settled();
+    expect(toolbar().textContent).toContain("5 of the 23 topics within reach, 60 in all");
+    const slider = document.querySelector('[aria-label="How many topics to draw"]') as HTMLInputElement;
+    slider.value = "30";
+    slider.dispatchEvent(new Event("change"));
+    await settled();
+    expect([topics.settings.many, fetched.asks.at(-1)!.limit]).toEqual([null, "30"]);
 
-describe("papers as nodes", () => {
-  it("opens a topic's papers from Details, says the cap, and closes them again", async () => {
-    const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}&open=topic-0&open=topic-1`);
-    const toggle = () => document.querySelector("[data-open-papers]") as HTMLElement;
-    expect(toggle().textContent).toBe("Open papers as nodes");
-    await click(toggle());
-    expect(topics.settings.open).toEqual(["topic-0", "topic-1", TWIN]);
-    expect(toggle().textContent).toBe("Close papers on the graph");
-    expect(last().ids()).toContain(`p:${FACTORY}`);
-    topics.select(ANOMALY);
-    await settled();
-    await click(toggle());
-    expect(document.querySelector("[data-topic-toolbar] [role='status']")?.textContent).toContain("three topics at a time");
-    topics.select(TWIN);
-    await settled();
-    await click(toggle());
-    expect(topics.settings.open).toEqual(["topic-0", "topic-1"]);
-    expect(document.querySelector("[data-topic-toolbar] [role='status']")).toBeNull();
+    function answerWith(total: number, corpus: number) {
+      return { view: "around", command: "c", chosen: [TWIN], missing: [], steps: 1, families: [], topics: GRAPH.topics.map(({ label }) => ({ label, step: label === TWIN ? 0 : 1, shared: 0 })), total, corpus };
+    }
   });
 
-  it("shows a paper node's entry, its topics and the bridge the compare route names", async () => {
-    const { fetched, topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&open=${encodeURIComponent(ANOMALY)}`);
-    expect(fetched.asks).toEqual(expect.arrayContaining([{ compare: [TWIN, ANOMALY], origins: undefined }]));
-    expect(last().classesOf(`p:${FACTORY}`)).toBe("paper bridge");
-    last().emit("tap", last().node(`p:${FACTORY}`));
-    await settled();
-    const card = document.querySelector("[data-paper-card]") as HTMLElement;
-    expect(chosen()).toBe(FACTORY);
-    expect(button("Open paper", card)).toBeDefined();
-    expect(card.querySelector("[data-bridge]")?.textContent).toBe(`This paper bridges ${TWIN} and ${ANOMALY}: it is a member of each.`);
-    await click(button(TWIN, card));
-    expect([topics.settings.sel, topics.settings.paper]).toEqual([TWIN, null]);
-  });
-
-  it("names no bridge with one topic open, and says while it reads a paper and why it could not", async () => {
-    topicsServer();
-    let fail: (error: Error) => void = () => {};
-    vi.spyOn(topicsApi, "discover").mockImplementation((ask) => (ask.paper ? new Promise((_, reject) => (fail = reject)) : Promise.resolve(answerFor(ask))));
-    const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&paper=${FACTORY}`, 1440, () => ({ asks: [] }) as never);
-    const details = () => popup()?.textContent;
-    expect(details()).toContain(`Reading ${FACTORY}`);
-    fail(new Refusal("404", "", { reason: "not_found", message: `${FACTORY} is in no topic`, exit_code: 1 }));
-    await settled();
-    expect(details()).toContain("is in no topic");
-    vi.spyOn(topicsApi, "discover").mockImplementation((ask) => (ask.paper ? Promise.reject(new Refusal("no answer")) : Promise.resolve(answerFor(ask))));
-    topics.selectPaper("sample_dt_sync_2023");
-    await settled();
-    expect(details()).toContain("The server is not answering.");
-    vi.spyOn(topicsApi, "discover").mockImplementation((ask) => Promise.resolve(answerFor(ask)));
-    topics.selectPaper(FACTORY);
-    await settled();
-    expect(document.querySelector("[data-paper-card] [data-bridge]")).toBeNull();
-    expect(DATA.paper).toMatchObject({ citekey: FACTORY });
+  it("keep a chosen topic the filters would leave out", async () => {
+    await topicsAt(`/corpus/topics/graph?${pin(ANOMALY)}&papers=3`);
+    expect(filtered(undefined, "3").topics.map((topic) => topic.label)).not.toContain(ANOMALY);
+    expect(ids()).toContain(`t:${ANOMALY}`);
+    expect(ids()).not.toContain("t:topic-1");
   });
 });

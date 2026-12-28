@@ -69,6 +69,7 @@ export async function nodeShown(page: Page, id: string, shown = true): Promise<v
 }
 
 export async function pressNode(page: Page, id: string, press: Press): Promise<void> {
+  await page.$eval(CANVAS, (host) => host.scrollIntoView({ block: "nearest" }));
   await press(page, (await node(page, id))!.point);
 }
 
@@ -109,6 +110,26 @@ interface Placed {
   scrolls: boolean;
 }
 
+// Where something else is painted over the popup: a browser finds nothing inert at a point, so the view behind is not for a moment.
+function coveredAt(page: Page): Promise<string[]> {
+  return page.$eval(POPUP, (popup) => {
+    const { left, top, width, height } = popup.getBoundingClientRect();
+    const steps = Array.from({ length: 21 }, (_, index) => 0.02 + index * 0.048);
+    const behind = document.querySelector<HTMLElement>("[data-popup-view]")!;
+    const { inert } = behind;
+    behind.inert = false;
+    const over = steps.flatMap((across) =>
+      steps.flatMap((down) => {
+        const [x, y] = [left + across * width, top + down * height];
+        const seen = document.elementFromPoint(x, y);
+        return popup.contains(seen) ? [] : [`${Math.round(x)}, ${Math.round(y)}: ${seen?.outerHTML.slice(0, 80)}`];
+      }),
+    );
+    behind.inert = inert;
+    return over;
+  });
+}
+
 export async function wellPlaced(page: Page, side: "right" | "bottom"): Promise<void> {
   const placed = () =>
     page.evaluate((popup) => {
@@ -120,6 +141,7 @@ export async function wellPlaced(page: Page, side: "right" | "bottom"): Promise<
       } as Placed;
     }, POPUP);
   const { popup, view, heading, bar, pane, scrolls } = await placed();
+  expect(await coveredAt(page)).toEqual([]);
   expect(scrolls).toBe(false);
   expect(popup.top).toBeGreaterThanOrEqual(Math.max(heading.bottom, bar.bottom));
   expect([popup.left >= view.left, popup.right <= view.right, popup.top >= view.top, popup.bottom <= view.bottom]).toEqual([true, true, true, true]);
@@ -210,6 +232,9 @@ export async function open(page: Page, hash: string, first: string): Promise<voi
 export const hashOf = (page: Page) => page.evaluate(() => location.hash);
 
 export async function pressButton(page: Page, name: string, press: Press): Promise<void> {
-  const { left, top, width, height } = await page.$eval(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='${name}'])`, (found) => found.getBoundingClientRect().toJSON() as DOMRect);
+  const { left, top, width, height } = await page.$eval(`${POPUP} ::-p-xpath(.//button[normalize-space(.)='${name}'])`, (found) => {
+    found.scrollIntoView({ block: "nearest" });
+    return found.getBoundingClientRect().toJSON() as DOMRect;
+  });
   await press(page, [left + width / 2, top + height / 2]);
 }

@@ -10,6 +10,7 @@ from chitragupta.core.corpus.discover import (
     NOT_YET_PRINTED,
     DiscoverPayload,
     _absence,
+    _around,
     _clusters,
     _compare,
     _groups,
@@ -40,6 +41,7 @@ _PROSE = {
     "clusters": _clusters.render_clusters,
     "path": _paths.render_path,
     "compare": _compare.render_compare,
+    "around": _around.render_around,
 }
 
 DESCRIPTION = (
@@ -47,7 +49,8 @@ DESCRIPTION = (
     "list its papers and linked topics, show one paper's topics -- or "
     "explore the stored graph analytics: the merge-tree cut (--groups), "
     "family disagreement (--clusters), typed paths (--path), absence "
-    "verdicts (--why), set comparison (--compare) and hop rings (--hops)."
+    "verdicts (--why), set comparison (--compare), hop rings (--hops) "
+    "and what surrounds several topics (--around)."
 )
 
 
@@ -120,7 +123,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--family",
         choices=("overlap", "semantic"),
-        help=("which edge family --path walks and --hops measures over -- never one fused weight"),
+        help=(
+            "which edge family --path walks, and --hops and --around measure over -- "
+            "never one fused weight"
+        ),
     )
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument(
@@ -142,6 +148,30 @@ def build_parser() -> argparse.ArgumentParser:
             f"{', '.join(_origin.CLASSES)} (a corroborated topic -- named by hand "
             "and extracted from the corpus -- is shown by seed and by keyword too)"
         ),
+    )
+    parser.add_argument(
+        "--around",
+        nargs="+",
+        metavar="TOPIC",
+        help="show these topics, by their exact labels, and those linked to them, nearest first",
+    )
+    parser.add_argument(
+        "--steps",
+        default="1",
+        metavar="N",
+        help="with --around: how many links away to go, or 'all' (default: 1)",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        metavar="N",
+        help="with --around: show N topics, counting the ones you chose (default: all)",
+    )
+    parser.add_argument(
+        "--min-papers",
+        type=int,
+        metavar="N",
+        help="show only topics with N papers or more (default: 1)",
     )
     return parser
 
@@ -192,6 +222,10 @@ def _build(args: argparse.Namespace) -> DiscoverPayload:
         out=args.out,
         k=args.k,
         origins=args.origins,
+        min_papers=args.min_papers,
+        around=args.around,
+        steps=args.steps,
+        limit=args.limit,
     )
 
 

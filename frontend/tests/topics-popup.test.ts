@@ -1,15 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Refusal } from "@/api/client";
-
 import { unmountAll } from "./helpers";
 import { button, chosen, click, popup, prepare, resize, settled, topicsAt } from "./topics-dom";
-import { ANOMALY, answerFor, FACTORY, last, topicsServer, TWIN } from "./topics-fixture";
+import { element, last, TWIN } from "./topics-fixture";
 
-vi.mock("cytoscape", async () => {
-  const { FakeCy: Fake } = await import("./topics-fixture");
-  return { default: (options: { style: unknown }) => new Fake(options) };
-});
+vi.mock("cytoscape", async (original) => (await import("./topics-fixture")).headless(original));
 
 beforeEach(prepare);
 afterEach(() => unmountAll());
@@ -33,8 +28,8 @@ describe("the details popup of the Topics views", () => {
   });
 
   it("gives the focus to the graph after a node chosen on it", async () => {
-    await topicsAt("/corpus/topics/graph");
-    last().emit("tap", last().node(`t:${TWIN}`));
+    await topicsAt(`/corpus/topics/graph?pin=${encodeURIComponent(TWIN)}`);
+    element(`t:${TWIN}`).emit("tap");
     await settled();
     await close();
     expect(document.activeElement).toBe(document.querySelector("[data-topic-canvas]"));
@@ -46,7 +41,7 @@ describe("the details popup of the Topics views", () => {
     await close();
     expect(popup()).toBeNull();
     expect(topics.settings.answer).toBe("path-semantic");
-    expect(last().classesOf(`t:${TWIN}`)).toContain("path");
+    expect(element(`t:${TWIN}`).hasClass("path")).toBe(true);
     topics.select("topic-1");
     await settled();
     expect(chosen()).toBe("topic-1");
@@ -74,69 +69,26 @@ describe("the details popup of the Topics views", () => {
   });
 
   it("does not bring back a group left open on another page", async () => {
-    const { router } = await topicsAt("/corpus/topics/graph?groups=2");
-    last().emit("tap", last().node("g:topic-0 +1"));
+    const { router } = await topicsAt("/corpus/topics/graph?grouped=1&groups=2");
+    element("g:topic-0 +1").emit("tap");
     await settled();
     await router.push("/corpus/usage");
     await settled();
-    await router.push("/corpus/topics/graph?groups=2");
+    await router.push("/corpus/topics/graph?grouped=1&groups=2");
     await settled();
     expect(popup()).toBeNull();
   });
 
-  it.each(["removed", "closed"])("closes when the chosen paper's node goes, its topic %s, and keeps one that another topic holds", async (how) => {
-    const { topics } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}&open=${encodeURIComponent(ANOMALY)}`);
-    last().emit("tap", last().node(`p:${FACTORY}`));
-    await settled();
-    topics.toggleOpen(ANOMALY);
-    await settled();
-    expect(chosen()).toBe(FACTORY);
-    if (how === "closed") topics.toggleOpen(TWIN);
-    else topics.setOrigin("seed", false);
-    await settled();
-    expect([topics.settings.paper, popup()]).toEqual([null, null]);
-  });
-
-  it.each([
-    ["a pasted link", []],
-    ["the browser's Back", ["back"]],
-    ["another page", ["/corpus/usage"]],
-  ])("shows a linked paper whose topic was open before, by %s", async (_, by) => {
-    const open = encodeURIComponent(TWIN);
-    const link = `?groups=5&sel=${open}&paper=${FACTORY}`;
-    const first = by[0] === "back" ? `/corpus/topics/graph${link}` : `/corpus/topics/graph?groups=5&open=${open}`;
-    const { topics, router } = await topicsAt(first);
-    if (by[0] === "back") {
-      await router.push(`/corpus/topics/graph?groups=5&open=${open}&paper=${FACTORY}`);
-      await settled();
-      router.back();
-      await new Promise((done) => setTimeout(done, 20));
-    } else {
-      if (by[0]) await router.push(by[0]);
-      await settled();
-      await router.push(`/corpus/topics/${by[0] ? "table" : "graph"}${link}`);
-    }
-    await settled();
-    expect(router.currentRoute.value.query.open).toBeUndefined();
-    expect([topics.settings.paper, topics.settings.sel, chosen()]).toEqual([FACTORY, TWIN, FACTORY]);
-  });
-
-  it("keeps a linked topic and paper that the link's own Nodes choice hides, and lets the topic go once a graph that held it loses it", async () => {
-    const { topics, router } = await topicsAt(`/corpus/topics/graph?groups=5&open=${encodeURIComponent(TWIN)}`);
-    await router.push(`/corpus/topics/graph?groups=5&origins=emergent&open=${encodeURIComponent(TWIN)}&sel=${encodeURIComponent(TWIN)}&paper=${FACTORY}`);
-    await settled();
-    expect([topics.settings.paper, topics.settings.sel]).toEqual([FACTORY, TWIN]);
-    await router.push(`/corpus/topics/graph?groups=5&sel=${encodeURIComponent(TWIN)}`);
+  it("keeps a linked topic that the link's own filter hides, and lets it go once a graph that held it loses it", async () => {
+    const { topics, router } = await topicsAt("/corpus/topics/table");
+    await router.push(`/corpus/topics/table?origins=emergent&sel=${encodeURIComponent(TWIN)}`);
     await settled();
     expect(chosen()).toBe(TWIN);
+    await router.push(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`);
+    await settled();
     topics.setOrigin("seed", false);
     await settled();
     expect(popup()).toBeNull();
-  });
-
-  it("keeps a linked paper that no graph drew", async () => {
-    await topicsAt(`/corpus/topics/graph?groups=5&paper=${FACTORY}`);
-    expect(chosen()).toBe(FACTORY);
   });
 
   it("closes when a filter removes the choice", async () => {
@@ -148,8 +100,8 @@ describe("the details popup of the Topics views", () => {
   });
 
   it("closes when a new cut no longer has the group, and stays closed when the group is back", async () => {
-    const { topics } = await topicsAt("/corpus/topics/graph?groups=2");
-    last().emit("tap", last().node("g:topic-0 +1"));
+    const { topics } = await topicsAt("/corpus/topics/graph?grouped=1&groups=2");
+    element("g:topic-0 +1").emit("tap");
     await settled();
     topics.setOrigin("seed", false);
     await settled();
@@ -161,22 +113,17 @@ describe("the details popup of the Topics views", () => {
     }
   });
 
-  it("says why a linked topic cannot be shown, and closes", async () => {
-    const gone = () => {
-      const server = topicsServer();
-      server.asked.mockImplementation((ask) => (ask.phrase ? Promise.reject(new Refusal("404", "", { reason: "not_found", message: "No topic matched", exit_code: 1 })) : Promise.resolve(answerFor(ask))));
-      return server;
-    };
-    const { topics } = await topicsAt("/corpus/topics/table?sel=no+such+topic", 1440, gone);
+  it("says that a linked topic is gone, and closes", async () => {
+    const { topics } = await topicsAt("/corpus/topics/table?sel=no+such+topic");
     expect(chosen()).toBe("no such topic");
-    expect(popup()!.textContent).toContain("No topic matched");
+    expect(popup()!.textContent).toContain("This topic is no longer in the graph.");
     await close();
     expect([topics.settings.sel, popup()]).toEqual([null, null]);
   });
 
   it("shows a linked topic in place of a group left open", async () => {
-    const { router } = await topicsAt("/corpus/topics/graph?groups=2");
-    last().emit("tap", last().node("g:topic-0 +1"));
+    const { router } = await topicsAt("/corpus/topics/graph?grouped=1&groups=2");
+    element("g:topic-0 +1").emit("tap");
     await settled();
     await router.push(`/corpus/topics/table?sel=${encodeURIComponent(TWIN)}`);
     await settled();
@@ -214,20 +161,21 @@ describe("the details popup of the Topics views", () => {
   });
 
   it("moves the graph so the chosen node is not under the popup, the group's own node for a topic in a closed one", async () => {
-    const { topics } = await topicsAt("/corpus/topics/graph?groups=2");
+    const { topics } = await topicsAt("/corpus/topics/graph?grouped=1&groups=2");
+    const group = element("g:digital twin +2");
+    const { x1 } = group.renderedBoundingBox();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      const popped = this.matches("[data-detail-popup]");
-      return { left: popped ? 500 : 0, top: 0, right: 800, bottom: 600 } as DOMRect;
+      return { left: this.matches("[data-detail-popup]") ? x1 + 20 : 0, top: 0, right: 900, bottom: 700 } as DOMRect;
     });
-    last().boxes["g:digital twin +2"] = { x1: 480, y1: 100, x2: 540, y2: 160 };
-    last().emit("tap", last().node("g:digital twin +2"));
+    group.emit("tap");
     await settled();
+    expect(group.renderedBoundingBox().x2).toBeLessThanOrEqual(x1 + 20);
+    const pan = { ...last().pan() };
     topics.select(TWIN);
     await settled();
-    expect(last().panned).toContainEqual({ x: -48, y: 0 });
-    const moves = last().panned.length;
-    topics.selectPaper(FACTORY);
+    expect(last().pan()).toEqual(pan);
+    topics.select("gone");
     await settled();
-    expect(last().panned).toHaveLength(moves);
+    expect(last().pan()).toEqual(pan);
   });
 });

@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { Button } from "@/components/ui/button";
+import AroundBox from "@/graph/AroundBox.vue";
 import { withShown } from "@/corpus/shown";
 import ViewBar from "@/corpus/ViewBar.vue";
 import { type TopicsView, corpusView } from "@/corpus/views";
@@ -10,15 +11,16 @@ import DetailPopup from "@/panes/DetailPopup.vue";
 import PopupPaper from "@/panes/PopupPaper.vue";
 import { usePopupPaper, withPaper } from "@/panes/usePopupPaper";
 import RunsView from "@/runs/RunsView.vue";
-import { useLayoutStore } from "@/stores/layout";
 import { useTopicsStore } from "@/stores/topics";
 
 import AnswerCard from "./AnswerCard.vue";
 import GraphLegend from "./GraphLegend.vue";
 import PairRow from "./PairRow.vue";
+import { matches } from "./rows";
 import { parseSettings, sameQuery, toSettingsQuery } from "./query";
 import TopicDetails from "./TopicDetails.vue";
 import TopicSearch from "./TopicSearch.vue";
+import TopicsStart from "./TopicsStart.vue";
 import TopicsTable from "./TopicsTable.vue";
 import TopicsToolbar from "./TopicsToolbar.vue";
 import { useShownTopic } from "./useShownTopic";
@@ -32,10 +34,9 @@ const SEED_TOPICS = ["GET /api/corpus/topics"] as const;
 const props = defineProps<{ view: TopicsView }>();
 const route = useRoute();
 const router = useRouter();
-const layout = useLayoutStore();
 const topics = useTopicsStore();
 const { reading, back, leave } = usePopupPaper();
-const { marked } = useShownTopic();
+const { marked, prepare } = useShownTopic();
 const pathAnswer = computed(() => {
   const answer = topics.settings.answer;
   return (answer === "why" || answer?.startsWith("path-")) && topics.answered.state !== "idle";
@@ -72,10 +73,29 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => props.view,
+  (view) => (topics.showing = view === "table" || view === "graph" ? view : null),
+  { immediate: true, flush: "sync" },
+);
+prepare();
+
+const pins = computed(() => topics.settings.pins.map((pin) => ({ id: pin, name: pin })));
+const aroundFailed = computed(() => [topics.around, topics.near].find((each) => each.state === "error" || each.state === "offline") ?? null);
+const start = computed(() => props.view === "graph" && !topics.settings.pins.length && !topics.settings.grouped);
+// Topics whose name or keywords hold what is typed, those named so first, and not pinned yet.
+function offers(text: string) {
+  const named = (name: string) => Number(name.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
+  return topics.whole.value!.topics
+    .filter((topic) => !topics.settings.pins.includes(topic.label) && matches(topic, text))
+    .sort((a, b) => named(b.label) - named(a.label) || b.members.length - a.members.length)
+    .map((topic) => ({ id: topic.label, name: topic.label, note: `${topic.members.length} paper${topic.members.length === 1 ? "" : "s"}` }));
+}
+
 const label = computed(() => {
   if (topics.detail === "uncovered") return "Uncovered papers";
   if (topics.detail === "answer") return topics.settings.answer === "grid" ? "Disagreements" : topics.settings.pins.join(" and ");
-  return topics.group ?? topics.settings.paper ?? topics.settings.sel ?? "";
+  return topics.group ?? topics.settings.link?.join(" and ") ?? topics.settings.sel ?? "";
 });
 const choice = computed(() => [topics.detail, topics.settings.answer, label.value].join(" "));
 
@@ -105,12 +125,21 @@ onBeforeUnmount(() => {
     <DetailPopup v-if="topics.graph.value" :open="(topics.detail !== null && marked === null) || reading !== null" :label="reading ?? label" :choice="choice" :reading="reading" @close="close" @back="back">
       <div class="flex min-h-0 flex-1 flex-col">
         <template v-if="view === 'table' || view === 'graph'">
-          <TopicsToolbar :graph="view === 'graph'" />
-          <PairRow />
+          <AroundBox class="mb-2 shrink-0" label="Around" hint="Type a topic…" more="Add a topic…" :chosen="pins" :offers="offers" @add="topics.togglePin" @remove="topics.togglePin" />
+          <p v-if="topics.dropped.length" data-dropped role="status" class="bg-muted mb-2 shrink-0 rounded-md p-3 text-xs">{{ topics.dropped.join(", ") }} {{ topics.dropped.length === 1 ? "is" : "are" }} no longer in the graph, and {{ topics.dropped.length === 1 ? "was" : "were" }} taken out of your choice.</p>
+          <TopicsToolbar v-if="!start" :graph="view === 'graph'" />
+          <div v-if="aroundFailed" class="mb-2 flex shrink-0 flex-col items-start gap-2">
+            <p role="status">{{ aroundFailed.problem ?? OFFLINE }}</p>
+            <Button variant="outline" size="sm" @click="aroundFailed.retry()">Try again</Button>
+          </div>
         </template>
-        <div v-if="view === 'graph'" :class="['flex flex-col', layout.tier === 'narrow' ? 'h-[60dvh]' : 'min-h-64 flex-1']">
-          <TopicsCanvas class="flex-1" />
-          <GraphLegend />
+        <TopicsStart v-if="start" />
+        <div v-else-if="view === 'graph'" class="flex min-h-[60dvh] flex-1 flex-col @2xl:min-h-80">
+          <template v-if="topics.settings.grouped || topics.around.value">
+            <TopicsCanvas class="flex-1" />
+            <GraphLegend />
+          </template>
+          <p v-else-if="!aroundFailed" role="status">Looking for the topics around your choice…</p>
         </div>
         <template v-else-if="view === 'table'">
           <TopicsTable />
@@ -123,7 +152,7 @@ onBeforeUnmount(() => {
         <template v-else-if="view === 'path'">
           <p class="text-muted-foreground pb-2 text-xs">Pin two topics, here or in the table, then ask for the path between them or why they share no edge.</p>
           <div class="flex shrink-0 flex-wrap items-center gap-2 pb-2"><TopicSearch suggest /></div>
-          <PairRow path />
+          <PairRow />
           <AnswerCard v-if="pathAnswer" class="mt-3" />
           <p v-else-if="topics.settings.pins.length === 2" data-path-hint class="text-muted-foreground mt-3">Choose what to ask about the pair.</p>
         </template>

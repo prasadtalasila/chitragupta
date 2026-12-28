@@ -447,6 +447,7 @@ def a_view(view, cfg, monkeypatch, tmp_path):
         "why": lambda: build_discover(why=["digital twin", "machine learning"]),
         "hops": lambda: build_discover(["machine learning"], hops="all"),
         "compare": lambda: build_discover(compare=["digital twin", "machine learning"]),
+        "around": lambda: build_discover(around=["digital twin"]),
     }[view]()
 
 
@@ -461,6 +462,7 @@ VIEWS = (
     "clusters",
     "path",
     "compare",
+    "around",
 )
 
 

@@ -45,7 +45,11 @@
       "path": "path",
       "family": "family",
       "k": "k",
-      "origins": "origins"
+      "origins": "origins",
+      "min_papers": "min_papers",
+      "around": "around",
+      "steps": "steps",
+      "limit": "limit"
     },
     "only": {},
     "single": [],
@@ -62,7 +66,12 @@
       "fields": "fields",
       "paper": "paper",
       "sort": "sort",
-      "desc": "desc"
+      "desc": "desc",
+      "around": "around",
+      "direction": "direction",
+      "min_cited_by": "min_cited_by",
+      "min_cites": "min_cites",
+      "limit": "limit"
     },
     "only": {},
     "single": [],

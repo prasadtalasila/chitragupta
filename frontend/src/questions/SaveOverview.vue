@@ -8,7 +8,7 @@ import OutputFiles from "@/outputs/OutputFiles.vue";
 import { writeView } from "@/runs/specs";
 import { logged, OFFLINE } from "@/stores/console";
 
-const props = defineProps<{ label: string; origins?: string }>();
+const props = defineProps<{ label: string; origins?: string; minPapers: number }>();
 const busy = ref(false);
 const problem = ref("");
 const file = ref<string | null>(null);
@@ -16,7 +16,7 @@ const file = ref<string | null>(null);
 async function save(): Promise<void> {
   const slug = props.label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-");
   const out = `content/rendered/topic-overview-${slug}.md`;
-  const body = { phrase: [props.label], out, ...(props.origins && { origins: props.origins }) };
+  const body = { phrase: [props.label], out, ...(props.origins && { origins: props.origins }), ...(props.minPapers > 1 && { min_papers: props.minPapers }) };
   busy.value = true;
   problem.value = "";
   file.value = null;

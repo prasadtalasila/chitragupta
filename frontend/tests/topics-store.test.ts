@@ -27,10 +27,10 @@ describe("the topic store", () => {
   it("loads the graph and the default cut, leaving out origins when every class is chosen", async () => {
     const { server, store } = await ready();
     expect(store.graph).toMatchObject({ value: GRAPH, state: "ready", problem: null });
-    expect(server.loaded).toHaveBeenCalledWith(undefined);
+    expect(server.loaded.mock.calls).toEqual([[]]);
     expect(server.asks).toEqual([{ groups: "8", origins: undefined }]);
     expect(store.cut.value).toEqual(DATA.groups["5"]);
-    expect([store.topic.state, store.rings.state, store.answered.state, store.bridges.state, store.paper.state]).toEqual(["idle", "idle", "idle", "idle", "idle"]);
+    expect([store.around.state, store.near.state, store.answered.state]).toEqual(["idle", "idle", "idle"]);
     expect(useLayoutStore().consoleShown).toBe(false);
     expect(useConsoleStore().entries.map((entry) => [entry.command ?? entry.title, entry.failed])).toEqual([[shellCommand(DATA.groups["5"]!.command), false]]);
   });
@@ -63,8 +63,8 @@ describe("the topic store", () => {
     await nextTick();
     store.settings.origins = ["emergent"];
     await nextTick();
-    pending[0]!.resolve(GRAPH);
     pending[1]!.reject(new Error("late"));
+    pending[0]!.resolve(GRAPH);
     await flushPromises();
     expect(store.graph.state).toBe("loading");
     pending[2]!.resolve(EMERGENT);
@@ -88,28 +88,19 @@ describe("the topic store", () => {
     expect(store.cut).toMatchObject({ state: "error", problem: "The list could not load (shape: why)." });
   });
 
-  it("asks for the chosen topic, paper, rings, bridges and answer with the settings each depends on", async () => {
+  it("asks each answer with the settings it depends on, and a path with neither filter", async () => {
     const { server, store } = await ready();
-    Object.assign(store.settings, { sel: TWIN, paper: "sample_dt_factory_2022", pins: [TWIN, ANOMALY], open: [TWIN, ANOMALY], families: ["semantic"], origins: ["seed"], answer: "why" });
+    Object.assign(store.settings, { pins: [TWIN, ANOMALY], families: ["semantic"], origins: ["seed"], papers: 2, answer: "why" });
     await flushPromises();
-    expect(server.asks.slice(1)).toEqual(
-      expect.arrayContaining([
-        { phrase: TWIN, origins: "seed" },
-        { paper: "sample_dt_factory_2022", origins: "seed" },
-        { compare: [TWIN, ANOMALY], origins: "seed" },
-        { phrase: TWIN, hops: "2", family: "semantic", origins: "seed" },
-        { phrase: ANOMALY, hops: "2", family: "semantic", origins: "seed" },
-        { why: [TWIN, ANOMALY], origins: "seed" },
-      ]),
-    );
-    expect(store.rings.value).toHaveLength(2);
+    expect(server.asks.slice(1)).toEqual([{ why: [TWIN, ANOMALY], origins: "seed", min_papers: "2" }, { groups: "8", origins: "seed", min_papers: "2" }]);
+    expect(server.loaded).toHaveBeenLastCalledWith("seed", "2");
     store.ask("path-semantic");
     await flushPromises();
     expect(server.asks.at(-1)).toEqual({ path: [TWIN, ANOMALY], family: "semantic" });
     store.ask("grid");
     store.setInflation(1.5);
     await flushPromises();
-    expect(server.asks.at(-1)).toEqual({ clusters: "true", inflation: "1.5", origins: "seed" });
+    expect(server.asks.at(-1)).toEqual({ clusters: "true", inflation: "1.5", origins: "seed", min_papers: "2" });
     expect(store.answered.value).toEqual(DATA.clusters15);
     store.ask("uncovered");
     await flushPromises();
@@ -138,41 +129,76 @@ describe("the topic store", () => {
     expect(store.settings.answer).toBe("grid");
   });
 
-  it("unpins, unselects and closes a topic the Nodes choice takes off the graph", async () => {
+  it("keeps a pinned topic through the Topics choice, and lets go of a chosen one it takes off", async () => {
     const { store } = await ready();
-    Object.assign(store.settings, { pins: [TWIN, "topic-0"], open: [TWIN, "topic-0"], sel: TWIN });
-    store.setOrigin("seed", false);
-    store.setOrigin("keyword", false);
-    store.setOrigin("corroborated", false);
+    Object.assign(store.settings, { pins: [TWIN], sel: TWIN });
+    for (const origin of ["seed", "keyword", "corroborated"] as const) store.setOrigin(origin, false);
     await flushPromises();
-    expect(store.settings).toMatchObject({ origins: ["emergent"], pins: ["topic-0"], open: ["topic-0"], sel: null });
-    store.settings.sel = "topic-1";
+    expect(store.settings).toMatchObject({ origins: ["emergent"], pins: [TWIN], sel: TWIN });
     store.setOrigin("seed", true);
     await flushPromises();
-    expect(store.settings.sel).toBe("topic-1");
+    store.select(ANOMALY);
+    store.setOrigin("seed", false);
+    await flushPromises();
+    expect(store.settings).toMatchObject({ pins: [TWIN], sel: null });
   });
 
-  it("refuses to leave no class or no family, and caps the open topics at three", async () => {
+  it("refuses to leave no class or no family", async () => {
     const { store } = await ready();
     expect(store.setFamily("overlap", false)).toBe(true);
     expect(store.setFamily("semantic", false)).toBe(false);
     expect(store.settings.families).toEqual(["semantic"]);
     for (const origin of ["seed", "keyword", "corroborated"] as const) expect(store.setOrigin(origin, false)).toBe(true);
     expect(store.setOrigin("emergent", false)).toBe(false);
-    expect([TWIN, ANOMALY, STANDARDS, "topic-0"].map((label) => store.toggleOpen(label))).toEqual([true, true, true, false]);
-    expect(store.toggleOpen(TWIN)).toBe(true);
-    expect(store.settings.open).toEqual([ANOMALY, STANDARDS]);
   });
 
-  it("keeps one selection at a time: a topic, a group or a paper", async () => {
+  it("clears the four filters together, and knows when one is set", async () => {
+    const { store } = await ready();
+    expect(store.filtered).toBe(false);
+    for (const change of [{ hops: "2" }, { papers: 2 }, { origins: ["seed"] }, { families: ["overlap"] }]) {
+      Object.assign(store.settings, { ...change, pins: [TWIN], groups: 3 });
+      expect(store.filtered).toBe(true);
+      store.clearFilters();
+      expect([store.filtered, store.settings.pins, store.settings.groups]).toEqual([false, [TWIN], 3]);
+    }
+    store.setPapers(2.6);
+    expect(store.settings.papers).toBe(3);
+    store.setPapers(Number.NaN);
+    expect(store.settings.papers).toBe(1);
+  });
+
+  it("shows the whole graph while a filter's answer is on its way, and nothing for one that failed", async () => {
+    const { server, store } = await ready();
+    let answer: (graph: TopicGraph) => void = () => {};
+    server.loaded.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    store.setPapers(3);
+    await nextTick();
+    expect([store.graph.value, store.graph.state]).toEqual([GRAPH, "loading"]);
+    answer(filtered(undefined, "3"));
+    await flushPromises();
+    expect(store.graph.value).toEqual(filtered(undefined, "3"));
+    server.loaded.mockRejectedValue(new Refusal("no answer"));
+    store.setPapers(4);
+    await flushPromises();
+    expect([store.graph.value, store.graph.state, store.whole.value]).toEqual([null, "offline", GRAPH]);
+    server.loaded.mockResolvedValue(EMERGENT);
+    store.graph.retry();
+    await flushPromises();
+    expect(store.graph.value).toEqual(EMERGENT);
+  });
+
+  it("keeps one selection at a time: a topic, a group or a link", async () => {
     const { store } = await ready();
     store.select(TWIN);
     store.selectGroup("topic-0 +1");
     expect([store.settings.sel, store.group]).toEqual([null, "topic-0 +1"]);
-    store.selectPaper("sample_dt_factory_2022");
-    expect([store.group, store.settings.paper]).toEqual([null, "sample_dt_factory_2022"]);
+    store.chooseLink(TWIN, ANOMALY);
+    expect([store.group, store.settings.sel, store.settings.link]).toEqual([null, null, [TWIN, ANOMALY]]);
     store.select(ANOMALY);
-    expect([store.settings.sel, store.settings.paper]).toEqual([ANOMALY, null]);
+    expect([store.settings.sel, store.settings.link]).toEqual([ANOMALY, null]);
+    store.chooseLink(TWIN, ANOMALY);
+    store.selectGroup("topic-0 +1");
+    expect(store.settings.link).toBeNull();
     store.setGroups(2.6);
     store.setGroups(-4);
     expect(store.settings.groups).toBe(1);

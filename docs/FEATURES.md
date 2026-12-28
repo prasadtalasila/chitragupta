@@ -163,7 +163,7 @@ papers behind it by their real citekeys.
 | --- | --- |
 | `corpus discover` | every topic, with how many papers each holds |
 | `corpus discover "digital twin"` (any phrasing) | the nearest topic's papers, their other topics, and the linked topics with the shared papers that link them |
-| `... --groups`, `--clusters`, `--hops`, `--path`, `--compare`, `--why` | broad areas, disagreements between relations, neighbourhoods, chains, side-by-side views, and why two topics have no edge |
+| `... --groups`, `--clusters`, `--hops`, `--around`, `--path`, `--compare`, `--why` | broad areas, disagreements between relations, neighbourhoods of one topic or several, chains, side-by-side views, and why two topics have no edge |
 | `... --out` | a topic overview to seed a draft |
 | `chitragupta webapp`, then Corpus › Topics or Disagreements | the whole graph as a table or a canvas, the path between two topics, and the disagreement grid |
 

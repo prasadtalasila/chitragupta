@@ -4,22 +4,15 @@ import { X } from "lucide-vue-next";
 import ToggleButton from "@/components/ToggleButton.vue";
 import { useTopicsStore } from "@/stores/topics";
 
-import { type Answer, HOPS, type Hops } from "./query";
+import type { Answer } from "./query";
 
 const PAIR: readonly { answer: Answer; title: string; family?: "overlap" | "semantic" }[] = [
   { answer: "path-overlap", title: "Path · shares papers", family: "overlap" },
   { answer: "path-semantic", title: "Path · semantic", family: "semantic" },
   { answer: "why", title: "Why no edge?" },
 ];
-const HOP_TITLES: Readonly<Record<Hops, string>> = { "1": "1 hop", "2": "2 hops", all: "everything reachable" };
 
-// `path`: the Path view's row, which asks about the pair; the others show how far to reach from the pins.
-defineProps<{ path?: boolean }>();
 const topics = useTopicsStore();
-
-function hops(event: Event): void {
-  topics.settings.hops = (event.target as HTMLSelectElement).value as Hops;
-}
 </script>
 
 <template>
@@ -31,13 +24,7 @@ function hops(event: Event): void {
         <button type="button" :aria-label="`Unpin ${pin}`" class="hover:text-foreground text-muted-foreground" @click="topics.togglePin(pin)"><X class="size-3" aria-hidden="true" /></button>
       </li>
     </ul>
-    <template v-if="!path">
-      <label for="topic-hops" class="text-muted-foreground ms-2">Show</label>
-      <select id="topic-hops" :value="topics.settings.hops" class="border-input bg-background h-7 rounded-md border px-1" @change="hops">
-        <option v-for="hop in HOPS" :key="hop" :value="hop">{{ HOP_TITLES[hop] }}</option>
-      </select>
-    </template>
-    <template v-else-if="topics.settings.pins.length === 2">
+    <template v-if="topics.settings.pins.length === 2">
       <template v-for="action in PAIR" :key="action.answer">
         <ToggleButton
           v-if="!action.family || topics.settings.families.includes(action.family)"

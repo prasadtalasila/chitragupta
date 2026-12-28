@@ -1,6 +1,6 @@
 {
   "leaf": "corpus discover",
-  "help": "Discover topics in the synced corpus: resolve a phrase to a topic, list its papers and linked topics, show one paper's topics -- or explore the stored graph analytics: the merge-tree cut (--groups), family disagreement (--clusters), typed paths (--path), absence verdicts (--why), set comparison (--compare) and hop rings (--hops).",
+  "help": "Discover topics in the synced corpus: resolve a phrase to a topic, list its papers and linked topics, show one paper's topics -- or explore the stored graph analytics: the merge-tree cut (--groups), family disagreement (--clusters), typed paths (--path), absence verdicts (--why), set comparison (--compare), hop rings (--hops) and what surrounds several topics (--around).",
   "parameters": [
     {
       "dest": "phrase",
@@ -113,7 +113,7 @@
       ],
       "default": null,
       "default_from": null,
-      "help": "which edge family --path walks and --hops measures over -- never one fused weight"
+      "help": "which edge family --path walks, and --hops and --around measure over -- never one fused weight"
     },
     {
       "dest": "out",
@@ -147,6 +147,50 @@
       "default": null,
       "default_from": null,
       "help": "show only topics of these origins, comma-separated: seed, keyword, corroborated, emergent (a corroborated topic -- named by hand and extracted from the corpus -- is shown by seed and by keyword too)"
+    },
+    {
+      "dest": "around",
+      "flag": "--around",
+      "kind": "str",
+      "many": true,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show these topics, by their exact labels, and those linked to them, nearest first"
+    },
+    {
+      "dest": "steps",
+      "flag": "--steps",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "1",
+      "default_from": null,
+      "help": "with --around: how many links away to go, or 'all' (default: 1)"
+    },
+    {
+      "dest": "limit",
+      "flag": "--limit",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "with --around: show N topics, counting the ones you chose (default: all)"
+    },
+    {
+      "dest": "min_papers",
+      "flag": "--min-papers",
+      "kind": "int",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "show only topics with N papers or more (default: 1)"
     }
   ]
 }

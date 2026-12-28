@@ -29,17 +29,17 @@ console shows the command behind each answer, and the terminal twin's
 | View | Address | What it shows |
 | --- | --- | --- |
 | **Table** | `#/corpus/topics/table` | a sortable list of topics, grouped under the Groups cut, and **Seed topic matches** below it |
-| **Graph** | `#/corpus/topics/graph` | the same topics on a canvas |
+| **Graph** | `#/corpus/topics/graph` | the topics around the ones you choose |
 | **Path** | `#/corpus/topics/path` | two pinned topics, the path between them or why they share no edge |
 | **Disagreements** | `#/corpus/topics/disagreements` | the disagreement grid |
 
-The four show one state: pins, filters, the cut, the selected topic and
-the search text. The address holds all of it, so a reload or a shared
-link opens the same state.
+The four show one state: the topics you chose, the filters, the cut, the
+selected topic and the search text. The address holds all of it, so a
+reload or a shared link opens the same state.
 
 ### 🪟 The details popup
 
-Click or tap a topic, a group or a paper, and its details open in a popup
+Click or tap a topic, a link, a group or a paper, and its details open in a popup
 over the view. From 1200px the popup is at the right, and in a narrower
 window at the bottom. The arrow keys and `Page Down` scroll it. **✕**,
 `Esc` or a press on the view behind closes it, and then you can choose
@@ -51,9 +51,9 @@ then fills the pane. **‹ Details** or `Esc` goes back to the details,
 holds the open paper too. **PDF**, beside the paper's title, shows [the
 PDF itself](OUTLINE-AND-RETRIEVAL.md#-the-papers-pdf).
 
-![Topics on a phone: the Table, Graph and Path bar above the filter, the
-Nodes, Edges and Groups controls, topics grouped under a cut of two, and
-the Corpus, View and Agent tabs at the
+![Topics on a phone: the Table, Graph and Path bar above the Around box,
+the filter text, the Filters and Groups buttons, topics grouped under a
+cut of two, and the Corpus, View and Agent tabs at the
 bottom](../images/discovery/phone.png)
 
 ## ⚖ What the pipeline computes, and what the webapp computes
@@ -65,25 +65,84 @@ discover` give the same answers from the same code.
 A stored graph that lacks a field is refused, naming `chitragupta enrich
 --stages topic-graph`.
 
-## 🗺 The grouped opening view
+## 🞋 The graph around the topics you choose
 
-![Topics · Graph at a cut of two groups: the topic "digital twin" and a
-grey box of four topics, with one bundled dashed edge between
-them](../images/discovery/grouped.png)
+![Topics · Graph around "digital twin": it stands in the middle of the
+four topics linked to it, dashed lines between them, under the Around
+box, Filters, Names and a line that says 5 of 5
+topics](../images/discovery/topic-circles.png)
 
-The Table and the Graph open at a cut of the stored merge tree of about
-eight groups. In the table each group is a heading that folds; on the
-canvas each closed group is a grey box with its member count. Edges
-between boxes are bundled, one per group pair and family: solid for
-shared papers, dashed for semantic nearness. Click a box to list its
-topics, and press **Open group** to draw them in place. The opened box
-offers **Close group**.
+The graph starts empty, since a whole library's topics are too many to
+read at once. Type a topic into **Around**, choose it from the list, and
+the graph draws it in the middle of the topics linked to it. A topic you
+choose is one the other pages call *pinned*.
+
+Add a second topic to compare the two. Each stands in its own circle,
+and the topics linked to both stand between them. Press a chip's ✕ to
+take a topic out.
+
+- **How many topics.** The slider goes from 10 to all of them, the
+  nearest first and then those that share most papers. It starts at 30,
+  and is not there for 10 or fewer. The line beside it says how many
+  topics are drawn, out of how many.
+- **Names** takes the names away and brings them back. A name that would
+  cover another is left out; point at its topic to see it.
+- **+**, **−** and **Fit** zoom, and dragging moves the drawing.
+- A solid line means two topics share papers, a dashed one that they are
+  close in meaning. A larger circle has more papers.
+
+The **Table** then lists the same topics, all of them, with a **Steps**
+column. To choose a topic there, tick its **Pin** box.
+
+### 📄 A topic's papers
+
+![The popup of "digital twin": Remove from graph and Open in table, then
+its papers by citekey and title](../images/discovery/topic-papers.png)
+
+Click or tap a topic, on the graph or in the table. Its popup lists all
+its papers by citekey and title; click either to read the paper, and
+press `Esc` to come back to the list. Below the papers are:
+
+- its **linked topics**, each with how many papers the two share. Click
+  the topic to go on to it, or the number for the papers in both
+- its brokerage per kind of link, with the reading the terminal prints
+  (theme or bridge?)
+
+**Add to graph** draws what surrounds this topic too, and **Remove from
+graph** takes it out. **Open in table** and **Open in graph** go to the
+other view with the topic marked; press it there to open the popup again.
+A topic the model found by itself has no name of its own, so its popup
+gives its keywords.
+
+### 🔗 The papers two topics share
+
+![The popup of the link between "digital twin" and "anomaly detection":
+both topics, how they are linked, and the two papers in
+both](../images/discovery/link-papers.png)
+
+Click or tap the line between two topics to see the papers in both. When
+two topics are close in meaning but share no paper, the popup shows the
+two papers that come closest instead.
+
+## 🗺 The groups your topics fall into
+
+![Topics · Graph with the groups shown at a cut of two: the topic
+"digital twin" and a grey box of four topics, with one bundled dashed
+edge between them](../images/discovery/grouped.png)
+
+If you have no topic in mind, press **Show groups** on the empty graph.
+It draws a cut of the stored merge tree into about eight groups, the
+same groups the Table uses as headings. Each closed group is a grey box
+with its number of topics. Edges between boxes are bundled, one per
+group pair and kind of link: solid for shared papers, dashed for semantic
+nearness.
+
+Click a box to list its topics, and press **Open group** to draw them in
+place. **Open all** and **Close all** do it for every group; **Open all**
+works up to 60 topics. Choosing a topic in **Around** leaves the groups.
 
 When the corpus has papers no topic holds, an **Uncovered · N** button
 in the toolbar lists them.
-
-On the canvas, a topic's neighbourhood stays bright while its popup is
-open. With a mouse, pointing at a topic previews its neighbourhood.
 
 ## 🎚 The resolution slider
 
@@ -98,35 +157,6 @@ number you asked for. Under the slider the stored merges are listed,
 closest first, with the cut marked between the merges it applies and
 those it leaves.
 Slide until the part you care about is its own group, then open it.
-
-## 🞋 Pinning topics: the ego view
-
-![Topics · Graph with "digital twin" pinned at the centre and every
-other topic one hop out, and its popup open with its buttons and its
-brokerage per family](../images/discovery/ego-rings.png)
-
-To pin a topic, type its name in the search box and press `Enter`, or
-tick its **Pin** box in the table. In the table the box also filters the
-rows by label and topic terms.
-
-Grouping is suspended while anything is pinned. The canvas lays every
-topic out in rings by its hop from the nearest pin, and the table gains
-a **Hop** column. **Show** chooses one hop ("what is next to this"), two
-("what would a chapter around this have to cover") or everything
-reachable.
-
-Click a topic, on the canvas or in the table, for its popup:
-
-| Button | What it does |
-| --- | --- |
-| **Show papers** | lists the topic's papers; click one to read it |
-| **Look around** | lists the topics 1 step or 2 steps away, and at 1 step how each is linked |
-| **Open in table**, **Open in graph** | goes to the other view with the topic marked; press it there to open the popup again |
-| **Pin**, **Unpin** | pins the topic, or lets it go |
-| **Open papers as nodes** | draws its papers on the graph ([below](#-papers-as-nodes)) |
-
-Below the buttons is the topic's stored brokerage per family, with the
-reading the terminal prints (theme or bridge?).
 
 ## 🤝 Where the two families disagree
 
@@ -144,17 +174,17 @@ explains the dial.
 
 ## 🛤 The path between two pinned topics
 
-![Topics · Graph with two pinned topics and their path over semantic
-nearness drawn on the canvas, the hop listed in the popup with its
+![Topics · Graph around two topics, their path over semantic nearness
+drawn thick, the hop listed in the popup with its
 papers](../images/discovery/path.png)
 
-Pin two topics, and **Path** offers **Path · shares papers** and
-**Path · semantic**, never fused into one weight. The answer lists every
-hop with its evidence (the shared citekeys, or the bridging pair), each
-opening its paper, and the Graph draws the path. "No path over
-shared papers" is a valid answer, and often the interesting one. A path
-is walked over the whole graph whatever the Nodes choice, and a hop that
-leaves the filter says so.
+Choose two topics, on any of the pages, and **Path** offers **Path ·
+shares papers** and **Path · semantic**, never fused into one weight.
+The answer lists every hop with its evidence (the shared citekeys, or
+the bridging pair), each opening its paper, and the Graph draws the
+path, with any topic it passes through. "No path over shared papers" is
+a valid answer, and often the interesting one. A path is walked over the
+whole graph whatever the filters, and a hop that leaves them says so.
 
 ## 🚫 Why is there *no* edge here?
 
@@ -196,22 +226,11 @@ A paper opens over the page, and **Show in the graph** takes the topics to
 **Topics › Graph**. **Save as Markdown** writes a topic's papers and
 linked topics to `content/rendered/` and offers the file.
 
-A Nodes filter you set on Topics holds here too, and a line above the
-answer says what it leaves out. **Show all topics** takes it off. A path
+The **Topics** and **Papers** filters you set on Topics hold here too,
+and a line above the answer says what they leave out. **Show all topics**
+takes them off. A path
 is walked over every topic, so a step through one the filter leaves out
 says so.
-
-## 💠 Papers as nodes
-
-![Topics · Graph with two topics opened into their member papers, drawn
-as diamonds, the papers in both highlighted as bridges, and one of them
-chosen, its entry and topics in the popup](../images/discovery/papers.png)
-
-Press **Open papers as nodes** in a topic's popup, and its papers join
-the canvas as diamonds labelled by citekey. A paper in more than one
-opened topic is drawn once, linked to each, and highlighted as a bridge.
-Click a paper for its entry and its topics, and press **Open paper** to
-read it. Papers show for three topics at a time.
 
 ## 🧾 Where the drafts used a paper
 
@@ -247,36 +266,30 @@ Each result in Usage links to the evidence:
 Each target shows **← Usage results**, which returns to the same
 question.
 
-## 🏷 Filtering by where a topic came from
+## 🏷 Filtering the topics
 
-![The Nodes picker open over Topics · Table, reading "all but
-emergent", with seed, keyword and corroborated
-ticked](../images/discovery/origins.png)
+![Filters open over Topics · Table: under Topics, seed, keyword and
+corroborated are ticked and emergent is not, then Links and Papers at
+least 1](../images/discovery/topic-filters.png)
 
-The **Nodes** picker has one row per class: **seed** (you wrote the
-phrase in `content/seed_topics.toml`), **keyword** (the extractor
-proposed it into `content/keywords.toml`), **corroborated** (both files
-name it), and **emergent** (the topic model found it alone). Untick
-classes to see only the literature you went looking for.
+**Filters** holds four filters. Each one you set shows as a chip whose ✕
+takes it back, and **Clear filters** takes back all of them. The page
+follows at once.
 
-Every view follows, and a pinned or selected topic whose class goes out
-is let go. The corpus's own arithmetic does not change: the merge tree
-is not recut, and brokerage and the absence verdict stay corpus-wide.
-The last class cannot be unticked.
+| Filter | What it keeps |
+| --- | --- |
+| **Steps** | topics 1 step (at first), 2 steps, or any number of links away from the ones you chose |
+| **Topics** | **seed** (you wrote the phrase in `content/seed_topics.toml`), **keyword** (the extractor proposed it into `content/keywords.toml`), **corroborated** (both files name it), **emergent** (the topic model found it alone) |
+| **Links** | **shares papers** (a shared-paper link that survived the hypergeometric gate), **semantically near** (cosine nearness between topic centroids) |
+| **Papers** | topics with at least this many papers |
 
-## 🔗 Filtering by which kind of edge
+A topic you chose always stays. The last kind of topic and the last kind
+of link cannot be unticked. A kind of link switched off leaves the
+steps, the table's links and its roles as well as the graph, and its
+path button is hidden.
 
-![The Edges picker open over Topics · Graph, reading "semantically near
-only", with "digital twin" pinned and every ring drawn in dashed
-lines](../images/discovery/families.png)
-
-The **Edges** picker does the same for the two edge families: **shares
-papers** (a shared-paper link that survived the hypergeometric gate) and
-**semantically near** (cosine nearness between topic centroids).
-
-A family switched off leaves the hop walk as well as the canvas: the
-rings, the table's links and its roles count only the other, and its
-path button is hidden. The last family cannot be unticked.
+The corpus's own arithmetic does not change: the merge tree is not
+recut, and brokerage and the absence verdict stay corpus-wide.
 
 ## 📑 Citations: what your corpus cites and what cites it
 
@@ -295,7 +308,7 @@ webapp itself never contacts OpenAlex.
 | View | Address | What it shows |
 | --- | --- | --- |
 | **Table** | `#/corpus/citations/table` | every paper in the network, sortable by any column |
-| **Graph** | `#/corpus/citations/graph` | the same papers on a canvas, with an arrow from each paper to every paper it cites |
+| **Graph** | `#/corpus/citations/graph` | the papers around the ones you choose, by year and by citations |
 
 As in Topics, a bar at the top of the page switches between the views,
 both share one state, and the address holds it.
@@ -311,7 +324,7 @@ button](../images/discovery/citations-no-file.png)
 The rest of the webapp works without the file. Run the command in a
 terminal, come back and press **Check again**.
 
-### 🧾 The table and the graph
+### 🧾 The table
 
 ![Citations · Table: eleven papers with their corpus links, the outside
 paper Holm 2017 chosen, and its popup with Cites and cited by, Open in
@@ -327,15 +340,39 @@ corpus paper that OpenAlex did not recognise says "no OpenAlex match",
 and one that is not parsed says "not a parsed paper in your corpus".
 Click a column's name to sort by it, and again to reverse the order.
 
-![Citations · Graph with Krogh 2026 chosen: its four links to corpus
-papers drawn dark, the other papers faded, a legend below and its popup
-over the canvas](../images/discovery/citations-graph.png)
+### 🕸 The graph around the papers you choose
 
-An arrow points from the citing paper to the cited one, a bigger mark
-has more citations, and a dashed border means the number is unknown.
-Click or tap a paper to open its popup and to draw its links dark until
-you close it. With a mouse, pointing at a paper previews its links. A
-filter hides papers and moves none.
+![Citations · Graph around sample_dt_overview_2024: the years along the
+bottom, the citations up the left, arrows from each paper it cites and
+to each paper that cites it, and a legend
+below](../images/discovery/citations-graph.png)
+
+The graph starts empty. Type a citekey, an author or a title into
+**Around**, or press one of the most linked papers. The graph draws the
+paper, the papers it cites and the papers that cite it. Add a second
+paper to compare two; each has its own colour, for its links too.
+
+- **Across is the year, up is the number of citations.** Both axes stay
+  in view while you scroll. The steps go 0, 1, 2, 5, 10 and so on, and a
+  crowded step is taller. A year without papers is left out.
+- **An arrow goes from the cited paper to the paper citing it**, so it
+  points the way time runs.
+- **How many papers.** The slider goes from 10 to all of them, the most
+  linked first. It starts at 30.
+- **Names** shows the names, which are off at first. Pointing at a paper
+  with a mouse shows its name, title, year and citations.
+- **+** and **−** stretch and shrink the citation axis, and **Fit** shows
+  every paper at once.
+- **Cited by** and **Cites** turn each direction off and on, and take a
+  least number of links. Below 900px they are in the Filters panel.
+
+A paper whose year is unknown is placed midway between the newest paper
+it cites and the first paper that cites it, in yellow with a dashed
+border. Its popup says so. A paper with no year and no dated paper
+beside it is left out, and the line beside the slider counts it.
+
+The **Table** then lists the same papers, all of them. Remove the last
+chip to list the whole network again.
 
 ### 🎚 Filters, which come from the file
 
@@ -344,10 +381,11 @@ Work type, Subfield and more, each with its counts, while a chip reads
 Cited by count at least
 10](../images/discovery/citations-filters.png)
 
-**Filter papers…** keeps the papers that hold every word you type in
-their name, their title or any other text. **Filters** narrows by
-attribute. There is one filter for each attribute the file holds, and
-the values decide its control:
+**Filter papers…**, on the Table, keeps the papers that hold every word
+you type in their name, their title or any other text. **Filters**
+narrows by attribute, on both views, and the page follows at once. The
+papers you chose in **Around** always stay. There is one filter for each
+attribute the file holds, and the values decide its control:
 
 | The attribute holds | The control |
 | --- | --- |
@@ -355,6 +393,9 @@ the values decide its control:
 | yes or no | any, yes, no or unknown |
 | text with few different values | a tick list with counts |
 | any other text | contains, or any, known or unknown |
+
+Year, citations and the tick lists that most papers have a value for
+come first. The rest are under **More filters**.
 
 Ticks in one list mean *or*. Different attributes mean *and*. Each
 filter shows as a chip whose ✕ removes it, and **Clear filters** removes
@@ -370,7 +411,7 @@ two controls, **unknown** lists those papers alone.
 
 ### 🎯 The two presets
 
-Two buttons beside **Show** set the filters and the sort for the two
+On the Table, two buttons beside **Show** set the filters and the sort for the two
 questions above. Press one again to clear it. Below 900px they are in
 the Filters panel.
 
@@ -384,21 +425,25 @@ A preset shows only when the network has the attributes it needs.
 
 ### 🔎 A paper's popup, and what an outside paper is
 
-The popup shows every value the network has for the chosen paper. **Open
-paper**, for a paper your corpus has, reads it [in the
-popup](#-the-details-popup).
+For a paper your corpus has, the popup is the one **All papers** opens,
+with **Open paper**, which reads it [in the
+popup](#-the-details-popup), its figures, the drafts that cite it and its
+summary. Below that, and for every other paper, are the values the
+network has. On the graph, **Add to graph** draws what surrounds the
+paper too, and **Remove from graph** takes it out.
 **Cites and cited by** opens the papers it cites and the papers that cite
 it, with how many of each are in your corpus; click one to choose it.
 **Open in graph** or **Open in table** goes to the other view with the
 filters kept and the paper marked, its popup closed; press the marked
-row or node to open the popup again. If a filter hides the paper there,
-the popup opens and says so, in the table or on the graph. The network
+row or node to open the popup again. If the paper is not in the table,
+for a filter or because it is not around your choice, the popup opens and
+says so. The network
 keeps only the outside papers with the most links to your corpus.
 
 ![Citations · Table with the corpus paper sample_dt_overview_2024
-chosen: its popup shows its title, the buttons Open paper, Cites and
-cited by and Open in graph, its citekey, its OpenAlex link and its
-values](../images/discovery/citations-corpus-paper.png)
+chosen: its popup shows its title, the buttons Open paper, Ask agent and
+Copy citekey, its figures and the drafts that cite it, then Cites and
+cited by and Open in graph](../images/discovery/citations-corpus-paper.png)
 
 Under the title are links to the paper's OpenAlex page and its DOI, each
 when it is known; a corpus paper's DOI comes from your bibliography.

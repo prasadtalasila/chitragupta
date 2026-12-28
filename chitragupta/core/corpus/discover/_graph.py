@@ -6,7 +6,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus import ledger
-from chitragupta.core.corpus.discover import _data, _origin, _render
+from chitragupta.core.corpus.discover import _data, _origin, _render, _size
 from chitragupta.core.corpus.discover._payload import (
     Brokerage,
     LinkedTopics,
@@ -111,23 +111,24 @@ def _titles(topic_set: dict) -> dict:
         con.close()
 
 
-def topic_graph_of(origins: set) -> dict:
+def topic_graph_of(origins: set, min_papers: int = 1) -> dict:
     """`origins` in the payload names the classes that can appear, so a view can disable a picker
     row and say why.
     """
     graph, topic_set = _origin.keep(_data.load_graph(), _data.load_topic_set(), origins)
+    graph, topic_set = _size.keep_sized(graph, topic_set, min_papers)
     payload = build_topic_graph(graph, topic_set, _data.top_terms(topic_set))
     payload["origins"] = [name for name in _origin.CLASSES if name in _origin.selected(origins)]
     return payload
 
 
-def read_topic_graph(origins: str | None = None) -> TopicGraph:
-    """Refuses an `origins` the CLI's `--origins` refuses, in the same words."""
+def read_topic_graph(origins: str | None = None, min_papers: int | None = None) -> TopicGraph:
+    """Refuses what the CLI's `--origins` and `--min-papers` refuse, in the same words."""
     try:
         chosen = _origin.parse(origins)
     except ValueError as bad:
         raise UsageRefused(str(bad), exit_code=1) from bad
-    served = topic_graph_of(chosen)
+    served = topic_graph_of(chosen, _size.check(min_papers))
     for topic in served["topics"]:
         if "analysis" in topic:
             analysis = topic["analysis"]
