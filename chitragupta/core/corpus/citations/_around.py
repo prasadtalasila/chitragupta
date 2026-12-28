@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, TypedDict, get_args
 
 from chitragupta.core.corpus.citations._papers import Paper
+from chitragupta.core.corpus.citations._years import YearRange
 from chitragupta.core.refusals import UsageRefused
 
 Direction = Literal["both", "cited-by", "cites"]
@@ -19,6 +20,7 @@ class Around(TypedDict):
     total: int  # with the chosen, after every filter and before the limit
     linked: int  # with the chosen, before the filters
     links: dict[str, int]  # of each paper shown, in the whole network
+    years: dict[str, YearRange]  # of each paper shown that has no year and a dated neighbour
 
 
 @dataclass(frozen=True)
@@ -39,7 +41,7 @@ def asked(  # pylint: disable=too-many-arguments
     limit: int | None,
     others: Mapping[str, bool],
 ) -> Asked | None:
-    """`others` is each view that answers another question, by its flag, and whether it was given."""
+    """`others` maps the flag of each view `--around` cannot join to whether it was given."""
     if not chosen:
         if (direction, min_cited_by, min_cites, limit) != ("both", 1, 1, None):
             raise UsageRefused(

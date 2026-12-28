@@ -14,6 +14,7 @@ from chitragupta.core.corpus.citations._payload import (
     CitationsNetwork,
     CitationsPaper,
 )
+from chitragupta.core.corpus.citations._years import YEAR, YearRange
 from chitragupta.core.progname import prog_for
 
 DESCRIPTION = (
@@ -246,15 +247,17 @@ def _choices(choices: Sequence[Choice]) -> str:
 
 def _paper(payload: CitationsPaper) -> list[str]:
     paper = payload["paper"]
-    values = paper["values"]
+    shown = {name: _text(value) for name, value in paper["values"].items()}
+    if payload["estimated_year"]:
+        shown[YEAR] = _estimate(payload["estimated_year"], paper["kind"] == "corpus")
     about = (paper["name"], paper["title"], paper["authors"], paper["venue"])
     return [
         *(_text(each) for each in about if each),
         "",
         *(
-            f"{_text(field['label'])}: {_text(values[field['name']])}"
+            f"{_text(field['label'])}: {shown[field['name']]}"
             for field in payload["fields"]
-            if field["name"] in values
+            if field["name"] in shown
         ),
         "",
         *_linked("Cites", payload["cites"]),
@@ -262,6 +265,15 @@ def _paper(payload: CitationsPaper) -> list[str]:
         *_linked("Cited by", payload["cited_by"]),
         *(line for advice in payload["advice"] for line in ("", _text(advice))),
     ]
+
+
+def _estimate(found: YearRange, in_corpus: bool) -> str:
+    known = [
+        *([f"cites a paper from {found['after']}"] if found["after"] is not None else []),
+        *([f"first cited in {found['before']}"] if found["before"] is not None else []),
+    ]
+    source = "your bibliography" if in_corpus else "the network"
+    return f"about {found['year']} ({', '.join(known)}; {source} gives none)"
 
 
 def _linked(heading: str, papers: Sequence[Paper]) -> list[str]:

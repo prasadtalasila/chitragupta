@@ -52,6 +52,12 @@
           "additionalProperties": {
             "type": "integer"
           }
+        },
+        "years": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/YearRange"
+          }
         }
       },
       "required": [
@@ -60,7 +66,8 @@
         "direction",
         "total",
         "linked",
-        "links"
+        "links",
+        "years"
       ],
       "additionalProperties": false
     },
@@ -345,6 +352,16 @@
             "$ref": "#/$defs/Paper"
           }
         },
+        "estimated_year": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/YearRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "fields": {
           "type": "array",
           "items": {
@@ -373,6 +390,7 @@
         "paper",
         "cites",
         "cited_by",
+        "estimated_year",
         "fields",
         "advice",
         "notes"
@@ -596,6 +614,41 @@
         "filters",
         "sort",
         "desc"
+      ],
+      "additionalProperties": false
+    },
+    "YearRange": {
+      "title": "YearRange",
+      "type": "object",
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "year",
+        "after",
+        "before"
       ],
       "additionalProperties": false
     }

@@ -18,6 +18,7 @@ from chitragupta.core.corpus.citations._payload import (
     CitationsPaper,
     CitationsPayload,
 )
+from chitragupta.core.corpus.citations._years import estimated
 from chitragupta.core.invocation import Flag, Invocation, Option
 from chitragupta.core.refusals import NotFound, UsageRefused
 
@@ -175,6 +176,7 @@ def _paper(
         "paper": papers[name],
         "cites": _filters.ordered([papers[each] for each in cites], DEFAULT_SORT, True),
         "cited_by": _filters.ordered([papers[each] for each in cited_by], DEFAULT_SORT, True),
+        "estimated_year": estimated(papers, network.edges, name),
         "fields": list(declared.values()),
         "advice": advice_for(papers[name], lock, _build()),
     }

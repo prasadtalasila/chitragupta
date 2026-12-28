@@ -8,6 +8,7 @@ from chitragupta.core.corpus.citations._fields import Field
 from chitragupta.core.corpus.citations._filters import Hidden
 from chitragupta.core.corpus.citations._papers import Paper
 from chitragupta.core.corpus.citations._presets import Preset
+from chitragupta.core.corpus.citations._years import YearRange
 from chitragupta.core.envelope import Envelope
 
 
@@ -54,6 +55,7 @@ class CitationsPaper(Envelope, results.Noted):
     paper: Paper
     cites: list[Paper]
     cited_by: list[Paper]
+    estimated_year: YearRange | None
     fields: list[Field]
     advice: list[Annotated[str, results.PRE_RENDERED]]
 

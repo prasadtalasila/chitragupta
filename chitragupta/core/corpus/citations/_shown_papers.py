@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from chitragupta.core.corpus.citations import _around, _filters
 from chitragupta.core.corpus.citations._fields import Field, recounted
 from chitragupta.core.corpus.citations._papers import Paper
+from chitragupta.core.corpus.citations._years import estimated
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,7 @@ def surrounding(  # pylint: disable=too-many-arguments,too-many-positional-argum
     room = None if ask.limit is None else max(ask.limit, len(chosen))
     shown = kept[:room]
     counts = _around.link_counts(papers, edges)
+    years = {paper["id"]: estimated(papers, edges, paper["id"]) for paper in shown}
     return Shown(
         papers=_filters.ordered(shown, query.sort, query.desc) if query.sorted else shown,
         edges=_around.touching(edges, ask, {paper["id"] for paper in shown}),
@@ -74,5 +76,6 @@ def surrounding(  # pylint: disable=too-many-arguments,too-many-positional-argum
             "total": len(kept),
             "linked": len(names),
             "links": {paper["id"]: counts[paper["id"]] for paper in shown},
+            "years": {name: found for name, found in years.items() if found},
         },
     )
