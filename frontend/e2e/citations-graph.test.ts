@@ -149,7 +149,7 @@ describe("the citation graph by hand, on a copy of the sample project", () => {
   it("keeps the papers over their years when an answer comes while another tab of a phone shows", async () => {
     await sized(page, PHONE);
     await visit(page, "graph", AROUND);
-    await page.$eval(SCROLLER, (scroller) => scroller.scrollTo(200, 0));
+    await page.$eval(SCROLLER, (scroller) => scroller.scrollTo(60, 0));
     await stands(page);
     const before = (await graph(page)).ids.length;
     const tab = (name: string) => page.click(`[aria-label="Screens"] [role="tab"] ::-p-text(${name})`);
@@ -158,7 +158,7 @@ describe("the citation graph by hand, on a copy of the sample project", () => {
     await page.setRequestInterception(true);
     const hold = (request: HTTPRequest) => void (request.url().includes("/api/corpus/citations") ? held.then(() => request.continue()) : request.continue());
     page.on("request", hold);
-    await page.evaluate((to) => (location.hash = to), `#/corpus/citations/graph${AROUND}&filter=cited_by_count:10..`);
+    await page.evaluate((to) => (location.hash = to), `#/corpus/citations/graph${AROUND}&dir=cites`);
     await tab("Agent");
     await page.waitForFunction((scroller) => document.querySelector(scroller)!.clientWidth === 0, {}, SCROLLER);
     answer();
