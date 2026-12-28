@@ -11,6 +11,16 @@ import { FILED, GATE, stepsAnswer, stepsEntry } from "./steps-data";
 
 export const BOOK = "content/drafts/twin-basics";
 export const UNIT_DRAFT = "content/drafts/twin-basics/ch-staleness.md";
+type StopNext = NonNullable<SpecPipelinePayload["stops"][number]["next"]>;
+
+export function nextOf(rule: StopNext["rule"], said: string, stage: StopNext["stage"], fields: Partial<StopNext> = {}): StopNext {
+  return { rule, said, stage, chapter: null, reasons: [], ...fields };
+}
+
+export function withNext(found: SpecPipelinePayload, stop: string, next: StopNext | null): SpecPipelinePayload {
+  return { ...found, stops: found.stops.map((each) => (each.id === stop ? { ...each, next } : each)) };
+}
+
 const ENVELOPE = { verb: "draft spec status" as const, command: "c", version: "7.7.9", notes: [] };
 
 export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelinePayload {
@@ -30,16 +40,16 @@ export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelin
       accepted: 1,
       orphaned: [],
       chapters: [
-        { id: "ch-vocabulary", title: "Vocabulary", state: "unwritten", units: ["ch-vocabulary"], part: "part-what", part_title: "What a Twin Is" },
-        { id: "ch-staleness", title: "Staleness", state: "accepted", units: ["ch-staleness"], part: "part-honest", part_title: "Keeping It Honest" },
+        { id: "ch-vocabulary", title: "Vocabulary", state: "unwritten", units: ["ch-vocabulary"], part: "part-what", part_title: "What a Twin Is", number: "1" },
+        { id: "ch-staleness", title: "Staleness", state: "accepted", units: ["ch-staleness"], part: "part-honest", part_title: "Keeping It Honest", number: "2" },
       ],
     },
     stops: [
-      { id: "spec", label: "Spec", state: "done", detail: null },
-      { id: "signoff_1", label: "Sign-off 1", state: "changed", detail: "Changed since sign-off: ch-staleness." },
-      { id: "chapters", label: "Chapters", state: "pending", detail: "1 / 2" },
-      { id: "assemble", label: "Assemble", state: "blocked", detail: "Waits for a signed outline and every unit accepted." },
-      { id: "signoff_2", label: "Sign-off 2", state: "unrecorded", detail: "Not recorded: reading the assembled book is your own judgement, and no command records it." },
+      { id: "spec", label: "Spec", state: "done", detail: null, next: null },
+      { id: "signoff_1", label: "Sign-off 1", state: "changed", detail: "Changed since sign-off: ch-staleness.", next: nextOf("sign-again", "sign the outline again; Staleness changed.", "outline", { reasons: ["No longer in the outline: ch-old"] }) },
+      { id: "chapters", label: "Chapters", state: "pending", detail: "1 / 2", next: nextOf("sign-first", "sign the outline first.", "outline") },
+      { id: "assemble", label: "Assemble", state: "blocked", detail: "Waits for a signed outline and every unit accepted.", next: nextOf("sign-first", "sign the outline before assembling.", "outline") },
+      { id: "signoff_2", label: "Sign-off 2", state: "unrecorded", detail: "Not recorded: reading the assembled book is your own judgement, and no command records it.", next: nextOf("assemble", "assemble the book; there is nothing to read yet.", "assemble") },
     ],
     current: "signoff_1",
     ...fields,
@@ -49,25 +59,27 @@ export function pipeline(fields: Partial<SpecPipelinePayload> = {}): SpecPipelin
 const draftOf = (id: string) => `content/drafts/twin-basics/${id}.md`;
 
 const TABLE = [
-  ["ch-vocabulary", "Vocabulary", "drafted", "part-what", "Part I: What a Twin Is"],
-  ["ch-staleness", "Staleness", "stale", "part-what", "Part I: What a Twin Is"],
-  ["ch-sync", "Synchronisation", "accepted", "part-honest", "Part II: Keeping It Honest"],
-  ["ch-drift", "Drift", "unwritten", "part-honest", "Part II: Keeping It Honest"],
-  ["ch-math", "The Mathematics", "drafted", "appendices", "Appendices"],
-  ["ch-intro", "Introduction", "accepted", "front", "Front matter"],
+  ["ch-vocabulary", "Vocabulary", "drafted", "part-what", "Part I: What a Twin Is", "1"],
+  ["ch-staleness", "Staleness", "stale", "part-what", "Part I: What a Twin Is", "2"],
+  ["ch-sync", "Synchronisation", "accepted", "part-honest", "Part II: Keeping It Honest", "3"],
+  ["ch-drift", "Drift", "unwritten", "part-honest", "Part II: Keeping It Honest", "4"],
+  ["ch-math", "The Mathematics", "drafted", "appendices", "Appendices", "A"],
+  ["ch-intro", "Introduction", "accepted", "front", "Front matter", ""],
 ] as const;
 
 export function tablePipeline(only: readonly string[] = TABLE.map(([id]) => id)) {
   const held = TABLE.filter(([id]) => only.includes(id));
   const base = pipeline();
-  return pipeline({
+  const waiting = held.find(([, , state]) => state !== "accepted");
+  const next = waiting ? nextOf("chapter", `the core's own words on ${waiting[1]}.`, "chapters", { chapter: waiting[0] }) : nextOf("all-accepted", "every chapter is accepted.", "assemble");
+  return withNext(pipeline({
     units: {
       ...base.units!,
       units: held.map(([id, title, state]) => ({ id, state: state === "stale" ? "stale: draft changed since accepted" : state, fingerprint: "agrees", title, chapter: id, draft: draftOf(id) })),
       accepted: held.filter(([, , state]) => state === "accepted").length,
-      chapters: held.map(([id, title, state, part, partTitle]) => ({ id, title, state, units: [id], part, part_title: partTitle })),
+      chapters: held.map(([id, title, state, part, partTitle, number]) => ({ id, title, state, units: [id], part, part_title: partTitle, number })),
     },
-  });
+  }), "chapters", next);
 }
 
 export const GATED_OK = { path: "p", ok: true, citations: 3, unknown: [], outside: null, said: "All 3 citations are in your corpus." };

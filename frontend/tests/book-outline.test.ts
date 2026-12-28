@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AppShell from "@/shell/AppShell.vue";
 import { useConsoleStore } from "@/stores/console";
 
-import { BOOK, bookServer, type BookPlan, pipeline, SIGNED_TEXT, SPEC_TEXT } from "./book-data";
+import { BOOK, bookServer, type BookPlan, nextOf, pipeline, SIGNED_TEXT, SPEC_TEXT, withNext } from "./book-data";
 import { mountWithApp, stubResizeObserver, unmountAll } from "./helpers";
 import { button, expectNoNumberedReference, settle, stubLanding, tab, text } from "./landing-dom";
 
@@ -28,6 +28,10 @@ async function outline(plan: BookPlan = {}, width = 1440, query = "?stop=outline
 
 function paper(): HTMLElement {
   return document.querySelector("[data-paper]") as HTMLElement;
+}
+
+function line(): HTMLElement {
+  return document.querySelector("[data-next]") as HTMLElement;
 }
 
 function box(): HTMLTextAreaElement {
@@ -64,7 +68,9 @@ describe("the outline stage", () => {
     expect(paper().querySelector("pre")?.textContent).toBe(SPEC_TEXT);
     expect([...document.querySelectorAll('nav[aria-label="Outline"] li')].map((found) => found.textContent!.replace(/\s+/g, " ").trim())).toEqual(["What a Twin Is", "Vocabulary", "Staleness changed"]);
     expect(text()).toContain("2 parts · 2 chapters");
-    expect(text()).toContain("Changed since sign-off: ch-staleness.");
+    expect(line().textContent).toContain("Next: sign the outline again; Staleness changed.");
+    expect(line().querySelector("[data-next-reason]")!.textContent).toBe("No longer in the outline: ch-old");
+    for (const old of ["Changed since sign-off:", "Chapters changed:", "Chapters whose part changed:"]) expect(text()).not.toContain(old);
     expect(text()).not.toContain("content/specs");
     expectNoNumberedReference();
   });
@@ -114,7 +120,7 @@ describe("the outline stage", () => {
     await settle();
     expect(button("Save").disabled).toBe(false);
     expect(button("Sign the outline…").disabled).toBe(true);
-    expect(text()).toContain("Save or discard your edit before signing.");
+    expect(line().textContent).toContain("Save or discard your edit before signing.");
     button("Save").click();
     await vi.waitFor(() => expect(bodies(fetcher, "/api/confirm")).toHaveLength(1));
     expect(bodies(fetcher, "/api/confirm")).toEqual([{ route: "/api/draft/spec/write", body: { book: BOOK, text: `${SPEC_TEXT}### Drift {#ch-drift}\n`, base: "abd123abd123" } }]);
@@ -192,8 +198,21 @@ describe("the outline stage", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-outline-result]")?.textContent).toContain("The list could not load (500: boom)."));
   });
 
-  it("signs from the sign-off bar with the dialog, and prints it in the paper", async () => {
+  it("signs from the next line with the dialog, and prints it in the paper", async () => {
     await outline();
+    expect(document.querySelectorAll('[data-action="sign-outline"]')).toHaveLength(1);
+    line().querySelector<HTMLElement>('[data-action="sign-outline"]')!.click();
+    await confirmed();
+    await vi.waitFor(() => expect(document.querySelector("[data-outline-result]")?.textContent).toContain("Signed at digest d1."));
+  });
+
+  it("leads on to the chapters once signed, and can still be signed again", async () => {
+    const signed = withNext(pipeline(), "signoff_1", nextOf("signed", "the outline is signed.", "chapters"));
+    signed.stops[1] = { ...signed.stops[1]!, state: "done", detail: "Signed at digest abc." };
+    await outline({ pipeline: signed });
+    expect(line().querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=chapters`);
+    expect(text()).toContain("Signed at digest abc.");
+    expect(line().querySelector('[data-action="sign-outline"]')).toBeNull();
     button("Sign the outline…").click();
     await confirmed();
     await vi.waitFor(() => expect(document.querySelector("[data-outline-result]")?.textContent).toContain("Signed at digest d1."));
@@ -202,10 +221,14 @@ describe("the outline stage", () => {
   it("offers neither Align nor Sign for an outline that does not parse, and still lets it be edited", async () => {
     const stops = pipeline().stops.map((found) => (found.id === "spec" ? { ...found, state: "problems" as const, detail: "[spec] a problem\n1 problem(s) in /abs/spec.md." } : found));
     const { show } = await import("./book-data");
-    await outline({ pipeline: pipeline({ spec: null, units: null, title: null, stops }), show: show({ problems: ["a problem"], diff: null, signed: null }) });
+    const broken = withNext(withNext(pipeline({ spec: null, units: null, title: null, stops }), "signoff_1", null), "spec", nextOf("fix-outline", "fix the outline.", "outline"));
+    await outline({ pipeline: broken, show: show({ problems: ["a problem"], diff: null, signed: null }) });
     expect(button("Align check").disabled).toBe(true);
-    expect(button("Sign the outline…").disabled).toBe(true);
-    await openTab("Edit");
+    expect(document.querySelector('[data-action="sign-outline"]')).toBeNull();
+    expect(text()).toContain("[spec] a problem");
+    expect(line().textContent).toContain("Next: fix the outline.");
+    button("Edit the outline").click();
+    await settle();
     expect(box().value).toBe(SPEC_TEXT);
   });
 

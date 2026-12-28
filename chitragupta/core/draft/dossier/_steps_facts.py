@@ -1,4 +1,4 @@
-"""The agenda and gate facts `dossier status --steps` reads."""
+"""The facts `dossier status --steps` reads."""
 
 import json
 import re
@@ -16,8 +16,11 @@ from chitragupta.core.draft.dossier._status_entries import (
     AgendaItemEntry,
     TaskState,
 )
+from chitragupta.core.draft.dossier._stage import newest_edited
+from chitragupta.core.draft.dossier._steps_table import TABLES
+from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.ledger_citable import citability
-from chitragupta.core.references_section import REFERENCE_TITLE
+from chitragupta.core.references_section import REFERENCE_TITLE, own_heading
 
 _BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 
@@ -102,3 +105,27 @@ def sections_state(rows: int, dossier: Path, outline) -> tuple[TaskState, str]:
     if unmapped:
         return "pending", f"sections.md has no row for {', '.join(unmapped)}."
     return "done", f"sections.md has {rows} {'row' if rows == 1 else 'rows'}."
+
+
+def reason_unknown(dossier: Path, genre: str | None) -> str | None:
+    if not dossier.is_dir():
+        return "No dossier for this draft."
+    if genre is None:
+        return "scope.md records no genre, so this draft's steps are not known."
+    if genre not in TABLES:
+        return f"The {genre} genre has no writer skill, so it has no steps to show."
+    return None
+
+
+def keeps_skeleton(draft: Path | None) -> bool:
+    try:
+        return draft is not None and newest_edited(draft) is not None
+    except VersionError:
+        # The steps must show on a dossier whose snapshots cannot be read.
+        return False
+
+
+def references_heading(draft: Path | None) -> str | None:
+    if draft is None or citation_gate.is_latex(draft):
+        return None
+    return own_heading(draft.read_text(encoding="utf-8"))

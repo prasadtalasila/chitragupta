@@ -103,7 +103,35 @@ corpus." A refusal shows there too.
   answer.
 
 The line stays until the next of these runs, or until the draft changes
-on disk. A draft that opens with a citation missing says so at once.
+on disk.
+
+### 🧭 The Next line
+
+One line under the toolbar says what the draft needs next, with the
+button that opens it. It is there on every step, and `draft dossier
+status <draft> --steps` prints the same sentence. The first of these that
+holds is the one it says:
+
+1. The scope does not say who reads the draft or what it covers.
+2. A skeleton waits to be read, or the draft is not written.
+3. A citation is not in your library. **Show it** goes to it; press it
+   again for the next one. With no library to check against, the line asks
+   for a sync.
+4. The draft was never reviewed, or it changed since its review. **Open
+   Report** leads to the button that runs the review.
+5. The review has findings. A finding you accept is no longer counted.
+6. There is no PDF, or it is older than the draft.
+7. The library changed since the draft was started.
+
+After you do one, the line moves to the next. Fixing a finding changes the
+draft, so the line asks for the review again.
+
+The line only suggests: it blocks nothing, and it never writes or sends a
+prompt by itself. *Nothing is waiting* does not mean every check was run,
+since a check leaves no mark the line can read. It never names **Stamp**,
+because a stamp after your own edit would hide that edit from the agent.
+The line is hidden while the agent holds the draft, and while the guide
+strip of a new draft shows.
 
 ## ✏ Step 1: edit the file where it is
 

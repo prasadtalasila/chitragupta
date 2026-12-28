@@ -26,6 +26,7 @@ from chitragupta.core.draft.book._files import built_files
 from chitragupta.core.draft.book._plan import read_plan
 from chitragupta.core.draft.book._status import Status, read_status
 from chitragupta.core.draft.book._types import (
+    LOCK,
     STEP,
     STEPS,
     AssembleOptions,
@@ -65,7 +66,6 @@ _STEPS = {
     "formats": _formats.formats,
     "scans": _scans.scan,
 }
-LOCK = "assemble.lock"
 
 
 def _forwarding(outer: OnEvent) -> OnEvent:

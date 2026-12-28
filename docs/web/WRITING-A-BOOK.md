@@ -30,9 +30,14 @@ panel. The stages are the terminal twin's steps, grouped:
 Each stage shows its state, such as *done*, *current*, *blocked* or
 *changed since sign-off*.
 
+A **Next** line at the top of each stage says what that stage needs, with
+the button for it: sign the outline, write or review a chapter, assemble,
+or read. `draft spec status <book> --pipeline` prints the same sentences.
+The line only suggests, and it writes nothing by itself.
+
 ![The Book screen: the Pipeline on the left with Outline done, Chapters
 current, Assemble blocked and Read pending; the Chapters table in the
-middle, grouped by part, with its Next banner, filters and one button on
+middle, grouped by part, with its Next line, filters and one button on
 each row](../images/web/book-desktop.png)
 
 ## 📐 Step 1: plan the outline
@@ -43,7 +48,7 @@ opens the Outline stage. A book that exists already is refused.
 
 The Outline stage shows `spec.md` beside a tree of its parts, chapters
 and sections, with the chapters that changed since the sign-off marked,
-and the chapters whose part changed listed.
+and the Next line naming them.
 **Read** shows the text and **Edit** is a plain text box. **Save** runs
 `draft spec write` after a confirmation. It never signs the outline, and
 a signature already given stays as it is. Two things refuse a save, and
@@ -63,10 +68,10 @@ there are chapters.
 
 ## ✅ Step 2: sign the outline off
 
-**Sign the outline…** sits in the bar above the text. It runs `draft
-spec sign` after a confirmation, where you may give a name to sign as.
-It is disabled while the box holds an edit you have not saved or
-discarded. The sign-off is yours alone.
+**Sign the outline…** sits on the Next line until the outline is signed, and
+then in the box under it. It runs `draft spec sign` after a confirmation,
+where you may give a name to sign as. It is disabled while the box holds an
+edit you have not saved or discarded. The sign-off is yours alone.
 
 **Diff since sign-off** shows what changed in `spec.md` since the text
 you signed. Signing keeps a copy of that text (`spec.signed.md`); where
@@ -96,7 +101,7 @@ review step's **Book** panel shows what the carry does to the book, and
 
 ### The Chapters table
 
-The table is grouped by part. The **Next** banner above it names the
+The table is grouped by part. The **Next** line above it names the
 next chapter that needs you, with a button for it. **All**, **Needs
 action**, **Stale** and **Accepted** choose the rows. Each row shows the
 chapter's number (appendices are lettered), its state, whether its
@@ -168,7 +173,7 @@ The **Assemble** stage runs [`draft book
 assemble`](../CLI.md#-chitragupta-draft-book) as a job. The page states
 what must hold first: the outline is signed, every chapter is accepted,
 and the book has an author. **Assemble…** stays off until the first two
-hold, with a link to the stage that fixes each.
+hold; the Next line says which comes first, with a button to its stage.
 
 **Assemble…** opens one confirmation, and no later step asks again. In
 it:
@@ -183,7 +188,8 @@ it:
 While it runs, the page shows the ten steps, each marked *stops on
 failure* or *reports only*, the step it is on, how long it has run, and
 **Stop**. A reload, or a second window, shows the same run. A step that
-stops the run is marked, with a link to the stage that fixes it. A tool
+stops the run is marked, and the Next line has a button to the stage that
+fixes it. A tool
 this machine lacks (TeX Live, pandoc, poppler) stops or skips its own
 step.
 
@@ -221,9 +227,11 @@ rests on your own judgement.
 - **Download** saves what is shown, and **Open in a new tab ↗** opens a
   PDF. The list at the side names each PDF; press a name to show it.
 
-A banner links to Assemble when the book is out of date: a chapter, its
-acceptance or the outline changed after the build, the built book lacks
-a chapter, or the last assembly did not finish.
+The Next line leads to Assemble when the book is out of date, and gives
+the reasons: a chapter, its acceptance or the outline changed after the
+build, or the built book lacks a chapter. It does the same when the last
+assembly did not finish. Nothing records that you read the book, so for a
+current one it says that nothing is waiting.
 
 A link to `#/book/<book>?stop=read&unit=<chapter>` opens Read on one
 chapter.

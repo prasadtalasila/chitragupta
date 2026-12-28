@@ -106,15 +106,15 @@ describe("the book, on a copy of the sample project", () => {
     await page.click('[data-chapter="ch-vocabulary"] input[type="checkbox"]');
   });
 
-  it("says on Assemble what must hold, links the stage that fixes it, and keeps Assemble off with the reason", async () => {
+  it("says on Assemble what must hold, leads to the stage that comes first, and keeps Assemble off", async () => {
     await page.locator(`${SUBWAY} a::-p-text(Assemble)`).click();
     await page.waitForSelector("[data-assemble] [data-check]");
     const checks = await page.$$eval("[data-check]", (rows) => rows.map((row) => [row.getAttribute("data-check"), row.getAttribute("data-ok")]));
     expect(checks).toEqual([["outline", "true"], ["chapters", "false"], ["author", "false"]]);
-    const links = await page.$$eval("[data-before] a", (found) => found.map((link) => link.getAttribute("href")));
-    expect(links).toEqual([`#/book/${BOOK}?stop=chapters`]);
+    expect(await page.$("[data-before] a")).toBeNull();
+    expect(await page.$eval("[data-assemble] [data-next]", (found) => found.textContent)).toContain("accept every chapter before assembling; 1 Vocabulary and levels of integration is not written yet.");
+    expect(await page.$eval("[data-assemble] [data-next] a", (link) => link.getAttribute("href"))).toBe(`#/book/${BOOK}?stop=chapters`);
     expect(await page.$eval("[data-assemble-start]", (button) => button.hasAttribute("disabled"))).toBe(true);
-    expect(await page.$eval("[data-why]", (found) => found.textContent)).toBe("Needs: every chapter accepted.");
     expect(await page.$eval("[data-assemble]", (found) => found.textContent ?? "")).not.toContain("content/rendered");
   });
 

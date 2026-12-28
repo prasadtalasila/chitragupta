@@ -131,6 +131,8 @@ current, ○ pending, – not used, ◌ not tracked, for a step that leaves no
 file to read, and ? unknown. ◐ is filled in, not run yet, for Scope and
 Outline, and ready to expand for Skeleton. **!** on Render means its files
 are out of date. A step without a mark is one the status does not report.
+**next** marks the step [the Next
+line](DRAFT-ITERATION.md#-the-next-line) names.
 The References section has no step: its mark is on **References…** in
 Content's ⋯ menu.
 

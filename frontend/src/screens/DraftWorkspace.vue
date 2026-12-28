@@ -24,6 +24,7 @@ import { menuTotal } from "@/tokens/format";
 import { type Group, mergedOf, prepMarks, stepOf, unwritten } from "@/workspace/catalogue";
 import StageChip from "@/workspace/StageChip.vue";
 import { useHold, useHoldWatch } from "@/workspace/hold";
+import { NEXT } from "@/workspace/next";
 import { LAST_DRAFT_KEY, type Mode, modeOf } from "@/workspace/modes";
 import { fileTitle, ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
@@ -82,13 +83,16 @@ provide(PLACING, { settled: computed(() => text.value !== null || (textFailed.va
 const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
 const handed = computed(() => agent.holding === draft.value);
+// One guide at a time: a new draft's strip comes first, and a draft the agent holds waits for it.
+const guided = computed(() => bare.value || stage.value === "skeleton-planned");
+const next = computed(() => (hold.held.value || guided.value ? null : (entry.value?.next ?? null)));
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
 const asides = computed(() => ({
   tokens: menuTotal(tokens.answers[tokensKey("session", draft.value)]?.payload),
   ...(settling.value ? { skeleton: `${settling.value} to settle` } : {}),
 }));
-const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value }));
+const side = computed(() => ({ load: load.value, entry: entry.value, ticked: ticks.ticked.value, current: step.value.id, staleRender: staleRender.value, asides: asides.value, next: next.value && NEXT[next.value.rule].step }));
 
 async function loadText(found: string): Promise<void> {
   try {
@@ -215,7 +219,7 @@ useShortcuts((action) => {
         <template #start><UsageBack /></template>
         <template v-if="stage && step.id !== 'skeleton'" #end><StageChip :stage="stage" /></template>
         <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" :planned="stage === 'skeleton-planned'" @select="select" />
-        <StepView v-if="draft && (hold.known.value || asked === 'read')" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" @select="select" @mode="choose" @changed="refresh(draft)" />
+        <StepView v-if="draft && (hold.known.value || asked === 'read')" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" :next="next" @select="select" @mode="choose" @changed="refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>

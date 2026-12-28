@@ -17,6 +17,7 @@ from tests.conftest import (
     accept_unit,
     write_book_spec,
 )
+from tests.core.draft import book_kit
 
 BOOK_SPEC = REGISTRY_SPEC
 BROKEN = "# Book\n\n## Part I\n"
@@ -85,6 +86,7 @@ class TestUnitKeys:
             "units": ["ch-cost-only"],
             "part": "part-1",
             "part_title": "Part I: Foundations",
+            "number": "2",
         }
 
     def test_a_chapter_names_the_part_the_outline_puts_it_under(self, signed_book):
@@ -93,6 +95,22 @@ class TestUnitKeys:
             ("ch-model", "part-foundations", "Part I: Foundations"),
             ("ch-data", "part-foundations", "Part I: Foundations"),
         }
+
+    def test_a_chapters_number_is_the_books(self, isolated_config):
+        outline = "# Book\n\n- solutions: none\n\n"
+        for title, part, chapters in (
+            ("Front matter", "front", ("preface",)),
+            ("One", "part-one", ("ch-a",)),
+            ("Two", "part-two", ("ch-b",)),
+            ("Appendices", "appendices", ("app-a", "app-b")),
+        ):
+            outline += f"## {title} {{#{part}}}\n\n"
+            for each in chapters:
+                outline += f"### {each} {{#{each}}}\n\nA brief.\n\n"
+        book = config.DRAFTS_DIR / "numbered"
+        write_book_spec(book, outline)
+        rows = unit_commands.build_unit_status(str(book))["chapters"]
+        assert [row["number"] for row in rows] == ["", "1", "2", "A", "B"]
 
     def test_the_chapters_follow_their_units(self, signed_book):
         accept_unit(signed_book, "ch-model", MODEL_UNIT)
@@ -168,8 +186,6 @@ class TestPipeline:
         assert payload["current"] == "assemble"
 
     def test_a_book_whose_last_assembly_did_not_finish_is_not_assembled(self, signed_book):
-        from tests.core.draft import book_kit
-
         accept_both(signed_book)
         tex = book_tex(signed_book)
         for path in [*signed_book.glob("*.md"), *(spec.spec_dir(signed_book) / "units").glob("*")]:
@@ -191,6 +207,7 @@ class TestPipeline:
         for path in [*signed_book.glob("*.md"), *(spec.spec_dir(signed_book) / "units").glob("*")]:
             touch(path, 1_000_000)
         touch(tex, 2_000_000)
+        book_kit.context(signed_book).status.end("done")
         payload = spec_commands.build_spec_status(str(signed_book), pipeline=True)
         assert stops(payload)["assemble"] == "assembled"
         assert payload["current"] == "signoff_2"

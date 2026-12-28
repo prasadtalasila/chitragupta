@@ -14,10 +14,11 @@ from chitragupta.core.draft.dossier import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
-from chitragupta.core.draft.dossier._stage import UNWRITTEN, newest_edited
+from chitragupta.core.draft.dossier._stage import UNWRITTEN
 from chitragupta.core.draft.dossier._status import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
+    NextEntry,
     StageState,
     StepsEntry,
     StepStage,
@@ -25,16 +26,18 @@ from chitragupta.core.draft.dossier._status_entries import (
     TaskState,
 )
 from chitragupta.core.draft.dossier._steps_facts import (
+    keeps_skeleton,
     local_time,
     read_agenda,
     read_gate,
+    reason_unknown,
+    references_heading,
     references_state,
     sections_state,
 )
+from chitragupta.core.draft.dossier._steps_next import NextFacts, next_entry
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
-from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.style_language import language_of
-from chitragupta.core.references_section import own_heading
 
 UNRECORDED = "Not recorded by any file."
 # What only the full draft can finish.
@@ -257,28 +260,19 @@ def _stages(table: tuple[TaskSpec, ...], facts: _Facts) -> list[StepStage]:
     return stages
 
 
-def _reason(dossier: Path, genre: str | None) -> str | None:
-    if not dossier.is_dir():
-        return "No dossier for this draft."
-    if genre is None:
-        return "scope.md records no genre, so this draft's steps are not known."
-    if genre not in TABLES:
-        return f"The {genre} genre has no writer skill, so it has no steps to show."
-    return None
-
-
-def _keeps_skeleton(draft: Path | None) -> bool:
-    try:
-        return draft is not None and newest_edited(draft) is not None
-    except VersionError:
-        # The steps must show on a dossier whose snapshots cannot be read.
-        return False
-
-
-def _references_heading(draft: Path | None) -> str | None:
-    if draft is None or citation_gate.is_latex(draft):
-        return None
-    return own_heading(draft.read_text(encoding="utf-8"))
+def _next(facts: _Facts) -> NextEntry:
+    return next_entry(
+        NextFacts(
+            stage=facts.report.stage,
+            reader=_task_state("reader", facts),
+            drafted=_task_state("drafted", facts),
+            rendered=_task_state("rendered", facts),
+            gate=facts.gate,
+            gate_problem=facts.gate_problem,
+            agenda=facts.agenda,
+            drifted=facts.report.drifted,
+        )
+    )
 
 
 def steps_entry(draft_or_dossier: Path) -> StepsEntry:
@@ -287,7 +281,7 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
     gate, gate_problem = read_gate(report.draft)
     facts = _Facts(report, draft, gate, gate_problem, read_agenda(draft))
     genre = recorded_genre(report.dossier)
-    reason = _reason(report.dossier, genre)
+    reason = reason_unknown(report.dossier, genre)
     stages = [] if reason else _stages(TABLES[genre], facts)
     return StepsEntry(
         draft=draft_relpath(report.draft) if report.draft else None,
@@ -304,7 +298,8 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
         gate_problem=gate_problem,
         agenda=facts.agenda,
         stage=report.stage,
-        skeleton=_keeps_skeleton(report.draft),
+        skeleton=keeps_skeleton(report.draft),
         language=language_of(draft),
-        references_heading=_references_heading(report.draft),
+        references_heading=references_heading(report.draft),
+        next=None if reason else _next(facts),
     )

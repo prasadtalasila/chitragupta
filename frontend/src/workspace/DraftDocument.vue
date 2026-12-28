@@ -50,8 +50,9 @@ type ReaderApi = Scrolling & {
 };
 type EditorApi = Scrolling & AskEditor & { goto(line: number): void; drop(): Promise<void>; moved(): Promise<boolean>; fingerprint(): string; selected(): { first: number; last: number } | null; cursorLine(): number | null };
 
+// `quietGate`: the next line already says that citations are missing.
 // `name`: one of the dossier's own files; none is the draft. `readOnly`: a file the pipeline writes, never edited. `skeleton`: the draft holds points.
-const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean }>();
+const props = defineProps<{ draft: string; name?: string | null; mode: Mode; readOnly?: boolean; focus?: Focus | null; skeleton?: boolean; quietGate?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; saved: [gate: GatePayload | null]; dirty: [dirty: boolean]; changed: [] }>();
 const layout = useLayoutStore();
 const steps = useStepsStore();
@@ -207,7 +208,8 @@ defineExpose({ fits, opened, reload: () => load(), refresh, editAt, editInView, 
 <template>
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
     <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :reading="carryable && text === null && problem === null" :edit-in-view="editInView" :carry="carryable && problem === null ? carry.here : null" :carry-blocked="carry.blocked.value" />
-    <ResultLine :outcome="result.outcome.value" :gate="result.gate.value" @show="result.show" @command="result.command" />
+    <ResultLine :outcome="result.outcome.value" :gate="quietGate ? null : result.gate.value" @show="result.show" @command="result.command" />
+    <slot name="next" :show-missing="result.showMissing" />
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />
     <CitationSteps v-if="focus?.key && cited" :citekey="focus.key" :lines="cited" :at="at" @step="stepTo" />

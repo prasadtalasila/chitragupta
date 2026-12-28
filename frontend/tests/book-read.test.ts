@@ -5,9 +5,9 @@ import * as outputs from "@/api/outputs";
 import { useBookStore } from "@/stores/book";
 import * as files from "@/outputs/files";
 
-import { BOOK } from "./book-data";
+import { BOOK, nextOf, withNext } from "./book-data";
 import { builtAssembly, builtChapters } from "./book-built-data";
-import { builtPipeline, choose, formatButton, read, readAt, shownChoice } from "./book-read-dom";
+import { builtPipeline, choose, formatButton, line, read, readAt, shownChoice } from "./book-read-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { expectNoNumberedReference, settle, stubLanding, text } from "./landing-dom";
 
@@ -32,9 +32,9 @@ const readPlan = (fields: Record<string, unknown> = {}) => ({ assembly: builtAss
 
 describe("when nothing has been built", () => {
   it("says so and links to Assemble, and draws neither the menu nor the tabs", async () => {
-    await readAt(observer, {});
-    expect(text()).toContain("This book has not been assembled yet.");
-    expect(read().querySelector("[data-never] a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=assemble`);
+    await readAt(observer, { pipeline: builtPipeline("ready") });
+    expect(line()!.textContent).toContain("Next: assemble the book; there is nothing to read yet.");
+    expect(line()!.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=assemble`);
     expect(document.querySelector("[data-show]")).toBeNull();
     expectNoNumberedReference();
   });
@@ -48,7 +48,7 @@ describe("when nothing has been built", () => {
   it("does not claim the book was never assembled when the server did not answer", async () => {
     await readAt(observer, { assembly: "offline" });
     expect(read().querySelector("[data-read-offline]")).not.toBeNull();
-    expect(read().querySelector("[data-never]")).toBeNull();
+    expect(line()).toBeNull();
   });
 });
 
@@ -183,33 +183,36 @@ describe("the list of files", () => {
 });
 
 describe("whether the built book is current", () => {
-  it("says when it was built and shows no banner when nothing changed since", async () => {
-    await readAt(observer, readPlan({ pipeline: builtPipeline("assembled", ["ch-intro", "ch-vocabulary", "ch-staleness", "ch-sync", "ch-math"]) }));
-    expect(read().querySelector("[data-stale]")).toBeNull();
-    expect(read().querySelector("[data-current]")!.textContent).toContain("Built");
+  const note = () => read().querySelector("[data-built]")!.textContent;
+
+  it("says when it was built, and that nothing waits, when nothing changed since", async () => {
+    await readAt(observer, readPlan());
+    expect(line()!.textContent).toContain("Next: nothing is waiting.");
+    expect(line()!.querySelector("a, button")).toBeNull();
+    expect(note()).toContain("every chapter is as it was when the book was built");
   });
 
-  it("warns, with a link to Assemble, when a chapter changed after the build", async () => {
-    await readAt(observer, readPlan({ pipeline: builtPipeline("stale") }));
-    const banner = read().querySelector("[data-stale]")!;
-    expect(banner.textContent).toContain("A chapter or its acceptance changed after the book was built.");
-    expect(banner.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=assemble`);
+  it("gives the core's reasons, with a link to Assemble, and still shows the last build", async () => {
+    await readAt(observer, readPlan({ pipeline: builtPipeline("blocked") }));
+    expect(line()!.textContent).toContain("Next: assemble again; the built book is out of date.");
+    expect([...line()!.querySelectorAll("[data-next-reason]")].map((found) => found.textContent)).toEqual(["The outline changed.", "Not in the built book: Drift."]);
+    expect(line()!.querySelector("a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=assemble`);
+    expect(note()).toContain("What you read below is that build.");
     expect(document.querySelector("[data-show]")).not.toBeNull();
   });
 
-  it("warns when the outline or a chapter no longer holds, and when the outline has a chapter the book lacks", async () => {
-    const chapters = builtChapters().filter((chapter) => chapter.id !== "ch-drift");
-    await readAt(observer, readPlan({ pipeline: builtPipeline("blocked"), assembly: builtAssembly({ chapters }) }));
-    const banner = read().querySelector("[data-stale]")!.textContent!;
-    expect(banner).toContain("no longer matches them");
-    expect(banner).toContain("Not in the built book: Drift.");
+  it("says that the last assembly did not finish, and still offers what it left", async () => {
+    const pipeline = withNext(builtPipeline(), "signoff_2", nextOf("run-unfinished", "the last assembly did not finish.", "assemble"));
+    await readAt(observer, readPlan({ pipeline, assembly: builtAssembly({ state: "blocked", ended: null }) }));
+    expect(line()!.textContent).toContain("Next: the last assembly did not finish.");
+    expect(note()).toBe("The files below may be from an earlier build, or missing.");
+    expect(document.querySelector("[data-show]")).not.toBeNull();
   });
 
-  it("warns that the last assembly did not finish, and still offers what it left", async () => {
-    await readAt(observer, readPlan({ assembly: builtAssembly({ state: "blocked" }) }));
-    expect(read().querySelector("[data-unfinished]")!.textContent).toContain("did not finish");
-    expect(read().querySelector("[data-unfinished] a")!.getAttribute("href")).toBe(`#/book/${BOOK}?stop=assemble`);
-    expect(document.querySelector("[data-show]")).not.toBeNull();
+  it("has no line while an assembly is under way", async () => {
+    await readAt(observer, readPlan({ pipeline: withNext(builtPipeline(), "signoff_2", null), assembly: builtAssembly({ state: "running", ended: null }) }));
+    expect(line()).toBeNull();
+    expect(note()).toBe("The files below may be from an earlier build, or missing.");
   });
 });
 

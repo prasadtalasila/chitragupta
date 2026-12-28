@@ -61,6 +61,8 @@ describe.each([PHONE, TABLET])("one tap chooses and a button acts, on a touch sc
     await page.locator("#retrieval-query").fill("digital twin");
     await tap(page, "[data-retrieval-form] button[type=submit]");
     await page.waitForSelector(PICK);
+    await page.$eval(PICK, (pick) => pick.scrollIntoView({ block: "nearest" }));
+    await rested(page);
     const seen = () =>
       page.$eval(PICK, (pick) => {
         const line = document.getElementById(pick.getAttribute("aria-describedby")!)!;
@@ -70,11 +72,12 @@ describe.each([PHONE, TABLET])("one tap chooses and a button acts, on a touch sc
           read: document.elementFromPoint(left + 2, top + height / 2) === line && line.getBoundingClientRect().bottom <= pick.getBoundingClientRect().top,
           dimmed: Number(getComputedStyle(pick).opacity) < 1,
           picked: document.querySelector("[data-picked]") !== null,
+          onTop: pick.contains(document.elementFromPoint(pick.getBoundingClientRect().left + 5, pick.getBoundingClientRect().bottom - 5)),
           address: location.hash,
         };
       });
     const before = await seen();
-    expect(before).toMatchObject({ reason: "Pick is unavailable: choose a section in the outline first.", read: true, dimmed: true, picked: false });
+    expect(before).toMatchObject({ reason: "Pick is unavailable: choose a section in the outline first.", read: true, dimmed: true, picked: false, onTop: true });
     await tap(page, PICK);
     await rested(page);
     expect(await seen()).toEqual(before);

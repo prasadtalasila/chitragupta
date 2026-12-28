@@ -2,7 +2,7 @@ import { vi } from "vitest";
 
 import AppShell from "@/shell/AppShell.vue";
 
-import { assembly, BOOK, bookServer, type BookPlan, pipeline, show } from "./book-data";
+import { assembly, BOOK, bookServer, type BookPlan, nextOf, pipeline, show } from "./book-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
 
@@ -11,7 +11,7 @@ const SIGNED = { ...pipeline().spec!, state: "signed" as const, recorded: "abc12
 export function readyPipeline(fields: Parameters<typeof pipeline>[0] = {}) {
   const base = pipeline();
   const chapters = base.units!.chapters.map((row) => ({ ...row, state: "accepted" as const }));
-  const stops = base.stops.map((stop) => (stop.id === "assemble" ? { ...stop, state: "ready" as const, detail: "No content/rendered/twin-basics/book.tex yet." } : stop));
+  const stops = base.stops.map((stop) => (stop.id === "assemble" ? { ...stop, state: "ready" as const, detail: "No content/rendered/twin-basics/book.tex yet.", next: nextOf("assemble", "assemble the book.", "assemble") } : stop));
   return pipeline({ spec: SIGNED, units: { ...base.units!, chapters, accepted: 2 }, stops, ...fields });
 }
 
@@ -47,3 +47,7 @@ export function posted(fetcher: Awaited<ReturnType<typeof assembleAt>>["fetcher"
 }
 
 export const RUNNING = assembly({ state: "running", ended: null }, { units: "ok", registry: "warn", back_matter: "ok", fragments: "ok", compose: "running" });
+
+export function line(): HTMLElement | null {
+  return document.querySelector("[data-next]");
+}

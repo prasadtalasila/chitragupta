@@ -9,6 +9,7 @@ interface Shown {
   outcome: ComputedRef<Outcome | null>;
   gate: ComputedRef<GateFile | null>;
   show(): void;
+  showMissing(): void;
   command(): void;
 }
 
@@ -27,11 +28,13 @@ export function useResult(draft: () => string, file: () => boolean, expect: Ref<
   let shown: Outcome["unknown"] = [];
   let next = 0;
   // Each press goes to the next one; another result starts from its first.
-  function show(): void {
-    const { unknown } = (outcome.value ?? gate.value)!;
+  function walk(unknown: Outcome["unknown"]): void {
     if (unknown !== shown) [shown, next] = [unknown, 0];
     go(unknown[next]!);
     next = (next + 1) % unknown.length;
   }
-  return { outcome, gate, show, command: () => log.reveal(outcome.value!.entry!) };
+  const show = () => walk((outcome.value ?? gate.value)!.unknown);
+  // The steps' own check, whatever the last run said.
+  const showMissing = () => walk(gate.value!.unknown);
+  return { outcome, gate, show, showMissing, command: () => log.reveal(outcome.value!.entry!) };
 }

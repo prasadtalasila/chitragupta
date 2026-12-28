@@ -7,7 +7,7 @@ export interface Chapter {
 
 export interface Pipeline {
   current: string;
-  stops: { id: string; label: string; state: string }[];
+  stops: { id: string; label: string; state: string; next: { said: string } | null }[];
   units: { chapters: Chapter[] };
 }
 

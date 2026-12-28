@@ -13,13 +13,16 @@ import RunsView from "@/runs/RunsView.vue";
 import { useBookStore } from "@/stores/book";
 import { logged } from "@/stores/console";
 
+import BookNext from "./BookNext.vue";
 import { alignLines } from "./alignLines";
 import { STOP_MARKS } from "./marks";
 import { BOOK_ROWS } from "./rows";
-import { stageOfStop } from "./stages";
+import { stageNext, stageOfStop } from "./stages";
 import { specProblems } from "./specProblems";
 
 type View = "read" | "edit" | "diff";
+
+const SAVE_FIRST = "Save or discard your edit before signing.";
 
 const props = defineProps<{ pipeline: SpecPipelinePayload; book: string }>();
 const books = useBookStore();
@@ -34,6 +37,7 @@ const busy = ref(false);
 const failure = ref<string | null>(null);
 
 const spec = computed(() => props.pipeline.spec);
+const next = computed(() => stageNext(props.pipeline, "outline")!);
 const signoff = computed(() => props.pipeline.stops.find((found) => found.id === "signoff_1")!);
 const dirty = computed(() => origin.value !== null && draft.value !== origin.value.text);
 const changed = computed(() => dirty.value && shown.value!.digest !== origin.value!.digest);
@@ -131,21 +135,29 @@ const diffNote = computed(() => {
 
 <template>
   <div class="flex flex-col gap-3 text-sm" data-outline>
+    <BookNext :next="next" :book="book">
+      <template v-if="next.rule !== 'signed'" #default>
+        <Button v-if="next.rule === 'fix-outline'" class="min-h-11" data-next-go @click="view = 'edit'">Edit the outline</Button>
+        <template v-else>
+          <p v-if="dirty" id="sign-waits" class="text-muted-foreground text-xs">{{ SAVE_FIRST }}</p>
+          <Button class="min-h-11" data-action="sign-outline" :disabled="dirty" :aria-describedby="dirty ? 'sign-waits' : undefined" @click="sign">Sign the outline…</Button>
+        </template>
+      </template>
+    </BookNext>
     <section aria-label="Sign-off" class="flex flex-wrap items-center gap-3 rounded-md border p-3">
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p class="font-semibold">{{ pipeline.title ?? book }} <span class="text-muted-foreground text-xs">({{ STOP_MARKS[signoff.state].words }})</span></p>
-        <p v-if="signoff.detail" data-detail class="whitespace-pre-line">{{ signoff.detail }}</p>
-        <p v-if="spec?.chapters?.moved.length">Chapters changed: {{ spec.chapters.moved.join(", ") }}</p>
-        <p v-if="spec?.chapters?.gone.length">No longer in the outline: {{ spec.chapters.gone.join(", ") }}</p>
-        <p v-if="spec?.chapters?.part_changed.length">Chapters whose part changed: {{ spec.chapters.part_changed.join(", ") }}</p>
+        <p v-if="signoff.state === 'done'" data-detail>{{ signoff.detail }}</p>
         <ul v-if="parseProblems.length" role="alert" class="text-destructive">
           <li v-for="found in parseProblems" :key="found">{{ found }}</li>
         </ul>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" data-action="align" :disabled="!spec" @click="align">Align check</Button>
-        <Button size="sm" data-action="sign-outline" :disabled="!spec || dirty" @click="sign">Sign the outline…</Button>
-        <p v-if="dirty" class="text-muted-foreground w-full text-xs">Save or discard your edit before signing.</p>
+        <template v-if="next.rule === 'signed'">
+          <Button size="sm" variant="outline" data-action="sign-outline" :disabled="dirty" @click="sign">Sign the outline…</Button>
+          <p v-if="dirty" class="text-muted-foreground w-full text-xs">{{ SAVE_FIRST }}</p>
+        </template>
       </div>
     </section>
     <p v-if="failure" role="alert" class="text-destructive">{{ failure }}</p>

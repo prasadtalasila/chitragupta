@@ -9,8 +9,8 @@ import { step as moved } from "@/lib/roving";
 import { CATALOGUE, type Group, GROUPS, markOf, type Step } from "./catalogue";
 
 const advanced = defineModel<boolean>("advanced", { required: true });
-// `only`: the one group an icon opened, in the medium tier's sheet.
-const props = defineProps<{ ticked: readonly string[]; current: string; entry: StepsEntry | null; only?: Group | null; staleRender?: boolean; asides?: Readonly<Record<string, string | undefined>> }>();
+// `next`: the step the next line names. `only`: the one group an icon opened, in the medium tier's sheet.
+const props = defineProps<{ ticked: readonly string[]; current: string; entry: StepsEntry | null; only?: Group | null; staleRender?: boolean; asides?: Readonly<Record<string, string | undefined>>; next?: string | null }>();
 const emit = defineEmits<{ select: [id: string]; tick: [id: string]; palette: [] }>();
 const list = ref<HTMLElement | null>(null);
 
@@ -54,12 +54,14 @@ function move(event: KeyboardEvent): void {
             >
               <span aria-hidden="true" class="w-4 text-center">{{ markOf(found, entry, staleRender)?.icon }}</span>
               <span>{{ found.label }}</span>
-              <span v-if="asides?.[found.id]" data-step-aside class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs tabular-nums">
+              <span v-if="asides?.[found.id]" data-step-aside class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs tabular-nums" :class="found.id === next && 'sr-only'">
                 <span class="sr-only">, </span>{{ asides[found.id] }}
               </span>
-              <span v-else-if="markOf(found, entry, staleRender)" class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="markOf(found, entry, staleRender)!.quiet && 'sr-only'">
+              <span v-else-if="markOf(found, entry, staleRender)" class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="(found.id === next || markOf(found, entry, staleRender)!.quiet) && 'sr-only'">
                 <span class="sr-only">, </span>{{ markOf(found, entry, staleRender)!.words }}
               </span>
+              <span v-if="found.id === next" class="sr-only">, </span>
+              <span v-if="found.id === next" data-step-next class="bg-primary text-primary-foreground ms-auto rounded-full px-2 text-xs font-semibold">next</span>
             </button>
             <p v-if="untickedOpen(found)" data-not-ticked class="text-muted-foreground flex items-center gap-2 ps-8 text-xs">
               Not in your steps

@@ -84,6 +84,9 @@
         },
         "part_title": {
           "type": "string"
+        },
+        "number": {
+          "type": "string"
         }
       },
       "required": [
@@ -92,7 +95,8 @@
         "state",
         "units",
         "part",
-        "part_title"
+        "part_title",
+        "number"
       ],
       "additionalProperties": false
     },

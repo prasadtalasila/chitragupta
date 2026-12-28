@@ -135,6 +135,10 @@ def pipeline_lines(payload: SpecPipelinePayload) -> Iterator[Line]:
         mark = "[>]" if stop["id"] == payload["current"] else _STOP_MARKS.get(stop["state"], "[ ]")
         detail = f" -- {stop['detail']}" if stop["detail"] else ""
         yield out(f"{mark} {stop['label']}, {stop['state']}{detail}\n")
+        if stop["next"]:
+            yield out(f"    Next: {stop['next']['said']}\n")
+            for reason in stop["next"]["reasons"]:
+                yield out(f"        {reason}\n")
 
 
 def books_lines(payload: SpecBooksPayload) -> Iterator[Line]:

@@ -143,6 +143,30 @@ class AgendaEntry(TypedDict):
     items: list[AgendaItemEntry]
 
 
+NextRule = Literal[
+    "scope",
+    "skeleton-planned",
+    "skeleton",
+    "expanding",
+    "unwritten",
+    "gate",
+    "unchecked",
+    "unreviewed",
+    "review-stale",
+    "findings",
+    "render",
+    "library-changed",
+    "done",
+]
+
+
+class NextEntry(TypedDict):
+    rule: NextRule
+    # Follows "Next: ".
+    said: str
+    evidence: str
+
+
 class StepsEntry(TypedDict):
     draft: str | None
     title: str | None
@@ -163,6 +187,8 @@ class StepsEntry(TypedDict):
     language: str | None
     # What the draft calls its reference section, number and all: the heading a rewrite keeps.
     references_heading: str | None
+    # None while the steps are not known.
+    next: NextEntry | None
 
 
 def outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:

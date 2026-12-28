@@ -412,9 +412,10 @@ class TestStepsText:
         assert dossier_cli.main(["status", str(draft), "--steps"]) == 0
         lines = capsys.readouterr().out.splitlines()
         assert lines[0] == f"Steps: {dossier.draft_relpath(draft)} (survey)"
-        assert lines[1] == "[>] 1. Scope, current"
-        assert lines[2] == "    [x] Open the dossier -- scope.md is present."
-        assert lines[3] == "        runs: draft dossier init"
+        assert lines[1] == "Next: describe what this draft is about."
+        assert lines[2] == "[>] 1. Scope, current"
+        assert lines[3] == "    [x] Open the dossier -- scope.md is present."
+        assert lines[4] == "        runs: draft dossier init"
         assert "[-] 3. Outline, not used" in lines
         assert "    [~] Cluster, and note disagreements -- Not recorded by any file." in lines
         assert "[ ] 6. Output, pending" in lines
