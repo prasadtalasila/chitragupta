@@ -48,7 +48,7 @@ watch(
 
 <template>
   <div class="flex flex-col gap-4">
-    <RunsView :key="runs.length" :runs="runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
+    <RunsView :runs="runs" :fixed="fixed" :title="step.label" @wrote="emit('changed')" />
     <section aria-label="Filed agenda" class="flex flex-col gap-2">
       <p v-if="agenda" class="text-muted-foreground text-xs">
         Filed {{ agenda.filed_at }}.<template v-if="agenda.older_than_draft"> The draft changed after this agenda was filed.</template>
