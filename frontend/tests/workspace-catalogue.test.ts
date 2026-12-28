@@ -4,7 +4,7 @@ import { CHAPTER_VIEWS } from "@/book/chapters";
 import { ASSEMBLE_VIEWS, BOOK_ROWS, OUTLINE_VIEWS } from "@/book/rows";
 import { CORPUS_VIEWS } from "@/corpus/views";
 import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
-import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, OVERLAP, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
+import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, mergedOf, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
 import { FILLED_MARK } from "@/steps/marks";
@@ -21,11 +21,13 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+  "GET /api/draft/figures": "The paper reader shows a paper's figures among its passages.",
+  "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
+  "POST /api/draft/dossier/mark-revision": "Nothing posts it: the snapshot dialog's tick starts a revision pass with the snapshot, in one write.",
   "GET /api/review/activity": "The Activity screen reads it, outside every step and corpus view.",
 };
 
 const SHARED: Readonly<Record<Run, string>> = {
-  [OVERLAP]: "Text overlap is Verbatim's Overlap, kept in the guided steps as the owner published it.",
   [TOKENS]: "A draft's Cost › Tokens is the corpus's Cost › Tokens narrowed to that draft.",
 };
 
@@ -49,9 +51,16 @@ describe("the step catalogue", () => {
     const views = [...READ_VIEWS.map((view) => `GET ${view.path}`), ...WRITE_VIEWS.map((view) => `POST ${view.path}`)];
     const found = homes();
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
-    expect(found.get(OVERLAP)).toEqual(["step overlap", "step verbatim"]);
+    expect(found.get("GET /api/review/authorship")).toEqual(["step checks"]);
+    expect(found.get("POST /api/draft/dossier/declare-author")).toEqual(["step checks"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
+  });
+
+  it("starts a revision pass from the snapshot dialog alone", () => {
+    const sources = Object.entries(import.meta.glob<string>("../src/**/*.{ts,vue}", { query: "?raw", import: "default", eager: true })).filter(([path]) => !path.includes("/generated/"));
+    expect(sources.filter(([, text]) => text.includes("dossier/mark-revision")).map(([path]) => path)).toEqual([]);
+    expect(sources.filter(([, text]) => text.includes('name: "new_revision"')).map(([path]) => path)).toEqual(["../src/versions/VersionsView.vue"]);
   });
 
   it("hosts the dossier discover route on no generic runs view", () => {
@@ -68,17 +77,12 @@ describe("the step catalogue", () => {
       "Outline",
       "Skeleton",
       "Content",
-      "References",
       "Render",
+      "Checks",
       "Style",
-      "Text overlap",
       "Report",
       "Tokens",
-      "Snapshot",
       "Versions",
-      "Roll back",
-      "Restore",
-      "Reviewer copy",
     ]);
     expect(CATALOGUE.filter((step) => step.group === "dossier" && step.guided)).toEqual([]);
     expect(stepOf("carries")).toMatchObject({ group: "draft", label: "Carries", view: "carries", runs: [], guided: false, marks: [] });
@@ -87,13 +91,44 @@ describe("the step catalogue", () => {
     expect(stepOf("nothing")).toBeNull();
   });
 
+  it("sends the references and a paper's summary to Content, and the language to Scope", () => {
+    expect(["references", "tldr", "language"].map((id) => stepOf(id)!.id)).toEqual(["content", "content", "scope"]);
+    expect([homes().get("POST /api/draft/references"), homes().get("POST /api/draft/dossier/set-language")]).toEqual([["step content"], ["step scope"]]);
+  });
+
+  it("sends the evidence file to Render", () => {
+    expect(stepOf("evidence-sidecar")!.id).toBe("render");
+    expect(homes().get("POST /api/draft/evidence")).toEqual(["step render"]);
+  });
+
+  it("holds the learnt style and the paper notes in Style, on its second tab", () => {
+    expect(stepOf("style")).toMatchObject({ label: "Style", view: "style", guided: true, runs: [], marks: ["check.prose"] });
+    expect(["style-notes", "style-sample"].map((id) => mergedOf(id)!.opens)).toEqual([{ step: "style", tab: "papers" }, { step: "style", tab: "papers" }]);
+    const own = ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore", "GET /api/draft/style-notes/show", "GET /api/draft/dossier/style", "POST /api/draft/dossier/style/from"];
+    expect(own.map((run) => homes().get(run))).toEqual(own.map(() => ["step style"]));
+  });
+
+  it("holds one Backup step", () => {
+    expect(CATALOGUE.filter((step) => step.group === "backup").map((step) => [step.id, step.guided])).toEqual([
+      ["versions", true],
+    ]);
+  });
+
+  it("names only steps that are gone among the merged ones, each opening a step that is there", () => {
+    const ids = CATALOGUE.map((step) => step.id);
+    expect(Object.keys(MERGED).filter((id) => ids.includes(id))).toEqual([]);
+    expect(Object.values(MERGED).filter((found) => !ids.includes(found.opens.step))).toEqual([]);
+    expect(["evidence", "draft", "check", "output", "rollback"].map((id) => stepOf(id)!.id)).toEqual(["outline", "content", "report", "render", "versions"]);
+    expect([mergedOf("retrieval")!.opens, mergedOf("evidence")!.opens]).toEqual([{ step: "outline", retrieval: "open" }, { step: "outline", retrieval: "open" }]);
+    expect(stepOf("constructor")).toBeNull();
+  });
+
   it("marks a step from the stage or task it maps to, and nothing for the rest", () => {
     const entry = stepsEntry();
     const words = (id: string) => markOf(stepOf(id)!, entry)?.words ?? null;
-    expect([words("scope"), words("outline"), words("retrieval"), words("content"), words("report"), words("style"), words("brief")]).toEqual([
+    expect([words("scope"), words("outline"), words("content"), words("report"), words("style"), words("upkeep")]).toEqual([
       "done",
       "not used",
-      "done",
       "pending",
       "done",
       null,
@@ -129,10 +164,25 @@ describe("the ticks", () => {
   it("reads the ticked ids in the catalogue's order, or the guided steps", () => {
     const key = ticksKey("d.md");
     expect(key).toBe("chitragupta.steps.d.md");
-    expect(readTicks(storage({ [key]: '["brief","scope","gone"]' }), "d.md")).toEqual(["scope", "brief"]);
+    expect(readTicks(storage({ [key]: '["carries","scope","gone"]' }), "d.md")).toEqual(["scope", "carries"]);
     expect(readTicks(storage(), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(storage({ [key]: "{}" }), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(storage({ [key]: "not json" }), "d.md")).toEqual(GUIDED_IDS);
     expect(readTicks(null, "d.md")).toEqual(GUIDED_IDS);
+  });
+
+  it.each([
+    ["an old step", ["content", "snapshot"], ["content", "versions"]],
+    ["an old step and its new page", ["versions", "rollback", "scope"], ["scope", "versions"]],
+    ["only old steps", ["restore", "snapshot", "mark-revision"], ["versions"]],
+    ["an unknown step", ["gone", "redline", "constructor"], ["versions"]],
+    ["Retrieval", ["content", "retrieval"], ["outline", "content"]],
+    ["References and TL;DR", ["scope", "references", "tldr"], ["scope", "content"]],
+    ["Language", ["language", "content"], ["scope", "content"]],
+    ["Style notes and Style sample", ["content", "style-notes", "style-sample"], ["content", "style"]],
+    ["none of them", ["upkeep", "content"], ["content", "upkeep"]],
+    ["nothing", [], []],
+  ])("moves a saved tick to the page that took it over: %s", (_, kept, ticked) => {
+    expect(readTicks(storage({ [ticksKey("d.md")]: JSON.stringify(kept) }), "d.md")).toEqual(ticked);
   });
 });

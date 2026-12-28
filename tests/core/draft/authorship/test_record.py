@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from chitragupta.core import config, events
+from chitragupta.core import config
 from chitragupta.core.draft.authorship import _files, _record, _store
 from chitragupta.core.draft.authorship._read import labelled
 from chitragupta.core.draft.authorship._record import (
@@ -22,13 +22,6 @@ from tests.core.draft.authorship.helpers import TEN, make_draft, old_checkpoint,
 SESSION = Run("codex", "s1")
 SKILL = Run("codex", "s1", skill="survey-writer")
 OWN = ("codex", "s1")
-
-
-@pytest.fixture
-def notes(monkeypatch):
-    found = []
-    monkeypatch.setattr(events, "note", found.append)
-    return found
 
 
 def _authors(draft):

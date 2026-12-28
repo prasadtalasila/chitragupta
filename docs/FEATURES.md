@@ -164,7 +164,7 @@ papers behind it by their real citekeys.
 | `corpus discover "digital twin"` (any phrasing) | the nearest topic's papers, their other topics, and the linked topics with the shared papers that link them |
 | `... --groups`, `--clusters`, `--hops`, `--path`, `--compare`, `--why` | broad areas, disagreements between relations, neighbourhoods, chains, side-by-side views, and why two topics have no edge |
 | `... --out` | a topic overview to seed a draft |
-| `chitragupta webapp`, then Corpus › Topics | the whole graph as a table or a canvas, the path between two topics and the disagreement grid |
+| `chitragupta webapp`, then Corpus › Topics or Disagreements | the whole graph as a table or a canvas, the path between two topics, and the disagreement grid |
 
 [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) has the detail;
 [EXPLORE-CLI.md](EXPLORE-CLI.md) and [web/EXPLORE.md](web/EXPLORE.md)
@@ -266,13 +266,17 @@ each file. `chitragupta draft dossier` works with one by hand:
 - `rename-heading` and `drop-pick` change one heading or remove one pick
   in `outline.md`. Each is a dry run unless `--apply`, which only a
   person can approve.
-- `export` and `restore` back a draft up and bring it back
-  ([MIGRATION.md](MIGRATION.md)), and carry it to a co-author
+- `export` and `restore` back a draft up, whole or one version of it, and
+  bring it back with the record of who wrote it, after saving what the
+  restore would overwrite; `backups` lists the backup files
+  ([MIGRATION.md](MIGRATION.md)). They also carry it to a co-author
   ([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)).
 - `rollback <draft> <version>` puts the draft, its figures and its
   dossier back as a snapshot holds them, after keeping the present state
   as a snapshot of its own. It is a dry run unless `--force`, which only
-  a person can approve. In the webapp: Backup › Roll back.
+  a person can approve. In the webapp: Backup › Versions, then Roll back….
+- `upkeep <draft>` says whether there is anything to do to keep the dossier
+  in step with the draft and the corpus. In the webapp: Dossier › Upkeep.
 - `discover` answers the questions that span drafts, from the dossiers
   alone: where a paper is used and why it was kept or rejected, where
   the drafts disagree, and which topics have papers no draft uses. In
@@ -332,10 +336,10 @@ an 8-word run of its paper is refused.
 
 ### 🎨 A style learnt from example papers
 
-`dossier style <draft> --from <papers>` (or `dossier init
---style-from`), given a collection or a list of citekeys, measures how
-those papers write and records it in the dossier's `style.md` for the
-skill to aim for. Where they disagree, the writing standards always win
+`dossier style <draft> --from <papers>` (or `dossier init --style-from`),
+given any mix of collections and citekeys, measures how those papers write
+and records it in the dossier's `style.md` for the skill to aim for. Where
+they disagree, the writing standards always win
 ([DOSSIER.md](DOSSIER.md#stylemd-the-style-learnt-from-example-papers)).
 
 ### 🔢 Per-draft token accounting
@@ -423,11 +427,12 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 [REVIEW.md](REVIEW.md) explains each aid and the three limits to know
 before you trust a report.
 
-Five more commands read what the aids filed and file nothing themselves:
+Six more commands read what the aids filed and file nothing themselves:
 
 | Command | What it gives you |
 | --- | --- |
 | `review activity` | one row per draft: the last change, the workflow step, the gate, the open agenda items, and each report the draft has changed since |
+| `review results` | one sentence for each check of a draft: what its filed report counted, and how old it is |
 | `review sources` | a card per citation: the matched passage beside its wording band and entailment score |
 | `review candidates` | a card per section: the uncited papers its own queries found |
 | `review uncited-cards` | a card per sentence with no citation, with the command that searches the corpus for it |
@@ -447,8 +452,8 @@ applied unless you accept it, and no comment is kept
 ### 🪄 Rewriting a passage you choose
 
 Select words in the webapp's Edit view, and one click asks the agent for
-a rewrite: **Tighten**, **Clarify** for the draft's reader, or **Ground
-it**, which cites evidence the draft already keeps. **Ask for…** takes
+a rewrite: **Tighten**, **Clarify** for the draft's reader, or **Add
+citation**, which cites evidence the draft already keeps. **Ask for…** takes
 your own instruction, and saves it as an action when you want it again.
 Markdown and LaTeX drafts both work.
 
@@ -502,6 +507,7 @@ carries the evidence for the topic stages, and
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
 | `chitragupta doctor` | tells you what is missing and what to type next | [CLI.md](CLI.md) |
 | `chitragupta webapp` | a local browser app over the same commands: a draft in Read or Edit beside its steps, a console showing each command a terminal would run, the corpus, and the agent's pane | [web/README.md](web/README.md) |
+| `chitragupta figure list` | lists a draft's figures, each with its house style's state and its picture | [CLI.md](CLI.md#-chitragupta-figure-list) |
 | `chitragupta figure sync` | keeps the house figure-style block current in every figure file, and never overwrites one you edited | [CLI.md](CLI.md#-chitragupta-figure-sync) |
 | `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast | [CLI.md](CLI.md#-chitragupta-figure-check) |
 | `chitragupta figure new` | starts a figure from a layout's scaffold | [CLI.md](CLI.md#-chitragupta-figure-new) |

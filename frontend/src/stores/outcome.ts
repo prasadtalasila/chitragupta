@@ -29,9 +29,13 @@ export const useOutcomeStore = defineStore("outcome", {
       this.last = {};
     },
     // A check of the one draft. `problem` says why no citekey can be checked, so nothing passes under it.
-    check(draft: string, { files, problem }: GatePayload, expect: string, entry: number): void {
+    // `wrote`: what the write it followed says, which is all there is to say where the check passes. What failed comes
+    // first, as a narrow line is cut off; it ends on its citekey, so a mark parts the two.
+    check(draft: string, { files, problem }: GatePayload, expect: string, entry: number, wrote?: string): void {
       const file = files[0]!;
-      this.say(draft, { state: file.ok && !problem ? "ok" : "failed", text: [problem, file.said].filter(Boolean).join(" "), expect, entry, unknown: file.unknown });
+      const ok = file.ok && !problem;
+      const checked = [problem, file.said].filter(Boolean).join(" ");
+      this.say(draft, { state: ok ? "ok" : "failed", text: !wrote ? checked : ok ? wrote : `${checked} · ${wrote}`, expect, entry, unknown: file.unknown });
     },
     refused(draft: string, error: unknown, expect: string, entry: number): void {
       this.say(draft, { state: "refused", text: loadProblem(error, "list") ?? OFFLINE, expect, entry, unknown: [] });

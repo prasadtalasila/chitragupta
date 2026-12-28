@@ -1,7 +1,7 @@
 import importlib
 import typing
 
-from chitragupta.cli import corpus, draft
+from chitragupta.cli import corpus, draft, figure
 from chitragupta.cli import main as front
 from chitragupta.cli.param_spec import _parser, leaves
 from chitragupta.cli.review._registry import AIDS, VERBS
@@ -18,7 +18,7 @@ def verb_module(path):
     if layer == "corpus":
         return importlib.import_module(corpus.VERBS[rest[0]][0])
     if layer == "figure":
-        return importlib.import_module(f"chitragupta.cli.figure.{rest[0]}")
+        return figure.VERBS[rest[0]]
     return importlib.import_module(front.CHOICES[layer][0])
 
 

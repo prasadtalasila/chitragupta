@@ -52,13 +52,14 @@ ORDER = {
         "digest",
         "authorship",
         "activity",
+        "results",
         "sources",
         "candidates",
         "uncited-cards",
         "verbatim-cards",
         "feedback",
     ],
-    "figure": ["sync", "new", "look", "check"],
+    "figure": ["list", "sync", "new", "look", "check"],
 }
 
 

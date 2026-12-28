@@ -136,7 +136,9 @@ ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
     "prune": lambda a: build_dossier_prune(a.draft, a.citekey, apply=a.apply),
     "set-language": lambda a: build_dossier_set_language(a.draft, a.language),
     "list": lambda _a: build_dossier_list(),
-    "export": lambda a: build_dossier_export(a.names, out=a.out, with_rendered=a.with_rendered),
+    "export": lambda a: build_dossier_export(
+        a.names, out=a.out, with_rendered=a.with_rendered, at=a.at
+    ),
     "restore": lambda a: build_dossier_restore(a.archive, force=a.force),
     "rollback": lambda a: build_dossier_rollback(a.draft, a.version, force=a.force),
     "style": lambda a: build_dossier_style(a.draft, from_spec=a.from_spec, check=a.check),
@@ -161,7 +163,7 @@ REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
     "prune": {NotFound: ("", "stdout"), DossierError: _ERROR},
     "set-language": {DossierError: _ERROR, Refusal: ("  ", "stderr")},
     "list": {},
-    "export": {DossierError: _ERROR},
+    "export": {Refusal: _ERROR},
     "restore": {NotFound: ("", "stderr"), DossierError: _ERROR, Conflict: _ERROR},
     "rollback": {Refusal: _ERROR},
     "style": {DossierError: _ERROR, UsageRefused: _ERROR},

@@ -8,12 +8,12 @@ const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: "ArrowUp", ArrowRi
 // without it, where the focus last was.
 export function useRovingBar(bar: Readonly<Ref<HTMLElement | null>>, selector: string, rests?: (all: HTMLElement[]) => number) {
   let current = 0;
-  const all = () => [...(bar.value?.querySelectorAll<HTMLElement>(selector) ?? [])];
+  const all = () => [...(bar.value?.querySelectorAll<HTMLElement>(selector) ?? [])].filter((item) => getComputedStyle(item).visibility !== "hidden");
 
   function draw(): void {
     const items = all();
     const at = rests && !bar.value?.contains(document.activeElement) ? rests(items) : current;
-    current = Math.min(at, items.length - 1);
+    current = Math.max(0, Math.min(at, items.length - 1));
     items.forEach((item, index) => (item.tabIndex = index === current ? 0 : -1));
   }
 

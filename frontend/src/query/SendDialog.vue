@@ -86,7 +86,7 @@ async function confirm(): Promise<void> {
     const sent = await send(true);
     useConsoleStore().webapp(what, [...sent.queries, ...sent.picks].join("\n"));
     const number = sections.value.find((section) => section.heading === heading.value)!.number;
-    shell.toast = { text: `Added to §${number} ${heading.value}`, action: "Open outline", to: `${draftUrl(keyOf(draft.value, listed)!)}?step=outline` };
+    shell.toast = { text: `Added to §${number} ${heading.value}`, action: "Open outline", to: `${draftUrl(keyOf(draft.value, listed)!)}?step=outline&retrieval=open` };
     emit("close");
   } catch (error) {
     problem.value = writeProblem(error);

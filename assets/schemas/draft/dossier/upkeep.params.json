@@ -1,0 +1,34 @@
+{
+  "leaf": "draft dossier upkeep",
+  "help": "What there is to do to keep the dossier in step with the draft and the corpus",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "job",
+      "flag": "--job",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": [
+        "corpus",
+        "renames",
+        "unused",
+        "wording",
+        "acronyms"
+      ],
+      "default": null,
+      "default_from": null,
+      "help": "Only this job, with each thing it found"
+    }
+  ]
+}

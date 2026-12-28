@@ -937,7 +937,7 @@ class TestRestore:
             tar.add(member, arcname=name)
         return archive
 
-    @pytest.mark.parametrize("name", ["open.json", ".lock"])
+    @pytest.mark.parametrize("name", ["open.json", ".lock", "labels.json", "head.md"])
     def test_a_machine_only_authorship_file_is_never_unpacked(self, draft, tmp_path, name):
         dossier.init(draft, "survey")
         relative = dossier.dossier_dir(draft).relative_to(config.CONTENT_DIR)

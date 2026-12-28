@@ -21,7 +21,7 @@ describe("genre flags", () => {
 
 describe("requestBody", () => {
   it("sends only the basics for Simple", () => {
-    const simple = form({ topic: " Sync ", reader: "ignored", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePapers: [OVERVIEW], figures: true });
+    const simple = form({ topic: " Sync ", reader: "ignored", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePicks: [{ kind: "paper", citekey: OVERVIEW }], figures: true });
     expect(requestBody(simple, SURVEY)).toEqual({ draft: "content/drafts/twins.md", genre: "survey", title: "Twins", topic: "Sync" });
   });
 
@@ -71,14 +71,14 @@ describe("requestBody", () => {
 
   it("sends the style as the picked source", () => {
     const base = form({ advanced: true, styleOn: true });
-    expect(requestBody({ ...base, styleMode: "collection", styleCollection: "twins.ops" }, SURVEY).style_from).toBe('collection "twins.ops"');
-    expect(requestBody({ ...base, styleMode: "papers", stylePapers: [OVERVIEW, SYNC] }, SURVEY).style_from).toBe(`${OVERVIEW},${SYNC}`);
+    const stylePicks: NewDraftForm["stylePicks"] = [{ kind: "collection", slug: "twins.ops", name: "Twins / Operations", spec: 'collection "Twins / Operations"' }, { kind: "paper", citekey: OVERVIEW }, { kind: "paper", citekey: SYNC }];
+    expect(requestBody({ ...base, stylePicks }, SURVEY).style_from).toEqual(['collection "Twins / Operations"', OVERVIEW, SYNC]);
     const like = requestBody({ ...base, styleMode: "draft", styleDraft: "content/drafts/x.md" }, SURVEY);
     expect([like.style_from, like.style_like]).toEqual([undefined, "content/drafts/x.md"]);
   });
 
   it("drops the style and the figures a genre does not take", () => {
-    const body = requestBody(form({ advanced: true, styleOn: true, styleMode: "papers", stylePapers: [OVERVIEW], figures: true }), DIGEST);
+    const body = requestBody(form({ advanced: true, styleOn: true, stylePicks: [{ kind: "paper", citekey: OVERVIEW }], figures: true }), DIGEST);
     expect(body).toEqual({ draft: "content/drafts/twins.md", genre: "digest", title: "Twins" });
     expect(requestBody(form({ advanced: true, figures: true }), TUTORIAL).figure_conventions).toBeUndefined();
   });
@@ -111,8 +111,9 @@ describe("blockers", () => {
 
   it("asks for a style source once the style is on, and for nothing on a digest", () => {
     const on = form({ styleOn: true });
-    expect(blockers({ ...on, styleMode: "collection" }, SURVEY, 4)).toEqual(["Learning the style needs a collection: pick one"]);
-    expect(blockers({ ...on, styleMode: "papers" }, SURVEY, 4)).toEqual(["Learning the style needs papers: pick at least one"]);
+    expect(blockers(on, SURVEY, 4)).toEqual(["Learning the style needs papers: choose a collection or a paper"]);
+    const many = Array.from({ length: 65 }, (_, at) => ({ kind: "paper" as const, citekey: `sample_many_${at}` }));
+    expect(blockers({ ...on, stylePicks: many }, SURVEY, 4)).toEqual(["At most 64 choices can be measured together: remove 1."]);
     expect(blockers({ ...on, styleMode: "draft" }, SURVEY, 4)).toEqual(["Learning the style needs a draft: pick one"]);
     expect(blockers({ ...on, styleMode: "draft", styleDraft: "d.md" }, SURVEY, 4)).toEqual([]);
     expect(blockers({ ...on, styleMode: "draft" }, DIGEST, 4)).toEqual([]);

@@ -13,6 +13,8 @@ def _check_lines(payload: DossierStylePayload) -> Iterator[Line]:
             yield out(f"  [copied] {key}: {run}\n")
     for key, state in payload["note_states"].items():
         yield out(f"  [note {state}] {key}\n")
+    for line in payload["unreadable"]:
+        yield out(f"  [unreadable] {line}\n")
 
 
 def style_lines(payload: DossierStylePayload) -> Iterator[Line]:

@@ -56,7 +56,7 @@ describe("the paper answer", () => {
     expect(texts("[data-usage-card]:first-child [data-cited] a")).toEqual(["§3.1 Motivation · line 12", "§Summary · line 79"]);
     expect(hrefs("[data-usage-card]:first-child [data-cited] a")[0]).toBe(`/drafts/${STALENESS}?line=12&key=${SYNC}&${ASKED}`);
     expect(hrefOf(link("Evidence block", card(0)))).toBe(`/drafts/${STALENESS}/-/dossier/evidence.md?key=${SYNC}&${ASKED}&line=13`);
-    expect(hrefOf(link("Support review", card(0)))).toBe(`/drafts/${STALENESS}/-/reviews/support?key=${SYNC}&${ASKED}`);
+    expect(hrefOf(link("Support review", card(0)))).toBe(`/drafts/${STALENESS}?step=checks&check=support&key=${SYNC}&${ASKED}`);
     expect(hrefOf(link(STALENESS, card(0)))).toBe(`/drafts/${STALENESS}?key=${SYNC}&${ASKED}`);
   });
 
@@ -112,7 +112,7 @@ describe("the draft answer", () => {
     await resultsAt(`/corpus/usage?draft=${SURVEY}&ask=1`);
     const usage = "usage=draft=dt-overview%2Fsurvey&ask=1";
     expect(document.querySelector("[data-usage-draft] h2")!.textContent).toBe(SURVEY);
-    expect(["Open draft", "Dossier", "Reviews"].map((label) => hrefOf(link(label)))).toEqual([`/drafts/${SURVEY}?${usage}`, `/drafts/${SURVEY}/-/dossier?${usage}`, `/drafts/${SURVEY}/-/reviews?${usage}`]);
+    expect(["Open draft", "Dossier", "Checks"].map((label) => hrefOf(link(label)))).toEqual([`/drafts/${SURVEY}?${usage}`, `/drafts/${SURVEY}/-/dossier?${usage}`, `/drafts/${SURVEY}?step=checks&${usage}`]);
     expect(texts("[data-usage-draft] th")).toEqual(["Paper", "Verdict", "Cited in", "Dossier"]);
   });
 

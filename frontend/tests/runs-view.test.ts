@@ -9,7 +9,7 @@ import * as authored from "@/authored/confirm";
 import RunsView from "@/runs/RunsView.vue";
 import { isText, labelFor, resolve, sent } from "@/runs/runs";
 import { useConsoleStore } from "@/stores/console";
-import { type Run, stepOf } from "@/workspace/catalogue";
+import { CHECK_RUNS, type Run } from "@/workspace/catalogue";
 
 import { DRAFT, KEY } from "./steps-data";
 
@@ -18,7 +18,7 @@ vi.mock("@/api/outputs", () => ({ postWrite: vi.fn(), getOutput: vi.fn() }));
 vi.mock("@/authored/confirm", () => ({ confirmThen: vi.fn() }));
 
 const FIXED = { draft: DRAFT, drafts: [DRAFT], input_path: DRAFT };
-const VERBATIM = stepOf("verbatim")!.runs;
+const VERBATIM = CHECK_RUNS.verbatim!;
 const SCANNED = { verb: "review verbatim scan", command: "python -m chitragupta.review verbatim scan x --json", written: { md: "/p/content/review/x.verbatim.md", json: "/p/content/review/x.verbatim.json" }, notes: [] };
 const mounted: { unmount(): void }[] = [];
 
@@ -56,7 +56,7 @@ afterEach(() => {
 describe("a step's runs", () => {
   it("draws one button per command, in words, and none for a single command", async () => {
     const wrapper = await shown(VERBATIM);
-    expect(wrapper.findAll("[data-run]").map((found) => found.text())).toEqual(["Scan", "File scan report", "Overlap", "Locate…", "Recheck", "Re-file the verbatim report", "Verbatim cards"]);
+    expect(wrapper.findAll("[data-run]").map((found) => found.text())).toEqual(["Scan", "File the report", "Text overlap…", "Locate…", "Recheck", "Re-file the verbatim report", "Verbatim cards"]);
     expect(wrapper.find("[data-run-form]").exists()).toBe(false);
     const single = await shown(["GET /api/draft/style"]);
     expect(single.find("[data-run]").exists()).toBe(false);
@@ -79,6 +79,23 @@ describe("a step's runs", () => {
     expect(useConsoleStore().last!.command).toBe("chitragupta review verbatim scan x");
     expect(wrapper.find('[data-run="POST /api/review/verbatim/scan/write"]').attributes("aria-pressed")).toBe("true");
     expect(wrapper.find('[data-field="min_run"] label').text()).toBe("Min run");
+  });
+
+  it("keeps the pressed command's focus while it runs, and starts no other", async () => {
+    const wrapper = await shown(VERBATIM);
+    let answer!: (payload: typeof SCANNED) => void;
+    vi.mocked(outputs.postWrite).mockReturnValueOnce(new Promise((done) => (answer = done)));
+    const scan = wrapper.find<HTMLButtonElement>('[data-run="POST /api/review/verbatim/scan/write"]');
+    scan.element.focus();
+    await scan.trigger("click");
+    await settled();
+    expect([scan.attributes("disabled"), scan.attributes("aria-disabled"), document.activeElement]).toEqual([undefined, "true", scan.element]);
+    await wrapper.find('[data-run="GET /api/review/verbatim/overlap"]').trigger("click");
+    await settled();
+    expect(wrapper.find("[data-run-form]").attributes("data-for")).toBe("POST /api/review/verbatim/scan/write");
+    answer(SCANNED);
+    await settled();
+    expect(scan.attributes("aria-disabled")).toBeUndefined();
   });
 
   it("waits for a command's required values, focusing its form, and prints a read to the console", async () => {
@@ -117,14 +134,14 @@ describe("a step's runs", () => {
   });
 
   it("posts a tier-4 write only through its confirmation, and does nothing when it is cancelled", async () => {
-    const wrapper = await shown(["POST /api/draft/dossier/snapshot"]);
-    await wrapper.find("#command-field-label").setValue("before");
+    const wrapper = await shown(["POST /api/draft/dossier/declare-author"]);
+    await wrapper.find("#command-field-author").setValue("ben");
     vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
     await wrapper.find("form").trigger("submit");
     await settled();
-    expect(authored.confirmThen).toHaveBeenCalledWith("/api/draft/dossier/snapshot", { draft: DRAFT, label: "before" }, { action: "Snapshot" });
+    expect(authored.confirmThen).toHaveBeenCalledWith("/api/draft/dossier/declare-author", { draft: DRAFT, author: "ben" }, { action: "Declare author" });
     expect(wrapper.emitted("wrote")).toBeUndefined();
-    vi.mocked(authored.confirmThen).mockResolvedValueOnce({ payload: { verb: "draft dossier snapshot", snapshot: "005-before" }, snapshot: null, gate: null });
+    vi.mocked(authored.confirmThen).mockResolvedValueOnce({ payload: { verb: "draft dossier declare-author" }, snapshot: null, gate: null });
     await wrapper.find("form").trigger("submit");
     await settled();
     expect(wrapper.emitted("wrote")).toHaveLength(1);
@@ -132,8 +149,8 @@ describe("a step's runs", () => {
     expect(outputs.postWrite).not.toHaveBeenCalled();
   });
 
-  it("switches figure conventions on only through the confirmation", async () => {
-    const wrapper = await shown(stepOf("figure-conventions")!.runs);
+  it("runs a write that asks only through the confirmation", async () => {
+    const wrapper = await shown(["POST /api/draft/dossier/figure-conventions"]);
     vi.mocked(authored.confirmThen).mockResolvedValueOnce(null);
     await button(wrapper, "Switch on figure conventions").trigger("click");
     await settled();

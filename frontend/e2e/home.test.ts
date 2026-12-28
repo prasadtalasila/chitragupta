@@ -87,7 +87,7 @@ describe("the way home, on a copy of the sample project with a stand-in Claude C
     [`#/paper/${PAPERS[0]}`, "reader", "corpus"],
     [`#/drafts/${DRAFT}`, "draft", "home"],
     [`#/drafts/${DRAFT}/-/dossier`, "dossier", "home"],
-    [`#/drafts/${DRAFT}/-/reviews`, "review", "home"],
+    [`#/drafts/${DRAFT}/-/reviews`, "draft", "home"],
     ["#/book/content/drafts/twin-basics", "book", "home"],
     ["#/activity", "activity", "activity"],
   ];

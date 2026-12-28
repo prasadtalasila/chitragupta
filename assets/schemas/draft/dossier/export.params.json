@@ -22,7 +22,18 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "Archive path (default: drafts-<name>-<date>.tar.gz)"
+      "help": "Archive path (default: drafts-<name>-<date>.tar.gz, with -v001 after the name for --at, and -2 before .tar.gz if that name is taken)"
+    },
+    {
+      "dest": "at",
+      "flag": "--at",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Back up only this version of the one draft named: its number, label or directory name (see `versions`). Not with --with-rendered"
     },
     {
       "dest": "with_rendered",

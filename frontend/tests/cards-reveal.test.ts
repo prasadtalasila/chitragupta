@@ -159,6 +159,24 @@ describe("bringing a card's focused control into view", () => {
     expect(scrolled).toBe(before);
   });
 
+  it("turns the text for one finger, and leaves a pinch to the browser", async () => {
+    await opened();
+    const box = one(LIST).parentElement!;
+    const touch = (type: string, ...at: number[]) => box.dispatchEvent(Object.assign(new Event(type), { touches: at.map((clientY) => ({ clientY })) }));
+    touch("touchstart", 300);
+    touch("touchmove", 280);
+    expect(scrolled).toBe(20);
+    touch("touchstart", 280, 100);
+    touch("touchmove", 200, 180);
+    touch("touchmove", 150);
+    expect(scrolled).toBe(20);
+    touch("touchmove", 140);
+    expect(scrolled).toBe(30);
+    touch("touchmove", 120, 90);
+    touch("touchmove", 60);
+    expect(scrolled).toBe(30);
+  });
+
   it("leaves the cards under the text, and cards whose text has not loaded, to the browser", async () => {
     await opened(600);
     toggle("n3").focus();

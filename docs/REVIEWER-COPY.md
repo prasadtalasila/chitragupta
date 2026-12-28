@@ -30,14 +30,21 @@ top-level files to
 `draft dossier rollback` can put all of it back
 ([Rolling back to any version](DRAFT-ITERATION.md#-rolling-back-to-any-version)).
 
-- **Snapshots are numbered** `001`, `002`, and so on. A named one is
-  always taken, even when the draft has not changed since the last.
-- **The label is required.** It must contain an unaccented letter or a
-  digit, must not be all digits (so `--against 3` always means version
-  3), and must not repeat an earlier label.
+- **Snapshots are numbered** `001`, `002`, and so on. None is taken when
+  the latest is one you named yourself and holds the same draft, figures and
+  dossier: the command says so and names that version. Your new label is then
+  not kept, so use the one it has. After a version a skill, `mark-revision` or
+  the webapp left, and while an agent's run is open on the draft, yours is
+  always taken.
+- **A version keeps no pictures**, such as a `.png` the draft shows, and
+  nothing beside the draft but those `.tex` and `.txt` files. A changed
+  picture is no new version, and a rollback does not bring the old one back.
+- **The label is required.** It must hold a Latin letter, accented or not,
+  or two groups of digits, such as `2026-12`. A number alone is refused (so
+  `--against 3` always means version 3), and so is a label used before.
 - **Others are taken for you**: an unlabelled one by every
-  `dossier mark-revision` when the draft or its dossier changed, and
-  others by the webapp, carries, rollbacks, `draft style fix` and
+  `dossier mark-revision` when the draft, its figures or its dossier
+  changed, and others by the webapp, carries, rollbacks, `draft style fix` and
   finished skills
   ([which, and when](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)).
 
@@ -53,7 +60,8 @@ chitragupta draft dossier versions content/drafts/dt-overview/survey.md
 ```
 
 Snapshots live in the dossier, inside the project. To keep a copy outside
-it, use `chitragupta draft dossier export` ([MIGRATION.md](MIGRATION.md)).
+it, use `chitragupta draft dossier export`, with `--at` for one version
+alone ([MIGRATION.md](MIGRATION.md)).
 
 ## 🔍 Compare two versions
 

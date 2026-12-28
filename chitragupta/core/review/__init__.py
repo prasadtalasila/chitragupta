@@ -17,7 +17,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core import events, results
 from chitragupta.core.envelope import Envelope, version
 from chitragupta.core.refusals import Conflict
-from chitragupta.core.review._paths import report_dir, require_reviewable, reviewable
+from chitragupta.core.review._paths import report_dir, report_name, require_reviewable, reviewable
 
 # Value is the suffix between the draft's stem and the extension (survey.provenance.md).
 AIDS = {
@@ -63,7 +63,7 @@ class ReportReady(TypedDict):
 def report_path(draft: Path, aid: str, suffix: str = "md") -> Path:
     if aid not in AIDS:
         raise ValueError(f"Unknown review aid {aid!r}; expected one of {sorted(AIDS)}.")
-    return report_dir(draft) / f"{Path(draft).stem}.{aid}.{suffix}"
+    return report_dir(draft) / report_name(draft, aid, suffix)
 
 
 def filed_formats(draft: Path, aid: str) -> list[str]:

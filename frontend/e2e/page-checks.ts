@@ -1,8 +1,10 @@
 import type { HTTPRequest, Page } from "puppeteer-core";
 
+export { answered, pressWhatShows } from "./presses";
+
 // The server still runs what the page before a reload asked for, refuses the new page's beside it, and the page asks
-// again. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
-const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/provenance/recheck"];
+// again; Versions left and opened again does the same with its list of backups. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
+const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/provenance/recheck", "/api/draft/dossier/backups"];
 const LEAVING = "chitragupta-e2e: leaving";
 // How long before a navigation's own request Firefox may report the aborts it causes.
 const LEAVING_MS = 1_000;
@@ -247,10 +249,30 @@ export async function tooltip(page: Page, said: string): Promise<void> {
 export async function clickTool(page: Page, id: string): Promise<void> {
   const bar = '[role="toolbar"][aria-label="Draft"]';
   const [inRow, more, item] = [`${bar} [data-tool-id="${id}"] [data-tool]`, `${bar} [data-more]`, `[data-more-item="${id}"]`];
-  await page.waitForSelector(`${inRow}, ${more}`, { visible: true });
-  if (await page.$(inRow)) return page.locator(inRow).click();
-  await page.locator(more).click();
-  await page.locator(item).click();
+  const press = async () => {
+    await page.waitForSelector(`${inRow}, ${more}`, { visible: true });
+    if (await page.$(inRow)) return page.locator(inRow).click();
+    await page.locator(more).click();
+    await page.locator(item).click();
+  };
+  await saying(page, press(), draftTools);
+}
+
+// What a press on a draft's toolbar met: each tool, the open menus, who the agent writes, the draft shown and the last requests.
+export function draftTools(): unknown {
+  const shows = (found: Element) => found.checkVisibility({ visibilityProperty: true });
+  const words = (selector: string) => document.querySelector(selector)?.textContent?.trim() ?? null;
+  return {
+    tools: [...document.querySelectorAll<HTMLButtonElement>("[data-tool]")].map((tool) => `${tool.textContent?.trim() || tool.ariaLabel}: ${shows(tool) ? "shown" : "hidden"}${tool.disabled ? ", disabled" : ""}${tool.ariaExpanded === "true" ? ", open" : ""}`),
+    menus: [...document.querySelectorAll('[role="dialog"], [data-more-menu]')].map((menu) => menu.textContent?.trim().slice(0, 120)),
+    agent: words("[data-agent-grant]"),
+    held: words("[data-held]"),
+    at: location.hash,
+    // No text means that no dossier lists the draft yet.
+    listed: document.querySelector("[data-document]") !== null,
+    focus: document.activeElement?.textContent?.trim().slice(0, 40),
+    asked: performance.getEntriesByType("resource").slice(-6).map((entry) => `${new URL(entry.name).pathname} ${Math.round(performance.now() - entry.startTime)} ms ago`),
+  };
 }
 
 // A wait that runs out says what the page showed then, so the next failure names its cause. It adds no listener.

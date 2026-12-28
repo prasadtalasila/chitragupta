@@ -80,6 +80,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "digest": "how much of a verbatim digest is not the sources' own words?",
             "authorship": "who wrote the words, equations, code and figures?",
             "activity": "what changed in each draft, and which reviews are now stale?",
+            "results": "what every check of this draft last found, from the filed reports",
             "sources": "the passage and score beside each citation, from the filed reports",
             "candidates": "each section's uncited candidates, from the filed coverage report",
             "uncited-cards": "each uncited sentence, with a source search and an accept command",
@@ -110,6 +111,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         "start, check and look at one figure, and keep the house block current"
         " -- sync, check, new, look",
         {
+            "list": "a draft's figures, each with its house style's state and its picture",
             "sync": "stamp, refresh and report the block in figure files",
             "new": "start a figure from a layout's scaffold",
             "look": "see one figure as it will print",

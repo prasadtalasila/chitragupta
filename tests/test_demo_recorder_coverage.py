@@ -52,6 +52,6 @@ def test_the_feature_reader_finds_every_corpus_view_and_draft_step():
     assert len(plain) >= declared - 5 and plain
     assert entries
     catalogue = (FRONTEND / "workspace" / "catalogue.ts").read_text(encoding="utf-8")
-    steps = re.findall(r'^ {2}(?:step|report)\("([a-z-]+)"', catalogue, re.M)
-    assert len(steps) >= 40
+    steps = re.findall(r'^ {2}(?:step|report)\(\s*"([a-z-]+)"', catalogue, re.M)
+    assert steps and len(steps) == len(re.findall(r"^ {2}(?:step|report)\(", catalogue, re.M))
     assert "matchAll" in features

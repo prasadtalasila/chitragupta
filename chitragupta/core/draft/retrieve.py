@@ -215,7 +215,7 @@ def build_retrieve_evidence(
     try:
         passages = evidence(citekey, query, chars, windows)
     except KeyError as exc:
-        raise NotFound(str(exc)) from exc
+        raise NotFound(exc.args[0]) from exc
     resolver = figure_refs.Resolver()
     shown = RetrieveEvidencePayload(
         query=query,

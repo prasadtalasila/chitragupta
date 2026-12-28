@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._citekeys import MARK, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._create import _REJECTED_TEMPLATE
+from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import _filed_reports
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES, cited_citekeys
@@ -41,7 +42,7 @@ def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[i
     require_own_dossier(draft)
     path = dossier_dir(draft) / REJECTED_MD
     held = read_held(path)
-    lines = [] if held is None else held.decode("utf-8").splitlines(keepends=True)
+    lines = [] if held is None else decoded(held, path).splitlines(keepends=True)
     known = (known_citekeys() or set()) | {citekey}
     mine, theirs = [], []
     for index, line in enumerate(lines):

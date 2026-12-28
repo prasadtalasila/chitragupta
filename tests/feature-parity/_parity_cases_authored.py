@@ -83,6 +83,19 @@ CASES = (
         "--label",
         "before",
     ),
+    _dossier(
+        16,
+        "snapshot",
+        {"draft": SURVEY, "label": "before", "new_revision": True},
+        *("snapshot", SURVEY, "--label", "before", "--new-revision"),
+    ),
+    _dossier(
+        16,
+        "snapshot",
+        {"draft": SURVEY, "label": "again", "new_revision": True},
+        *("snapshot", SURVEY, "--label", "again", "--new-revision"),
+        setup="held",
+    ),
     _dossier(18, "stamp", {"draft": SURVEY}, "stamp", SURVEY),
     _dossier(98, "skeleton", {"draft": PAPER}, "skeleton", PAPER),
     _dossier(15, "apply-renames", {"draft": SURVEY}, "apply-renames", SURVEY),
@@ -101,6 +114,13 @@ CASES = (
         vale=True,
     ),
     _dossier(
+        100,
+        "style/from",
+        {"draft": SURVEY, "from_spec": PAPERS.split(",")},
+        *("style", SURVEY, "--from", PAPERS.split(",")[0], "--from", PAPERS.split(",")[1]),
+        vale=True,
+    ),
+    _dossier(
         32,
         "restore/force",
         {"archive": "{archive}"},
@@ -108,6 +128,7 @@ CASES = (
         "{archive}",
         "--force",
         setup="export",
+        differs="restore",
     ),
     _dossier(
         112,

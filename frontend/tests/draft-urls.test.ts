@@ -20,7 +20,6 @@ describe("draftUrl", () => {
     [["dt-overview/survey"], "/drafts/dt-overview/survey"],
     [["dt-overview/survey", "dossier"], "/drafts/dt-overview/survey/-/dossier"],
     [["dt-overview/survey", "dossier", "evidence.md"], "/drafts/dt-overview/survey/-/dossier/evidence.md"],
-    [["dt-overview/survey", "reviews", "agenda"], "/drafts/dt-overview/survey/-/reviews/agenda"],
     [["my topic/a draft"], "/drafts/my%20topic/a%20draft"],
     [["a/-/dossier"], "/drafts/a/%2D/dossier"],
   ] as const)("writes %j as %s", (args, url) => {
@@ -52,8 +51,19 @@ describe("the router", () => {
     expect([dossier.name, dossier.params.key, dossier.params.file]).toEqual(["dossier", key, "evidence.md"]);
     const bare = router.resolve(draftUrl(key, "dossier"));
     expect([bare.name, bare.params.key, bare.params.file]).toEqual(["dossier", key, undefined]);
-    const reviews = router.resolve(draftUrl(key, "reviews", "agenda"));
-    expect([reviews.name, reviews.params.key, reviews.params.kind]).toEqual(["reviews", key, "agenda"]);
+  });
+
+  it.each(KEYS)("sends the retired review page of %s to the draft's own", async (key) => {
+    const router = createAppRouter();
+    const old = (kind: string) => `${draftUrl(key)}/-/reviews${kind}`;
+    const landed = async (kind: string) => {
+      await router.push(old(kind));
+      const { params, query } = router.currentRoute.value;
+      return [params.key, query];
+    };
+    expect(await landed("")).toEqual([key, { step: "checks" }]);
+    expect(await landed("/agenda")).toEqual([key, { step: "report" }]);
+    expect(await landed("/a%20b?key=k")).toEqual([key, { step: "checks", check: "a b", key: "k" }]);
   });
 });
 

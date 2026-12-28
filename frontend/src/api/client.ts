@@ -120,6 +120,11 @@ export async function postJson<T>(path: string, body: unknown, validate?: Valida
   return validate ? validated(response, validate) : undefined;
 }
 
+// The file itself goes to fetch, never its bytes: it may be hundreds of megabytes.
+export async function postFile<T>(path: string, file: Blob, validate: Validator<T>, signal: AbortSignal): Promise<T> {
+  return validated(await request(path, { method: "POST", headers: { "Content-Type": "application/gzip" }, body: file, signal }), validate);
+}
+
 export type StreamReader = (onMessage: (message: SseMessage) => void) => Promise<void>;
 
 // Server-sent events over fetch, never EventSource, which cannot send the bearer header. No body is a GET.

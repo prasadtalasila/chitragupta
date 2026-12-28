@@ -35,7 +35,7 @@ let held: (() => void)[] | null = null;
 let failing = false;
 
 function sections() {
-  const body = { verb: "draft dossier sections", command: "c", version: "1", draft: SURVEY, citekeys: false, sections: SECTIONS_OF[disk]!, table: null, written: null, unattributed: [], notes: [] };
+  const body = { verb: "draft dossier sections", command: "c", version: "1", draft: SURVEY, citekeys: false, sections: SECTIONS_OF[disk]!, table: null, written: null, unattributed: [], recorded: [], notes: [] };
   if (failing) return Promise.reject(new TypeError("network"));
   if (!held) return answer(body);
   return new Promise((done) => held!.push(() => void answer(body).then(done)));

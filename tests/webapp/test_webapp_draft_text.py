@@ -180,6 +180,15 @@ def test_the_sessions_bound_to_a_draft_are_those_whose_binding_names_it(sessions
     assert sessions.bound_to("content/drafts/none.md") == []
 
 
+def test_a_read_says_a_session_holds_the_draft_and_nothing_where_none_does(project, client):
+    sessions = client.app.app.state.sessions
+    sessions._all.append(_Bound(SURVEY))
+    assert _read(client)["agent_bound"] is True
+    assert "agent_bound" not in _read(client, TRUST)
+    sessions._all.clear()
+    assert "agent_bound" not in _read(client)
+
+
 def _pending(project):
     return sorted((_files.folder(project / SURVEY) / "pending").glob("*.json"))
 

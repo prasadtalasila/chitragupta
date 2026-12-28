@@ -1,10 +1,10 @@
 import { defineStore } from "pinia";
-import { markRaw } from "vue";
 
+import { newControl, PATIENCE_MS } from "@/agent/control";
 import { type Choice, NO_CHOICE } from "@/agent/modelChoice";
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
 import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
-import { forgetSession, newTab, saveChoice, savedChoice, saveSession, savedSession, tabOf } from "@/agent/tab";
+import { forgetSession, newTab, saveChoice, savedChoice, saveSession, savedSession, sayHold, tabOf } from "@/agent/tab";
 import { answerApproval, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
@@ -14,12 +14,6 @@ import { useConnectionStore } from "@/stores/connection";
 import { useConsoleStore } from "@/stores/console";
 
 export type View = "superseded" | "error" | "offline" | "loading" | "empty" | "conversation";
-
-interface Control {
-  controller: AbortController | null;
-  timer: ReturnType<typeof setTimeout> | null;
-  attempt: number;
-}
 
 export const useAgentStore = defineStore("agent", {
   state: () => ({
@@ -40,9 +34,11 @@ export const useAgentStore = defineStore("agent", {
     rollbackNotice: null as string | null,
     earlier: false,
     superseded: false,
+    // The first session has taken longer than a page waits for it.
+    late: false,
     // Bumped per applied event, so the conversation can follow the stream without a deep watch.
     revision: 0,
-    control: markRaw<Control>({ controller: null, timer: null, attempt: 0 }),
+    control: newControl(),
   }),
   getters: {
     view(): View {
@@ -51,6 +47,22 @@ export const useAgentStore = defineStore("agent", {
       if (useConnectionStore().link === "offline") return "offline";
       if (!this.session || this.session.state === "starting") return "loading";
       return this.items.length ? "conversation" : "empty";
+    },
+    // A session may still come any moment, and say the agent writes a draft.
+    awaited(): boolean {
+      return this.session === null && this.view === "loading" && !this.late;
+    },
+    // The draft this tab's agent holds. A superseded tab hears no more of its session, so it knows of none.
+    holding(): string | null {
+      return this.superseded ? null : (this.session?.binding?.draft ?? null);
+    },
+    // Whether this tab may hand a draft over now.
+    canHand(): boolean {
+      return this.session !== null && !this.superseded && !this.choosing;
+    },
+    // Why not, where the button's own page does not already say.
+    cannotHand(): string | null {
+      return this.superseded ? "This conversation is open in another tab." : null;
     },
     waiting(): boolean {
       return this.pending.length > 0;
@@ -69,6 +81,7 @@ export const useAgentStore = defineStore("agent", {
     },
     async attach(): Promise<void> {
       this.detach();
+      this.control.patience ??= setTimeout(() => (this.late = true), PATIENCE_MS);
       const controller = new AbortController();
       this.control.controller = controller;
       let read: EventReader;
@@ -91,7 +104,9 @@ export const useAgentStore = defineStore("agent", {
       useConnectionStore().link = "connected";
       this.control.attempt = 0;
       if (event.kind === "session" && this.session === null) this.earlier = event.session_id !== null;
+      const held = this.session?.binding?.draft;
       if (!applyEvent(this.$state as Conversation, event)) return;
+      if (this.session?.binding?.draft !== held) sayHold(window);
       this.revision += 1;
       if (event.kind === "models" && event.fixed && event.choice.model) this.pick(event.choice);
       // Codex and OpenCode name a conversation before its first prompt; an empty one is not worth resuming.
@@ -199,7 +214,6 @@ export const useAgentStore = defineStore("agent", {
     async bind(draft: string | null): Promise<void> {
       if (this.choosing) return;
       this.choosing = true;
-      this.scopeNotice = null;
       try {
         await this.scoped(draft);
       } catch (error) {
@@ -211,6 +225,7 @@ export const useAgentStore = defineStore("agent", {
     // Hand to agent and Take back have no CLI command: the console names them as the webapp's own.
     async scoped(draft: string | null): Promise<void> {
       const what = draft === null ? "Take back" : `Hand ${draft} to the agent`;
+      this.scopeNotice = null;
       try {
         useConsoleStore().webapp(what, consoleText(await chooseScope(this.tab, draft)));
       } catch (error) {

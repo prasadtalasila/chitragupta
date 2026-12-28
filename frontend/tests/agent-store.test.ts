@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptToken } from "@/api/client";
 import { useAgentStore } from "@/stores/agent";
 import { useConnectionStore } from "@/stores/connection";
-import { SESSION_KEY, TAB_KEY } from "@/agent/tab";
+import { HOLD_KEY, SESSION_KEY, TAB_KEY } from "@/agent/tab";
 
 import { attached, server, SESSION, settle, withToken } from "./agent-server";
 
@@ -54,6 +54,24 @@ describe("attaching", () => {
     fake.latest().push({ kind: "prompt", seq: 3, agent: null, text: "hi", turn: 1 });
     await settle();
     expect(sessionStorage.getItem(SESSION_KEY)).toBe("s-1");
+  });
+
+  it("tells the browser's other tabs when its agent takes or lets go of a draft, and at no other time", async () => {
+    const written = vi.spyOn(Storage.prototype, "setItem");
+    const told = () => written.mock.calls.filter(([key]) => key === HOLD_KEY).length;
+    const { fake } = await attached();
+    const binding = { draft: "content/drafts/survey.md", new: false, snapshot: "s", gate: "unchecked" };
+    fake.latest().push({ kind: "prompt", seq: 2, agent: null, text: "hi", turn: 1 });
+    await settle();
+    expect(told()).toBe(0);
+    fake.latest().push({ ...SESSION, seq: 3, scope: "draft:content/drafts/survey.md", binding });
+    await settle();
+    expect(told()).toBe(1);
+    fake.latest().push({ ...SESSION, seq: 4, scope: "draft:content/drafts/survey.md", binding });
+    fake.latest().push({ ...SESSION, seq: 5 });
+    await settle();
+    expect(told()).toBe(2);
+    written.mockRestore();
   });
 
   it("notes that earlier turns are not shown when it joins a conversation already under way", async () => {

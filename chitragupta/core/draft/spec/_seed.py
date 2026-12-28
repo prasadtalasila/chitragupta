@@ -37,7 +37,7 @@ def _missing(declared: list[dict], path: Path) -> list[str]:
 
 def _append(path: Path, titles: list[str]) -> None:
     held = read_held(path)
-    text = "" if held is None else _as_read_text(held)
+    text = "" if held is None else _as_read_text(held, path)
     if text and not text.endswith("\n"):
         text += "\n"
     # A blank line first, or a heading glues onto a trailing comment.

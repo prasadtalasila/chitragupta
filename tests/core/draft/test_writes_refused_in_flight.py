@@ -23,6 +23,7 @@ from chitragupta.core.draft.dossier import (
     _style,
     _style_scope,
     _versions,
+    _versions_commands,
     dossier_dir,
 )
 from chitragupta.core.draft.dossier._outline import Pick
@@ -260,3 +261,15 @@ def test_a_style_fix_is_refused_before_its_snapshot(draft, monkeypatch):
     count = len(_versions.list_versions(draft))
     _refused("The style fix", draft, lambda: style_actions.build_style_fix(str(draft), "x1"))
     assert len(_versions.list_versions(draft)) == count
+
+
+def test_a_snapshot_with_a_new_revision_is_refused_before_the_version(draft):
+    target = dossier_dir(draft) / "retrieval.md"
+    _refused(
+        "The snapshot",
+        target,
+        lambda: _versions_commands.build_dossier_snapshot(str(draft), "sent", new_revision=True),
+    )
+    assert _versions.list_versions(draft) == []
+    _versions_commands.build_dossier_snapshot(str(draft), "sent")
+    assert len(_versions.list_versions(draft)) == 1

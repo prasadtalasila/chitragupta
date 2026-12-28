@@ -332,6 +332,16 @@ class TestVerbs:
         )
         assert document["verb"] == "draft style fix"
 
+    def test_dismiss_finds_an_id_only_the_language_given_lists(self, vale_draft, monkeypatch):
+        _, (ident, _other) = ids(vale_draft)
+        ran = style_check.run_vale
+        monkeypatch.setattr(
+            style_check, "run_vale", lambda draft, tag: ran(draft, tag) if tag == "en-US" else []
+        )
+        assert style.main(["dismiss", str(vale_draft), ident]) == 2
+        assert style.main(["dismiss", str(vale_draft), ident, "--language", "en-US"]) == 0
+        assert list(style_dismissed.read(vale_draft)) == [ident]
+
     def test_dismiss_text_is_rendered_from_its_document(self, vale_draft, capsys):
         _, occurrences = ids(vale_draft)
         document = assert_same_dict(

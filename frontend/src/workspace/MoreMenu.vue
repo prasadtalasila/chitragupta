@@ -8,7 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import type { MenuAction } from "./moreActions";
 
-const { variant = "outline" } = defineProps<{ actions: readonly MenuAction[]; variant?: "outline" | "secondary" }>();
+// `pending`: what waits in here and is marked nowhere else.
+const { variant = "outline" } = defineProps<{ actions: readonly MenuAction[]; pending?: string | null; variant?: "outline" | "secondary" }>();
 const open = ref(false);
 const forming = ref(false);
 const trigger = ref<InstanceType<typeof Button> | null>(null);
@@ -31,17 +32,18 @@ async function closed(): Promise<void> {
   open.value = true;
 }
 
-defineExpose({ focus: () => (trigger.value!.$el as HTMLElement).focus() });
+defineExpose({ open, focus: () => (trigger.value!.$el as HTMLElement).focus() });
 </script>
 
 <template>
   <Popover v-model:open="open">
     <PopoverTrigger as-child>
-      <Button ref="trigger" data-tool data-more size="sm" :variant="variant" aria-label="More actions"><Ellipsis aria-hidden="true" /></Button>
+      <Button ref="trigger" data-tool data-more size="sm" :variant="variant" class="relative" :aria-label="pending ? `More actions, ${pending} pending` : 'More actions'"><Ellipsis aria-hidden="true" /><span v-if="pending" data-more-sign aria-hidden="true" class="border-foreground absolute end-1 top-1 size-1.5 rounded-full border" /></Button>
     </PopoverTrigger>
     <PopoverContent data-more-menu align="end" :collision-padding="16" aria-label="More actions" :class="forming ? 'w-[min(26rem,calc(100vw-2rem))] p-4 text-sm' : 'flex w-64 flex-col gap-1 p-1'" @close-auto-focus="closed">
       <slot v-if="forming" name="form" :done="() => (open = false)" />
       <template v-for="action in actions" v-else :key="action.id">
+        <hr v-if="action.apart && action !== actions[0]">
         <p v-if="action.heading" class="text-muted-foreground border-t px-3 pt-2 text-xs">{{ action.heading }}</p>
         <component
           :is="action.pressed === undefined ? Button : ToggleButton"

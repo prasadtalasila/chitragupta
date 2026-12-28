@@ -262,8 +262,16 @@ class TestBuildDossierSnapshot:
             "snapshot": "001-sent-to-supervisor",
             "number": 1,
             "label": "sent to supervisor",
+            "taken": True,
+            "said": f"Snapshot 001-sent-to-supervisor of {dossier.draft_relpath(draft)}",
             "notes": [],
         }
+
+    def test_the_command_names_the_new_revision(self, isolated_config):
+        payload = _versions_commands.build_dossier_snapshot(
+            str(versioned_draft()), "a", new_revision=True
+        )
+        assert payload["command"].endswith("--label a --new-revision --json")
 
 
 class TestBuildDossierSections:

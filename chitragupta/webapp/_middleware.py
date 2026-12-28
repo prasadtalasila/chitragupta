@@ -3,10 +3,13 @@
 Not BaseHTTPMiddleware, which mishandles streamed responses.
 """
 
+import json
 import logging
 import secrets
 from collections.abc import Awaitable, Callable
 
+from chitragupta.core import refusals
+from chitragupta.core.results import RefusalBody, RouteRefusal
 from chitragupta.webapp._guards import Refusal, header_map, is_api, run_checks
 
 log = logging.getLogger(__name__)
@@ -44,6 +47,12 @@ def _headers_for(path: str, existing: list, nonce: str | None = None) -> list:
     return [h for h in existing if h[0].lower() not in names] + ours
 
 
+def _document(said: str) -> bytes:
+    core = refusals.Refusal
+    body = RefusalBody(reason=core.REASON, message=said, exit_code=core.exit_code)
+    return json.dumps(RouteRefusal(refusal=body)).encode("utf-8")
+
+
 class GuardMiddleware:
     def __init__(self, app, *, port: int, token: str) -> None:
         self.app = app
@@ -70,9 +79,13 @@ class GuardMiddleware:
     @staticmethod
     async def _refuse(path: str, refusal: Refusal, send) -> None:
         log.debug("refused %s: %s %s", path, refusal.status, refusal.reason)
-        headers = _headers_for(path, [(b"content-length", b"0")])
+        body, own = b"", []
+        if refusal.said:
+            body, own = _document(refusal.said), [(b"content-type", b"application/json")]
+        length = (b"content-length", str(len(body)).encode("latin-1"))
+        headers = _headers_for(path, [length, *own])
         await send({"type": "http.response.start", "status": refusal.status, "headers": headers})
-        await send({"type": "http.response.body", "body": b""})
+        await send({"type": "http.response.body", "body": body})
 
     @staticmethod
     def _wrap(path: str, send, nonce: str | None) -> Callable[[dict], Awaitable[None]]:

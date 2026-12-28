@@ -53,7 +53,7 @@ export const useQuerySummaryStore = defineStore("querySummary", () => {
   const saved = computed(() => query.kept && (filed.value || told.value!.state !== "done"));
 
   const cannotAsk = computed<string | null>(() => {
-    return notReady(asking.value) ?? (agent.session!.binding ? "The conversation is handed a draft. Take it back first." : null);
+    return notReady(asking.value) ?? (agent.holding !== null ? "The conversation is handed a draft. Take it back first." : null);
   });
 
   async function ask(): Promise<void> {

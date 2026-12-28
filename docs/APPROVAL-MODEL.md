@@ -101,6 +101,11 @@ Only a person changes the scope file:
 3. To move the grant, press Hand to agent on another draft's toolbar,
    and confirm a dialog naming both drafts.
 
+Handing over a draft with unsaved text asks to save it first. While a draft
+is handed over, the webapp shows it and the four dossier files a person may
+edit in Read only, in every tab, until **Take back**
+([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-while-the-agent-holds-the-draft)).
+
 The Agent pane's header shows "Writes:" and the bound draft, or *Reads
 only*. The first bind takes a `dossier snapshot`, and `draft gate` runs
 after every change to the draft, so a bad session can be
@@ -306,8 +311,8 @@ that asks every time keeps its own card. A search query is a word too:
 one spelled exactly `.env`, `.git` or `config.toml` is refused, and
 `"git workflows"` or `environment` is not.
 
-The tier table has 158 rows (112 commands, 46 flag-selected modes) in
-five classes: 66 read, 27 regenerable output, 4 pipeline writers, 57
+The tier table has 162 rows (116 commands, 46 flag-selected modes) in
+five classes: 70 read, 27 regenerable output, 4 pipeline writers, 57
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
@@ -507,7 +512,8 @@ Only commands write `outline.md`
 (the person's picks) and `versions/` (what a rollback trusts). Any other
 write asks.
 
-You may edit `outline.md` yourself in Prepare › Outline. Its save goes
+You may edit `outline.md` yourself in Prepare › Outline, while the draft
+is not handed over. Its save goes
 through `/api/draft/dossier/file`, which refuses while the bound agent
 has a turn or a background subagent running, or a card waiting, and
 while its rollback runs. A pick

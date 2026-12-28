@@ -92,11 +92,9 @@ class TestTheDocumentDescribesTheRegisterCorrectly:
             "docs/TECHNICAL-DEBT.md names these as currently-open register debt, "
             "but tests/test_code_standards_scan.py no longer lists them:"
             + "".join(f"\n  {name}" for name in missing)
-            + "\n\nThe register is the authority. If the debt was paid, mark the "
-            "entry resolved -- '**Resolved' as the first line of its Tier 1 "
-            "subsection body, or '~~...~~ **Done**' for a 'What to take first' "
-            "item -- rather than deleting the section, which the document keeps "
-            "as the record of what a split was measured against."
+            + "\n\nThe register is the authority. If the debt was paid, delete the "
+            "entry, as the page's own rule says: the pull request that paid it is "
+            "the record of what it cost."
         )
 
     def test_the_stated_register_sizes_match_the_registers(self, debt_doc):

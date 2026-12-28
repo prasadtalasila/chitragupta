@@ -40,7 +40,7 @@ describe("convert", () => {
   it("turns a fixture doc into a fragment the page's policy admits", () => {
     const { html: out, assets } = html(FIXTURE);
     expect(out).toContain('<h1 id="help--a-guide">🧭 A guide</h1>');
-    expect(out).toContain('<div class="help-table" tabindex="0"><table>');
+    expect(out).toContain('<div class="help-table" tabindex="0" role="region" aria-label="Table"><table>');
     expect(out).toContain('<th class="align-right">Count</th>');
     expect(out).toContain('<td class="align-right">1</td>');
     expect(out).not.toContain("style=");

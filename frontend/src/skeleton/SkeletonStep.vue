@@ -11,6 +11,7 @@ import DraftDocument from "@/workspace/DraftDocument.vue";
 import DraftToolbar from "@/workspace/DraftToolbar.vue";
 import type { Mode } from "@/workspace/modes";
 
+import SkeletonMore from "./SkeletonMore.vue";
 import SkeletonRecord from "./SkeletonRecord.vue";
 import SkeletonStrip from "./SkeletonStrip.vue";
 
@@ -21,6 +22,8 @@ const shown = ref<InstanceType<typeof DraftDocument> | null>(null);
 const dirty = ref(buffers.has(bufferKey(props.draft)));
 const problem = ref<string | null>(null);
 const stage = computed(() => props.entry?.stage ?? null);
+// A draft whose prose is written has no stage left to record by hand.
+const staged = computed(() => props.entry !== null && stage.value !== "draft" && stage.value !== "revised");
 const askable = computed(() => props.bare && stage.value === null && GENRES.some(({ id, skeleton }) => skeleton && id === props.entry?.genre));
 
 async function plan(): Promise<void> {
@@ -37,26 +40,32 @@ defineExpose({ reload: () => shown.value?.reload() });
 </script>
 
 <template>
-  <p v-if="!entry" role="status" class="text-sm">Loading the draft's steps…</p>
-  <div v-else-if="stage === 'skeleton'" class="flex h-full min-h-0 flex-col gap-2">
-    <SkeletonStrip :draft="draft" :dirty="dirty" :expect="shown?.fingerprint() ?? ''" @kept="emit('changed')" />
-    <DraftDocument ref="shown" :draft="draft" :mode="mode" skeleton class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')" @dirty="dirty = $event">
-      <template #toolbar="{ fits, carry, carryBlocked, expect, editInView }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
+  <div class="flex h-full min-h-0 flex-col gap-2">
+    <p v-if="!entry" role="status" class="text-sm">Loading the draft's steps…</p>
+    <div v-else-if="stage === 'skeleton'" class="flex min-h-0 flex-1 flex-col gap-2">
+      <SkeletonStrip :draft="draft" :dirty="dirty" :expect="shown?.fingerprint() ?? ''" @kept="emit('changed')">
+        <!-- Not under the editor, where it would cut the last card off. -->
+        <SkeletonMore :draft="draft" :dirty="dirty" @wrote="emit('changed')" />
+      </SkeletonStrip>
+      <DraftDocument ref="shown" :draft="draft" :mode="mode" skeleton class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')" @dirty="dirty = $event">
+        <template #toolbar="{ fits, carry, carryBlocked, expect, reading, editInView }">
+          <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :reading="reading" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
+        </template>
+      </DraftDocument>
+    </div>
+    <SkeletonRecord v-else-if="entry.skeleton" :key="draft" :draft="draft" :expanding="stage === 'expanding'" class="min-h-0 flex-1" @changed="emit('changed')" />
+    <section v-else data-no-skeleton aria-labelledby="no-skeleton" class="mx-auto mt-6 flex w-full max-w-xl flex-col items-start gap-3 p-4 text-sm">
+      <template v-if="stage === 'skeleton-planned'">
+        <h3 id="no-skeleton" class="text-lg font-semibold">The skeleton is not written yet</h3>
+        <p class="text-muted-foreground">Prepare the scope and the outline, then hand the draft to the agent. It writes one point and one cited sentence per paragraph, and stops there for you.</p>
       </template>
-    </DraftDocument>
+      <template v-else>
+        <h3 id="no-skeleton" class="text-lg font-semibold">This draft has no skeleton</h3>
+        <p class="text-muted-foreground">A skeleton is the draft's points alone, which you cut and reorder before any prose is written. It is optional.</p>
+        <Button v-if="askable" size="sm" data-plan-skeleton @click="plan">Ask for a skeleton first</Button>
+        <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
+      </template>
+    </section>
+    <SkeletonMore v-if="staged && stage !== 'skeleton'" :draft="draft" :dirty="dirty" @wrote="emit('changed')" />
   </div>
-  <SkeletonRecord v-else-if="entry.skeleton" :key="draft" :draft="draft" :expanding="stage === 'expanding'" @changed="emit('changed')" />
-  <section v-else data-no-skeleton aria-labelledby="no-skeleton" class="mx-auto mt-6 flex w-full max-w-xl flex-col items-start gap-3 p-4 text-sm">
-    <template v-if="stage === 'skeleton-planned'">
-      <h3 id="no-skeleton" class="text-lg font-semibold">The skeleton is not written yet</h3>
-      <p class="text-muted-foreground">Prepare the scope and the outline, then hand the draft to the agent. It writes one point and one cited sentence per paragraph, and stops there for you.</p>
-    </template>
-    <template v-else>
-      <h3 id="no-skeleton" class="text-lg font-semibold">This draft has no skeleton</h3>
-      <p class="text-muted-foreground">A skeleton is the draft's points alone, which you cut and reorder before any prose is written. It is optional.</p>
-      <Button v-if="askable" size="sm" data-plan-skeleton @click="plan">Ask for a skeleton first</Button>
-      <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
-    </template>
-  </section>
 </template>

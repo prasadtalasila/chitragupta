@@ -4,7 +4,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { writeAsAnaAndBen } from "./authors-kit";
-import { go, launchSample, openWide, OVERVIEW, PAPERS, READ, ROOT, SECOND, shot, SHOTS, SLOW, SURVEY, WEB } from "./docs-shots";
+import { clearConsole, go, launchSample, openWide, OVERVIEW, PAPERS, READ, ROOT, SECOND, shot, SHOTS, SLOW, SURVEY, WEB } from "./docs-shots";
 import { type App, pythonPath } from "./harness";
 import { clickTool } from "./page-checks";
 
@@ -52,9 +52,19 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
 
   afterAll(() => app?.close());
 
-  it("Backup › Versions", { timeout: SLOW }, async () => {
-    await go(page, "#/drafts/dt-overview/survey?step=versions", "[data-versions] [data-version]");
+  it("Backup › Versions with a backup file, then with what changed since the first version", { timeout: SLOW }, async () => {
+    const versions = "#/drafts/dt-overview/survey?step=versions";
+    await go(page, versions, '[data-version^="002"] [data-version-backup]:not([disabled])');
+    await page.click('[data-version^="002"] [data-version-backup]');
+    await page.waitForSelector("[data-backup][data-new]");
+    await page.reload();
+    await go(page, versions, '[data-version^="002"] [data-version-backup]:not([disabled])');
+    await page.waitForSelector("[data-backup] [data-backup-download]:not([disabled])");
     await shot(page, WEB, "versions-desktop");
+    await page.click('[data-version^="001"] [data-version-diff]');
+    await page.waitForSelector("[data-change-report] [data-line]");
+    await clearConsole(page);
+    await shot(page, WEB, "versions-diff-desktop");
   });
 
   it("Read view with the agent's untouched words tinted", { timeout: SLOW }, async () => {

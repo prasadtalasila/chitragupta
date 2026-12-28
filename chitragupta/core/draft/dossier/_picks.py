@@ -22,6 +22,7 @@ from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._skeleton import outline_of, skeleton_text
 from chitragupta.core.draft.dossier._status_entries import OrphanEntry, PicksEntry
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
+from chitragupta.core.failures import decoded
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES, draft_problem
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
@@ -80,7 +81,7 @@ def add_pick(draft: Path, heading: str, pick: Pick) -> PickAdded:
     skeleton = held is None
     if skeleton and not draft.is_file():
         raise Conflict(NO_OUTLINE)
-    before = skeleton_text(draft) if held is None else held.decode("utf-8")
+    before = skeleton_text(draft) if held is None else decoded(held, outline)
     text, _, lines = add_lines(with_heading(before, heading), heading, None, [pick])
     if lines or skeleton:
         write_unchanged("The pick", outline, held, text.encode("utf-8"))

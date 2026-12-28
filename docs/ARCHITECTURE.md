@@ -268,16 +268,21 @@ flowchart TB
 
 - **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
   `review agenda`, `review support`, `draft render`, `draft dossier
-  declare-author`, and `dossier status` over every draft) each run in a
-  fresh process that serves one call (`_spare.py`), and ends itself,
+  declare-author`, `draft dossier backups`, and `dossier status` over
+  every draft) each run in a fresh process that serves one call
+  (`_spare.py`), and ends itself,
   with the pandoc and TeX engine of a render it started, if the server
   dies or stops before taking its answer. Two run at once and
   eight wait; an identical request is dropped with `503`, and one past
   the queue is refused with `409`.
-- **Slow confirmations** (that of `declare-author`) run in the same kind
-  of process, in two slots of their own, so a dialog never waits behind a
-  slow verb. One asked for again while it runs, on files that have not
-  changed, is joined and gets the same answer.
+- **Slow confirmations** (those of `declare-author`, `dossier restore` and
+  measuring a style's papers) run in the same kind of process, in two slots
+  of their own, so a dialog never waits behind a slow verb. One asked for
+  again while it runs, on files that have not changed, is joined and gets
+  the same answer.
+- **A restore's write** runs on the core thread, so a server that stops
+  finishes it. Other quick calls wait meanwhile. The check of a backup file
+  sent from the browser runs in the slow verbs' kind of process.
 - **Jobs** (`corpus sync`, `enrich`, `draft book assemble`) run as a child
   command the server starts and can stop (`_jobs.py`): one at a time for
   a sync or enrich, and one for an assembly.
@@ -509,13 +514,12 @@ default when it does not.
 
 ## 🔍 Layer 4: the review layer
 
-Twelve aids behind one command, run over a finished draft (or, for
-`union`, a book), and six verbs that file no report: five that only read
-(`activity`, and the cards' `sources`, `candidates`, `uncited-cards` and
-`verbatim-cards`), and `feedback`, which checks the comments an agent
-hands over on one section.
-[REVIEW.md](REVIEW.md) covers what each answers; this section is the
-layer's boundary only:
+Twelve aids behind one command, run over a finished draft (or, for `union`,
+a book), and seven verbs that file no report: six that only read
+(`activity`, `results`, and the cards' `sources`, `candidates`,
+`uncited-cards` and `verbatim-cards`), and `feedback`, which checks the
+comments an agent hands over on one section. [REVIEW.md](REVIEW.md) covers
+what each answers; this section is the layer's boundary only:
 
 - **A skill runs one only where its `SKILL.md` says so.** A genre skill
   runs `verbatim scan` before presenting, and `agenda-reviser` reads

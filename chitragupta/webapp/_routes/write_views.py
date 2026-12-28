@@ -53,14 +53,18 @@ VIEWS = (
         ("path",),
     ),
     WriteView(
-        "/api/draft/diff", "draft diff", "Write the change report", _same("draft", "against")
+        "/api/draft/diff",
+        "draft diff",
+        "Write the change report",
+        _same("draft", "against"),
+        ("report_file",),
     ),
     WriteView(
         "/api/draft/diff/redline",
         "draft diff",
         "Redline",
         _same("draft", "against"),
-        ("redline",),
+        ("redline", "report_file"),
     ),
     WriteView(
         "/api/draft/dossier/sections/write",
@@ -73,7 +77,7 @@ VIEWS = (
         "/api/draft/dossier/export",
         "draft dossier export",
         "Export",
-        _same("names", "with_rendered"),
+        _same("names", "with_rendered", "at"),
         ("archive",),
     ),
     WriteView("/api/draft/registry/build", "draft registry build", "Build", _same("book")),

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:figure/list",
+  "title": "FigureListPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "figure list",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "folder": {
+      "type": "string"
+    },
+    "layouts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "figures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DraftFigure"
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MissingFigure"
+      }
+    },
+    "conventions": {
+      "$ref": "#/$defs/FigureConventions"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "folder",
+    "layouts",
+    "figures",
+    "missing",
+    "conventions",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DraftFigure": {
+      "title": "DraftFigure",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "marker": {
+          "type": "string"
+        },
+        "twin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sync": {
+          "type": "string"
+        },
+        "said": {
+          "type": "string"
+        },
+        "look": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "look_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "line",
+        "marker",
+        "twin",
+        "sync",
+        "said",
+        "look",
+        "look_digest"
+      ],
+      "additionalProperties": false
+    },
+    "FigureConventions": {
+      "title": "FigureConventions",
+      "type": "object",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offered": {
+          "type": "boolean"
+        },
+        "said": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "offered",
+        "said"
+      ],
+      "additionalProperties": false
+    },
+    "MissingFigure": {
+      "title": "MissingFigure",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "said": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "line",
+        "said"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

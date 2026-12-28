@@ -32,6 +32,15 @@ describe("the agent store's choices", () => {
     expect(useConsoleStore().last).toMatchObject({ command: null, title: `webapp: Hand ${PASSING} to the agent`, text: "Scope: read", failed: false });
   });
 
+  it("clears the last refusal when a hand-over goes through claim", async () => {
+    served({ "/api/agent/scope": [{ status: 409, body: { detail: "the agent is still working" } }, { status: 200, body: { scope: "read" } }] });
+    const agent = await selector(binding(PASSING));
+    await agent.bind(null);
+    expect(agent.scopeNotice).not.toBeNull();
+    await expect(agent.claim(FAILING)).resolves.toBeNull();
+    expect(agent.scopeNotice).toBeNull();
+  });
+
   it("names Take back and a refused hand-over as the webapp's own, with no command", async () => {
     served({ "/api/agent/scope": [{ status: 200, body: { scope: "read" } }, { status: 409, body: { detail: "the agent is still working" } }] });
     const agent = await selector(binding(PASSING));

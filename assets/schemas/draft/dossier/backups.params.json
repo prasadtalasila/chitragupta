@@ -1,0 +1,17 @@
+{
+  "leaf": "draft dossier backups",
+  "help": "The backup files in the project folder, and what each holds",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only the backups that hold this draft. Path to the draft under content/drafts/"
+    }
+  ]
+}

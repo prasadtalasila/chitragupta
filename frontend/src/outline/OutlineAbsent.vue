@@ -18,7 +18,7 @@ const headings = computed(() => props.outline.headings.value);
 async function start(route: string, body: Record<string, unknown>, action: string): Promise<void> {
   problem.value = null;
   try {
-    if (await confirmThen(route, body, { action })) await props.outline.wrote();
+    if (await confirmThen(route, body, { action, open: false })) await props.outline.wrote();
   } catch (error) {
     problem.value = writeProblem(error);
   }
@@ -37,10 +37,10 @@ async function empty(): Promise<void> {
     <h4 id="no-outline" class="font-semibold">No outline yet</h4>
     <p class="text-muted-foreground">An outline is your plan: per section, a brief, claims, queries and picks. It is optional.</p>
     <div class="flex flex-wrap gap-2">
-      <Button size="sm" data-from-headings :disabled="!headings" @click="fromHeadings">Start from the draft's headings</Button>
+      <Button size="sm" data-from-headings :disabled="!headings" aria-describedby="from-headings" @click="fromHeadings">Start from the draft's headings</Button>
       <Button size="sm" variant="outline" data-start-empty @click="empty">Start empty</Button>
     </div>
-    <p class="text-muted-foreground text-xs">
+    <p id="from-headings" class="text-muted-foreground text-xs">
       {{ headings ? `Copies ${plural(headings, "heading")} from the draft into outline.md. The draft does not change.` : "The draft has no headings to start from yet." }}
     </p>
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>

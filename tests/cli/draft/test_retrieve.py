@@ -221,7 +221,7 @@ class TestRefusals:
 
     def test_an_unknown_citekey_is_an_error_line_exit_1(self, twin_patterns, capsys):
         assert retrieve.main(["evidence", "digital", "--citekey", "b2024"]) == 1
-        assert capsys.readouterr().err == "[error] 'b2024 is not in the ledger'\n"
+        assert capsys.readouterr().err == "[error] b2024 is not in the ledger\n"
 
     def test_a_refusal_the_command_does_not_raise_itself_still_escapes(self, monkeypatch):
         def refuse(*_args, **_kwargs):

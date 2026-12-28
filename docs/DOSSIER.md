@@ -51,8 +51,9 @@ is not a defect.
 
 A snapshot copies only top-level files (never `feedback.json`), so it holds
 none of the three folders and a rollback does not rewind them. `dossier
-export` bundles them all, less the open run and the lock in `authorship/`,
-and `dossier restore` never unpacks those two from any bundle.
+export` bundles them all, less the files in `authorship/` that belong to
+one machine (the open run, the lock and the label caches), and `dossier
+restore` never unpacks those from any bundle.
 
 Four dossiers written by real drafting runs are committed under
 `docs/examples/sample-project/content/dossiers/dt-overview/`. The
@@ -468,6 +469,10 @@ both revisers, which follow
   found-by: table
 ```
 
+The source line names each collection, and counts the papers chosen
+singly beside them. When both kinds were chosen, a `- chosen-singly:` line
+names those papers. A paper chosen twice is in `papers` once.
+
 The table has one row per feature, in the order `avg-sentence-words`,
 `passive-share`, `longest-sentence-words`, `we-per-paragraph-max`,
 `heading-case`. `low` and `high` are the smallest and largest value
@@ -490,7 +495,9 @@ stale:** a `style.md` that no longer parses (a missing section, a wrapped
 conflict line, a table row of the wrong shape) disables every profile
 check, and `draft style` warns and names the line. A single bad value,
 such as a `low` that is not a number, disables only that feature, with a
-warning. `dossier style --from` refuses a file that does not parse,
+warning. `dossier style --check` still reads the rest of a file whose
+conflict lines are wrong: it lists each line it cannot read, with its
+number, and exits 1. `dossier style --from` refuses a file that does not parse,
 because it keeps `## Observed`: fix the line it names, or delete
 `style.md` and run it again.
 
@@ -868,6 +875,20 @@ answers are kept in `skeleton-settled.json`:
 **Not measured:** how reliably an agent follows this. No benchmark was run
 of whether it stops at the skeleton, reports every ungrounded claim, or
 keeps every point when it expands.
+
+## 🧹 Keeping a dossier in step (`dossier upkeep`)
+
+`draft dossier upkeep <draft>` says in one sentence each whether there is
+anything to do for five jobs, and writes nothing. The webapp's **Dossier ›
+Upkeep** shows the same list.
+
+| Job | What it looks for | What does it |
+| --- | --- | --- |
+| `corpus` | papers the draft relies on that have left the corpus, and new ones its searches find | you, or `draft-reviser` |
+| `renames` | citekeys a sync recorded as renamed | `dossier apply-renames` |
+| `unused` | `evidence.md` blocks for papers the draft does not cite | `dossier prune --apply` |
+| `wording` | a claim that reads like its own quote, and a block or field that is never read | you |
+| `acronyms` | acronyms the draft defines and your acronyms file lacks | `dossier acronyms-suggest --apply` |
 
 ## ✅ The draft's steps (`dossier status --steps`)
 

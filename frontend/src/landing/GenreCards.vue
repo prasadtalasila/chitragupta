@@ -33,22 +33,22 @@ async function startBook(): Promise<void> {
         <button
           type="button"
           :data-genre="genre.id"
-          class="hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-start focus-visible:ring-2 focus-visible:outline-none"
+          class="group hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-start focus-visible:ring-2 focus-visible:outline-none"
           @click="emit('choose', genre)"
         >
           <span class="font-medium">{{ genre.label }}</span>
-          <span class="text-muted-foreground text-xs">{{ genre.hint }}</span>
+          <span class="text-muted-foreground group-hover:text-accent-foreground text-xs">{{ genre.hint }}</span>
         </button>
       </li>
       <li>
         <button
           type="button"
           data-genre="book"
-          class="hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-start focus-visible:ring-2 focus-visible:outline-none"
+          class="group hover:bg-accent focus-visible:ring-ring flex h-full w-full flex-col items-start gap-1 rounded-md border p-3 text-start focus-visible:ring-2 focus-visible:outline-none"
           @click="startBook"
         >
           <span class="font-medium">Book</span>
-          <span class="text-muted-foreground text-xs">An outline signed off, then a chapter at a time.</span>
+          <span class="text-muted-foreground group-hover:text-accent-foreground text-xs">An outline signed off, then a chapter at a time.</span>
         </button>
       </li>
     </ul>

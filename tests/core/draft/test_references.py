@@ -659,7 +659,7 @@ class TestApply:
         written = []
         monkeypatch.setattr(_journal_steps, "write_atomically", lambda p, t: written.append((p, t)))
         references.build_references(str(draft))
-        assert written and written[0][0] == draft and "## References" in written[0][1]
+        assert written and written[0][0] == draft and b"## References" in written[0][1]
         assert draft.read_text() == "Body text citing [@smith2024].\n"
 
     def test_no_citekeys_returns_message_and_leaves_file_untouched(self, isolated_config, tmp_path):
@@ -747,6 +747,16 @@ class TestApply:
         assert text.count("References") == 1
         assert "[1] old" not in text and "`sample_dt_overview_2024`" in text
 
+    def test_a_draft_that_starts_with_its_section_gets_no_blank_lines_above_it(
+        self, isolated_config
+    ):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(
+            "## References\n\n[1] old\n\n## Appendix\n\nA claim [@sample_dt_overview_2024].\n"
+        )
+        references.build_references(str(draft))
+        assert draft.read_text().startswith("## References\n\n[1] ")
+
     def test_a_tex_draft_is_refused_and_left_unchanged(self, isolated_config):
         draft = _cited_draft(isolated_config, "chapter.tex")
         body = "A claim \\citep{sample_dt_overview_2024}.\n"
@@ -755,6 +765,206 @@ class TestApply:
             references.build_references(str(draft))
         assert refused.value.exit_code == 2
         assert draft.read_text() == body
+
+
+class TestOwnHeading:
+    @pytest.mark.parametrize(
+        "text,heading",
+        [
+            ("# D\n\n## 6. References\n\n[1] X.\n", "6. References"),
+            ("# D\n\n# Works cited\n", "Works cited"),
+            ("# D\n\nBibliography\n====\n", "Bibliography"),
+            ("# D\n\n## References {-}\n", "References {-}"),
+            (
+                '# D\n\n## 6. References {#refs .x k="v w"} ##\n',
+                '6. References {#refs .x k="v w"} ##',
+            ),
+            ("# D\n\n## Works cited ## {#refs}\n", "Works cited ## {#refs}"),
+            ("# D\n\n## References ##\n", "References ##"),
+            ("# D\n\n## References {see below}\n", None),
+            ("# D\n\n## References#\n", None),
+            ("# D\n\n## Sources\n", None),
+        ],
+    )
+    def test_is_the_sections_heading_without_its_marks(self, text, heading):
+        assert references_section.own_heading(text) == heading
+
+
+class TestPlanReferences:
+    def test_it_holds_what_would_be_written_and_writes_nothing(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        body = "A claim [@sample_dt_overview_2024].\n\n# 6. References\n\n[1] old\n"
+        draft.write_text(body)
+        plan = references.plan_references(str(draft), "6. References")
+        assert plan.citekeys == ["sample_dt_overview_2024"]
+        assert plan.replaces == "# 6. References"
+        assert "## 6. References" in plan.text and "[1] old" not in plan.text
+        assert draft.read_text() == body
+
+    def test_a_draft_with_no_section_has_none_to_replace(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text("A claim [@sample_dt_overview_2024].\n")
+        assert references.plan_references(str(draft), "References").replaces is None
+
+
+class TestSaid:
+    def test_it_names_the_heading_and_counts_the_papers(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text("A claim [@sample_dt_overview_2024].\n")
+        said = references.build_references(str(draft), "6. References")["said"]
+        assert said == "Wrote the section 6. References. It lists the one paper the draft cites."
+
+    def test_it_counts_more_than_one(self, isolated_config, ledger_con):
+        for key in ("sample_dt_overview_2024", "sample_dt_sync_2023"):
+            ledger.upsert_reference(ledger_con, make_reference(citekey=key))
+        ledger_con.commit()
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("One [@sample_dt_overview_2024], two [@sample_dt_sync_2023].\n")
+        said = references.build_references(str(draft))["said"]
+        assert said == "Wrote the section References. It lists the 2 papers the draft cites."
+
+    def test_nothing_cited_is_nothing_written(self, isolated_config):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("Just prose.\n")
+        said = references.build_references(str(draft))["said"]
+        assert said == "The draft cites no paper, so no references were written."
+
+    def test_a_paper_cited_only_in_the_reference_section_is_told_apart(self, isolated_config):
+        draft = content_draft(isolated_config, "draft.md")
+        text = "Just prose.\n\n## References\n\n1. [@sample_dt_overview_2024]\n"
+        draft.write_text(text, encoding="utf-8")
+        said = references.build_references(str(draft))["said"]
+        assert said == (
+            "The draft cites no paper outside its reference section, so no references were written."
+        )
+        assert draft.read_text(encoding="utf-8") == text
+
+
+class TestHeadingGiven:
+    @pytest.mark.parametrize("heading", ["", "   ", "\u00a0"])
+    def test_a_blank_one_is_refused(self, isolated_config, heading):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(CLAIM)
+        with pytest.raises(UsageRefused, match="^The heading is blank: give it a word"):
+            references.build_references(str(draft), heading)
+        assert draft.read_text() == CLAIM
+
+    @pytest.mark.parametrize("mark", ["\n", "\r", "\t", "\x00", "\x1c", "\x85", "\u2028", "\u2029"])
+    def test_a_line_break_or_control_character_is_refused(self, isolated_config, mark):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(CLAIM)
+        with pytest.raises(UsageRefused, match="must be one line, with no line break"):
+            references.build_references(str(draft), f"References{mark}# More")
+        assert draft.read_text() == CLAIM
+
+    def test_spaces_around_it_are_left_out(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(CLAIM)
+        said = references.build_references(str(draft), "  6. References ")["said"]
+        assert "the section 6. References." in said
+        assert "\n## 6. References\n" in draft.read_text()
+
+
+class TestOtherSections:
+    def _plan(self, isolated_config, rest, heading):
+        draft = _cited_draft(isolated_config)
+        draft.write_bytes(f"{CLAIM}\n{rest}".encode())
+        return references.plan_references(str(draft), heading)
+
+    @pytest.mark.parametrize(
+        "own", ["## References {-}", "## References ##", "# 6. References {#r}"]
+    )
+    def test_a_trailing_mark_does_not_hide_the_section(self, isolated_config, own):
+        plan = self._plan(isolated_config, f"{own}\n\n[1] old\n", own.lstrip("# "))
+        assert plan.replaces == own
+        assert "[1] old" not in plan.text
+        assert plan.text.count("References") == 1
+        assert f"## {own.lstrip('# ')}\n" in plan.text
+
+    @pytest.mark.parametrize(
+        "held", ["## Sources", "### sources ##", "## Sources {#s}", "Sources\n---"]
+    )
+    def test_an_ordinary_section_of_that_name_is_told(self, isolated_config, held):
+        assert self._plan(isolated_config, f"{held}\n\nText.\n", "Sources").namesake is True
+
+    @pytest.mark.parametrize("held", ["## Other", "```\n## Sources\n```"])
+    def test_no_other_is(self, isolated_config, held):
+        assert self._plan(isolated_config, f"{held}\n\nText.\n", "Sources").namesake is False
+
+    def test_the_section_replaced_is_no_namesake(self, isolated_config):
+        plan = self._plan(isolated_config, "## References\n\n[1] old\n", "References")
+        assert (plan.namesake, plan.more) == (False, 0)
+
+    def test_a_second_reference_list_is_counted_and_kept(self, isolated_config):
+        rest = "## References\n\nold\n\n## Bibliography\n\nkept\n"
+        plan = self._plan(isolated_config, rest, "References")
+        assert (plan.namesake, plan.more) == (False, 1)
+        assert "kept" in plan.text
+
+
+class TestLineEndings:
+    def test_a_crlf_draft_keeps_its_own_and_the_section_takes_them(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        body = f"{CLAIM}\n## References\n\nold\n\n## Appendix\n\nKept.\n"
+        draft.write_bytes(body.replace("\n", "\r\n").encode())
+        references.build_references(str(draft))
+        written = draft.read_bytes()
+        assert written.count(b"\n") == written.count(b"\r\n")
+        assert written.endswith(b"\r\n\r\n## Appendix\r\n\r\nKept.\r\n")
+        assert b"old" not in written
+        references.build_references(str(draft))
+        assert draft.read_bytes() == written
+
+    def test_an_lf_draft_gets_no_other(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        draft.write_bytes(CLAIM.encode())
+        references.build_references(str(draft))
+        assert b"\r" not in draft.read_bytes()
+
+    def test_a_draft_changed_after_it_was_read_is_left_alone(self, isolated_config, monkeypatch):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(CLAIM)
+        build = references.build_section
+
+        def meanwhile(*args, **more):
+            draft.write_text("Mine.\n")
+            return build(*args, **more)
+
+        monkeypatch.setattr(references, "build_section", meanwhile)
+        with pytest.raises(Conflict, match="changed while this command ran"):
+            references.build_references(str(draft))
+        assert draft.read_text() == "Mine.\n"
+
+
+class TestWhatIsCited:
+    def test_a_key_cited_only_in_the_replaced_section_is_not_the_drafts(
+        self, isolated_config, ledger_con
+    ):
+        ledger.upsert_reference(ledger_con, make_reference(citekey="sample_dt_sync_2023"))
+        ledger_con.commit()
+        draft = _cited_draft(isolated_config)
+        draft.write_text(f"{CLAIM}\n## References\n\nSee [@sample_dt_sync_2023].\n")
+        assert references.build_references(str(draft))["citekeys"] == ["sample_dt_overview_2024"]
+        assert "sample_dt_sync_2023" not in draft.read_text()
+
+    def test_a_key_cited_in_an_appendix_after_it_is(self, isolated_config, ledger_con):
+        ledger.upsert_reference(ledger_con, make_reference(citekey="sample_dt_sync_2023"))
+        ledger_con.commit()
+        draft = _cited_draft(isolated_config)
+        appendix = "## Appendix\n\nSee [@sample_dt_sync_2023].\n"
+        draft.write_text(f"{CLAIM}\n## References\n\nold\n\n{appendix}")
+        found = references.build_references(str(draft))["citekeys"]
+        assert found == ["sample_dt_overview_2024", "sample_dt_sync_2023"]
+
+    def test_a_draft_whose_only_citations_are_in_that_section_is_left_alone(self, isolated_config):
+        draft = _cited_draft(isolated_config)
+        body = "# D\n\nText.\n\n## References\n\nSee [@sample_dt_overview_2024].\n"
+        draft.write_text(body)
+        assert references.build_references(str(draft))["citekeys"] == []
+        assert draft.read_text() == body
+
+
+CLAIM = "A claim [@sample_dt_overview_2024].\n"
 
 
 def _cited_draft(isolated_config, name="draft.md"):
@@ -787,7 +997,7 @@ class TestInputsAreConfinedToContent:
 
 
 class TestBuildReferences:
-    def test_a_cited_key_the_ledger_lacks_is_not_found_in_the_keyerrors_words(
+    def test_a_cited_key_the_ledger_lacks_is_not_found_without_quotes(
         self, isolated_config, ledger_con
     ):
         draft = content_draft(isolated_config, "draft.md")
@@ -796,7 +1006,7 @@ class TestBuildReferences:
         with pytest.raises(NotFound) as raised:
             references.build_references(str(draft))
 
-        assert str(raised.value).startswith("'")
+        assert str(raised.value).startswith("citekey(s) cited")
         assert "fabricated2024" in str(raised.value)
         assert isinstance(raised.value.__cause__, KeyError)
         assert draft.read_text(encoding="utf-8") == "[@fabricated2024]\n"

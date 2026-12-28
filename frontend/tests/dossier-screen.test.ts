@@ -33,6 +33,7 @@ function serve(plan: Plan = {}) {
       if (plan.files) return plan.files();
       return answer({ draft: DRAFT, dossier: "content/dossiers/dt-overview/survey", files: NAMES.map((name) => ({ name, editable: EDITABLE.has(name), modified: "2026-12-01T00:00:00Z" })) });
     }
+    if (path.startsWith("/api/draft/text?")) return answer({ draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
     if (path.startsWith("/api/draft/dossier/file?")) {
       const name = new URL(path, "http://x").searchParams.get("name")!;
       return answer({ draft: DRAFT, name, text: `# ${name}\n`, expect: "e".repeat(64), editable: EDITABLE.has(name) });
@@ -98,7 +99,7 @@ describe("the dossier page at 1440px", () => {
   it("names the files pane, offers to hide it and to open the draft", async () => {
     await dossierAt();
     expect(document.querySelector('[data-pane="files"] h2')?.textContent).toBe("Dossier");
-    expect(button("Hide the file list")).toBeDefined();
+    expect(button("Hide the files")).toBeDefined();
     expect(document.querySelector<HTMLAnchorElement>('[data-pane="files"] a[data-open-draft]')?.getAttribute("href")).toBe(`#/drafts/${KEY}`);
   });
 
@@ -176,9 +177,9 @@ describe("the dossier page's other states", () => {
 
   it("reopens a hidden file list from its strip", async () => {
     await dossierAt();
-    button("Hide the file list")!.click();
+    button("Hide the files")!.click();
     await settle();
-    button("Show the file list")!.click();
+    button("Show the files")!.click();
     await settle();
     expect(document.querySelector('[data-pane="files"]')?.closest("[hidden]")).toBeNull();
     expect(useShellStore().corpusDrawerOpen).toBe(false);
@@ -240,7 +241,7 @@ describe("the dossier page on narrower screens", () => {
   it("draws the files pane as a strip at 1024px whose drawer covers it, closed by choosing a file", async () => {
     await dossierAt(1024);
     expect(document.querySelector('[data-pane="files"]')).toBeNull();
-    button("Show the file list")!.click();
+    button("Show the files")!.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
     await choose("retrieval.md");

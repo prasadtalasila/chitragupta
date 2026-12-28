@@ -4,6 +4,7 @@ import { getPoints } from "@/api/skeleton";
 import { bufferKey, buffers } from "@/editor/buffers";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import { useConfirmStore } from "@/stores/confirm";
+import { useHoldsStore } from "@/stores/holds";
 import { useLandingStore } from "@/stores/landing";
 
 import { answer } from "./corpus-data";
@@ -12,6 +13,7 @@ import { settle } from "./landing-dom";
 import { FIRST, outlinePayload, outlineServer, SECOND, SURVEY, targetsOf } from "./outline-data";
 import { withToken } from "./agent-server";
 import { points } from "./skeleton-data";
+import { reasonOf } from "./reasons-dom";
 
 vi.mock("@/api/skeleton", async (original) => ({ ...(await original<typeof import("@/api/skeleton")>()), getPoints: vi.fn() }));
 
@@ -41,7 +43,7 @@ function serve(draftText: () => Promise<unknown> = () => answer({ draft: SURVEY,
 async function outline(fields: Parameters<typeof points>[0] = {}) {
   vi.mocked(getPoints).mockResolvedValue(points({ draft: SURVEY, stage: null, heading_mismatches: [MISMATCH], ...fields }));
   const changed = vi.fn();
-  const mounted = await mountWithApp(OutlineSplit, { draft: SURVEY, left: "paper", onChanged: changed });
+  const mounted = await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null, onChanged: changed });
   await vi.waitFor(() => expect(differs()).not.toBeNull());
   return { ...mounted, changed };
 }
@@ -92,7 +94,7 @@ describe("a heading that differs from the draft", () => {
     const { changed } = await outline();
     const asked = vi.spyOn(useConfirmStore(), "open").mockResolvedValue(null);
     await press("[data-use-drafts]");
-    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/rename-heading/apply", { draft: SURVEY, old: SECOND, new: MISMATCH.draft }, { action: "Use the draft's heading" });
+    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/rename-heading/apply", { draft: SURVEY, old: SECOND, new: MISMATCH.draft }, { action: "Use the draft's heading", open: false });
     expect(changed).not.toHaveBeenCalled();
     asked.mockResolvedValue(DONE);
     const reads = () => fetcher.mock.calls.filter(([path]) => path.startsWith("/api/draft/dossier/outline")).length;
@@ -117,6 +119,17 @@ describe("a heading that differs from the draft", () => {
     await press("[data-use-outlines]");
     await vi.waitFor(() => expect(router.currentRoute.value.query).toMatchObject({ step: "content", mode: "edit" }));
     expect(buffers.get(bufferKey(SURVEY))).toEqual({ text: TEXT.replace("honest", "true"), expect: "e".repeat(64) });
+  });
+
+  it("leaves the draft's own text alone while the agent holds it, and still takes the draft's heading", async () => {
+    serve();
+    const { router } = await outline();
+    useHoldsStore().elsewhere[SURVEY] = true;
+    await settle();
+    expect(differs().querySelector("[data-heading-waits]")!.textContent).toBe("The agent is writing this draft. Take it back to edit it.");
+    expect(["[data-use-drafts]", "[data-use-outlines]"].map((one) => document.querySelector<HTMLButtonElement>(one)!.disabled)).toEqual([false, true]);
+    await press("[data-use-outlines]");
+    expect([router.currentRoute.value.query.mode, buffers.size]).toEqual([undefined, 0]);
   });
 
   it("changes the unsaved text it finds, and opens a skeleton in its own step", async () => {
@@ -164,7 +177,7 @@ describe("a draft with no outline", () => {
   async function absent(sections: object[]) {
     const fetcher = serve(undefined, sections);
     const changed = vi.fn();
-    await mountWithApp(OutlineSplit, { draft: SURVEY, left: "paper", onChanged: changed });
+    await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null, onChanged: changed });
     await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")).not.toBeNull());
     return { fetcher, changed };
   }
@@ -175,7 +188,7 @@ describe("a draft with no outline", () => {
     expect(document.querySelector("[data-outline-absent]")!.textContent).toContain("Copies 2 headings from the draft into outline.md. The draft does not change.");
     const asked = vi.spyOn(useConfirmStore(), "open").mockResolvedValue(null);
     await press("[data-from-headings]");
-    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/skeleton", { draft: SURVEY }, { action: "Start from the draft's headings" });
+    expect(asked).toHaveBeenCalledWith("/api/draft/dossier/skeleton", { draft: SURVEY }, { action: "Start from the draft's headings", open: false });
     expect(changed).not.toHaveBeenCalled();
     asked.mockResolvedValue(DONE);
     await press("[data-from-headings]");
@@ -186,7 +199,7 @@ describe("a draft with no outline", () => {
     await absent(HEADINGS);
     const asked = vi.spyOn(useConfirmStore(), "open").mockRejectedValue(new TypeError("network"));
     await press("[data-start-empty]");
-    await vi.waitFor(() => expect(asked).toHaveBeenCalledWith("/api/draft/dossier/init/outline", { draft: SURVEY, genre: "survey" }, { action: "Start empty" }));
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledWith("/api/draft/dossier/init/outline", { draft: SURVEY, genre: "survey" }, { action: "Start empty", open: false }));
     await vi.waitFor(() => expect(document.querySelector('[data-outline-absent] [role="alert"]')?.textContent).toContain("network"));
   });
 
@@ -200,8 +213,9 @@ describe("a draft with no outline", () => {
 
   it("offers no headings where the draft has none", async () => {
     outlineServer({ exists: false });
-    await mountWithApp(OutlineSplit, { draft: SURVEY, left: "paper" });
+    await mountWithApp(OutlineSplit, { draft: SURVEY, entry: null });
     await vi.waitFor(() => expect(document.querySelector("[data-outline-absent]")?.textContent).toContain("The draft has no headings to start from yet."));
     expect(document.querySelector<HTMLButtonElement>("[data-from-headings]")!.disabled).toBe(true);
+    expect(reasonOf(document.querySelector("[data-from-headings]")!)).toBe("The draft has no headings to start from yet.");
   });
 });

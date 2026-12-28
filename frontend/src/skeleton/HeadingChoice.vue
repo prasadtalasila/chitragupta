@@ -3,8 +3,8 @@ import type { HeadingMismatch } from "@/api/skeleton";
 import { Button } from "@/components/ui/button";
 
 // The same three choices on a Skeleton card and under the section in the Outline step, whichever file was changed.
-// `waits`: why the two that write a file cannot now.
-defineProps<{ mismatch: HeadingMismatch; size: "xs" | "sm"; waits?: string | null }>();
+// `waits`: why the two that write a file cannot now. `shut`: why the draft's text cannot be edited.
+defineProps<{ mismatch: HeadingMismatch; size: "xs" | "sm"; waits?: string | null; shut?: string | null }>();
 const emit = defineEmits<{ draft: []; outline: []; leave: [] }>();
 
 // The words of `text` that `other` does not have in that place, from the first that differs to the last.
@@ -29,11 +29,11 @@ function parts(text: string, other: string): [string, string, string] {
     </template>
     <p v-else><span class="text-muted-foreground">Outline: </span>{{ mismatch.outline }}<br><span class="text-muted-foreground">No heading of the draft is like it.</span></p>
     <slot />
-    <p v-if="waits" class="text-muted-foreground">{{ waits }}</p>
+    <p v-if="waits || shut" data-heading-waits class="text-muted-foreground">{{ waits || shut }}</p>
     <div class="flex flex-wrap gap-1.5">
       <template v-if="mismatch.draft">
         <Button :size="size" data-use-drafts :disabled="Boolean(waits)" @click="emit('draft')">Use the draft's heading</Button>
-        <Button :size="size" variant="outline" data-use-outlines :disabled="Boolean(waits)" @click="emit('outline')">Use the outline's heading</Button>
+        <Button :size="size" variant="outline" data-use-outlines :disabled="Boolean(waits || shut)" @click="emit('outline')">Use the outline's heading</Button>
       </template>
       <Button :size="size" variant="outline" data-leave-both @click="emit('leave')">Leave both</Button>
     </div>

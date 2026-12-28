@@ -22,7 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog=prog_for("review"),
         description=DESCRIPTION,
     )
-    sub = parser.add_subparsers(dest="aid")
+    sub = parser.add_subparsers(dest="verb")
     for name, (module, help_text) in {**AIDS, **VERBS}.items():
         module.build_parser(sub.add_parser(name, help=help_text))
     return parser
@@ -31,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
-    if args.aid is None:
+    if args.verb is None:
         parser.print_help()
         return 0
     # Aids read the ledger read-only (#843); none, or one needing a sync, stops here with a
@@ -40,7 +40,7 @@ def main(argv=None) -> int:
 
     with notices():
         try:
-            return {**AIDS, **VERBS}[args.aid][0].run(args)
+            return {**AIDS, **VERBS}[args.verb][0].run(args)
         except ledger.NoLedger as exc:
             print(f"[error] {exc}", file=sys.stderr)
             return 1

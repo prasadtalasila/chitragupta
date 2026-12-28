@@ -1,20 +1,27 @@
 """The learnt style's tier-4 routes."""
 
-from typing import Annotated, Literal
+from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated, Any, Literal
 
 from pydantic import StringConstraints
 
 from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._style import build_dossier_style
+from chitragupta.core.draft.dossier._style_sources import spelled
 from chitragupta.core.draft.style_actions import (
     build_style_dismiss,
     build_style_fix,
     build_style_restore,
+    plan_style_fix,
 )
+from chitragupta.core.draft.style_edits import applied
+from chitragupta.core.draft.style_fix import Edit
 from chitragupta.core.draft.style_notes import build_style_notes_write, note_places
-from chitragupta.webapp._routes._authored import AuthoredRoute
-from chitragupta.webapp._routes._reads import Text
+from chitragupta.core.draft.style_occurrences import sentence_at
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
+from chitragupta.webapp._routes._reads import Some, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import (
     OnDraft,
@@ -26,14 +33,17 @@ from chitragupta.webapp._routes.draft_authored import (
 
 MAX_NOTE = 4_000
 
+# One choice, or a mix of collections and papers.
+Sources = Text | Some
+
 
 class FromPapers(OnDraft):
-    from_spec: Text
+    from_spec: Sources
 
 
 class StyledInit(OnDraft):
     genre: Literal[GENRES]  # type: ignore[valid-type]
-    style_from: Text
+    style_from: Sources
 
 
 class Finding(OnDraft):
@@ -45,12 +55,43 @@ class Fix(Finding):
 
 
 class Dismissal(Finding):
+    language: Text | None = None
     reason: Text | None = None
 
 
 class Note(Body):
     citekey: Text
     note: Annotated[str, StringConstraints(min_length=1, max_length=MAX_NOTE)]
+
+
+def _naming(field: str, title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
+    told = said(title, text)
+    return lambda arguments: told({**arguments, field: spelled(arguments[field])})
+
+
+def _becomes(text: str, place: Edit) -> str:
+    """One place, read with its own edit alone."""
+    edit, line = place.edit, place.edit["line"]
+    after = applied(text, [edit])
+    column = min(edit["column"], max(len(after.split("\n")[line - 1]), 1))
+    removed = place.occurrence["fix"]["kind"] == "remove"
+    what = "is deleted" if removed else f"becomes “{edit['text']}”"
+    return f"Line {line}: “{place.finding['match']}” {what}: “{sentence_at(after, line, column)}”"
+
+
+def fix_said(arguments: dict[str, Any]) -> Confirmation:
+    draft, ident = arguments["draft"], arguments["id"]
+    found = plan_style_fix(Path(draft), ident, arguments["with_"])
+    places = len(found.edits)
+    return Confirmation(
+        "Fix the style finding?",
+        f"This changes {places} place{'' if places == 1 else 's'} in `{draft}`, after a snapshot "
+        "when the draft has a dossier, and checks its citations after.",
+        (
+            *(_becomes(found.text, place) for place in found.edits),
+            *(f"One place stays as it is: {each.reason}." for each in found.skipped),
+        ),
+    )
 
 
 ROUTES = (
@@ -60,10 +101,12 @@ ROUTES = (
         FromPapers,
         build_dossier_style,
         lambda b: {"draft": draft_of(b), "from_spec": b.from_spec},
-        said(
+        _naming(
+            "from_spec",
             "Measure the style?",
-            "This measures the writing style of {from_spec} into `{draft}`'s style.md, "
-            "replacing what it held, and records the papers in its scope.md.",
+            "This measures the writing style of {from_spec} into `{draft}`'s style.md "
+            "and records the papers in its scope.md. The measured numbers are replaced. The "
+            "ranges you edited, the observed patterns and the conflicts a skill found are kept.",
         ),
         watched,
         the_draft,
@@ -79,7 +122,8 @@ ROUTES = (
             "outline": False,
             "style_from": b.style_from,
         },
-        said(
+        _naming(
+            "style_from",
             "Create the dossier with a learnt style?",
             "This creates `{draft}`'s dossier for a {genre}, measures the writing style of "
             "{style_from} into its style.md, and fills an unset language from the papers' "
@@ -106,20 +150,18 @@ ROUTES = (
         Fix,
         build_style_fix,
         lambda b: {"draft": draft_of(b), "id": b.id, "with_": b.with_},
-        said(
-            "Fix the style finding?",
-            "This rewrites the places of {id} in `{draft}` where Vale offers a fix, after a "
-            "snapshot when the draft has a dossier, and checks its citations after.",
-        ),
+        fix_said,
         watched,
         writes=the_draft,
+        # It runs the check, which takes seconds on a long draft.
+        slow_confirm=True,
     ),
     AuthoredRoute(
         "/api/draft/style/dismiss",
         116,
         Dismissal,
         build_style_dismiss,
-        lambda b: {"draft": draft_of(b), "id": b.id, "reason": b.reason},
+        lambda b: {"draft": draft_of(b), "id": b.id, "reason": b.reason, "language": b.language},
         said(
             "Dismiss the style finding?",
             "This records {id} as dismissed in `{draft}`'s style-dismissed.md, "

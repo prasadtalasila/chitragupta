@@ -69,7 +69,7 @@ describe("the Activity screen", () => {
     serve(payload([row()]));
     await at("/activity");
     const links = [...document.querySelectorAll("[data-activity-row] a")].map(hrefOf);
-    expect(links).toEqual(["/drafts/dt/survey", "/drafts/dt/survey/-/reviews/support", "/drafts/dt/survey/-/reviews/verbatim"]);
+    expect(links).toEqual(["/drafts/dt/survey", "/drafts/dt/survey?step=checks&check=support", "/drafts/dt/survey?step=checks&check=verbatim"]);
     expect(document.querySelector("[data-report-chip][data-stale]")?.getAttribute("title")).toBe("Older than the draft: filed 28 Nov");
   });
 

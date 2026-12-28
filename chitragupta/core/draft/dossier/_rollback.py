@@ -77,17 +77,17 @@ def take_skill_snapshot(draft: Path, skill: str | None) -> Snapshot | None:
         label=_label(kind, None, prefix=""),
         with_dossier=True,
         records=False,
-        skips_unchanged=True,
+        skips_after=lambda _: True,
     )
 
 
-def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
+def held_files(snap: Snapshot, draft: Path, *, cannot: str = "rolled back to") -> dict[Path, Path]:
     """Keyed by the live path it was copied from, each checked to land inside the draft's directory
     or its dossier.
     """
     copied = snap.path / DOSSIER_COPY
     if not copied.is_dir():
-        raise VersionError(f"{snap.path.name} holds no dossier, so it cannot be rolled back to.")
+        raise VersionError(f"{snap.path.name} holds no dossier, so it cannot be {cannot}.")
     held = {}
     for source in sorted(snap.path.rglob("*")):
         if source.is_symlink():
@@ -100,15 +100,15 @@ def _held(snap: Snapshot, draft: Path) -> dict[Path, Path]:
             root, relative = dossier_dir(draft), relative.relative_to(DOSSIER_COPY)
         if not config.resolves_inside(root / relative, root):
             raise OutsideProject(
-                f"{root / relative} resolves outside {root}; nothing was rolled back. "
-                "Remove the symlink, then roll back again."
+                f"{root / relative} resolves outside {root}, so {snap.path.name} cannot be "
+                f"{cannot}. Remove the symlink, then try again."
             )
         held[root / relative] = source
     return held
 
 
 def snapshot_files(draft: Path, ref: str) -> dict[Path, Path]:
-    return _held(resolve(draft, ref), draft)
+    return held_files(resolve(draft, ref), draft)
 
 
 def _inside(draft: Path, path: Path) -> None:
@@ -122,7 +122,7 @@ def _restore(draft: Path, held: dict[Path, Path]) -> Outcome:
     from chitragupta.core.draft import authorship
 
     steps = [Write(target.absolute(), source.read_bytes()) for target, source in held.items()]
-    text = _as_read_text(held[draft].read_bytes())
+    text = _as_read_text(held[draft].read_bytes(), held[draft])
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     with authorship.undoing({draft: text}) as labels:
         return run(
@@ -146,9 +146,9 @@ def _warn_unplaced(outcome: Outcome) -> None:
         )
 
 
-def _live(draft: Path) -> set[Path]:
+def live_files(draft: Path) -> set[Path]:
     """The dossier folder exists: it holds `versions/`, where the rolled-back-to version is."""
-    text = _as_read_text(draft.read_bytes())
+    text = _as_read_text(draft.read_bytes(), draft)
     files = {draft, *(figure for _, figure in figure_files(draft, text))}
     files.update(dossier_files(dossier_dir(draft)))
     return files
@@ -177,8 +177,8 @@ def plan_rollback(draft: Path, ref: str) -> RollbackPlan:
             f"was rolled back. Roll back {snap.draft_name} instead, or "
             f"carry the text you want from it into {draft.name}."
         )
-    held = _held(snap, draft)
-    return RollbackPlan(snap.path.name, held, sorted(_live(draft) - set(held)))
+    held = held_files(snap, draft)
+    return RollbackPlan(snap.path.name, held, sorted(live_files(draft) - set(held)))
 
 
 def _names(paths: list[Path]) -> list[str]:

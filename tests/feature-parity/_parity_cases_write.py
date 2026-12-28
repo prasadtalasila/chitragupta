@@ -239,6 +239,20 @@ PROJECT_CASES = (
         "nowhere",
         status=422,
     ),
+    _post(
+        30,
+        "/api/draft/dossier/export",
+        {"names": ["dt-overview/survey"], "at": "first"},
+        *("draft", "dossier", "export", "dt-overview/survey", "--at", "first"),
+        setup="snapshotted",
+    ),
+    _post(
+        30,
+        "/api/draft/dossier/export",
+        {"names": ["dt-overview"], "at": "first"},
+        *("draft", "dossier", "export", "dt-overview", "--at", "first"),
+        status=400,
+    ),
     _post(51, "/api/draft/registry/build", {"book": BOOK}, "draft", "registry", "build", BOOK),
     _post(
         52,

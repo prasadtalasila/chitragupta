@@ -12,7 +12,7 @@ export const card = (kind: string) => document.querySelector<HTMLElement>(`[data
 export const doc = () => view().state.doc.toString();
 export const problem = () => document.querySelector("[data-skeleton-problem]")?.textContent;
 const DROP = "/api/draft/dossier/drop-pick/apply";
-export const CONFIRM = { title: "Drop this pick?", text: "t", details: [`- \`${SYNC}\`, p. 1: ${LOOP}`], choices: null, expect: "e".repeat(64), snapshot: false };
+export const CONFIRM = { title: "Drop this pick?", text: "t", details: [`- \`${SYNC}\`, p. 1: ${LOOP}`], choices: null, expect: "e".repeat(64), snapshot: false, action: null, blocked: false };
 export const dropped = (fields: object = {}) => ({
   payload: { verb: "draft dossier drop-pick", command: "c", version: "1", draft: DRAFT, outline: "o", heading: "How old", citekey: SYNC, digest: "0123456789ab", entry: "- x", label: false, applied: true, prunable: false, notes: [], ...fields },
   snapshot: null,

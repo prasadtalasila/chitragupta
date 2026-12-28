@@ -53,7 +53,12 @@ AUTHORED = (
         "draft",
         "label",
     ),
-    _asks("/api/draft/dossier/snapshot", "draft dossier snapshot", "Snapshot", "draft", "label"),
+    _asks(
+        "/api/draft/dossier/snapshot",
+        "draft dossier snapshot",
+        "Snapshot",
+        *("draft", "label", "new_revision"),
+    ),
     _asks("/api/draft/dossier/stamp", "draft dossier stamp", "Stamp", "draft"),
     _asks("/api/draft/dossier/apply-renames", "draft dossier apply-renames", "Apply", "draft"),
     WriteView(
@@ -149,7 +154,15 @@ AUTHORED = (
         "from_spec",
     ),
     _asks("/api/draft/style/fix", "draft style fix", "Fix", "draft", "id", "with_"),
-    _asks("/api/draft/style/dismiss", "draft style dismiss", "Dismiss", "draft", "id", "reason"),
+    _asks(
+        "/api/draft/style/dismiss",
+        "draft style dismiss",
+        "Dismiss",
+        "draft",
+        "id",
+        "reason",
+        "language",
+    ),
     _asks("/api/draft/style/restore", "draft style restore", "Restore", "draft", "id"),
     _asks(
         "/api/draft/dossier/init/style",

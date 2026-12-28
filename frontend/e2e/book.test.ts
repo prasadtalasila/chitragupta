@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
@@ -85,6 +85,10 @@ describe("the book, on a copy of the sample project", () => {
     const accepted = (await page.$$eval("[data-chapter]", (rows) => rows.filter((found) => found.querySelector("[data-primary]")?.textContent?.trim() === "Open").map((found) => found.getAttribute("data-chapter"))))[0];
     await page.click(`[data-chapter="${accepted}"] [data-primary]`);
     await page.waitForSelector("[data-chapter-overlay] [data-render-view]");
+    await page.locator("[data-chapter-overlay] [data-rerender]").click();
+    await page.locator('[data-choice="customize"]').click();
+    await page.waitForFunction(() => document.activeElement?.matches("[data-chapter-overlay] [data-render-form] input"));
+    await page.locator("[data-chapter-overlay] [data-render-cancel]").click();
     expect(await seriousViolations(page)).toEqual([]);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("[data-chapter-overlay]"));
@@ -229,6 +233,14 @@ describe("assembling the book from the page", () => {
       const steps = await page.$$eval("[data-step]", (rows) => rows.map((row) => [row.getAttribute("data-step"), row.getAttribute("data-state")]));
       expect(steps).toEqual(status.steps.map((step) => [step.id, step.state]));
     }
+  });
+
+  it("asks of the assembled book whether every cited paper reached it", async () => {
+    if (!(await page.$("[data-book-union]"))) return expect(await page.$("[data-done]")).toBeNull();
+    await page.click("[data-book-union] summary");
+    await page.locator("[data-book-union] ::-p-text(Check the book)").click();
+    await page.waitForFunction(() => document.querySelector("[data-book-union] [data-run-file]")?.textContent?.includes("What was read"));
+    expect([existsSync(join(app.project, "content/review/twin-basics/book.union.md")), await seriousViolations(page)]).toEqual([true, []]);
   });
 
   it("reads what it built on Read: the chapters and formats `draft book status` lists, named without a path, and no sign-off", async () => {

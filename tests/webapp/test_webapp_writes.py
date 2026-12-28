@@ -7,13 +7,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
-from chitragupta.core.draft import render_output
-from chitragupta.core.draft.dossier._archive import default_archive_name
+from chitragupta.core.draft import dossier, render_output
+from chitragupta.core.draft.dossier import _archive_name
+from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, draft_writes, project_writes, review_writes
+from tests.fixed_day import DAY, fix_day
 from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -136,7 +138,9 @@ def test_another_output_queues_behind_the_first_on_the_one_core_thread(app, held
     assert {thread for _, _, thread in held.calls} == {f"{_executor.THREAD_NAME}_0"}
 
 
-def test_the_call_runs_unrestricted_with_the_arguments_the_route_builds(app, held):
+def test_the_call_runs_unrestricted_with_the_arguments_the_route_builds(app, held, root):
+    (root / "styles").mkdir()
+    (root / "styles" / "x.csl").write_text("<style/>", encoding="utf-8")
     held.release.set()
     with TestClient(app, base_url=BASE, headers=HEADERS) as client:
         client.post(RENDER, json={"input_path": DRAFT, "csl": "styles/x.csl", "fragment": True})
@@ -192,6 +196,33 @@ def test_a_path_outside_the_project_is_403_before_the_core(app, held, field):
     assert response.status_code == 403
     assert response.json()["refusal"]["message"] == f"`{field}` resolves outside the project."
     assert held.calls == [] and app.app.state.writing == set()
+
+
+@pytest.mark.parametrize("field", ["csl", "index_terms"])
+@pytest.mark.parametrize("output_format", ["md", "tex"])
+def test_a_file_that_is_not_there_is_404_by_its_field_before_the_core(
+    app, held, field, output_format
+):
+    body = {"input_path": DRAFT, "output_format": output_format, field: "content/none.x"}
+    with TestClient(app, base_url=BASE, headers=HEADERS) as client:
+        response = client.post(RENDER, json=body)
+    assert response.status_code == 404
+    refusal = response.json()["refusal"]
+    assert refusal["reason"] == "not_found"
+    assert refusal["message"] == f"`{field}` names no file: content/none.x."
+    assert held.calls == []
+
+
+def test_the_shipped_style_and_a_term_table_that_is_there_are_let_through(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "terms.json").write_text("{}", encoding="utf-8")
+    render = next(r for r in draft_writes.ROUTES if r.path == RENDER)
+    body = {"input_path": DRAFT, "csl": "assets/csl/ieee.csl", "index_terms": "terms.json"}
+    built = {fmt: render.arguments(render.body(**body, output_format=fmt)) for fmt in ("md", "tex")}
+    assert built["tex"]["csl"] == "assets/csl/ieee.csl"
+    assert built["tex"]["index_terms"] == "terms.json"
+    assert "index_terms" not in built["md"]
 
 
 def test_a_changed_config_file_is_409_and_claims_no_output(app, held, tmp_path, monkeypatch):
@@ -280,11 +311,38 @@ def _route(path):
 
 def test_the_archive_takes_the_clis_default_name_at_the_root_from_anywhere(root, monkeypatch):
     route = _route("/api/draft/dossier/export")
-    named = default_archive_name(["dt"]).as_posix()
+    fix_day(monkeypatch, _archive_name)
+    named = free_archive_name(["dt"]).as_posix()
     assert route.arguments(route.body(names=["dt"])) == {"names": ["dt"], "with_rendered": False}
-    (root / "content" / "drafts").mkdir(parents=True, exist_ok=True)
     monkeypatch.chdir(root / "content" / "drafts")
     assert route.arguments(route.body(names=["dt"]))["out"] == f"../../{named}"
+    (root / named).write_bytes(b"")
+    later = named.replace(".tar.gz", "-2.tar.gz")
+    assert route.arguments(route.body(names=["dt"]))["out"] == f"../../{later}"
+
+
+def test_the_archive_of_one_version_is_named_for_it_from_anywhere(root, monkeypatch):
+    route = _route("/api/draft/dossier/export")
+    monkeypatch.setattr(config, "DRAFTS_DIR", root / "content" / "drafts")
+    draft = root / DRAFT
+    draft.write_text("one", encoding="utf-8")
+    dossier.init(draft, "survey")
+    dossier.take(draft, trigger="manual", label="first", with_dossier=True)
+    asked = {"names": ["a"], "with_rendered": False, "at": "first"}
+    assert route.arguments(route.body(names=["a"], at="first")) == asked
+    monkeypatch.chdir(root / "content" / "drafts")
+    fix_day(monkeypatch, _archive_name)
+    named = f"../../drafts-a-v001-{DAY}.tar.gz"
+    assert route.arguments(route.body(names=["a"], at="first")) == {**asked, "out": named}
+
+
+@pytest.mark.parametrize(
+    "path", ["../book.tex", "content/rendered/../../../book.tex", "/etc/book.tex"]
+)
+def test_the_union_of_a_book_outside_the_project_is_403_before_the_core(client, root, path):
+    response = client.post("/api/review/union/write", json={"draft": path}, headers=HEADERS)
+    assert response.status_code == 403
+    assert response.json()["refusal"]["message"] == "`draft` resolves outside the project."
 
 
 @pytest.mark.parametrize("name", ["../drafts", "../../../etc", "/etc"])

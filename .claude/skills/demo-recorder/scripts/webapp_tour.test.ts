@@ -244,6 +244,8 @@ async function confirmIfAsked(page: Page): Promise<void> {
 }
 
 async function chooseOverview(page: Page): Promise<void> {
+  if (!(await page.$("[data-retrieval-toggle][aria-pressed=true]"))) await tap(page, "[data-retrieval-toggle]");
+  await page.locator('[data-retrieval-tab="paper"]').click();
   await typeSlowly(page, '[aria-label="Find a paper"]', OVERVIEW);
   await tap(page, `[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await page.waitForFunction((long) => [...document.querySelectorAll("article[data-passage]")].some((one) => one.textContent?.includes(long)), {}, LONG);
@@ -313,7 +315,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await logged(page, "chitragupta draft dossier skeleton");
   await quietConsole(page);
   await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section][aria-current]");
-  await caption(page, r, "The outline beside a paper's paragraphs", 2.5);
+  await caption(page, r, "Retrieval opens beside the outline, on one paper's paragraphs", 2.5);
   await chooseOverview(page);
   await caption(page, r, "Pick a paragraph into the section the cursor is in", 2);
   await tap(page, "article[data-passage][aria-current] [data-pick]");
@@ -321,8 +323,9 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "The pick is recorded in the outline, with its citekey", 3);
   await quietConsole(page);
 
-  await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
-  await caption(page, r, "Prepare › Retrieval: search the corpus by paragraph", 2.5);
+  await go(page, `#/drafts/dt-overview/survey?step=outline&retrieval=open&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+  await page.locator('[data-retrieval-tab="search"]').click();
+  await caption(page, r, "Search all papers, by paragraph", 2.5);
   await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
   await typeSlowly(page, "#retrieval-query", "digital twin simulation");
   await tap(page, "[data-retrieval-form] button[type=submit]");
@@ -362,19 +365,15 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await hold(1);
 
   await quietConsole(page);
-  await go(page, `#/drafts/dt-overview/survey?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
-  await caption(page, r, "Review › Verbatim: near-copies of the corpus's own phrasing", 2.5);
+  await go(page, `#/drafts/dt-overview/survey?step=checks&check=verbatim`, `${VIEW} [data-check-detail="verbatim"]:not([aria-busy])`);
+  await caption(page, r, "Review › Checks: every check on one page, here near-copies of the corpus's own phrasing", 2.5);
   await masked(page, async () => {
-    await tap(page, `${VIEW} [data-run="POST /api/review/verbatim/scan/write"]`);
-    if (await page.$(`${VIEW} [data-run-form] button[type=submit]`)) await tap(page, `${VIEW} [data-run-form] button[type=submit]`);
+    await tap(page, `${VIEW} [data-check-run]`);
     await fast(page, r, "The scan reads the draft against every parsed paper", async () => {
-      await page.waitForSelector(`${VIEW} [data-run-file] pre, [data-confirm-write] [data-confirm-go]`, { timeout: LONG_WAIT });
-      if (await page.$("[data-confirm-write] [data-confirm-go]")) await confirmWrite(page);
-      await page.waitForSelector(`${VIEW} [data-run-file] pre`, { timeout: LONG_WAIT });
+      await page.waitForFunction((view) => document.querySelector(`${view} [data-check-run]`)?.textContent === "Run again", { timeout: LONG_WAIT }, VIEW);
     });
   });
-  await page.$eval(`${VIEW} [aria-label="Files written"]`, (found) => found.scrollIntoView({ block: "start", behavior: "smooth" }));
-  await caption(page, r, "The scan's report is filed with the draft and shown here", 3.5);
+  await caption(page, r, "The scan's report is filed with the draft, and what it found is listed here", 3.5);
   await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);
   await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
   await caption(page, r, "Review › Report: every review aid, merged into one agenda", 3.5);
@@ -383,21 +382,20 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "Draft › Render: Markdown, LaTeX and PDF outputs", 2);
   await tap(page, `${VIEW} [data-rerender]`);
   await masked(page, async () => {
-    await tap(page, `${VIEW} [data-render-form] button[type=submit]`);
+    await tap(page, '[data-choice="defaults"]');
     await fast(page, r, "Rendering", async () => {
-      await page.waitForFunction(
-        () => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4,
-        { timeout: LONG_WAIT },
-      );
+      await page.waitForSelector(`${VIEW} [data-render-progress]`);
+      await page.waitForSelector(`${VIEW} [data-render-progress]`, { hidden: true, timeout: LONG_WAIT });
     });
   });
   await tap(page, `${VIEW} [aria-label="View staleness-chapter.pdf"]`);
   await page.waitForSelector(`${VIEW} [data-output-viewer] [data-page]`, { timeout: LONG_WAIT });
   await caption(page, r, "The rendered files, with the PDF open in the viewer", 3.5);
-  await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
-  await caption(page, r, "Backup › Snapshot: a labelled copy of the draft and its dossier", 2);
-  await typeSlowly(page, "[data-run-form] #command-field-label", "before the review");
-  await tap(page, "[data-run-form] button[type=submit]");
+  await go(page, `#/drafts/dt-overview/staleness-chapter?step=versions`, "[data-versions-snapshot]");
+  await caption(page, r, "Backup › Versions: a snapshot is a labelled copy of the draft and its dossier", 2);
+  await tap(page, "[data-versions-snapshot]");
+  await page.waitForSelector('[data-confirm-write] input[name="label"]');
+  await typeSlowly(page, '[data-confirm-write] input[name="label"]', "before the review");
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier snapshot");
   await caption(page, r, "Every button shows the command it ran in the console", 3.5);
@@ -527,22 +525,20 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await tap(page, `${MENU} [data-menu-mode="guided"]`);
 
   await go(page, `#/drafts/dt-overview/survey?step=outline`, '[role="tab"]');
-  await onDraftTab(page, '[role="tab"]::-p-text(Outline)');
-  await tapText(page, '[role="tab"]', "Outline");
+  await onDraftTab(page, "[data-retrieval-toggle]");
   await page.waitForSelector("[data-from-headings]:not([disabled])", { visible: true });
   await caption(page, r, "Prepare › Outline: no outline yet, so start one from the draft's headings", 2.5);
   await tap(page, "[data-from-headings]");
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier skeleton");
   await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-section]");
-  await onDraftTab(page, '[role="tab"]::-p-text(Paper)');
-  await tapText(page, '[role="tab"]', "Paper");
+  await onDraftTab(page, "[data-retrieval-toggle]");
   await chooseOverview(page);
-  await caption(page, r, "The outline and a paper's paragraphs: one tab each", 2.5);
+  await caption(page, r, "Retrieval over the outline, and the same button goes back", 2.5);
   await tap(page, "article[data-passage][aria-current] [data-pick]");
   await hold(1);
   await dismissToast(page);
-  await tapText(page, '[role="tab"]', "Outline");
+  await tap(page, "[data-retrieval-toggle]");
   await page.waitForFunction(() => /1 pick/.test(document.querySelector("[data-section][aria-current]")?.textContent ?? ""), { timeout: 10_000 }).catch(() => undefined);
   await caption(page, r, "Pick puts the paragraph in the section", 3);
 

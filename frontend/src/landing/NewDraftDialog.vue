@@ -56,7 +56,7 @@ async function create(): Promise<void> {
   try {
     const result = await confirmThen("/api/draft/dossier/init/draft", body, { action: "Create draft" });
     if (result === null) return;
-    await router.push(await draftLocation(body.draft, form.advanced ? { step: "retrieval" } : body.skeleton ? { step: "skeleton" } : {}));
+    await router.push(await draftLocation(body.draft, form.advanced ? { step: "outline", retrieval: "open" } : body.skeleton ? { step: "skeleton" } : {}));
     open.value = false;
   } catch (error) {
     problem.value = writeProblem(error);
@@ -68,7 +68,7 @@ async function create(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-2xl">
+    <DialogContent class="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>New {{ genre.label.toLowerCase() }}</DialogTitle>
         <DialogDescription>Nothing goes to the agent until you hand it over.</DialogDescription>

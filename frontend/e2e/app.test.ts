@@ -79,6 +79,22 @@ describe("the built webapp, served by chitragupta webapp, in a headless browser"
     await seeded.close();
   });
 
+  it("presses the element a page puts in the place of the hidden one found first, and says what it saw of one that never shows", async () => {
+    const page = await watchedPage(app.browser, []);
+    await page.setContent('<main><button style="visibility: hidden">Old</button></main>');
+    const press = page.locator("button").click();
+    await new Promise((done) => setTimeout(done, 300));
+    await page.evaluate(() => {
+      document.querySelector("main")!.innerHTML = "<button>New</button>";
+      document.querySelector("button")!.addEventListener("click", (event) => ((event.target as HTMLElement).textContent = "Pressed"));
+    });
+    await press;
+    expect(await page.$eval("button", (found) => found.textContent)).toBe("Pressed");
+    await page.$eval("button", (found) => (found.style.visibility = "hidden"));
+    await expect(page.locator("button").setTimeout(500).click()).rejects.toThrow(/click on button: .*"count":1,"found":\[\{"shows":false/);
+    await page.browserContext().close();
+  });
+
   it("counts a request a reload abandons as nothing wrong, and one the page itself aborts as a failure", async () => {
     const seen: string[] = [];
     const watched = await watchedPage(app.browser, seen);

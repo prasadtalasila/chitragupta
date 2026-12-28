@@ -51,7 +51,7 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await confirmed();
     await says("[data-no-skeleton]", "The skeleton is not written yet");
     expect(kit.read(app.project, `${kit.DOSSIER}/scope.md`)).toContain("- stage: skeleton-planned");
-    await page.click("[data-prep-hand]");
+    await page.locator("[data-prep-hand]").click();
     await page.waitForFunction((box) => (document.querySelector(box) as HTMLTextAreaElement).value !== "", WAIT, kit.PROMPT);
     expect(await prompt()).toBe(`Write the skeleton of a Textbook chapter in ${kit.DRAFT} with the skeleton-writer skill.`);
   });
@@ -63,6 +63,12 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await go(page, kit.PAGE, "[data-not-written]");
     expect(await page.$("[data-read]")).toBeNull();
     await page.click("[data-go-skeleton]");
+    await says("[data-held]", "The agent is writing this draft. Take it back to edit it.");
+    expect(await page.$(kit.EDITOR)).toBeNull();
+    await page.locator("[data-agent-menu]").click();
+    await page.locator("[data-take-back]").click();
+    await page.waitForFunction(() => !document.querySelector("[data-held]"), WAIT);
+    await page.click("[data-mode=edit]");
     await page.waitForSelector(kit.EDITOR, WAIT);
     await kit.typeOver(page, "The network sets the budget.", LEFT);
     await page.waitForSelector(`${kit.STRIP} [data-expand][disabled]`, WAIT);
@@ -73,6 +79,23 @@ describe("a skeleton, from the new draft to the request to expand it", () => {
     await says('nav[aria-label="Draft steps"] [data-step-id="skeleton"]', "5 to settle");
     await page.waitForSelector(kit.card("reworded"), WAIT);
     expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  it("brings the last card's buttons whole into view with the wheel, though the text has no more to scroll", async () => {
+    // Read in one go: a redraw between finding the cards and reading them leaves cards that are in no list.
+    const seen = () => page.evaluate(() => {
+      const last = [...document.querySelectorAll("[data-edit-side] [data-card-group]")].at(-1)!;
+      return last.getBoundingClientRect().bottom <= last.closest("ul")!.parentElement!.getBoundingClientRect().bottom;
+    });
+    expect(await seen()).toBe(false);
+    await page.hover("[data-edit-side] [data-cards] > :last-child");
+    await page.mouse.wheel({ deltaY: 5000 });
+    await page.waitForFunction(() => {
+      const last = [...document.querySelectorAll("[data-edit-side] [data-card-group]")].at(-1)!;
+      return last.getBoundingClientRect().bottom <= last.closest("ul")!.parentElement!.getBoundingClientRect().bottom;
+    }, WAIT);
+    await page.mouse.wheel({ deltaY: -5000 });
+    expect(await page.$eval("[data-skeleton-more]", (more) => more.closest("[data-skeleton-strip]") !== null)).toBe(true);
   });
 
   it("settles the rewording in the dossier", async () => {

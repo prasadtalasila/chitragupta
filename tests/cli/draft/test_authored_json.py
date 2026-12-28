@@ -15,7 +15,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import authorship, dossier, style_profile
 from chitragupta.core.draft.authorship import _store
-from chitragupta.core.draft.dossier import _rollback, _style, _versions
+from chitragupta.core.draft.dossier import _archive_saved, _rollback, _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
@@ -26,6 +26,7 @@ from tests.conftest import (
     prune_fixture,
     write_unit_draft,
 )
+from tests.fixed_day import fix_day
 
 BOOK_SPEC = UNIT_SPEC
 
@@ -133,6 +134,7 @@ class TestDossier:
         )
         record.changed()
         assert bare["command"].endswith(f"mark-revision {_q(dossier_draft)} --json")
+        dossier_draft.write_text("# Changed\n", encoding="utf-8")
         record = _record(capsys, written)
         snapped = assert_same_dict(
             "draft dossier snapshot",
@@ -141,8 +143,12 @@ class TestDossier:
             between=record.between,
         )
         changed = record.changed()
-        _keys(snapped, "draft", "snapshot", "number", "label")
-        assert snapped["label"] == "to supervisor" and changed
+        _keys(snapped, "draft", "snapshot", "number", "label", "taken", "said")
+        assert snapped["label"] == "to supervisor" and snapped["taken"] and changed
+        skipped = assert_same_dict(
+            "draft dossier snapshot", [str(dossier_draft), "--label", "again"], capsys
+        )
+        assert (skipped["label"], skipped["taken"]) == ("to supervisor", False)
 
     def test_a_snapshot_the_store_refuses_writes_nothing(self, dossier_draft, capsys, written):
         dossier.init(dossier_draft, "survey")
@@ -227,7 +233,7 @@ class TestDossier:
             "draft dossier prune", [str(dossier_draft), *flags], capsys, between=record.between
         )
         changed = record.changed()
-        _keys(document, "draft", "apply", "results")
+        _keys(document, "draft", "apply", "results", "said")
         assert document["command"] == shlex.join(
             ["python", "-m", "chitragupta.draft", "dossier", "prune", str(dossier_draft)]
             + [w for w in flags if w != "--apply"]
@@ -280,7 +286,9 @@ class TestDossier:
         document = assert_same_dict("draft dossier style", argv, capsys, between=record.between)
         assert document["edited"][0].startswith("avg-sentence-words: kept your low 10.0")
         _keys(
-            document, "path", "source", "papers", "rows", "edited", "check", "copied", "note_states"
+            document,
+            *("path", "source", "papers", "chosen", "rows", "observed", "conflicts"),
+            *("edited", "check", "copied", "note_states", "unreadable"),
         )
         assert record.changed() == []
 
@@ -323,10 +331,37 @@ class TestDossier:
         assert f"[copied] {key}: clock drift between the physical asset and its twin" in out
         assert f"[note missing] {key}" in out
 
+    def test_style_check_prints_an_unreadable_conflict_and_exits_1(
+        self, dossier_draft, capsys, monkeypatch
+    ):
+        key = "sample_dt_sync_2023"
+        add_item(key)
+        monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
+        monkeypatch.setattr(
+            style_profile,
+            "measure",
+            lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
+        )
+        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        dossier.init(dossier_draft, "survey")
+        assert dossier_cli.main(["style", str(dossier_draft), "--from", key]) == 0
+        argv = [str(dossier_draft), "--check"]
+        assert dossier_cli.main(["style", *argv]) == 0
+        with (dossier.dossier_dir(dossier_draft) / "style.md").open("a", encoding="utf-8") as file:
+            file.write("stray\n")
+        capsys.readouterr()
+        document = assert_same_dict("draft dossier style", argv, capsys)
+        (line,) = document["unreadable"]
+        assert dossier_cli.main(["style", *argv]) == 1
+        out = capsys.readouterr().out
+        assert f"  [unreadable] {line}\n" in out
+        assert f"[note missing] {key}" in out
+
     @pytest.mark.parametrize("force", [[], ["--force"]])
     def test_restore_plans_or_writes_the_same_files(
-        self, dossier_draft, force, tmp_path, capsys, written
+        self, dossier_draft, force, tmp_path, capsys, written, monkeypatch
     ):
+        fix_day(monkeypatch, _archive_saved)
         archive = tmp_path / "b.tar.gz"
         dossier.init(dossier_draft, "survey")
         dossier.export([], archive)
@@ -340,6 +375,7 @@ class TestDossier:
             "archive",
             "content_dir",
             "performed",
+            "saved",
             "new",
             "overwrite",
             "joined",
@@ -394,7 +430,7 @@ class TestDossier:
             (["set-language", "{d}", "nonsense!"], "draft dossier set-language", "refused"),
             (["set-language", "{s}", "en-GB"], "draft dossier set-language", "refused"),
             (["style", "{d}"], "draft dossier style", "refused"),
-            (["style", "{d}", "--check"], "draft dossier style", "refused"),
+            (["style", "{d}", "--check"], "draft dossier style", "not_found"),
             (
                 ["style", "{s}", "--check", "--from", "sample_dt_sync_2023"],
                 "draft dossier style",

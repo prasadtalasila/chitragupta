@@ -67,11 +67,11 @@ function typed(value: string): void {
           type="button"
           data-choose-paper
           :data-citekey="row.citekey"
-          class="hover:bg-accent focus-visible:ring-ring flex w-full flex-col rounded-sm px-2 py-1 text-start text-sm outline-none focus-visible:ring-2"
+          class="group hover:bg-accent focus-visible:ring-ring flex w-full flex-col rounded-sm px-2 py-1 text-start text-sm outline-none focus-visible:ring-2"
           @click="emit('choose', row.citekey)"
         >
           <span class="font-medium">{{ row.title ?? row.citekey }}</span>
-          <span class="text-muted-foreground text-xs">{{ row.citekey }}<template v-if="row.year"> · {{ row.year }}</template></span>
+          <span class="text-muted-foreground group-hover:text-accent-foreground text-xs">{{ row.citekey }}<template v-if="row.year"> · {{ row.year }}</template></span>
         </button>
       </li>
     </ul>

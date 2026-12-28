@@ -210,6 +210,7 @@ def test_a_sign_off_asks_with_no_grant_under_every_scope(layout, scope, number):
 EVERY_TIME_LINES = [
     (25, f"{PY}.draft dossier set-language content/drafts/rag/survey.md en-GB"),
     (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-from a_2020,b_2021"),
+    (103, f"{PY}.draft dossier init content/drafts/s.md --style-from a_2020 --style-from b_2021"),
     (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-f a_2020"),
     (113, f"{PY}.draft dossier init content/drafts/rag/new.md --genre survey --title Twins"),
     (114, f"{PY}.draft dossier init content/drafts/rag/new.md --genre survey --style-like x.md"),
@@ -296,6 +297,9 @@ def test_a_write_flag_also_narrows_an_ask_of_its_base_row(layout):
 def test_style_from_is_a_write_under_read_and_check_is_not(layout):
     measured = _line(f"{PY}.draft dossier style content/drafts/rag/survey.md --from a_2020", layout)
     assert measured.verdict == "ask" and measured.row == 100
+    twice = f"{PY}.draft dossier style content/drafts/rag/survey.md --from a_2020 --from b_2021"
+    mixed = _line(twice, layout)
+    assert mixed.verdict == "ask" and mixed.row == 100
     checked = _line(f"{PY}.draft dossier style content/drafts/rag/survey.md --check", layout)
     assert _shape(checked) == ("allow", "listed")
 

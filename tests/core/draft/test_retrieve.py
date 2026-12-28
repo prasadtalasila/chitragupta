@@ -176,10 +176,10 @@ class TestRefusals:
             retrieve.build_retrieve_evidence("digital twin", citekey="a2024")
         assert caught.value.exit_code == ledger.EXIT_UNREADABLE
 
-    def test_an_unknown_citekey_keeps_the_keyerrors_quotes(self, twin_patterns, emitted):
+    def test_an_unknown_citekey_is_named_without_quotes(self, twin_patterns, emitted):
         with pytest.raises(refusals.NotFound) as caught:
             retrieve.build_retrieve_evidence("digital twin", citekey="b2024")
-        assert str(caught.value) == "'b2024 is not in the ledger'"
+        assert str(caught.value) == "b2024 is not in the ledger"
         assert shown(emitted) == []
 
 

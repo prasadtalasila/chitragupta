@@ -203,5 +203,5 @@ def build_dossier_stamp(draft: str) -> DossierStampPayload:
         digest=recorded_draft_digest(target),
         stage=stage_of(target),
         results_left=results_left(path, path.read_text(encoding="utf-8")),
-        said="Stamped. The agent's next revision starts from this text and corpus.",
+        said="Stamped. The agent's next revision starts from this text.",
     )

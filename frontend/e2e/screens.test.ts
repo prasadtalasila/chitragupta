@@ -1,7 +1,10 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, seriousViolations, textOf, widthOf } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, OUTLINE, seriousViolations, violationsUnderThePointer, widthOf } from "./harness";
 
 const OVERVIEW = "sample_dt_overview_2024";
 const CORPUS = "#/corpus/search";
@@ -232,36 +235,26 @@ describe("the screens and their pane widths", () => {
     const before = await widths(page);
     await mouseDrag(page, "Resize results list", 5);
     await page.waitForSelector('[aria-label="Show the results list"]');
+    expect(await violationsUnderThePointer(page, '[aria-label="Show the results list"]')).toEqual([]);
     expect(Math.abs((await widths(page)).agent! - before.agent!)).toBeLessThan(2);
     await page.click('[aria-label="Show the results list"]');
     await page.waitForFunction(() => (document.querySelector("#list")?.getBoundingClientRect().width ?? 0) > 199);
   });
   it("draws the dossier page as files, file and Agent at 1440px, a strip at 1024px and tabs at 375px", async () => {
     await atWidth(page, 1440, "wide");
+    writeFileSync(join(app.project, "content/dossiers/notes/steering.md"), "# Steering\n");
     await page.evaluate(() => (location.hash = "#/drafts/notes/-/dossier"));
     await page.waitForSelector('[data-screen="dossier"] [data-dossier-file="scope.md"][aria-current]');
     await page.waitForFunction(() => document.querySelector('[data-pane="file"] [data-read-side]')?.textContent?.includes("Scope"));
     expect(Math.round(await widthOf(page, '[data-pane="files"]'))).toBeGreaterThanOrEqual(200);
+    expect(await violationsUnderThePointer(page, "[data-dossier-file]:not([aria-current])")).toEqual([]);
     await atWidth(page, 1024, "medium");
-    await page.waitForSelector('[aria-label="Show the file list"]');
+    await page.waitForSelector('[aria-label="Show the files"]');
+    expect(await violationsUnderThePointer(page, '[aria-label="Show the files"]')).toEqual([]);
     expect(await page.$('[data-pane="files"]')).toBeNull();
     await atWidth(page, 375, "narrow");
     const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
     expect(tabs).toEqual(["Files", "File", "Agent"]);
-    expect(await hasHorizontalScroll(page)).toBe(false);
-    await atWidth(page, 1440, "wide");
-  });
-  it("draws the review page with every kind not run for a draft never reviewed, and Reviews · Report · Agent at 375px", async () => {
-    await atWidth(page, 1440, "wide");
-    await page.evaluate(() => (location.hash = "#/drafts/notes/-/reviews"));
-    await page.waitForSelector('[data-screen="review"] [data-review-kind="agenda"][aria-current]');
-    const rows = await page.$$eval("[data-review-kind]", (found) => found.map((row) => row.textContent?.replace(/\s+/g, " ").trim()));
-    expect(rows).toHaveLength(8);
-    expect(rows.every((row) => row?.endsWith("not run"))).toBe(true);
-    expect(await textOf(page, '[data-pane="report"] code', "chitragupta review agenda")).toBe("chitragupta review agenda content/drafts/notes.md");
-    await atWidth(page, 375, "narrow");
-    const tabs = await page.$$eval('[aria-label="Screens"] [role="tab"]', (found) => found.map((tab) => tab.textContent?.trim()));
-    expect(tabs).toEqual(["Reviews", "Report", "Agent"]);
     expect(await hasHorizontalScroll(page)).toBe(false);
     await atWidth(page, 1440, "wide");
   });

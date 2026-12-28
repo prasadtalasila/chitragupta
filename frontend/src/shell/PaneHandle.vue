@@ -37,7 +37,7 @@ const NAMES: Readonly<Record<SidePane, string>> = {
   rail: "Resize draft steps",
   subway: "Resize book pipeline",
   menu: "Resize the corpus menu",
-  files: "Resize the file list",
+  files: "Resize the files list",
   agent: "Resize Agent pane",
 };
 
@@ -59,7 +59,7 @@ function onKeydown(event: KeyboardEvent): void {
   <ResizableHandle
     with-handle
     class="z-10 after:w-[11px] pointer-coarse:after:w-6"
-    :aria-label="pane === 'files' && layout.screen === 'review' ? 'Resize the review list' : NAMES[pane]"
+    :aria-label="NAMES[pane]"
     @keydown="onKeydown"
     @keyup="layout.handle(null)"
     @blur="layout.handle(null)"

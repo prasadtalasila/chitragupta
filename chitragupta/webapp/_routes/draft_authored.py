@@ -17,7 +17,10 @@ from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import build_dossier_mark_revision
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback, plan_rollback
 from chitragupta.core.draft.dossier._skeleton import EXISTS, build_dossier_skeleton, outline_of
-from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
+from chitragupta.core.draft.dossier._versions_commands import (
+    build_dossier_snapshot,
+    compared_files,
+)
 from chitragupta.core.draft.references import build_references
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
@@ -26,6 +29,7 @@ from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
 from chitragupta.webapp._routes._reads import Many, Text
 from chitragupta.webapp._routes._writes import Body
+from chitragupta.webapp._routes.draft_said import language_said, references_said, snapshot_said
 
 MAX_LABEL = 200
 
@@ -47,10 +51,6 @@ class OnDraft(Body):
     draft: DraftPath
 
 
-class Labelled(OnDraft):
-    label: Label
-
-
 class Versioned(OnDraft):
     version: Label
 
@@ -59,8 +59,14 @@ class MaybeLabelled(OnDraft):
     label: Label | None = None
 
 
+# Confirmed before it has its label too, to say first that nothing has changed. Sent without one,
+# the core refuses it.
+class Snapshotted(MaybeLabelled):
+    new_revision: bool = False
+
+
 class Language(OnDraft):
-    language: Annotated[str, StringConstraints(pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$")]
+    language: Text
 
 
 class Pruned(OnDraft):
@@ -171,14 +177,15 @@ ROUTES = (
     AuthoredRoute(
         "/api/draft/dossier/snapshot",
         16,
-        Labelled,
+        Snapshotted,
         build_dossier_snapshot,
-        lambda b: {"draft": draft_of(b), "label": b.label},
-        said(
-            "Take a snapshot?",
-            "This keeps `{draft}` as it is now, labelled `{label}`, as its next numbered version.",
-        ),
-        watched,
+        lambda b: {
+            "draft": draft_of(b),
+            "label": b.label or "",
+            "new_revision": b.new_revision,
+        },
+        snapshot_said,
+        lambda a: [*watched(a), *compared_files(Path(a["draft"]))],
         writes=the_draft,
     ),
     AuthoredRoute(
@@ -189,8 +196,8 @@ ROUTES = (
         drafted(),
         said(
             "Stamp the dossier?",
-            "This records `{draft}`'s current text and corpus in its scope.md as the point the "
-            "agent starts from. If you edited the draft by hand since the last stamp, the agent's "
+            "This records `{draft}`'s current text in its scope.md as the point the agent "
+            "starts from. If you edited the draft by hand since the last stamp, the agent's "
             "next revision will not notice those edits.",
         ),
         watched,
@@ -242,11 +249,7 @@ ROUTES = (
         Referenced,
         build_references,
         lambda b: {"draft": draft_of(b), "heading": b.heading or "References"},
-        said(
-            "Write the references?",
-            "This rewrites `{draft}`'s {heading} section from your corpus, for the citekeys "
-            "it cites, and checks its citations after.",
-        ),
+        references_said,
         watched,
         the_draft,
         the_draft,
@@ -257,11 +260,7 @@ ROUTES = (
         Language,
         build_dossier_set_language,
         lambda b: {"draft": draft_of(b), "language": b.language},
-        said(
-            "Set the language?",
-            "This records {language} as `{draft}`'s language in its scope.md, which draft "
-            "style and the skills then write to.",
-        ),
+        language_said,
         watched,
         writes=the_draft,
     ),

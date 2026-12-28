@@ -2,5 +2,6 @@
 export const TOOL_NAMES = {
   gate: { label: "Check citations", command: "chitragupta draft gate" },
   stamp: { label: "Stamp", command: "chitragupta draft dossier stamp" },
+  references: { label: "References…", command: "chitragupta draft references" },
   tint: { label: "Contributors", command: "chitragupta review authorship" },
 } as const satisfies Record<string, { label: string; command: string }>;

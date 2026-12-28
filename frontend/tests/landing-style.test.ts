@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { ABSENT, collections, FACTORY, OVERVIEW, ROWS, summary } from "./corpus-data";
+import { ABSENT, FACTORY, OVERVIEW, summary } from "./corpus-data";
 import { dossierEntry, unmountAll } from "./helpers";
 import { LIST } from "./landing-data";
 import { button, choose, settle, stubLanding, text } from "./landing-dom";
-import { advanced, create, dialog, field, INIT, labelled, ledgerAt, reasons, say, sentTo, tick, type, watching } from "./new-draft-dom";
+import { advanced, create, dialog, field, INIT, ledgerAt, reasons, say, sentTo, tick, watching } from "./new-draft-dom";
 
 beforeEach(() => {
   watching(stubLanding());
@@ -27,6 +27,14 @@ function boxes(kind: string): HTMLInputElement[] {
   return [...document.querySelectorAll<HTMLInputElement>(`${PICKER} input[type=${kind}]`)];
 }
 
+const pick = (id: string) => document.querySelector<HTMLButtonElement>(`${PICKER} [data-pick="${id}"]`)!;
+
+async function press(id: string): Promise<void> {
+  pick(id).click();
+  await settle();
+  await settle();
+}
+
 function alerted(): string | undefined {
   return document.querySelector(`${PICKER} [role=alert]`)?.textContent ?? undefined;
 }
@@ -35,56 +43,33 @@ const MISSING = (path: string) => (path.includes("?") ? ABSENT : summary());
 const UNREADABLE = (path: string) => (path.includes("?") ? { not: "a ledger" } : summary());
 
 describe("the style picker", () => {
-  it("sends the chosen collection and warns when some of its papers are not parsed", async () => {
-    const { fetcher } = await opened();
-    expect((fetcher.mock.calls as unknown as [string][]).filter(([path]) => path.includes("collection")).map(([path]) => path)).toHaveLength(1);
-    expect(text()).toContain("Digital Twins3 papers · 3 parsed");
-    expect(text()).toContain("Digital Twins / Operations2 papers · 1 parsed");
-    expect(button("Create draft").disabled).toBe(true);
-    expect(reasons()).toEqual(["Learning the style needs a collection: pick one"]);
-    field("Digital Twins /").click();
-    await settle();
-    expect(document.querySelector("[data-unparsed]")?.textContent?.trim()).toBe("1 papers in this collection are not parsed yet. Sync first, or pick papers instead.");
-    field("Digital Twins3").click();
-    await settle();
-    expect(document.querySelector("[data-unparsed]")).toBeNull();
-    await create();
-    expect(sentTo(fetcher, INIT)[0]!.style_from).toBe('collection "twins"');
-  });
-
-  it("picks papers from the search and offers no box that becomes a key", async () => {
-    const { fetcher } = await opened();
-    await choose("Papers");
-    expect([...document.querySelectorAll<HTMLInputElement>(`${PICKER} input`)].map((box) => box.type)).toEqual(["search"]);
-    expect(text()).toContain("There is no box to type one in.");
-    expect(reasons()).toEqual(["Learning the style needs papers: pick at least one"]);
-    type(labelled("Search all papers"), "anomaly");
-    await settle();
-    const rows = boxes("checkbox");
-    expect(rows.map((row) => row.disabled)).toEqual(ROWS.map((row) => row.status !== "parsed"));
-    expect(text()).toContain("not parsed, can't be picked");
-    expect(text()).toContain(`${FACTORY} · No title, 2022`);
-    rows[0]!.click();
-    rows[2]!.click();
-    await settle();
-    expect(text()).toContain(`Picked: ${OVERVIEW}, ${FACTORY}`);
-    rows[2]!.click();
-    await settle();
-    expect(text()).toContain(`Picked: ${OVERVIEW}`);
-    await create();
-    expect(sentTo(fetcher, INIT)[0]!.style_from).toBe(OVERVIEW);
-  });
-
-  it("clears the list on an empty search and keeps the newest answer", async () => {
+  it("offers one picker for collections and papers, and keeps a draft's style as its own choice", async () => {
     await opened();
-    await choose("Papers");
-    type(labelled("Search all papers"), "anomaly");
-    type(labelled("Search all papers"), "other");
+    expect([...document.querySelectorAll(`${PICKER} [role=tab]`)].map((tab) => tab.textContent)).toEqual(["Papers", "Same as a draft"]);
+    expect([boxes("checkbox"), boxes("radio")]).toEqual([[], []]);
+    expect(pick("collection:twins").textContent).toContain("3 papers");
+    expect(pick("collection:twins.operations").disabled).toBe(true);
+    expect(reasons()).toEqual(["Learning the style needs papers: choose a collection or a paper"]);
+    expect(button("Create draft").disabled).toBe(true);
+  });
+
+  it("sends the choices as a list, by the names of the collections", async () => {
+    const { fetcher } = await opened();
+    await press("collection:twins");
+    await press(`paper:${FACTORY}`);
+    expect(document.querySelector(`${PICKER} [data-count]`)!.textContent).toContain("3 different papers");
+    expect(reasons()).toEqual([]);
+    await create();
+    expect(sentTo(fetcher, INIT)[0]!.style_from).toEqual(['collection "Digital Twins"', FACTORY]);
+  });
+
+  it("keeps the choices when another step is shown meanwhile", async () => {
+    await opened();
+    await press(`paper:${OVERVIEW}`);
+    await choose("3 Argument");
+    await choose("4 Outline");
     await settle();
-    expect(boxes("checkbox")).toHaveLength(1);
-    type(labelled("Search all papers"), " ");
-    await settle();
-    expect(boxes("checkbox")).toHaveLength(0);
+    expect(document.querySelectorAll(`${PICKER} [data-chip]`)).toHaveLength(1);
   });
 
   it("lists only drafts with a learnt style and sends the chosen one", async () => {
@@ -107,26 +92,11 @@ describe("the style picker", () => {
     expect(text()).toContain("No draft has a learnt style yet.");
   });
 
-  it("says so when the ledger holds no collections", async () => {
-    await opened({ ledgerAt: (path) => (path.includes("?") ? collections([]) : summary()) });
-    expect(text()).toContain("No collections recorded.");
-  });
-
-  it("treats a missing ledger as nothing to pick", async () => {
+  it("offers nothing where there is no ledger yet, and shows one that cannot be read", async () => {
     await opened({ ledgerAt: MISSING });
-    expect(text()).toContain("No collections recorded.");
-    await choose("Papers");
-    type(labelled("Search all papers"), "x");
-    await settle();
-    expect(boxes("checkbox")).toHaveLength(0);
-  });
-
-  it("shows a ledger that cannot be read, and a search that fails", async () => {
+    expect([document.querySelectorAll(`${PICKER} [data-pick]`).length, document.querySelector(`${PICKER} [data-picker-none]`)!.textContent]).toEqual([0, "The corpus has no papers yet."]);
+    unmountAll();
     await opened({ ledgerAt: UNREADABLE });
-    expect(alerted()).toContain("cannot read");
-    await choose("Papers");
-    type(labelled("Search all papers"), "x");
-    await settle();
     expect(alerted()).toContain("cannot read");
   });
 

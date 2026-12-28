@@ -8,7 +8,11 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
+from chitragupta.core.draft.dossier._citekeys import (
+    citekeys_by_section,
+    evidence_blocks,
+    section_rows,
+)
 from chitragupta.core.draft.dossier import (
     EVIDENCE_MD,
     SECTIONS_MD,
@@ -16,6 +20,7 @@ from chitragupta.core.draft.dossier import (
     dossier_name,
     draft_relpath,
 )
+from chitragupta.core.draft.dossier._sections import RecordedSection
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
@@ -34,6 +39,24 @@ class Brief:
 
 def _normalised(title: str) -> str:
     return " ".join(title.split()).casefold()
+
+
+def recorded_sections(dossier: Path) -> list[RecordedSection]:
+    """Each section `_match_section` can find, once."""
+    rows: dict[str, list[str]] = {}
+    for title, _ in section_rows(dossier):
+        if title:
+            rows.setdefault(_normalised(title), []).append(title)
+    return [
+        RecordedSection(
+            title=titles[0],
+            note=None
+            if len(titles) == 1
+            else f"sections.md has {len(titles)} rows for this section, and the papers of only "
+            "one of them are read. Merge them.",
+        )
+        for titles in rows.values()
+    ]
 
 
 def _match_section(wanted: str, known: dict[str, list[str]]) -> str | None:

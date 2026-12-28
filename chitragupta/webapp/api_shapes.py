@@ -11,6 +11,7 @@ from chitragupta.core.draft.paper_passages import PaperPayload
 from chitragupta.core.review.feedback import FeedbackPlaced
 from chitragupta.webapp._jobs_events import CurrentJob
 from chitragupta.webapp._routes._authored import AuthoredResult, ConfirmPayload
+from chitragupta.webapp._routes.backup_upload import UploadedBackup
 from chitragupta.webapp._routes.carry import Carried, CarryList, CarryUndone
 from chitragupta.webapp._routes.dossier_file import DossierFile, DossierFiles, DossierSaved
 from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
@@ -58,6 +59,7 @@ SHAPES: dict[str, Any] = {
     "api/query-copied": QueryCopied,
     "api/query-sent": QuerySent,
     "api/skeleton-kept": SkeletonKept,
+    "api/uploaded-backup": UploadedBackup,
 }
 
 # A tier-4 answer holds its builder's payload, which its leaf's own schema checks.

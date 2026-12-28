@@ -5,7 +5,7 @@ import argparse
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.config import OutsideContentDir
 from chitragupta.core.corpus.ledger import NoLedger
-from chitragupta.core.draft.references import ReferencesPayload, build_references
+from chitragupta.core.draft.references import LISTED_ONLY, ReferencesPayload, build_references
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, Refusal, UsageRefused
 
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def render_text(payload: ReferencesPayload) -> str:
     if not payload["citekeys"]:
-        return f"{payload['path']}: no citekeys cited -- nothing to do\n"
+        where = " outside its reference section" if LISTED_ONLY in payload["said"] else ""
+        return f"{payload['path']}: no citekeys cited{where} -- nothing to do\n"
     count = len(payload["citekeys"])
     return f"{payload['path']}: wrote References section with {count} citekey(s)\n"

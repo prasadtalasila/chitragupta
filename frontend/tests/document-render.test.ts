@@ -32,6 +32,11 @@ describe("headings", () => {
     const heading = dom(source).firstElementChild!;
     expect([heading.tagName, heading.getAttribute("aria-level")]).toEqual([tag, level]);
   });
+
+  it("announces them lower still under a heading of the page", () => {
+    const levels = [...dom("## B\n\n###### F\n", { ...context(), lower: 1 }).children].map((found) => found.getAttribute("aria-level"));
+    expect(levels).toEqual(["4", "6"]);
+  });
 });
 
 describe("math", () => {
@@ -148,6 +153,12 @@ describe("the Read renderer", () => {
     const files = [...root.querySelectorAll(".draft-figure-file")].map((found) => found.textContent);
     expect(files).toEqual(["B b.svg", "Loading the figure…C c.jpg", "<ascii>T", "Loading the figure…U", "P p.pdf", "E e.eps", "W https://example.org/w.png", "R /root.png", "D ../up.png"]);
     expect(rendered.wanted).toEqual(["figures/c.jpg", "figures/u.txt"]);
+  });
+
+  it("puts a table in a box that scrolls and Tab reaches, inside the block that carries its line", () => {
+    const drawn = html("One.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n");
+    expect(drawn).toContain('<div data-line="3"><div class="help-table" tabindex="0" role="region" aria-label="Table"><table>');
+    expect(drawn).toContain("</table></div></div>");
   });
 
   it("marks each block with its first line, aligns table cells by class, and holds no style attribute", () => {

@@ -40,7 +40,7 @@ export function server() {
       if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: GATE, agent_bound: false });
       if (path.startsWith("/api/draft/style?")) return answer(style([]));
       if (path.startsWith("/api/review/files?")) return answer(reviewFiles());
-      if (path.startsWith("/api/draft/dossier/sections?")) return answer({ verb: "draft dossier sections", command: "c", version: "1", draft: DRAFT, citekeys: false, sections: disk.sections, table: null, written: null, unattributed: [], notes: [] });
+      if (path.startsWith("/api/draft/dossier/sections?")) return answer({ verb: "draft dossier sections", command: "c", version: "1", draft: DRAFT, citekeys: false, sections: disk.sections, table: null, written: null, unattributed: [], recorded: [], notes: [] });
       return new Promise(() => undefined);
     }),
   );

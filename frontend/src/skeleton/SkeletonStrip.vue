@@ -46,6 +46,7 @@ const listed = computed(() => changes.value.find(({ name }) => name === open.val
         <strong v-if="left" data-to-settle class="text-rejected-foreground ms-1.5 font-semibold">{{ left }} to settle</strong>
       </p>
       <p v-else-if="!load.problem" role="status">Reading the points…</p>
+      <div class="has-[[open]]:order-last has-[[open]]:basis-full"><slot /></div>
       <span class="ms-auto flex flex-wrap items-center justify-end gap-2">
         <span v-if="dirty" id="expand-waits" class="text-xs">{{ SAVE_FIRST }}</span>
         <Button size="sm" data-expand :disabled="dirty || busy || !expect" :aria-busy="busy || undefined" :aria-describedby="dirty ? 'expand-waits' : undefined" @click="expand">Expand to a full draft</Button>

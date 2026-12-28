@@ -23,7 +23,6 @@ const OF: Readonly<Record<Screen, Place>> = {
   draft: "home",
   book: "home",
   dossier: "home",
-  review: "home",
   corpus: "corpus",
   reader: "corpus",
   activity: "activity",

@@ -6,6 +6,7 @@ when the sentence changes; the row stays.
 """
 
 import datetime
+from collections.abc import Collection
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypedDict
 
@@ -134,6 +135,9 @@ def apply(findings: "list[StyleFinding]", rows: dict[str, DismissedRow]) -> "lis
     return findings
 
 
-def lapsed(findings: "list[StyleFinding]", rows: dict[str, DismissedRow]) -> list[DismissedRow]:
+def lapsed(
+    findings: "list[StyleFinding]", rows: dict[str, DismissedRow], not_run: Collection[str] = ()
+) -> list[DismissedRow]:
+    """`not_run`: rules this check left out, whose dismissals may still hold in another language."""
     live = {occurrence["id"] for finding in findings for occurrence in finding["occurrences"]}
-    return [row for row in rows.values() if row["id"] not in live]
+    return [row for row in rows.values() if row["id"] not in live and row["rule"] not in not_run]

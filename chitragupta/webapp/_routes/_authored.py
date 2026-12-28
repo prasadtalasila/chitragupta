@@ -51,6 +51,10 @@ class Confirmation:
     text: str
     details: tuple[str, ...] = ()
     choices: tuple[str, ...] | None = None
+    # The button's words, where the write now does something else than its button said.
+    action: str | None = None
+    # Nothing to confirm, for the reason `text` gives.
+    blocked: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,6 +79,8 @@ class ConfirmPayload(TypedDict):
     choices: list[str] | None
     expect: str
     snapshot: bool
+    action: str | None
+    blocked: bool
 
 
 class AuthoredResult(TypedDict):
@@ -120,6 +126,8 @@ def confirming(route: AuthoredRoute, arguments: dict[str, Any]) -> ConfirmPayloa
         choices=None if said.choices is None else list(said.choices),
         expect=expect,
         snapshot=bool(_kept(route.snapshot(arguments))),
+        action=said.action,
+        blocked=said.blocked,
     )
 
 
@@ -167,7 +175,9 @@ def _confirmed(route: AuthoredRoute) -> type[Body]:
 
 
 def _drafts_written(route: AuthoredRoute, arguments: dict[str, Any]) -> set[str]:
-    return {*route.snapshot(arguments), *route.gate(arguments), *route.writes(arguments)}
+    # One function often gives two of them, and a restore's reads the whole backup.
+    named = {route.snapshot, route.gate, route.writes}
+    return {draft for drafts in named for draft in drafts(arguments)}
 
 
 # Before the write is queued: a bound agent still working, or a rollback, may write the same draft.

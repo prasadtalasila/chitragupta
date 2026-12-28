@@ -18,7 +18,7 @@ const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ closed: [] }>();
 
 const agent = useAgentStore();
-const binding = computed(() => agent.session?.binding ?? null);
+const binding = computed(() => agent.holding === null ? null : agent.session!.binding);
 
 // The server refuses these too; a background subagent only it can see, so its 409 is shown as sent.
 const blocked = computed(() => {

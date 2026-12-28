@@ -175,7 +175,7 @@ function renderer(): MarkdownIt {
     const text = escapeHtml(token.content || outside);
     return `<a href="${escapeHtml(outside)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
   };
-  rules.table_open = () => '<div class="help-table" tabindex="0"><table>\n';
+  rules.table_open = () => '<div class="help-table" tabindex="0" role="region" aria-label="Table"><table>\n';
   rules.table_close = () => "</table></div>\n";
   return md;
 }

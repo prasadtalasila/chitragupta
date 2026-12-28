@@ -122,7 +122,9 @@ papers, and none is ticked until you tick it.
 The row's ⋯ menu holds **Open rendered**, **Edit the draft**, **Changes
 since the last snapshot**, **Unit contract**, **Check citations**,
 **Show agenda**, **Render this chapter**, **Copy section to another
-draft…** and **Dossier**. An accepted chapter keeps its digest and not
+draft…** and **Dossier**. **Changes since the last snapshot** opens the
+chapter's [Versions page](BACKUP.md#-compare-two-versions) with its newest
+report. An accepted chapter keeps its digest and not
 its text, so there is no diff against the accepted text.
 
 To work on several chapters at once:
@@ -190,6 +192,10 @@ what it found: the registry check's findings, the citations' count, the
 LaTeX warnings, any figure alone on a page. **Assemble again** runs it
 again; a chapter whose inputs are those of the last run keeps its
 Markdown and Word. The run writes no prose and changes no chapter.
+
+Under the results, **Did every paper the chapters cite reach the book?**
+opens the one check that reads a whole book, `review union`. **Check the
+book** files its report and shows it on the page.
 
 [Assemble, build and sign off](../book/ASSEMBLE.md) has the terminal
 twin, and `draft book status` prints what the last run did.

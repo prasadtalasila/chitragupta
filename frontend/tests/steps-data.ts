@@ -38,6 +38,8 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
     drifted: false,
     stage: null,
     skeleton: false,
+    language: null,
+    references_heading: null,
     gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023" },
     gate_problem: null,
     agenda: {
@@ -83,7 +85,7 @@ export const SYNTHESIS = {
 };
 
 export const RENDERED = { ...ENVELOPE, verb: "draft render", output: "/p/content/rendered/dt-overview/survey.pdf", format: "pdf", looks: [], notes: ["[pandoc] one warning"] };
-export const EVIDENCE = { ...ENVELOPE, verb: "draft evidence", input: DRAFT, path: "/p/content/rendered/dt-overview/survey.evidence.md" };
+export const EVIDENCE = { ...ENVELOPE, verb: "draft evidence", input: DRAFT, path: "/p/content/rendered/dt-overview/survey.evidence.md", said: null };
 export const REDLINED = {
   ...ENVELOPE,
   verb: "draft diff",
@@ -103,6 +105,8 @@ export const REDLINED = {
   redline: "/p/content/review/dt-overview/survey.diff.pdf",
 };
 
+export const DIFFED = { ...REDLINED, report_file: "content/review/dt-overview/survey.diff.md", redline: null };
+
 export interface StepsPlan {
   steps?: unknown;
   outline?: unknown;
@@ -113,8 +117,11 @@ export interface StepsPlan {
   tokens?: unknown;
   text?: unknown;
   versions?: unknown;
+  backups?: unknown;
   authorship?: unknown;
+  upload?: unknown;
   carries?: unknown;
+  outputs?: Record<string, string>;
 }
 
 export function renderedAnswer(stale = false) {
@@ -123,7 +130,7 @@ export function renderedAnswer(stale = false) {
       ? { format, path: `content/rendered/dt-overview/survey.${format}`, size: 2048, modified: "2026-12-11T10:42:00Z", stale }
       : { format, path: null, size: null, modified: null, stale: false };
   const files = [file("pdf", true), file("md", true), file("tex", false), file("docx", false)];
-  return { draft: DRAFT, folder: "content/rendered/dt-overview", draft_modified: "2026-12-11T10:45:00Z", files, stale };
+  return { draft: DRAFT, folder: "content/rendered/dt-overview", draft_modified: "2026-12-11T10:45:00Z", files, stale, evidence: { files: ["pdf", "md", "tex", "docx"].map((format) => file(format, false)), papers: 5, quotes: 5, genre_emits: true, problem: null, said: null } };
 }
 
 const SOURCE = { available: true, stale: false, refreshed: null, refresh_error: null };
@@ -151,8 +158,20 @@ export const FILED = {
   unaccepted_now: [],
 };
 
-export const CONFIRMED = { title: "Take a snapshot?", text: "This keeps it.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
-export const SNAPPED = { payload: { ...ENVELOPE, verb: "draft dossier snapshot", draft: DRAFT, snapshot: "005-before", number: 5, label: "before" }, snapshot: null, gate: null };
+export const CONFIRMED = { title: "Take a snapshot?", text: "This keeps it.", details: [], choices: null, expect: "e".repeat(64), snapshot: false, action: null, blocked: false };
+export const SNAPPED = { payload: { ...ENVELOPE, verb: "draft dossier snapshot", draft: DRAFT, snapshot: "005-before", number: 5, label: "before", taken: true, said: "Snapshot 005-before" }, snapshot: null, gate: null };
+export const ROLLED = {
+  payload: { ...ENVELOPE, verb: "draft dossier rollback", draft: DRAFT, snapshot: "005-sent-to-supervisor", performed: true, restore: [DRAFT], left: [], saved_as: "007-before-rollback" },
+  snapshot: null,
+  gate: { ...GATE, verb: "draft gate" },
+};
+
+export const EXPORTED = { ...ENVELOPE, verb: "draft dossier export", archive: "../p/drafts-made.tar.gz", count: 6, size: 2048, tokens_lines: 0 };
+export const RESTORED = {
+  payload: { ...ENVELOPE, verb: "draft dossier restore", archive: "drafts-made.tar.gz", content_dir: "content", performed: true, saved: null, new: [], overwrite: [DRAFT], joined: [], tokens_add: 0, tokens_present: 0 },
+  snapshot: "webapp-32-20261226-113000-a1b2",
+  gate: { ...GATE, verb: "draft gate" },
+};
 
 export const SKELETONED = {
   payload: { ...ENVELOPE, verb: "draft dossier skeleton", draft: DRAFT, outline: "content/dossiers/dt-overview/survey/outline.md", title: "Twins", sections: [] },
@@ -163,19 +182,24 @@ export const SKELETONED = {
 const WRITTEN: Record<string, unknown> = {
   "/api/confirm": CONFIRMED,
   "/api/draft/dossier/snapshot": SNAPPED,
+  "/api/draft/dossier/rollback/force": ROLLED,
+  "/api/draft/dossier/export": EXPORTED,
+  "/api/draft/dossier/restore/force": RESTORED,
   "/api/draft/dossier/skeleton": SKELETONED,
-  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text and corpus." }, snapshot: null, gate: null },
+  "/api/draft/dossier/stamp": { payload: { ...ENVELOPE, verb: "draft dossier stamp", draft: DRAFT, digest: "d".repeat(64), stage: "draft", results_left: [], said: "Stamped. The agent's next revision starts from this text." }, snapshot: null, gate: null },
   "/api/draft/dossier/declare-author": {
     payload: { ...ENVELOPE, verb: "draft dossier declare-author", draft: DRAFT, author: "agents", snapshot: null, units: 3, steps: 1 },
     snapshot: null,
     gate: null,
   },
   "/api/review/agenda/accept": { payload: FILED, snapshot: null, gate: null },
-  "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["k1", "k2"] }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
+  "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["sample_dt_overview_2024", KEY], said: "Wrote the section References. It lists the 2 papers the draft cites." }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
+  "/api/draft/dossier/set-language": { payload: { ...ENVELOPE, verb: "draft dossier set-language", language: "en-US", scope: "content/dossiers/dt-overview/survey/scope.md" }, snapshot: null, gate: null },
   "/api/review/agenda": FILED,
   "/api/review/agenda/baseline": FILED,
   "/api/draft/render": RENDERED,
   "/api/draft/evidence": EVIDENCE,
+  "/api/draft/diff": DIFFED,
   "/api/draft/diff/redline": REDLINED,
   "/api/draft/retrieve/search/log": { payload: { ...searchAnswer("twin"), logged: "content/dossiers/dt-overview/survey/searches.md" }, snapshot: null, gate: null },
 };
@@ -186,6 +210,14 @@ function pick(value: unknown, fallback: unknown) {
   if (typeof value === "number") return answer({ detail: "boom" }, value);
   return answer(value ?? fallback);
 }
+
+const PLANNED: readonly [string, keyof StepsPlan][] = [
+  ["/api/draft/tokens/show", "tokens"],
+  ["/api/draft/dossier/versions", "versions"],
+  ["/api/draft/dossier/backups?", "backups"],
+  ["/api/draft/dossier/backups/upload?", "upload"],
+  ["/api/review/authorship", "authorship"],
+];
 
 export function stepsServer(plan: StepsPlan = {}) {
   const fetcher = vi.fn((path: string) => {
@@ -200,12 +232,13 @@ export function stepsServer(plan: StepsPlan = {}) {
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);
     if (path.startsWith("/api/draft/text?")) return pick(plan.text, { draft: DRAFT, text: "# Twins\n", expect: "e".repeat(64) });
     if (path.startsWith("/api/draft/dossier/file?")) return answer({ draft: DRAFT, name: "scope.md", text: "# Scope\n", expect: "e".repeat(64), editable: true });
+    const output = path.startsWith("/api/output?") ? plan.outputs?.[new URLSearchParams(path.split("?")[1]).get("path")!] : undefined;
+    if (output !== undefined) return Promise.resolve(new Response(output, { status: 200 }));
     if (path.startsWith("/api/output?")) return Promise.resolve(new Response("# Agenda\n", { status: 200 }));
     if (path === "/api/draft/text") return answer({ draft: DRAFT, expect: "f".repeat(64), snapshot: null, gate: { ...GATE, verb: "draft gate" }, agent_bound: false });
     if (path.startsWith("/api/draft/rendered?")) return pick(plan.rendered, renderedAnswer());
-    if (path.startsWith("/api/draft/tokens/show") && plan.tokens !== undefined) return pick(plan.tokens, null);
-    if (path.startsWith("/api/draft/dossier/versions") && plan.versions !== undefined) return pick(plan.versions, null);
-    if (path.startsWith("/api/review/authorship") && plan.authorship !== undefined) return pick(plan.authorship, null);
+    const planned = PLANNED.find(([start, key]) => path.startsWith(start) && plan[key] !== undefined);
+    if (planned) return pick(plan[planned[1]], null);
     if (path.startsWith("/api/draft/carry/list")) return pick(plan.carries, { draft: DRAFT, carries: [] });
     if (path.startsWith("/api/draft/style")) return answer({ ...ENVELOPE, verb: "draft style", notice: "n", view: "live", warnings: [], drafts: [] });
     if (path in WRITTEN) {

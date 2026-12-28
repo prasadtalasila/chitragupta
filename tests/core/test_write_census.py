@@ -109,6 +109,11 @@ REGISTER = {
     "draft/dossier/_acronyms.py::apply_suggestions": (27,),
     "draft/dossier/_archive.py::export": (30,),
     "draft/dossier/_archive_authorship.py::unpack": (32,),
+    "draft/dossier/_archive_name.py::_claimed": "person",
+    "draft/dossier/_archive_name.py::keep_upload": "person",
+    "draft/dossier/_archive_name.py::sweep_uploads": "temp",
+    "draft/dossier/_archive_write.py::held_for": (30, 32),
+    "draft/dossier/_archive_write.py::packed": (30, 32),
     "draft/dossier/_create.py::init": (11, 12),
     "draft/dossier/_init_create.py::_claim": (113, 114),
     "draft/dossier/_init_create.py::_claim_dossier": (113, 114),
@@ -124,7 +129,7 @@ REGISTER = {
     "draft/dossier/_renames.py::_write_all": (15,),
     "draft/dossier/_renames.py::_log": (15,),
     "draft/dossier/_retrieval.py::log_retrieval": (34, 36),
-    "draft/dossier/_retrieval.py::mark_revision": (14,),
+    "draft/dossier/_retrieval.py::append_revision": (14, 16),
     "draft/dossier/_scope_fill.py::fill_scope": (113, 114),
     "draft/dossier/_runs.py::_delete_old": "authorship",
     "draft/dossier/_versions.py::_claimed": (16,),
@@ -267,8 +272,9 @@ GUARDED = frozenset(
         "draft/dossier/_stage_command.py::build_dossier_stage",
         "draft/dossier/_stage_cuts.py::record_cuts",
         "draft/dossier/_style.py::remeasure",
+        "draft/dossier/_versions_commands.py::build_dossier_snapshot",
         "draft/query/_send.py::send",
-        "draft/references.py::_apply",
+        "draft/references.py::build_references",
         "draft/spec/_edit.py::build_spec_write",
         "draft/spec/_seed.py::_append",
         "draft/style_actions.py::build_style_fix",
@@ -282,6 +288,9 @@ GUARDED = frozenset(
 UNGUARDED = {
     "draft/dossier/_init_create.py::_note_topic": "a new draft: create refuses an existing one",
     "draft/dossier/_renames.py::_log": "its one caller, apply_renames, refuses first",
+    "draft/dossier/_retrieval.py::append_revision": (
+        "its two callers refuse first, before they take a version"
+    ),
     "draft/dossier/_scope_fill.py::fill_scope": "a new draft: create refuses an existing one",
     "draft/dossier/_stage_command.py::_to_skeleton": (
         "puts back the scope.md bytes the same command wrote a moment earlier; a refusal there "
@@ -303,6 +312,7 @@ ATOMIC = {
     "draft/authorship/_store.py::commit": "authorship",
     "draft/authorship/_store.py::write_open": "authorship",
     "draft/book/_status.py::Status.flush": "book build",
+    "draft/dossier/_archive_authorship.py::_keep": "authorship",
     "draft/dossier/_stage_command.py::_to_skeleton": "unguarded",
     "draft/query/_store.py::_write": "query store",
     "draft/spec/_edit.py::keep_signed_text": "sign-off copy",

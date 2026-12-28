@@ -86,7 +86,7 @@ sign-offs is mechanical.
 | 5 | `registry build`, `registry check` | you or the assembler | [registries](book/REGISTRIES.md) |
 | 6 | `draft book assemble` composes `book.tex` and gates it | you, the webapp, or the skill | [assemble](book/ASSEMBLE.md) |
 | 7 | `lualatex`, `bibtexu`, `lualatex` x2; with an index, `registry index` and one more `lualatex` (`draft book assemble` runs them) | you or the assembler | [assemble](book/ASSEMBLE.md) |
-| 7b | `review union` | you | [assemble](book/ASSEMBLE.md) |
+| 7b | `review union` | you, in the webapp or a terminal | [assemble](book/ASSEMBLE.md) |
 | 8 | read it | **you, and only you** | [assemble](book/ASSEMBLE.md) |
 
 Steps 3b and 4 repeat per chapter. Steps 5 to 7 are what
@@ -152,6 +152,18 @@ the same rule `content/dossiers/`, `content/rendered/` and
 *draft*, so they carry the draft's parent directory; a book is a
 *directory* of drafts, so its own path carries over. Everything under
 `content/` is gitignored: it is your data, not the pipeline's.
+
+## 💾 Back it up
+
+```bash
+chitragupta draft dossier export twins      # every chapter, its dossier and its reviews
+```
+
+The outline, its sign-off and the acceptance records are in
+`content/specs/`, which this bundle leaves out. Copy that folder too, or
+make a [full backup](MIGRATION.md#-a-full-backup). In the webapp, each
+chapter's own **Backup › Versions** page takes its snapshots and backs it up
+([web/BACKUP.md](web/BACKUP.md)).
 
 ## ➡ Where to start
 

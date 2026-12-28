@@ -5,6 +5,7 @@ prose against it.
 import re
 from pathlib import Path
 
+from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._journal_steps import write_unchanged
@@ -15,7 +16,7 @@ from chitragupta.core.refusals import NotFound, Refusal
 
 # A BCP-47 tag's shape, not the checker's list: a true declaration must be recordable before any
 # style rule exists for it.
-_LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+_LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*")
 
 
 _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
@@ -27,7 +28,7 @@ def read_scope(path: Path) -> tuple[str, str, bytes]:
     `write_text` would turn a CRLF `scope.md` into LF.
     """
     held = path.read_bytes()
-    raw = held.decode("utf-8")
+    raw = decoded(held, path)
     return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n", held
 
 
@@ -43,7 +44,7 @@ def header_end(text: str) -> int:
 
 
 def check_language(tag: str) -> None:
-    if not _LANGUAGE_TAG.match(tag):
+    if not _LANGUAGE_TAG.fullmatch(tag):
         raise ValueError(
             f"{tag!r} is not a BCP-47 language tag. Expected a form like en-GB, en-US or en-IN."
         )
@@ -88,6 +89,8 @@ SET_LANGUAGE = Invocation(
 def build_dossier_set_language(draft: str, language: str) -> DossierSetLanguagePayload:
     try:
         scope = set_language(Path(draft), language)
+    except UnicodeDecodeError:
+        raise
     except ValueError as exc:
         raise Refusal(str(exc)) from exc
     except FileNotFoundError as exc:

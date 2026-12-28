@@ -148,8 +148,8 @@ class TestBuildFigures:
             "notes": [],
         }
 
-    def test_a_citekey_the_ledger_lacks_is_not_found_in_the_keyerrors_words(self, figured_paper):
-        with pytest.raises(NotFound, match="^'nosuchkey_2024 is not in the ledger'$"):
+    def test_a_citekey_the_ledger_lacks_is_not_found_without_quotes(self, figured_paper):
+        with pytest.raises(NotFound, match="^nosuchkey_2024 is not in the ledger$"):
             draft_figures.build_figures("nosuchkey_2024")
 
     def test_each_figure_says_which_passage_it_comes_before(self, figured_paper):

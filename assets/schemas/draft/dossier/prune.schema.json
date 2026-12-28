@@ -26,6 +26,9 @@
         "type": "string"
       }
     },
+    "said": {
+      "type": "string"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -40,6 +43,7 @@
     "draft",
     "apply",
     "results",
+    "said",
     "notes"
   ],
   "additionalProperties": false

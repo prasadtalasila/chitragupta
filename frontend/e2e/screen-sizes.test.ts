@@ -10,7 +10,7 @@ import { clickTool } from "./page-checks";
 const TOOLBAR = '[role="toolbar"][aria-label="Draft"]';
 const READ = "[data-read-side] [data-read]";
 const SURVEY = "content/drafts/dt-overview/survey.md";
-const ORDER = ["split", "revise", "hand", "gate", "stamp", "tint", "carry"];
+const ORDER = ["split", "revise", "hand", "gate", "stamp", "tint", "carry", "references"];
 const TREE = '[role="tree"][aria-label="Drafts"]';
 
 async function sized(page: Page, width: number, height: number, tier: string): Promise<void> {
@@ -92,7 +92,7 @@ describe("a phone, a tablet and a wide screen", () => {
     expect(new Set(boxes.map(({ top }) => top)).size).toBe(1);
     for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     expect(await hasHorizontalScroll(page)).toBe(false);
-    await page.click(`${TOOLBAR} [data-more]`);
+    await page.locator(`${TOOLBAR} [data-more]`).click();
     await page.waitForSelector("[data-more-item]", { visible: true });
     const items = await page.$$eval("[data-more-item]", (all) => all.map((found) => [found.getAttribute("data-more-item"), found.getBoundingClientRect().height] as const));
     expect(items.map(([id]) => id)).toEqual(["split", ...ORDER.slice(1 - items.length)]);
@@ -122,7 +122,7 @@ describe("a phone, a tablet and a wide screen", () => {
     const split = (await page.$(`${TOOLBAR} [data-mode="split"]`)) !== null;
     let menu: (string | null)[] = [];
     if (await page.$(`${TOOLBAR} [data-more]`)) {
-      await page.click(`${TOOLBAR} [data-more]`);
+      await page.locator(`${TOOLBAR} [data-more]`).click();
       await page.waitForSelector("[data-more-item]", { visible: true });
       menu = await page.$$eval("[data-more-item]", (all) => all.map((found) => found.getAttribute("data-more-item")));
       await page.keyboard.press("Escape");
@@ -150,7 +150,7 @@ describe("a phone, a tablet and a wide screen", () => {
     const widths = await page.$eval(READ, (pane) => {
       const style = getComputedStyle(pane);
       const room = pane.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const table = pane.querySelector(":scope > table")!;
+      const table = pane.querySelector(":scope > [data-line] > .help-table > table")!;
       return { room, table: table.getBoundingClientRect().width, cap: getComputedStyle(table).maxWidth, text: pane.querySelector(":scope > p")!.getBoundingClientRect().width };
     });
     expect(widths.cap).toBe("none");

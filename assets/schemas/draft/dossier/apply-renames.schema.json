@@ -33,6 +33,9 @@
         "type": "string"
       }
     },
+    "said": {
+      "type": "string"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -47,6 +50,7 @@
     "applied",
     "refused",
     "dropped",
+    "said",
     "notes"
   ],
   "additionalProperties": false,

@@ -1,8 +1,10 @@
 import { HINT } from "@/agent/problems";
 import { Refusal } from "@/api/client";
 
+type Noun = "paper" | "list" | "file";
+
 // What a pane says when a read fails; null: the server did not answer, which the pane shows as offline.
-export function loadProblem(error: unknown, noun: "paper" | "list"): string | null {
+export function loadProblem(error: unknown, noun: Noun): string | null {
   const refusal = error instanceof Refusal ? error : new Refusal((error as Error).message);
   if (refusal.refusal) return refusal.refusal.message;
   if (refusal.code === "no answer") return null;
@@ -13,6 +15,6 @@ export function loadProblem(error: unknown, noun: "paper" | "list"): string | nu
 }
 
 // What a write that could not run says, the silence of a server included.
-export function writeProblem(error: unknown): string {
-  return loadProblem(error, "list") ?? "The server is not answering.";
+export function writeProblem(error: unknown, noun: Noun = "list"): string {
+  return loadProblem(error, noun) ?? "The server is not answering.";
 }

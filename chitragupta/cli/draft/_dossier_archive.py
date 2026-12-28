@@ -1,4 +1,4 @@
-"""`dossier list`, `export`, `restore` and `rollback`'s text."""
+"""`dossier list`, `export`, `backups`, `restore` and `rollback`'s text."""
 
 from collections.abc import Iterator
 
@@ -6,7 +6,9 @@ from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
 from chitragupta.core.draft.dossier import DossierListPayload
 from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
+from chitragupta.core.draft.dossier._backups import BackupEntry, DossierBackupsPayload
 from chitragupta.core.draft.dossier._rollback import DossierRollbackPayload
+from chitragupta.core.printable import printable
 from chitragupta.core.terminal_profile import quoted
 
 _SHOWN = 10
@@ -18,7 +20,7 @@ def list_lines(payload: DossierListPayload) -> Iterator[Line]:
         return
     for entry in payload["dossiers"]:
         marker = "   (draft missing)" if entry["draft_missing"] else ""
-        yield out(f"  {entry['name']}{marker}\n")
+        yield out(f"  {printable(entry['name'])}{marker}\n")
     yield out(f"\n  {len(payload['dossiers'])} dossier(s) under {payload['relpath']}.\n")
 
 
@@ -39,6 +41,28 @@ def render_export(payload: DossierExportPayload) -> str:
     return stdout_of(export_lines(payload))
 
 
+def _backup_line(entry: BackupEntry) -> str:
+    when = entry["made_at"][:16].replace("T", " ")
+    says = entry["problem"] or entry["holds"]
+    size = f"{entry['size'] / 1024:.1f} KiB"
+    return f"  {printable(entry['archive'])}  {when}  {size}  {printable(says)}\n"
+
+
+def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
+    if not payload["backups"]:
+        of = f" of {payload['name']}" if payload["name"] else ""
+        yield out(f"No backup files{of} in the project folder yet; `dossier export` makes one.\n")
+        return
+    for entry in payload["backups"]:
+        yield out(_backup_line(entry))
+        if payload["name"] is None:
+            yield from _listed(entry["drafts"])
+
+
+def render_backups(payload: DossierBackupsPayload) -> str:
+    return stdout_of(backups_lines(payload))
+
+
 def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
     performed, overwrite = payload["performed"], payload["overwrite"]
     yield out(f"{'Restored' if performed else 'Would restore'} into {payload['content_dir']}:\n")
@@ -47,10 +71,7 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
         f"  {len(overwrite)} existing file(s) "
         f"{'overwritten' if performed else 'would be OVERWRITTEN'}\n"
     )
-    for path in overwrite[:_SHOWN]:
-        yield out(f"    {path}\n")
-    if len(overwrite) > _SHOWN:
-        yield out(f"    ... and {len(overwrite) - _SHOWN} more\n")
+    yield from _listed(overwrite)
     if payload["joined"]:
         yield out(
             f"  {len(payload['joined'])} authorship journal(s) "
@@ -74,7 +95,7 @@ def render_restore(payload: DossierRestorePayload) -> str:
 
 def _listed(paths: list[str]) -> Iterator[Line]:
     for path in paths[:_SHOWN]:
-        yield out(f"    {path}\n")
+        yield out(f"    {printable(path)}\n")
     if len(paths) > _SHOWN:
         yield out(f"    ... and {len(paths) - _SHOWN} more\n")
 

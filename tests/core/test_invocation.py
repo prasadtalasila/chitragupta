@@ -4,6 +4,7 @@ from pathlib import Path
 from chitragupta.core import overlap_index, results
 from chitragupta.core.corpus import sync
 from chitragupta.core.corpus.enrich import run as enrich
+from chitragupta.core.draft.dossier._backups import BACKUPS
 from chitragupta.core.draft.dossier._declare_author import DECLARE_AUTHOR
 from chitragupta.core.draft.render import RENDER
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -20,16 +21,17 @@ SLOW = {
     "review support",
     "draft render",
     "draft dossier declare-author",
+    "draft dossier backups",
 }
 
 
-def test_exactly_the_eight_slow_verbs_are_marked_slow_on_their_invocation():
-    eight = (
+def test_exactly_the_nine_slow_verbs_are_marked_slow_on_their_invocation():
+    nine = (
         *(sync.INVOCATION, enrich.INVOCATION, SCAN, results.INVOCATIONS["review verbatim-cards"]),
-        *(agenda.INVOCATION, claim_support.INVOCATION, RENDER, DECLARE_AUTHOR),
+        *(agenda.INVOCATION, claim_support.INVOCATION, RENDER, DECLARE_AUTHOR, BACKUPS),
     )
-    assert {invocation.verb for invocation in eight} == SLOW
-    assert all(invocation.slow for invocation in eight)
+    assert {invocation.verb for invocation in nine} == SLOW
+    assert all(invocation.slow for invocation in nine)
     marked = {verb for verb, invocation in results.INVOCATIONS.items() if invocation.slow}
     assert marked == SLOW
     assert not Invocation("draft gate").slow
@@ -130,6 +132,13 @@ def test_an_unset_positional_an_empty_list_and_false_are_left_out():
     )
     assert status.command({"draft": None, "sources": [], "all": True}) == (
         "python -m chitragupta.draft dossier status --all --json"
+    )
+
+
+def test_an_append_option_given_one_value_as_text_is_written_once():
+    style = Invocation("draft dossier style", Option("from_spec", "--from", kind="append"))
+    assert style.command({"from_spec": "a_2020,b_2021"}) == (
+        "python -m chitragupta.draft dossier style --from a_2020,b_2021 --json"
     )
 
 

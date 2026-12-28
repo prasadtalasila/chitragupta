@@ -26,10 +26,25 @@
         "type": "string"
       }
     },
+    "chosen": {
+      "$ref": "#/$defs/StyleChosen"
+    },
     "rows": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/StyleRowPayload"
+      }
+    },
+    "observed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ObservedPattern"
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StyleConflict"
       }
     },
     "edited": {
@@ -56,6 +71,12 @@
         "type": "string"
       }
     },
+    "unreadable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -70,15 +91,118 @@
     "path",
     "source",
     "papers",
+    "chosen",
     "rows",
+    "observed",
+    "conflicts",
     "edited",
     "check",
     "copied",
     "note_states",
+    "unreadable",
     "notes"
   ],
   "additionalProperties": false,
   "$defs": {
+    "ObservedPattern": {
+      "title": "ObservedPattern",
+      "type": "object",
+      "description": "`seen_in` is empty for an entry that names no papers in the documented form.",
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "seen_in": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "pattern",
+        "seen_in"
+      ],
+      "additionalProperties": false
+    },
+    "StyleChosen": {
+      "title": "StyleChosen",
+      "type": "object",
+      "description": "What the style was learnt from, as chosen. `papers` holds those given one by one, and is None when `style.md` does not say which they were.",
+      "properties": {
+        "collections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StyleCollection"
+          }
+        },
+        "papers": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "collections",
+        "papers"
+      ],
+      "additionalProperties": false
+    },
+    "StyleCollection": {
+      "title": "StyleCollection",
+      "type": "object",
+      "description": "`slug` is None when the ledger no longer has one collection of this name.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "slug"
+      ],
+      "additionalProperties": false
+    },
+    "StyleConflict": {
+      "title": "StyleConflict",
+      "type": "object",
+      "description": "`what` is a measured feature or an observed pattern. The standard wins.",
+      "properties": {
+        "what": {
+          "type": "string"
+        },
+        "standard": {
+          "type": "string"
+        },
+        "found_by": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "what",
+        "standard",
+        "found_by"
+      ],
+      "additionalProperties": false
+    },
     "StyleRowPayload": {
       "title": "StyleRowPayload",
       "type": "object",

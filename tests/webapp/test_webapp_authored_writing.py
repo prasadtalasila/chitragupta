@@ -105,6 +105,7 @@ ITS_FILES = {
     ),
     "/api/review/coverage/reject": ({"draft": SURVEY, "reject": KEY}, SURVEY),
     "/api/review/coverage/unreject": ({"draft": SURVEY, "unreject": KEY}, SURVEY),
+    "/api/draft/style/fix": ({"draft": SURVEY, "id": "s1"}, SURVEY),
     "/api/draft/style/dismiss": ({"draft": SURVEY, "id": "s1.1"}, SURVEY),
     "/api/draft/style/restore": ({"draft": SURVEY, "id": "s1.1"}, SURVEY),
     "/api/figure/sync/write": ({"paths": [f"{FIGURES}/f.tex"]}, TUTORIAL),
@@ -143,7 +144,6 @@ def _bodies(project):
         "/api/draft/dossier/prune/apply": {"draft": SURVEY},
         "/api/draft/dossier/rollback/force": {"draft": SURVEY, "version": "sent"},
         "/api/draft/dossier/restore/force": {"archive": archive},
-        "/api/draft/style/fix": {"draft": SURVEY, "id": "s1"},
     }
 
 
@@ -161,7 +161,7 @@ def _send(client, route, body):
     return client.post(route, json={**body, "expect": expect}, headers=HEADERS)
 
 
-@pytest.mark.parametrize("route", (*ROUTES, "/api/draft/style/fix"))
+@pytest.mark.parametrize("route", ROUTES)
 def test_a_working_bound_agent_refuses_the_write_and_nothing_is_written(
     project, client, monkeypatch, route
 ):
@@ -276,7 +276,7 @@ def test_the_carry_dialog_shows_the_refusals_own_words():
 def test_stamp_says_a_hand_edit_is_no_longer_noticed(client):
     asked = confirm(client, "/api/draft/dossier/stamp", {"draft": SURVEY}).json()
     assert asked["text"] == (
-        f"This records `{SURVEY}`'s current text and corpus in its scope.md as the point the "
-        "agent starts from. If you edited the draft by hand since the last stamp, the agent's "
+        f"This records `{SURVEY}`'s current text in its scope.md as the point the agent "
+        "starts from. If you edited the draft by hand since the last stamp, the agent's "
         "next revision will not notice those edits."
     )

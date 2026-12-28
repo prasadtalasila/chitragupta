@@ -20,15 +20,28 @@ export interface ConfirmField {
   multiline?: boolean;
   // Offered when nothing was typed or remembered, as the person's own start.
   start?: string;
+  // Values offered as buttons under the box.
+  suggest?: readonly string[];
+}
+
+export interface ConfirmFlag {
+  name: string;
+  label: string;
 }
 
 export interface ConfirmOptions {
   action: string;
   field?: ConfirmField;
+  // A tick box, unticked to begin with: the body holds its key only while ticked.
+  flag?: ConfirmFlag;
   // The body key the confirmation's choices fill, none ticked to begin with.
   choose?: string;
   // False for a run whose result shows elsewhere: the console logs it without opening.
   open?: boolean;
+  // Asks before its required field is filled: the server may have something to say first.
+  early?: boolean;
+  // Whose it is, for a page that must tell its own from another's.
+  by?: string | symbol;
 }
 
 interface Pending extends ConfirmOptions {
@@ -50,6 +63,8 @@ export const useConfirmStore = defineStore("confirm", {
     pending: null as Pending | null,
     body: {} as Body,
     confirmation: null as ConfirmPayload | null,
+    // The last one, whose title and button stay while the next is asked for.
+    last: null as ConfirmPayload | null,
     problem: null as string | null,
     asking: false,
     sending: false,
@@ -67,24 +82,29 @@ export const useConfirmStore = defineStore("confirm", {
       return new Promise((settle, fail) => {
         this.pending = markRaw({ ...options, route, settle, fail });
         this.body = filled({ ...body, ...(options.choose ? { [options.choose]: [] } : {}) }, options.field);
+        this.last = null;
         void this.ask();
       });
     },
     async ask(): Promise<void> {
       this.confirmation = null;
       this.problem = null;
-      if (this.missing) return;
-      const sent = JSON.stringify(this.body);
+      this.asking = false;
+      const { body, pending } = this;
+      if (this.missing && !pending!.early) return;
+      const sent = JSON.stringify(body);
+      // Another dialog may have opened since, for the same body.
+      const current = () => this.pending === pending && JSON.stringify(this.body) === sent;
       this.asking = true;
       try {
         // Loaded here, not at import: the shell reads this store on every screen, and the validators are large.
         const { askConfirm } = await import("@/api/authored");
-        const found = await askConfirm(this.pending!.route, this.body);
-        if (JSON.stringify(this.body) === sent) this.confirmation = found;
+        const found = await askConfirm(pending!.route, body);
+        if (current()) this.confirmation = this.last = found;
       } catch (error) {
-        if (JSON.stringify(this.body) === sent) this.problem = loadProblem(error, "list") ?? OFFLINE;
+        if (current()) this.problem = loadProblem(error, "list") ?? OFFLINE;
       } finally {
-        this.asking = false;
+        if (current()) this.asking = false;
       }
     },
     later(): void {
@@ -104,6 +124,14 @@ export const useConfirmStore = defineStore("confirm", {
       if (field.remember) writeItem(storageOf(window, "localStorage"), field.remember, value);
       this.later();
     },
+    mark(on: boolean): void {
+      const { name } = this.pending!.flag!;
+      const body = { ...this.body };
+      if (on) body[name] = true;
+      else delete body[name];
+      this.body = body;
+      void this.ask();
+    },
     toggle(choice: string): void {
       const key = this.pending!.choose!;
       const chosen = this.body[key] as string[];
@@ -120,7 +148,7 @@ export const useConfirmStore = defineStore("confirm", {
       this.close()?.settle(null);
     },
     async go(): Promise<void> {
-      if (!this.confirmation || this.asking || this.sending) return;
+      if (!this.confirmation || this.confirmation.blocked || this.asking || this.sending) return;
       this.sending = true;
       const { body, confirmation } = this;
       const pending = this.close()!;

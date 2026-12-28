@@ -51,3 +51,9 @@ export async function waitUntilTheTextIsDrawnAndNoCheckIsRunning(page: Page, sid
     side,
   );
 }
+
+// A card that arrives later moves the ones below it from under the pointer.
+export async function waitUntilEveryCardIsThere(page: Page): Promise<void> {
+  for (const type of ["Sources", "Coverage", "Uncited", "Verbatim"]) await page.waitForSelector(`[data-edit-side] [data-status-dot="${type}"]`, { timeout: 60_000 });
+  await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-edit-side]");
+}

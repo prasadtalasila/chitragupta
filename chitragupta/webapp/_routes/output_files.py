@@ -2,7 +2,6 @@
 which serves without one, and never any other project file.
 """
 
-import fnmatch
 from pathlib import Path
 from typing import Annotated
 
@@ -10,10 +9,10 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, Response
 
 from chitragupta.core import config
+from chitragupta.core.draft.dossier._archive_name import names_a_backup
 from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.webapp._paths import MAX_PATH, OUTPUTS, confined, refused
 
-ARCHIVE = "drafts-*.tar.gz"
 TEXT = "text/plain; charset=utf-8"
 MEDIA = {
     ".pdf": "application/pdf",
@@ -33,7 +32,7 @@ MEDIA = {
 def root_archive(value: str) -> str | None:
     found = confined(value, "path")
     whole = Path(found).resolve()
-    if whole.parent == config.PROJECT_ROOT.resolve() and fnmatch.fnmatch(whole.name, ARCHIVE):
+    if whole.parent == config.PROJECT_ROOT.resolve() and names_a_backup(whole.name):
         return found
     return None
 

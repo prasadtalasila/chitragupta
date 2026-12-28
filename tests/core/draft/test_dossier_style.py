@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -7,7 +8,13 @@ import pytest
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier, style_check, style_notes, style_profile
-from chitragupta.core.draft.dossier import _style, _style_doc, _style_scope
+from chitragupta.core.draft.dossier import (
+    _style,
+    _style_doc,
+    _style_scope,
+    _style_sources,
+    recorded_style,
+)
 from chitragupta.core.draft.dossier._style import (
     Row,
     StyleDoc,
@@ -19,6 +26,8 @@ from chitragupta.core.draft.dossier._style import (
     table_conflicts,
 )
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.dossier._style_observed import conflicts_of, observed_patterns
+from chitragupta.core.draft.dossier._style_scope import source_line
 from chitragupta.core.draft.style_profile import FEATURES, Block, Measures, ProfileValeMissing
 from chitragupta.core.refusals import UsageRefused
 from tests._ledger_items import add_item
@@ -684,3 +693,417 @@ def test_an_empty_from_is_no_from(draft):
 def test_an_empty_from_with_check_is_a_check(checked):
     draft, _ = checked
     assert build_dossier_style(str(draft), from_spec="", check=True)["check"] is True
+
+
+TWINS = 'collection "Digital twins"'
+FIELD = 'collection "Field studies"'
+TWIN_KEYS = KEYS[:3]
+FIELD_KEYS = [KEYS[0], KEYS[3]]
+PAPER = KEYS[4]
+ODD = 'Trust, "care" and cost'
+
+
+def shelve(slug, name, keys):
+    con = ledger.connect()
+    con.execute("INSERT INTO collection_names VALUES (?, ?)", (slug, name))
+    for key in keys:
+        (held,) = con.execute("SELECT collections FROM items WHERE citekey = ?", (key,)).fetchone()
+        slugs = [*(json.loads(held) if held else []), slug]
+        con.execute("UPDATE items SET collections = ? WHERE citekey = ?", (json.dumps(slugs), key))
+    con.commit()
+    con.close()
+
+
+@pytest.fixture
+def shelves(draft):
+    shelve("digital-twins", "Digital twins", TWIN_KEYS)
+    shelve("field-studies", "Field studies", FIELD_KEYS)
+    return draft
+
+
+def resolved(specs):
+    with ledger.reading() as con:
+        return resolve_papers(con, specs)
+
+
+def from_specs(draft, specs):
+    scoped(Path(draft))
+    return _style.build_dossier_style(str(draft), from_spec=specs)
+
+
+def test_two_collections_and_a_paper_are_measured_once_each(shelves):
+    label, keys = resolved([TWINS, FIELD, PAPER])
+    assert label == 'collection "Digital twins", collection "Field studies" and 1 paper'
+    assert keys == sorted(KEYS)
+
+
+@pytest.mark.parametrize(
+    ("specs", "label"),
+    [
+        ([TWINS, FIELD], 'collection "Digital twins" and collection "Field studies"'),
+        ([TWINS, PAPER], 'collection "Digital twins" and 1 paper'),
+        ([f"{KEYS[3]},{PAPER}", TWINS, PAPER], 'collection "Digital twins" and 2 papers'),
+        ([KEYS[0], KEYS[1]], "citekeys"),
+        ([TWINS, 'collection "digital-twins"'], 'collection "Digital twins"'),
+    ],
+)
+def test_a_mix_names_its_collections_and_counts_its_papers(shelves, specs, label):
+    assert resolved(specs)[0] == label
+
+
+def test_three_collections_are_joined_with_commas_and_and(shelves):
+    shelve("odd", ODD, [PAPER])
+    label = resolved([TWINS, FIELD, f'collection "{ODD}"'])[0]
+    assert label.startswith(f"{TWINS}, {FIELD} and collection ")
+
+
+@pytest.mark.parametrize("wrap", [str, lambda spec: [spec]])
+def test_one_spec_reads_as_it_did(shelves, wrap):
+    assert resolved(wrap(TWINS)) == (TWINS, sorted(TWIN_KEYS))
+    assert resolved(wrap(SPEC)) == ("citekeys", sorted(KEYS))
+    with pytest.raises(StyleError, match=r"^' , ,' names no papers to measure\.$"):
+        resolved(wrap(" , ,"))
+
+
+def test_one_spec_writes_the_same_bytes_as_a_list_of_it(shelves, fake):
+    from_specs(shelves, SPEC)
+    alone = written(shelves)
+    from_specs(shelves, [SPEC])
+    assert written(shelves) == alone
+    assert "- source: citekeys (5 papers)\n- papers:" in alone
+    assert "chosen-singly" not in alone
+
+
+def test_an_unknown_collection_among_several_is_named(shelves, fake):
+    with pytest.raises(UsageRefused) as refused:
+        from_specs(
+            shelves, [TWINS, 'collection "Nope"', 'collection "Nor this"', "sample_missing_2020"]
+        )
+    said = str(refused.value)
+    assert "no collection 'Nope'" in said and "no collection 'Nor this'" in said
+    assert "sample_missing_2020 is not in the ledger" in said
+    assert not (dossier.dossier_dir(shelves) / "style.md").exists()
+
+
+def test_every_bad_paper_among_several_is_named(shelves):
+    con = ledger.connect()
+    con.execute("UPDATE items SET status = 'pending' WHERE citekey IN (?, ?)", KEYS[:2])
+    con.commit()
+    con.close()
+    with pytest.raises(StyleError) as refused:
+        resolved([TWINS, "sample_missing_2021, sample_missing_2020", "bad/key", ","])
+    lines = str(refused.value).splitlines()
+    assert lines[0] == "',' names no papers to measure."
+    assert lines[1].startswith("'bad/key' cannot be an example paper")
+    assert lines[2].startswith(
+        "sample_missing_2020, sample_missing_2021 are not in the ledger -- run `"
+    )
+    assert lines[3].startswith(f"{KEYS[0]}, {KEYS[1]} have no parsed text yet -- run `")
+
+
+def test_an_ambiguous_collection_among_several_is_named(shelves):
+    shelve("digital-twins-1", "Digital twins", [PAPER])
+    with pytest.raises(UsageRefused, match="'Digital twins' names 2 collections"):
+        resolved([FIELD, TWINS])
+
+
+def test_no_spec_at_all_names_no_papers(shelves):
+    with pytest.raises(StyleError, match="names no papers"):
+        resolved([])
+
+
+NAMES = [
+    "Digital twins",
+    ODD,
+    'A", collection "B',
+    'A" and 1 paper',
+    "back\\slash",
+    'two\\\\ and \\"',
+    'ends in "',
+    "x (5 papers)",
+    "Standards # 2",
+]
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("others", [[], ["Field studies"]])
+@pytest.mark.parametrize("count", [0, 1, 4])
+def test_the_source_line_is_read_back(shelves, name, others, count):
+    label = _style_sources.label_of([name, *others], count)
+    doc = StyleDoc(label, ["a", "b"], [], "o", [], "m")
+    scoped(shelves)
+    _style.record_style(shelves, f"- style: {source_line(doc)}")
+    assert parse(render(doc)).source == label
+    assert recorded_style(dossier.dossier_dir(shelves)) == f"{label} (2 papers)"
+    assert _style_sources.read_back(label) == ([name, *others], count)
+
+
+def test_one_collection_is_escaped_only_when_its_label_would_read_as_a_mix():
+    assert _style_sources.label_of([ODD], 0) == f'collection "{ODD}"'
+    assert _style_sources.label_of(['A", collection "B'], 0) == r'collection "A\", collection \"B"'
+
+
+def test_a_line_break_in_a_collection_name_never_breaks_style_md():
+    assert _style_sources.label_of(["a b"], 0) == 'collection "a b"'
+
+
+def test_the_payload_says_what_was_chosen(shelves, fake):
+    payload = from_specs(shelves, [TWINS, FIELD, f"{KEYS[0]},{PAPER}"])
+    assert payload["source"] == f"{TWINS}, {FIELD} and 2 papers (5 papers)"
+    assert payload["chosen"] == {
+        "collections": [
+            {"name": "Digital twins", "slug": "digital-twins"},
+            {"name": "Field studies", "slug": "field-studies"},
+        ],
+        "papers": [KEYS[0], PAPER],
+    }
+    assert f"- chosen-singly: {KEYS[0]}, {PAPER}\n" in written(shelves)
+    assert _style.build_dossier_style(str(shelves), check=True)["chosen"] == payload["chosen"]
+
+
+def test_the_payload_of_one_choice(shelves, fake):
+    assert from_specs(shelves, SPEC)["chosen"] == {"collections": [], "papers": sorted(KEYS)}
+    assert from_specs(shelves, TWINS)["chosen"] == {
+        "collections": [{"name": "Digital twins", "slug": "digital-twins"}],
+        "papers": [],
+    }
+
+
+def edited(draft, old, new):
+    path = dossier.dossier_dir(draft) / "style.md"
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+@pytest.mark.parametrize("line", ["", "- chosen-singly: sample_missing_2020\n"])
+def test_a_file_that_does_not_say_which_papers_were_single_says_so(shelves, fake, line):
+    from_specs(shelves, [TWINS, PAPER])
+    edited(shelves, f"- chosen-singly: {PAPER}\n", line)
+    chosen = _style.build_dossier_style(str(shelves), check=True)["chosen"]
+    assert chosen["papers"] is None
+    assert [c["name"] for c in chosen["collections"]] == ["Digital twins"]
+
+
+def test_a_source_of_another_shape_and_a_collection_that_went_are_not_guessed(
+    shelves,
+    fake,
+):
+    from_specs(shelves, TWINS)
+    edited(shelves, "Digital twins", "Gone")
+    chosen = _style.build_dossier_style(str(shelves), check=True)["chosen"]
+    assert chosen == {"collections": [{"name": "Gone", "slug": None}], "papers": []}
+    edited(shelves, 'collection "Gone"', "my favourites")
+    chosen = _style.build_dossier_style(str(shelves), check=True)["chosen"]
+    assert chosen == {"collections": [], "papers": None}
+
+
+def test_check_reads_the_agents_patterns_and_the_conflicts(shelves, fake):
+    from_specs(shelves, SPEC)
+    assert _style.build_dossier_style(str(shelves), check=True)["observed"] == []
+    edited(
+        shelves,
+        "## Observed\n",
+        "## Observed\n\n"
+        f"- pattern: Opens each section with the problem\n  seen-in: {KEYS[0]}, {KEYS[1]}\n"
+        f"- Defines a term where it is first used\n  seen-in: `{KEYS[2]}`, {KEYS[1]}\n",
+    )
+    path = dossier.dossier_dir(shelves) / "style.md"
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write("- pattern: Dates first\n  standard: §11, by theme\n  found-by: skill\n")
+    payload = _style.build_dossier_style(str(shelves), check=True)
+    assert payload["observed"] == [
+        {"pattern": "Opens each section with the problem", "seen_in": KEYS[:2]},
+        {"pattern": "Defines a term where it is first used", "seen_in": [KEYS[2], KEYS[1]]},
+    ]
+    assert payload["conflicts"][0] == {
+        "what": "avg-sentence-words",
+        "standard": "§9, sentence length is not checked mechanically",
+        "found_by": "table",
+    }
+    assert payload["conflicts"][-1] == {
+        "what": "Dates first",
+        "standard": "§11, by theme",
+        "found_by": "skill",
+    }
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("- one. seen-in: a_1, b_2", ["one. seen-in: a_1, b_2"]),
+        ("Plain prose\nover two lines.", ["Plain prose\nover two lines."]),
+        ("- pattern: x\n  seen-in: most of the papers", ["x\nseen-in: most of the papers"]),
+        ("- pattern: x\n  seen-in:", ["x\nseen-in:"]),
+        (
+            "- pattern: x\n  seen-in: a, b\n  seen-in: c, d",
+            ["x\nseen-in: a, b\nseen-in: c, d"],
+        ),
+        ("one\nseen-in: a, b\ntwo\nseen-in: c, d", ["one\nseen-in: a, b\ntwo\nseen-in: c, d"]),
+        (
+            "- one. seen-in: a, b\n  two\n  seen-in: c, d",
+            ["one. seen-in: a, b\ntwo\nseen-in: c, d"],
+        ),
+        ("- x\n  - part\n  seen-in: a, b", ["x\n- part\nseen-in: a, b"]),
+        ("seen-in: a, b\nseen-in: c, d", ["seen-in: a, b\nseen-in: c, d"]),
+        ("- pattern: x\n  seen-in: a,\n  b", ["x\nseen-in: a,\nb"]),
+        ("- pattern:\n  seen-in: a, b", ["- pattern:\n  seen-in: a, b"]),
+        ("### Openings\n\n* bold\n\n-\n", ["### Openings", "bold", "-"]),
+        ("  indented first", ["indented first"]),
+        ("a <!-- never closed", ["a <!-- never closed"]),
+    ],
+)
+def test_a_pattern_the_agent_wrote_oddly_is_shown_as_written(text, shown):
+    assert observed_patterns(text) == [{"pattern": line, "seen_in": []} for line in shown]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "- pattern: x y\n  seen-in: a, b",
+        "- pattern: x y\n- seen-in: a, b",
+        "pattern: x y\nSeen-in: a, b,",
+        "- pattern: x\n  y\n\n  seen-in: a, b\n<!-- a\ncomment -->",
+    ],
+)
+def test_a_pattern_and_its_papers_are_read_in_near_spellings(text):
+    assert observed_patterns(text) == [{"pattern": "x y", "seen_in": ["a", "b"]}]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1. x\n   seen-in: a, b\n2. y\n   seen-in: c, d",
+        "1) pattern: x\nseen-in: a, b\n2) pattern: y\nseen-in: c, d",
+        "  - pattern: x\n    seen-in: a, b\n  - pattern: y\n    seen-in: c, d",
+        "  - x\n    - seen-in: a, b\n  - y\n    - seen-in: c, d",
+        "pattern: x\nseen-in: a, b\npattern: y\nseen-in: c, d",
+        "+ x\n  seen-in: a, b\n+ y\n  seen-in: c, d",
+    ],
+)
+def test_each_pattern_of_a_list_keeps_its_own_papers(text):
+    assert observed_patterns(text) == [
+        {"pattern": "x", "seen_in": ["a", "b"]},
+        {"pattern": "y", "seen_in": ["c", "d"]},
+    ]
+
+
+def test_a_heading_the_agent_repeats_under_observed_stays_there():
+    doc = StyleDoc("x", ["a"], [], "- one\n\n## Observed\n\n## Measured\n\n- two", [], "m")
+    assert parse(render(doc)) == doc
+
+
+def test_a_conflict_without_its_fields_reads_empty():
+    assert conflicts_of([{"pattern": "p"}]) == [{"what": "p", "standard": "", "found_by": ""}]
+
+
+def test_init_takes_the_same_mix(shelves, init_fake):
+    payload = build_dossier_init(str(shelves), "survey", style_from=[TWINS, PAPER])
+    assert payload["style"] == f"{TWINS} and 1 paper (4 papers)"
+    assert f"- style: {TWINS} and 1 paper (4 papers)" in scope_of(shelves)
+    assert payload["command"].count("--style-from") == 2
+
+
+def append(draft, text):
+    with (dossier.dossier_dir(draft) / "style.md").open("a", encoding="utf-8") as handle:
+        handle.write(text)
+
+
+SKILLS = "- pattern: Dates first\n  standard: §11, by theme\n  found-by: skill\n"
+
+
+def test_check_gives_the_rest_and_the_conflict_lines_it_cannot_read(shelves, fake):
+    from_specs(shelves, SPEC)
+    append(
+        shelves,
+        "- pattern: Dates\n  in order\n  standard: §11\n"
+        "- other: x\n  standard: not that one's\nstray\n" + SKILLS,
+    )
+    payload = _style.build_dossier_style(str(shelves), check=True)
+    first = written(shelves).splitlines().index("  in order") + 1
+    assert payload["unreadable"] == [
+        f"style.md line {number}: expected a conflict field, got {line!r}."
+        for number, line in (
+            (first, "  in order"),
+            (first + 2, "- other: x"),
+            (first + 3, "  standard: not that one's"),
+            (first + 4, "stray"),
+        )
+    ]
+    assert [c["what"] for c in payload["conflicts"]][3:] == ["Dates", "Dates first"]
+    assert payload["conflicts"][3]["standard"] == "§11"
+    assert len(payload["rows"]) == len(FEATURES)
+    assert set(payload["note_states"]) == set(KEYS)
+
+
+def test_a_readable_style_md_has_nothing_unreadable(shelves, fake):
+    assert from_specs(shelves, SPEC)["unreadable"] == []
+    assert _style.build_dossier_style(str(shelves), check=True)["unreadable"] == []
+
+
+def test_an_unreadable_conflict_line_still_stops_a_remeasure_and_a_new_dossier(shelves, init_fake):
+    from_specs(shelves, SPEC)
+    append(shelves, "stray\n")
+    before = written(shelves)
+    with pytest.raises(StyleError, match="expected a conflict field, got 'stray'"):
+        from_specs(shelves, [TWINS, PAPER])
+    with pytest.raises(StyleError, match="expected a conflict field, got 'stray'"):
+        build_dossier_init(str(shelves), "survey", style_from=SPEC)
+    assert written(shelves) == before
+
+
+@pytest.mark.parametrize(
+    ("old", "new"), [("| 5 |", "| five |"), ("- papers: ", "- members: "), ("## Observed", "## O")]
+)
+def test_check_still_refuses_a_broken_table_or_header(shelves, fake, old, new):
+    from_specs(shelves, SPEC)
+    edited(shelves, old, new)
+    with pytest.raises(StyleError, match="cannot be read"):
+        _style.build_dossier_style(str(shelves), check=True)
+
+
+def test_measuring_another_mix_keeps_what_was_edited_and_seen(shelves, fake):
+    from_specs(shelves, [TWINS, PAPER])
+    edited(shelves, "| avg-sentence-words | 18.7 | 24.1 |", "| avg-sentence-words | 10.0 | 30.0 |")
+    edited(shelves, "## Observed\n", f"## Observed\n\n- One.\n  seen-in: {KEYS[0]}, {PAPER}\n")
+    append(shelves, SKILLS)
+    payload = from_specs(shelves, [TWINS, FIELD, KEYS[1]])
+    assert payload["source"] == f"{TWINS}, {FIELD} and 1 paper (4 papers)"
+    assert payload["chosen"]["papers"] == [KEYS[1]]
+    found = next(r for r in payload["rows"] if r["feature"] == "avg-sentence-words")
+    assert (found["low"], found["high"], found["values"]) == (
+        *("10.0", "30.0"),
+        "18.7, 19.2, 21.0, 22.8",
+    )
+    assert payload["edited"] == [
+        "avg-sentence-words: kept your low 10.0 and high 30.0; this run measured 18.7 to 22.8."
+    ]
+    assert payload["observed"] == [{"pattern": "One.", "seen_in": [KEYS[0], PAPER]}]
+    assert [c["found_by"] for c in payload["conflicts"]] == ["table"] * 3 + ["skill"]
+    assert recorded_style(dossier.dossier_dir(shelves)) == payload["source"]
+
+
+def test_a_slug_in_a_mix_reads_as_the_collections_name(shelves, fake):
+    payload = from_specs(shelves, ['collection "digital-twins"', PAPER])
+    assert payload["source"] == f"{TWINS} and 1 paper (4 papers)"
+    assert payload["chosen"]["collections"] == [{"name": "Digital twins", "slug": "digital-twins"}]
+
+
+def test_a_slug_alone_reads_as_it_did_and_its_name_is_in_the_payload(shelves, fake):
+    payload = from_specs(shelves, 'collection "digital-twins"')
+    assert payload["source"] == 'collection "digital-twins" (3 papers)'
+    assert payload["chosen"]["collections"] == [{"name": "Digital twins", "slug": "digital-twins"}]
+
+
+def test_a_slug_whose_name_two_collections_share_stays_a_slug(shelves, fake):
+    shelve("digital-twins-1", "Digital twins", [PAPER])
+    payload = from_specs(shelves, ['collection "digital-twins"', FIELD])
+    assert payload["source"].startswith('collection "digital-twins" and collection "Field')
+    assert payload["chosen"]["collections"][0] == {"name": "digital-twins", "slug": "digital-twins"}
+
+
+def test_a_slug_whose_name_is_another_collections_slug_stays_a_slug(shelves, fake):
+    shelve("standards", "field-studies", [PAPER])
+    payload = from_specs(shelves, ['collection "standards"', TWINS])
+    assert payload["source"].startswith('collection "standards" and collection "Digital')
+    assert payload["papers"] == sorted([*TWIN_KEYS, PAPER])

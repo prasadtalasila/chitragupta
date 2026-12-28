@@ -13,6 +13,8 @@ import DraftTree from "./DraftTree.vue";
 
 const OFFLINE = "This cannot load while the server is not answering.";
 
+// Drafts just written, whose groups open.
+defineProps<{ reveal?: readonly string[] }>();
 const landing = useLandingStore();
 const layout = useLayoutStore();
 const route = useRoute();
@@ -43,10 +45,11 @@ onMounted(() => {
 
 <template>
   <section aria-labelledby="continue-title" class="flex min-w-0 flex-col gap-2">
-    <div class="flex items-center justify-between gap-2">
-      <h3 id="continue-title" class="text-sm font-semibold">Continue</h3>
+    <div class="flex flex-wrap items-center gap-2">
+      <h3 id="continue-title" class="me-auto text-sm font-semibold">Continue</h3>
       <slot name="start" />
     </div>
+    <slot name="told" />
     <div role="status" :aria-busy="landing.state === 'loading' || undefined">
       <p v-if="landing.state === 'loading'">Loading the drafts…</p>
       <p v-else-if="landing.state === 'error'">{{ landing.problem }}</p>
@@ -54,7 +57,7 @@ onMounted(() => {
       <p v-else-if="landing.state === 'ready' && !landing.drafts.length && !landing.books.length">No drafts yet. {{ layout.tier === "narrow" ? "Press New draft to start one." : "Start one from a card." }}</p>
     </div>
     <Button v-if="landing.state === 'error' || landing.state === 'offline'" variant="outline" size="sm" class="self-start" @click="landing.load()">Try again</Button>
-    <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" @open="confirm" />
+    <DraftTree v-if="landing.drafts.length || landing.books.length" :entries="landing.drafts" :books="landing.books" label="Drafts" :open="genre" :reveal="reveal" @open="confirm" />
     <p v-if="driftNote" data-drift-note class="text-muted-foreground text-xs">{{ driftNote }}</p>
     <details v-if="orphans.length" data-folders-without-draft class="text-sm">
       <summary class="cursor-pointer underline-offset-4 hover:underline">Show folders without a draft ({{ orphans.length }})</summary>

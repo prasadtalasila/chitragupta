@@ -1,5 +1,7 @@
+import errno
 import json
 import os
+import shlex
 import shutil
 from pathlib import Path
 
@@ -8,10 +10,16 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier import _retrieval, _versions, _versions_figures
+from chitragupta.core.draft.dossier import (
+    _retrieval,
+    _versions,
+    _versions_commands,
+    _versions_figures,
+)
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import digest
+from chitragupta.core.refusals import EnvironmentRefused
 from tests.conftest import VERSIONED_DRAFT as _MD_DRAFT
 from tests.conftest import versioned_draft as _draft
 
@@ -575,3 +583,99 @@ def test_no_free_number_within_the_tries_is_refused(isolated_config, monkeypatch
     with pytest.raises(VersionError, match="No free snapshot number"):
         _versions.take(draft, trigger="manual", label="x")
     assert _numbers(draft) == [".tmp-001", ".tmp-002"]
+
+
+def _boundaries(draft):
+    log = dossier_dir(draft) / "retrieval.md"
+    lines = log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
+    return [line.split(" | ")[2] for line in lines if "| revision |" in line]
+
+
+def test_new_revision_adds_one_boundary_row_with_the_label(isolated_config):
+    draft = _draft()
+    dossier.init(draft, "survey")
+
+    build_dossier_snapshot(str(draft), "to ben |  draft 2", new_revision=True)
+
+    assert _boundaries(draft) == ["to ben \\| draft 2"]
+    kept = _versions.latest(draft).path / _versions.DOSSIER_COPY / "retrieval.md"
+    assert "| revision |" not in kept.read_text(encoding="utf-8")
+
+
+def test_a_snapshot_adds_no_boundary_unless_asked(isolated_config):
+    draft = _draft()
+    dossier.init(draft, "survey")
+
+    build_dossier_snapshot(str(draft), "a")
+
+    assert _boundaries(draft) == []
+
+
+def test_new_revision_on_a_draft_with_no_dossier_writes_the_log(isolated_config):
+    draft = _draft()
+
+    build_dossier_snapshot(str(draft), "a", new_revision=True)
+
+    assert _boundaries(draft) == ["a"]
+
+
+def test_a_refused_label_adds_no_boundary(isolated_config):
+    draft = _draft()
+    dossier.init(draft, "survey")
+    log = dossier_dir(draft) / "retrieval.md"
+    before = log.read_bytes()
+
+    with pytest.raises(VersionError, match="is all digits, which would be read"):
+        build_dossier_snapshot(str(draft), "123", new_revision=True)
+
+    assert log.read_bytes() == before
+    assert _versions.list_versions(draft) == []
+
+
+def test_a_snapshot_that_fails_adds_no_boundary(isolated_config, monkeypatch):
+    draft = _draft()
+    dossier.init(draft, "survey")
+
+    def full(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(_versions, "_write", full)
+    with pytest.raises(OSError, match="disk full"):
+        build_dossier_snapshot(str(draft), "a", new_revision=True)
+
+    assert _boundaries(draft) == []
+
+
+def test_a_boundary_that_cannot_be_written_keeps_the_version(isolated_config):
+    draft = _draft()
+    (dossier_dir(draft) / "retrieval.md").mkdir(parents=True)
+
+    with pytest.raises(EnvironmentRefused, match=r"retrieval\.md") as refused:
+        build_dossier_snapshot(str(draft), "a", new_revision=True)
+
+    assert [snap.label for snap in _versions.list_versions(draft)] == ["a"]
+    assert str(refused.value).splitlines()[1:] == [_kept(draft, "a", "a")]
+    assert "run this again" not in str(refused.value)
+
+
+def _kept(draft, slug, label):
+    return (
+        f"The version was kept, as 001-{slug}, but its revision row is missing. Once this is "
+        f"fixed, `draft dossier mark-revision {shlex.quote(str(draft))} --label {label}` adds the "
+        "row."
+    )
+
+
+def test_a_boundary_that_fails_for_another_reason_also_says_the_version_was_kept(
+    isolated_config, monkeypatch
+):
+    def failing(*args):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(_versions_commands, "append_revision", failing)
+    draft = _draft()
+    with pytest.raises(EnvironmentRefused) as refused:
+        build_dossier_snapshot(str(draft), "sent to Ben", new_revision=True)
+
+    told = _kept(draft, "sent-to-ben", "'sent to Ben'")
+    assert str(refused.value) == f"[Errno {errno.EIO}] Input/output error\n{told}"

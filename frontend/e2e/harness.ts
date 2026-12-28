@@ -10,7 +10,7 @@ import { copySample, installedAs, type SampleOptions } from "./sample-copy";
 import { serverUrl, stop } from "./server-life";
 import { scratchXdg } from "./xdg";
 
-import { goToStart, reportInText, watchProblems } from "./page-checks";
+import { goToStart, pressWhatShows, reportInText, watchProblems } from "./page-checks";
 
 export { stop } from "./server-life";
 
@@ -157,10 +157,11 @@ export function startServer(
 }
 
 // `expected` holds "<status> <path and query>" for an error status a test asks for on purpose.
-export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = []): Promise<Page> {
-  const context = await browser.createBrowserContext();
+export async function watchedPage(browser: Browser, problems: string[], expected: readonly string[] = [], downloads?: string): Promise<Page> {
+  const context = await browser.createBrowserContext(downloads ? { downloadBehavior: { policy: "allow", downloadPath: downloads } } : {});
   const page = await context.newPage();
   await reportInText(page);
+  pressWhatShows(page);
   watchProblems(page, problems, expected);
   return page;
 }
@@ -205,8 +206,15 @@ export function widthOf(page: Page, selector: string): Promise<number> {
   return page.$eval(selector, (element) => element.getBoundingClientRect().width);
 }
 
-export function hasHorizontalScroll(page: Page): Promise<boolean> {
-  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+// What scrolls sideways that should not, or false: the document, which the shell keeps at the window's size, a dialog, or
+// a part that scrolls down, whose content then gets a sideways scroll too. A table's own `overflow-x-auto` box is meant to.
+export function hasHorizontalScroll(page: Page): Promise<string | false> {
+  return page.evaluate(() => {
+    const meant = (found: Element) => found.matches(".overflow-x-auto, .overflow-auto, pre, .help-table");
+    const scrolls = (found: Element) => found.matches("html, [role=dialog]") || ["auto", "scroll"].includes(getComputedStyle(found).overflowX);
+    const wide = [document.documentElement, ...document.querySelectorAll("body *")].filter((found) => found.scrollWidth > found.clientWidth && found.clientWidth > 0 && !meant(found) && scrolls(found) && found.checkVisibility());
+    return wide.map((found) => `${(found.cloneNode() as Element).outerHTML.slice(0, 200)} ${found.scrollWidth} > ${found.clientWidth}`).join("\n") || false;
+  });
 }
 
 export async function shortcut(page: Page, digit: string): Promise<void> {
@@ -252,6 +260,13 @@ export async function seriousViolations(page: Page, within = "html"): Promise<st
     .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`);
 }
 
+// With the pointer on it: a hovered row is on another background. Only Firefox draws the hover here; headless Chrome
+// reports a device that has none.
+export async function violationsUnderThePointer(page: Page, selector: string): Promise<string[]> {
+  await page.hover(selector);
+  return seriousViolations(page);
+}
+
 export interface App {
   server: ChildProcess;
   project: string;
@@ -260,6 +275,8 @@ export interface App {
   url: string;
   problems: string[];
   expected: string[];
+  // Where its page saves a download.
+  downloads: string;
   close(): Promise<void>;
 }
 
@@ -269,7 +286,8 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
   demand(executable, FIREFOX ? "npm run e2e:firefox:browser" : "npm run e2e:browser");
   const scratch = mkdtempSync(join(tmpdir(), "webapp-e2e-"));
   const project = join(scratch, "a-project");
-  mkdirSync(project);
+  const downloads = join(scratch, "downloads");
+  for (const directory of [project, downloads]) mkdirSync(directory);
   let started: ReturnType<typeof startServer> | undefined;
   let browser: Browser | undefined;
   const close = async () => {
@@ -287,11 +305,11 @@ export async function launch(options: ServerOptions = {}): Promise<App> {
     );
     const problems: string[] = [];
     const expected: string[] = [];
-    const page = await watchedPage(browser, problems, expected);
+    const page = await watchedPage(browser, problems, expected, downloads);
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(url);
     await goToStart(page, options.start ?? OUTLINE);
-    return { server: started.server, project, browser, page, url, problems, expected, close };
+    return { server: started.server, project, browser, page, url, problems, expected, downloads, close };
   } catch (error) {
     await close();
     throw error;

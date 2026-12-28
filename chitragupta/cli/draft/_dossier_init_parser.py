@@ -17,9 +17,10 @@ def add_init_parser(sub) -> None:
     p_init.add_argument(
         "--style-from",
         dest="style_from",
+        action="append",
         help='Learn the writing style from example papers: `collection "<name>"` or a '
-        "comma-separated citekey list. Writes style.md, records the source in scope.md, "
-        "and fills an unset language from the papers' dialect",
+        "comma-separated citekey list (repeatable). Writes style.md, records the "
+        "source in scope.md, and fills an unset language from the papers' dialect",
     )
     p_init.add_argument(
         "--figure-conventions",

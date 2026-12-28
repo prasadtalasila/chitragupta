@@ -27,6 +27,7 @@ from chitragupta.core.draft.dossier._citekeys import (
 )
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
 from chitragupta.core.draft.dossier._sections import sections_markdown
+from chitragupta.core.failures import decoded
 
 _CLAIM = re.compile(r"^claim:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 _TOKEN = re.compile(r"`([^`]+)`")
@@ -67,7 +68,7 @@ def unlinked(path: Path) -> Path:
 
 
 def read(path: Path) -> str:
-    return path.read_bytes().decode("utf-8") if path.is_file() else ""
+    return decoded(path.read_bytes(), path) if path.is_file() else ""
 
 
 def _raw_lines(path: Path) -> list[str]:

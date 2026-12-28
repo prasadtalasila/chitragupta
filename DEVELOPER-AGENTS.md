@@ -738,8 +738,6 @@ reports `tail`'s status, so a real finding passes for a clean run.
 [R3](docs/AUTO-IMPROVEMENT.md#-the-requirements) rules out driving a
 number. The tree is at zero for all four, which is this file's own rule
 that **a check that has not been made to pass must not ship.**
-[docs/TECHNICAL-DEBT.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/TECHNICAL-DEBT.md)'s
-5.1, 5.2 and 5.4 record how each adoption got there.
 
 The configuration decisions that still bind:
 
@@ -750,7 +748,9 @@ The configuration decisions that still bind:
 - **`line-too-long` (C0301) is on**, and wins over the C2 file-length
   ratchet where the two pull against each other.
 - **`MD060` (table cell padding) is on**; `markdownlint-cli2 --fix`
-  does that pass, not a person.
+  does that pass, not a person. It counts an escaped pipe (`\|`) as the
+  two characters it is in the source, so pad such a cell to its source
+  width.
 - **ruff's `select` is `["E", "F", "BLE", "RUF100"]`, not ruff's own
   (much broader) default.** `BLE` (blind `except`) is the rule ruff is
   here for; `E`/`F` are the core correctness checks plus line length;

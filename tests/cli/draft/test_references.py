@@ -88,8 +88,8 @@ class TestInputsAreConfinedToContent:
 
 
 PAYLOADS = [
-    {"path": "/p/content/draft.md", "citekeys": []},
-    {"path": "/p/content/draft.md", "citekeys": ["a_2024", "b_2024"]},
+    {"path": "/p/content/draft.md", "citekeys": [], "said": "The draft cites no paper, so ..."},
+    {"path": "/p/content/draft.md", "citekeys": ["a_2024", "b_2024"], "said": "Wrote it."},
 ]
 
 
@@ -102,6 +102,16 @@ class TestRenderText:
         nothing, written = (references.render_text(p) for p in PAYLOADS)
         assert nothing == "/p/content/draft.md: no citekeys cited -- nothing to do\n"
         assert written == "/p/content/draft.md: wrote References section with 2 citekey(s)\n"
+
+    def test_says_when_the_only_citations_are_in_the_reference_section(
+        self, isolated_config, capsys
+    ):
+        draft = isolated_config.DRAFTS_DIR / "draft.md"
+        draft.parent.mkdir(parents=True, exist_ok=True)
+        draft.write_text("Prose.\n\n## References\n\n1. [@sample_dt_overview_2024]\n")
+        assert references.main([str(draft)]) == 0
+        said = "no citekeys cited outside its reference section -- nothing to do\n"
+        assert capsys.readouterr().out.endswith(said)
 
     def test_the_text_is_what_main_prints(self, isolated_config, capsys):
         con = ledger.connect()
@@ -127,15 +137,13 @@ class TestRefusals:
         assert captured.out == ""
         assert captured.err.startswith("[error] No ledger at")
 
-    def test_a_missing_key_is_printed_as_the_keyerror_was(
-        self, isolated_config, ledger_con, capsys
-    ):
+    def test_a_missing_key_is_printed_without_quotes(self, isolated_config, ledger_con, capsys):
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("[@fabricated2024]\n", encoding="utf-8")
 
         assert references.main([str(draft)]) == 1
 
-        assert capsys.readouterr().err.startswith("[error] '")
+        assert capsys.readouterr().err.startswith("[error] citekey(s) cited in the draft")
 
 
 class TestJson:
@@ -170,6 +178,15 @@ class TestJson:
         assert document["command"] == shlex.join(
             ["python", "-m", "chitragupta.draft", "references", str(draft), "--json"]
         )
+
+    @pytest.mark.parametrize("heading", ["  ", "A\nB"])
+    def test_a_heading_that_is_no_heading_is_refused(self, isolated_config, capsys, heading):
+        draft = content_draft(isolated_config, "draft.md")
+        draft.write_text("[@smith2024]\n", encoding="utf-8")
+        assert references.main([str(draft), "--heading", heading, "--json"]) == 2
+        document = refusal_in(capsys.readouterr().out, "draft references", "usage", 2)
+        assert document["refusal"]["message"].startswith("The heading ")
+        assert draft.read_text(encoding="utf-8") == "[@smith2024]\n"
 
     def test_no_ledger_is_a_document(self, isolated_config, capsys):
         draft = content_draft(isolated_config, "draft.md")

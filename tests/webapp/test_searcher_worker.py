@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -189,6 +190,7 @@ def test_a_rebuilt_index_is_opened_afresh_and_the_model_kept(opened, change):
 
 
 def test_a_real_child_answers_and_exits_when_its_input_closes(isolated_config, monkeypatch):
+    monkeypatch.setattr(config, "PROJECT_ROOT", Path(__file__).parents[2])
     child = _searcher.start(_jobs.environment())
     try:
         child.stdin.write(framed({"query": "a", "semantic": False}))

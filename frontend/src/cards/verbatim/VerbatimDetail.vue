@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue";
 
+import EditorButton from "@/cards/EditorButton.vue";
 import { Button } from "@/components/ui/button";
 
 import { keyOf, VERBATIM, type VerbatimRow } from "./context";
@@ -39,7 +40,7 @@ const also = computed(() => card.value.also.map((one) => `${one.citekey}, ${page
       <Button size="xs" :variant="quotable ? 'outline' : 'default'" :disabled="row.edited" @click="verbatim.seeing = card">See source</Button>
       <Button v-if="card.state === 'accepted'" size="xs" variant="outline" :disabled="verbatim.busy || row.edited" @click="verbatim.unaccept(card.accepted_ids)">Unaccept</Button>
       <Button v-else size="xs" variant="outline" :disabled="verbatim.busy || row.edited" @click="verbatim.accept(card)">{{ verbatim.accepting?.key === keyOf(card) ? "Accepting…" : "Accept" }}</Button>
-      <Button v-if="card.state !== 'accepted' || row.edited" size="xs" variant="outline" @click="verbatim.rephrase(card)">Rephrase</Button>
+      <EditorButton v-if="card.state !== 'accepted' || row.edited" size="xs" @press="verbatim.rephrase(card)">Rephrase</EditorButton>
     </div>
     <p v-if="why && !row.edited && card.state !== 'accepted'" data-no-quote class="text-muted-foreground">{{ why }}</p>
     <p v-if="verbatim.says(card)" role="alert" class="text-destructive">{{ verbatim.says(card) }}</p>

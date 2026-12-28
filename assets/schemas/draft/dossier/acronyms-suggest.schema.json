@@ -37,6 +37,9 @@
         }
       ]
     },
+    "said": {
+      "type": "string"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -52,6 +55,7 @@
     "path",
     "acronyms",
     "refused",
+    "said",
     "notes"
   ],
   "additionalProperties": false

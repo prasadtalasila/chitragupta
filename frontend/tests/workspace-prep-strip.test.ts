@@ -86,8 +86,8 @@ describe("the prep strip", () => {
 
   it("links a label to its step", async () => {
     const { selected } = await strip();
-    for (const id of ["scope", "outline", "retrieval"]) (document.querySelector(`[data-prep-link="${id}"]`) as HTMLElement).click();
-    expect(selected.mock.calls).toEqual([["scope"], ["outline"], ["retrieval"]]);
+    for (const id of ["scope", "outline", "evidence"]) (document.querySelector(`[data-prep-link="${id}"]`) as HTMLElement).click();
+    expect(selected.mock.calls).toEqual([["scope", {}], ["outline", {}], ["outline", { retrieval: "open" }]]);
     expect(document.querySelector('[data-prep-link="basics"]')).toBeNull();
   });
 

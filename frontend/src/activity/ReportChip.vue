@@ -2,7 +2,7 @@
 import { RouterLink } from "vue-router";
 
 import type { ReportFile } from "@/api/generated/review/activity";
-import { draftUrl } from "@/lib/draftUrls";
+import { reportAt } from "@/lib/draftUrls";
 
 import { dayOf } from "./ask";
 import { CURRENT, STALE } from "./marks";
@@ -13,7 +13,7 @@ defineProps<{ dossier: string; report: ReportFile }>();
 <template>
   <!-- The link keeps the narrow tier's 44px target; the pill inside it is one line tall. -->
   <RouterLink
-    :to="draftUrl(dossier, 'reviews', report.kind)"
+    :to="reportAt(dossier, report.kind)"
     data-report-chip
     :data-stale="report.stale || undefined"
     class="group inline-flex items-center"

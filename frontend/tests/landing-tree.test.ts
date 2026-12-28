@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FAILING_TITLE, PASSING_TITLE } from "./draft-dom";
+import { FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 import { unmountAll, stubResizeObserver } from "./helpers";
 import { DRIFT, driftAnswer, INDEX, LIST } from "./landing-data";
 import { landingAt, settle, stubLanding, tab, treeItem } from "./landing-dom";
@@ -34,9 +34,9 @@ describe("Continue as one tree at 1440px", () => {
     expect(tab("Dossiers")).toBeUndefined();
     expect(tab("Reviews")).toBeUndefined();
     expect([...document.querySelectorAll('[role="treeitem"][data-kind="draft"]')]).toHaveLength(2);
-    expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}/-/reviews`]]);
+    expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}?step=checks`]]);
     expect(marks(FAILING_TITLE)).toEqual([["drift", `#/drafts/${FAILING_KEY}/-/dossier`]]);
-    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the reviews of ${PASSING_TITLE}`);
+    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the checks of ${PASSING_TITLE}`);
     expect(actions(FAILING_TITLE).querySelector("[data-drift-mark]")?.getAttribute("aria-label")).toBe(`drift: the dossier of ${FAILING_TITLE}`);
     for (const title of [PASSING_TITLE, FAILING_TITLE]) expect(actions(title).querySelector(`button[aria-label="More for ${title}"]`)).not.toBeNull();
   });
@@ -61,7 +61,7 @@ describe("Continue as one tree at 1440px", () => {
   });
 
   it("says current, with nowhere to go, when no report is older than the draft", async () => {
-    await landingAt(observer, 1440, { index: { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0 })) } });
+    await landingAt(observer, 1440, { index: { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0, stale_kinds: [] })) } });
     expect(marks(PASSING_TITLE)).toEqual([["current", null]]);
     expect(marks(FAILING_TITLE).map(([said]) => said)).toEqual(["drift"]);
   });
@@ -102,11 +102,16 @@ describe("a row's ⋯ menu", () => {
     expect([...menu.querySelectorAll("a")].map((link) => [link.textContent?.replace(/\s+/g, " ").trim(), link.getAttribute("href")])).toEqual([
       ["Open the draft", `#/drafts/${PASSING_KEY}`],
       ["Open the dossier", `#/drafts/${PASSING_KEY}/-/dossier`],
-      ["Open reviews 5 · 2 stale", `#/drafts/${PASSING_KEY}/-/reviews`],
+      ["Open the checks 5 · 2 stale", `#/drafts/${PASSING_KEY}?step=checks`],
     ]);
     expect(document.querySelector('[role="dialog"] h2')?.textContent ?? "").not.toContain("Open ");
   });
 });
+
+function checksOf(menu: Element) {
+  const link = [...menu.querySelectorAll("a")].at(-1)!;
+  return [link.textContent!.replace(/\s+/g, " ").trim(), link.getAttribute("href")];
+}
 
 describe("the ⋯ menu's states", () => {
   it("marks drift, no reviews and an unknown count, and names an untitled draft by its dossier", async () => {
@@ -116,7 +121,8 @@ describe("the ⋯ menu's states", () => {
     await settle();
     let menu = document.querySelector<HTMLElement>("[data-draft-menu]")!;
     expect(menu.textContent?.replace(/\s+/g, " ")).toContain("Open the dossier drift");
-    expect(menu.querySelector('[aria-disabled="true"]')?.textContent?.trim()).toBe("No reviews");
+    expect(menu.querySelector('[aria-disabled="true"]')).toBeNull();
+    expect(checksOf(menu)).toEqual(["Open the checks no reports yet", "#/drafts/dt-overview/survey?step=checks"]);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('button[aria-label="More for loose/notes"]')).not.toBeNull();
@@ -128,7 +134,7 @@ describe("the ⋯ menu's states", () => {
     actions(PASSING_TITLE).querySelector("button")!.click();
     await settle();
     menu = document.querySelector<HTMLElement>("[data-draft-menu]")!;
-    expect([...menu.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open reviews");
+    expect([...menu.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open the checks");
   });
 });
 
@@ -152,19 +158,35 @@ describe("Continue below 900px", () => {
     await settle();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(sheet.textContent?.replace(/\s+/g, " ")).toContain("Open the dossier drift");
-    expect([...sheet.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open reviews");
+    expect([...sheet.querySelectorAll("a")].at(-1)?.textContent?.replace(/\s+/g, " ").trim()).toBe("Open the checks");
     sheet.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("says no reviews in the sheet for a draft with none", async () => {
+  it.each([
+    ["the one stale report, of several", ["agenda", "support"], ["agenda"], "?step=report"],
+    ["the one stale check", ["agenda", "support"], ["support"], "?step=checks&check=support"],
+    ["the one report filed, none stale", ["agenda"], [], "?step=report"],
+    ["Checks when several are stale", ["agenda", "support"], ["agenda", "support"], "?step=checks"],
+    ["Checks when several are filed, none stale", ["agenda", "support"], [], "?step=checks"],
+  ])("opens %s", async (_, filed_kinds, stale_kinds, query) => {
+    await landingAt(observer, 1440, { index: { drafts: [{ draft: PASSING, reports: filed_kinds.length, stale: stale_kinds.length, filed_kinds, stale_kinds }] } });
+    const at = `#/drafts/${PASSING_KEY}${query}`;
+    const mark = actions(PASSING_TITLE).querySelector("[data-stale-mark]");
+    expect(mark?.getAttribute("href") ?? null).toBe(stale_kinds.length ? at : null);
+    actions(PASSING_TITLE).querySelector<HTMLElement>("button")!.click();
+    await settle();
+    expect([...document.querySelectorAll("[data-draft-menu] a")].at(-1)?.getAttribute("href")).toBe(at);
+  });
+
+  it("opens the checks from the sheet for a draft with none", async () => {
     await landingAt(observer, 375);
     treeItem("No genre recorded").click();
     await settle();
     treeItem(FAILING_TITLE).click();
     await settle();
-    expect(document.querySelector('[role="dialog"] [aria-disabled="true"]')?.textContent?.trim()).toBe("No reviews");
+    expect(checksOf(document.querySelector('[role="dialog"]')!)).toEqual(["Open the checks no reports yet", "#/drafts/dt-overview/survey?step=checks"]);
   });
 
   it("opens a bottom sheet with the three choices on tapping a row", async () => {
@@ -173,7 +195,7 @@ describe("Continue below 900px", () => {
     await settle();
     const sheet = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(sheet.textContent).toContain(PASSING_TITLE);
-    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open reviews 5 · 2 stale"]);
+    expect([...sheet.querySelectorAll("a")].map((link) => link.textContent?.replace(/\s+/g, " ").trim())).toEqual(["Open the draft", "Open the dossier", "Open the checks 5 · 2 stale"]);
     expect([...sheet.querySelectorAll("a")].every((link) => link.classList.contains("min-h-11"))).toBe(true);
     [...sheet.querySelectorAll("a")][0]!.click();
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/drafts/${PASSING_KEY}`), WAIT);

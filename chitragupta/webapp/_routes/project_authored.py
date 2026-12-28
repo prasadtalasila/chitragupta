@@ -3,18 +3,22 @@
 """
 
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config, review
-from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.dossier._archive import build_dossier_restore, restore
+from chitragupta.core.draft.dossier import _archive_authorship, _archive_saved, draft_relpath
+from chitragupta.core.draft.dossier._archive import (
+    build_dossier_restore,
+    restore,
+    restore_targets,
+)
 from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
 from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
 from chitragupta.core.figure._layout import layout_names
-from chitragupta.core.policy.scope import DRAFT_SUFFIXES
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.agenda._accept import accepted_path
@@ -90,24 +94,27 @@ def _archive(body: Restore) -> str:
 
 
 def _planned(arguments: dict[str, Any]) -> list[Path]:
-    plan = restore(Path(arguments["archive"]))
-    return [Path(arguments["archive"]), *plan.new, *plan.overwrite, *plan.joined]
+    # By the names alone: this runs on the core thread, before a confirmation's own process.
+    archive = Path(arguments["archive"])
+    return [archive, *restore_targets(archive)]
 
 
 def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
-    plan = restore(Path(arguments["archive"]))
     drafts_dir = config.DRAFTS_DIR.resolve()
     return tuple(
         str(target)
-        for target in plan.overwrite
-        if target.suffix in DRAFT_SUFFIXES and target.resolve().is_relative_to(drafts_dir)
+        for target in restore_targets(Path(arguments["archive"]))
+        if target.exists()
+        and target.resolve().is_relative_to(drafts_dir)
+        and _archive_authorship.a_draft(PurePosixPath(target.relative_to(config.CONTENT_DIR)))
     )
 
 
 def _restore_said(arguments: dict[str, Any]) -> Confirmation:
-    plan = restore(Path(arguments["archive"]))
+    plan = restore(Path(arguments["archive"]), snapshots=True)
     joined = " Authorship journals keep every line they have here." if plan.joined else ""
-    lines = [f"It overwrites {draft_relpath(target)}." for target in plan.overwrite]
+    lines = [_archive_saved.will_save(plan.save)] if plan.save else []
+    lines += [f"It overwrites {printable(draft_relpath(target))}." for target in plan.overwrite]
     return Confirmation(
         "Restore over the drafts?",
         f"This unpacks `{arguments['archive']}` under content/: {len(plan.new)} new files and "
@@ -175,11 +182,12 @@ ROUTES = (
         32,
         Restore,
         build_dossier_restore,
-        lambda b: {"archive": _archive(b), "force": True},
+        lambda b: {"archive": _archive(b), "force": True, "snapshots": True},
         _restore_said,
         _planned,
         _overwritten_drafts,
         _overwritten_drafts,
+        slow_confirm=True,
     ),
     AuthoredRoute(
         "/api/draft/tldr/write",

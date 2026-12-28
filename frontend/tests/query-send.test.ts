@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useConsoleStore } from "@/stores/console";
+import { useShellStore } from "@/stores/shell";
 import { LAST_DRAFT_KEY } from "@/workspace/modes";
 
 import { answer } from "./corpus-data";
@@ -118,6 +119,7 @@ describe("Send to section", () => {
     const toast = document.querySelector("[data-toast]")!;
     expect(toast.textContent).toContain(`Added to §2 ${SECOND}`);
     expect(toast.textContent).toContain("Open outline");
+    expect(useShellStore().toast!.to).toMatch(/\?step=outline&retrieval=open$/);
     expect(useConsoleStore().last).toMatchObject({ title: `webapp: send a query to ${SECOND}`, text: `- ${QUERY}\n${PICKS[0]}`, failed: false });
   });
 

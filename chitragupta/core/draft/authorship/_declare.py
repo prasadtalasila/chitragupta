@@ -9,7 +9,6 @@ from typing import Any
 from chitragupta.core import _file_lock, config, events
 from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.config_author import is_author_id
-from chitragupta.core.draft.authorship._backfill import copy_in
 from chitragupta.core.draft.authorship._declared import (
     AGENT,
     DECLARE,
@@ -26,7 +25,6 @@ from chitragupta.core.draft.authorship._files import (
     pending_files,
     reading,
 )
-from chitragupta.core.draft.authorship._history import Entry
 from chitragupta.core.draft.authorship._labels import replayed
 from chitragupta.core.draft.authorship._record import _Recorder
 from chitragupta.core.draft.authorship._store import (
@@ -36,6 +34,7 @@ from chitragupta.core.draft.authorship._store import (
     read_open,
     settled,
 )
+from chitragupta.core.draft.authorship._upto import upto
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import Snapshot, list_versions, resolve
 from chitragupta.core.draft.spec import digest
@@ -108,34 +107,6 @@ def _record_disk(recorder: _Recorder) -> None:
     recorder.state = settled(recorder.state, me())
 
 
-def _upto(draft: Path, entries: list[Entry], snap: Snapshot) -> set[str]:
-    """Each entry's text counts from the first entry that ended at it: a later return to the same
-    text follows steps the snapshot never saw.
-    """
-    first: dict[str, str] = {}
-    for entry in entries:
-        first.setdefault(entry["to"], entry["id"])
-    waiting: list[str] = []
-    for held in list_versions(draft):
-        text = copy_in(held) if held.number <= snap.number else None
-        name = None if text is None else first.get(digest(text))
-        if name is not None:
-            waiting.append(name)
-        elif held.path == snap.path:
-            raise Conflict(
-                f"The authorship journal of `{draft_relpath(draft)}` does not hold the text "
-                f"of snapshot `{snap.path.name}`; nothing was declared."
-            )
-    before = {entry["id"]: entry["prev"] for entry in entries}
-    found: set[str] = set()
-    while waiting:
-        name = waiting.pop()
-        if name not in found:
-            found.add(name)
-            waiting += before[name]
-    return found
-
-
 def _covering(recorder: _Recorder, claim: Claim, covers: list[str]) -> int:
     """Returns the count of units whose label it changes."""
     state = recorder.state
@@ -172,7 +143,7 @@ def _baseline(recorder: _Recorder, claim: Claim, snap: Snapshot | None) -> Decla
     entries = recorder.state.entries
     asked = in_question(entries)
     if snap is not None:
-        asked &= _upto(draft, entries, snap)
+        asked &= upto(draft, entries, snap)
     covers = [entry["id"] for entry in entries if entry["id"] in asked]
     if not covers:
         raise Conflict(

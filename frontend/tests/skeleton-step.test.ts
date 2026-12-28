@@ -6,6 +6,7 @@ import { useAgentStore } from "@/stores/agent";
 import { useConfirmStore } from "@/stores/confirm";
 
 import { SESSION } from "./agent-dom";
+import { binding } from "./draft-dom";
 import { unmountAll } from "./helpers";
 import { settle, text } from "./landing-dom";
 import { DRAFT, NOTHING_LEFT, point, points } from "./skeleton-data";
@@ -30,7 +31,7 @@ describe("the Skeleton step of a skeleton", () => {
     await at({ stage: "skeleton" });
     await vi.waitFor(() => expect(strip().textContent!.replace(/\s+/g, " ")).toContain("3 points·1 cut·1 moved·1 new7 to settle"));
     expect(document.querySelector("[data-document]")!.getAttribute("data-mode")).toBe("edit");
-    expect(menu()[1]).toBe("Draft: ◐Skeleton, 7 to settle: ○Content, not written: References: Render");
+    expect(menu()[1]).toBe("Draft: ◐Skeleton, 7 to settle: ○Content, not written: Render");
     expect(document.querySelector('[data-pane="step"] [data-stage-chip]')!.closest("[data-skeleton-strip]")).not.toBeNull();
     document.querySelector<HTMLElement>('[data-mode="read"][data-tool]')!.click();
     await settle();
@@ -63,7 +64,7 @@ describe("the Skeleton step of a skeleton", () => {
   it("says one point, and that nothing is left once nothing is", async () => {
     vi.mocked(getPoints).mockResolvedValue(points(NOTHING_LEFT));
     await at({ stage: "skeleton" });
-    await vi.waitFor(() => expect(strip().textContent!.replace(/\s+/g, " ")).toContain("1 pointExpand"));
+    await vi.waitFor(() => expect(strip().textContent!.replace(/\s+/g, " ")).toContain("1 pointMoreExpand"));
     expect(document.querySelector("[data-to-settle]")).toBeNull();
     expect(menu()[1]).toContain("◐Skeleton, ready to expand");
   });
@@ -158,6 +159,10 @@ describe("the Skeleton step of any other draft", () => {
     document.querySelector<HTMLElement>("[data-beside]")!.click();
     await settle();
     expect(record.querySelector("[data-document]")!.getAttribute("data-mode")).toBe("read");
+    expect(record.querySelector("[data-held]")).toBeNull();
+    useAgentStore().$patch({ session: { ...SESSION, binding: binding(DRAFT) } });
+    await settle();
+    expect(record.querySelector("#draft-held")!.textContent).toBe("The agent is writing this draft. Take it back to edit it.");
   });
 
   it("says a point is uncited, and shows an entry above the first heading", async () => {

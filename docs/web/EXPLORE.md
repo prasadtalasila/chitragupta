@@ -240,7 +240,8 @@ Each result in Usage links to the evidence:
 | a draft's name, or **Open draft** | the draft |
 | **§ section · line** | the citing paragraph, with ▲ and ▼ to step through that paper's citations |
 | **Evidence block**, **Rejected row**, **Retrieval log** | that place in the dossier |
-| **Support review** | the report, filtered to the paper |
+| **Checks** | the draft's [Checks page](REVIEW.md#-the-checks-page) |
+| **Support review** | the Support check there, narrowed to the paper |
 
 Each target shows **← Usage results**, which returns to the same
 question.
@@ -383,7 +384,7 @@ A preset shows only when the network has the attributes it needs.
 ### 🔎 A paper's popup, and what an outside paper is
 
 The popup shows every value the network has for the chosen paper. **Open
-paper**, for a paper your ledger has, reads it [in the
+paper**, for a paper your corpus has, reads it [in the
 popup](#-the-details-popup).
 **Cites and cited by** opens the papers it cites and the papers that cite
 it, with how many of each are in your corpus; click one to choose it.

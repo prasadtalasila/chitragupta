@@ -76,6 +76,22 @@ describe("the reader beside an outline", () => {
     await vi.waitFor(() => expect(useShellStore().toast).toEqual({ text: `Filed under §2 ${SECOND} in outline.md`, action: "Open outline", to: "/drafts/survey?step=outline" }));
   });
 
+  it("keeps the outline's own header beside the paper, Sections first and Side by side off, with no Retrieval", async () => {
+    localStorage.setItem(LAST_DRAFT_KEY, SURVEY);
+    await readerAt();
+    await vi.waitFor(() => expect(document.querySelectorAll("[data-outline] [data-outline-view]")).toHaveLength(4));
+    const views = [...document.querySelectorAll<HTMLButtonElement>("[data-outline] [data-outline-view]")];
+    expect(views.map((found) => found.textContent!.trim())).toEqual(["Sections", "⫼ Side by side", "Read", "Edit"]);
+    expect(views[1]!.getAttribute("aria-disabled")).toBe("true");
+    expect(document.querySelector("#outline-title")!.textContent).toBe("Outline");
+    expect(document.querySelector("[data-retrieval-toggle]")).toBeNull();
+    views[2]!.click();
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(views[2]!.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("[data-outline] [data-document]")!.getAttribute("data-mode")).toBe("read");
+  });
+
   it("shows no outline again when the draft is unchosen", async () => {
     localStorage.setItem(LAST_DRAFT_KEY, SURVEY);
     await readerAt();

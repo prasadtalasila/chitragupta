@@ -4,8 +4,9 @@ import { join } from "node:path";
 import type { HTTPRequest, Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { waitUntilEveryCardIsThere } from "./cards-level";
 import { go, PAPERS, SLOW, SURVEY } from "./docs-shots";
-import { type App, atWidth, FIREFOX, launch, seriousViolations } from "./harness";
+import { type App, atWidth, FIREFOX, launch, seriousViolations, violationsUnderThePointer } from "./harness";
 import { BAR, EDITOR, scrollToAndSelect, WAIT } from "./rewrite-kit";
 
 const FLAWED = "The staleness mark is obviously late.";
@@ -73,6 +74,17 @@ describe("the selection bar's one row, and cards that close", () => {
     expect(all.slice(0, 3)).toEqual(ORDER.slice(0, 3));
   });
 
+  it("keeps an own action's instruction readable under the pointer", async () => {
+    await atWidth(page, 1440, "wide");
+    await go(page, "#/drafts/dt-overview/survey?mode=edit", EDITOR);
+    await scrollToAndSelect(page, "mark is obviously late");
+    await page.locator(`${BAR} [data-bar-row] button::-p-text(My actions)`).click();
+    await page.waitForSelector("[data-rewrite-form] button::-p-text(Numbers first)", WAIT);
+    expect(await violationsUnderThePointer(page, "[data-rewrite-form] button::-p-text(Numbers first)")).toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[data-rewrite-form]"), WAIT);
+  });
+
   it("keeps the selected words marked in forced colours while a form has the focus", async () => {
     await atWidth(page, 1440, "wide");
     await go(page, "#/drafts/dt-overview/survey?mode=edit", EDITOR);
@@ -132,6 +144,7 @@ describe("the selection bar's one row, and cards that close", () => {
     await go(page, "#/drafts/dt-overview/survey?mode=edit", EDITOR);
     const close = `${CARD} [aria-label="Hide for now"]`;
     const show = `${HEADER} [data-hidden-rows] button`;
+    await waitUntilEveryCardIsThere(page);
     await page.waitForSelector(close, WAIT);
     const small = (where: string) => page.$$eval(where, (found) => found.map((each) => each.getBoundingClientRect()).filter((box) => box.width < 44 || box.height < 44).length);
     expect(await small(close)).toBe(0);

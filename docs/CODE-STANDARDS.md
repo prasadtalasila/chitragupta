@@ -480,7 +480,7 @@ The detectors that extend the enforced half, each at a binary bar.
    findings. `pylint` covers the Names rules and unused imports;
    `ruff`'s `E501` and the formatter enforce short lines.
    [TECHNICAL-DEBT.md](TECHNICAL-DEBT.md#-tier-5-continuous-integration-and-the-linters)
-   has the baselines.
+   names what none of them catches.
 3. **A `# noqa`-free policy.** `ruff`'s `BLE` makes a blind `except` a
    finding, and `RUF100` makes every `# noqa: BLE001` a checked claim
    rather than a comment nothing reads.
@@ -543,7 +543,7 @@ The detectors that extend the enforced half, each at a binary bar.
    `tests/cli/test_command_order.py` pins the order `--help` lists the
    top-level commands and each layer's verbs in.
    `tests/cli/test_census.py` walks the parsers to every command and
-   mode (112 leaves) and fails on one that is not split into a core
+   mode (116 leaves) and fails on one that is not split into a core
    builder and a `cli/` renderer, the `webapp` server alone excepted. It
    also checks each builder's name against its help path and that each
    `render_text` takes one parameter typed as its builder's payload.

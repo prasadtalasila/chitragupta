@@ -180,6 +180,11 @@
   background: oklch(1 0 0);
 }
 
+/* The change report opens under the page's title and in a box with a heading of its own. */
+[data-change-report] .help-article :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 0.875rem;
+}
+
 /* A draft in Read: markdown-it's HTML and KaTeX's MathML, which Tailwind never sees. */
 .draft-read > [data-line]:focus-visible {
   outline: 2px solid var(--ring);
@@ -339,6 +344,10 @@
   --author: var(--author-6);
 }
 
+.draft-field {
+  color: var(--muted-foreground);
+  font-size: 0.85em;
+}
 .draft-cite-tip {
   position: absolute;
   bottom: 100%;

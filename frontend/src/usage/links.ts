@@ -1,6 +1,6 @@
 import type { RouteLocationRaw } from "vue-router";
 
-import { draftUrl, type DraftView } from "@/lib/draftUrls";
+import { draftUrl, reportAt } from "@/lib/draftUrls";
 
 export type DossierFile = "evidence.md" | "rejected.md" | "retrieval.md";
 
@@ -12,8 +12,12 @@ export function draftOpen(key: string, usage: string, citekey?: string): RouteLo
   return { path: draftUrl(key), query: citekey ? { key: citekey, usage } : { usage } };
 }
 
-export function draftScreen(key: string, view: DraftView, usage: string): RouteLocationRaw {
-  return { path: draftUrl(key, view), query: { usage } };
+export function dossierOpen(key: string, usage: string): RouteLocationRaw {
+  return { path: draftUrl(key, "dossier"), query: { usage } };
+}
+
+export function checksOpen(key: string, usage: string): RouteLocationRaw {
+  return reportAt(key, undefined, { usage });
 }
 
 export function dossierLink(key: string, file: DossierFile, citekey: string, usage: string, line?: number): RouteLocationRaw {
@@ -23,7 +27,7 @@ export function dossierLink(key: string, file: DossierFile, citekey: string, usa
 }
 
 export function reviewLink(key: string, kind: string, citekey: string, usage: string): RouteLocationRaw {
-  return { path: draftUrl(key, "reviews", kind), query: { key: citekey, usage } };
+  return reportAt(key, kind, { key: citekey, usage });
 }
 
 // By name: a citekey may hold `#`, `?` or `%`, which a path written as text would cut or decode.

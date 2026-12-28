@@ -60,7 +60,6 @@ const PHONE_SCREENS: Readonly<Record<Screen, string>> = {
   draft: OUTLINE,
   book: "/book/content/drafts/twin-basics",
   dossier: "/drafts/notes/-/dossier",
-  review: "/drafts/notes/-/reviews",
   activity: "/activity",
 };
 const EACH_SCREEN = Object.entries(PHONE_SCREENS) as [Screen, string][];

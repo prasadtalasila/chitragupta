@@ -2,7 +2,7 @@ import datetime
 
 import pytest
 
-from chitragupta.core.draft import dossier, style_check, style_dismissed
+from chitragupta.core.draft import dossier, style_check, style_dismissed, style_language
 from chitragupta.core.draft.dossier import _status
 from chitragupta.core.draft.style_occurrences import group
 from chitragupta.core.policy import scope
@@ -273,6 +273,14 @@ class TestLapsed:
         assert [r["id"] for r in style_check.check(draft, "en-GB", propose=False)["lapsed"]] == [
             row["id"]
         ]
+
+    def test_a_dialect_rule_this_check_did_not_run_leaves_none_lapsed(self):
+        row = {"id": "a.1", "rule": "chitragupta.DialectUS"}
+        rows = {"a.1": row, "b.1": {"id": "b.1", "rule": "chitragupta.Just"}}
+        left_out = style_language.rules_left_out("en-GB")
+        assert [each["id"] for each in style_dismissed.lapsed([], rows, left_out)] == ["b.1"]
+        in_us = style_language.rules_left_out("en-US")
+        assert row in style_dismissed.lapsed([], rows, in_us)
 
     def test_nothing_is_lapsed_when_vale_did_not_run(self, draft, fake_check, monkeypatch):
         dismiss(draft)

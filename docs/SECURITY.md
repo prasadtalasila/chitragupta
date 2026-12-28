@@ -175,6 +175,34 @@ contains `..`, or is outside the allowlisted top-level roots: `drafts/`,
 link, device-node, and unexpected-root archive attacks; they do not make
 restored Markdown, TeX, PDFs, or other regular files semantically trustworthy.
 
+The whole archive, its checksum included, is read before the first file is
+replaced, so one that is cut off or damaged restores nothing. So does one
+that holds a sparse file, a name both as a file and as a folder (letter case
+aside), or a file where the project has a folder, and one that would write
+outside `content/` through a link.
+
+A name with a control character, such as an escape or a line break, is
+refused on every system, since commands print the names of a project's
+files as they are, and one could drive the terminal.
+
+Any other name is judged by the system that writes it. On Windows, a
+backslash counts as a separator, so `a\..\..\up.md` is refused as one that
+climbs out, and so is a name Windows cannot have: one with a backslash or
+a `:` in it, one that ends in a dot, or `NUL.md`. Elsewhere these are
+ordinary names of one file, which stays in its folder. Where the disk
+ignores letter case, an archive with two files that differ only in case is
+refused.
+
+Every file a restore would overwrite with other bytes is saved first, by the
+core and so for the command and the webapp alike, in a new
+`drafts-before-restore-*.tar.gz`. Two things are left out: files under
+`rendered/`, which can be made again, and, in the webapp, what the snapshot
+just taken of each draft holds. The core asks that snapshot for its files.
+The file takes a name that is free, and is moved there only once it is
+whole. If it cannot be made, the restore is refused before its first write.
+A restore that then stops part-way, on a full disk for example, says so and
+names the file.
+
 ### Parameterised local-tool invocation
 
 The Python implementation invokes local commands through argument
@@ -361,13 +389,14 @@ printed for them:
 - **One check point.** A single ASGI middleware
   (`chitragupta/webapp/_middleware.py`) wraps the whole app and runs every
   check before routing, in a fixed order: `Host` must be exactly
-  `127.0.0.1:PORT` or `localhost:PORT` (this closes DNS rebinding, and
-  runs for static files too); only `GET` and `POST`; under `/api/`, an
-  `Origin` of this server (required on `POST`), the bearer token, and a
-  1 MiB body limit (a `POST` with `Transfer-Encoding` is refused, since
-  a chunked body is not bound by `Content-Length`). A security header
-  sent twice is refused. Routes never authenticate, and a test walks
-  every route to prove a tokenless request cannot reach one.
+  `127.0.0.1:PORT` or `localhost:PORT` (this closes DNS rebinding, and runs
+  for static files too); only `GET` and `POST`; under `/api/`, an `Origin`
+  of this server (required on `POST`), the bearer token, and a 1 MiB body
+  limit, or 200 MB on the one route that takes a backup file (a `POST` with
+  `Transfer-Encoding` is refused, since a chunked body is not bound by
+  `Content-Length`). A security header sent twice is refused. Routes never
+  authenticate, and a test walks every route to prove a tokenless request
+  cannot reach one.
 - **A bearer token, never a cookie.** `secrets.token_urlsafe(32)`, new on
   every start, carried in the URL fragment (`/#token=...`), which a
   browser never sends to a server. The page moves it to `sessionStorage`
@@ -668,38 +697,54 @@ printed for them:
   `422`; no body takes a selector of another row (`apply`, `force`,
   `check`, `outline`, `write`). A write that rewrites a draft or its
   evidence (`apply-renames`, `prune --apply`, `references`, `restore
-  --force`) first takes a snapshot of the draft with its dossier, and the
-  ones that change a draft gate it after and return the gate's result; a
-  failing gate is shown, never undone. A write that snapshots, gates or
-  otherwise writes a draft, `draft style fix` included, or writes a file
-  of its dossier or its `figures/` folder that the bound agent may also
-  write, answers `409` while an agent bound to that draft has a turn or a
-  background subagent running, or a card waiting, as a Save does. A
-  `figures/` folder is held by an agent bound to any draft beside it. The
-  writes this leaves open touch no file of the bound draft's scope, or
-  one that only its own lock or an append guards: the book's spec and
+  --force`) first takes a snapshot of the draft with its dossier, when both
+  are on disk, and the ones that change a draft gate it after and return
+  the gate's result; a failing gate is shown, never undone. A write that
+  snapshots, gates or otherwise writes a draft, `draft style fix` included,
+  or writes a file of its dossier or its `figures/` folder that the bound
+  agent may also write, answers `409` while an agent bound to that draft
+  has a turn or a background subagent running, or a card waiting, as a Save
+  does. A `figures/` folder is held by an agent bound to any draft beside
+  it. The writes this leaves open touch no file of the bound draft's scope,
+  or one that only its own lock or an append guards: the book's spec and
   unit records, the project's summaries, style notes and acronyms,
   `declare-author`, the agenda's acceptances and the retrieval log. Each
   write that waits for the agent, and Save, the dossier-file save, carry,
-  query send and skeleton keep, also answers `409` while the bound session's
-  rollback runs. A write that passed that check just before the rollback
-  began still lands first; the rollback then saves it in its
+  query send and skeleton keep, also answers `409` while the bound
+  session's rollback runs. A write that passed that check just before the
+  rollback began still lands first; the rollback then saves it in its
   before-rollback snapshot and restores over it. A write that snapshots
-  first is refused before the snapshot while an unfinished carry, Undo
-  or rollback journal names one of the draft's files, so a refused write
-  leaves no snapshot behind. `draft actions save` and
-  `delete` take no `expect`: they change only
-  `content/style/actions.json`, under a lock (the first change deletes
-  the copy an earlier release kept in `content/`), and the click in the
-  form is the confirmation. `draft
+  first is refused before the snapshot while an unfinished carry, Undo or
+  rollback journal names one of the draft's files, so a refused write
+  leaves no snapshot behind. `draft actions save` and `delete` take no
+  `expect`: they change only `content/style/actions.json`, under a lock
+  (the first change deletes the copy an earlier release kept in
+  `content/`), and the click in the form is the confirmation. `draft
   preferences accept`, `decline` and `remove` take none either: they change
   only `content/style/preferences.json`, under a lock, and take an id,
   never a word or a rule. Nor do a saved query's save and delete, which
-  write only its own file in `content/queries/`. The page's **Yes**,
-  **Not now**, **Remove** and **Undo** are the confirmation. The two
-  sign-offs' words are the agent's sign-off card's, made by the same
-  function. The page posts each of the others only through its one
-  confirmation dialog, whose focus starts on Cancel.
+  write only its own file in `content/queries/`. The page's **Yes**, **Not
+  now**, **Remove** and **Undo** are the confirmation. The two sign-offs'
+  words are the agent's sign-off card's, made by the same function. The
+  page posts each of the others only through its one confirmation dialog,
+  whose focus starts on Cancel.
+- **A backup file from the person's computer is checked before it is
+  kept.** `POST /api/draft/dossier/backups/upload` takes the file's bytes,
+  after the same `Host`, `Origin` and token checks as every route. It counts
+  them as they arrive and stops at 200 MB. They go to a hidden
+  `.upload-<random>.tmp` in the project folder, which is removed however the
+  request ends; a start removes one older than a day. The file goes through
+  `restore`'s own checks, under the stricter limits
+  [below](#archive-restore-denial-of-service-limits), in a process of its
+  own. Only then is it renamed to a free `drafts-*.tar.gz` name, so it never
+  replaces a file; the name the browser sent is used as text for that name,
+  never as a path. The route restores nothing. Restoring asks the person, as
+  any write above does. The command line has no twin of it, since `restore`
+  takes any path.
+- **A draft in an agent's hands is read, not edited.** While a session is
+  bound to a draft, `GET /api/draft/text` says so, and the page shows the
+  draft and the four dossier files in Read only, in every tab. This is a
+  convenience. What keeps a write out is the `409` above.
 - **A pick names a passage, never its text.** `POST
   /api/draft/dossier/pick` takes the citekey, the passage's index and a
   SHA-256 of the text the page was shown: the core reads the passage
@@ -776,30 +821,28 @@ printed for them:
   not hold is never shown, whatever printed it. `POST
   /api/review/feedback/place` reads a draft and writes nothing: it
   answers where up to 200 quotes are in the saved text.
-- **A dossier file saves like a draft, with no gate.**
-  `POST /api/draft/dossier/file` saves one of the person's own dossier
-  files, named by `name`: `scope.md`, `outline.md`, `sections.md` or
+- **A dossier file saves like a draft, with no gate.** `POST
+  /api/draft/dossier/file` saves one of the person's own dossier files,
+  named by `name`: `scope.md`, `outline.md`, `sections.md` or
   `steering.md`, and nothing else (`422`). `GET` on the same route reads
   those four or one of the files the pipeline writes (`evidence.md`,
-  `rejected.md`, `retrieval.md`, `revisions.md`, `README.md`), which the
-  dossier page shows read only; any other name is `422`.
-  `GET /api/draft/dossier/files` lists which of those nine exist,
-  leaving out a symlinked one. The path
-  must resolve inside the dossiers folder, under that draft's own
-  dossier, and a symlink below the project root is refused with `403`.
-  An absent file is `404`, naming the action that creates it (for
-  `outline.md`, Write the outline); a save never creates one. A save
-  is `409` when the file moved since it was read, and while a session
-  bound to that draft has a turn or a background subagent running, or a
-  card waiting. When the bytes on disk are
-  not the ones this server last saved, a snapshot of the draft with
-  its dossier is taken first. No save is gated: the citation gate
-  reads the draft, not these files. After a save of `outline.md` the
-  page reads the outline again with `draft dossier outline` and shows
-  its problems, and marks any pick whose citekey the ledger does not
-  hold. So the person may edit `outline.md` as in a text editor, while
-  the pick route above still names a passage and never carries its
-  text.
+  `rejected.md`, `retrieval.md`, `revisions.md`, `figure-conventions.md`,
+  `README.md`), which the dossier page shows read only; any other name is
+  `422`. `GET /api/draft/dossier/files` lists which of those ten exist,
+  leaving out a symlinked one. The path must resolve inside the dossiers
+  folder, under that draft's own dossier, and a symlink below the project
+  root is refused with `403`. An absent file is `404`, naming the action
+  that creates it (for `outline.md`, Write the outline); a save never
+  creates one. A save is `409` when the file moved since it was read, and
+  while a session bound to that draft has a turn or a background subagent
+  running, or a card waiting. When the bytes on disk are not the ones this
+  server last saved, a snapshot of the draft with its dossier is taken
+  first. No save is gated: the citation gate reads the draft, not these
+  files. After a save of `outline.md` the page reads the outline again with
+  `draft dossier outline` and shows its problems, and marks any pick whose
+  citekey the ledger does not hold. So the person may edit `outline.md` as
+  in a text editor, while the pick route above still names a passage and
+  never carries its text.
 - **A draft's figures are served as images only.** `GET
   /api/draft/figure` serves one file a draft references, as the draft
   names it: it must resolve inside the draft's own folder, no symlink
@@ -1095,7 +1138,10 @@ using `sudo`.
 
 Backups and `dossier export` bundles can contain drafts, review reports,
 and rendered outputs. Protect them with the same care as the original
-corpus.
+corpus. This holds for a backup of one version too (`dossier export --at`):
+it leaves out everything written after that version, but its authorship
+record keeps words that were written and deleted before it, and its
+`evidence.md` quotes copyrighted papers.
 
 ### Archive restore denial-of-service limits
 
@@ -1103,11 +1149,18 @@ corpus.
 extraction. It refuses links, device nodes, traversal paths, and members
 outside `drafts/`, `dossiers/`, `rendered/`, and `review/`.
 
-Those checks reduce traversal-style risk, but the current implementation
-does **not** enforce hard limits on member count, per-member size, or
-total extracted bytes. A path-valid archive can still consume excessive
-disk space, inode budget, memory, or runtime when restored with
-`--force`.
+`_archive_bounds.py` also limits what is read: the number of files, the
+length and depth of names, the memory all names take, and the bytes and
+lines of headers. There are two sets of limits. `restore` takes up to
+1,000,000 files, since a person's own backup must always come back, and has
+**no limit on the bytes it unpacks**. `dossier backups` and the webapp's
+upload stop at 200,000 files and 2 GB unpacked, and the upload's check also
+stops after 60 seconds.
+
+A path-valid archive can therefore still consume excessive disk space or
+runtime when restored with `--force`, and a disk that fills up can stop a
+restore part way. What it overwrote is then in the file or the snapshot
+made first.
 
 Operator guidance: restore only trusted archives, keep the default dry
 run first, and preflight unusually large bundles before extraction. When

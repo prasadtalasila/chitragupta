@@ -19,6 +19,7 @@ STARTUP = "runs at the server's start or in an agent's setup, before any core ca
 RUNTIME = "the webapp's runtime folder or scope file, outside the project's corpus and drafts"
 SIGN_OFF = "reads one spec or unit file for a sign-off card's digest, never the ledger"
 WATCHED = "inside draft_watch.gate, which DraftBinding runs through Sessions.run on the executor"
+NAMED = "names one archive, only in a server run outside the root: lists drafts, reads manifests"
 CONTAINMENT = "resolves one path's links to confine it before the core runs, reads no file"
 CHOICES = "reads the shipped layout names once, at import, as a route's choices"
 CONFINED = "confined() states a path from where the core resolves it, and moves nothing"
@@ -40,6 +41,7 @@ RENDER_FILES = "inside _files or _markdown, which the rendered routes run only o
 TOKEN_OFFSET = "one stat of the token log's size, taken before the turn so its marks follow it"
 REFILED = "reads the filed uncited report's genre and renders in the refile's own arguments"
 VERBS = "reads which verb a builder is registered under, in memory, and no project file"
+ABSENT = "one look for the file a form names, so its field can say that it is not there"
 
 REGISTER = {
     ("_executor.py", "chitragupta.core.results.slow"): VERBS,
@@ -81,6 +83,19 @@ REGISTER = {
         AUTHORED
     ),
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier._archive.restore"): AUTHORED,
+    (
+        "_routes/project_authored.py",
+        "chitragupta.core.draft.dossier._archive_authorship.a_draft",
+    ): PURE,
+    ("_routes/project_authored.py", "chitragupta.core.printable.printable"): PURE,
+    (
+        "_routes/project_authored.py",
+        "chitragupta.core.draft.dossier._archive_saved.will_save",
+    ): PURE,
+    (
+        "_routes/project_authored.py",
+        "chitragupta.core.draft.dossier._archive.restore_targets",
+    ): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.config.DRAFTS_DIR.resolve"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
     (
@@ -91,7 +106,14 @@ REGISTER = {
     ("_routes/review_writes.py", "chitragupta.core.review.uncited_cards.filed_genre"): REFILED,
     ("_routes/review_writes.py", "chitragupta.core.review.filed_formats"): REFILED,
     ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_actions.plan_style_fix"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_edits.applied"): PURE,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style_occurrences.sentence_at"): PURE,
     ("_routes/style_authored.py", "chitragupta.core.draft.style_notes.note_places"): AUTHORED,
+    (
+        "_routes/style_authored.py",
+        "chitragupta.core.draft.dossier._style_sources.spelled",
+    ): PURE,
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.planned"): AUTHORED,
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.run_open"): AUTHORED,
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.decided_by"): AUTHORED,
@@ -102,6 +124,29 @@ REGISTER = {
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.recorded_genre"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
+    (
+        "_routes/draft_said.py",
+        "chitragupta.core.draft.dossier._versions_commands.check_label",
+    ): AUTHORED,
+    (
+        "_routes/draft_said.py",
+        "chitragupta.core.draft.dossier._versions_commands.unchanged_since",
+    ): AUTHORED,
+    (
+        "_routes/draft_said.py",
+        "chitragupta.core.draft.dossier._versions_commands.unchanged_words",
+    ): PURE,
+    (
+        "_routes/draft_authored.py",
+        "chitragupta.core.draft.dossier._versions_commands.compared_files",
+    ): AUTHORED,
+    ("_routes/draft_said.py", "chitragupta.core.draft.references.plan_references"): AUTHORED,
+    ("_routes/draft_said.py", "chitragupta.core.draft.references.papers_cited"): PURE,
+    (
+        "_routes/draft_said.py",
+        "chitragupta.core.references_section.is_reference_title",
+    ): PURE,
+    ("_routes/draft_said.py", "chitragupta.core.draft.dossier._language.check_language"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._skeleton.outline_of"): AUTHORED,
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier.draft_relpath"): PURE,
@@ -149,8 +194,16 @@ REGISTER = {
     ("_routes/review_files.py", "chitragupta.core.review._report_files.filed"): REVIEW_FILES,
     ("_routes/render_files.py", "chitragupta.core.config.mirrored_dir"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.mtime.iso_at"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.failures.explained"): PURE,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.draft_relpath"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.rendered_markdown.with_math"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.citation_gate.is_latex"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.dossier.dossier_dir"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.draft.dossier.recorded_genre"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.genre_emits"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.newest_source"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.quoted_spans"): RENDER_FILES,
+    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.sidecar_path"): RENDER_FILES,
     (
         "_routes/picks.py",
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",
@@ -189,11 +242,24 @@ REGISTER = {
     ("agent/_feedback.py", "chitragupta.core.draft.authorship.run_now"): FEEDBACK,
     ("_executor.py", "chitragupta.core._journal.recover"): STARTED,
     ("_executor.py", "chitragupta.core._journal_recovery.findings"): STARTED,
+    ("_executor.py", "chitragupta.core.draft.dossier._archive_name.sweep_uploads"): STARTED,
+    (
+        "_routes/backup_upload.py",
+        "chitragupta.core.draft.dossier._archive_name.upload_holder",
+    ): PURE,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
+        "_routes/output_files.py",
+        "chitragupta.core.draft.dossier._archive_name.names_a_backup",
+    ): CONTAINMENT,
+    (
         "_routes/draft_writes.py",
-        "chitragupta.core.draft.dossier._archive.default_archive_name",
-    ): PURE,
+        "chitragupta.core.draft.dossier._archive_name.free_archive_name",
+    ): NAMED,
+    (
+        "_routes/draft_writes.py",
+        "chitragupta.core.draft.render_output._csl.names_a_style",
+    ): ABSENT,
     ("_routes/project_reads.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
     ("agent/_approval.py", "chitragupta.core.policy.lines.plain"): PURE,
     ("agent/_approval.py", "chitragupta.core.policy.lines.module_form"): PURE,

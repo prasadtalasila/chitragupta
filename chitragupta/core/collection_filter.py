@@ -13,14 +13,26 @@ from chitragupta.core import ledger_tables
 from chitragupta.core.refusals import UsageRefused
 
 
-def slug_for(con: sqlite3.Connection, collection: str) -> str:
+def _known(con: sqlite3.Connection) -> tuple[dict[str, str], list[str]]:
     paths = [
         path
         for (value,) in con.execute("SELECT collections FROM items")
         for path in bib_collections.of_row({"collections": value})
     ]
-    names = ledger_tables.collection_names(con)
-    return bib_collections.resolve(collection, names, paths)
+    return ledger_tables.collection_names(con), paths
+
+
+def slug_for(con: sqlite3.Connection, collection: str) -> str:
+    return bib_collections.resolve(collection, *_known(con))
+
+
+def display_of(con: sqlite3.Connection, slug: str) -> str:
+    """The display path of a slug the ledger has, or the slug itself where that names several."""
+    shown = bib_collections.display_paths(*_known(con))[slug]
+    try:
+        return shown if slug_for(con, shown) == slug else slug
+    except (bib_collections.UnknownCollection, bib_collections.AmbiguousCollection):
+        return slug
 
 
 def members(con: sqlite3.Connection, items, collection: str | None) -> set[str] | None:

@@ -27,10 +27,10 @@ describe("the draft's Cost › Tokens", () => {
     const { fetcher } = await stepsAt(observer, 1440, { tokens: SESSIONS });
     expect(menu()).toEqual([
       "Prepare: ✓Scope, done: –Outline, not used",
-      "Draft: –Skeleton, not used: ○Content, pending: References: Render",
-      "Review: Style: Text overlap: ✓Report, done",
+      "Draft: –Skeleton, not used: ○Content, pending: Render",
+      "Review: Checks: Style: ✓Report, done",
       "Cost: Tokens, ≥ 3.64M",
-      "Backup: Snapshot: Versions: Roll back: Restore: Reviewer copy",
+      "Backup: Versions",
     ]);
     expect(tokensAsked(fetcher)).toEqual([`/api/draft/tokens/show?${new URLSearchParams({ draft: DRAFT, by: "session" })}`]);
   });

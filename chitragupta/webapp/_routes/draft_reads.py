@@ -7,12 +7,14 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
+from chitragupta.core.draft.dossier._backups import build_dossier_backups
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.dossier._style import build_dossier_style
+from chitragupta.core.draft.dossier._upkeep import JOBS, build_dossier_upkeep
 from chitragupta.core.draft.dossier._versions_commands import (
     NOT_YET_PRINTED,
     build_dossier_versions,
@@ -42,6 +44,10 @@ from chitragupta.webapp._routes._reads import (
 MAX_CHARS = 20_000
 
 
+class Backups(Query):
+    draft: Text | None = None
+
+
 class Sections(Draft):
     citekeys: bool = False
 
@@ -54,6 +60,10 @@ class Brief(Draft):
 
 class Evidence(Draft):
     score: bool = False
+
+
+class Upkeep(Draft):
+    job: Literal[tuple(JOBS)] | None = None  # type: ignore[valid-type]
 
 
 class Discover(Query):
@@ -113,6 +123,12 @@ ROUTES = (
         NOT_YET_PRINTED,
     ),
     ReadRoute(
+        "/api/draft/dossier/backups",
+        Backups,
+        build_dossier_backups,
+        lambda q: {"draft": q.draft and confined(q.draft, "draft")},
+    ),
+    ReadRoute(
         "/api/draft/dossier/sections",
         Sections,
         build_dossier_sections,
@@ -140,6 +156,12 @@ ROUTES = (
         Evidence,
         build_dossier_check_evidence,
         lambda q: {"draft": draft(q), "score": q.score},
+    ),
+    ReadRoute(
+        "/api/draft/dossier/upkeep",
+        Upkeep,
+        build_dossier_upkeep,
+        lambda q: {"draft": draft(q), "job": q.job},
     ),
     ReadRoute(
         "/api/draft/dossier/discover",

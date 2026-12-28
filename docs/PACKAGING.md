@@ -65,6 +65,7 @@ version.
 | `chitragupta init [DIR] [--force] [--dry-run]` | Scaffold a project directory: `config.toml`, `papers/`, `content/`, `assets/`, the prose docs, and each coding agent's folder with its skills, hooks and the terminal policy ([LLM-AGENTS.md](LLM-AGENTS.md)) |
 | `chitragupta doctor` | Report what is missing, and what to type next. Exits 0 on findings; never a gate |
 | `chitragupta install os-deps\|enrich\|images` | Install one optional feature. `os-deps` runs the shipped `install_full_pipeline.sh` for the OS packages; `enrich` and `images` pip-install their extra at the running version, then match torch to the GPU driver. `all`, `dev-deps`, `python-deps` and `gpu-torch` are refused, naming the command to use instead |
+| `chitragupta figure list` | List a draft's figures, each with its house style's state and its picture |
 | `chitragupta figure sync` | Stamp or refresh the house figure-style block in each figure file ([TIKZ-STYLE.md](TIKZ-STYLE.md#-the-house-figure-style)) |
 | `chitragupta figure check` | Report every rule one figure breaks ([figure-checks/README.md](figure-checks/README.md)) |
 | `chitragupta figure new` | Start a figure from a layout's scaffold |
@@ -82,7 +83,7 @@ version.
 | --- | --- |
 | `gate`, `references`, `evidence`, `render`, `style`, `figures`, `paper`, `diff`, `carry` | none; `gate` is the hard gate |
 | `retrieve` | `search`, `evidence` |
-| `dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `points`, `stage`, `rename-heading`, `drop-pick`, `declare-author`, `set-language`, `acronyms-suggest`, `check-evidence`, `discover`, `list`, `export`, `restore`, `rollback`, `style`, `pick` |
+| `dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `points`, `stage`, `rename-heading`, `drop-pick`, `declare-author`, `set-language`, `acronyms-suggest`, `check-evidence`, `upkeep`, `discover`, `list`, `export`, `backups`, `restore`, `rollback`, `style`, `pick` |
 | `spec` | `init`, `show`, `sign`, `status`, `align`, `seed`, `write` |
 | `unit` | `contract`, `accept`, `accept-many`, `status` |
 | `registry` | `build`, `check`, `excerpt`, `index` |
@@ -98,9 +99,9 @@ version.
 `chitragupta review` takes the twelve aids (`provenance`, `coverage`,
 `synthesis`, `figure`, `uncited`, `quotation`, `agenda`, `support`,
 `union`, `digest`, `authorship`, and `verbatim` with its `overlap`,
-`scan`, `recheck` and `locate`), five commands that read what the
-aids filed (`activity`, `sources`, `candidates`, `uncited-cards` and
-`verbatim-cards`), and `feedback`, which checks an agent's comments on
+`scan`, `recheck` and `locate`), six commands that read what the aids
+filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
+and `verbatim-cards`), and `feedback`, which checks an agent's comments on
 one section.
 
 ### 🧠 `enrich` -- optional, whole-corpus
@@ -108,9 +109,9 @@ one section.
 `chitragupta enrich` runs all seven stages, or the ones `--stages`
 names.
 
-That is 4 layers and 45 verbs and aids (5 + 21 + 18 + 1), plus 4
+That is 4 layers and 46 verbs and aids (5 + 21 + 19 + 1), plus 4
 package-level commands beside `webapp`, giving
-**108 invocable leaf commands**: 7 + 5 + (9 + 65) + (17 + 4) + 1. A test
+**112 invocable leaf commands**: 8 + 5 + (9 + 67) + (18 + 4) + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 

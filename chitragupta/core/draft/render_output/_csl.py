@@ -25,6 +25,10 @@ def _resolve_csl(csl: str | Path) -> Path:
     return path
 
 
+def names_a_style(csl: str | Path) -> bool:
+    return _resolve_csl(csl).is_file()
+
+
 def _collapsed_csl(csl_path: Path, tmp_dir: Path) -> Path:
     """Added to a temp copy so `assets/csl/ieee.csl` stays byte-identical to upstream. A style
     already setting `collapse` is returned unchanged.

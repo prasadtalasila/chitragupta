@@ -10,9 +10,10 @@ from chitragupta.core.corpus.seed_topics import build_topics
 from chitragupta.core.doctor import build_doctor
 from chitragupta.core.figure._commands import build_figure_check, build_figure_sync
 from chitragupta.core.figure._layout import layout_names
+from chitragupta.core.figure._list import build_figure_list
 from chitragupta.core.page import PAGES
 from chitragupta.webapp._paths import confined
-from chitragupta.webapp._routes._reads import Many, Query, ReadRoute, Text, given
+from chitragupta.webapp._routes._reads import Draft, Many, Query, ReadRoute, Text, draft, given
 
 MAX_WIDTH = 10_000.0
 
@@ -39,6 +40,7 @@ ROUTES = (
     ReadRoute("/api/corpus/topics", Topics, build_topics, lambda q: {"topic": q.topic}),
     # The CLI passes its working directory, which is the root only when run there.
     ReadRoute("/api/doctor", Query, build_doctor, lambda _: {"root": config.PROJECT_ROOT}),
+    ReadRoute("/api/figure/list", Draft, build_figure_list, lambda q: {"draft": Path(draft(q))}),
     ReadRoute(
         "/api/figure/sync/check",
         Figures,

@@ -10,7 +10,7 @@ CHOICES_RE = re.compile(r"\(one of: ([a-z0-9, _-]+)\)")
 TOP_LEVEL = {"corpus", "draft", "review", "enrich", "init", "doctor", "install", "figure", "webapp"}
 
 PACKAGE_COMMANDS = {"init", "doctor", "install", "figure"}
-FIGURE_VERBS = {"sync", "check", "new", "look"}
+FIGURE_VERBS = {"list", "sync", "check", "new", "look"}
 
 DRAFT_SUBCOMMANDS = {
     "retrieve": {"search", "evidence"},
@@ -36,9 +36,11 @@ DRAFT_SUBCOMMANDS = {
         "set-language",
         "acronyms-suggest",
         "check-evidence",
+        "upkeep",
         "discover",
         "list",
         "export",
+        "backups",
         "restore",
         "rollback",
         "style",
@@ -80,6 +82,7 @@ REVIEW_FLAT_AIDS = {
     "union",
     "digest",
     "authorship",
+    "results",
     "sources",
     "candidates",
     "uncited-cards",

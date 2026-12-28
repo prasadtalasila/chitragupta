@@ -26,6 +26,12 @@
     "label": {
       "type": "string"
     },
+    "taken": {
+      "type": "boolean"
+    },
+    "said": {
+      "type": "string"
+    },
     "notes": {
       "type": "array",
       "items": {
@@ -41,6 +47,8 @@
     "snapshot",
     "number",
     "label",
+    "taken",
+    "said",
     "notes"
   ],
   "additionalProperties": false

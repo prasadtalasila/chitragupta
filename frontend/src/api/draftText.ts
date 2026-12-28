@@ -21,8 +21,8 @@ export async function saveDraftText(draft: string, text: string, expect: string,
   return (await postJson("/api/draft/text", { draft, text, expect, ...(accepted.length ? { accepted } : {}), ...(fixed.length ? { fixed } : {}) }, validateSaved))!;
 }
 
-export function getStyle(draft: string): Promise<StylePayload> {
-  return getPayload(at("/api/draft/style", { drafts: draft }), validateStyle);
+export function getStyle(draft: string, language = ""): Promise<StylePayload> {
+  return getPayload(at("/api/draft/style", { drafts: draft, ...(language && { language }) }), validateStyle);
 }
 
 // A card's click is the person's confirmation, so the server's confirmation is asked for and the write posted back
@@ -34,8 +34,9 @@ export async function confirmed<T>(route: string, body: Record<string, unknown>,
   return payload;
 }
 
-export function dismissStyle(draft: string, id: string, reason: string): Promise<StyleDismissPayload> {
-  return confirmed("/api/draft/style/dismiss", reason ? { draft, id, reason } : { draft, id }, validateDismiss);
+// `language`: the one the finding was listed in, where that is not the draft's own.
+export function dismissStyle(draft: string, id: string, reason: string, language = ""): Promise<StyleDismissPayload> {
+  return confirmed("/api/draft/style/dismiss", { draft, id, ...(reason && { reason }), ...(language && { language }) }, validateDismiss);
 }
 
 export function restoreStyle(draft: string, id: string): Promise<StyleRestorePayload> {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import RunsView from "@/runs/RunsView.vue";
 import { useConsoleStore } from "@/stores/console";
 
 import { stubResizeObserver, unmountAll } from "./helpers";
@@ -15,9 +16,9 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
-async function submit(): Promise<void> {
-  await vi.waitFor(() => expect(document.querySelector("[data-run-form] form button[type=submit]")).not.toBeNull());
-  (document.querySelector("[data-run-form] form button[type=submit]") as HTMLButtonElement).click();
+async function press(selector: string): Promise<void> {
+  await vi.waitFor(() => expect(document.querySelector(selector)).not.toBeNull());
+  (document.querySelector(selector) as HTMLButtonElement).click();
 }
 
 describe("the output steps' writes", () => {
@@ -29,10 +30,9 @@ describe("the output steps' writes", () => {
     expect(document.querySelector('[aria-label="Download survey.pdf"]')).not.toBeNull();
     expect(document.querySelector('[data-card="tex"]')?.textContent).toContain("not rendered yet");
     const before = calls(fetcher, "steps=true");
-    (document.querySelector("[data-rerender]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-render-form] form button[type=submit]")).not.toBeNull());
-    (document.querySelector("[data-render-form] form button[type=submit]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelectorAll('[data-pill][data-state="done"]')).toHaveLength(4));
+    await press("[data-rerender]");
+    await press('[data-choice="defaults"]');
+    await vi.waitFor(() => expect(calls(fetcher, "/api/draft/render") - calls(fetcher, "/api/draft/rendered")).toBe(4));
     const bodies = fetcher.mock.calls.filter(([path]) => path === "/api/draft/render").map((call) => JSON.parse(String((call as unknown as [string, RequestInit])[1].body)));
     expect(bodies.map((body) => body.output_format)).toEqual(["md", "tex", "pdf", "docx"]);
     expect(bodies[0]).toEqual({ input_path: DRAFT, output_format: "md" });
@@ -41,28 +41,30 @@ describe("the output steps' writes", () => {
     expectNoNumberedReference();
   });
 
-  it("writes the reviewer copy and the evidence sidecar, listing what each wrote", async () => {
-    await stepsAt(observer, 1440, {}, "?step=reviewer-copy");
-    await submit();
-    await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.diff.pdf"]')).not.toBeNull());
-    unmountAll();
-    observer = stubLanding();
-    await stepsAt(observer, 1440, {}, "?step=evidence-sidecar");
-    await submit();
-    await vi.waitFor(() => expect(document.querySelector('[aria-label="Download survey.evidence.md"]')).not.toBeNull());
-    expect(document.querySelector('[aria-label="Open survey.evidence.md"]')).toBeNull();
-    await vi.waitFor(() => expect(document.querySelector("[data-run-file]")?.getAttribute("aria-label")).toBe("survey.evidence.md"));
+  it("opens Render from the evidence step's old link, where the file is made", async () => {
+    await stepsAt(observer, 1440, { rendered: renderedAnswer() }, "?step=evidence-sidecar");
+    expect(document.querySelector("[data-step-view]")?.getAttribute("data-step")).toBe("render");
+    await press("[data-evidence-make]");
+    await press('[data-choice="md"]');
+    await vi.waitFor(() => expect(useConsoleStore().last?.text).toContain("survey.evidence.md"));
+    expect(useConsoleStore().last!.failed).toBe(false);
   });
 
-  it("says each format's refusal on its pill", async () => {
+  it("reads the steps again after a command of the Report step wrote", async () => {
+    const { wrapper, fetcher } = await stepsAt(observer, 1440, {}, "?step=report");
+    const before = calls(fetcher, "steps=true");
+    wrapper.findComponent(RunsView).vm.$emit("wrote");
+    await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));
+  });
+
+  it("says each format's refusal on the page", async () => {
     const refused = { refusal: { reason: "tool_missing", message: "'pandoc' is not on PATH.", exit_code: 1 } };
     await stepsAt(observer, 1440, { writes: { "/api/draft/render": { status: 503, body: refused } } }, "?step=render");
     await vi.waitFor(() => expect(document.querySelector("[data-rerender]")).not.toBeNull());
-    (document.querySelector("[data-rerender]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelector("[data-render-form] form button[type=submit]")).not.toBeNull());
-    (document.querySelector("[data-render-form] form button[type=submit]") as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(document.querySelectorAll('[data-pill][data-state="failed"]')).toHaveLength(4));
-    expect(document.querySelector('[data-pill="pdf"]')?.textContent).toContain("'pandoc' is not on PATH.");
+    await press("[data-rerender]");
+    await press('[data-choice="defaults"]');
+    await vi.waitFor(() => expect(document.querySelectorAll('[data-failed-format]')).toHaveLength(4));
+    expect(document.querySelector('[data-failed-format="pdf"]')?.textContent).toContain("'pandoc' is not on PATH.");
     expect(useConsoleStore().last!.failed).toBe(true);
   });
 });

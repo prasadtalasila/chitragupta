@@ -348,8 +348,7 @@ Each of those four is a decision, reaffirmed rather than scheduled
   mechanical residue (`use-maxsplit-arg`, `line-too-long`,
   `unspecified-encoding`, `cell-var-from-loop`, and others), the same
   categories `chitragupta/`'s own pylint adoption paid down before
-  enabling the check -- see `docs/TECHNICAL-DEBT.md`'s ruff/pylint
-  sections for that sequence. Enabling `bench/` here would mean landing
+  enabling the check. Enabling `bench/` here would mean landing
   that sequence -- baseline, category decisions, mechanical fixes --
   inside a PR about self-checks, which the "several small, reviewable
   PRs" rule argues against. Reopen this as its own PR if someone wants to

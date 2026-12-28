@@ -66,9 +66,9 @@ optional:
 | 3 Argument | the condition, consequence and question, the key terms, and the objections, one per line as `objection \| section` |
 | 4 Outline | the sections, each with a brief, claims and queries; and, where the genre has them, **Learn the style from example papers** and **Figure conventions** |
 
-The example papers come from a **Collection**, from **Papers** you find
-in the ledger, or from the ones another draft learnt from (**Same as a
-draft**).
+The example papers are any mix of collections and single papers, chosen
+from one search box under **Papers**, or the ones another draft learnt from
+(**Same as a draft**).
 
 ![The New survey dialog on Advanced, at 4 Outline: one section filled
 in with its brief and a query, the two Options below it, and Back and
@@ -87,8 +87,9 @@ picked. A section left wholly empty is ignored.
 **Create draft** asks first, then runs `chitragupta draft dossier init`:
 the draft file headed by the title, and the dossier with the scope, the
 outline and the style you filled in. The agent is not involved. The
-draft's page opens, on its Retrieval step if you used Advanced, or on
-its Skeleton step if you asked for a skeleton under Simple.
+draft's page opens: on its Outline step with Retrieval beside it if you
+used Advanced, on its Skeleton step if you asked for a skeleton under
+Simple, and else on Content.
 
 A strip at the top guides a draft that has only its title, or whose
 skeleton is not written yet:
@@ -105,24 +106,32 @@ button](../images/web/draft-strip-desktop.png)
 | **Pick evidence** | retrieval is logged and `evidence.md` holds a block |
 
 ◐ marks a part you have filled in that has not run yet. Each name links
-to its step. The strip goes away when the draft gains prose or the agent
-is handed it. You can complete the scope later in **Prepare › Scope**,
-and the figure style in **Dossier › Figure conventions**.
+to its step, and **Pick evidence** opens the outline with Retrieval. The
+strip goes away when the draft gains prose or the agent is handed it.
+
+You can complete the scope later in **Prepare › Scope**. The draft's
+language is the line above the text there, with **Change…**. The figure
+conventions are on **Draft › Figures**, and the example papers on **Review
+› Style**.
 
 ## 🗺 Step 3: an outline (optional)
 
-**Prepare › Outline** shows `outline.md` beside a paper, and every pick
-files a passage into a section. [Outline and
+**Prepare › Outline** shows `outline.md`. **Retrieval** opens a search and
+a paper beside it, and every pick files a passage into a section. [Outline and
 retrieval](OUTLINE-AND-RETRIEVAL.md) has the whole step.
 
 ## 🗣 Step 4: hand it to the agent
 
-Press **Hand to agent**, on the strip or on the draft's toolbar. That
-binds the agent to the file: it may write that draft, its dossier and
-its figures. On a draft that still has only its title, it also puts the
-request in the prompt box, which names `skeleton-writer` instead of the
-genre's skill if you asked for a skeleton. Nothing is sent yet. If the
-agent is writing another draft, a dialog asks before the grant moves.
+Press **Hand to agent**, on the strip or on the draft's toolbar. That binds
+the agent to the file: it may write that draft, its dossier and its
+figures. If you have text that is not saved, a dialog asks to save it
+first. From then on you read the draft and do not edit it, until you press
+**Take back** ([While the agent holds the
+draft](DRAFT-ITERATION.md#-while-the-agent-holds-the-draft)). On a draft
+that still has only its title, it also puts the request in the prompt box,
+which names `skeleton-writer` instead of the genre's skill if you asked for
+a skeleton. Nothing is sent yet. If the agent is writing another draft, a
+dialog asks before the grant moves.
 
 Read the request, add the venue, the length and any source that must be
 in it, and send it with `Ctrl+Enter`. Whenever the agent wants to write
@@ -138,17 +147,18 @@ offers three buttons:
 | Button | What it does |
 | --- | --- |
 | Agent | binds the agent to this draft, then opens it |
-| Read | opens it in Read, leaving the agent's grant as it was |
-| Edit | opens it in Edit, leaving the agent's grant as it was |
+| Read | opens it in Read, leaving the agent's grant as it was. Read follows what the agent writes |
+| Edit | opens it in Edit, leaving the agent's grant as it was. While the agent holds this draft, it opens in Read |
 
 **Hand to agent**, on a draft's own toolbar, does the same as Agent. The
 button then becomes the menu **Agent writes ▾**, with **Take back** and
 **Roll back…** ([Iterating on a
 draft](DRAFT-ITERATION.md#-taking-the-agent-back-and-rolling-back)).
 
-![A draft handed to the agent: the toolbar's Agent writes menu open on
-Take back and Roll back, and the Agent pane's header naming the draft
-it writes](../images/web/agent-desktop.png)
+![A draft handed to the agent: Side by side and Edit are off, and the line
+under the toolbar says why, "The agent is writing this draft. Take it back
+to edit it.", with a Take back button; the Agent pane's header names the
+draft it writes](../images/web/agent-desktop.png)
 
 ## 🦴 If you asked for a skeleton first
 
@@ -165,7 +175,9 @@ to the skeleton: points are never shown as if they were prose.
 
 ### Cut, reorder and settle
 
-The step opens in Edit. Delete a point's paragraph to cut it, move it to
+Press **Take back** first, since the agent still holds the draft. If the
+step was open meanwhile, it stays in Read: press **Edit**. Otherwise it
+opens in Edit. Delete a point's paragraph to cut it, move it to
 reorder it, then save. The line above the text counts the points, and what
 you cut, moved and added since the agent wrote them: click a count to
 list them. **N to settle** counts the **Skeleton** cards beside the text:
@@ -197,6 +209,8 @@ about](../images/web/skeleton-desktop.png)
 version as the `skeleton-edited` snapshot, because the expansion
 overwrites the file, then puts a request for `skeleton-expander` in the
 prompt box. It sends nothing. If the snapshot fails, there is no request.
+Press **Hand to agent** again before you send it, or the agent asks you
+before it writes.
 You may expand with cards still open: the agent asks you about a
 rewording, and leaves out each claim without a source and each unused
 pick, and says so.
@@ -207,6 +221,10 @@ draft** puts the two next to each other. **Roll back to it…** puts the
 skeleton back after a confirmation, and snapshots the present draft first.
 While the prose is being written, **Ask for the expansion again** stands
 in place of Show beside the draft.
+
+**More**, at the foot of the step, records the skeleton's stage by hand, as
+`draft dossier stage` does. The skills and **Expand to a full draft** do it
+for you.
 
 ![Draft › Skeleton after expanding: "As you approved it", Read only, the
 approved points with their citekeys and the cut one in grey, with Roll
@@ -220,7 +238,11 @@ order:
 
 1. **Check citations**, on the toolbar, runs `draft gate`; the line under
    the toolbar shows the result, and Read marks any citekey the gate did not know.
-2. **Draft › References** runs `draft references` after a confirmation.
+2. **References…**, last in Content's **⋯** menu, writes the References
+   section after a dialog. **Heading** starts at the heading your draft
+   already uses, and the dialog says what will be replaced. A small sign
+   on **⋯** means that the section is still to be written. It is off for a
+   LaTeX draft, whose references belong to the document that includes it.
 3. **Draft › Render** shows the rendered files, one card each for PDF,
    Markdown, LaTeX and Word.
 
@@ -229,10 +251,15 @@ draft: **Draft changed since last render.**, **Up to date.** or **Not
 rendered yet.** It compares the files' modification times. An older file
 is tagged *old*, and the step reads *out of date* in the steps list.
 
-- **Re-render** shows the `draft render` options. **Render** then runs
-  it once for each format, in the order Markdown, LaTeX, PDF, Word. One
-  refused format gives its reason and does not stop the rest. Fragment,
-  Index terms and Omit solutions apply to the LaTeX file only.
+- **Re-render ▾** offers two choices. It reads **Render ▾** the first time,
+  and **Re-render now ▾** when the files are older than the draft.
+  **Defaults** renders all four files at once. **Customize…** opens the
+  `draft render` options first, and closes the form when you press
+  **Render**. Fragment, Index terms and Omit solutions apply to the LaTeX
+  file only.
+- The page shows each format as it is rendered. One refused format gives
+  its reason, which stays until the next render, and does not stop the
+  rest. The render goes on if you leave the page.
 - **View** opens a file below the cards: Markdown with its images and
   equations, those in the dossier's `math.md` included; LaTeX as its
   source with the equations typeset; a PDF one page at a time. Word only
@@ -240,17 +267,24 @@ is tagged *old*, and the step reads *out of date* in the steps list.
 
 ![Draft › Render with the draft saved after its last render: the line
 "Draft changed since last render.", the PDF, Markdown, LaTeX and Word
-cards each tagged old, Render marked out of date in the steps list, and
-staleness-chapter.pdf open in the viewer at page 1 of
-2](../images/web/render-desktop.png)
+cards each tagged old, Render marked out of date in the steps list, the
+Evidence for reviewers card, and staleness-chapter.pdf open in the viewer
+at page 1 of 2](../images/web/render-desktop.png)
 
-**Draft › Evidence sidecar**, under Advanced, writes the evidence
-sidecar for the genres that keep one.
+**Evidence for reviewers**, below the files, makes the evidence sidecar: a
+file that lists each cited paper you kept exact words from, with those
+words ([which genres keep
+one](../DOSSIER.md#-the-evidence-sidecar-decided-per-genre)). Give it to a
+supervisor or an examiner who wants to check your sources. It holds
+copyrighted wording, so do not publish it. **Make it ▾** asks for the
+format. The card counts the papers and quotes, and says when the file is
+out of date, or that no quote is kept yet and what to do about it.
 
 ## 🔍 Step 7: read the review aids
 
-[Review a draft](REVIEW.md) covers the steps of the **Review** group. A
-digest's own report is **Review › Digest**, under Advanced.
+[Review a draft](REVIEW.md) covers the steps of the **Review** group:
+Checks, Style and Report. A digest's own report is **Digest**, on
+**Review › Checks**.
 
 ## 📝 Step 8: change something
 
@@ -261,8 +295,9 @@ Edit.
 
 ## 💾 Step 9: back it up
 
-**Backup › Snapshot** keeps the draft as it stands ([Back up a
-draft](BACKUP.md)).
+On **Backup › Versions**, **Take a snapshot…** keeps the draft as it
+stands, and **Back up everything…** writes it to a file you can keep
+elsewhere ([Back up a draft](BACKUP.md)).
 
 ## 🚑 When something goes wrong
 

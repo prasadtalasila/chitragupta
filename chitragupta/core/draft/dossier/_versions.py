@@ -10,21 +10,20 @@ import re
 import shutil
 import time
 import unicodedata
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
+from typing import Required, TypedDict, Unpack
 
-from chitragupta.core._journal_steps import journal_debris
-from chitragupta.core.draft.dossier import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_same import DOSSIER_COPY, dossier_files, holds
 from chitragupta.core.refusals import Refusal
 
 VERSIONS_DIR = "versions"
 
 SNAPSHOT_JSON = "snapshot.json"
-
-# `draft diff` never opens it.
-DOSSIER_COPY = "dossier"
 
 MARK_REVISION = "mark-revision"
 MANUAL = "manual"
@@ -130,24 +129,13 @@ def _checked_slug(label: str, versions: list[Snapshot]) -> str:
         )
     if slug.isdigit():
         raise VersionError(
-            f"The label {label!r} is all digits, which `--against` would read as a "
-            "version number. Give it a word."
+            f"The label {label!r} is all digits, which would be read as a version "
+            "number. Give it a word."
         )
     for snap in versions:
         if snap.label and label_slug(snap.label) == slug:
             raise VersionError(f"{snap.path.name} already has the label {snap.label!r}.")
     return slug
-
-
-# Never `versions/`, never a symlink, which a rollback would write back as the file it points
-# at, and never a carry's staged temp.
-def dossier_files(folder: Path) -> list[Path]:
-    return sorted(
-        child
-        for child in folder.iterdir()
-        if child.is_file() and not child.is_symlink() and not journal_debris(child)
-        if child.name != FEEDBACK_JSON
-    )
 
 
 def _copy_dossier(draft: Path, staging: Path) -> None:
@@ -157,25 +145,11 @@ def _copy_dossier(draft: Path, staging: Path) -> None:
         shutil.copyfile(child, target / child.name)
 
 
-def _dossier_files(folder: Path) -> dict[str, bytes]:
-    # `mark-revision` appends to the retrieval log after each snapshot, so it never matches.
-    return {
-        child.name: child.read_bytes()
-        for child in dossier_files(folder)
-        if child.name != RETRIEVAL_MD
-    }
-
-
-def _same_dossier(snap: Snapshot, draft: Path) -> bool:
-    copied = snap.path / DOSSIER_COPY
-    return copied.is_dir() and _dossier_files(copied) == _dossier_files(dossier_dir(draft))
-
-
 def _write(draft: Path, raw: bytes, snap: Snapshot, staging: Path, with_dossier: bool) -> None:
     if with_dossier:
         _copy_dossier(draft, staging)
     (staging / snap.draft_name).write_bytes(raw)
-    for ref, figure in figure_files(draft, _as_read_text(raw)):
+    for ref, figure in figure_files(draft, _as_read_text(raw, draft)):
         (staging / ref).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(figure, staging / ref)
     manifest = {
@@ -242,17 +216,30 @@ def _checked(trigger: str, label: str) -> None:
         )
 
 
-def _unchanged(draft: Path, versions: list[Snapshot], fingerprint: str, with_dossier: bool) -> bool:
-    # An `agent-run` snapshot is deleted later, so it cannot stand in for the one skipped here.
+def latest_kept(versions: list[Snapshot]) -> Snapshot | None:
+    # An `agent-run` snapshot is deleted later, so it cannot stand in for one that is skipped.
     kept = [snap for snap in versions if snap.trigger != AGENT_RUN]
-    return (
-        bool(kept)
-        and kept[-1].fingerprint == fingerprint
-        and (not with_dossier or _same_dossier(kept[-1], draft))
-    )
+    return kept[-1] if kept else None
 
 
-def take(
+class _Asked(TypedDict, total=False):
+    trigger: Required[str]
+    label: str
+    revision_label: str
+    with_dossier: bool
+    ends_run: bool
+    in_session: bool
+    records: bool
+    skips_after: Callable[[Snapshot], bool] | None
+
+
+def take(draft: Path, **asked: Unpack[_Asked]) -> Snapshot | None:
+    """As `take_or_held`, but None when it was skipped."""
+    snap, taken = take_or_held(draft, **asked)
+    return snap if taken else None
+
+
+def take_or_held(
     draft: Path,
     *,
     trigger: str,
@@ -262,10 +249,11 @@ def take(
     ends_run: bool = True,
     in_session: bool = True,
     records: bool = True,
-    skips_unchanged: bool = False,
-) -> Snapshot | None:
-    """`mark-revision` is skipped (None) when unchanged since the latest, and `manual` only with
-    `skips_unchanged`. `with_dossier` also keeps the dossier's files, for a rollback.
+    skips_after: Callable[[Snapshot], bool] | None = None,
+) -> tuple[Snapshot, bool]:
+    """The version, and whether it was taken now: `mark-revision` is skipped when unchanged since
+    the latest, which is then the answer, and `manual` only where `skips_after` says yes to it.
+    `with_dossier` also keeps the dossier's files, for a rollback.
     The draft's authorship is recorded first; a caller that records it itself passes
     `records=False`. `in_session` is false for the webapp, whatever session it was started from.
     """
@@ -280,23 +268,25 @@ def take(
         where = _runs.run_session() if in_session else None
         authorship.at_snapshot(draft, where, ends_run=ends_run)
     raw = draft.read_bytes()
-    fingerprint = digest(_as_read_text(raw))
+    fingerprint = digest(_as_read_text(raw, draft))
     versions = list_versions(draft)
     slug = _checked_slug(label, versions) if trigger in LABELLED else ""
-    skippable = skips_unchanged or trigger == MARK_REVISION
-    if skippable and _unchanged(draft, versions, fingerprint, with_dossier):
-        return None
+    skips = (lambda _: True) if trigger == MARK_REVISION else skips_after
+    held = latest_kept(versions) if skips else None
+    if held and skips(held) and holds(held, draft, raw, fingerprint, with_dossier=with_dossier):
+        return held, False
     unplaced = Snapshot(
         number=0,
         label=label,
-        taken_at=datetime.now().isoformat(timespec="seconds"),
+        # With its offset, or a backup read in another time zone would take it for another moment.
+        taken_at=datetime.now().astimezone().isoformat(timespec="seconds"),
         trigger=trigger,
         revision_label=revision_label,
         fingerprint=fingerprint,
         draft_name=draft.name,
         path=dossier_dir(draft) / VERSIONS_DIR,
     )
-    return _place(draft, raw, unplaced, slug, with_dossier)
+    return _place(draft, raw, unplaced, slug, with_dossier), True
 
 
 def _no_versions(draft: Path) -> VersionError:

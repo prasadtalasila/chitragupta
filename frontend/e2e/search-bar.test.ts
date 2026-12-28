@@ -178,7 +178,6 @@ describe("one search on Home, in the page on a phone", () => {
     ["#/drafts/dt-overview/survey", "draft", "step"],
     ["#/book/content/drafts/twin-basics?stop=outline", "book", "stop"],
     ["#/drafts/dt-overview/survey/-/dossier", "dossier", "file"],
-    ["#/drafts/dt-overview/survey/-/reviews", "review", "report"],
     ["#/activity", "activity", "main"],
   ])("opens from the Agent tab of %s, by the icon and by Ctrl+K", async (hash, screen, pane) => {
     await visit(page, hash, screen);

@@ -17,6 +17,7 @@ from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
 from chitragupta.core.review.citekey_union import build_union
 from chitragupta.core.review.candidates import build_candidates
+from chitragupta.core.review.results_view import build_results
 from chitragupta.core.review.sources import build_sources
 from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import NOT_YET_PRINTED as FIGURE_HIDDEN
@@ -63,6 +64,10 @@ class Activity(Query):
     draft: Text | None = None
     stale: bool = False
     limit: Count | None = None
+
+
+class Results(Draft):
+    aid: Text | None = None
 
 
 class Overlap(Draft):
@@ -133,6 +138,12 @@ ROUTES = (
         Activity,
         build_activity,
         lambda q: {"since": q.since, "draft": q.draft, "stale": q.stale, **given(limit=q.limit)},
+    ),
+    ReadRoute(
+        "/api/review/results",
+        Results,
+        build_results,
+        lambda q: {"draft": aid_draft(q), "aid": q.aid},
     ),
     _drafted("/api/review/provenance", build_provenance),
     ReadRoute(

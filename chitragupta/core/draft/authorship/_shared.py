@@ -3,17 +3,17 @@
 import json
 from pathlib import Path
 
-from chitragupta.core import _file_lock
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft.authorship._files import lock_waited
 
+# Never shared, as patterns: caches, a run and a lock of this machine.
+MACHINE_FILES = ("labels.json", "head.*", "open.json", ".lock")
 # Git's built-in union merge keeps both sides' lines; order comes from `prev`.
 # What is ignored is one machine's own, and would conflict at every merge.
 _GIT_FILES = {
     ".gitattributes": "journal/*.jsonl merge=union\n",
-    ".gitignore": "labels.json\nhead.*\nopen.json\n.lock\n",
+    ".gitignore": "".join(f"{name}\n" for name in MACHINE_FILES),
 }
-# Never shared: they describe a run and a lock on this machine.
-MACHINE_FILES = ("open.json", ".lock")
 
 
 def write_git_files(folder: Path) -> None:
@@ -35,7 +35,7 @@ def _identified(raw: bytes) -> dict[str, bytes]:
 
 
 def join_lines(path: Path, incoming: bytes) -> int:
-    with _file_lock.held(path.parent.parent / ".lock"):
+    with lock_waited(path.parent.parent):
         held = path.read_bytes()
         known = _identified(held)
         new = [line for name, line in _identified(incoming).items() if name not in known]

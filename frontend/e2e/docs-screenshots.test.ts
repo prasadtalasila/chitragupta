@@ -52,11 +52,11 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.waitForFunction(() => document.querySelector("[data-document]")?.getAttribute("data-mode") === "read");
   });
 
-  it("Advanced, with the + Add a step palette open and a Dossier step ticked", { timeout: SLOW }, async () => {
+  it("Advanced, with the + Add a step palette open and Upkeep ticked", { timeout: SLOW }, async () => {
     await page.click(`${MENU} [data-menu-mode="advanced"]`);
     await page.click(`${MENU} [data-add-step]`);
     await page.waitForSelector("[data-step-palette]");
-    await page.click('[data-step-palette] [data-tick="status"]');
+    await page.click('[data-step-palette] [data-tick="upkeep"]');
     await page.waitForFunction((where) => [...document.querySelectorAll(`${where} [data-group] h3`)].some((found) => found.textContent === "Dossier"), {}, MENU);
     await scrollToTop(page, "[data-step-palette]");
     await shot(page, WEB, "steps-palette-desktop");
@@ -81,9 +81,10 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "outline-desktop");
   });
 
-  it("Prepare › Retrieval, paragraph hits with Pick and Add to queries", { timeout: SLOW }, async () => {
+  it("Prepare › Outline with Retrieval open, paragraph hits with Pick and Add to queries", { timeout: SLOW }, async () => {
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+    await go(page, `#/drafts/dt-overview/survey?step=outline&retrieval=open&section=${encodeURIComponent(SECOND)}`, "#retrieval-query");
+    await page.locator('[data-retrieval-tab="search"]').click();
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
     await page.click("[data-retrieval-form] button[type=submit]");
@@ -113,17 +114,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await page.waitForFunction(() => !document.querySelector("[data-outline-unsaved]"));
   });
 
-  it("Review › Verbatim with a filed scan report, and Review › Report's agenda", { timeout: SLOW }, async () => {
-    await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/survey?step=verbatim`, `${VIEW}[data-step="verbatim"] [data-run]`);
-    await page.click(`${VIEW} [data-run="POST /api/review/verbatim/scan/write"]`);
-    if (await page.$(`${VIEW} [data-run-form] button[type=submit]`)) await page.click(`${VIEW} [data-run-form] button[type=submit]`);
-    await page.waitForSelector(`${VIEW} [data-run-file] pre, [data-confirm-write] [data-confirm-go]`, { timeout: SLOW });
-    if (await page.$("[data-confirm-write] [data-confirm-go]")) await confirmWrite(page);
-    await page.waitForSelector(`${VIEW} [data-run-file] pre`, { timeout: SLOW });
-    await clearConsole(page);
-    await page.$eval(`${VIEW} [aria-label="Files written"]`, (found) => found.scrollIntoView({ block: "start" }));
-    await shot(page, WEB, "verbatim-desktop");
+  it("Review › Report's agenda", { timeout: SLOW }, async () => {
     await clearConsole(page);
     await go(page, `#/drafts/dt-overview/survey?step=report`, `${VIEW}[data-step="report"] button`);
     await page.waitForSelector(`${VIEW} [aria-label="Filed agenda"]`);
@@ -131,11 +122,12 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "report-desktop");
   });
 
-  it("Draft › Render's files with the PDF in the viewer, and Backup › Snapshot with its console output", { timeout: 4 * SLOW }, async () => {
+  it("Draft › Render's files with the PDF in the viewer", { timeout: 4 * SLOW }, async () => {
     await go(page, `#/drafts/dt-overview/staleness-chapter?step=render`, `${VIEW}[data-step="render"] [data-rerender]`);
     await page.locator(`${VIEW} [data-rerender]`).click();
-    await page.locator(`${VIEW} [data-render-form] button[type=submit]`).click();
-    await page.waitForFunction(() => [...document.querySelectorAll("[data-pill]")].filter((pill) => ["done", "failed"].includes(pill.getAttribute("data-state") ?? "")).length === 4, { timeout: 4 * SLOW });
+    await page.locator('[data-choice="defaults"]').click();
+    await page.waitForSelector(`${VIEW} [data-render-progress]`);
+    await page.waitForSelector(`${VIEW} [data-render-progress]`, { hidden: true, timeout: 4 * SLOW });
     const chapter = join(app.project, "content", "drafts", "dt-overview", "staleness-chapter.md");
     const later = new Date(Date.now() + 60_000);
     utimesSync(chapter, later, later);
@@ -150,23 +142,30 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     utimesSync(chapter, earlier, earlier);
     await page.reload();
     await clearConsole(page);
-    await go(page, `#/drafts/dt-overview/staleness-chapter?step=snapshot`, "[data-run-form] #command-field-label");
-    await page.type("[data-run-form] #command-field-label", "before the review");
-    await page.click("[data-run-form] button[type=submit]");
-    await confirmWrite(page);
-    await logged(page, "chitragupta draft dossier snapshot");
-    await shot(page, WEB, "snapshot-desktop");
   });
 
-  it("the toolbar after Hand to agent, its Agent writes menu open", { timeout: SLOW }, async () => {
+  it("Backup › Versions asking for a snapshot's label", { timeout: SLOW }, async () => {
+    await go(page, `#/drafts/dt-overview/staleness-chapter?step=versions`, "[data-versions-snapshot]");
+    await page.click("[data-versions-snapshot]");
+    await page.waitForSelector('[data-confirm-write] input[name="label"]');
+    await page.type('[data-confirm-write] input[name="label"]', "before the review");
+    await page.waitForSelector("[data-confirm-write] [data-confirm-go]:not([disabled])");
+    await shot(page, WEB, "snapshot-desktop");
+    await confirmWrite(page);
+    await logged(page, "chitragupta draft dossier snapshot");
+  });
+
+  it("a draft the agent holds, with Edit off, the reason under the toolbar, and Take back in its menu", { timeout: SLOW }, async () => {
     await clearConsole(page);
     await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} :is([data-hand], [data-more])`);
     await clickTool(page, "hand");
     await textOf(page, "[data-agent-grant]", "Writes:");
     await page.waitForSelector("[data-agent-grant] [data-gate]");
+    await page.waitForSelector(`${TOOLBAR} [data-mode="edit"][aria-disabled]`);
+    await textOf(page, "[data-held]", "Take it back to edit it.");
+    await shot(page, WEB, "agent-desktop");
     await page.locator("[data-agent-menu]").click();
     await page.waitForSelector("[data-take-back]");
-    await shot(page, WEB, "agent-desktop");
     await page.keyboard.press("Escape");
   });
 
@@ -202,11 +201,14 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await shot(page, WEB, "book-desktop");
   });
 
-  it("the narrow layout, its console open on a gate run", { timeout: SLOW }, async () => {
+  it("the narrow layout, the draft taken back and its console open on a gate run", { timeout: SLOW }, async () => {
     await size(page, NARROW, "narrow");
     await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]');
     await page.locator('[role="tab"]::-p-text(Draft)').click();
     await page.waitForSelector(`${READ} h1`, { visible: true });
+    await page.locator("[data-take-back-here]").click();
+    await page.waitForSelector(`${TOOLBAR} [data-mode="edit"]:not([aria-disabled])`);
+    await clearConsole(page);
     await clickTool(page, "gate");
     await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
     if (await page.$('[data-console-toggle][aria-expanded="false"]')) await page.click("[data-console-toggle]");
@@ -235,5 +237,17 @@ describe.skipIf(!SHOTS)("the docs' Verbatim cards screenshot, on a copy of the s
     await page.$eval(`${edit} .cm-scroller`, (scroller) => (scroller.scrollTop = 535));
     await waitUntilUnpushedCardsAreLevel(page, edit);
     await shot(page, WEB, "verbatim-cards-desktop");
+  });
+
+  it("Review › Checks with the findings of a Verbatim run", { timeout: SLOW }, async () => {
+    const { page } = app;
+    const detail = `${VIEW} [data-check-detail="verbatim"]`;
+    await go(page, "#/drafts/dt-overview/survey?step=checks&check=verbatim", `${detail}:not([aria-busy])`);
+    await page.click(`${detail} [data-check-run]`);
+    await textOf(page, `${detail} [data-check-age]`, "just now");
+    await page.waitForSelector(`${detail}:not([aria-busy]) [data-finding]`);
+    await clearConsole(page);
+    await scrollToTop(page, VIEW);
+    await shot(page, WEB, "verbatim-desktop");
   });
 });

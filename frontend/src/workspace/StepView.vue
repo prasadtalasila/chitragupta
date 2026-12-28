@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from "vue";
-import { useRoute } from "vue-router";
 
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import type { Focus } from "@/document/focus";
 import OutlineSplit from "@/outline/OutlineSplit.vue";
 import RenderView from "@/outputs/RenderView.vue";
-import RunsView from "@/runs/RunsView.vue";
 import TokensPanel from "@/tokens/TokensPanel.vue";
 import VersionsView from "@/versions/VersionsView.vue";
 
@@ -15,47 +13,49 @@ import { type Step, unwritten } from "./catalogue";
 import DraftDocument from "./DraftDocument.vue";
 import DraftToolbar from "./DraftToolbar.vue";
 import type { Mode } from "./modes";
+import ScopeLanguage from "./ScopeLanguage.vue";
 
 const NotWritten = defineAsyncComponent(() => import("@/skeleton/NotWritten.vue"));
 const SkeletonStep = defineAsyncComponent(() => import("@/skeleton/SkeletonStep.vue"));
+const ChecksView = defineAsyncComponent(() => import("@/checks/ChecksView.vue"));
+const StyleView = defineAsyncComponent(() => import("@/style/StyleView.vue"));
+const FiguresView = defineAsyncComponent(() => import("@/figures/FiguresView.vue"));
+const WorkingNotes = defineAsyncComponent(() => import("@/notes/WorkingNotes.vue"));
+const UpkeepView = defineAsyncComponent(() => import("@/upkeep/UpkeepView.vue"));
 const CarriesPanel = defineAsyncComponent(() => import("@/carry/CarriesPanel.vue"));
 
 const props = defineProps<{ step: Step; draft: string; entry: StepsEntry | null; mode: Mode; focus?: Focus | null; stage?: StepsEntry["stage"]; bare?: boolean }>();
 const emit = defineEmits<{ mode: [mode: Mode]; changed: []; select: [step: string] }>();
-const shown = ref<{ reload(): Promise<void> | undefined } | null>(null);
+const shown = ref<{ reload(): Promise<void> | undefined; refresh?(): Promise<void> } | null>(null);
 const held = computed(() => (props.step.id === "content" && unwritten(props.stage) ? props.stage! : null));
-const logs = computed(() => props.step.runs.filter((run) => run.startsWith("POST ")));
-const fixed = computed(() => ({ draft: props.draft, drafts: [props.draft], input_path: props.draft }));
-const route = useRoute();
-// A version the Versions table chose, filled in on the step it opened; an author to declare is most often the agents.
-const preset = computed(() => ({
-  ...(props.step.id === "declare-author" ? { author: "agents" } : {}),
-  ...Object.fromEntries(["against", "version", "at"].flatMap((name) => (typeof route.query[name] === "string" ? [[name, route.query[name]]] : []))),
-}));
+
+function moved(): void {
+  void shown.value!.refresh!();
+  emit("changed");
+}
 
 defineExpose({ reload: () => shown.value?.reload() });
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col gap-3" :data-step-view="step.view" :data-step="step.id">
-    <AgendaView v-if="step.view === 'agenda'" :step="step" :draft="draft" :entry="entry" @changed="emit('changed')" />
-    <template v-else-if="step.view === 'outline' || step.view === 'retrieval'">
-      <details v-if="logs.length" data-retrieval-logs class="shrink-0 text-sm">
-        <summary class="cursor-pointer">Record a search in the dossier's log</summary>
-        <RunsView :runs="logs" :fixed="fixed" :title="`${step.label} logs`" class="mt-2" @wrote="emit('changed')" />
-      </details>
-      <OutlineSplit :key="step.id" :draft="draft" :left="step.view === 'outline' ? 'paper' : 'retrieval'" class="min-h-0 flex-1" @changed="emit('changed')" />
-    </template>
+    <AgendaView v-if="step.view === 'agenda'" :key="draft" :step="step" :draft="draft" :entry="entry" @changed="emit('changed')" />
+    <OutlineSplit v-else-if="step.view === 'outline'" :draft="draft" :entry="entry" class="min-h-0 flex-1" @changed="emit('changed')" />
     <NotWritten v-else-if="held" :draft="draft" :stage="held" @go="emit('select', 'skeleton')" @kept="emit('changed')" />
     <SkeletonStep v-else-if="step.view === 'skeleton'" :key="`skeleton ${draft}`" ref="shown" :draft="draft" :entry="entry" :mode="mode" :bare="bare" class="min-h-0 flex-1" @mode="emit('mode', $event)" @changed="emit('changed')" />
-    <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" @wrote="emit('changed')" />
+    <RenderView v-else-if="step.view === 'render'" :key="draft" :draft="draft" />
     <TokensPanel v-else-if="step.view === 'tokens'" :draft="draft" />
-    <VersionsView v-else-if="step.view === 'versions'" :key="draft" :draft="draft" />
+    <VersionsView v-else-if="step.view === 'versions'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <ChecksView v-else-if="step.view === 'checks'" :key="draft" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <StyleView v-else-if="step.view === 'style'" :key="`style ${draft}`" ref="shown" :draft="draft" :stage="stage" @changed="emit('changed')" />
     <CarriesPanel v-else-if="step.view === 'carries'" :draft="draft" @changed="emit('changed')" />
-    <RunsView v-else-if="step.view !== 'document' || step.runs.length" :key="step.id" :runs="step.runs" :fixed="fixed" :preset="preset" :title="step.label" @wrote="emit('changed')" />
-    <DraftDocument v-if="step.view === 'document' && !held" :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
-      <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, editInView }">
-        <DraftToolbar :draft="draft" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" @mode="emit('mode', $event)" @changed="emit('changed')" />
+    <FiguresView v-else-if="step.view === 'figures'" :key="`figures ${draft}`" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <WorkingNotes v-else-if="step.view === 'notes'" :key="`notes ${draft}`" ref="shown" :draft="draft" :entry="entry" :mode="mode" @mode="emit('mode', $event)" @changed="emit('changed')" />
+    <UpkeepView v-else-if="step.view === 'upkeep'" :key="`upkeep ${draft}`" ref="shown" :draft="draft" @changed="emit('changed')" />
+    <DraftDocument v-else :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
+      <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, reading, editInView }">
+        <DraftToolbar :draft="draft" :name="step.file" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :reading="reading" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
+        <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />
       </template>
     </DraftDocument>
   </div>

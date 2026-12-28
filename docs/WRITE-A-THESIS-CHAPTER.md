@@ -140,7 +140,9 @@ chitragupta draft dossier init content/drafts/thesis/methods.tex \
 
 Note the `.tex` suffix: this genre's draft is LaTeX.
 
-That writes eight files. **Exactly one is yours to fill in: `scope.md`.**
+That writes eight files, and an `authorship/` folder where chitragupta
+records who wrote each word. **Exactly one file is yours to fill in:
+`scope.md`.**
 The rest (`evidence.md`, `rejected.md`, `sections.md`, `retrieval.md`,
 `steering.md`, `revisions.md`, `README.md`) are written for you as the
 chapter is produced.
@@ -317,6 +319,12 @@ between kept sources, drafts the fragment with `\citep`/`\citet`, records
 provenance, and maps each section to the citekeys it cites. It never
 writes a citekey it did not get from a retrieval result.
 
+To see the points before the prose, ask for a skeleton instead: "write a
+skeleton of the methods chapter". The skill writes one point a paragraph
+with its citekeys, and stops. You cut and reorder the points, then ask to
+expand the skeleton into the full chapter
+([GENRE.md](GENRE.md#-a-skeleton-first)).
+
 ## ✅ Step 5: gate, render, sidecar
 
 The skill runs these. Run them yourself after any hand edit.
@@ -422,6 +430,16 @@ If the chapter has TikZ figures, also:
 chitragupta review figure content/drafts/thesis/methods.tex --write
 ```
 
+To see in one screen what each aid last found, and which reports are older
+than the draft:
+
+```bash
+chitragupta review results content/drafts/thesis/methods.tex
+```
+
+In the webapp these aids are on **Review › Checks**, and `draft style` is on
+**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
 ### The agenda: all of them as one worklist
 
 ```bash
@@ -449,8 +467,8 @@ are left out, and the findings list is an excerpt):
 > "Layer 4: the review layer".
 
 - Draft: `content/drafts/thesis/methods.tex`
-- Command: `chitragupta review agenda content/drafts/thesis/methods.tex`
-- chitragupta 6.166.1
+- Command: `python -m chitragupta.review agenda content/drafts/thesis/methods.tex --json`
+- chitragupta 9.55.0
 
 ## Sources
 
@@ -538,6 +556,11 @@ Back it up, since `content/drafts/` is gitignored:
 ```bash
 chitragupta draft dossier export thesis/methods
 ```
+
+To keep a version you may want back, take a snapshot first (`draft dossier
+snapshot <draft> --label "..."`). `--at` backs up one version alone, and
+`draft dossier backups` lists the files you have
+([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 ## 🚑 When something goes wrong
 

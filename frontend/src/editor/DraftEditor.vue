@@ -29,6 +29,7 @@ import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
 import { useConsoleStore } from "@/stores/console";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
+import { useHoldsStore } from "@/stores/holds";
 import { useOutcomeStore } from "@/stores/outcome";
 
 import { editAnchor } from "./anchor";
@@ -39,7 +40,9 @@ import { type Finding, gateFindings, modeOf } from "./findings";
 import GateFindings from "./GateFindings.vue";
 import MovedChoice from "./MovedChoice.vue";
 import { useOutlineMarks } from "./outlineMarks";
+import { openEditors } from "./unsaved";
 import { useCitekeys } from "./useCitekeys";
+import { type OnDisk, useDisk } from "./useDisk";
 
 const MOVED = /changed on disk since you opened it/;
 const OFFLINE = "The server is not answering.";
@@ -51,7 +54,6 @@ const props = withDefaults(defineProps<{ draft: string; name?: string | null; cl
 const emit = defineEmits<{ saved: [text: string, gate: GatePayload | null, expect: string]; dirty: [dirty: boolean]; scrolled: []; selected: [selected: boolean]; claimed: []; reread: [text: string, expect: string] }>();
 const host = ref<HTMLElement | null>(null);
 const expect = ref("");
-const problem = ref<string | null>(null);
 const saved = ref<DraftSaved | null>(null);
 const findings = ref<Finding[]>([]);
 const revision = ref(0);
@@ -62,15 +64,14 @@ const style = useStyleRun(() => props.draft, view);
 const busy = ref(false);
 const agentBound = ref(false);
 const dirty = ref(false);
-// The version on disk after a refused save: what Compare shows and Keep mine replaces.
-const theirs = ref<{ text: string; expect: string } | null>(null);
-const mine = ref("");
 const fill = useFillPrompt();
-const titles = useDraftTitlesStore();
+const [titles, holds] = [useDraftTitlesStore(), useHoldsStore()];
 const log = useConsoleStore();
 const outcomes = useOutcomeStore();
 const outline = useOutlineMarks(props.name, view);
 let editor: Editor | null = null;
+let loaded = Promise.resolve();
+const { problem, theirs, mine, moved } = useDisk({ read, loaded: () => loaded, text: () => (host.value && editor ? editor.text() : null), expect, dirty, take, told: (found) => emit("reread", found.text, found.expect) });
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style.findings, silenced: style.silenced, running: style.running, restyle: () => restyle(editor!.text()), editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
@@ -90,18 +91,20 @@ function setDirty(now: boolean): void {
   emit("dirty", now);
 }
 
-function read(): Promise<{ text: string; expect: string }> {
+function read(): Promise<OnDisk> {
   return props.name ? getDossierFile(props.draft, props.name) : getDraftText(props.draft);
 }
 async function load(): Promise<void> {
   try {
     const kept = buffers.get(key);
-    buffers.delete(key);
     const found = kept ?? (await read());
     expect.value = found.expect;
     const { createEditor } = await import("./codemirror");
     const mode = modeOf(props.name ?? props.draft);
-    editor = createEditor(host.value!, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
+    // Taken down while it loaded: the text stays kept.
+    if (!host.value) return;
+    editor = createEditor(host.value, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
+    buffers.delete(key);
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
     if (kept) setDirty(true);
@@ -109,7 +112,8 @@ async function load(): Promise<void> {
     editor.markBase(kept ? (kept.base ?? true) : false);
     reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
-    if (!kept) await restyle(found.text);
+    if (kept) void moved();
+    else await restyle(found.text);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
@@ -157,12 +161,15 @@ async function save(over?: string): Promise<void> {
       emit("saved", text, gate, saved.value.expect);
       outcomes.check(props.draft, gate, saved.value.expect, log.payload(gate, false));
     }
+    // The page leaves Edit where another tab's agent turns out to hold the draft.
+    holds.told(props.draft, agentBound.value);
     // Left while the save was answering: the text kept is on disk now, or newer than it, and no editor shows it.
     const kept = buffers.get(key);
     if (kept) return void (kept.text === text ? buffers.delete(key) : Object.assign(kept, { expect: expect.value, base: null }));
     // Typed into while the save was answering: those words are not on disk yet.
     setDirty(editor!.text() !== text);
     theirs.value = null;
+    problem.value = null;
     if (saved.value) await check(text);
   } catch (error) {
     await refusedSave(error);
@@ -181,24 +188,28 @@ function replaced(text: string): void {
   setDirty(false);
 }
 
+function take(found: OnDisk): Promise<void> {
+  expect.value = found.expect;
+  replaced(found.text);
+  return restyle(found.text);
+}
+
 function discard(): void {
-  const { text } = theirs.value!;
-  expect.value = theirs.value!.expect;
-  replaced(text);
+  void take(theirs.value!);
   theirs.value = null;
   problem.value = null;
-  void restyle(text);
 }
 
 async function drop(): Promise<void> {
   buffers.delete(key);
   problem.value = null;
+  // Before the read: left while it runs, the discarded text would be kept.
+  setDirty(false);
   try {
-    const found = await read();
-    expect.value = found.expect;
-    replaced(found.text);
-    await restyle(found.text);
+    await take(await read());
   } catch (error) {
+    // Still shown, and still not what is on disk.
+    if (host.value) setDirty(true);
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
 }
@@ -215,15 +226,18 @@ function tell(): void {
   void fill(`I edited ${edited} in the webapp's editor and saved it. Read it again before you change it.`, "Told the agent in the prompt box");
 }
 
-onMounted(load);
+openEditors.set(key, { unsaved: () => dirty.value, save: () => save().then(() => (dirty.value ? problem.value : null)) });
+onMounted(() => void (loaded = load()));
 onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", unload);
+  openEditors.delete(key);
   if (dirty.value) buffers.set(key, { text: editor!.text(), expect: expect.value, base: editor!.base() });
   editor?.destroy();
 });
 defineExpose({
   save,
   drop,
+  moved,
   goto,
   selected: () => editor?.selected() ?? null,
   selection: () => editor!.selection(),

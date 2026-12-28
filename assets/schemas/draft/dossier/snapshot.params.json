@@ -23,6 +23,17 @@
       "default": null,
       "default_from": null,
       "help": "The milestone's name, as the author gave it (not all digits)"
+    },
+    {
+      "dest": "new_revision",
+      "flag": "--new-revision",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Also start a new revision pass in the retrieval log, as mark-revision does"
     }
   ]
 }

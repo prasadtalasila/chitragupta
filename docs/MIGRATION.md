@@ -84,8 +84,14 @@ chitragupta draft dossier export
 # One draft or one topic, plus its rendered PDFs
 chitragupta draft dossier export digital-twins-for-software-engineers --with-rendered
 
+# One version of one draft, by its number or label
+chitragupta draft dossier export digital-twins/survey --at "sent to supervisor"
+
 # Choose the archive's name and place
 chitragupta draft dossier export --out ~/backups/drafts.tar.gz
+
+# See the backup files in the project folder, and what each holds
+chitragupta draft dossier backups
 
 # Restore: the first command only reports, the second writes
 chitragupta draft dossier restore drafts-all-2026-10-05.tar.gz
@@ -100,14 +106,35 @@ chitragupta draft dossier restore drafts-all-2026-10-05.tar.gz --force
 relative to `content/`, so a bundle restores into a project whose
 `[content].dir` has another name. The default name is
 `drafts-<names>-<date>.tar.gz`, or `drafts-all-<date>.tar.gz`, in the
-current directory.
+current directory. While a file has that name, the new one gets `-2`, `-3`
+and so on, so no backup replaces another. A name you give with `--out` is
+written as you say, even over an existing file. The file appears only once
+it is whole: an export that stops leaves none, and an earlier one as it was.
 
 Naming a topic, or nothing, bundles every file under it. Naming one
 draft bundles that draft's file, the figures its markers name, its
 dossier and its review reports. A symlinked file is refused, since
-`restore` refuses an archive with a link in it. How this differs from a
-snapshot is in [Snapshot, mark-revision and export
+`restore` refuses an archive with a link in it. A dossier's record of who
+wrote what goes along, less the files in it that belong to one machine.
+How this differs from a snapshot is in [Snapshot, mark-revision and export
 compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
+
+### One version alone
+
+`--at REF` bundles one draft as one of its snapshots holds it. `REF` is
+what `dossier rollback` takes: a number, a label or a folder name. The
+bundle holds that version's draft, its figures and its dossier's top-level
+files, under the paths the live ones have, so any release can restore it.
+It leaves out the other versions, the review reports, the renders, the
+token log and everything written after that version.
+
+It also holds the authorship record up to that version. **Do not take a
+one-version bundle as safe to send because the version is.** That record
+holds words that were written and then deleted before the version was
+taken, and `evidence.md` quotes copyrighted papers. To share only the text,
+send a render. When the record cannot be read, or does not hold that
+version's text, the bundle leaves it out and says so. It also says so when
+it leaves out a declared author because the declaration was made later.
 
 ### What stays out of the bundle
 
@@ -127,11 +154,39 @@ compared](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared).
 
 - Without `--force` it only lists the new files and the files it would
   overwrite. Read the list first: a restore can overwrite a newer draft.
-- If any entry is a link or device file, has an absolute path, climbs
-  out with `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and
-  `review/`, it refuses the whole archive and writes nothing.
-- It sets no limit on an archive's size or file count, so restore only
-  archives you made or trust
+- With `--force` it first saves every file it would overwrite with other
+  bytes, in one new file in the project folder,
+  `drafts-before-restore-<date>.tar.gz`, and names it. Restore that file to
+  go back; a file that only the first restore brought stays. If it cannot
+  be made, nothing is restored. Files under `content/rendered/` are not
+  saved, since you can render again.
+- A restore that stops part-way, on a full disk for example, says that some
+  files may already be the backup's, and where what was here is.
+- A file that is the same here is left alone. A text that changed gets the
+  time of the restore, so the reports and renders made since count as older
+  than it. The backup's own reports stay as current, or as old, as they were.
+- It reads the whole archive first. If the file is cut off or damaged, or
+  any entry is a link or device file, has an absolute path, climbs out with
+  `..`, or lies outside `drafts/`, `dossiers/`, `rendered/` and `review/`,
+  it refuses the whole archive and writes nothing.
+- It refuses, before its first write, an archive with a file where this
+  project has a folder, or a folder where it has a file.
+- It refuses, as early, a name with a control character, such as a line
+  break, on every system. On Windows it also refuses a name Windows cannot
+  have, such as `NUL.md`, or one with a backslash or a `:`; on Linux and
+  macOS these are ordinary names, which come back as they were. Unpack a
+  refused archive elsewhere, rename the file, then pack it again. `export`
+  never refuses for a name: it writes the backup, and says which files must
+  be renamed before it can be restored, or restored on Windows.
+- Where the disk ignores letter case, it refuses two files that differ only
+  in case.
+- A restored word keeps the author that the record gives it, in the bundle
+  or in this project. When neither record knows the text, the new words
+  count as yours. If this project had no record of the draft, you can still
+  [declare their author](CLI.md#-declaring-an-author). If it had one, the
+  restore has recorded those words as yours, and that cannot be declared.
+- It limits how many files an archive may hold, and not how large they are,
+  so restore only archives you made or trust
   ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md#archive-restore-denial-of-service-limits)).
 
 ## 🗄 A full backup

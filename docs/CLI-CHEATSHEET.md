@@ -98,6 +98,7 @@ Every review is advice. Only `draft gate` can stop a draft.
 | Find sentences with no citation | `chitragupta review uncited <draft>` |
 | Merge the filed reports into one list | `chitragupta review agenda <draft>` |
 | File a report, not only print it | `chitragupta review quotation <draft> --write` |
+| See what every check last found | `chitragupta review results <draft>` |
 | List drafts changed since their review | `chitragupta review activity --stale` |
 
 ## 💾 Snapshot, compare, undo
@@ -111,6 +112,8 @@ Every review is advice. Only `draft gate` can stop a draft.
 | See what a rollback would do | `chitragupta draft dossier rollback <draft> 1` |
 | Roll back | `chitragupta draft dossier rollback <draft> 1 --force` |
 | Back up every draft | `chitragupta draft dossier export` |
+| Back up one version | `chitragupta draft dossier export <name> --at 1` |
+| List the backup files | `chitragupta draft dossier backups` |
 | Restore a backup | `chitragupta draft dossier restore <archive> --force` |
 
 ## 📖 Write a book

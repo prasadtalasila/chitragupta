@@ -3,7 +3,7 @@ import { FILLED_MARK, type Mark, stageMark, STALE_MARK, TASK_MARKS } from "@/ste
 
 export type Group = "prepare" | "draft" | "review" | "cost" | "backup" | "dossier";
 
-export type StepView = "document" | "skeleton" | "outline" | "retrieval" | "runs" | "agenda" | "outputs" | "render" | "tokens" | "versions" | "carries";
+export type StepView = "document" | "skeleton" | "outline" | "agenda" | "render" | "figures" | "tokens" | "versions" | "carries" | "checks" | "style" | "notes" | "upkeep";
 
 // A run is a view's method and route, as `read-views.json` and `write-views.json` name it: "GET /api/…" or "POST /api/…".
 export type Run = `${"GET" | "POST"} /api/${string}`;
@@ -37,108 +37,174 @@ function step(id: string, group: Group, label: string, view: StepView, runs: rea
 
 const GUIDED = { guided: true };
 
-function report(id: string, label: string, leaf: string): Step {
-  return step(id, "review", label, "runs", [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`]);
+function filed(leaf: string): readonly Run[] {
+  return [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`];
 }
 
-export const OVERLAP: Run = "GET /api/review/verbatim/overlap";
+// Every run of each check, by its aid.
+export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
+  provenance: ["GET /api/review/provenance", "POST /api/review/provenance", "POST /api/review/provenance/recheck", "GET /api/review/sources"],
+  support: filed("support"),
+  quotation: filed("quotation"),
+  coverage: [...filed("coverage"), "GET /api/review/candidates"],
+  verbatim: [
+    ...filed("verbatim/scan"),
+    "GET /api/review/verbatim/overlap",
+    "GET /api/review/verbatim/locate",
+    "GET /api/review/verbatim/recheck",
+    "POST /api/review/verbatim/refile",
+    "GET /api/review/verbatim-cards",
+  ],
+  uncited: [...filed("uncited"), "POST /api/review/uncited/refile", "GET /api/review/uncited-cards"],
+  synthesis: filed("synthesis"),
+  authorship: filed("authorship"),
+  digest: ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"],
+  union: filed("union"),
+  figure: filed("figure"),
+};
+
+// The Checks page's own: Figures has the check on figures.
+const CHECKED = Object.keys(CHECK_RUNS).filter((aid) => aid !== "figure");
 
 export const CATALOGUE: readonly Step[] = [
-  step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"] }),
+  step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"], also: ["POST /api/draft/dossier/set-language"] }),
   step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], {
     ...GUIDED,
     marks: ["outline"],
-    also: ["POST /api/draft/dossier/skeleton", "POST /api/draft/dossier/rename-heading/apply"],
+    also: [
+      "POST /api/draft/dossier/skeleton",
+      "POST /api/draft/dossier/rename-heading/apply",
+      "GET /api/draft/retrieve/search",
+      "GET /api/draft/retrieve/evidence",
+      "POST /api/draft/retrieve/search/log",
+      "POST /api/draft/retrieve/evidence/log",
+    ],
   }),
-  step("sections", "prepare", "Sections", "document", ["GET /api/draft/dossier/sections", "POST /api/draft/dossier/sections/write"], {
-    file: "sections.md",
-    marks: ["draft.map"],
-  }),
-  step(
-    "retrieval",
-    "prepare",
-    "Retrieval",
-    "retrieval",
-    ["GET /api/draft/retrieve/search", "GET /api/draft/retrieve/evidence", "POST /api/draft/retrieve/search/log", "POST /api/draft/retrieve/evidence/log"],
-    { marks: ["evidence"] },
-  ),
-  step("language", "prepare", "Language", "runs", ["POST /api/draft/dossier/set-language"], { marks: ["scope.language"] }),
   step("skeleton", "draft", "Skeleton", "skeleton", [], {
     ...GUIDED,
-    also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton"],
+    also: ["GET /api/draft/dossier/points", "POST /api/draft/dossier/points/settle", "POST /api/draft/dossier/drop-pick/apply", "POST /api/draft/dossier/init/skeleton", "POST /api/draft/dossier/stage"],
   }),
-  step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"] }),
-  step("references", "draft", "References", "runs", ["POST /api/draft/references"], { ...GUIDED, marks: ["output.references"] }),
-  step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"] }),
+  step("content", "draft", "Content", "document", [], { ...GUIDED, marks: ["draft.write"], also: ["POST /api/draft/references"] }),
+  step("render", "draft", "Render", "render", ["POST /api/draft/render"], { ...GUIDED, marks: ["output.render"], also: ["POST /api/draft/evidence"] }),
+  step("figures", "draft", "Figures", "figures", [], {
+    also: [
+      "GET /api/figure/list",
+      "GET /api/figure/check",
+      "GET /api/figure/sync/check",
+      "POST /api/figure/sync/write",
+      "POST /api/figure/look",
+      "POST /api/figure/look/draft",
+      "POST /api/figure/new",
+      ...CHECK_RUNS.figure!,
+      "POST /api/draft/dossier/figure-conventions",
+    ],
+  }),
   // The carry routes are the dialog's and this view's own, as the picks are, so no generic runs view hosts them.
   step("carries", "draft", "Carries", "carries", []),
-  step("evidence-sidecar", "draft", "Evidence sidecar", "runs", ["POST /api/draft/evidence"]),
-  step("figures", "draft", "Figures", "runs", [
-    "GET /api/draft/figures",
-    "GET /api/figure/check",
-    "GET /api/figure/sync/check",
-    "POST /api/figure/sync/write",
-    "POST /api/figure/look",
-    "POST /api/figure/look/draft",
-    "POST /api/figure/new",
-  ]),
-  step("redline", "draft", "Redline", "runs", ["POST /api/draft/diff"]),
-  step("tldr", "draft", "TL;DR", "runs", ["GET /api/draft/tldr/show"]),
-  step("style", "review", "Style", "runs", ["GET /api/draft/style", "POST /api/draft/style/fix", "POST /api/draft/style/dismiss", "POST /api/draft/style/restore"], {
+  step("checks", "review", "Checks", "checks", [], {
+    ...GUIDED,
+    also: ["GET /api/review/results", ...CHECKED.flatMap((aid) => CHECK_RUNS[aid]!), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
+  }),
+  step("style", "review", "Style", "style", [], {
     ...GUIDED,
     marks: ["check.prose"],
+    also: [
+      "GET /api/draft/style",
+      "POST /api/draft/style/fix",
+      "POST /api/draft/style/dismiss",
+      "POST /api/draft/style/restore",
+      "GET /api/draft/dossier/style",
+      "POST /api/draft/dossier/style/from",
+      "GET /api/draft/style-notes/show",
+    ],
   }),
-  step("overlap", "review", "Text overlap", "runs", [OVERLAP], GUIDED),
   step("report", "review", "Report", "agenda", ["GET /api/review/agenda", "POST /api/review/agenda", "POST /api/review/agenda/baseline"], {
     ...GUIDED,
     marks: ["check.agenda", "check"],
     also: ["POST /api/review/agenda/accept", "POST /api/review/agenda/unaccept"],
   }),
-  step("style-notes", "review", "Style notes", "runs", ["GET /api/draft/style-notes/show"]),
-  report("figure", "Figure", "figure"),
-  step("verbatim", "review", "Verbatim", "runs", [
-    "GET /api/review/verbatim/scan",
-    "POST /api/review/verbatim/scan/write",
-    OVERLAP,
-    "GET /api/review/verbatim/locate",
-    "GET /api/review/verbatim/recheck",
-    "POST /api/review/verbatim/refile",
-    "GET /api/review/verbatim-cards",
-  ]),
-  step("coverage", "review", "Coverage", "runs", ["GET /api/review/coverage", "POST /api/review/coverage/write", "GET /api/review/candidates"], {
-    also: ["POST /api/review/coverage/reject", "POST /api/review/coverage/unreject"],
-  }),
-  step("provenance", "review", "Provenance", "runs", ["GET /api/review/provenance", "POST /api/review/provenance", "POST /api/review/provenance/recheck", "GET /api/review/sources"]),
-  report("quotation", "Quotation", "quotation"),
-  report("support", "Support", "support"),
-  report("synthesis", "Synthesis", "synthesis"),
-  step("uncited", "review", "Uncited", "runs", ["GET /api/review/uncited", "POST /api/review/uncited/write", "POST /api/review/uncited/refile", "GET /api/review/uncited-cards"]),
-  report("union", "Union", "union"),
-  report("authorship", "Authorship", "authorship"),
-  step("digest", "review", "Digest", "runs", ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"]),
   step("tokens", "cost", "Tokens", "tokens", ["GET /api/draft/tokens/show"], GUIDED),
-  step("snapshot", "backup", "Snapshot", "runs", ["POST /api/draft/dossier/snapshot"], GUIDED),
-  step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], GUIDED),
-  step("rollback", "backup", "Roll back", "runs", ["POST /api/draft/dossier/rollback/force"], GUIDED),
-  step("declare-author", "backup", "Declare author", "runs", ["POST /api/draft/dossier/declare-author"]),
-  step("restore", "backup", "Restore", "runs", ["POST /api/draft/dossier/restore/force"], GUIDED),
-  step("reviewer-copy", "backup", "Reviewer copy", "outputs", ["POST /api/draft/diff/redline"], GUIDED),
-  step("mark-revision", "backup", "Mark revision", "runs", ["POST /api/draft/dossier/mark-revision"]),
-  step("export", "backup", "Export", "runs", ["POST /api/draft/dossier/export"]),
-  step("status", "dossier", "Status", "runs", ["GET /api/draft/dossier/status"]),
-  step("brief", "dossier", "Brief", "runs", ["GET /api/draft/dossier/brief"]),
-  step("check-evidence", "dossier", "Check evidence", "runs", ["GET /api/draft/dossier/check-evidence"]),
-  step("acronyms", "dossier", "Acronyms", "runs", [
-    "GET /api/draft/dossier/acronyms-suggest",
-    "POST /api/draft/dossier/acronyms-suggest/apply",
-    "POST /api/draft/dossier/apply-renames",
-  ]),
-  step("prune", "dossier", "Prune", "runs", ["POST /api/draft/dossier/prune/apply"]),
-  step("stage", "dossier", "Skeleton stage", "runs", ["POST /api/draft/dossier/stage"]),
-  step("style-sample", "dossier", "Style sample", "runs", ["GET /api/draft/dossier/style", "POST /api/draft/dossier/style/from"]),
-  step("steering", "dossier", "Steering", "document", [], { file: "steering.md" }),
-  step("figure-conventions", "dossier", "Figure conventions", "runs", ["POST /api/draft/dossier/figure-conventions"]),
+  step("versions", "backup", "Versions", "versions", ["GET /api/draft/dossier/versions"], {
+    ...GUIDED,
+    also: [
+      "POST /api/draft/dossier/snapshot",
+      "POST /api/draft/dossier/rollback/force",
+      "POST /api/draft/diff",
+      "POST /api/draft/diff/redline",
+      "GET /api/draft/dossier/backups",
+      "POST /api/draft/dossier/export",
+      "POST /api/draft/dossier/restore/force",
+    ],
+  }),
+  step("working-notes", "dossier", "Working notes", "notes", [], {
+    also: ["GET /api/draft/dossier/sections", "POST /api/draft/dossier/sections/write", "GET /api/draft/dossier/brief"],
+  }),
+  step("upkeep", "dossier", "Upkeep", "upkeep", [], {
+    also: [
+      "GET /api/draft/dossier/upkeep",
+      "GET /api/draft/dossier/status",
+      "POST /api/draft/dossier/apply-renames",
+      "POST /api/draft/dossier/prune/apply",
+      "GET /api/draft/dossier/check-evidence",
+      "GET /api/draft/dossier/acronyms-suggest",
+      "POST /api/draft/dossier/acronyms-suggest/apply",
+    ],
+  }),
 ];
+
+// A step that is gone, or a stage of the screen before the workspace: its link, its saved tick and its old label lead to
+// the step that took it over. `opens` is what the address then asks for: the step, and anything it opens with.
+export interface Merged {
+  label?: string;
+  opens: Readonly<{ step: string; [name: string]: string }>;
+}
+
+export const MERGED: Readonly<Record<string, Merged>> = {
+  snapshot: { label: "Snapshot", opens: { step: "versions" } },
+  rollback: { label: "Roll back", opens: { step: "versions" } },
+  "reviewer-copy": { label: "Reviewer copy", opens: { step: "versions" } },
+  restore: { label: "Restore", opens: { step: "versions" } },
+  export: { label: "Export", opens: { step: "versions" } },
+  redline: { label: "Redline", opens: { step: "versions" } },
+  "mark-revision": { label: "Mark revision", opens: { step: "versions" } },
+  overlap: { label: "Text overlap", opens: { step: "checks", check: "verbatim" } },
+  verbatim: { label: "Verbatim", opens: { step: "checks", check: "verbatim" } },
+  coverage: { label: "Coverage", opens: { step: "checks", check: "coverage" } },
+  provenance: { label: "Provenance", opens: { step: "checks", check: "provenance" } },
+  quotation: { label: "Quotation", opens: { step: "checks", check: "quotation" } },
+  support: { label: "Support", opens: { step: "checks", check: "support" } },
+  synthesis: { label: "Synthesis", opens: { step: "checks", check: "synthesis" } },
+  uncited: { label: "Uncited", opens: { step: "checks", check: "uncited" } },
+  union: { label: "Union", opens: { step: "checks", check: "union" } },
+  digest: { label: "Digest", opens: { step: "checks", check: "digest" } },
+  authorship: { label: "Authorship", opens: { step: "checks", check: "authorship" } },
+  "declare-author": { label: "Declare author", opens: { step: "checks", check: "authorship" } },
+  retrieval: { label: "Retrieval", opens: { step: "outline", retrieval: "open" } },
+  references: { label: "References", opens: { step: "content" } },
+  tldr: { opens: { step: "content" } },
+  language: { label: "Language", opens: { step: "scope" } },
+  "evidence-sidecar": { label: "Evidence sidecar", opens: { step: "render" } },
+  "style-notes": { label: "Style notes", opens: { step: "style", tab: "papers" } },
+  "style-sample": { label: "Style sample", opens: { step: "style", tab: "papers" } },
+  figure: { label: "Figure", opens: { step: "figures" } },
+  "figure-conventions": { label: "Figure conventions", opens: { step: "figures" } },
+  sections: { label: "Sections", opens: { step: "working-notes" } },
+  brief: { label: "Brief", opens: { step: "working-notes", tab: "evidence" } },
+  steering: { label: "Steering", opens: { step: "working-notes", tab: "steering" } },
+  status: { label: "Status", opens: { step: "upkeep" } },
+  "check-evidence": { label: "Check evidence", opens: { step: "upkeep" } },
+  acronyms: { label: "Acronyms", opens: { step: "upkeep" } },
+  prune: { label: "Prune", opens: { step: "upkeep" } },
+  stage: { label: "Skeleton stage", opens: { step: "skeleton" } },
+  evidence: { opens: { step: "outline", retrieval: "open" } },
+  draft: { opens: { step: "content" } },
+  check: { opens: { step: "report" } },
+  output: { opens: { step: "render" } },
+};
+
+export function mergedOf(id: string): Merged | null {
+  return Object.hasOwn(MERGED, id) ? MERGED[id]! : null;
+}
 
 export type PrepMark = "done" | "filled" | "empty";
 
@@ -152,9 +218,7 @@ export function prepMarks(entry: StepsEntry | null): Record<"scope" | "outline" 
 }
 
 export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
-  "GET /api/review/verbatim/scan": "Scan",
-  "POST /api/review/verbatim/scan/write": "File scan report",
-  [OVERLAP]: "Overlap",
+  "GET /api/review/verbatim/overlap": "Text overlap…",
   "GET /api/review/verbatim/locate": "Locate…",
   "GET /api/review/agenda": "Show the agenda",
   "POST /api/review/agenda": "Rerun the agenda",
@@ -166,8 +230,10 @@ export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
 
 export const GUIDED_IDS: readonly string[] = CATALOGUE.filter((found) => found.guided).map((found) => found.id);
 
+// The step an id names, or the one that took it over.
 export function stepOf(id: string): Step | null {
-  return CATALOGUE.find((found) => found.id === id) ?? null;
+  const now = mergedOf(id)?.opens.step ?? id;
+  return CATALOGUE.find((found) => found.id === now) ?? null;
 }
 
 type Stage = StepsEntry["stage"];

@@ -4,12 +4,14 @@ import { nextTick, ref, watch } from "vue";
 import { getAssetText } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { useHelp } from "@/composables/useHelp";
+import { useTableBoxes } from "@/lib/tableBoxes";
 
 const props = defineProps<{ slug: string; at: string; title: string | undefined; contents: boolean }>();
 const help = useHelp();
 const html = ref("");
 const problem = ref("");
 const article = ref<HTMLElement | null>(null);
+useTableBoxes(article);
 // The heading an in-sheet link asked for, shown once its page is in.
 let linked = "";
 

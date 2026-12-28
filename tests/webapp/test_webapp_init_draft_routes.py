@@ -1,3 +1,5 @@
+import pytest
+
 from chitragupta.core.draft.dossier import dossier_dir, recorded_genre
 from chitragupta.webapp._guards import MAX_BODY
 from chitragupta.webapp._routes._reads import MAX_ITEMS
@@ -44,6 +46,19 @@ def test_init_draft_route_says_a_learnt_style(project, client):
     }
     said = confirm(client, INIT, body)
     assert "with a learnt style" in said.json()["text"]
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [["sample_missing_2020", "sample_missing_2021"], "sample_missing_2020,sample_missing_2021"],
+)
+def test_init_draft_route_takes_several_style_sources(project, client, spec):
+    body = {"draft": NEW, "genre": "survey", "title": "Styled", "style_from": spec}
+    answer = confirmed(client, INIT, body)
+    assert 400 <= answer.status_code < 500, answer.text
+    message = answer.json()["refusal"]["message"]
+    assert "sample_missing_2020, sample_missing_2021 are not in the ledger" in message
+    assert not (project / NEW).exists()
 
 
 def test_init_draft_route_refusal_writes_nothing(project, client):

@@ -10,6 +10,7 @@ from chitragupta.core import config, results
 from chitragupta.core.config_path import require_files
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._glossary import glossary_terms
+from chitragupta.core.draft.dossier._upkeep_words import NO_FILE, acronyms_said
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 
@@ -30,6 +31,10 @@ class NoUserAcronymsFile(RuntimeError):
     """
 
 
+def no_file() -> bool:
+    return config.ACRONYMS_PATH == config.ACRONYMS_DEFAULT_PATH
+
+
 def _toml_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
@@ -38,7 +43,7 @@ def apply_suggestions(draft: Path) -> dict[str, str]:
     """Returns what was written (`{}` if nothing new). Raises `NoUserAcronymsFile` if
     `[style].acronyms` is unset. Validated with `tomllib` before touching disk.
     """
-    if config.ACRONYMS_PATH == config.ACRONYMS_DEFAULT_PATH:
+    if no_file():
         raise NoUserAcronymsFile(
             "[style].acronyms is not set, so there is no user file to "
             "write to -- only the vendored assets/style/acronyms.toml. "
@@ -82,6 +87,7 @@ class DossierAcronymsSuggestPayload(Envelope, results.Noted):
     path: str
     acronyms: dict[str, str]
     refused: str | None
+    said: str
 
 
 ACRONYMS_SUGGEST = Invocation(
@@ -104,5 +110,9 @@ def build_dossier_acronyms_suggest(
         except NoUserAcronymsFile as exc:
             found, refused = {}, str(exc)
     return DossierAcronymsSuggestPayload(
-        apply=apply, path=str(config.ACRONYMS_PATH), acronyms=found, refused=refused
+        apply=apply,
+        path=str(config.ACRONYMS_PATH),
+        acronyms=found,
+        refused=refused,
+        said=NO_FILE if refused else acronyms_said(len(found), added=apply),
     )

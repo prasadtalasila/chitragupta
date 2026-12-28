@@ -10,6 +10,7 @@ from chitragupta.core.draft.carry.selection import inserted, lf, lines_of, newli
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._glossary import _bullets, glossary_entries
 from chitragupta.core.draft.style_check_blocks import _pattern
+from chitragupta.core.failures import decoded
 
 _HEADING = "## Glossary"
 
@@ -23,7 +24,7 @@ class GlossaryEdit:
 
 
 def _read(path: Path) -> str:
-    return path.read_bytes().decode("utf-8") if path.is_file() else ""
+    return decoded(path.read_bytes(), path) if path.is_file() else ""
 
 
 def _words(definition: str) -> str:

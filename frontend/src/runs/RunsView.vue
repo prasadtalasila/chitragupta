@@ -17,7 +17,9 @@ import { blank, type Field, fieldsOf, placed, problemsOf, toQuery, type Values }
 import { type Fixed, isText, labelFor, needsForm, type Resolved, resolve, sent, shownFields, startOf } from "./runs";
 import { specFor } from "./specs";
 
-const props = withDefaults(defineProps<{ runs: readonly Run[]; fixed: Fixed; title: string; preset?: Record<string, string> }>(), { preset: () => ({}) });
+// `askFirst`: a command with options shows them before it runs, not after. `labels`: this page's own words for a command.
+// `file`: this page's own way to run a write that asks for no confirmation, for a run that outlives this view.
+const props = withDefaults(defineProps<{ runs: readonly Run[]; fixed: Fixed; title: string; preset?: Record<string, string>; askFirst?: boolean; labels?: Readonly<Partial<Record<Run, string>>>; file?: (run: Run, body: Record<string, string | string[]>) => Promise<Payload | null> }>(), { preset: () => ({}), labels: () => ({}), file: undefined });
 const emit = defineEmits<{ wrote: [] }>();
 
 const resolved = computed(() => props.runs.map(resolve));
@@ -31,6 +33,7 @@ const problem = ref("");
 const files = ref<string[]>([]);
 const shownText = ref<string | null>(null);
 const form = ref<HTMLElement | null>(null);
+const wordsFor = (found: Resolved) => props.labels[found.run] ?? labelFor(found);
 
 async function load(found: Resolved): Promise<Field[]> {
   const shown = shownFields(fieldsOf(await specFor(found.view.leaf), found.view), props.fixed, found.run);
@@ -43,8 +46,9 @@ async function load(found: Resolved): Promise<Field[]> {
 }
 
 async function choose(found: Resolved): Promise<void> {
+  if (busy.value) return;
   const shown = await load(found);
-  if (!needsForm(shown)) return run();
+  if (!needsForm(shown) && !(props.askFirst && shown.length)) return run();
   await nextTick();
   form.value?.querySelector<HTMLElement>("input, select")?.focus();
 }
@@ -52,6 +56,7 @@ async function choose(found: Resolved): Promise<void> {
 async function ask(found: Resolved, body: Record<string, string | string[]>): Promise<Payload | null> {
   if (!found.write) return logged(found.view.leaf, getView(found.view, body));
   const own = Object.fromEntries(Object.entries(body).filter(([name]) => name in found.view.fields));
+  if (props.file) return props.file(found.run, own);
   if (!found.view.confirm) return logged(found.view.leaf, postWrite(found.view, own));
   const result = await confirmThen(found.view.path, own, { action: found.view.label });
   return result && result.payload;
@@ -106,9 +111,10 @@ defineExpose({ choose });
         :key="found.run"
         :pressed="chosen?.run === found.run"
         :data-run="found.run"
-        :disabled="busy"
+        class="aria-disabled:opacity-50"
+        :aria-disabled="busy || undefined"
         @click="choose(found)"
-      >{{ labelFor(found) }}</ToggleButton>
+      >{{ wordsFor(found) }}</ToggleButton>
     </div>
     <div v-if="chosen" ref="form" data-run-form :data-for="chosen.run">
       <CommandForm
@@ -116,7 +122,7 @@ defineExpose({ choose });
         :fields="fields"
         :problems="problems"
         :busy="busy"
-        :action="labelFor(chosen)"
+        :action="wordsFor(chosen)"
         :draft="typeof fixed.draft === 'string' ? fixed.draft : undefined"
         @submit="run"
       />

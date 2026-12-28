@@ -9,13 +9,16 @@ from typing import Annotated
 from pydantic import StringConstraints, model_validator
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive import build_dossier_export, default_archive_name
+from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier._archive_name import free_archive_name
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.draft_diff._command import build_diff
 from chitragupta.core.draft.registry._commands import build_registry_build
 from chitragupta.core.draft.registry._index_command import build_registry_index
 from chitragupta.core.draft.render import build_render
+from chitragupta.core.draft.render_output._csl import names_a_style
 from chitragupta.core.evidence_appendix import build_evidence
+from chitragupta.core.refusals import NotFound
 from chitragupta.webapp._paths import DOSSIERS, RENDERED, confined
 from chitragupta.webapp._routes._reads import Many, Text, given
 from chitragupta.webapp._routes._writes import Body, DraftBody, WriteRoute
@@ -27,6 +30,12 @@ Format = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{1,16}$")]
 
 def _path(value: str | None, field: str) -> str | None:
     return None if value is None else confined(value, field)
+
+
+# Before the core runs, so a form can say it beside the field.
+def _must_exist(value: str | None, field: str, found: bool) -> None:
+    if value is not None and not found:
+        raise NotFound(f"`{field}` names no file: {value}.")
 
 
 class Render(Body):
@@ -50,8 +59,13 @@ class Render(Body):
 
 
 def _render(body: Render) -> dict:
+    # Every path is confined before any is looked for.
+    input_path = confined(body.input_path, "input_path")
+    csl, terms = _path(body.csl, "csl"), _path(body.index_terms, "index_terms")
+    _must_exist(body.csl, "csl", csl is not None and names_a_style(csl))
+    _must_exist(body.index_terms, "index_terms", terms is not None and Path(terms).is_file())
     return {
-        "input_path": confined(body.input_path, "input_path"),
+        "input_path": input_path,
         "fragment": body.fragment,
         **given(
             output_format=body.output_format,
@@ -59,9 +73,10 @@ def _render(body: Render) -> dict:
             fontsize=body.fontsize,
             papersize=body.papersize,
             margin=body.margin,
-            csl=_path(body.csl, "csl"),
+            csl=csl,
             collapse_citations=body.collapse_citations,
-            index_terms=_path(body.index_terms, "index_terms"),
+            # Markdown has no index: the table is checked above, and not passed on.
+            index_terms=None if body.output_format == "md" else terms,
             omit_solutions=body.omit_solutions or None,
         ),
     }
@@ -100,18 +115,21 @@ def _diff(output_format: str) -> Callable[[Diff], dict]:
 class Export(Body):
     names: Many = ()
     with_rendered: bool = False
+    at: Text | None = None
 
 
-# The archive's default name lands in the working directory, as the CLI's does.
+# The core's default name lands in the working directory, so a server running elsewhere names the
+# archive at the root itself.
 def _export(body: Export) -> dict:
     for name in body.names:
         confined(str(config.DOSSIERS_DIR / name), "names", DOSSIERS)
-    named = default_archive_name(list(body.names)).as_posix()
-    out = confined(named, "out")
+    names, root, out = list(body.names), confined(".", "out"), None
+    if root != ".":
+        out = free_archive_name(names, body.at, Path(root)).as_posix()
     return {
-        "names": list(body.names),
+        "names": names,
         "with_rendered": body.with_rendered,
-        **given(out=None if out == named else out),
+        **given(at=body.at, out=out),
     }
 
 

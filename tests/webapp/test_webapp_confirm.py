@@ -49,6 +49,73 @@ def test_a_confirmed_snapshot_is_taken_and_answered_in_a_wrapper(project, client
     assert [snap.label for snap in _versions.list_versions(project / SURVEY)][-1] == "before edits"
 
 
+@pytest.mark.parametrize(
+    ("label", "said"),
+    [("2026", "is all digits"), ("!!", "letters or digits"), ("Before Edits", "already has")],
+)
+def test_a_label_the_snapshot_would_refuse_is_refused_before_it_is_confirmed(
+    project, client, label, said
+):
+    assert (
+        confirmed(client, SNAPSHOT, {"draft": SURVEY, "label": "before edits"}).status_code == 200
+    )
+    before = tree_state(project)
+    answer = confirm(client, SNAPSHOT, {"draft": SURVEY, "label": label})
+    assert answer.status_code >= 400
+    assert said in answer.json()["refusal"]["message"]
+    assert tree_state(project) == before
+
+
+PASS = "It also starts a new revision pass in the retrieval log."
+
+
+def test_the_confirmation_names_the_revision_pass(project, client):
+    body = {"draft": SURVEY, "label": "sent"}
+    plain = confirm(client, SNAPSHOT, body).json()
+    ticked = confirm(client, SNAPSHOT, {**body, "new_revision": True}).json()
+    assert ticked["text"] == f"{plain['text']} {PASS}"
+    assert ticked["title"] == plain["title"] and ticked["expect"] != plain["expect"]
+
+
+def test_a_confirmed_snapshot_starts_the_revision_pass_it_named(project, client):
+    log = dossier_dir(project / SURVEY) / "retrieval.md"
+    before = log.read_text(encoding="utf-8")
+    body = {"draft": SURVEY, "label": "sent", "new_revision": True}
+    answer = confirmed(client, SNAPSHOT, body)
+    assert answer.status_code == 200, answer.text
+    added = log.read_text(encoding="utf-8").removeprefix(before).splitlines()
+    assert len(added) == 1 and "| revision | sent |" in added[0]
+
+
+@pytest.mark.parametrize("there", [True, False], ids=["changed", "created"])
+def test_a_retrieval_log_that_moved_since_the_confirmation_refuses_the_snapshot(
+    project, client, there
+):
+    log = dossier_dir(project / SURVEY) / "retrieval.md"
+    if not there:
+        log.unlink()
+    body = {"draft": SURVEY, "label": "sent", "new_revision": True}
+    expect = confirm(client, SNAPSHOT, body).json()["expect"]
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write("| a row |\n")
+    before = tree_state(project)
+    answer = client.post(SNAPSHOT, json={**body, "expect": expect}, headers=HEADERS)
+    assert answer.status_code == 409
+    assert answer.json()["refusal"]["message"] == _authored.CHANGED
+    assert tree_state(project) == before
+
+
+def test_a_revision_pass_that_cannot_be_logged_keeps_the_version_and_names_the_log(project, client):
+    log = dossier_dir(project / SURVEY) / "retrieval.md"
+    log.unlink()
+    log.mkdir()
+    body = {"draft": SURVEY, "label": "sent", "new_revision": True}
+    answer = confirmed(client, SNAPSHOT, body)
+    assert answer.status_code >= 400
+    assert "retrieval.md" in answer.json()["refusal"]["message"]
+    assert _versions.latest(project / SURVEY).label == "sent"
+
+
 def test_a_stale_expect_is_409_and_writes_nothing(project, client):
     expect = confirm(client, STAMP, {"draft": SURVEY}).json()["expect"]
     scope = _scope_md(project)

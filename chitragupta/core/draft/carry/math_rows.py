@@ -29,6 +29,7 @@ from chitragupta.core.draft.render_output._math import (
 from chitragupta.core.draft.render_output._math_findings import _used
 from chitragupta.core.draft.render_output._math_symbols import _ROW_RE as _SYMBOL_ROW_RE
 from chitragupta.core.draft.render_output._math_symbols import glossary_spans, load_symbols
+from chitragupta.core.failures import decoded
 
 _HEADERS = {
     "rows": "| ASCII in the draft | LaTeX |\n| --- | --- |\n",
@@ -69,7 +70,7 @@ def parsed(text: str) -> Table:
 
 def of(draft: Path) -> Table:
     path = path_of(draft)
-    return parsed(path.read_bytes().decode("utf-8") if path.is_file() else "")
+    return parsed(decoded(path.read_bytes(), path) if path.is_file() else "")
 
 
 def bodies(text: str) -> set[str]:

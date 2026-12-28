@@ -22,7 +22,7 @@ onBeforeUnmount(() => jobs.show(false));
     <JobProgress v-if="jobs.running" class="bg-muted/40 rounded-md border p-3" />
     <JobResult v-else-if="jobs.view.job" class="bg-muted/40 rounded-md border p-3" />
     <!-- One fieldset: a running job turns every option off at once, and none of them moves. -->
-    <fieldset :disabled="jobs.running" data-job-options class="grid min-w-0 gap-6 disabled:opacity-60 @2xl:grid-cols-2">
+    <fieldset :disabled="jobs.running" data-job-options class="grid min-w-0 grid-cols-1 gap-6 disabled:opacity-60 @2xl:grid-cols-2">
       <SyncForm />
       <EnrichForm />
     </fieldset>

@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Pick, parse
+from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import Conflict, NotFound
 
 TWICE = "`{heading}` is in the outline twice. Rename one of them first."
@@ -30,7 +31,7 @@ def pick_line(pick: Pick) -> str:
 
 # `read_text` and `write_text` would translate a CRLF outline's line ends.
 def read_outline(path: Path) -> str:
-    return path.read_bytes().decode("utf-8")
+    return decoded(path.read_bytes(), path)
 
 
 def existing_outline(draft: Path) -> Path:

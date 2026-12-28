@@ -95,6 +95,11 @@ def mark_revision(draft: Path, label: str = "") -> Path:
             )
         except VersionError as error:
             events.note(f"[warning] {error}; no snapshot taken")
+    return append_revision(draft, label)
+
+
+def append_revision(draft: Path, label: str) -> Path:
+    """The boundary row alone. A caller refuses a log in flight first, before it takes a version."""
     target = dossier_dir(draft)
     target.mkdir(parents=True, exist_ok=True)
     path = target / RETRIEVAL_MD

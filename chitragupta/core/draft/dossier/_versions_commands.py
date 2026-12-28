@@ -1,22 +1,31 @@
 """`dossier snapshot` and `versions`' builders: `_versions` keeps the snapshots."""
 
 import re
+import shlex
 from dataclasses import asdict
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import config, results
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core import config, failures, results
+from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.draft.authorship._store import open_path
+from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier._retrieval import append_revision
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
     MANUAL,
     Snapshot,
+    _checked_slug,
+    latest_kept,
     list_versions,
-    take,
+    take_or_held,
 )
+from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_same import holds
+from chitragupta.core.draft.spec import digest
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Option, Positional
-from chitragupta.core.refusals import NotFound
+from chitragupta.core.invocation import Flag, Invocation, Option, Positional
+from chitragupta.core.refusals import EnvironmentRefused, NotFound
 
 
 class DossierSnapshotPayload(Envelope, results.Noted):
@@ -24,22 +33,103 @@ class DossierSnapshotPayload(Envelope, results.Noted):
     snapshot: str
     number: int
     label: str
+    taken: bool  # false when nothing changed: the version named is the one that holds the text
+    said: str  # the result as sentences
 
 
 SNAPSHOT = Invocation(
-    "draft dossier snapshot", Positional("draft", kind="path"), Option("label", "--label")
+    "draft dossier snapshot",
+    Positional("draft", kind="path"),
+    Option("label", "--label"),
+    Flag("new_revision", "--new-revision"),
 )
 
 
+# A snapshot taken by hand ends an agent's run, so it is never skipped during one. The file alone
+# tells: one that cannot be read may stand for a run.
+def _run_may_be_open(draft: Path) -> bool:
+    return open_path(draft).exists()
+
+
+def unchanged_since(draft: Path) -> Snapshot | None:
+    """The version `dossier snapshot` would name instead of taking one."""
+    snap = latest_kept(list_versions(draft))
+    if snap is None or not named_by_hand(snap) or _run_may_be_open(draft) or not draft.is_file():
+        return None
+    raw = draft.read_bytes()
+    same = holds(snap, draft, raw, digest(_as_read_text(raw, draft)), with_dossier=True)
+    return snap if same else None
+
+
+def compared_files(draft: Path) -> list[Path]:
+    """What decides that, beside the draft and its dossier's files."""
+    text = _as_read_text(draft.read_bytes(), draft) if draft.is_file() else ""
+    snap = latest_kept(list_versions(draft))
+    figures = [path for _, path in figure_files(draft, text)]
+    return [*figures, open_path(draft), *([snap.manifest] if snap else [])]
+
+
+def check_label(draft: str, label: str) -> None:
+    _checked_slug(label, list_versions(Path(draft)))
+
+
 @results.command(SNAPSHOT)
-def build_dossier_snapshot(draft: str, label: str) -> DossierSnapshotPayload:
+def build_dossier_snapshot(
+    draft: str, label: str, *, new_revision: bool = False
+) -> DossierSnapshotPayload:
+    """`new_revision` also marks a revision, but starts no agent run, which `mark-revision` can."""
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No such draft: {draft}")
-    snap = take(path, trigger=MANUAL, label=label, with_dossier=True)
-    return DossierSnapshotPayload(
-        draft=draft_relpath(path), snapshot=snap.path.name, number=snap.number, label=snap.label
+    if new_revision:
+        refuse_in_flight("The snapshot", [dossier_dir(path) / RETRIEVAL_MD])
+    snap, taken = take_or_held(
+        path,
+        trigger=MANUAL,
+        label=label,
+        with_dossier=True,
+        skips_after=None if _run_may_be_open(path) else named_by_hand,
     )
+    named = draft_relpath(path)
+    said = f"Snapshot {snap.path.name} of {named}" if taken else _none_taken(snap)
+    if new_revision:
+        _mark_revision(path, snap, taken, label)
+        said += f"{'.' if taken else ''} A new revision pass was started: {label}."
+    return DossierSnapshotPayload(
+        draft=named,
+        snapshot=snap.path.name,
+        number=snap.number,
+        label=snap.label,
+        taken=taken,
+        said=said,
+    )
+
+
+# A picture a draft shows is in no version, so its change goes unseen and the words claim nothing of
+# it. The retrieval log is kept but never compared: it is no note.
+def unchanged_words(snap: Snapshot) -> str:
+    return f"No text, TikZ figure or dossier note has changed since {snap.ref}, {snap.label}"
+
+
+def _none_taken(snap: Snapshot) -> str:
+    return f"{unchanged_words(snap)}. No new version was taken."
+
+
+def _mark_revision(draft: Path, snap: Snapshot, taken: bool, label: str) -> None:
+    try:
+        append_revision(draft, label)
+    except OSError as error:
+        # The cause alone: its fix says to run this again, which the label just used refuses.
+        cause = str(failures.explained(error) or error).partition("\n")[0]
+        words = shlex.join(["draft", "dossier", "mark-revision", str(draft), "--label", label])
+        left = (
+            f"The version was kept, as {snap.path.name}, but its revision row is missing. "
+            f"Once this is fixed, `{words}` adds the row."
+            if taken
+            else f"{_none_taken(snap)} The new revision pass was not started. "
+            f"Once this is fixed, `{words}` starts it."
+        )
+        raise EnvironmentRefused(f"{cause}\n{left}") from error
 
 
 # A label the webapp or a rollback made: `<kind>-<YYYYMMDD>-<HHMMSS>-<hex4>`.
@@ -49,6 +139,10 @@ _MADE_LABEL = re.compile(r"^(.+?)-\d{8}-\d{6}-[0-9a-f]{4}$")
 def taken_by(snap: Snapshot) -> str:
     made = _MADE_LABEL.match(snap.label) if snap.trigger == MANUAL else None
     return made.group(1) if made else snap.trigger
+
+
+def named_by_hand(snap: Snapshot) -> bool:
+    return taken_by(snap) == MANUAL
 
 
 class VersionEntry(TypedDict):

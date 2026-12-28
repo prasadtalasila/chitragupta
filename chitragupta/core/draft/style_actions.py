@@ -1,8 +1,9 @@
 """`draft style fix`, `dismiss` and `restore`: a person acting on one style finding by its id."""
 
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, NamedTuple, TypedDict
 
+from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
@@ -61,6 +62,7 @@ DISMISS = Invocation(
     Positional("draft", kind="path"),
     Positional("id"),
     Option("reason", "--reason"),
+    Option("language", "--language"),
 )
 RESTORE = Invocation(
     "draft style restore",
@@ -73,10 +75,14 @@ def _hiding() -> str:
     return f" Your preferences may be hiding it; see `{prog_for('draft')} preferences list`."
 
 
-def _findings(draft: Path, ident: str) -> list[style_check.StyleFinding]:
+def _findings(
+    draft: Path, ident: str, language: str | None = None
+) -> list[style_check.StyleFinding]:
     """Without Vale, an id is refused for that."""
     try:
-        report = style_check.check(draft, propose=False)
+        report = style_check.check(draft, language, propose=False)
+    except UnicodeDecodeError:
+        raise
     except (OSError, ValueError) as exc:
         raise UsageRefused(str(exc)) from exc
     found = any(
@@ -109,16 +115,27 @@ def _changes(edits: list[style_fix.Edit], before: str, after: str) -> list[Style
     ]
 
 
+class StyleFixPlan(NamedTuple):
+    text: str
+    edits: list[style_fix.Edit]
+    skipped: list[style_fix.Skipped]
+
+
+def plan_style_fix(draft: Path, ident: str, with_: str | None = None) -> StyleFixPlan:
+    """What a fix would change in the draft as it is now."""
+    findings = _findings(draft, ident)
+    # Bytes, not `read_text`: a CRLF draft keeps its line endings.
+    text = decoded(draft.read_bytes(), draft)
+    return StyleFixPlan(text, *style_fix.plan(findings, ident, with_))
+
+
 @results.command(FIX)
 def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPayload:  # pylint: disable=redefined-builtin
     """Writes the draft once, after a snapshot when it has a dossier, then gates it; a failing gate
     is reported and the fix kept, as a save is.
     """
     path = Path(draft)
-    findings = _findings(path, id)
-    # Bytes, not `read_text`: a CRLF draft keeps its line endings.
-    text = path.read_bytes().decode("utf-8")
-    edits, skipped = style_fix.plan(findings, id, with_)
+    text, edits, skipped = plan_style_fix(path, id, with_)
     fixed = style_fix.applied(text, edits)
     refuse_in_flight("The style fix", [path, dossier_dir(path) / STYLE_FIXED_MD])
     snapshot = _snapshot(path)
@@ -135,11 +152,16 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
 
 
 @results.command(DISMISS)
-def build_style_dismiss(draft: str, id: str, reason: str | None = None) -> StyleDismissPayload:  # pylint: disable=redefined-builtin
+def build_style_dismiss(
+    draft: str,
+    id: str,  # pylint: disable=redefined-builtin
+    reason: str | None = None,
+    language: str | None = None,
+) -> StyleDismissPayload:
     path = Path(draft)
     if "." not in id:
         raise UsageRefused(f"{id} is a group id; dismiss each occurrence id under it.")
-    finding, occurrence = style_dismissed.find(_findings(path, id), id)
+    finding, occurrence = style_dismissed.find(_findings(path, id, language), id)
     sentence = sentence_at(
         path.read_text(encoding="utf-8"), occurrence["line"], occurrence.get("column")
     )

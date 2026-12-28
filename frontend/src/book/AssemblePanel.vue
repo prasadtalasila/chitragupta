@@ -15,7 +15,7 @@ import AssembleStart from "./AssembleStart.vue";
 import AssembleSteps from "./AssembleSteps.vue";
 import StopWords from "./StopWords.vue";
 import { checks, currentRun, elapsed, fileGroups, findings, progress, ready, totalSize, viewOf } from "./assemble";
-import { BOOK_ROWS } from "./rows";
+import { BOOK_ROWS, UNION } from "./rows";
 import { bookStageUrl, STAGE_NAMES } from "./stageUrl";
 
 const props = defineProps<{ pipeline: SpecPipelinePayload; book: string }>();
@@ -36,6 +36,7 @@ const can = computed(() => ready(before.value) && !elsewhere.value && !store.sta
 const why = computed(() => (elsewhere.value ? `Another book is being assembled: ${store.job!.subject}.` : missing.value.length ? `Needs: ${missing.value.map((found) => found.label.toLowerCase()).join(", ")}.` : null));
 const stop = computed(() => props.pipeline.stops.find((found) => found.id === "assemble")!);
 const stopped = computed(() => (view.value === "stopped" ? run.value!.stopped_at : null));
+const built = computed(() => (view.value === "done" && run.value!.files.some((file) => file.path === "book.tex") ? `${run.value!.folder}/book.tex` : null));
 const checked = computed(() => (run.value ? { title: "What the assembly found", lines: findings(run.value) } : null));
 
 async function load(): Promise<void> {
@@ -135,6 +136,10 @@ onBeforeUnmount(() => {
           </dl>
         </section>
         <BookResult v-if="checked" :result="checked" />
+        <details v-if="built" class="rounded-md border p-3" data-book-union>
+          <summary class="cursor-pointer">Did every paper the chapters cite reach the book?</summary>
+          <RunsView :key="`${built} ${run!.ended}`" class="mt-2" :runs="[UNION]" :fixed="{ draft: built, formats: 'md' }" :labels="{ [UNION]: 'Check the book' }" title="Union" />
+        </details>
       </template>
       <BookResult v-else-if="checked && stopped" :result="checked" />
     </template>

@@ -2,8 +2,10 @@
 import { computed, onBeforeUnmount, provide, reactive, ref, shallowRef, watch } from "vue";
 
 import { CITE } from "@/document/cited";
+import { useHold } from "@/workspace/hold";
 
 import CardPanel from "./CardPanel.vue";
+import { CLOSED } from "./closed";
 import SeeCoverage from "./coverage/SeeCoverage.vue";
 import { useCoverageType } from "./coverageType";
 import { readSpans } from "./readSpans";
@@ -27,6 +29,8 @@ export interface ReadText {
 const props = defineProps<{ draft: string; expect: string; reader: ReadText | null; enabled: boolean }>();
 const emit = defineEmits<{ rephrase: [claim: Claim]; outdated: [fingerprint: string] }>();
 const reads = ref(1);
+const hold = useHold(() => props.draft);
+provide(CLOSED, computed(() => hold.why()));
 const shown = ref(false);
 const { revision, spans, lineOf } = readSpans((claim) => emit("rephrase", claim));
 const source = reactive({

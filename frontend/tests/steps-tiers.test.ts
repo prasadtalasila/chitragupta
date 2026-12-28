@@ -35,7 +35,7 @@ describe("the draft steps at 1024px", () => {
     review.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(true);
-    expect(menu(document.querySelector('[role="dialog"]')!)).toEqual(["Review: Style: Text overlap: ✓Report, done"]);
+    expect(menu(document.querySelector('[role="dialog"]')!)).toEqual(["Review: Checks: Style: ✓Report, done"]);
     document.querySelector<HTMLButtonElement>('[role="dialog"] [data-step-id="style"]')!.click();
     await settle();
     expect(useShellStore().corpusDrawerOpen).toBe(false);

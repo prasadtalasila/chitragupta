@@ -20,6 +20,7 @@ export function labelFor(found: Resolved): string {
 
 // A free-text option the webapp offers as a choice in words, its first choice the default.
 const CHOICES: Readonly<Partial<Record<Run, Record<string, Readonly<Record<string, string>>>>>> = {
+  "POST /api/draft/retrieve/search/log": { unit: { passage: "Paragraphs", document: "Whole papers" } },
   "POST /api/draft/render": { output_format: { pdf: "PDF", tex: "LaTeX", md: "Markdown", docx: "Word" } },
 };
 

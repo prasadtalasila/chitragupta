@@ -27,7 +27,7 @@ from chitragupta.core.draft import (
 from chitragupta.core import config
 from chitragupta.core import install, programs, results
 from chitragupta.core.config_path import require_files
-from chitragupta.core.draft.style_language import resolve_language, rule_filter
+from chitragupta.core.draft.style_language import resolve_language, rule_filter, rules_left_out
 from chitragupta.core.draft.style_occurrences import Occurrence, group
 from chitragupta.core.draft.style_rules import PYTHON_CHECKS, with_repair
 from chitragupta.core.envelope import Envelope
@@ -219,7 +219,9 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
         "vale_error": vale_error,
         "profile_warnings": profile_warnings,
         # Without Vale every Vale dismissal would read as lapsed.
-        "lapsed": [] if vale_error else style_dismissed.lapsed(findings, rows),
+        "lapsed": []
+        if vale_error
+        else style_dismissed.lapsed(findings, rows, rules_left_out(language)),
         "silenced": silenced,
     }
 
@@ -255,6 +257,8 @@ def build_style(
             payloads.append(check(draft, language))
         except OSError as exc:
             warnings.append(f"{draft}: {exc}")
+        except UnicodeDecodeError:
+            raise
         except ValueError as exc:
             raise UsageRefused(str(exc)) from exc
     warnings += sorted({payload["vale_error"] for payload in payloads} - {None})

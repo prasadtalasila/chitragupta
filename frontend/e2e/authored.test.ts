@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations } from "./harness";
+import { type App, atWidth, hasHorizontalScroll, launch, seriousViolations, violationsUnderThePointer } from "./harness";
 import { saying, tooltip } from "./page-checks";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
@@ -37,16 +37,18 @@ async function selectLong(page: Page): Promise<void> {
 }
 
 async function chooseOverview(page: Page): Promise<void> {
+  if (!(await page.$("[data-retrieval-toggle][aria-pressed=true]"))) await page.click("[data-retrieval-toggle]");
+  await page.locator('[data-retrieval-tab="paper"]').click();
   await page.type('[aria-label="Find a paper"]', OVERVIEW);
   await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
+  expect(await violationsUnderThePointer(page, `[data-choose-paper][data-citekey="${OVERVIEW}"]`)).toEqual([]);
   await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await selectLong(page);
 }
 
 async function editOutline(page: Page, typed: string): Promise<void> {
   await page.click('[data-outline-view="edit"]');
-  await page.waitForSelector("[data-outline] .cm-content");
-  await page.click("[data-outline] .cm-content");
+  await page.locator("[data-outline] .cm-content").click();
   await page.keyboard.type(typed);
   await page.waitForFunction(() => document.querySelector("[data-outline]")?.textContent?.includes("Unsaved changes"));
 }
@@ -117,7 +119,7 @@ describe("authored content, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("picks from Prepare › Outline into the cursor section at once: the file lands, the count rises, the console says it", async () => {
+  it("picks from one paper beside Prepare › Outline into the cursor section at once: the file lands, the count rises, the console says it", async () => {
     await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
     await chooseOverview(page);
     expect(await pickSays(page)).toEqual({ text: `Pick → ${SECOND}`, why: null });
@@ -132,9 +134,10 @@ describe("authored content, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("searches Prepare › Retrieval's paragraphs with no dialog, files one at once, and adds the query to the outline after asking", async () => {
+  it("searches all papers beside the outline, from an old link, with no dialog, files one at once, and adds the query to the outline after asking", async () => {
     const third = (await outline(page)).sections[2]!.heading;
     const hit = `[data-hit][data-citekey="${OVERVIEW}"]`;
+    await go(page, `#/drafts/dt-overview/survey?step=scope`, '[data-step="scope"]');
     await go(page, `#/drafts/dt-overview/survey?step=retrieval&section=${encoded(third)}`, "#retrieval-query");
     await page.$eval("#retrieval-query", (found) => ((found as HTMLInputElement).value = ""));
     await page.type("#retrieval-query", "digital twin simulation");
@@ -214,8 +217,15 @@ describe("authored content, on a copy of the sample project", () => {
       expect(await seriousViolations(page)).toEqual([]);
     }
     await atWidth(page, 1440, "wide");
-    await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}`, "[data-section][aria-current]");
-    expect(await seriousViolations(page)).toEqual([]);
+    for (const [width, tier] of [[1440, "wide"], [1024, "medium"], [375, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      for (const open of ["", "&retrieval=open"]) {
+        await go(page, `#/drafts/dt-overview/survey?step=scope`, '[data-step="scope"]');
+        await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encoded(SECOND)}${open}`, open ? "#retrieval-query" : "[data-section][aria-current]");
+        expect(await seriousViolations(page), `${width} ${open}`).toEqual([]);
+      }
+    }
+    await atWidth(page, 1440, "wide");
   });
 
   it("draws the reader's split as Paper | Outline tabs at 1024 and 375px, its header clear of the title", async () => {
@@ -231,16 +241,15 @@ describe("authored content, on a copy of the sample project", () => {
   });
 
   it("asks before a snapshot, with focus on Cancel, and takes it only on its button", async () => {
-    await page.evaluate((draft) => (location.hash = `#/drafts/${draft}?step=snapshot`), "dt-overview/survey");
-    await page.waitForSelector("[data-run-form] #command-field-label");
+    await go(page, "#/drafts/dt-overview/survey?step=versions", "[data-versions-snapshot]");
     const versions = join(app.project, "content", "dossiers", "dt-overview", "survey", "versions");
     const before = existsSync(versions) ? readdirSync(versions).length : 0;
-    await page.type("[data-run-form] #command-field-label", "before the edit");
-    await page.click("[data-run-form] button[type=submit]");
+    await page.click("[data-versions-snapshot]");
     await page.waitForSelector(DIALOG);
     expect(await page.evaluate(() => document.activeElement?.hasAttribute("data-confirm-cancel"))).toBe(true);
-    expect(await seriousViolations(page)).toEqual([]);
+    await page.type(`${DIALOG} input[name="label"]`, "before the edit");
     await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
+    expect(await seriousViolations(page)).toEqual([]);
     expect(await page.$eval(DIALOG, (found) => found.textContent ?? "")).toContain("labelled `before the edit`");
     await page.click(`${DIALOG} [data-confirm-go]`);
     await page.waitForFunction(() => document.querySelector('[role="log"]')?.textContent?.includes("chitragupta draft dossier snapshot"));

@@ -8,6 +8,7 @@ from pathlib import Path
 from chitragupta.core import results, review
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.envelope import Envelope
+from chitragupta.core.failures import decoded
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.review import _filed_reports, _uncited_cards, _units, uncited_prose
@@ -69,7 +70,7 @@ def build_uncited_cards(
     """In the aid's order: bare blocks first."""
     draft = review.reviewable(draft)
     data = draft.read_bytes()
-    text = data.decode("utf-8")
+    text = decoded(data, draft)
     filed = _filed_reports.filed(draft, "uncited")
     standing, genre, source = uncited_prose.resolve(draft, genre or _override(filed))
     report = uncited_prose.build_report(draft, standing, genre, source, text)

@@ -23,6 +23,16 @@
     "performed": {
       "type": "boolean"
     },
+    "saved": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "new": {
       "type": "array",
       "items": {
@@ -61,6 +71,7 @@
     "archive",
     "content_dir",
     "performed",
+    "saved",
     "new",
     "overwrite",
     "joined",

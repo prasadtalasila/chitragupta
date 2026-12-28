@@ -228,9 +228,9 @@ The four kinds:
 
 - **`edit`**: the ordinary step. Its `ops` come from one word diff.
 - **`restore`**: a return to a text the journal already knows, by a
-  rollback, a carry's Undo or an editor. It has no `ops`. The labels
-  become the ones that held after the entry named in `labels_of`, the
-  latest that ended at that text.
+  rollback, a carry's Undo, a restored backup or an editor. It has no
+  `ops`. The labels become the ones that held after the entry named in
+  `labels_of`, the latest that ended at that text.
 - **`merge`**: several lines of work joined
   ([The merge](#-the-merge)). Its `ops` are the change from the first
   entry in `prev`, and `c` and `cu` bring in what only another one holds.
@@ -340,7 +340,7 @@ entry, and moves `head` and the sidecar forward.
 | A snapshot is taken by the open run's own session | One first, if the draft differs from `head` | That run |
 | `dossier stage <draft> expanding` keeps the author's skeleton, in any session | One first, if the draft differs from `head` | The person at this machine. The run starts after it |
 | Any other snapshot is taken | One first, if the draft differs from `head` | The person at this machine |
-| A rollback, or a carry's Undo | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
+| A rollback, a carry's Undo, or `dossier restore` | A `restore`, or an `edit` when the journal never saw the text | The person at this machine |
 | A person runs `declare-author` | A `declare`; with `--unrecorded`, the step itself, with `declared_by` | The declared author |
 
 These rules follow from the table.
@@ -669,8 +669,16 @@ does the journal.
   journal git's built-in union merge, which keeps both sides' lines. Two
   machines of one person, or two people who set no id, write one file,
   and it still merges.
-- **`dossier export` records first**, and `dossier restore` adds the lines
-  a journal here lacks and drops none.
+- **`dossier export` records first**, and leaves out this machine's own
+  files. `dossier restore` adds the lines a journal here lacks and drops
+  none, then records each restored text as a `restore`, so its words keep
+  their authors. A text that neither journal knows is recorded as an `edit`
+  by the person who restores, or not at all while the draft has no journal.
+- **A backup of one version** (`dossier export --at`) holds only the
+  entries that led to that version's text, and what a person declared about
+  it before the snapshot. Nothing later is in it. **It is still not
+  automatically safe to send**: an entry's `ops` hold the words it added,
+  so words written and deleted before that version are in the file.
 - **A waiting Save names its person**, so another machine that records it
   credits them.
 - **A file that arrives with no journal** is a difference from `head`

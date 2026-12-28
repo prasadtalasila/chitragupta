@@ -160,6 +160,9 @@ class StepsEntry(TypedDict):
     stage: Stage | None
     # Whether the skeleton the author approved is kept, to read or to roll back to.
     skeleton: bool
+    language: str | None
+    # What the draft calls its reference section, number and all: the heading a rewrite keeps.
+    references_heading: str | None
 
 
 def outline_entry(drift_: OutlineDrift | None) -> OutlineEntry | None:

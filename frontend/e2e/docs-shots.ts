@@ -82,6 +82,8 @@ export async function openWide({ page }: App): Promise<void> {
   await page.waitForSelector("[data-model-control]");
 }
 
+// More colours fill the Help bundle to its cap. Fewer than 80 change the graphs' colours, and fewer than 128 the tints here.
+const TINTED: ReadonlySet<string> = new Set(["authorship-tint-desktop", "authorship-authors-desktop", "draft-split-desktop", "skeleton-desktop", "tutorial-edit-desktop", "verbatim-cards-desktop"]);
 export const PNGQUANT = spawnSync("pngquant", ["--version"]).status === 0;
 
 export async function settle(page: Page): Promise<void> {
@@ -109,7 +111,7 @@ export async function shot(page: Page, directory: string, name: string, around?:
   mkdirSync(directory, { recursive: true });
   const path = join(directory, `${name}.png`);
   await page.screenshot(clip ? { path, clip } : { path });
-  if (PNGQUANT) spawnSync("pngquant", ["--force", "--skip-if-larger", "--strip", "--output", path, "--", path]);
+  if (PNGQUANT) spawnSync("pngquant", [TINTED.has(name) ? "128" : "80", "--force", "--skip-if-larger", "--strip", "--output", path, "--", path]);
   expect(statSync(path).size).toBeGreaterThan(0);
 }
 
@@ -169,6 +171,8 @@ export async function selectLong(page: Page): Promise<void> {
 }
 
 export async function chooseOverview(page: Page): Promise<void> {
+  if (!(await page.$("[data-retrieval-toggle][aria-pressed=true]"))) await page.click("[data-retrieval-toggle]");
+  await page.locator('[data-retrieval-tab="paper"]').click();
   await page.type('[aria-label="Find a paper"]', OVERVIEW);
   await page.waitForSelector(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);
   await page.click(`[data-choose-paper][data-citekey="${OVERVIEW}"]`);

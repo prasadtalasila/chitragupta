@@ -161,8 +161,9 @@ export async function press(page: Page, within: string, name: string): Promise<v
   );
 }
 
+// Pressed in the page: once the text on disk is read, the line with the last result comes above Save and moves it.
 export async function save(page: Page): Promise<void> {
-  await page.click("[data-editor-save]");
+  await page.$eval("[data-editor-save]", (button) => (button as HTMLButtonElement).click());
   await page.waitForFunction(() => document.querySelector("[data-edit-side]")!.textContent!.includes("Saved on disk") && !document.querySelector<HTMLButtonElement>("[data-editor-save]")!.disabled);
 }
 

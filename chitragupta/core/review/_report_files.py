@@ -10,7 +10,7 @@ from typing import TypedDict
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.mtime import iso_modified
-from chitragupta.core.review._paths import report_dir
+from chitragupta.core.review._paths import report_dir, report_name
 
 KINDS = (
     "agenda",
@@ -35,7 +35,7 @@ class ReportFile(TypedDict):
 
 def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
     """The other file of the stem's report is not this draft's: neither of its files is listed."""
-    md, data = folder / f"{draft.stem}.{kind}.md", folder / f"{draft.stem}.{kind}.json"
+    md, data = (folder / report_name(draft, kind, suffix) for suffix in ("md", "json"))
     found = [path for path in (md, data) if path.is_file()]
     if review.filed_elsewhere(draft, data) is not None:
         found = []

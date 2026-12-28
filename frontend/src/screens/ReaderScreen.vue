@@ -20,6 +20,7 @@ import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useExplorerStore } from "@/stores/explorer";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
+import { useHoldWatch } from "@/workspace/hold";
 import { LAST_DRAFT_KEY } from "@/workspace/modes";
 
 // Loaded with this screen's first visit, with its windowed list.
@@ -44,6 +45,7 @@ watch(() => explorer.query.q, (q) => (text.value = q));
 const local = storageOf(window, "localStorage");
 const draft = ref<string | null>(readItem(local, LAST_DRAFT_KEY));
 const outline = useOutline(draft);
+useHoldWatch(() => draft.value);
 provide(OUTLINE, outline);
 watch(draft, (found) => found && writeItem(local, LAST_DRAFT_KEY, found));
 

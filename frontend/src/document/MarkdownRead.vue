@@ -3,11 +3,12 @@ import { computed, inject, onMounted, reactive, ref, shallowRef, watch } from "v
 
 import { dataUrlOf, getFigure } from "@/api/dossierFile";
 import { step } from "@/lib/roving";
+import { holderOf, useTableBoxes } from "@/lib/tableBoxes";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 
 import { onWords } from "./chosenBlock";
 import { CITE, citeListeners } from "./cited";
-import { chooseIn, citedLinesIn, type Focus, keepOnly, targetIn } from "./focus";
+import { chooseIn, citedLinesIn, keepOnly, targetIn } from "./focus";
 import { patchChildren } from "./patch";
 import { createReadFolds } from "./outlineFolds";
 import { applyTint, clearTint, type Tinted } from "./tint";
@@ -26,6 +27,8 @@ const props = defineProps<{
   shown?: readonly string[];
   // The text is an outline: its sections and picks fold, its picks at first.
   outline?: boolean;
+  lower?: number;
+  fields?: boolean;
   chosen?: number | null;
 }>();
 const emit = defineEmits<{ edit: [line: number]; chosen: [line: number | null]; scrolled: []; matched: [count: number] }>();
@@ -35,11 +38,12 @@ const citeHost = inject(CITE, null);
 const figures = reactive<Record<string, Figure>>({});
 const asked = new Set<string>();
 const root = ref<HTMLElement | null>(null);
+const reachTables = useTableBoxes(root);
 const cites = citeListeners(citeHost, root);
 const folds = props.outline ? createReadFolds(() => root.value!) : null;
 
-const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active }));
-const aimed = ref<Focus | null>(null);
+const rendered = computed(() => renderMarkdown(md, props.text, { titles: ledger.titles, unknown: new Set(props.unknown), figures, marked: props.marked, bare: citeHost?.active, untitled: citeHost?.active, lower: props.lower, fields: props.fields }));
+const aimed = ref<{ line: number | null; key: string } | null>(null);
 
 async function fetchFigure(path: string): Promise<void> {
   try {
@@ -62,7 +66,7 @@ watch(
 );
 
 function blocks(): HTMLElement[] {
-  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]:not([data-folded])")];
+  return [...root.value!.querySelectorAll<HTMLElement>(":scope > [data-line]:not([data-folded], [hidden])")];
 }
 
 // A redraw (the ledger's titles, a figure arriving) replaces only the blocks whose HTML it changes; focus inside a
@@ -89,6 +93,7 @@ function draw(): void {
   if (anchored) anchored.tabIndex = -1;
   if (!root.value!.contains(document.activeElement)) (anchored ?? block)?.focus({ preventScroll: true });
   focused = null;
+  reachTables();
   decorate();
 }
 watch(() => rendered.value.html, draw, { flush: "post" });
@@ -100,7 +105,7 @@ function lineOf(target: EventTarget | null): number | null {
 
 function onKeydown(event: KeyboardEvent): void {
   const all = blocks();
-  const index = all.indexOf(event.target as HTMLElement);
+  const index = all.indexOf(holderOf(event.target as HTMLElement));
   if (index === -1) return;
   if (event.key === "Enter") {
     event.preventDefault();

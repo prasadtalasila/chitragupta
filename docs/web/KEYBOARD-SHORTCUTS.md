@@ -28,7 +28,7 @@ narrower than 900px, the keys that focus a pane switch to its tab.
 | Focus the side pane: the steps, the Corpus menu or the results | `Ctrl+Shift+1` | `Ctrl+Shift+1` |
 | Focus the main pane: the step, the view or the paper | `Ctrl+Shift+2` | `Ctrl+Shift+2` |
 | Focus the Agent pane | `Ctrl+Shift+3` | `Ctrl+Shift+3` |
-| Hide or show the side pane: the steps, the Corpus menu, the results, or a dossier's files or a draft's reviews | `Ctrl+Shift+8` | `Ctrl+Shift+8` |
+| Hide or show the side pane: the steps, the Corpus menu, the results, or a dossier's files | `Ctrl+Shift+8` | `Ctrl+Shift+8` |
 | Hide or show the Agent pane | `Ctrl+Shift+9` | `Ctrl+Shift+9` |
 | Open or fold the console | ``Ctrl+Shift+` `` | ``Ctrl+Shift+` `` |
 

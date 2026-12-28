@@ -68,7 +68,7 @@ class TestRenderText:
         captured = capsys.readouterr()
         payload = build_diff(str(path), output_format="pdf")
         assert payload["notes"] == ["[pandoc] a note"]
-        shown = {**printed(payload, ("redline", "notes")), "notes": []}
+        shown = {**printed(payload, ("report_file", "redline", "notes")), "notes": []}
         document = json.dumps(shown, indent=2, ensure_ascii=False)
         assert captured.out == f"{document}\n"
         filed = (diff_review_dir() / "survey.diff.json").read_text(encoding="utf-8")

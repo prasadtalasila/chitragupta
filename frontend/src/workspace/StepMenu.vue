@@ -54,10 +54,10 @@ function move(event: KeyboardEvent): void {
             >
               <span aria-hidden="true" class="w-4 text-center">{{ markOf(found, entry, staleRender)?.icon }}</span>
               <span>{{ found.label }}</span>
-              <span v-if="asides?.[found.id]" data-step-aside class="text-muted-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs tabular-nums">
+              <span v-if="asides?.[found.id]" data-step-aside class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs tabular-nums">
                 <span class="sr-only">, </span>{{ asides[found.id] }}
               </span>
-              <span v-else-if="markOf(found, entry, staleRender)" class="text-muted-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="markOf(found, entry, staleRender)!.quiet && 'sr-only'">
+              <span v-else-if="markOf(found, entry, staleRender)" class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current=page]:text-accent-foreground ms-auto text-xs" :class="markOf(found, entry, staleRender)!.quiet && 'sr-only'">
                 <span class="sr-only">, </span>{{ markOf(found, entry, staleRender)!.words }}
               </span>
             </button>

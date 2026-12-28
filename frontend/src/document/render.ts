@@ -16,6 +16,10 @@ export interface ReadContext {
   // each key that has a place.
   bare?: boolean;
   untitled?: boolean;
+  // How many more levels down headings are announced, where the text sits under a heading of the page.
+  lower?: number;
+  // The text is kept evidence: each of its fields starts a line, its name set apart.
+  fields?: boolean;
 }
 
 interface Env extends MarkdownEnv {
@@ -32,6 +36,7 @@ const MARKER = /^<!--\s*figure:\s*(\S+?)\s*-->\s*$/;
 const CITEKEY = new RegExp(`@(${PANDOC_KEY})`, "gu");
 const OPENS = new RegExp(`@${PANDOC_KEY}`, "u");
 const BARE = new RegExp(`${NOT_EMAIL}@(${PANDOC_KEY})`, "uy");
+const FIELD = /^(relevance|claim|quote|support|figures \([^)]*\)):\s*/;
 const EXPLICIT = /\s*\{#([^\s}]+)[^}]*\}\s*$/;
 
 export function twinOf(path: string): string {
@@ -163,8 +168,23 @@ function autoAnchors(state: StateCore): void {
 
 // The screen's own heading is the page's h1, so a document's are announced one level below what they look like.
 function announceLower(state: StateCore): void {
+  const by = 1 + ((state.env as Env).context.lower ?? 0);
   for (const token of state.tokens) {
-    if (token.type === "heading_open") token.attrSet("aria-level", String(Math.min(Number(token.tag.slice(1)) + 1, 6)));
+    if (token.type === "heading_open") token.attrSet("aria-level", String(Math.min(Number(token.tag.slice(1)) + by, 6)));
+  }
+}
+
+function evidenceFields(state: StateCore): void {
+  if (!(state.env as Env).context.fields) return;
+  for (const { children } of state.tokens) {
+    children?.forEach((child, index) => {
+      const before = children[index - 1];
+      const found = child.type === "text" && (!before || before.type === "softbreak") ? FIELD.exec(child.content) : null;
+      if (!found) return;
+      if (before) before.type = "hardbreak";
+      child.type = "draft_field";
+      child.meta = { name: found[1]!, rest: child.content.slice(found[0].length) };
+    });
   }
 }
 
@@ -204,7 +224,12 @@ export function createRenderer(): MarkdownIt {
   md.core.ruler.after("inline", "draft_anchors", autoAnchors);
   md.core.ruler.after("inline", "draft_levels", announceLower);
   md.core.ruler.after("inline", "draft_places", locateCites);
+  md.core.ruler.push("draft_fields", evidenceFields);
   md.core.ruler.push("draft_lines", alignAndNumber);
+  md.renderer.rules.draft_field = (tokens, index) => {
+    const { name, rest } = tokens[index]!.meta as { name: string; rest: string };
+    return `<span class="draft-field">${escapeHtml(name)}</span> ${escapeHtml(rest)}`;
+  };
   md.renderer.rules.draft_hidden = () => "";
   md.renderer.rules.draft_cites = (tokens, index, _options, env) => {
     const inside = tokens[index]!.content;
@@ -243,6 +268,9 @@ export function createRenderer(): MarkdownIt {
     token.attrs = token.attrs!.filter(([name]) => name !== "data-line");
     return fence(tokens, index, options, env, self).replace(/^<pre/, () => `<pre data-line="${line}"`);
   };
+  // A table wider than the pane scrolls in a box of its own, which Tab reaches: the block is in the tab order only at times.
+  md.renderer.rules.table_open = (tokens, index) => `<div data-line="${tokens[index]!.attrGet("data-line")}"><div class="help-table" tabindex="0" role="region" aria-label="Table"><table>\n`;
+  md.renderer.rules.table_close = () => "</table></div></div>\n";
   return md;
 }
 

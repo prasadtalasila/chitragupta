@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import type { DossierStatusPayload, DriftEntry } from "@/api/generated/draft/dossier/status";
 
 import { ABSENT, answer, summary } from "./corpus-data";
+import { RESTORED } from "./steps-data";
 import { FAILING, FAILING_TITLE, PASSING, PASSING_TITLE } from "./draft-dom";
 
 export const OVERVIEW = "sample_dt_overview_2024";
@@ -62,7 +63,7 @@ export const LIST = {
   notes: [],
 };
 
-const CONFIRMED = { title: "Create the draft?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false };
+const CONFIRMED = { title: "Create the draft?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false, action: null, blocked: false };
 const CREATED = {
   payload: { verb: "draft dossier init", command: "c", version: "7.7.9", dossier: "content/dossiers/twin", created: [], fingerprinted: true, ledger: "l", style: null, language_set: null, draft_created: "content/drafts/twin.md", figure_conventions: false, stage: null, notes: [] },
   snapshot: null,
@@ -81,7 +82,7 @@ export const BOOKS = {
   notes: [],
 };
 
-export const INDEX = { drafts: [{ draft: PASSING, reports: 5, stale: 2 }, { draft: FAILING, reports: 0, stale: 0 }] };
+export const INDEX = { drafts: [{ draft: PASSING, reports: 5, stale: 2, filed_kinds: ["agenda", "coverage", "provenance", "support", "uncited"], stale_kinds: ["agenda", "support"] }, { draft: FAILING, reports: 0, stale: 0, filed_kinds: [], stale_kinds: [] }] };
 
 export interface Plan {
   books?: unknown;
@@ -92,6 +93,8 @@ export interface Plan {
   scope?: { status: number; body: unknown };
   ledgerAt?: (path: string) => unknown;
   init?: { status: number; body: unknown };
+  upload?: unknown;
+  restore?: { status: number; body: unknown };
 }
 
 type Held = Promise<never>;
@@ -107,11 +110,15 @@ export function landingServer(plan: Plan = {}) {
   const fetcher = vi.fn((path: string) => {
     if (path.startsWith("/api/corpus/ledger") && plan.ledgerAt) return answer(plan.ledgerAt(path));
     if (path === "/api/confirm") return answer(CONFIRMED);
+    if (path.startsWith("/api/draft/text?")) return answer({ draft: new URL(path, "http://x").searchParams.get("draft"), text: "# T\n", expect: "e".repeat(64) });
+    if (path === "/api/draft/dossier/file") return answer({ draft: "d", name: "scope.md", expect: "f".repeat(64), snapshot: null, agent_bound: false });
     if (path === "/api/draft/dossier/init/draft") return answer(plan.init?.body ?? CREATED, plan.init?.status ?? 200);
     if (path.startsWith("/api/corpus/ledger")) return pick(plan.ledger, { ...summary(), last_synced: TWO_DAYS_AGO });
     if (path.includes("steps=true")) return new Promise(() => undefined);
     if (path.startsWith("/api/draft/dossier/status")) return pick(plan.drift, driftAnswer());
     if (path.startsWith("/api/draft/dossier/list")) return pick(plan.list, LIST);
+    if (path.startsWith("/api/draft/dossier/backups/upload?")) return pick(plan.upload, null);
+    if (path === "/api/draft/dossier/restore/force") return answer(plan.restore?.body ?? RESTORED, plan.restore?.status ?? 200);
     if (path.startsWith("/api/draft/spec/status")) return pick(plan.books, BOOKS);
     if (path === "/api/review/index") return pick(plan.index, INDEX);
     if (path === "/api/agent/scope") return answer(plan.scope?.body ?? { scope: "draft" }, plan.scope?.status ?? 200);

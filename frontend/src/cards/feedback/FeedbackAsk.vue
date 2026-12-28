@@ -25,7 +25,7 @@ const sections = ref<Section[]>([]);
 const chosen = ref(0);
 const words = ref("");
 const problem = ref<string | null>(null);
-const handed = computed(() => agent.session?.binding?.draft === props.draft);
+const handed = computed(() => agent.holding === props.draft);
 
 const starts = (level: number) => (props.draft.endsWith(".tex") ? level <= DEEPEST_TEX : level >= FIRST_LEVEL);
 

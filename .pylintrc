@@ -15,10 +15,7 @@
 # ENFORCED. `.github/workflows/ci.yml`'s `lint` job runs
 # `pylint --rcfile=.pylintrc chitragupta scripts .claude/hooks` at a
 # binary zero-messages bar, and a finding fails the build -- see
-# DEVELOPER-AGENTS.md's "The linters, which are enforced" and
-# docs/TECHNICAL-DEBT.md's 5.1, which records the measured baseline this
-# was adopted from (9.50/10, 44 real findings once the deliberate
-# categories below were disabled) and the order they were cleared in.
+# DEVELOPER-AGENTS.md's "The linters, which are enforced".
 #
 # Read the exit code, not the score: pylint prints "rated at 10.00/10"
 # and still exits non-zero on a message it emitted, so a grep for the
@@ -145,8 +142,7 @@ disable=raw-checker-failed,
 
         # Everything below is a decision this repository has already
         # taken, not an oversight, and each was measured before being
-        # switched off -- see docs/TECHNICAL-DEBT.md's 5.1 for the
-        # baseline these came from. They are disabled here rather than
+        # switched off. They are disabled here rather than
         # inline so that the disable list and the debt register stay one
         # list instead of two (CODE-STANDARDS.md's build order, item 2).
 
@@ -175,7 +171,7 @@ disable=raw-checker-failed,
         too-few-public-methods,
 
         # Two are deliberate and documented; the third is registered as
-        # docs/TECHNICAL-DEBT.md's 5.1 and tracked there, which is where
+        # an open gap in docs/TECHNICAL-DEBT.md's Tier 5, which is where
         # a decision about it belongs.
         duplicate-code,
 
@@ -284,7 +280,7 @@ ignored-classes=optparse.Values,thread._local,_thread._local
 # genuine typo'd import inside chitragupta/core/corpus/enrich/ pass unnoticed only if the
 # typo'd name happened to exist. Naming the modules keeps import-error
 # live for everything else, including a misspelling of one of these.
-# fastapi, pydantic and uvicorn are the `webapp` extra's (#1262), for the same reason.
+# fastapi, pydantic, starlette and uvicorn are the `webapp` extra's (#1262), for the same reason.
 ignored-modules=bertopic,
                 chromadb,
                 docling,
@@ -298,6 +294,7 @@ ignored-modules=bertopic,
                 scipy,
                 sentence_transformers,
                 sklearn,
+                starlette,
                 torch,
                 umap,
                 uvicorn
@@ -416,9 +413,7 @@ good-names=i,
            # Context managers, deliberately lowercase: both are used as
            # `with pipeline_lock(...)` / `with interrupt_guard(...)`,
            # where PascalCase would read as a class being constructed
-           # rather than a block being entered. Named in
-           # docs/TECHNICAL-DEBT.md's 5.1 baseline as belonging here
-           # rather than being a finding to fix.
+           # rather than a block being entered.
            pipeline_lock,
            interrupt_guard
 

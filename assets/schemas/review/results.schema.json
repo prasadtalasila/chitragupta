@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/results",
+  "title": "ReviewResultsPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "review results",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CheckResult"
+      }
+    },
+    "others": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OtherReport"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "draft",
+    "checks",
+    "others",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CheckAuthor": {
+      "title": "CheckAuthor",
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "words": {
+          "type": "integer"
+        },
+        "equations": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "integer"
+        },
+        "figures": {
+          "type": "integer"
+        },
+        "kept": {
+          "type": "integer"
+        },
+        "share": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "author",
+        "words",
+        "equations",
+        "code",
+        "figures",
+        "kept",
+        "share",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "CheckFinding": {
+      "title": "CheckFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citekey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "line",
+        "section",
+        "citekey",
+        "text",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "CheckResult": {
+      "title": "CheckResult",
+      "type": "object",
+      "properties": {
+        "aid": {
+          "type": "string"
+        },
+        "said": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "slow": {
+          "type": "boolean"
+        },
+        "needs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chosen": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CheckFinding"
+          }
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CheckAuthor"
+          }
+        }
+      },
+      "required": [
+        "aid",
+        "said",
+        "modified",
+        "stale",
+        "slow",
+        "needs",
+        "chosen",
+        "files",
+        "findings",
+        "authors"
+      ],
+      "additionalProperties": false
+    },
+    "OtherReport": {
+      "title": "OtherReport",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "modified",
+        "stale",
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

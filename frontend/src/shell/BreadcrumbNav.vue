@@ -62,7 +62,7 @@ function titled(entry: { genre: string | null; title: string | null }, draft: st
   return [{ label: "Home", to: "/" }, { label: genreLabel(entry.genre), to: genre }, { label: entry.title ?? draft, to, long: true }];
 }
 
-// A draft's dossier or reviews: "Home ▸ genre ▸ title ▸ view", the title linking to the draft.
+// A draft's dossier: "Home ▸ genre ▸ title ▸ view", the title linking to the draft.
 function viewCrumbs(view: string): Crumb[] {
   const key = String(route.params.key);
   const listed = landing.dossiers.find((found) => found.name === key);
@@ -77,7 +77,7 @@ function bookCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book`, long: true }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), reviews: () => viewCrumbs("Reviews"), book: bookCrumbs };
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), book: bookCrumbs };
 
 const built = computed(() => BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? []);
 

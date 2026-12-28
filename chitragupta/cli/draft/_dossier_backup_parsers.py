@@ -1,10 +1,11 @@
-"""`dossier export`, `restore` and `rollback`'s parsers: the backup verbs."""
+"""`dossier export`, `backups`, `restore` and `rollback`'s parsers: the backup verbs."""
 
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 
 
 def add_backup_parsers(sub) -> None:
     _add_export_parser(sub)
+    _add_backups_parser(sub)
     _add_restore_parser(sub)
     _add_rollback_parser(sub)
 
@@ -12,7 +13,17 @@ def add_backup_parsers(sub) -> None:
 def _add_export_parser(sub) -> None:
     p_export = sub.add_parser("export", help="Back up drafts and dossiers to a tar.gz")
     p_export.add_argument("names", nargs="*", help="Draft names to include (default: everything)")
-    p_export.add_argument("--out", help="Archive path (default: drafts-<name>-<date>.tar.gz)")
+    p_export.add_argument(
+        "--out",
+        help="Archive path (default: drafts-<name>-<date>.tar.gz, with -v001 after the name for "
+        "--at, and -2 before .tar.gz if that name is taken)",
+    )
+    p_export.add_argument(
+        "--at",
+        metavar="REF",
+        help="Back up only this version of the one draft named: its number, label or directory "
+        "name (see `versions`). Not with --with-rendered",
+    )
     p_export.add_argument(
         "--with-rendered",
         action="store_true",
@@ -20,6 +31,16 @@ def _add_export_parser(sub) -> None:
         "of content/review/'s reports (large: PDFs)",
     )
     p_export.add_argument("--json", action="store_true", help=JSON_HELP)
+
+
+def _add_backups_parser(sub) -> None:
+    p_backups = sub.add_parser(
+        "backups", help="The backup files in the project folder, and what each holds"
+    )
+    p_backups.add_argument(
+        "draft", nargs="?", help=f"Only the backups that hold this draft. {DRAFT_PATH_HELP}"
+    )
+    p_backups.add_argument("--json", action="store_true", help=JSON_HELP)
 
 
 def _add_restore_parser(sub) -> None:

@@ -33,6 +33,8 @@ SPEC_SHOW = "/api/draft/spec/show"
 UNIT_STATUS = "/api/draft/unit/status"
 BOOK_STATUS = "/api/draft/book/status"
 VERSIONS = "/api/draft/dossier/versions"
+BACKUPS = "/api/draft/dossier/backups"
+UPKEEP = "/api/draft/dossier/upkeep"
 SECTIONS = "/api/draft/dossier/sections"
 BRIEF = "/api/draft/dossier/brief"
 ACRONYMS = "/api/draft/dossier/acronyms-suggest"
@@ -191,6 +193,23 @@ REVIEW_CASES = (
     ),
     _get(124, "/api/review/sources", {"draft": SURVEY}, "review", "sources", SURVEY),
     _get(124, "/api/review/sources", {"draft": MISSING}, "review", "sources", MISSING),
+    *(
+        _get(162, "/api/review/results", {"draft": d}, "review", "results", d)
+        for d in (SURVEY, TRUST, BOOK_TEX, MISSING)
+    ),
+    *(
+        _get(
+            162,
+            "/api/review/results",
+            {"draft": SURVEY, "aid": aid},
+            "review",
+            "results",
+            SURVEY,
+            "--aid",
+            aid,
+        )
+        for aid in ("provenance", "verbatim", "synthesis", "union")
+    ),
     _get(125, "/api/review/candidates", {"draft": SURVEY}, "review", "candidates", SURVEY),
     _get(125, "/api/review/candidates", {"draft": MISSING}, "review", "candidates", MISSING),
     *(
@@ -211,6 +230,15 @@ REVIEW_CASES = (
 
 DOSSIER_CASES = (
     *(_draft(17, VERSIONS, {"draft": d}, "dossier", "versions", d) for d in (SURVEY, MISSING)),
+    *(_draft(161, BACKUPS, {"draft": d}, "dossier", "backups", d) for d in (SURVEY, MISSING)),
+    _draft(161, BACKUPS, {}, "dossier", "backups"),
+    *(_draft(164, UPKEEP, {"draft": d}, "dossier", "upkeep", d) for d in (SURVEY, TRUST, MISSING)),
+    *(
+        _draft(
+            164, UPKEEP, {"draft": SURVEY, "job": job}, "dossier", "upkeep", SURVEY, "--job", job
+        )
+        for job in ("corpus", "renames", "unused", "wording", "acronyms")
+    ),
     _draft(19, SECTIONS, {"draft": SURVEY}, "dossier", "sections", SURVEY),
     _draft(
         19,
@@ -529,6 +557,10 @@ PROJECT_CASES = (
     _get(5, TOPICS, {"topic": "digital twin"}, "corpus", "topics", "--topic", "digital twin"),
     _get(5, TOPICS, {"topic": "no such topic"}, "corpus", "topics", "--topic", "no such topic"),
     _get(89, DOCTOR, {}, "doctor"),
+    *(
+        _get(163, "/api/figure/list", {"draft": d}, "figure", "list", d)
+        for d in (SURVEY, TRUST, MISSING)
+    ),
     _get(92, FIGURE_SYNC, {}, "figure", "sync", "--check"),
     *(
         _get(92, FIGURE_SYNC, {"paths": [f]}, "figure", "sync", f, "--check")

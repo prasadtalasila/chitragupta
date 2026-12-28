@@ -11,19 +11,13 @@ import StepView from "@/workspace/StepView.vue";
 
 import { answer, INTEROP, OVERVIEW } from "./corpus-data";
 import { mountWithApp, unmountAll } from "./helpers";
-import { choosePaper, pickNamed, sections, split } from "./outline-dom";
+import { choosePaper, pickNamed, sections, showAs, split } from "./outline-dom";
 import { settle } from "./paper-dom";
 import { FIRST, outlinePayload, outlineServer, picked, SECOND, sent, SURVEY } from "./outline-data";
 
 
 function body(): HTMLElement {
   return document.querySelector<HTMLElement>("[data-outline-body]")!;
-}
-
-async function showAs(view: string): Promise<void> {
-  document.querySelector<HTMLButtonElement>(`[data-outline-view="${view}"]`)!.click();
-  await vi.dynamicImportSettled();
-  await settle();
 }
 
 function count(fetcher: ReturnType<typeof outlineServer>, prefix: string): number {
@@ -46,7 +40,7 @@ describe("the outline pane", () => {
     expect(document.querySelector("[data-not-in-ledger]")!.closest("[data-pick-entry]")!.textContent).toContain(INTEROP);
     expect(document.querySelector("[data-pick-entry]")!.textContent).toContain("p. 1");
     expect([...document.querySelectorAll("[data-pick-entry]")][1]!.textContent).toContain("p. ?");
-    expect(document.querySelector("[data-split]")!.hasAttribute("data-tabbed")).toBe(false);
+    expect(document.querySelector("[data-outline-page]")!.hasAttribute("data-one")).toBe(false);
   });
 
   it("sets the cursor from a click into the route, and names it on Pick", async () => {

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 
-import { getDraftText } from "@/api/draftText";
 import type { StepsEntry } from "@/api/generated/draft/dossier/status";
 import { useShortcuts } from "@/composables/useShortcuts";
 import { useDraftKey } from "@/composables/useDraftKey";
-import { focusOf } from "@/document/focus";
+import { placeOf } from "@/document/focus";
 import { notADraft } from "@/lib/draftUrls";
 import { storageOf, writeItem } from "@/lib/storage";
 import PaneSection from "@/panes/PaneSection.vue";
@@ -14,6 +13,7 @@ import ScreenLayout from "@/shell/ScreenLayout.vue";
 import PaneCollapse from "@/shell/PaneCollapse.vue";
 import { useSidePane } from "@/shell/useSidePane";
 import { useAgentStore } from "@/stores/agent";
+import { useHoldsStore } from "@/stores/holds";
 import { useLayoutStore } from "@/stores/layout";
 import { usePointsStore } from "@/stores/points";
 import { useShellStore } from "@/stores/shell";
@@ -21,9 +21,10 @@ import { useRenderedStore } from "@/stores/rendered";
 import { useStepsStore } from "@/stores/steps";
 import { tokensKey, useTokensStore } from "@/stores/tokens";
 import { menuTotal } from "@/tokens/format";
-import { prepMarks, type Group, stepOf, unwritten } from "@/workspace/catalogue";
+import { type Group, mergedOf, prepMarks, stepOf, unwritten } from "@/workspace/catalogue";
 import StageChip from "@/workspace/StageChip.vue";
-import { LAST_DRAFT_KEY, type Mode, modeOf, OLD_STEPS } from "@/workspace/modes";
+import { useHold, useHoldWatch } from "@/workspace/hold";
+import { LAST_DRAFT_KEY, type Mode, modeOf } from "@/workspace/modes";
 import { ownTitle } from "@/workspace/ownTitle";
 import PrepStrip from "@/workspace/PrepStrip.vue";
 import { titleOnly } from "@/workspace/prep";
@@ -57,8 +58,12 @@ const entry = computed(() => load.value?.entry ?? null);
 const title = computed(() => entry.value?.title ?? (draft.value || key.value));
 const step = computed(() => stepOf(typeof route.query.step === "string" ? route.query.step : "") ?? stepOf("content")!);
 // The skeleton is there to be edited, so its step opens in Edit.
-const mode = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
-const focus = computed(() => focusOf(route.query));
+const asked = computed(() => (step.value.id === "skeleton" && route.query.mode === undefined ? "edit" : modeOf(route.query.mode)));
+const holds = useHoldsStore();
+const hold = useHold(() => draft.value);
+useHoldWatch(() => draft.value, false);
+const mode = computed(() => hold.mode(asked.value));
+const focus = computed(() => placeOf(route.query));
 const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value)).length);
 const ticks = useTicks(draft);
 const text = ref<string | null>(null);
@@ -71,7 +76,7 @@ const awaited = computed(() => (load.value?.state ?? "loading") === "loading");
 const titled = computed(() => step.value.id === "content" && !unwritten(stage.value) && (entry.value ? ownTitle(draft.value, entry.value.title) : awaited.value));
 const settling = computed(() => (stage.value === "skeleton" ? points.toSettle(draft.value) : 0));
 const marks = computed(() => prepMarks(entry.value));
-const handed = computed(() => agent.session?.binding?.draft === draft.value);
+const handed = computed(() => agent.holding === draft.value);
 const staleRender = computed(() => rendered.drafts[draft.value]?.files?.stale ?? false);
 const tokensShown = computed(() => step.value.id === "tokens" || ticks.ticked.value.includes("tokens"));
 const asides = computed(() => ({
@@ -82,7 +87,7 @@ const side = computed(() => ({ load: load.value, entry: entry.value, ticked: tic
 
 async function loadText(found: string): Promise<void> {
   try {
-    const loaded = await getDraftText(found);
+    const loaded = await holds.read(found);
     if (found === draft.value) [text.value, textStage.value] = [loaded.text, loaded.stage ?? null];
   } catch {
     if (found === draft.value) text.value = null;
@@ -96,15 +101,23 @@ function refresh(found: string): void {
   if (tokensShown.value) void tokens.refresh("session", found);
 }
 
+// The address asked for while the page is still on its way there: a second change builds on the first.
+let going: LocationQueryRaw | null = null;
 function setQuery(changes: Record<string, string | undefined>): void {
-  void router.replace({ path: route.path, query: { ...route.query, ...changes } });
+  const query = { ...(going ?? route.query), ...changes };
+  going = query;
+  void router.replace({ path: route.path, query }).finally(() => {
+    if (going === query) going = null;
+  });
 }
 
-// A link from before the workspace names the old screen's stage; it is the step that stage became.
+// A link to a step that is gone. The version it named was for that step's form, which went with it.
 watch(
   () => route.query.step,
   (asked) => {
-    if (typeof asked === "string" && asked in OLD_STEPS && OLD_STEPS[asked] !== asked) setQuery({ step: OLD_STEPS[asked] });
+    const merged = typeof asked === "string" ? mergedOf(asked) : null;
+    if (merged) setQuery({ against: undefined, version: undefined, ...merged.opens });
+    if (asked === "checks" && route.query.check === "figure") setQuery({ step: "figures", check: undefined });
   },
   { immediate: true },
 );
@@ -139,13 +152,20 @@ watch(
 );
 
 function choose(next: Mode): void {
+  if (hold.held.value && next !== "read") return hold.tell(step.value.file);
   setQuery({ mode: next === "read" && step.value.id !== "skeleton" ? undefined : next });
 }
 
+// The address leaves Edit too, so the page stays in Read once the draft is taken back.
+watch([hold.held, asked], ([held, now]) => held && now !== "read" && choose("read"), { immediate: true });
+
 // On the narrow tier the step's view is the Draft tab, which no `pane` opens, so choosing a step goes there.
-function select(id: string): void {
+function select(id: string, opens: Readonly<Record<string, string>> = {}): void {
   shell.corpusDrawerOpen = false;
-  setQuery({ step: id, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined) });
+  // A line with no citekey was a finding's, shown once.
+  const line = focus.value?.key ? {} : { line: undefined };
+  // Retrieval lies over the outline where both do not fit, so choosing Outline shows the outline.
+  setQuery({ step: id, part: undefined, retrieval: undefined, ...opens, pane: layout.tier === "narrow" ? undefined : (route.query.pane as string | undefined), ...line });
 }
 
 function openGroup(group: Group): void {
@@ -190,7 +210,7 @@ useShortcuts((action) => {
         <template #start><UsageBack /></template>
         <template v-if="stage && step.id !== 'skeleton'" #end><StageChip :stage="stage" /></template>
         <PrepStrip v-if="draft" :draft="draft" :marks="marks" :title-only="bare" :bound="handed" :planned="stage === 'skeleton-planned'" @select="select" />
-        <StepView v-if="draft" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" @select="select" @mode="choose" @changed="refresh(draft)" />
+        <StepView v-if="draft && (hold.known.value || asked === 'read')" :key="draft" ref="shown" :step="step" :draft="draft" :entry="entry" :mode="mode" :focus="focus" :stage="stage" :bare="bare" @select="select" @mode="choose" @changed="refresh(draft)" />
         <p v-else role="status" class="text-sm">Loading the draft…</p>
       </PaneSection>
     </template>

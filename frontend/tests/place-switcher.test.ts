@@ -10,7 +10,8 @@ import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./paper-dom";
 import { hrefOf, texts } from "./usage-data";
 
-const INDEX = { drafts: [{ draft: "a.md", reports: 4, stale: 1 }, { draft: "b.md", reports: 2, stale: 0 }, { draft: "c.md", reports: 9, stale: 3 }] };
+const count = (draft: string, reports: number, stale: number) => ({ draft, reports, stale, filed_kinds: [], stale_kinds: [] });
+const INDEX = { drafts: [count("a.md", 4, 1), count("b.md", 2, 0), count("c.md", 9, 3)] };
 
 function serveIndex(answer: unknown = INDEX) {
   return vi.spyOn(reviewFiles, "getReviewIndex").mockImplementation(() => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer as typeof INDEX)));
@@ -34,8 +35,7 @@ afterEach(() => {
 
 describe("the places", () => {
   it("puts drafts and books under Home and papers under Corpus", () => {
-    expect((["landing", "draft", "book", "dossier", "review", "corpus", "reader", "activity"] as const).map(placeOf)).toEqual([
-      "home",
+    expect((["landing", "draft", "book", "dossier", "corpus", "reader", "activity"] as const).map(placeOf)).toEqual([
       "home",
       "home",
       "home",

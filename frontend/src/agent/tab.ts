@@ -4,6 +4,8 @@ import { readItem, removeItem, storageOf, writeItem } from "@/lib/storage";
 export const TAB_KEY = "chitragupta.agent.tab";
 export const SESSION_KEY = "chitragupta.agent.session";
 export const CHOICE_KEY = "chitragupta.agent.choice";
+// Written when this tab's agent takes or lets go of a draft, so the browser's other tabs ask the server again.
+export const HOLD_KEY = "chitragupta.hold";
 
 // The server's rule for a tab key.
 const TAB = /^[A-Za-z0-9-]{1,64}$/;
@@ -30,6 +32,10 @@ export function savedSession(win: Window): string | null {
 
 export function saveSession(win: Window, id: string): void {
   writeItem(tabStorage(win), SESSION_KEY, id);
+}
+
+export function sayHold(win: Window): void {
+  writeItem(storageOf(win, "localStorage"), HOLD_KEY, String(Date.now()));
 }
 
 export function forgetSession(win: Window): void {

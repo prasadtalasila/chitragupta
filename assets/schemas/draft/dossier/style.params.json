@@ -17,12 +17,12 @@
       "dest": "from_spec",
       "flag": "--from",
       "kind": "str",
-      "many": false,
+      "many": true,
       "required": false,
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "The example papers: collection \"<name>\" or a comma-separated citekey list"
+      "help": "The example papers: collection \"<name>\" or a comma-separated citekey list (repeatable; a paper named twice counts once)"
     },
     {
       "dest": "check",

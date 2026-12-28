@@ -4,7 +4,8 @@ import { join } from "node:path";
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { clearConsole, clickText, confirmWrite, foldConsole, go, launchSample, logged, openWide, READ, shot, SHOTS, size, SLOW, TOOLBAR, VIEW, WEB } from "./docs-shots";
+import { waitUntilTheTextIsDrawnAndNoCheckIsRunning } from "./cards-level";
+import { clearConsole, clickText, confirmWrite, foldConsole, go, launchSample, logged, openWide, READ, shot, SHOTS, size, SLOW, TOOLBAR, WEB } from "./docs-shots";
 import { type App, textOf } from "./harness";
 import { clickTool } from "./page-checks";
 
@@ -93,9 +94,10 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
 
   it("snapshots, then edits line 8 and saves through the gate", { timeout: SLOW }, async () => {
     before = chapter();
-    await go(page, `${DRAFT}?step=snapshot`, "[data-run-form] #command-field-label");
-    await page.type("[data-run-form] #command-field-label", "before my edit");
-    await page.click("[data-run-form] button[type=submit]");
+    await go(page, `${DRAFT}?step=versions`, "[data-versions-snapshot]");
+    await page.click("[data-versions-snapshot]");
+    await page.waitForSelector('[data-confirm-write] input[name="label"]');
+    await page.type('[data-confirm-write] input[name="label"]', "before my edit");
     await confirmWrite(page);
     await logged(page, "Label: before my edit");
     await clearConsole(page);
@@ -111,6 +113,7 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
     await textOf(page, "[data-edit-side]", "Saved on disk");
     await textOf(page, "[data-result-line]", "All 4 citations are in your corpus.");
     expect(chapter()).toContain(`no value at all.${SENTENCE}`);
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-edit-side]");
     await shot(page, WEB, "tutorial-edit-desktop");
   });
 
@@ -120,10 +123,8 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
       const row = rows.find((found) => found.textContent?.includes("before my edit"))!;
       [...row.querySelectorAll("button")].find((button) => button.textContent?.includes("Roll back"))!.click();
     });
-    await page.waitForFunction((view) => document.querySelector<HTMLInputElement>(`${view} [data-run-form] input`)?.value.startsWith("001"), {}, VIEW);
-    await page.click(`${VIEW} [data-run-form] button[type=submit]`);
     await confirmWrite(page);
-    await logged(page, "Performed: true");
+    await page.waitForSelector("[data-versions] [data-version][data-new]");
     expect(chapter()).toBe(before);
   });
 
