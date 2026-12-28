@@ -5,7 +5,7 @@ import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { type App, atWidth, launch, sendSteps as send, seriousViolations, textOf } from "./harness";
-import { clickTool } from "./page-checks";
+import { clickTool, draftTools, saying } from "./page-checks";
 
 const PANE = '[data-pane="agent"]';
 const CARD = '[role="alertdialog"]';
@@ -31,9 +31,11 @@ async function gateMark(page: Page, mark: string): Promise<void> {
 }
 
 async function agentMenu(page: Page, item: string): Promise<void> {
-  await page.locator("[data-agent-menu]").click();
-  await page.waitForSelector(item);
-  await page.locator(item).click();
+  const press = async () => {
+    await page.locator("[data-agent-menu]").click();
+    await page.locator(item).click();
+  };
+  await saying(page, press(), draftTools);
 }
 
 function count(page: Page, selector: string): Promise<number> {

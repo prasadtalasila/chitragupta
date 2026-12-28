@@ -10,7 +10,7 @@ import { copySample, installedAs, type SampleOptions } from "./sample-copy";
 import { serverUrl, stop } from "./server-life";
 import { scratchXdg } from "./xdg";
 
-import { goToStart, reportInText, watchProblems } from "./page-checks";
+import { goToStart, pressWhatShows, reportInText, watchProblems } from "./page-checks";
 
 export { stop } from "./server-life";
 
@@ -161,6 +161,7 @@ export async function watchedPage(browser: Browser, problems: string[], expected
   const context = await browser.createBrowserContext(downloads ? { downloadBehavior: { policy: "allow", downloadPath: downloads } } : {});
   const page = await context.newPage();
   await reportInText(page);
+  pressWhatShows(page);
   watchProblems(page, problems, expected);
   return page;
 }
