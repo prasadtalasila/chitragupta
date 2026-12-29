@@ -12,7 +12,7 @@ VERBS = {"list": listing, "get": get, "set": setting, "wizard": wizard}
 def build_parser() -> ClickParser:
     parser = ClickParser(
         prog=prog_for("config"),
-        description="Read and change config.toml. A change rewrites the file, without your comments.",
+        description="Read and change config.toml. A change rewrites it, without your comments.",
     )
     verbs = parser.add_subparsers(dest="verb", required=True)
     for module in VERBS.values():

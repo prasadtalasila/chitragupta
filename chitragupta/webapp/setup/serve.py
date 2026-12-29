@@ -96,7 +96,8 @@ def _serve_locked(requested: int, open_browser: bool, directory: Path, root: Pat
             root=root,
             done=functools.partial(finish, directory),
         )
-        print(f"chitragupta webapp setup: {url}\nIt stops after you save, or with Ctrl-C.", flush=True)
+        said = f"chitragupta webapp setup: {url}\nIt stops after you save, or with Ctrl-C."
+        print(said, flush=True)
         opener = None if not open_browser else (lambda: _launch.open_browser(page))
         _server.serve(app, sock, on_started=opener)
     except KeyboardInterrupt:

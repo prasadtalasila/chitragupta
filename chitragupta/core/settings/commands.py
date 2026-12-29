@@ -126,9 +126,7 @@ def build_config_set(
     edits = dict(zip(pairs[::2], pairs[1::2]))
     current = file.read(root)
     review = checks.review(root, current, edits)
-    return _confirmed_save(
-        root, edits, current.stamp, review, (lambda _: True) if yes else confirm
-    )
+    return _confirmed_save(root, edits, current.stamp, review, (lambda _: True) if yes else confirm)
 
 
 def _answer(setting: Setting, value: str, ask: Ask) -> str | None:

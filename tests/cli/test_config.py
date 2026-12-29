@@ -24,16 +24,18 @@ def env(project, **extra):
 
     drop = {s.env for s in settings.SETTINGS} | {"CONFIG_PATH"}
     kept = {k: v for k, v in os.environ.items() if k not in drop}
-    return kept | {
-        "CHITRAGUPTA_PROJECT": str(project),
-        "XDG_STATE_HOME": str(project.parent / "state"),
-    } | extra
+    return (
+        kept
+        | {
+            "CHITRAGUPTA_PROJECT": str(project),
+            "XDG_STATE_HOME": str(project.parent / "state"),
+        }
+        | extra
+    )
 
 
 def run(project, *argv, stdin="", **extra):
-    return run_python(
-        "-m", "chitragupta", "config", *argv, env=env(project, **extra), input=stdin
-    )
+    return run_python("-m", "chitragupta", "config", *argv, env=env(project, **extra), input=stdin)
 
 
 def saved(project):
@@ -64,7 +66,10 @@ def test_set_saves_every_pair_or_none(project):
     result = run(project, "set", "parser.backend", "docling", "retrieval.b", "9", "--yes")
     assert result.returncode == 1 and "retrieval.b" in result.stderr
     assert (project / "config.toml").read_text(encoding="utf-8") == ""
-    assert run(project, "set", "parser.backend", "docling", "retrieval.b", "0.5", "--yes").returncode == 0
+    assert (
+        run(project, "set", "parser.backend", "docling", "retrieval.b", "0.5", "--yes").returncode
+        == 0
+    )
     assert saved(project) == {"parser": {"backend": "docling"}, "retrieval": {"b": 0.5}}
 
 

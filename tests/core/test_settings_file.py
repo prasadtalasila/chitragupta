@@ -7,7 +7,7 @@ from chitragupta.core import security_log, settings
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.settings import checks, file, save
 
-TEXT = ["a \"b\"", "C:\\papers\\x.bib", "two\nlines", "bibliografía.bib", "a\x7fb"]
+TEXT = ['a "b"', "C:\\papers\\x.bib", "two\nlines", "bibliografía.bib", "a\x7fb"]
 
 
 @pytest.fixture(name="project")

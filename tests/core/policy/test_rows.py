@@ -6,7 +6,18 @@ import pytest
 from chitragupta.core.policy import display, rows
 from tests.conftest import REPO_ROOT
 
-ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98, 131, 137,
+ALWAYS_DENIED = {
+    1,
+    2,
+    3,
+    86,
+    87,
+    88,
+    90,
+    97,
+    98,
+    131,
+    137,
     168,
     169,
 }

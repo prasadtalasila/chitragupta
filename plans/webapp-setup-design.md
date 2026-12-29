@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 MD040 MD060 -->
+
 # Webapp setup mode: design
 
 Status: approved.

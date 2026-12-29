@@ -1,3 +1,5 @@
+"""What one `config.toml` setting is."""
+
 from dataclasses import dataclass
 from typing import Literal
 

@@ -1,4 +1,4 @@
-"""The setup server's three routes and its page. The webapp's own middleware checks every request."""
+"""The setup server's three routes and its page, behind the webapp's own middleware."""
 
 import threading
 from collections.abc import Callable

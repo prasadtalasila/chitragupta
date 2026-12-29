@@ -90,7 +90,9 @@ def test_an_unknown_name_is_refused():
 
 
 def test_importing_the_list_does_not_load_configuration():
-    script = "import sys, chitragupta.core.settings; print('chitragupta.core.config' in sys.modules)"
+    script = (
+        "import sys, chitragupta.core.settings; print('chitragupta.core.config' in sys.modules)"
+    )
     assert run_python("-c", script, check=True).stdout.strip() == "False"
 
 

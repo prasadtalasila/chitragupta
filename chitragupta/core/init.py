@@ -85,7 +85,9 @@ EMPTY_DIRS = (
     "content/rendered",
 )
 
-TOP_LEVEL = frozenset({CONFIG_DEST, CONFIG_EXAMPLE, *COPY_VERBATIM, *HARNESS_TREES} | {"papers", "content"})
+TOP_LEVEL = frozenset(
+    {CONFIG_DEST, CONFIG_EXAMPLE, *COPY_VERBATIM, *HARNESS_TREES, "papers", "content"}
+)
 
 # What release.py's zip ships that `init` deliberately does not scaffold.
 DELIBERATE_DIFFERENCES = frozenset(
