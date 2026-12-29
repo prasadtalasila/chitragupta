@@ -2,8 +2,14 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._declare_author import DossierDeclareAuthorPayload, counted
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier._declare_author import (
+    DossierDeclareAuthorPayload,
+    build_dossier_declare_author,
+    counted,
+)
+from chitragupta.core.refusals import Refusal
 
 
 def declare_author_lines(payload: DossierDeclareAuthorPayload) -> Iterator[Line]:
@@ -21,5 +27,11 @@ def declare_author_lines(payload: DossierDeclareAuthorPayload) -> Iterator[Line]
         )
 
 
-def render_declare_author(payload: DossierDeclareAuthorPayload) -> str:
-    return stdout_of(declare_author_lines(payload))
+COMMANDS = {
+    "declare-author": Command(
+        build_dossier_declare_author,
+        lambda a: build_dossier_declare_author(a.draft, a.author, at=a.at, unrecorded=a.unrecorded),
+        declare_author_lines,
+        {Refusal: ERROR},
+    ),
+}

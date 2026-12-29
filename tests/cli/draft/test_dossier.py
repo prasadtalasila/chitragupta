@@ -5,9 +5,7 @@ import tarfile
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_archive import render_export, render_restore, render_rollback
-from chitragupta.cli.draft._dossier_declare_author import render_declare_author
-from chitragupta.cli.draft._dossier_status import render_status
+from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.core import config
 from chitragupta.core import acronyms
 from chitragupta.core.draft import dossier
@@ -223,7 +221,7 @@ class TestCli:
             "left": ["content/drafts/figures/new.tex"],
             "saved_as": "004-before-rollback-x",
         }
-        text = render_rollback(payload)
+        text = RENDERS["rollback"](payload)
         assert "    content/f09.md\n    ... and 2 more\n" in text
         assert (
             "  1 file(s) made since, left as they are\n    content/drafts/figures/new.tex\n" in text
@@ -239,7 +237,9 @@ class TestCli:
             "restore": [],
             "left": [],
         }
-        assert f"dossier rollback {quoted(draft)} 001-sent --force\n" in render_rollback(rollback)
+        assert f"dossier rollback {quoted(draft)} 001-sent --force\n" in RENDERS["rollback"](
+            rollback
+        )
         restore = {
             "archive": archive,
             "content_dir": "content",
@@ -250,9 +250,9 @@ class TestCli:
             "tokens_add": 0,
             "tokens_present": 0,
         }
-        assert f"dossier restore {quoted(archive)} --force\n" in render_restore(restore)
+        assert f"dossier restore {quoted(archive)} --force\n" in RENDERS["restore"](restore)
         export = {"archive": archive, "count": 1, "size": 1024, "tokens_lines": 0}
-        assert f"dossier restore {quoted(archive)} --force\n" in render_export(export)
+        assert f"dossier restore {quoted(archive)} --force\n" in RENDERS["export"](export)
 
     def test_export_with_nothing_to_export_exits_nonzero(self, isolated_config, capsys):
         assert dossier_cli.main(["export"]) == 1
@@ -355,7 +355,7 @@ class TestDriftCollectionScoping:
         assert report.candidates == []
         assert report.clean is False
         assert report.as_dict()["unresolved_collections"] == ["Digital twins > Modelling"]
-        out = render_status(drift_payload(report))
+        out = RENDERS["status"](drift_payload(report))
         assert "1 recorded collection(s) no longer resolve" in out
         assert "Digital twins > Modelling" in out
 
@@ -1007,7 +1007,7 @@ def test_restore_says_which_journals_it_joins(performed, said):
     }
 
     line = f"  1 authorship journal(s) {said}, keeping every line here\n"
-    assert line in render_restore(payload)
+    assert line in RENDERS["restore"](payload)
 
 
 def _refused(capsys, args, message, code):
@@ -1108,4 +1108,4 @@ class TestDeclareAuthor:
 
     def test_one_unit_is_singular(self):
         payload = {"draft": "d.md", "author": "ben", "snapshot": None, "units": 1, "steps": 1}
-        assert render_declare_author(payload) == "Declared ben the author of 1 unit of d.md.\n"
+        assert RENDERS["declare-author"](payload) == "Declared ben the author of 1 unit of d.md.\n"

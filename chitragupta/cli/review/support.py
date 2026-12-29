@@ -3,7 +3,6 @@
 import argparse
 from functools import partial
 
-from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.refusals import ToolMissing
 from chitragupta.core.review.claim_support import (
@@ -19,25 +18,12 @@ REFUSALS = {ToolMissing: ("support: not run -- ", "stderr")}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    if parser is None:
-        parser = ClickParser(
-            description="Does the cited source actually entail the claim citing it?",
-        )
-    parser.add_argument("draft", help="Path to the draft to check")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
+    return _emit.report_parser(
+        parser,
+        "Does the cited source actually entail the claim citing it?",
+        draft="Path to the draft to check",
+        printed="findings",
     )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:

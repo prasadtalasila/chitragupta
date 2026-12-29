@@ -2,9 +2,15 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, err, out, stdout_of
-from chitragupta.core.draft.dossier._prune import DossierPrunePayload
-from chitragupta.core.draft.dossier._renames import DossierApplyRenamesPayload
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, err, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._prune import DossierPrunePayload, build_dossier_prune
+from chitragupta.core.draft.dossier._renames import (
+    DossierApplyRenamesPayload,
+    build_dossier_apply_renames,
+)
+from chitragupta.core.refusals import NotFound
 
 
 def apply_renames_lines(payload: DossierApplyRenamesPayload) -> Iterator[Line]:
@@ -24,10 +30,6 @@ def apply_renames_lines(payload: DossierApplyRenamesPayload) -> Iterator[Line]:
         )
 
 
-def render_apply_renames(payload: DossierApplyRenamesPayload) -> str:
-    return stdout_of(apply_renames_lines(payload))
-
-
 def prune_lines(payload: DossierPrunePayload) -> Iterator[Line]:
     if not payload["results"]:
         yield out(f"{payload['draft']}: nothing recorded-but-uncited to prune.\n")
@@ -38,5 +40,17 @@ def prune_lines(payload: DossierPrunePayload) -> Iterator[Line]:
         yield out("Dry run -- pass --apply to write.\n")
 
 
-def render_prune(payload: DossierPrunePayload) -> str:
-    return stdout_of(prune_lines(payload))
+COMMANDS = {
+    "apply-renames": Command(
+        build_dossier_apply_renames,
+        lambda a: build_dossier_apply_renames(a.draft),
+        apply_renames_lines,
+        {DossierError: ERROR},
+    ),
+    "prune": Command(
+        build_dossier_prune,
+        lambda a: build_dossier_prune(a.draft, a.citekey, apply=a.apply),
+        prune_lines,
+        {NotFound: ("", "stdout"), DossierError: ERROR},
+    ),
+}

@@ -3,9 +3,8 @@ import shutil
 
 import pytest
 
-from chitragupta.cli.draft import _dossier_reads
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_discover import render_discover
+from chitragupta.cli.draft._dossier_run import COMMANDS, RENDERS
 from chitragupta.core import config
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.policy.actions import Command
@@ -45,10 +44,8 @@ def test_cli_text_ends_with_gaps(project, capsys):  # noqa: F811
 
 def test_render_reads_the_payload_alone(project, tmp_path, monkeypatch):  # noqa: F811
     args = dossier_cli.build_parser().parse_args(["discover", "--paper", SYNC])
-    payload = _dossier_reads.ARGS["discover"](args)
-    assert_renders_from_its_payload(
-        _dossier_reads.RENDERS["discover"], payload, tmp_path, monkeypatch
-    )
+    payload = COMMANDS["discover"].call(args)
+    assert_renders_from_its_payload(RENDERS["discover"], payload, tmp_path, monkeypatch)
 
 
 def test_cli_blank_answers(project, capsys):  # noqa: F811
@@ -198,6 +195,6 @@ def test_paper_text_skips_empty_judgements_and_missing_topics(project):  # noqa:
     for row in payload["rows"]:
         for judged in row["judgements"]:
             judged["claim"] = judged["reason"] = ""
-    text = render_discover(payload)
+    text = RENDERS["discover"](payload)
     assert "kept:" not in text
     assert "topics:" not in text

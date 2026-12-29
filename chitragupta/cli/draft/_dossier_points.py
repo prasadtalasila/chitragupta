@@ -3,7 +3,8 @@
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_headings import mismatch_lines
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 from chitragupta.core.draft.dossier._points_markers import LABELS, Kind
 from chitragupta.core.draft.dossier._points_command import (
@@ -12,8 +13,10 @@ from chitragupta.core.draft.dossier._points_command import (
     PointPair,
     PointsReport,
     UnsupportedEntry,
+    build_dossier_points,
 )
 from chitragupta.core.draft.dossier._points_compare import NOTES
+from chitragupta.core.refusals import Refusal
 
 _LABEL_OF = {kind: label for label, kind in LABELS.items()}
 _FAULTS = {
@@ -143,5 +146,11 @@ def points_lines(payload: DossierPointsPayload) -> Iterator[Line]:
     yield from changes_lines(payload)
 
 
-def render_points(payload: DossierPointsPayload) -> str:
-    return stdout_of(points_lines(payload))
+COMMANDS = {
+    "points": Command(
+        build_dossier_points,
+        lambda a: build_dossier_points(a.draft, sum(a.settle or [], [])),
+        points_lines,
+        {Refusal: ERROR},
+    ),
+}

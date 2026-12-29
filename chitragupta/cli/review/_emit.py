@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.cli._run import Style, print_refusal, render_event, with_dispatched
+from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events, install, results, review
 from chitragupta.core.refusals import Refusal
 
@@ -28,6 +29,31 @@ FORMATS_HELP = (
 
 def add_formats(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--formats", default="md,tex,pdf", help=FORMATS_HELP)
+
+
+def report_parser(
+    parser: argparse.ArgumentParser | None, description: str, *, draft: str, printed: str
+) -> argparse.ArgumentParser:
+    """For an aid with no option of its own; `printed` is what `--json` prints. The description
+    goes only to a parser made here, as the dispatcher's subparser has none.
+    """
+    if parser is None:
+        parser = ClickParser(description=description)
+    parser.add_argument("draft", help=draft)
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help=f"Print the {printed} as JSON instead of as text. "
+        "--write files it beside the report either way.",
+    )
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="Also write the report to content/review/, mirroring the "
+        "draft's path. Off by default: printing is the usual use.",
+    )
+    add_formats(parser)
+    return parser
 
 
 def formats(args: argparse.Namespace) -> list[str]:

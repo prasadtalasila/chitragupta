@@ -2,10 +2,16 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 from chitragupta.cli.draft._dossier_points import add_points_parser, changes_lines, listed_count
-from chitragupta.core.draft.dossier._stage_command import SETTABLE, DossierStagePayload
+from chitragupta.core.draft.dossier._stage_command import (
+    SETTABLE,
+    DossierStagePayload,
+    build_dossier_stage,
+)
+from chitragupta.core.refusals import Refusal
 
 
 def _add_stage_parser(sub) -> None:
@@ -55,5 +61,11 @@ def stage_lines(payload: DossierStagePayload) -> Iterator[Line]:
     yield from changes_lines(points)
 
 
-def render_stage(payload: DossierStagePayload) -> str:
-    return stdout_of(stage_lines(payload))
+COMMANDS = {
+    "stage": Command(
+        build_dossier_stage,
+        lambda a: build_dossier_stage(a.draft, a.stage),
+        stage_lines,
+        {Refusal: ERROR},
+    ),
+}

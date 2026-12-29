@@ -6,7 +6,6 @@ one the click carries.
 import asyncio
 import inspect
 import json
-import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
@@ -49,7 +48,7 @@ class WriteRoute:
     @property
     def unprinted(self) -> tuple[str, ...]:
         """The payload's keys `--json` does not print yet, which a route returns all the same."""
-        return getattr(sys.modules[self.builder.__module__], "NOT_YET_PRINTED", ())
+        return results.unprinted(self.builder)
 
     @property
     def slow(self) -> bool:

@@ -6,14 +6,16 @@ from typing import Any
 from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_drift import drift_lines
 from chitragupta.cli.draft._dossier_headings import mismatch_lines
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.cli.draft._dossier_steps import steps_lines
-from chitragupta.core.draft.dossier import EVIDENCE_MD, REJECTED_MD
+from chitragupta.core.draft.dossier import EVIDENCE_MD, REJECTED_MD, DossierError
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, status_lines
 from chitragupta.core.draft.dossier._stage import next_step
-from chitragupta.core.draft.dossier._status import DossierStatusPayload
+from chitragupta.core.draft.dossier._status import DossierStatusPayload, build_dossier_status
 from chitragupta.core.draft.dossier._status_entries import StatusEntry
 from chitragupta.core.draft.dossier._versions_summary import VersionsSummary
+from chitragupta.core.refusals import UsageRefused
 
 
 def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
@@ -49,10 +51,6 @@ def dossier_status_lines(payload: DossierStatusPayload) -> Iterator[Line]:
     yield out("\n")
     yield from _drift(report, payload["ledger"])
     yield from _fingerprint(report["fingerprint"])
-
-
-def render_status(payload: DossierStatusPayload) -> str:
-    return stdout_of(dossier_status_lines(payload))
 
 
 def _stage(report: StatusEntry) -> Iterator[Line]:
@@ -188,3 +186,13 @@ def _fingerprint(report: dict[str, Any] | None) -> Iterator[Line]:
     yield out("\n")
     for line in status_lines(Staleness(**report)):
         yield out(f"{line}\n")
+
+
+COMMANDS = {
+    "status": Command(
+        build_dossier_status,
+        lambda a: build_dossier_status(a.draft, all_dossiers=a.all, steps=a.steps, as_json=a.json),
+        dossier_status_lines,
+        {UsageRefused: ERROR, DossierError: ERROR},
+    ),
+}

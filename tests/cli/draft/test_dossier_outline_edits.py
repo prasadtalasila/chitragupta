@@ -4,7 +4,7 @@ import shlex
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_outline_edits import render_rename_heading
+from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from tests.cli._same_dict import assert_same_dict
 from tests.skeleton_kit import SYNC, baselined, edit
@@ -61,7 +61,7 @@ def test_a_file_still_to_be_placed_is_printed(draft, capsys):
     argv = ["rename-heading", draft, "--from", STATE, "--to", "Author's State", "--json"]
     document = json.loads(printed(capsys, *argv))
     left = [{"path": "content/x", "reason": "held"}]
-    text = render_rename_heading(document | {"figures": 0, "unplaced": left})
+    text = RENDERS["rename-heading"](document | {"figures": 0, "unplaced": left})
     assert "still to be placed: content/x." in text and "evidence.md" not in text
 
 

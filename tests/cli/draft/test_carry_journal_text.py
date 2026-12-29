@@ -1,5 +1,5 @@
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_status import render_status
+from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.cli.draft.carry import render_text
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.dossier._archive import export
@@ -16,11 +16,11 @@ def test_dossier_status_prints_one_line_per_unfinished_carry(sample, monkeypatch
         f"Unfinished carry, Undo or rollback {carry}: the next carry, Undo or rollback on this "
         "draft, or the next webapp "
         "start, finishes it.\n"
-    ) in render_status(build_dossier_status(str(sample.chapter)))
+    ) in RENDERS["status"](build_dossier_status(str(sample.chapter)))
 
 
 def test_dossier_status_of_a_finished_draft_prints_no_unfinished_line(sample):
-    assert "Unfinished carry" not in render_status(build_dossier_status(str(sample.chapter)))
+    assert "Unfinished carry" not in RENDERS["status"](build_dossier_status(str(sample.chapter)))
 
 
 def test_a_dry_run_prints_one_line_per_unfinished_carry(sample, monkeypatch):

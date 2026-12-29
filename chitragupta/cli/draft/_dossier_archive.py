@@ -3,12 +3,23 @@
 from collections.abc import Iterator
 
 from chitragupta.core.progname import prog_for
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier import DossierListPayload
-from chitragupta.core.draft.dossier._archive import DossierExportPayload, DossierRestorePayload
-from chitragupta.core.draft.dossier._backups import BackupEntry, DossierBackupsPayload
-from chitragupta.core.draft.dossier._rollback import DossierRollbackPayload
+from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier import DossierError, DossierListPayload, build_dossier_list
+from chitragupta.core.draft.dossier._archive import (
+    DossierExportPayload,
+    DossierRestorePayload,
+    build_dossier_export,
+    build_dossier_restore,
+)
+from chitragupta.core.draft.dossier._backups import (
+    BackupEntry,
+    DossierBackupsPayload,
+    build_dossier_backups,
+)
+from chitragupta.core.draft.dossier._rollback import DossierRollbackPayload, build_dossier_rollback
 from chitragupta.core.printable import printable
+from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.terminal_profile import quoted
 
 _SHOWN = 10
@@ -24,10 +35,6 @@ def list_lines(payload: DossierListPayload) -> Iterator[Line]:
     yield out(f"\n  {len(payload['dossiers'])} dossier(s) under {payload['relpath']}.\n")
 
 
-def render_list(payload: DossierListPayload) -> str:
-    return stdout_of(list_lines(payload))
-
-
 def export_lines(payload: DossierExportPayload) -> Iterator[Line]:
     archive = payload["archive"]
     yield out(f"  {archive}  ({payload['count']} file(s), {payload['size'] / 1024:.1f} KiB)\n")
@@ -35,10 +42,6 @@ def export_lines(payload: DossierExportPayload) -> Iterator[Line]:
         yield out(f"  tokens.jsonl: {payload['tokens_lines']} line(s) for these drafts\n")
     yield out("\n  Restore with:\n")
     yield out(f"    {prog_for('draft')} dossier restore {quoted(archive)} --force\n")
-
-
-def render_export(payload: DossierExportPayload) -> str:
-    return stdout_of(export_lines(payload))
 
 
 def _backup_line(entry: BackupEntry) -> str:
@@ -57,10 +60,6 @@ def backups_lines(payload: DossierBackupsPayload) -> Iterator[Line]:
         yield out(_backup_line(entry))
         if payload["name"] is None:
             yield from _listed(entry["drafts"])
-
-
-def render_backups(payload: DossierBackupsPayload) -> str:
-    return stdout_of(backups_lines(payload))
 
 
 def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
@@ -87,10 +86,6 @@ def restore_lines(payload: DossierRestorePayload) -> Iterator[Line]:
         yield out("\n  Dry run. Re-run with --force to write:\n")
         archive = quoted(payload["archive"])
         yield out(f"    {prog_for('draft')} dossier restore {archive} --force\n")
-
-
-def render_restore(payload: DossierRestorePayload) -> str:
-    return stdout_of(restore_lines(payload))
 
 
 def _listed(paths: list[str]) -> Iterator[Line]:
@@ -120,5 +115,30 @@ def rollback_lines(payload: DossierRollbackPayload) -> Iterator[Line]:
         )
 
 
-def render_rollback(payload: DossierRollbackPayload) -> str:
-    return stdout_of(rollback_lines(payload))
+COMMANDS = {
+    "list": Command(build_dossier_list, lambda _a: build_dossier_list(), list_lines, {}),
+    "export": Command(
+        build_dossier_export,
+        lambda a: build_dossier_export(a.names, out=a.out, with_rendered=a.with_rendered, at=a.at),
+        export_lines,
+        {Refusal: ERROR},
+    ),
+    "backups": Command(
+        build_dossier_backups,
+        lambda a: build_dossier_backups(a.draft),
+        backups_lines,
+        {NotFound: ERROR, DossierError: ERROR},
+    ),
+    "restore": Command(
+        build_dossier_restore,
+        lambda a: build_dossier_restore(a.archive, force=a.force),
+        restore_lines,
+        {NotFound: BARE, DossierError: ERROR, Conflict: ERROR},
+    ),
+    "rollback": Command(
+        build_dossier_rollback,
+        lambda a: build_dossier_rollback(a.draft, a.version, force=a.force),
+        rollback_lines,
+        {Refusal: ERROR},
+    ),
+}

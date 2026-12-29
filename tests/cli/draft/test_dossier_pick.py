@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_pick import render_pick
+from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _picks, dossier_dir
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
@@ -148,7 +148,7 @@ def test_the_preview_text_shows_the_line_it_would_add(outlined, capsys):
 
 def test_with_no_draft_the_text_names_each_draft_without_a_dossier():
     payload = {"view": "targets", "targets": None, "would_add": None, "undossiered": ["a.md"]}
-    assert render_pick(payload) == "No dossier yet: a.md\n"
+    assert RENDERS["pick"](payload) == "No dossier yet: a.md\n"
 
 
 def test_a_draft_outside_content_drafts_is_an_error_line_not_a_traceback(

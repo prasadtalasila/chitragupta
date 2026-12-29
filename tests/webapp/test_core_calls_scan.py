@@ -40,13 +40,14 @@ REVIEW_FILES = "inside _files or _index, which the review-file routes run only o
 RENDER_FILES = "inside _files or _markdown, which the rendered routes run only on the executor"
 TOKEN_OFFSET = "one stat of the token log's size, taken before the turn so its marks follow it"
 REFILED = "reads the filed uncited report's genre and renders in the refile's own arguments"
-VERBS = "reads which verb a builder is registered under, in memory, and no project file"
+VERBS = "reads what a builder is registered under or hides, in memory, and no project file"
 ABSENT = "one look for the file a form names, so its field can say that it is not there"
 
 REGISTER = {
     ("_executor.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_reads.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_writes.py", "chitragupta.core.results.slow"): VERBS,
+    ("_routes/_writes.py", "chitragupta.core.results.unprinted"): VERBS,
     ("_app.py", "chitragupta.core.version.version"): PURE,
     ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
     ("_app.py", "chitragupta.core.failures.explained"): PURE,

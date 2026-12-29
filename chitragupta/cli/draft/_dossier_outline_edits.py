@@ -1,11 +1,9 @@
 """`dossier rename-heading` and `drop-pick`'s parsers and text."""
 
-import argparse
-from collections.abc import Callable, Iterator, Mapping
-from typing import Any
+from collections.abc import Iterator
 
-from chitragupta.cli.draft import _dossier_lines
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 from chitragupta.cli.draft._dossier_pick import add_pick_parser
 from chitragupta.core.draft.dossier._outline_drop import (
@@ -72,34 +70,17 @@ def drop_pick_lines(payload: DossierDropPickPayload) -> Iterator[Line]:
         yield out(_DRY_RUN)
 
 
-def render_rename_heading(payload: DossierRenameHeadingPayload) -> str:
-    return stdout_of(rename_heading_lines(payload))
-
-
-def render_drop_pick(payload: DossierDropPickPayload) -> str:
-    return stdout_of(drop_pick_lines(payload))
-
-
-BUILDS = {  # pylint: disable=invalid-name
-    "rename-heading": build_dossier_rename_heading,
-    "drop-pick": build_dossier_drop_pick,
-}
-RENDERS = {  # pylint: disable=invalid-name
-    "rename-heading": render_rename_heading,
-    "drop-pick": render_drop_pick,
-}
-LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {
-    "rename-heading": rename_heading_lines,
-    "drop-pick": drop_pick_lines,
-}
-ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
-    "rename-heading": lambda a: build_dossier_rename_heading(a.draft, a.old, a.new, apply=a.apply),
-    "drop-pick": lambda a: build_dossier_drop_pick(
-        a.draft, a.heading, a.citekey, a.digest, apply=a.apply
+COMMANDS = {
+    "rename-heading": Command(
+        build_dossier_rename_heading,
+        lambda a: build_dossier_rename_heading(a.draft, a.old, a.new, apply=a.apply),
+        rename_heading_lines,
+        {Refusal: ERROR},
     ),
-}
-NOT_YET_PRINTED: dict[str, tuple[str, ...]] = {}
-REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
-    "rename-heading": {Refusal: ("[error] ", "stderr")},
-    "drop-pick": {Refusal: ("[error] ", "stderr")},
+    "drop-pick": Command(
+        build_dossier_drop_pick,
+        lambda a: build_dossier_drop_pick(a.draft, a.heading, a.citekey, a.digest, apply=a.apply),
+        drop_pick_lines,
+        {Refusal: ERROR},
+    ),
 }

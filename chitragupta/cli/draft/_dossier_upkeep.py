@@ -2,9 +2,12 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
-from chitragupta.core.draft.dossier._upkeep import JOBS, DossierUpkeepPayload
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._upkeep import JOBS, DossierUpkeepPayload, build_dossier_upkeep
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 
 def add_upkeep_parser(sub) -> None:
@@ -28,5 +31,11 @@ def upkeep_lines(payload: DossierUpkeepPayload) -> Iterator[Line]:
             yield out(f"      {job['blocked']}\n")
 
 
-def render_upkeep(payload: DossierUpkeepPayload) -> str:
-    return stdout_of(upkeep_lines(payload))
+COMMANDS = {
+    "upkeep": Command(
+        build_dossier_upkeep,
+        lambda a: build_dossier_upkeep(a.draft, job=a.job),
+        upkeep_lines,
+        {NotFound: BARE, UsageRefused: BARE, DossierError: ERROR},
+    ),
+}

@@ -1344,6 +1344,13 @@ PRUNE_EVIDENCE = (
 )
 
 
+def dossier_payload(argv):
+    from chitragupta.cli.draft import _dossier_run, dossier
+
+    args = dossier.build_parser().parse_args(argv)
+    return args.command, _dossier_run.COMMANDS[args.command].call(args)
+
+
 def prune_fixture(draft):
     from chitragupta.core.draft import dossier
 

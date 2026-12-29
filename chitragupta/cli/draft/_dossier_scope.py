@@ -2,11 +2,23 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._init_style import DossierInitPayload
-from chitragupta.core.draft.dossier._draft_fingerprint import DossierStampPayload
-from chitragupta.core.draft.dossier._language import DossierSetLanguagePayload
-from chitragupta.core.draft.dossier._retrieval import DossierMarkRevisionPayload
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._init_style import DossierInitPayload, build_dossier_init
+from chitragupta.core.draft.dossier._draft_fingerprint import (
+    DossierStampPayload,
+    build_dossier_stamp,
+)
+from chitragupta.core.draft.dossier._language import (
+    DossierSetLanguagePayload,
+    build_dossier_set_language,
+)
+from chitragupta.core.draft.dossier._retrieval import (
+    DossierMarkRevisionPayload,
+    build_dossier_mark_revision,
+)
+from chitragupta.core.refusals import Conflict, NotFound, Refusal, UsageRefused
 
 
 def _planned(payload: DossierInitPayload) -> Iterator[Line]:
@@ -36,17 +48,9 @@ def init_lines(payload: DossierInitPayload) -> Iterator[Line]:
         yield out("  recorded. Drift checks will be unavailable for this dossier.\n")
 
 
-def render_init(payload: DossierInitPayload) -> str:
-    return stdout_of(init_lines(payload))
-
-
 def mark_revision_lines(payload: DossierMarkRevisionPayload) -> Iterator[Line]:
     label = f" ({payload['label']!r})" if payload["label"] else ""
     yield out(f"Marked a revision boundary in {payload['path']}{label}.\n")
-
-
-def render_mark_revision(payload: DossierMarkRevisionPayload) -> str:
-    return stdout_of(mark_revision_lines(payload))
 
 
 def stamp_lines(payload: DossierStampPayload) -> Iterator[Line]:
@@ -57,13 +61,44 @@ def stamp_lines(payload: DossierStampPayload) -> Iterator[Line]:
         yield out(f"  your own results are still to write, on line {lines}\n")
 
 
-def render_stamp(payload: DossierStampPayload) -> str:
-    return stdout_of(stamp_lines(payload))
-
-
 def set_language_lines(payload: DossierSetLanguagePayload) -> Iterator[Line]:
     yield out(f"  language: {payload['language']}  ->  {payload['scope']}\n")
 
 
-def render_set_language(payload: DossierSetLanguagePayload) -> str:
-    return stdout_of(set_language_lines(payload))
+COMMANDS = {
+    "init": Command(
+        build_dossier_init,
+        lambda a: build_dossier_init(
+            a.draft,
+            a.genre,
+            outline=a.outline,
+            style_from=a.style_from,
+            figure_conventions=a.figure_conventions,
+            title=a.title,
+            topic=a.topic,
+            prepare=a.prepare,
+            style_like=a.style_like,
+            skeleton=a.skeleton,
+        ),
+        init_lines,
+        {DossierError: ERROR, UsageRefused: ERROR, Conflict: ERROR},
+    ),
+    "mark-revision": Command(
+        build_dossier_mark_revision,
+        lambda a: build_dossier_mark_revision(a.draft, a.label),
+        mark_revision_lines,
+        {DossierError: ERROR},
+    ),
+    "stamp": Command(
+        build_dossier_stamp,
+        lambda a: build_dossier_stamp(a.draft),
+        stamp_lines,
+        {NotFound: ("", "stdout"), DossierError: ERROR, Conflict: ERROR},
+    ),
+    "set-language": Command(
+        build_dossier_set_language,
+        lambda a: build_dossier_set_language(a.draft, a.language),
+        set_language_lines,
+        {DossierError: ERROR, Refusal: ("  ", "stderr")},
+    ),
+}

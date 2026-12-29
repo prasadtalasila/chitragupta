@@ -1,5 +1,4 @@
 import json
-import sys
 import typing
 
 import pytest
@@ -99,7 +98,7 @@ def test_the_json_lines_verbs_and_only_they_declare_their_events():
 def test_every_key_a_module_does_not_print_is_one_of_its_builders(rendered):
     for verb, builders in results.REGISTRY.items():
         for build in builders:
-            hidden = getattr(sys.modules[build.__module__], gen_schemas.HIDDEN, ())
+            hidden = results.unprinted(build)
             declared = {
                 key
                 for other in results.REGISTRY.values()
