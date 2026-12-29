@@ -36,8 +36,17 @@ def counts(name: str, shown: Mapping) -> str:
     return f"{said}, {closed} settled" if closed else said
 
 
+def _nth(number: int) -> str:
+    if number == 1:
+        return ""
+    ending = "th" if number % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(number % 10)
+    return f" ({number}{ending or 'th'})"
+
+
 def _what(part: Part) -> str:
-    read = "the whole draft" if part["section"] is None else f"the section {inert(part['section'])}"
+    read = "the whole draft"
+    if part["section"] is not None:
+        read = f"the section {inert(part['section'])}{_nth(part['nth'] or 1)}"
     return f"{read}, read alone" if part["alone"] else read
 
 

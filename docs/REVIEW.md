@@ -544,7 +544,8 @@ Other files sit beside them: `<stem>.accepted.json`, the acceptance
 record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card));
 `<stem>.<aid>.run.json` for `verbatim` (its last full scan), `support`
 and `coverage`, which holds how long the last filed run took, and for
-`reader`, when each part was read; `<stem>.reader.lock`; and the
+`reader`, when each part was read; `<stem>.reader.lock` and
+`<stem>.accepted.lock`, which hold nothing; and the
 `<stem>.diff.*` files of `draft diff`
 ([REVIEWER-COPY.md](REVIEWER-COPY.md#-compare-two-versions)).
 

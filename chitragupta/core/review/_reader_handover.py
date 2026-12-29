@@ -105,18 +105,20 @@ def _glossary(entries: list, alone: bool, at: Now) -> tuple[list[GlossaryLine], 
 
 
 def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Reading:
-    section, lines = None, None
+    section, nth, lines = None, None, None
     place = Place(at.draft, at.text, name, at.citable)
     if asked.section is not None:
         lines = lines_of(at.text, at.draft.suffix, asked.section, asked.line)
-        titles = {cut.line: cut.title for cut in cuts(at.text, at.draft.suffix)}
-        section = titles[lines[0]]
-        place = Place(at.draft, at.text, name, at.citable, section, *lines)
+        above = [cut for cut in cuts(at.text, at.draft.suffix) if cut.line <= lines[0]]
+        section = above[-1].title
+        nth = sum(cut.title == section for cut in above)
+        place = Place(at.draft, at.text, name, at.citable, section, *lines, nth)
     findings, dropped = _findings(asked.findings, place)
     glossary, more = _glossary(asked.glossary, alone, at)
     part = Part(
         card=name,
         section=section,
+        nth=nth,
         alone=alone,
         draft=at.digest,
         basis=basis(card),

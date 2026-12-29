@@ -2747,9 +2747,10 @@ suggests a term that an earlier chapter explains and its own glossary
 lacks; the line goes once the glossary has the term.
 
 A read replaces what the report held for that card, or for that card in
-that section, and leaves the other cards' findings. Two cards that find
+that section and its subsections, and leaves the other cards' findings. Two cards that find
 one error give it one id. A finding whose sentence changed is not shown,
-one whose term the card now lists under *Use freely* is settled, and one
+one that names a paper no longer in the ledger is hidden until the paper
+is back, one whose term the card now lists under *Use freely* is settled, and one
 you dismissed stays settled while its sentence does.
 
 ### 🧩 `chitragupta review synthesis`

@@ -29,6 +29,8 @@ class ReaderFinding(TypedDict):
     kind: Kind
     card: str
     section: str | None
+    # Which of the headings with that title, from 1.
+    nth: int | None
     # The place's first line and its span; quote and place are the draft's own words.
     line: int
     span: ClaimSpan
@@ -58,6 +60,7 @@ class Place:
     section: str | None = None
     first: int = 1
     last: int | None = None
+    nth: int | None = None
 
     @property
     def latex(self) -> bool:
@@ -141,6 +144,7 @@ def checked(said: Mapping, at: Place) -> ReaderFinding:
         kind=kind,
         card=at.card,
         section=at.section,
+        nth=at.nth,
         line=span["from_line"],
         span=span,
         place=at.text[first:last],

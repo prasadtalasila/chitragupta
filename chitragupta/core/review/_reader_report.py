@@ -34,6 +34,8 @@ class Part(TypedDict):
     card: str
     # None for the whole draft.
     section: str | None
+    # Which of the headings with that title, from 1.
+    nth: int | None
     # Read as if it stood by itself, with nothing taught by earlier chapters.
     alone: bool
     # The draft's fingerprint when it was read.
@@ -71,9 +73,26 @@ class Held(NamedTuple):
 
 
 _TEXT = (str, type(None))
-_PART = {"card": str, "section": _TEXT, "alone": bool, "draft": str, "basis": dict, "taught": dict}
+_NTH = (int, type(None))
+_PART = {
+    "card": str,
+    "section": _TEXT,
+    "nth": _NTH,
+    "alone": bool,
+    "draft": str,
+    "basis": dict,
+    "taught": dict,
+}
 _LISTS = ("free", "remind", "explain")
-_FINDING = {"id": str, "kind": str, "card": str, "section": _TEXT, "line": int, "span": dict}
+_FINDING = {
+    "id": str,
+    "kind": str,
+    "card": str,
+    "section": _TEXT,
+    "nth": _NTH,
+    "line": int,
+    "span": dict,
+}
 _FINDING |= {"place": str, "quote": str, "term": _TEXT, "rule": _TEXT, "why": str, "fix": str}
 _LINE = dict.fromkeys(("term", "definition", "unit", "title", "sentence"), str)
 
@@ -90,6 +109,10 @@ def _based(part: dict) -> bool:
     return holds(found, {"text": str, **dict.fromkeys(_LISTS, list)}) and all(
         isinstance(key, str) for name in _LISTS for key in found[name]
     )
+
+
+def section_key(row: Part | ReaderFinding) -> tuple[str, str | None, int | None]:
+    return row["card"], row["section"], row["nth"]
 
 
 def held(raw: Mapping) -> Held:
@@ -138,13 +161,9 @@ def _spot(finding: ReaderFinding, layout: Layout) -> Span | None:
 def standing(
     findings: Iterable[ReaderFinding], at: Now
 ) -> tuple[list[ReaderFinding], dict[str, None]]:
-    """Each at its place in the draft as it is, and the ids of those whose place is gone. One that
-    names a citekey the ledger no longer holds is in neither.
-    """
+    """Each at its place in the draft as it is, and the ids of those whose place is gone."""
     shown, gone = [], {}
     for finding in findings:
-        if not showable(finding, at.citable):
-            continue
         spot = _spot(finding, at.layout)
         if spot is None:
             gone[finding["id"]] = None
@@ -153,6 +172,11 @@ def standing(
         span = span_at(at.text, *spot)
         shown.append(ReaderFinding(**{**finding, "line": span["from_line"], "span": span}))
     return shown, gone
+
+
+def named_in_ledger(findings: Iterable[ReaderFinding], at: Now) -> list[ReaderFinding]:
+    """The only ones to show. The rest stay filed: their paper may return."""
+    return [finding for finding in findings if showable(finding, at.citable)]
 
 
 Cards = dict[str, Card | Why]
@@ -187,12 +211,12 @@ def _why(part: Part, card: Card | Why, at: Now) -> Why | None:
 def _state(name: str, parts: list[Part], cards: Cards, at: Now, read: Mapping) -> ReaderState:
     found = {_why(part, cards[name], at) for part in parts}
     why = next((each for each in get_args(Why) if each in found), None)
-    times = [read[key] for part in parts if (key := (name, part["section"])) in read]
+    times = [read[key] for part in parts if (key := section_key(part)) in read]
     return ReaderState(card=name, stale=why is not None, why=why, read=min(times, default=None))
 
 
 def states(
-    parts: list[Part], cards: Cards, at: Now, read: Mapping[tuple[str, str | None], str]
+    parts: list[Part], cards: Cards, at: Now, read: Mapping[tuple[str, str | None, int | None], str]
 ) -> list[ReaderState]:
     return [
         _state(name, [part for part in parts if part["card"] == name], cards, at, read)
@@ -232,6 +256,6 @@ def open_findings(draft: Path, report: Mapping, citable: set[str]) -> list[Reade
     those aside itself.
     """
     at = Now(Path(draft), read_draft(Path(draft))[1], citable)
-    shown, gone = standing(held(report).findings, at)
+    shown, gone = standing(named_in_ledger(held(report).findings, at), at)
     cards = cards_of(shown)
     return [f for f in shown if f["id"] not in gone and not _known(f, cards[f["card"]])]

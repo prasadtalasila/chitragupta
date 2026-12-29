@@ -162,6 +162,16 @@
             }
           ]
         },
+        "nth": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "alone": {
           "type": "boolean"
         },
@@ -181,6 +191,7 @@
       "required": [
         "card",
         "section",
+        "nth",
         "alone",
         "draft",
         "basis",
@@ -209,6 +220,16 @@
           "anyOf": [
             {
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nth": {
+          "anyOf": [
+            {
+              "type": "integer"
             },
             {
               "type": "null"
@@ -259,6 +280,7 @@
         "kind",
         "card",
         "section",
+        "nth",
         "line",
         "span",
         "place",

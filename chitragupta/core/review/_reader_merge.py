@@ -5,18 +5,30 @@ from chitragupta.core.profile import term_key
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.core.review._reader_checks import ReaderFinding, carried, finding_id
 from chitragupta.core.review._reader_handover import Reading
-from chitragupta.core.review._reader_report import Held, Now, Part, standing
+from chitragupta.core.review._reader_report import Held, Now, Part, section_key, standing
 
 
-def _covered(part: Part, reading: Reading, at: Now) -> bool:
-    """Whether `reading` read all that `part` did: a section's subsections are read with it."""
-    if part["card"] != reading.part["card"]:
-        return False
-    if reading.lines is None or part["section"] == reading.part["section"]:
-        return True
-    first, last = reading.lines
+def _heading(part: Part, at: Now) -> int | None:
     named = [c.line for c in cuts(at.text, at.draft.suffix) if c.title == part["section"]]
-    return bool(named) and all(first <= line <= last for line in named)
+    nth = part["nth"] or 0
+    return named[nth - 1] if 0 < nth <= len(named) else None
+
+
+def _stays(part: Part, reading: Reading, at: Now, places: set[tuple]) -> bool:
+    """Not what `reading` read again: a section's subsections are read with it. A part whose heading
+    is gone cannot be read again, so it stays only for the findings it still has a place for.
+    """
+    if part["card"] != reading.part["card"]:
+        return True
+    if reading.lines is None:
+        return False
+    if part["section"] is None:
+        return True
+    line = _heading(part, at)
+    if line is None:
+        return section_key(part) in places
+    first, last = reading.lines
+    return not first <= line <= last
 
 
 def _replaced(found: ReaderFinding, reading: Reading, gone: dict[str, None]) -> bool:
@@ -25,7 +37,7 @@ def _replaced(found: ReaderFinding, reading: Reading, gone: dict[str, None]) -> 
     if reading.lines is None:
         return True
     if found["id"] in gone:
-        return found["section"] == reading.part["section"]
+        return section_key(found) == section_key(reading.part)
     first, last = reading.lines
     return first <= found["span"]["from_line"] and found["span"]["to_line"] <= last
 
@@ -34,7 +46,9 @@ def _in_order(found: Held, before: Held) -> Held:
     """Cards in the order they were first read, so a new read of one moves no other's rows."""
     rows = (*before.parts, *found.parts, *found.findings)
     order = list(dict.fromkeys(row["card"] for row in rows))
-    parts = sorted(found.parts, key=lambda p: (order.index(p["card"]), p["section"] or ""))
+    parts = sorted(
+        found.parts, key=lambda p: (order.index(p["card"]), p["section"] or "", p["nth"] or 0)
+    )
     findings = sorted(found.findings, key=lambda f: order.index(f["card"]))
     return Held(parts, findings, found.glossary)
 
@@ -44,14 +58,21 @@ def merged(held: Held, reading: Reading, at: Now, accepted: set[str]) -> Held:
     new = carried(reading.findings, earlier)
     ids = {found["id"] for found in new}
     out = [found for found in earlier if _replaced(found, reading, gone)]
-    # A later read may miss what a person dismissed; it stays while its sentence does.
+    # A later read may miss what a person dismissed; it stays while its sentence does, as a finding
+    # of the part that read the sentence last.
+    section, nth = reading.part["section"], reading.part["nth"]
     dismissed = [
-        f for f in out if f["id"] in accepted and f["id"] not in ids and f["id"] not in gone
+        ReaderFinding(**{**f, "section": section, "nth": nth})
+        for f in out
+        if f["id"] in accepted and f["id"] not in ids and f["id"] not in gone
     ]
     kept = [found for found in earlier if not _replaced(found, reading, gone)]
+    places = {section_key(found) for found in kept if found["id"] not in gone}
+    parts = [part for part in held.parts if _stays(part, reading, at, places)]
+    left = {section_key(part) for part in held.parts} - {section_key(part) for part in parts}
+    kept = [f for f in kept if f["id"] not in gone or section_key(f) not in left]
     lines = [*held.glossary, *reading.glossary]
     glossary = {(line["unit"], term_key(line["term"])): line for line in lines}
-    parts = [part for part in held.parts if not _covered(part, reading, at)]
     found = Held([*parts, reading.part], [*kept, *new, *dismissed], list(glossary.values()))
     return _in_order(found, held)
 

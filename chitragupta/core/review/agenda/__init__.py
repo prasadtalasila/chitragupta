@@ -129,11 +129,17 @@ def _accept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
     """Applied before any refresh: the ids were read off the pre-refresh report, and filing after
     makes the report agree with it.
     """
-    return _said(_accept.apply(draft, collect_agenda(draft), ids) if ids else [])
+    if not ids:
+        return []
+    with _accept.locked(draft):
+        return _said(_accept.apply(draft, collect_agenda(draft), ids))
 
 
 def _unaccept_ids(draft: Path, ids: Sequence[str]) -> list[str]:
-    return _said(_accept.unaccept(draft, ids) if ids else [])
+    if not ids:
+        return []
+    with _accept.locked(draft):
+        return _said(_accept.unaccept(draft, ids))
 
 
 def _file(

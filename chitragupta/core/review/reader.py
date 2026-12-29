@@ -4,9 +4,10 @@ hands its findings over in `reader.json` in the draft's dossier.
 """
 
 import contextlib
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from functools import partial
 from pathlib import Path
-from typing import Literal, NamedTuple, TypedDict
+from typing import Literal, NamedTuple
 
 from chitragupta.core import _file_lock, events, results, review
 from chitragupta.core.clock import utc_now
@@ -26,14 +27,12 @@ from chitragupta.core.review import (
 )
 from chitragupta.core.review._handoff import taken, waiting
 from chitragupta.core.review._paths import report_dir
-from chitragupta.core.review._reader_checks import GlossaryLine, ReaderFinding
 from chitragupta.core.review._reader_handover import MAX_CORRECTIONS, MAX_FILE, MAX_WORDING
+from chitragupta.core.review._reader_shown import Shown, Standing, shown_now
 from chitragupta.core.review._reader_report import (
     Held,
     Now,
-    Part,
     ReaderReport,
-    ReaderState,
     open_findings,
 )
 from chitragupta.core.review._taught import Taught, nothing_taught, taught
@@ -52,20 +51,6 @@ __all__ = [
 
 # A run holds the lock while it renders its report, which LuaLaTeX can make many seconds.
 WAIT_SECONDS = 60.0
-
-
-class Standing(TypedDict):
-    states: list[ReaderState]
-    # A finding's id to why it is settled.
-    settled: dict[str, Literal["known", "dismissed"]]
-    # The ids of those whose place is not in the draft any more.
-    gone: list[str]
-
-
-class Shown(Standing):
-    parts: list[Part]
-    findings: list[ReaderFinding]
-    glossary: list[GlossaryLine]
 
 
 class ReaderPayload(ReaderReport, Standing, results.Noted):
@@ -108,34 +93,17 @@ def _held(draft: Path) -> Held | None:
     return None if raw is None else _reader_report.held(raw)
 
 
-def _accepted(draft: Path) -> set[str]:
-    source = _accept.load(draft)
+def _accepted(source: _accept.AcceptedSource) -> set[str]:
     if source.reason:
         events.note(f"No finding shows as dismissed: {source.reason}")
     return _accept.accepted_ids(source)
 
 
-def _told(earlier: Taught) -> None:
-    for note in earlier["notes"]:
-        events.note(note)
-    if earlier["no_glossary"]:
-        events.note(f"No glossary to take terms from: {', '.join(earlier['no_glossary'])}.")
-
-
-def _shown(held: Held, at: Now, accepted: set[str], read: Mapping) -> Shown:
-    if held.glossary or not all(part["alone"] for part in held.parts):
-        _told(at.earlier)
-    findings, gone = _reader_report.standing(held.findings, at)
-    cards = _reader_report.cards_of([*held.parts, *findings])
-    here = [found for found in findings if found["id"] not in gone]
-    return Shown(
-        parts=held.parts,
-        findings=findings,
-        glossary=_reader_report.missing(held.glossary, at),
-        states=_reader_report.states(held.parts, cards, at, read),
-        settled=_reader_report.settled(here, cards, accepted),
-        gone=list(gone),
-    )
+class _Work(NamedTuple):
+    held: Held
+    # Each finding whose id changes, and its new one.
+    ids: Mapping[str, str]
+    read: Mapping
 
 
 class _Filing(NamedTuple):
@@ -144,24 +112,39 @@ class _Filing(NamedTuple):
     notes: list[str]
     formats: Sequence[str]
 
-    def report(self, held: Held | Shown) -> ReaderReport:
-        rows = held._asdict() if isinstance(held, Held) else held
+    def report(self, rows: Mapping) -> ReaderReport:
         base = review.envelope(self.draft, "reader", self.env["command"])
         kept = {name: rows[name] for name in Held._fields}
         return review.placed(self.env, {**base, "view": "report", **kept})
 
-    def file(self, held: Held, at: Now, accepted: set[str], read: Mapping) -> _Done:
-        shown = _shown(held, at, accepted, read)
+    def file(self, at: Now, work: Callable[[set[str]], _Work]) -> _Done:
+        """A render takes seconds in which a person may dismiss or undo, so it runs with the
+        record free, and the work starts again when the record changed under it.
+        """
+        said = len(self.notes)
+        while True:
+            del self.notes[said:]
+            source = _accept.load(self.draft)
+            accepted = _accepted(source)
+            held, ids, read = work(accepted)
+            shown = shown_now(held, at, accepted | {ids[i] for i in accepted if i in ids}, read)
+            markdown = _reader_render.render_markdown(self.report(shown), shown)
+            written = review.write(self.draft, "reader", markdown, list(self.formats))
+            with _accept.locked(self.draft):
+                if _accept.load(self.draft) == source:
+                    done = partial(self._commit, held, at, shown, read)
+                    written["json"] = _accept.renamed(self.draft, ids, done)
+                    return _Done(shown, [], {fmt: str(path) for fmt, path in written.items()})
+
+    def _commit(self, held: Held, at: Now, shown: Shown, read: Mapping) -> Path:
         # An outline that cannot be read now shows no line, and loses none.
         lines = held.glossary if at.earlier["notes"] else shown["glossary"]
-        report = self.report(Held(held.parts, shown["findings"], lines))
-        markdown = _reader_render.render_markdown(report, shown)
-        written = review.file_report(
-            self.draft, "reader", report, markdown, self.formats, self.notes
-        )
-        times = {(part["card"], part["section"]) for part in held.parts}
-        _reader_run.record(self.draft, {key: when for key, when in read.items() if key in times})
-        return _Done(shown, [], written)
+        findings = _reader_report.standing(held.findings, at)[0]
+        report = self.report(Held(held.parts, findings, lines)._asdict())
+        path = review.write_json(self.draft, "reader", results.noted(report, self.notes))
+        parts = {_reader_report.section_key(part) for part in held.parts}
+        _reader_run.record(self.draft, {key: when for key, when in read.items() if key in parts})
+        return path
 
 
 def _take_in(card: str, alone: bool, filing: _Filing) -> _Done | None:
@@ -176,10 +159,12 @@ def _take_in(card: str, alone: bool, filing: _Filing) -> _Done | None:
         held = _held(draft) or Held([], [], [])
         asked = _reader_handover.asked_of(taken(draft, READER_JSON, MAX_FILE))
         reading = _reader_handover.reading(asked, at, card, found, alone)
-        accepted = _accepted(draft)
-        merged = _reader_merge.merged(held, reading, at, accepted)
-        read = {**_reader_run.last(draft), (card, reading.part["section"]): utc_now()}
-        return filing.file(merged, at, accepted, read)._replace(dropped=reading.dropped)
+        read = {**_reader_run.last(draft), _reader_report.section_key(reading.part): utc_now()}
+
+        def work(accepted: set[str]) -> _Work:
+            return _Work(_reader_merge.merged(held, reading, at, accepted), {}, read)
+
+        return filing.file(at, work)._replace(dropped=reading.dropped)
 
 
 def _move(card: str, to: str, filing: _Filing) -> _Done:
@@ -189,9 +174,10 @@ def _move(card: str, to: str, filing: _Filing) -> _Done:
     with _locked(draft):
         at = _reader_report.now(draft)
         merged, ids = _reader_merge.moved(_there(draft), card, to)
+        _accept.readable(draft)
         times = _reader_run.last(draft).items()
-        read = {(to if name == card else name, section): when for (name, section), when in times}
-        return _accept.renamed(draft, ids, lambda: filing.file(merged, at, _accepted(draft), read))
+        read = {(to if name == card else name, *where): when for (name, *where), when in times}
+        return filing.file(at, lambda _: _Work(merged, ids, read))
 
 
 def _there(draft: Path) -> Held:
@@ -210,7 +196,9 @@ def _as_filed(draft: Path, card: str | None) -> _Done:
         why = "none was waiting" if guard.files() else "this conversation may only read"
         events.note(f"No {READER_JSON} was taken in: {why}. This is the report as filed.")
     at = _reader_report.now(draft)
-    return _Done(_shown(held, at, _accepted(draft), _reader_run.last(draft)), [], {})
+    return _Done(
+        shown_now(held, at, _accepted(_accept.load(draft)), _reader_run.last(draft)), [], {}
+    )
 
 
 INVOCATION = Invocation(
@@ -219,7 +207,7 @@ INVOCATION = Invocation(
     Option("card", "--card"),
     Flag("alone", "--alone"),
     Flag("brief", "--brief"),
-    Option("move_to", "--move-to", recorded=False),
+    Option("move_to", "--move-to"),
     Option("formats", "--formats", kind="csv", default=review.FORMATS),
     slow=True,
 )

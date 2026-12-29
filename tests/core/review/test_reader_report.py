@@ -7,7 +7,7 @@ import pytest
 from chitragupta.core.profile.cards import build_card_knows
 from chitragupta.core import config
 from chitragupta.core.review import _reader_report
-from chitragupta.core.review._reader_render import STALE, render_markdown
+from chitragupta.core.review._reader_render import STALE, _nth, render_markdown
 from chitragupta.core.review._reader_report import held, open_findings
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.draft.render_output import RenderRequest, render
@@ -146,3 +146,8 @@ def test_a_filed_row_whose_card_or_id_could_be_markup_is_not_printed_as_it(draft
     found["findings"] = [{**found["findings"][0], "id": ATTACK}]
     line = next(x for x in render_markdown(found, found).split("\n") if "**line" in x)
     assert "\\directlua" not in "".join(line.split("````")[::2])
+
+
+def test_a_heading_after_the_first_of_its_title_is_counted():
+    said = {1: "", 2: "2nd", 3: "3rd", 4: "4th", 11: "11th", 12: "12th", 13: "13th", 21: "21st"}
+    assert {n: _nth(n).strip(" ()") for n in said} == said

@@ -199,11 +199,65 @@ def test_a_section_read_takes_in_its_subsections_part_and_no_wider_one(draft):
     assert [p["section"] for p in read_as(draft, [])["parts"]] == [None]
 
 
-def test_a_renamed_section_keeps_its_part_until_a_whole_read(draft):
-    read_as(draft, [], section="Other")
-    draft.write_text(DRAFT.replace("## Other", "## Another"), encoding="utf-8")
+RENAMED = DRAFT.replace("## Other", "## Another")
+
+
+@pytest.mark.parametrize(("text", "sections"), [(RENAMED, ["Cost", "Other"]), (None, ["Cost"])])
+def test_a_part_whose_heading_is_gone_goes_with_its_last_place(draft, text, sections):
+    made_card("other")
+    read_as(draft, [correction(SOLD)], section="Other")
+    read_as(draft, [], card="other", section="Other")
+    text = text or RENAMED.replace("second", "third")
+    draft.write_text(text, encoding="utf-8")
     found = read_as(draft, [], section="Cost")
-    assert [p["section"] for p in found["parts"]] == ["Cost", "Other"]
+    assert [p["section"] for p in found["parts"] if p["card"] == "mine"] == sections
+    assert len(filed(draft)["findings"]) == len(sections) - 1
+    # Another card's part is not this read's to judge.
+    assert [p["section"] for p in found["parts"] if p["card"] == "other"] == ["Other"]
+
+
+def test_a_dismissed_finding_kept_by_a_read_of_the_new_heading_leaves_the_old_part(draft):
+    one = read_as(draft, [correction(SOLD)], section="Other")["findings"][0]["id"]
+    dismiss(draft, one)
+    draft.write_text(RENAMED, encoding="utf-8")
+    found = read_as(draft, [], section="Another")
+    assert [p["section"] for p in found["parts"]] == ["Another"]
+    assert [(f["id"], f["section"]) for f in found["findings"]] == [(one, "Another")]
+    assert found["states"][0]["stale"] is False
+
+
+TWICE = """# Twins
+
+## One
+
+### Summary
+
+The first is short.
+
+## Two
+
+### Summary
+
+The second is long.
+"""
+
+
+def test_two_sections_with_one_title_are_two_parts(monkeypatch):
+    draft = made_draft(TWICE)
+    times = iter(f"2026-12-0{n}T10:00:00+00:00" for n in range(1, 9))
+    monkeypatch.setattr(reader, "utc_now", lambda: next(times))
+    read_as(draft, [wording("is short", term=None)], section="Summary", line=5)
+    draft.write_text(TWICE.replace("first is", "first one is"), encoding="utf-8")
+    found = read_as(draft, [wording("is long", term=None)], section="Summary", line=11)
+    assert [(p["section"], p["nth"]) for p in found["parts"]] == [("Summary", 1), ("Summary", 2)]
+    assert [f["nth"] for f in found["findings"]] == [1, 2]
+    assert found["states"][0]["why"] == "draft"
+    assert len(found["gone"]) == 1
+    assert sorted(_reader_run.last(draft)) == [("mine", "Summary", 1), ("mine", "Summary", 2)]
+    text = review.report_path(draft, "reader").read_text(encoding="utf-8")
+    assert "the section `Summary`; the section `Summary` (2nd)" in text
+    again = read_as(draft, [], section="Summary", line=5)
+    assert (again["states"][0]["why"], quotes_of(again)) == (None, ["is long"])
 
 
 def test_a_sections_gone_findings_go_when_it_is_read_again(draft):
@@ -389,12 +443,97 @@ def test_a_finding_follows_its_sentence(draft):
     assert after["id"] == one["id"]
 
 
-def test_a_finding_naming_a_paper_that_left_the_ledger_is_not_shown(draft, ledger_con):
-    read_as(draft, [wording(fix=f"as [@{KEY}] says"), correction()])
-    ledger_con.execute("DELETE FROM items")
+def test_a_finding_naming_a_paper_that_left_the_ledger_is_hidden_until_it_returns(
+    draft, ledger_con
+):
+    made_card("other")
+    said = [wording(fix=f"as [@{KEY}] says"), wording("cheap", term=None, why=f"see [@{KEY}]")]
+    found = read_as(draft, [*said, correction()])
+    dismiss(draft, found["findings"][0]["id"])
+    held = [row[0] for row in ledger_con.execute("SELECT status FROM items")]
+    ledger_con.execute("UPDATE items SET status = 'no_pdf'")
     ledger_con.commit()
-    after = shown(draft)
-    assert (quotes_of(after), after["gone"]) == (["926 bit/s"], [])
+    after = read_as(draft, [], card="other")
+    for each in (after, shown(draft)):
+        assert (quotes_of(each), each["gone"], each["settled"]) == (["926 bit/s"], [], {})
+        assert "2 findings are not shown: each names a paper" in each["notes"][0]
+    assert KEY not in review.report_path(draft, "reader").read_text(encoding="utf-8")
+    ledger_con.execute("UPDATE items SET status = ?", held)
+    ledger_con.commit()
+    back = shown(draft)
+    assert [f["id"] for f in back["findings"]] == [f["id"] for f in found["findings"]]
+    assert back["settled"] == {found["findings"][0]["id"]: "dismissed"}
+
+
+def during(monkeypatch, act):
+    """Runs `act` once, inside the render, when the record's lock must be free."""
+    real, waiting = review.write, [act]
+
+    def write(*args, **kwargs):
+        if waiting:
+            waiting.pop()()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(review, "write", write)
+    monkeypatch.setattr(_accept, "WAIT_SECONDS", 0)
+
+
+def decide(draft, *ids):
+    with _accept.locked(draft):
+        dismiss(draft, *ids)
+
+
+def agree(draft, found):
+    accepted = _accept.accepted_ids(_accept.load(draft))
+    assert found["settled"] == shown(draft)["settled"] == dict.fromkeys(accepted, "dismissed")
+    text = review.report_path(draft, "reader").read_text(encoding="utf-8")
+    assert text.count(": dismissed") == len(accepted)
+
+
+def test_a_dismissal_made_while_a_read_is_filed_keeps_its_finding(draft, monkeypatch):
+    one = read_as(draft, [wording()])["findings"][0]["id"]
+    during(monkeypatch, lambda: decide(draft, one))
+    found = read_as(draft, [])
+    assert found["settled"] == {one: "dismissed"}
+    agree(draft, found)
+
+
+def test_a_dismissal_made_while_a_move_is_filed_goes_to_the_copy(draft, monkeypatch):
+    one = read_as(draft, [wording()])["findings"][0]["id"]
+    build_card_copy("mine", "copy")
+    during(monkeypatch, lambda: decide(draft, one))
+    found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
+    assert list(found["settled"]) == [found["findings"][0]["id"]] != [one]
+    agree(draft, found)
+
+
+def test_an_undo_made_while_a_move_is_filed_opens_the_copys_finding(draft, monkeypatch):
+    dismiss(draft, read_as(draft, [wording()])["findings"][0]["id"])
+    build_card_copy("mine", "copy")
+    during(monkeypatch, lambda: decide(draft))
+    found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
+    assert (found["settled"], len(found["findings"])) == ({}, 1)
+    agree(draft, found)
+
+
+def test_a_note_of_a_render_started_again_is_filed_once(draft, monkeypatch, ledger_con):
+    one = read_as(draft, [wording(why=f"see [@{KEY}]")])["findings"][0]["id"]
+    ledger_con.execute("UPDATE items SET status = 'no_pdf'")
+    ledger_con.commit()
+    during(monkeypatch, lambda: decide(draft, one))
+    made_card("other")
+    assert len(read_as(draft, [], card="other")["notes"]) == len(filed(draft)["notes"]) == 1
+
+
+def test_a_move_with_a_record_nobody_can_read_changes_nothing(draft):
+    dismiss(draft, read_as(draft, [wording()])["findings"][0]["id"])
+    build_card_copy("mine", "copy")
+    _accept.accepted_path(draft).write_text("{", encoding="utf-8")
+    folder = report_json(draft).parent
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    with pytest.raises(_accept.RecordUnreadable):
+        build_reader(draft, card="mine", move_to="copy")
+    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
 
 
 def test_a_dismissed_finding_survives_a_read_that_misses_it(draft):
@@ -418,8 +557,8 @@ def test_an_acceptance_record_nobody_can_read_dismisses_nothing_and_says_so(draf
 def test_moving_gives_the_findings_and_dismissals_to_the_copy(draft):
     made_card("other")
     kept = read_as(draft, [wording("cold-path", term=None)], card="other")["findings"][0]
-    before = read_as(draft, [wording(), correction()])["findings"][:0]
-    before = [f for f in shown(draft)["findings"] if f["card"] == "mine"]
+    found = read_as(draft, [wording(), correction()])
+    before = [f for f in found["findings"] if f["card"] == "mine"]
     dismiss(draft, before[0]["id"], kept["id"])
     build_card_copy("mine", "copy")
     found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
@@ -431,6 +570,7 @@ def test_moving_gives_the_findings_and_dismissals_to_the_copy(draft):
     assert _accept.accepted_ids(_accept.load(draft)) == {kept["id"], moved[0]["id"]}
     assert [s["why"] for s in found["states"]] == [None, None]
     assert found["states"][1]["read"] is not None
+    assert "--card mine --move-to copy" in filed(draft)["command"]
     build_card_knows("copy", ["broker"])
     assert shown(draft)["states"][1]["stale"] is False
     # The copy's own read hashes to the ids the move gave.
@@ -445,7 +585,7 @@ def test_a_move_that_cannot_file_loses_no_dismissal(draft, monkeypatch):
     def fails(*_):
         raise Conflict("no")
 
-    monkeypatch.setattr(review, "file_report", fails)
+    monkeypatch.setattr(review, "write_json", fails)
     with pytest.raises(Conflict):
         build_reader(draft, card="mine", move_to="copy")
     assert shown(draft)["settled"] == {one: "dismissed"}
@@ -475,7 +615,7 @@ def test_a_move_with_no_report_is_not_found(draft):
 def test_two_writers_keep_both_parts(draft, monkeypatch):
     made_card("other")
     hand_over(draft, [wording()])
-    real, inside, errors = review.file_report, threading.Event(), []
+    real, inside, errors = review.write, threading.Event(), []
 
     def slow(*args, **kwargs):
         if threading.current_thread() is first:
@@ -491,7 +631,7 @@ def test_two_writers_keep_both_parts(draft, monkeypatch):
         except BaseException as exc:
             errors.append(exc)
 
-    monkeypatch.setattr(review, "file_report", slow)
+    monkeypatch.setattr(review, "write", slow)
     first = threading.Thread(target=run, args=("mine",))
     second = threading.Thread(target=lambda: (inside.wait(10), run("other")))
     first.start()
@@ -536,8 +676,8 @@ def test_the_report_holds_no_date_and_the_run_file_does(draft, monkeypatch):
     found = read_as(draft, [wording()], section="Other")
     assert found["states"][0]["read"] == "2026-12-01T10:00:00+00:00"
     assert _reader_run.last(draft) == {
-        ("mine", "Cost"): "2026-12-01T10:00:00+00:00",
-        ("mine", "Other"): "2026-12-02T10:00:00+00:00",
+        ("mine", "Cost", 1): "2026-12-01T10:00:00+00:00",
+        ("mine", "Other", 1): "2026-12-02T10:00:00+00:00",
     }
     for suffix in ("json", "md"):
         text = review.report_path(draft, "reader", suffix).read_text(encoding="utf-8")
