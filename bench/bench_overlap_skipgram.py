@@ -85,7 +85,7 @@ def _swap_every_nth_word(words, stride):
 
 def capability_sweep():
     """Detection rate at each stride in `CAPABILITY_STRIDES` -- no
-    corpus, no ledger, pure function of `overlap_skipgram.skipgram_postings`.
+    corpus, no ledger, pure function of `overlap.skipgram.skipgram_postings`.
     """
     n = skipgram.DEFAULT_N
     source_hashes = {h for h, _s, _e in skipgram.skipgram_postings(CAPABILITY_SOURCE, n)}

@@ -17,12 +17,12 @@ from chitragupta.core.journal import (
     Outcome,
     Write,
     journal_debris,
+    not_written,
     recover,
     refuse_in_flight,
     run,
     told,
 )
-from chitragupta.core.journal._steps import _not_written
 from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
@@ -202,7 +202,7 @@ def _apply(draft: Path, ref: str) -> tuple[RollbackPlan, str]:
     try:
         found = recover([*plan.held, journal_path(draft)])
     except OSError as exc:
-        raise _not_written("The rollback", exc) from exc
+        raise not_written("The rollback", exc) from exc
     with told(found):
         plan = plan_rollback(draft, ref) if found else plan
         refuse_in_flight("The rollback", plan.held)

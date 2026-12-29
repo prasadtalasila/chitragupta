@@ -29,7 +29,6 @@ from chitragupta.core.journal._steps import (
     _finish,
     _journals,
     _named,
-    _not_written,
     _placed,
     _relative,
     _sync_folder,
@@ -37,6 +36,7 @@ from chitragupta.core.journal._steps import (
     _unlinked,
     _write_file,
     journal_dir,
+    not_written,
 )
 from chitragupta.core.refusals import Conflict
 
@@ -199,7 +199,7 @@ def _rolled_back_on_failure(transaction: _Transaction) -> Iterator[None]:
         with contextlib.suppress(OSError):
             transaction.roll_back()
         if isinstance(exc, OSError):
-            raise _not_written(transaction.what, exc) from exc
+            raise not_written(transaction.what, exc) from exc
         raise
 
 

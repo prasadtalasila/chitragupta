@@ -129,7 +129,7 @@ def _sync_folder(folder: Path) -> None:
             os.close(fd)
 
 
-def _not_written(what: str, error: OSError) -> NotWritten:
+def not_written(what: str, error: OSError) -> NotWritten:
     return NotWritten(f"{what} failed before anything was written: {error}. Nothing was changed.")
 
 
