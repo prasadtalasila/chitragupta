@@ -30,9 +30,10 @@ class ReportFile(TypedDict):
     kind: str
     md: str | None
     json: str | None
-    # The newer of the two files' mtimes, ISO 8601 UTC. A read-through's: when its oldest part was
-    # read.
+    # The newer of the two files' mtimes, ISO 8601 UTC.
     modified: str | None
+    # When a reader report's oldest part was read, ISO 8601 UTC; null for any other report.
+    read: str | None
     stale: bool
 
 
@@ -49,7 +50,8 @@ def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
         kind=kind,
         md=draft_relpath(md) if md in found else None,
         json=draft_relpath(data) if data in found else None,
-        modified=(age and age.read) or iso_modified(found),
+        modified=iso_modified(found),
+        read=age.read if age else None,
         stale=age.stale if age else newest is not None and newest < draft_ns,
     )
 

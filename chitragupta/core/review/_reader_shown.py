@@ -8,7 +8,6 @@ from chitragupta.core.review import _reader_report
 from chitragupta.core.review._reader_checks import GlossaryLine, ReaderFinding
 from chitragupta.core.review._reader_report import Held, Now, Part, ReaderState
 from chitragupta.core.review._taught import Taught
-from chitragupta.core.wording import counted
 
 
 class Standing(TypedDict):
@@ -37,8 +36,7 @@ def shown_now(held: Held, at: Now, accepted: set[str], read: Mapping) -> Shown:
         _told(at.earlier)
     named = _reader_report.named_in_ledger(held.findings, at)
     if hidden := len(held.findings) - len(named):
-        verb = "is not shown: it names" if hidden == 1 else "are not shown: each names"
-        events.note(f"{counted(hidden, 'finding')} {verb} a paper the ledger does not hold.")
+        events.note(_reader_report.unshown(hidden))
     findings, gone = _reader_report.standing(named, at)
     cards = _reader_report.cards_of([*held.parts, *findings])
     here = [found for found in findings if found["id"] not in gone]

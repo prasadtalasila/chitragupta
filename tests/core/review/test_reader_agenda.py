@@ -1,16 +1,16 @@
 import json
 import os
-from datetime import datetime
 
 import pytest
 
 from chitragupta.core import config, review
 from chitragupta.core.draft import dossier, style_check
+from chitragupta.core.mtime import iso_at
 from chitragupta.core.profile.cards import build_card_delete, build_card_knows
-from chitragupta.core.review import _reader_run, _result_shape, agenda
+from chitragupta.core.review import _reader_filed, _reader_run, _result_shape, agenda
 from chitragupta.core.review._report_files import report_files
 from chitragupta.core.review.activity import build_activity
-from chitragupta.core.review.agenda import _items, _sources
+from chitragupta.core.review.agenda import _items
 from chitragupta.core.review.results_view import build_results
 from tests.core.review.reader_kit import (
     draft,
@@ -54,6 +54,11 @@ def on_file(draft):
 
 def markdown(draft):
     return review.report_path(draft, "agenda").read_text(encoding="utf-8")
+
+
+def markdown_of(draft):
+    listed(draft)
+    return markdown(draft)
 
 
 def older(path, seconds=100):
@@ -149,15 +154,18 @@ def test_a_finding_naming_a_paper_that_left_the_ledger_is_no_item(draft, ledger_
     ledger_con.commit()
     assert [item["class"] for item in items(draft)] == ["reader-correction"]
     check = result(draft, "reader")
-    assert check["said"] == "Mine: 0 wording, 1 correction."
+    assert check["said"] == (
+        "Mine: 0 wording, 1 correction. "
+        "1 finding is not shown: it names a paper the ledger does not hold."
+    )
     assert [found["text"] for found in check["findings"]] == ["926 bit/s"]
 
 
 def test_a_ledger_nobody_can_read_hides_what_names_a_paper_and_breaks_nothing(draft):
     read_as(draft, [wording(fix=f"as [@{KEY}] says"), correction()])
     config.LEDGER_PATH.write_bytes(b"not a database, and long enough to be refused" * 40)
-    assert result(draft)["said"] == "Mine: 0 wording, 1 correction."
-    kept = _sources.reader_findings(draft, _sources._read_aid_json(draft, "reader"))
+    assert result(draft)["said"].startswith("Mine: 0 wording, 1 correction. 1 finding is")
+    kept = _reader_filed.open_now(draft, json.loads(report_json(draft).read_text("utf-8")))[0]
     assert [found["kind"] for found in kept] == ["correction"]
 
 
@@ -361,21 +369,62 @@ def test_a_changed_card_makes_the_report_stale(draft):
     assert flags(draft) == (True, True, True, True)
 
 
-def test_the_age_is_that_of_the_oldest_part(draft):
-    read_as(draft, [], section="Cost")
-    read_as(draft, [], section="Other")
-    times = _reader_run.last(draft)
-    _reader_run.record(draft, {**times, ("mine", "Cost", 1): OLD})
-    assert on_file(draft)["modified"] == result(draft)["modified"] == "2026-01-02T03:04:05Z"
+def test_another_cards_read_changes_the_entry_and_leaves_the_age(draft):
+    made_card("other")
+    read_as(draft, [])
+    _reader_run.record(draft, {("mine", None, None): OLD})
+    for path in (report_json(draft), review.report_path(draft, "reader")):
+        older(path)
+    first = on_file(draft)
+    read_as(draft, [], card="other")
+    second = on_file(draft)
+    assert first["modified"] != second["modified"] == iso_at(report_json(draft))
+    assert first["read"] == second["read"] == "2026-01-02T03:04:05Z"
+    check = result(draft)
+    assert (check["modified"], check["read"]) == (second["modified"], second["read"])
+
+
+def test_only_a_reader_report_says_when_it_was_read(draft):
+    read_as(draft, [])
+    review.write_json(draft, "uncited", {"findings": []})
+    assert {r["kind"] for r in report_files(draft) if r["read"]} == {"reader"}
+    assert {c["aid"] for c in build_results(draft)["checks"] if c["read"]} == {"reader"}
 
 
 @pytest.mark.parametrize("when", ["yesterday", None])
-def test_a_part_with_no_time_on_record_leaves_the_files_own(draft, when):
+def test_a_part_with_no_time_on_record_has_no_age(draft, when):
     read_as(draft, [])
     times = dict.fromkeys(_reader_run.last(draft), when) if when else {}
     _reader_run.record(draft, times)
-    assert datetime.fromisoformat(on_file(draft)["modified"]).year >= 2026
-    assert on_file(draft)["modified"].endswith("Z") and on_file(draft)["stale"] is False
+    found = on_file(draft)
+    assert (found["read"], found["stale"]) == (None, False)
+    assert found["modified"] == iso_at(report_json(draft))
+
+
+HIDDEN = "2 findings are not shown: each names a paper the ledger does not hold."
+
+
+@pytest.mark.parametrize("lost", ["gone", "unreadable"])
+def test_what_is_hidden_is_counted_in_the_check_and_on_the_agenda(draft, ledger_con, lost):
+    named = f"as [@{KEY}] says"
+    read_as(draft, [wording(fix=named), correction(fix=named)])
+    assert "not shown" not in result(draft)["said"] + markdown_of(draft)
+    assert listed(draft)["notes"] == []
+    ledger_con.execute("DELETE FROM items")
+    ledger_con.commit()
+    if lost == "unreadable":
+        config.LEDGER_PATH.write_bytes(b"not a database, and long enough to be refused" * 40)
+        said = "2 findings are not shown: each names a paper, and the ledger cannot be read."
+    else:
+        said = HIDDEN
+    assert result(draft)["said"] == (
+        f"Mine: 0 wording, 0 corrections. {said} That is not a verdict on the draft."
+    )
+    if lost == "unreadable":
+        return
+    found = listed(draft)
+    assert found["notes"] == [said] and found["items"] == []
+    assert f"- Reader read-through: read. {said}" in markdown(draft)
 
 
 def test_a_report_with_no_part_or_a_draft_not_utf_8_goes_by_file_time(draft):

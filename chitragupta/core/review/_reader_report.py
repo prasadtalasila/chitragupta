@@ -27,7 +27,7 @@ from chitragupta.core.review._reader_places import Layout, Span
 from chitragupta.core.review._result_shape import holds
 from chitragupta.core.review._taught import Taught, fingerprints, moved, taught
 from chitragupta.core.text_digest import digest
-from chitragupta.core.wording import one_line
+from chitragupta.core.wording import counted, one_line
 
 
 class Part(TypedDict):
@@ -177,6 +177,15 @@ def standing(
 def named_in_ledger(findings: Iterable[ReaderFinding], at: Now) -> list[ReaderFinding]:
     """The only ones to show. The rest stay filed: their paper may return."""
     return [finding for finding in findings if showable(finding, at.citable)]
+
+
+def unshown(count: int, readable: bool = True) -> str:
+    """What is said of `count` findings `named_in_ledger` left out; empty for none."""
+    if not count:
+        return ""
+    verb = "is not shown: it names" if count == 1 else "are not shown: each names"
+    why = " the ledger does not hold" if readable else ", and the ledger cannot be read"
+    return f"{counted(count, 'finding')} {verb} a paper{why}."
 
 
 Cards = dict[str, Card | Why]

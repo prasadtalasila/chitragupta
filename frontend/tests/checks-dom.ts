@@ -15,7 +15,7 @@ export function finding(id: string, fields: Partial<CheckFinding> = {}): CheckFi
 }
 
 export function check(aid: string, fields: Partial<CheckResult> = {}): CheckResult {
-  return { aid, said: `The ${aid} result.`, modified: FILED, stale: false, slow: false, needs: null, chosen: null, files: { md: `content/review/dt-overview/survey.${aid}.md`, json: `content/review/dt-overview/survey.${aid}.json` }, findings: [], authors: [], ...fields };
+  return { aid, said: `The ${aid} result.`, modified: FILED, read: null, stale: false, slow: false, needs: null, chosen: null, files: { md: `content/review/dt-overview/survey.${aid}.md`, json: `content/review/dt-overview/survey.${aid}.json` }, findings: [], authors: [], ...fields };
 }
 
 export function authorOf(author: string, words: number, share: string, fields: Partial<CheckAuthor> = {}): CheckAuthor {

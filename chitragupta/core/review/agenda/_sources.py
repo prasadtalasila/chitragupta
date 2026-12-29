@@ -12,7 +12,7 @@ from chitragupta.core import review
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.core.draft.dossier._drift import Drift
 from chitragupta.core.review import _reader_filed
-from chitragupta.core.review._reader_report import ReaderFinding, open_findings
+from chitragupta.core.review._reader_report import ReaderFinding
 from chitragupta.core.review.agenda import _accept
 
 # Derived from `review.AIDS`, so a new aid is included unless named here. `union` is excluded: its
@@ -111,6 +111,8 @@ class Sources:
     accepted: _accept.AcceptedSource = field(default_factory=_accept.AcceptedSource)
     # The filed read-through's findings that still stand, the dismissed ones included.
     reader: list[ReaderFinding] = field(default_factory=list)
+    # What is said of those not shown: a paper they name is not in the ledger.
+    reader_unshown: str = ""
 
     def not_refreshed(self) -> list[str]:
         return [aid for aid, source in self.aids.items() if source.refreshed is False]
@@ -222,12 +224,6 @@ def _read_recorded(draft: Path) -> RecordedSource:
     return RecordedSource(available=True, data=recorded_but_uncited(draft))
 
 
-def reader_findings(draft: Path, source: AidSource) -> list[ReaderFinding]:
-    if source.data is None:
-        return []
-    return open_findings(draft, source.data, _reader_filed.citable())
-
-
 def collect(
     draft: Path,
     refreshed: "dict[str, bool | None] | None" = None,
@@ -241,11 +237,14 @@ def collect(
         aids[aid].refreshed = state
     for aid, error in (errors or {}).items():
         aids[aid].refresh_error = error
+    read = aids["reader"].data
+    findings, unshown = ([], "") if read is None else _reader_filed.open_now(draft, read)
     return Sources(
         aids=aids,
         style=_read_style(draft),
         drift=_read_drift(draft),
         recorded=_read_recorded(draft),
         accepted=_accept.load(draft),
-        reader=reader_findings(draft, aids["reader"]),
+        reader=findings,
+        reader_unshown=unshown,
     )

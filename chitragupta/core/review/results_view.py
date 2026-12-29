@@ -58,9 +58,14 @@ class CheckResult(TypedDict):
     aid: str
     # What the filed report counted, or why it could not be read; null when never run.
     said: str | None
-    # The newer of the report's Markdown and JSON, ISO 8601 UTC.
+    # The newer of the report's Markdown and JSON, ISO 8601 UTC. A reader report's changes with each
+    # card's read, whichever of its parts is the oldest.
     modified: str | None
-    # The report is older than the draft: it may describe text that is gone.
+    # When a reader report's oldest part was read, ISO 8601 UTC; null for any other check, and when
+    # no time is on record.
+    read: str | None
+    # The report is older than the draft: it may describe text that is gone. A reader report: the
+    # draft, a card or an earlier chapter changed since one of its parts was read.
     stale: bool
     slow: bool
     # Why it cannot run as it is, with a report on file or without one.
@@ -181,6 +186,7 @@ def _check(
         aid=aid,
         said=read.said,
         modified=report["modified"] if report else None,
+        read=report["read"] if report else None,
         stale=stale,
         slow=aid in SLOW,
         needs=NO_SEARCH if aid == "coverage" and not recorded else None,

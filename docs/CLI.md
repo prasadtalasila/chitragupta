@@ -2496,8 +2496,10 @@ render older than its report.
 
 `reader` counts each card's findings as they stand now: one whose words
 left the draft is not counted, and one that is dismissed, or whose term
-its reader knows, counts as settled and is not listed. Its date is when
-its oldest part was read, and it is stale when any part is.
+its reader knows, counts as settled and is not listed. One that names a
+paper the ledger does not hold is not shown, and the sentence says how
+many. The date is when its oldest part was read, `read` under `--json`,
+beside `modified`, the file's own time. It is stale when any part is.
 
 ### 🔖 `chitragupta review sources`
 

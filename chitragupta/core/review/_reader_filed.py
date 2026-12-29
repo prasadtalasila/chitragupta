@@ -13,7 +13,15 @@ from chitragupta.core.mtime import iso_utc
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _reader_run
 from chitragupta.core.review._handoff import read_draft
-from chitragupta.core.review._reader_report import Now, cards_of, held, states
+from chitragupta.core.review._reader_checks import ReaderFinding, showable
+from chitragupta.core.review._reader_report import (
+    Now,
+    cards_of,
+    held,
+    open_findings,
+    states,
+    unshown,
+)
 
 
 class Age(NamedTuple):
@@ -44,9 +52,19 @@ def age(draft: Path, report: Mapping) -> Age | None:
     return Age(any(state["stale"] for state in found), _utc(oldest) if oldest else None)
 
 
-def citable() -> set[str]:
-    """Empty when the ledger cannot be read, which hides each finding that names a paper."""
+def citable() -> tuple[set[str], bool]:
+    """The ledger's keys, and whether it could be read. None when not, which hides each finding that
+    names a paper.
+    """
     try:
-        return citation_gate.citable()[0]
+        return citation_gate.citable()[0], True
     except (ledger.StaleLedger, ledger.UnreadableLedger):
-        return set()
+        return set(), False
+
+
+def open_now(draft: Path, report: Mapping) -> tuple[list[ReaderFinding], str]:
+    """The open findings, the dismissed ones among them, and what is said of those not shown."""
+    keys, readable = citable()
+    findings = held(report).findings
+    hidden = sum(not showable(found, keys) for found in findings)
+    return open_findings(draft, report, keys), unshown(hidden, readable)

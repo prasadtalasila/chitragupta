@@ -64,8 +64,10 @@ def _style_note(style) -> str:
 
 
 def _source_notes(agenda) -> list[str]:
+    aids, unshown = agenda.sources.aids, agenda.sources.reader_unshown
     notes = [
-        _aid_note(aid, label, agenda.sources.aids[aid]) for aid, label in _SOURCE_LABELS.items()
+        _aid_note(aid, label, aids[aid]) + (f". {unshown}" if aid == "reader" and unshown else "")
+        for aid, label in _SOURCE_LABELS.items()
     ]
     notes.append(_style_note(agenda.sources.style))
 

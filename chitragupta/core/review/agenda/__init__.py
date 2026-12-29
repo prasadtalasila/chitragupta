@@ -156,6 +156,8 @@ def _file(
     command even under `--baseline`.
     """
     agenda = collect_agenda(draft, refreshed, errors)
+    if agenda.sources.reader_unshown:
+        events.note(agenda.sources.reader_unshown)
     command = env["command"]
     report = review.placed(env, _render.agenda_payload(agenda, command))
     if not guard.files():

@@ -61,6 +61,16 @@
             }
           ]
         },
+        "read": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "stale": {
           "type": "boolean"
         }
@@ -70,6 +80,7 @@
         "md",
         "json",
         "modified",
+        "read",
         "stale"
       ],
       "additionalProperties": false

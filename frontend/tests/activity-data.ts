@@ -1,6 +1,6 @@
 import type { ActivityRow, ReviewActivityPayload } from "@/api/generated/review/activity";
 
-const REPORT = { md: "content/review/dt/survey.support.md", json: null };
+const REPORT = { md: "content/review/dt/survey.support.md", json: null, read: null };
 
 export function row(over: Partial<ActivityRow> = {}): ActivityRow {
   return {
