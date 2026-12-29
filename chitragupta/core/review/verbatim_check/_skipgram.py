@@ -1,5 +1,6 @@
 """Deterministic light-paraphrase detection via stemmed skip-grams (docs/PLAGIARISM-DESIGN.md)."""
 
+from chitragupta.core import overlap
 from chitragupta.core.overlap import skipgram
 from chitragupta.core.review import overlap_source_text
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted_stemmed
@@ -23,7 +24,7 @@ def _skipgram_tier_findings(ctx: ScanContext) -> tuple[list[dict], int]:
 
     groups = {}
     for gh, start_j, end_j in skipgram.skipgram_postings(ctx.word_strs, n):
-        for citekey, page, src_pos in skipgram.postings_for_gram(index, gh):
+        for citekey, page, src_pos in overlap.postings_for_gram(index, gh):
             groups.setdefault((citekey, src_pos - start_j), []).append((start_j, end_j, page))
 
     return _skipgram_findings_from_groups(ctx, groups)
