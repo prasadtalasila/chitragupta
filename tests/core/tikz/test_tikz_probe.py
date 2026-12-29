@@ -6,7 +6,8 @@ import pytest
 from chitragupta.core import tex_engine
 from chitragupta.core import tikz
 from chitragupta.core.tikz import _probe
-from tests.conftest import FIGURE_CHECK_FIXTURES, needs_tikz
+from tests.conftest import needs_tikz
+from tests.kits.figure import FIGURE_CHECK_FIXTURES
 
 
 class TestScaffold:

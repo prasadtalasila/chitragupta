@@ -21,3 +21,12 @@ from tests.kits.draft import (
     survey_draft,
     twin_patterns,
 )
+from tests.kits.book import (
+    accepted_book,
+    book,
+    book_dir,
+    example_ledger,
+    fresh_book,
+    matter_book,
+    signed_book,
+)

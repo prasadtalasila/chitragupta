@@ -1,8 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import registry
-from tests.conftest import MODEL_GLOSSARY
-from tests.conftest import accept_unit as accept
+from tests.kits.book import accept_unit as accept, MODEL_GLOSSARY
 
 BOOK_SPEC = """# Composable Twins
 

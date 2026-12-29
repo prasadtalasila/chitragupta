@@ -27,6 +27,18 @@ def vale_run(monkeypatch, run):
     monkeypatch.setattr(style_profile, "_run", run)
 
 
+def look_run(monkeypatch, run):
+    from chitragupta.core.figure import _look
+
+    monkeypatch.setattr(_look, "_run", run)
+
+
+def look_draft_run(monkeypatch, run):
+    from chitragupta.core.figure import _look_draft
+
+    monkeypatch.setattr(_look_draft, "_run", run)
+
+
 def _nothing(*_args):
     pass
 

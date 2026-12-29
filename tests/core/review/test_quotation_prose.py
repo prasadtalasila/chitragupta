@@ -14,9 +14,9 @@ from tests.core.review.test_review_quotation import (
     block,
     payload_of,
 )
-from tests.conftest import drafted_as
 from tests.core.review.test_review_agenda import _sources_stub
 from tests.core.review.test_review_units import draft_at, write_scope
+from tests.kits.draft import drafted_as
 
 OTHER = "other_paper_2020"
 

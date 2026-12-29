@@ -2,8 +2,7 @@ import pytest
 
 from chitragupta.cli.draft import registry as registry_cli
 from chitragupta.core.draft import registry
-from tests.conftest import MODEL_GLOSSARY, MODEL_UNIT, REGISTRY_SPEC
-from tests.conftest import accept_unit as accept
+from tests.kits.book import accept_unit as accept, MODEL_GLOSSARY, MODEL_UNIT, REGISTRY_SPEC
 
 
 BOOK_SPEC = REGISTRY_SPEC

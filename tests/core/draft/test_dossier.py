@@ -21,7 +21,8 @@ from chitragupta.core.draft.dossier import (
     _sections,
     _status,
 )
-from tests.conftest import REPO_ROOT, WRITE_LOCK_HOLD, read_under_a_held_write_lock
+from tests.conftest import REPO_ROOT
+from tests.kits.corpus import read_under_a_held_write_lock, WRITE_LOCK_HOLD
 from tests.kits.draft import (
     ATTRIBUTED_DRAFT,
     fill_dossier as _fill_dossier,

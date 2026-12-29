@@ -3,7 +3,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review.verbatim_check import _lexical
-from tests.conftest import drafted_as
+from tests.kits.draft import drafted_as
 
 
 @pytest.fixture

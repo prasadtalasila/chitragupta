@@ -9,9 +9,13 @@ from chitragupta.core.draft.render_output import MissingBinary
 from chitragupta.core.figure import _check
 from chitragupta.core.figure import _commands
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
-from tests.conftest import ONE_PICTURE, ONE_TWIN, needs_tikz, run_python
-from tests.conftest import measured_figure as _measured
+from tests.conftest import needs_tikz, run_python
+from tests.kits.figure import (
+    FIGURE_CHECK_FIXTURES as FIXTURES,
+    measured_figure as _measured,
+    ONE_PICTURE,
+    ONE_TWIN,
+)
 
 
 class TestCli:

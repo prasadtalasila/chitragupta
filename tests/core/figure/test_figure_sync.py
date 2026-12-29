@@ -7,8 +7,8 @@ import pytest
 
 from chitragupta.core import figure
 from tests.conftest import needs_tikz
-from tests.conftest import FIGURE_PICTURE as PICTURE
-from tests.conftest import REPO_ROOT, write_figure as write
+from tests.conftest import REPO_ROOT
+from tests.kits.figure import FIGURE_PICTURE as PICTURE, write_figure as write
 
 
 class TestSync:

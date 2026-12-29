@@ -1,3 +1,4 @@
+import json
 import importlib
 
 import pytest
@@ -91,3 +92,32 @@ def agenda_draft(cfg, monkeypatch):
         lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
     )
     return draft
+
+
+def filed_then(document: str, **fields) -> str:
+    from tests.document_schemas import assert_matches_schema
+
+    data = json.loads(document)
+    assert_matches_schema(data, filed=True)
+    notes = data.pop("notes")
+    return json.dumps({**data, **fields, "notes": notes}, indent=2) + "\n"
+
+
+def gated(*paths) -> int:
+    from chitragupta.core.draft.citation_gate import build_gate, gate_verdict
+
+    return gate_verdict(build_gate([str(path) for path in paths]))
+
+
+def accept_agenda_ids(draft, ids):
+    from chitragupta.core.review.agenda import _accept
+
+    path = _accept.accepted_path(draft)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"accepted": [{"id": i} for i in ids]}), encoding="utf-8")
+
+
+def figure_shown(draft, results):
+    from chitragupta.core.review import figure_layout
+
+    return {**figure_layout.payload(draft, results, "cmd"), **figure_layout.extras(results)}

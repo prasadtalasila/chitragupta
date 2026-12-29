@@ -8,8 +8,8 @@ from chitragupta.core import config, review
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.review import _uncited_cards, sources, uncited_cards, uncited_prose
 from chitragupta.core.review.agenda import _accept
-from tests.conftest import accept_agenda_ids
 from tests.core.review.test_review_units import a_draft
+from tests.kits.review import accept_agenda_ids
 
 SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"
 

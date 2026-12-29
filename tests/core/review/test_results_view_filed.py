@@ -8,7 +8,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.review._aids import builder
 from chitragupta.core.review.results_view import build_results
-from tests.conftest import add_item, drafted_as
+from tests.conftest import add_item
+from tests.kits.draft import drafted_as
 
 OVERVIEW = "sample_dt_overview_2024"
 SECOND = 1_000_000_000

@@ -1,6 +1,6 @@
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _evidence_check, _renames
-from tests.conftest import seed_renames
+from tests.kits.draft import seed_renames
 
 BLOCK = """## a2024
 

@@ -18,7 +18,7 @@ from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
-from tests.conftest import ONE_PICTURE, ONE_TWIN, fake_look, measured_figure, refusing, rendered
+from tests.kits.figure import fake_look, measured_figure, ONE_PICTURE, ONE_TWIN, refusing, rendered
 
 FIGURE = str(Path("content") / "drafts" / "rag" / "figures" / "flow.tex")
 LOOK = look_entry(fake_look(Path(FIGURE), Path("content") / "rendered"))

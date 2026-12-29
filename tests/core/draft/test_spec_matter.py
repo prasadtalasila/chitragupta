@@ -159,7 +159,7 @@ def test_a_generated_page_is_no_cross_reference_target(signed_book_with_matter):
 
 @pytest.fixture
 def signed_book_with_matter(book_dir, example_ledger):
-    from tests.conftest import write_book_spec
+    from tests.kits.book import write_book_spec
 
     write_book_spec(book_dir, FULL)
     build_spec_sign(str(book_dir))

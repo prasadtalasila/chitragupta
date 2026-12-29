@@ -15,11 +15,11 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
-from tests.conftest import (
-    REGISTRY_SPEC,
-    SPEC_TWO_CHAPTERS,
+from tests.kits.book import (
     accept_unit,
     edit_one_chapter,
+    REGISTRY_SPEC,
+    SPEC_TWO_CHAPTERS,
     write_spec,
 )
 

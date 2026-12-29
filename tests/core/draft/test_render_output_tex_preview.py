@@ -16,13 +16,8 @@ from chitragupta.core.draft.render_output._tex_preview import (
 )
 
 from tests.conftest import reported
-from tests.conftest import (
-    add_citable,
-    figure_pair,
-    lualatex_available,
-    needs_tikz,
-    pandoc_available,
-)
+from tests.conftest import add_citable, lualatex_available, needs_tikz, pandoc_available
+from tests.kits.figure import figure_pair
 
 TITLE = ["--metadata", "reference-section-title=References"]
 

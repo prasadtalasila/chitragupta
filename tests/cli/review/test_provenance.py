@@ -7,8 +7,9 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from chitragupta.core import review
 from chitragupta.core.draft.paper_passages import passage_digest
-from tests.conftest import add_item, filed_then, plant_sidecar
+from tests.conftest import add_item, plant_sidecar
 from tests.document_schemas import mismatch
+from tests.kits.review import filed_then
 
 
 class TestWriteReportAndCli:

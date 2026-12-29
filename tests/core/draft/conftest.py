@@ -5,6 +5,15 @@ import pytest
 from chitragupta.core import config
 from tests._ledger_items import add_item
 from tests.conftest import REPO_ROOT
+from tests.kits.book import (
+    accepted_book,
+    book,
+    book_dir,
+    example_ledger,
+    fresh_book,
+    matter_book,
+    signed_book,
+)
 from tests.kits.corpus import (
     acronym_corpus,
     collection_corpus,
@@ -27,6 +36,7 @@ from tests.kits.draft import (
     survey_draft,
     twin_patterns,
 )
+from tests.kits.figure import tex_launches
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 KEYS = {

@@ -19,8 +19,9 @@ from chitragupta.core.draft.dossier import _rollback, _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import SPEC_TWO_CHAPTERS, UNIT_SPEC, add_item, write_unit_draft
+from tests.conftest import add_item
 from tests.fixed_day import fix_every_day
+from tests.kits.book import SPEC_TWO_CHAPTERS, UNIT_SPEC, write_unit_draft
 from tests.kits.draft import prune_fixture
 
 BOOK_SPEC = UNIT_SPEC

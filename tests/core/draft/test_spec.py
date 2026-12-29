@@ -1,9 +1,12 @@
 import pytest
 
 from chitragupta.core.draft import spec
-from tests.conftest import SPEC_OUTLINE as GOOD
-from tests.conftest import SPEC_TWO_CHAPTERS as TWO_CHAPTERS
-from tests.conftest import edit_one_chapter, write_spec
+from tests.kits.book import (
+    edit_one_chapter,
+    SPEC_OUTLINE as GOOD,
+    SPEC_TWO_CHAPTERS as TWO_CHAPTERS,
+    write_spec,
+)
 
 
 @pytest.fixture

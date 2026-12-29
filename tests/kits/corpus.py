@@ -346,3 +346,40 @@ def four_docling_workers(monkeypatch, thread_executor):
     monkeypatch.setattr(config, "PARSER_WORKERS", 4)
     monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
     parse_pool(monkeypatch, thread_executor)
+
+
+WRITE_LOCK_HOLD = 0.5
+
+
+def read_under_a_held_write_lock(read, hold=WRITE_LOCK_HOLD):
+    import sqlite3
+    import threading
+    import time
+
+    writer = sqlite3.connect(config.LEDGER_PATH, isolation_level=None)
+    writer.execute("BEGIN EXCLUSIVE")
+    entered = threading.Event()
+    outcome = {}
+
+    def run():
+        entered.set()
+        start = time.monotonic()
+        try:
+            outcome["result"] = read()
+        except BaseException as exc:  # noqa: BLE001 -- re-raised by the caller
+            outcome["error"] = exc
+        outcome["waited"] = time.monotonic() - start
+
+    reader = threading.Thread(target=run)
+    try:
+        reader.start()
+        assert entered.wait(timeout=30)
+        time.sleep(hold)
+    finally:
+        writer.execute("ROLLBACK")
+        writer.close()
+    reader.join(timeout=30)
+    assert not reader.is_alive()
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["result"], outcome["waited"]

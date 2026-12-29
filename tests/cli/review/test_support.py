@@ -13,8 +13,9 @@ from chitragupta.core.review import claim_support, entailment
 from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import add_item, plant_sidecar, filed_then
+from tests.conftest import add_item, plant_sidecar
 from tests.core.review.test_review_claim_support import FakeEntailer, _draft
+from tests.kits.review import filed_then
 
 
 @pytest.fixture(autouse=True)

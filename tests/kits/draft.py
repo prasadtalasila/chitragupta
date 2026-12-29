@@ -425,3 +425,55 @@ def said():
     found = []
     with events.sink(lambda event: found.append(event["text"])):
         yield found
+
+
+def drafted_as(body: str, name: str = "survey.md") -> Path:
+    path = config.DRAFTS_DIR / "dt" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+def pdf_text(pdf) -> str:
+    return subprocess.run(
+        ["pdftotext", str(pdf), "-"], capture_output=True, text=True, check=True
+    ).stdout
+
+
+def seed_renames(parsed, renames, stale=()):
+    config.PARSED_DIR.mkdir(parents=True, exist_ok=True)
+    con = ledger.connect()
+    try:
+        for key in parsed:
+            text = config.PARSED_DIR / f"{key}.txt"
+            text.write_text("digital twin text", encoding="utf-8")
+            con.execute(
+                "INSERT INTO items (citekey, title, status, parsed_path, last_synced) "
+                "VALUES (?, ?, 'parsed', ?, 'x')",
+                (key, key, str(text)),
+            )
+        con.executemany(
+            "INSERT INTO renames VALUES (?, ?, 'pdf_hash', ?, '2026-11-22')",
+            [(old, new, int(same)) for old, new, same in renames],
+        )
+        con.executemany("INSERT INTO stale_citekeys VALUES (?)", [(key,) for key in stale])
+        con.commit()
+    finally:
+        con.close()
+
+
+def dossier_payload(argv):
+    from chitragupta.cli.draft import _dossier_run, dossier
+
+    args = dossier.build_parser().parse_args(argv)
+    return args.command, _dossier_run.COMMANDS[args.command].call(args)
+
+
+def drift_payload(*reports, ledger="", dossiers_dir=""):
+    return {
+        "view": "drift",
+        "requested": None,
+        "ledger": ledger,
+        "dossiers_dir": dossiers_dir,
+        "dossiers": [report.as_dict() for report in reports],
+    }

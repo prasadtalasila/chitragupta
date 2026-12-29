@@ -13,9 +13,10 @@ from chitragupta.core.review import verbatim_check as vc
 from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import add_parsed_item, content_draft, filed_then
+from tests.conftest import add_parsed_item, content_draft
 from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
 from tests.core.review.test_verbatim_lexical import RESTATED, embedding, filed, published_dict
+from tests.kits.review import filed_then
 
 
 def cmd_scan(

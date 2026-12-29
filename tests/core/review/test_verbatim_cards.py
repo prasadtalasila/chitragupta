@@ -21,7 +21,8 @@ from chitragupta.core.review.agenda._items_findings import verbatim_run_items
 from chitragupta.core.review.agenda._sources import AidSource
 from chitragupta.core.review.verbatim_check import _scan
 from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
-from tests.conftest import accept_agenda_ids, content_draft
+from tests.conftest import content_draft
+from tests.kits.review import accept_agenda_ids
 from tests.substitutes import tokenizer_version
 
 SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"

@@ -24,11 +24,10 @@ from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.draft.query import _send
 from chitragupta.core.draft.spec import _seed
 from chitragupta.core.refusals import Conflict
-from tests.conftest import seed_renames
 from tests.core.draft import test_dossier_outline_rename as renaming
 from tests.core.draft.test_revision_log import BEFORE, LONG, drafted, one
 from tests.core.draft.test_writes_refused_in_flight import draft  # noqa: F401
-from tests.kits.draft import prune_fixture
+from tests.kits.draft import prune_fixture, seed_renames
 from tests.skeleton_kit import OVERVIEW, baselined, edit
 
 KEY = "sample_dt_overview_2024"

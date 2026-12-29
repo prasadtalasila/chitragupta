@@ -7,12 +7,12 @@ from chitragupta.core.draft import unit
 from chitragupta.core.review import citekey_union
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import filed_then
 from tests.core.review.test_review_citekey_union import (  # noqa: F401
     BOOK_SPEC,
     assemble,
     write_record,
 )
+from tests.kits.review import filed_then
 
 
 class TestRegistration:

@@ -8,7 +8,7 @@ from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _drift
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import drift_payload, seed_renames
+from tests.kits.draft import drift_payload, seed_renames
 
 
 @pytest.fixture

@@ -8,14 +8,8 @@ from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core import tex_engine
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
-from tests.conftest import content_draft, pdf_text, reported
-from tests.conftest import (
-    add_citable,
-    CAPTIONED_MD,
-    MARKED_MD,
-    MARKED_INPUT,
-    figure_pair,
-)
+from tests.conftest import content_draft, reported
+from tests.conftest import add_citable
 from tests.conftest import (
     lualatex_available,
     pandoc_available,
@@ -23,6 +17,8 @@ from tests.conftest import (
     pdftotext_available,
     tikz_available,
 )
+from tests.kits.draft import pdf_text
+from tests.kits.figure import CAPTIONED_MD, figure_pair, MARKED_INPUT, MARKED_MD
 
 
 @pytest.mark.usefixtures("programs_on_path")

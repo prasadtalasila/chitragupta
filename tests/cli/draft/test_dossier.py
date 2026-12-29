@@ -12,9 +12,9 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _files, person_step
 from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
 from chitragupta.core.terminal_profile import quoted
-from tests.conftest import drift_payload
 from tests.kits.draft import (
     ATTRIBUTED_DRAFT,
+    drift_payload,
     fill_dossier as _fill_dossier,
     prune_fixture,
     RESTATED_BLOCK as _RESTATED_BLOCK,

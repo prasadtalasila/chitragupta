@@ -8,16 +8,10 @@ from chitragupta.core.draft.book._run import build_book_assemble
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.draft.unit._commands import build_unit_accept
-from tests.conftest import (
-    needs_poppler,
-    needs_tikz,
-    pandoc_available,
-    pdf_text,
-    pdftotext_available,
-    write_book_spec,
-    write_unit_glossary,
-)
+from tests.conftest import needs_poppler, needs_tikz, pandoc_available, pdftotext_available
 from tests.core.draft import book_kit
+from tests.kits.book import write_book_spec, write_unit_glossary
+from tests.kits.draft import pdf_text
 
 BOOK_SPEC = book_kit.OUTLINE.split("### Glossary {#glossary}")[0]
 BIB = (

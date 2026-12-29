@@ -7,9 +7,9 @@ from chitragupta.core import review
 from chitragupta.core.review import uncited_prose
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import filed_then
 from tests.core.review.test_review_units import a_draft, draft_at
 from tests.core.review.test_uncited_cards import placed
+from tests.kits.review import filed_then
 
 
 class TestRegistration:

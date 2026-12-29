@@ -7,8 +7,8 @@ from chitragupta.core.draft.unit._accept_many import (
 )
 from chitragupta.core.draft.unit._commands import build_unit_accept, build_unit_status
 from chitragupta.core.corpus.ledger_refusals import NoLedger
-from tests.conftest import UNIT_SPEC
 from tests.skeleton_kit import set_line
+from tests.kits.book import UNIT_SPEC
 
 BOOK_SPEC = UNIT_SPEC
 
@@ -99,7 +99,7 @@ def test_an_unreadable_record_is_no_grounding(signed_book):
 
 def test_a_missing_ledger_stops_the_whole_call(book_dir, isolated_config):
     from chitragupta.core.draft.spec._commands import build_spec_sign
-    from tests.conftest import write_book_spec
+    from tests.kits.book import write_book_spec
 
     write_book_spec(book_dir, UNIT_SPEC)
     build_spec_sign(str(book_dir))

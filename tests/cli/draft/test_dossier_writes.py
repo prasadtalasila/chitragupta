@@ -16,8 +16,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
-from tests.conftest import dossier_payload, seed_renames
-from tests.kits.draft import prune_fixture
+from tests.kits.draft import dossier_payload, prune_fixture, seed_renames
 
 
 @pytest.fixture

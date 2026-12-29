@@ -4,10 +4,10 @@ import pytest
 
 from chitragupta.core.draft import registry
 from chitragupta.core.draft.registry import _pages
-from tests.conftest import lualatex_available, lualatex_book, pdftotext_available
+from tests.conftest import lualatex_available, pdftotext_available
+from tests.kits.book import accept_unit as accept, lualatex_book
+from tests.kits.book import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
 
-from tests.conftest import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
-from tests.conftest import accept_unit as accept
 
 pytestmark = [
     pytest.mark.slow,

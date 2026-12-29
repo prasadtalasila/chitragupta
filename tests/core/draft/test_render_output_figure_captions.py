@@ -7,14 +7,13 @@ import pytest
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _figure_captions, _substitution
 from tests.conftest import (
-    CAPTIONED_MD,
-    MARKED_MD,
     content_draft,
     lualatex_available,
     pandoc_available,
     pdftotext_available,
     tikz_available,
 )
+from tests.kits.figure import CAPTIONED_MD, MARKED_MD
 
 
 class TestFigures:

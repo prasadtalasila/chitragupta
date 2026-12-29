@@ -18,8 +18,8 @@ from chitragupta.core.review.agenda import _accept, _recheck, _refresh, _render,
 from scripts import gen_schemas
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import content_draft, filed_then
-from tests.kits.review import agenda_draft, agenda_item_dict as _item_dict
+from tests.conftest import content_draft
+from tests.kits.review import agenda_draft, agenda_item_dict as _item_dict, filed_then
 
 
 @pytest.fixture
