@@ -12,8 +12,13 @@ import os
 import sys
 from pathlib import Path
 
-import chitragupta
 from chitragupta.core import config_author, config_load
+from chitragupta.core.project_root import (
+    PACKAGE_ROOT,
+    PROJECT_MARKER,
+    discover_project_root,
+    shipped,
+)
 
 from chitragupta.core.config_load import (
     _get,
@@ -25,41 +30,6 @@ from chitragupta.core.config_load import (
     _get_positive_int,
     _get_workers,
 )
-
-# The same directory in a git checkout, different once installed: PACKAGE_ROOT follows the code,
-# PROJECT_ROOT the user's corpus, drafts and config.
-PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
-
-PROJECT_MARKER = "config.toml"
-
-
-def shipped(*parts: str) -> Path:
-    """Resolved from the package, not the working directory."""
-    return PACKAGE_ROOT.parent.joinpath(*parts)
-
-
-def discover_project_root(
-    cwd: "Path | None" = None, environ: "dict | None" = None
-) -> "Path | None":
-    """The project directory, or None. First hit wins: `CHITRAGUPTA_PROJECT` (relative to `cwd`),
-    the nearest ancestor of `cwd` with a `config.toml`, then the directory above the package when it
-    holds one (a git checkout).
-    Not `CONFIG_PATH`: naming a config file must not move the whole data root.
-    """
-    environ = os.environ if environ is None else environ
-    explicit = environ.get("CHITRAGUPTA_PROJECT")
-    if explicit:
-        # Resolved, or every derived path depends on a later cwd.
-        return ((Path.cwd() if cwd is None else Path(cwd)) / explicit).resolve()
-    start = (Path.cwd() if cwd is None else Path(cwd)).resolve()
-    for candidate in (start, *start.parents):
-        if (candidate / PROJECT_MARKER).is_file():
-            return candidate
-    beside_package = PACKAGE_ROOT.parent
-    if (beside_package / PROJECT_MARKER).is_file():
-        return beside_package
-    return None
-
 
 # The fallback makes the missing-config error name a recognisable path.
 PROJECT_ROOT = discover_project_root() or PACKAGE_ROOT.parent
