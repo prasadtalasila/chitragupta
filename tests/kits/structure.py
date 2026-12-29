@@ -12,7 +12,6 @@ from chitragupta.core.draft import (
     registry,
     style_acronym_case,
     style_argument,
-    style_bare_citekeys,
     style_check_blocks,
     style_elements,
     style_headings,
@@ -29,6 +28,7 @@ from chitragupta.core.draft.draft_diff._compare import _code_lines
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.draft.render_output._chapter_number import unnumbered
 from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
+from chitragupta.core.markup.structure import without_references
 from chitragupta.core.review import _claims, _coverage_place, _units
 from chitragupta.core.review.verbatim_check import _masking
 
@@ -64,7 +64,7 @@ def _any(titles) -> bool:
 
 
 def _sections(draft):
-    return dossier.sections(draft.text)
+    return dossier.sections(draft.text, latex=draft.latex)
 
 
 def _matches(findings):
@@ -78,11 +78,8 @@ def _elements(draft):
 
 def _weak_ending(draft):
     prose = style_argument._prose(draft.path, draft.text)
-    lines = [line.strip() for line in prose.splitlines()]
-    return any(
-        TITLE in line and line.startswith(("##", "\\section"))
-        for line in [lines[style_argument._last_section_start(draft.path, lines)]]
-    )
+    line = prose[style_argument._last_section_start(draft.path, prose) :].split("\n")[0].strip()
+    return TITLE in line and line.startswith(("##", "\\section"))
 
 
 def _acronym_case(draft):
@@ -149,15 +146,17 @@ def _start(draft):
 REFERENCES = {
     "verbatim": lambda d: LISTED not in _masking._mask_for_scan(d.text, latex=d.latex),
     "argument": lambda d: LISTED not in style_argument._prose(d.path, d.text),
-    "bare_citekeys": lambda d: LISTED not in style_bare_citekeys._without_references(d.text),
+    "bare_citekeys": lambda d: LISTED not in without_references(d.text),
     "claims": lambda d: (
         not any(LISTED in b for _, _, b in _claims.claim_blocks(d.text, latex=d.latex))
     ),
     "steps": lambda d: references_state(_sections(d))[0] == "done",
     "profile": lambda d: not any(LISTED in b.text for b in style_profile.draft_blocks(d.path)),
-    "acronym_suggest": lambda d: not any("ZZZ" in key for key in acronyms.body_candidates(d.text)),
+    "acronym_suggest": lambda d: (
+        not any("ZZZ" in key for key in acronyms.body_candidates(d.text, latex=d.latex))
+    ),
     "acronym_case": lambda d: LISTED not in style_acronym_case._prose(d.path),
-    "registry": lambda d: LISTED not in registry._prose(d.text),
+    "registry": lambda d: LISTED not in registry._prose(d.text, latex=d.latex),
 }
 MARKDOWN_REFERENCES = {
     "section_start": lambda d: _start(d) is not None,

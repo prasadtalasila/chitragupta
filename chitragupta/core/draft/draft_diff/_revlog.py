@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
 from chitragupta.core.draft.draft_diff._compare import ChangeReport
@@ -19,7 +20,6 @@ _ENTRY_START = re.compile(r"^(#+\s*|-\s+)?(\d{4}-\d{2}-\d{2})\s*(?:--|—|-|:)?\
 _SECTIONS_LINE = re.compile(r"^\s*Sections:\s*(.*)$")
 
 # A template comment is guidance, never an entry, even if it shows a date.
-_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 _HEADING_NUMBER = re.compile(r"^\d+[a-z]?(\.\d+)*", re.IGNORECASE)
 
@@ -37,7 +37,7 @@ class LogEntry:
 
 def entries(revisions_md: str) -> list[LogEntry]:
     found: list[LogEntry] = []
-    lines = _COMMENT.sub("", revisions_md).splitlines()
+    lines = COMMENT.sub("", revisions_md).splitlines()
     # A log written with dated headings may carry dated bullets in an entry's
     # body; only a log with no dated heading starts its entries with bullets.
     headed = any(

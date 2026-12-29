@@ -6,12 +6,12 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 
 _FIELD = re.compile(r"^-[ \t]+(?P<key>[a-z_.]+):[ \t]*(?P<value>.*?)[ \t]*$")
 _ITEM = re.compile(r"^[ \t]+[-*+][ \t]+(?P<item>.*?)[ \t]*$")
 _ARROW = " -> "
-_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 class Objection(NamedTuple):
@@ -29,7 +29,7 @@ class ArgumentFields(NamedTuple):
 
 def _header(text: str) -> "list[str]":
     lines = []
-    for line in _HTML_COMMENT.sub("", text).splitlines():
+    for line in COMMENT.sub("", text).splitlines():
         if line.startswith("## "):
             break
         lines.append(line)

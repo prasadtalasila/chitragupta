@@ -9,12 +9,12 @@ from pathlib import Path
 from chitragupta.core import acronyms
 from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
+from chitragupta.core.markup import structure
 
 RULES = {"acronym-case": "chitragupta.AcronymCase"}
 
 _LINE_START_RE = re.compile(r"(?:^|\n)[ \t]*(?:(?:[-*+>]|\d+[.)])[ \t]+)*\Z")
 _SENTENCE_START_RE = re.compile(r"[.!?]\s+\Z")
-_HEADING_RE = re.compile(r"\s*(?:#{1,6}\s|\\(?:chapter|(?:sub)*section)\b)")
 
 
 def _pattern(expansion: str, acronym: str) -> re.Pattern:
@@ -23,7 +23,7 @@ def _pattern(expansion: str, acronym: str) -> re.Pattern:
     return re.compile(rf"(?<!\w)({words})\s*\({re.escape(acronym)}\)", re.IGNORECASE)
 
 
-def _tolerated(text: str, match: re.Match, expansion: str) -> bool:
+def _tolerated(text: str, match: re.Match, expansion: str, headings: list[int]) -> bool:
     """Only the first letter differs, capitalised, at a sentence or heading start. The reverse flip
     is a real case error.
     """
@@ -34,18 +34,26 @@ def _tolerated(text: str, match: re.Match, expansion: str) -> bool:
     before = text[: match.start()]
     line_start = text.rfind("\n", 0, match.start()) + 1
     return bool(
-        _LINE_START_RE.search(before)
-        or _SENTENCE_START_RE.search(before)
-        or _HEADING_RE.match(text, line_start)
+        _LINE_START_RE.search(before) or _SENTENCE_START_RE.search(before) or line_start in headings
     )
 
 
 def _prose(draft: Path) -> str:
     """Offsets are kept."""
     text = draft.read_text(encoding="utf-8")
-    text = citation_gate._blank_code(text, latex=citation_gate.is_latex(draft))
-    heading = acronyms._REFERENCES_HEADING.search(text)
-    return text[: heading.start()] if heading else text
+    latex = citation_gate.is_latex(draft)
+    return acronyms.before_references(citation_gate._blank_code(text, latex=latex), latex=latex)
+
+
+def _heading_lines(text: str, latex: bool) -> list[int]:
+    """Where each heading's line starts. An underlined one is read as prose, and so is a
+    `\\paragraph`, whose words a sentence may follow.
+    """
+    return [
+        text.rfind("\n", 0, each.at) + 1
+        for each in structure.read(text, latex=latex)
+        if each.kind != "underlined" and each.command != "paragraph"
+    ]
 
 
 def findings(draft: Path) -> list[dict]:
@@ -53,7 +61,9 @@ def findings(draft: Path) -> list[dict]:
     case.
     """
     text = _prose(draft)
-    quotes = style_quotes.spans(text, latex=citation_gate.is_latex(draft))
+    latex = citation_gate.is_latex(draft)
+    quotes = style_quotes.spans(text, latex=latex)
+    headings = _heading_lines(text, latex)
     found: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for acronym, expansion in acronyms.load_vocabulary().items():
@@ -61,7 +71,9 @@ def findings(draft: Path) -> list[dict]:
             written = " ".join(match.group(1).split())
             if written == " ".join(expansion.split()) or (acronym, written) in seen:
                 continue
-            if style_quotes.inside(match.start(), quotes) or _tolerated(text, match, expansion):
+            if style_quotes.inside(match.start(), quotes) or _tolerated(
+                text, match, expansion, headings
+            ):
                 continue
             seen.add((acronym, written))
             message = (

@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from chitragupta.core.draft.carry import CarryRefused
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.markup._prose_lines import fence
 from chitragupta.core.refusals import UsageRefused
@@ -133,7 +134,7 @@ def _heading(outline: list[Section], heading: str, name: str) -> Section:
 
 def section_span(text: str, heading: str, name: str) -> Span:
     """Subsections come with it."""
-    outline = sections(text)
+    outline = sections(text, latex=is_latex(name))
     found = _heading(outline, heading, name)
     later = [s for s in outline if s.start > found.start and s.level <= found.level]
     return Span(found.start, later[0].start - 1 if later else len(lines_of(text)))

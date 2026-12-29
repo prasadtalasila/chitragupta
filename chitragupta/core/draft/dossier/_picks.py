@@ -11,6 +11,7 @@ from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core.journal import read_held, write_unchanged
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Outline, Pick, parse
 from chitragupta.core.draft.dossier._outline_add import (
@@ -116,7 +117,8 @@ class PickTargets(TypedDict):
 def _draft_titles(draft: Path) -> list[str]:
     if not draft.is_file():
         return []
-    return [section.title for section in sections(draft.read_text(encoding="utf-8"))]
+    outline = sections(draft.read_text(encoding="utf-8"), latex=is_latex(draft))
+    return [section.title for section in outline]
 
 
 def pick_targets(draft: Path) -> PickTargets:

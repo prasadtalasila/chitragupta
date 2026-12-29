@@ -8,6 +8,7 @@ from typing import NamedTuple, TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.book._compose import BOOK_MD, BOOK_TEX
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._retrieval import recorded_queries
@@ -132,7 +133,7 @@ def _placed(draft: Path, found: list[CheckFinding], stale: bool) -> list[CheckFi
     """A stale report's lines are of other text, so they name no section of the draft as it is."""
     if stale or all(each["section"] or each["line"] is None for each in found):
         return found
-    sections = dossier.sections(draft.read_text(encoding="utf-8"))
+    sections = dossier.sections(draft.read_text(encoding="utf-8"), latex=is_latex(draft))
     return [
         {**each, "section": each["section"] or section_anchor(sections, each["line"])}
         for each in found

@@ -6,8 +6,8 @@ subsection cuts, so one edit is not scattered across paragraphs.
 
 from dataclasses import dataclass, field
 
-from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
+from chitragupta.core.markup.structure import read
 
 LEADING = "(before the first heading)"
 
@@ -15,7 +15,7 @@ LEADING = "(before the first heading)"
 # the heading scan counts lines as the gate does.
 OTHER_BREAKS = str.maketrans(dict.fromkeys("\r\v\f\x1c\x1d\x1e\x85\u2028\u2029", " "))
 
-# `sections()` levels: `\chapter` 1, `\section` 2, `\subsection` 3.
+# `structure.TEX_LEVELS`: `\chapter` 1, `\section` 2, `\subsection` 3.
 _TEX_DEEPEST = 3
 
 
@@ -40,16 +40,11 @@ class Cut:
 
 def cuts(text: str, suffix: str) -> list[Cut]:
     text = text.translate(OTHER_BREAKS)
-    lines = text.split("\n")
-    markdown = suffix in _MARKDOWN_SUFFIXES
-    found = []
-    for heading in sections(text):
-        is_md = not lines[heading.start - 1].lstrip().startswith("\\")
-        if markdown and is_md and heading.level >= 2:
-            found.append(Cut(heading.title, heading.level, heading.start))
-        elif not markdown and not is_md and heading.level <= _TEX_DEEPEST:
-            found.append(Cut(heading.title, heading.level, heading.start))
-    return found
+    if suffix in _MARKDOWN_SUFFIXES:
+        headings = [each for each in read(text) if each.kind != "tex" and each.level >= 2]
+    else:
+        headings = [each for each in read(text, latex=True) if each.level <= _TEX_DEEPEST]
+    return [Cut(each.title, each.level, each.line) for each in headings]
 
 
 def split(text: str, suffix: str) -> list[Section]:

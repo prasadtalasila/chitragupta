@@ -9,6 +9,7 @@ from typing import TypedDict
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.journal import write_draft_file
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier_files import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.envelope import Envelope
@@ -25,9 +26,9 @@ def _kept(text: str, found: list[Section]) -> list[Section]:
     return [section for section in found if start is None or section.start != start + 1]
 
 
-def titled(text: str) -> tuple[Section | None, list[Section]]:
+def titled(text: str, *, latex: bool = False) -> tuple[Section | None, list[Section]]:
     """A draft's title, its first level-1 heading, and every other heading but the References."""
-    found = _kept(text, sections(text))
+    found = _kept(text, sections(text, latex=latex))
     title = next((section for section in found if section.level == 1), None)
     return title, [section for section in found if section is not title]
 
@@ -36,7 +37,7 @@ def skeleton_text(draft: Path) -> str:
     """The draft's first level-1 heading, or its file name's stem, is the title; each other heading
     goes at `##` and below, capped at six. The References heading is left out.
     """
-    title, rest = titled(draft.read_text(encoding="utf-8"))
+    title, rest = titled(draft.read_text(encoding="utf-8"), latex=is_latex(draft))
     top = min((section.level for section in rest), default=2)
     lines = [f"# {title.title if title else draft.stem}", ""]
     for section in rest:

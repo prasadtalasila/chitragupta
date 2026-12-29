@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.draft.paper_passages import PaperPassage, paper_passages, passage_digest
 from chitragupta.core.refusals import NotFound, Refusal
@@ -120,7 +121,7 @@ class Evidence:
 def evidence(draft: Path, text: str, provenance: list[dict] | None) -> Evidence:
     support = filed(draft, "support")
     return Evidence(
-        sections=dossier.sections(text),
+        sections=dossier.sections(text, latex=is_latex(draft)),
         provenance=by_id(provenance),
         support=None if support is None else by_id(support.get("findings", [])),
         accepted=_accept.accepted_ids(_accept.load(draft)),

@@ -12,8 +12,8 @@ from typing import Literal
 
 from chitragupta.core import config
 from chitragupta.core.corpus import _tokens
-from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._outline import Outline
+from chitragupta.core.markup import structure
 
 Method = Literal["exact", "outline", "heading", "text", "none"]
 
@@ -34,8 +34,8 @@ APPARATUS: dict[str, frozenset[str]] = {
 }
 _ALWAYS = frozenset({"References"})
 
-_MD = re.compile(r"^(#{2,6})\s+(.+?)\s*#*\s*$")
-_TEX = re.compile(r"^\s*\\(section|subsection|subsubsection)\*?\{(.+)\}\s*$")
+# As far as the last brace of the line, a label's included, and nothing may follow it.
+_TEX_TITLE = re.compile(r"(.+)\}\s*$")
 
 
 @dataclass(frozen=True)
@@ -59,12 +59,23 @@ def fold(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", _NUMBER.sub("", folded)).strip()
 
 
-def _level(line: str) -> tuple[int, str] | None:
-    if match := _MD.match(line):
-        return len(match.group(1)), match.group(2)
-    if match := _TEX.match(line):
-        return {"section": 2, "subsection": 3, "subsubsection": 4}[match.group(1)], match.group(2)
-    return None
+def _title(each: structure.Heading, lines: list[str], text: str) -> str | None:
+    """None for a heading this reads as prose: an underlined one, a LaTeX chapter or paragraph, and
+    a LaTeX one with words after it.
+    """
+    if each.kind == "hash":
+        return each.title or None
+    if each.kind == "underlined" or each.command in ("chapter", "paragraph") or not each.closed:
+        return None
+    if each.last > each.line:
+        return each.title
+    line_end = each.start - (text.rfind("\n", 0, each.start) + 1)
+    found = _TEX_TITLE.match(lines[each.line - 1], line_end)
+    return found.group(1) if found else None
+
+
+def _skips(title: str, skipped: set[str]) -> bool:
+    return fold(title) in skipped or structure.is_reference_title(title)
 
 
 def draft_headings(
@@ -74,15 +85,21 @@ def draft_headings(
     inside a code block is not a heading.
     """
     skipped = {fold(t) for t in APPARATUS.get(genre or "", _ALWAYS) | _ALWAYS}
+    lines = text.splitlines()
+    headings = structure.read(text, latex=latex)
+    titles = {
+        each.line: title
+        for each in headings
+        if each.level == 2 and (title := _title(each, lines, text)) is not None
+    }
+    wrapped = {row for each in headings for row in range(each.line + 1, each.last + 1)}
     found: list[tuple[Heading, list[str]]] = []
-    in_code = citation_gate._blank_code(text, latex=latex).splitlines()
-    for number, line in enumerate(text.splitlines(), 1):
-        level = _level(line) if _level(in_code[number - 1]) else None
-        if level and level[0] == 2:
-            found.append((Heading(level[1], number), [level[1]]))
-        elif found and not line.startswith("# "):
+    for number, line in enumerate(lines, 1):
+        if number in titles:
+            found.append((Heading(titles[number], number), [titles[number]]))
+        elif found and number not in wrapped and not line.startswith("# "):
             found[-1][1].append(line)
-    return [(h, "\n".join(body)) for h, body in found if fold(h.title) not in skipped]
+    return [(h, "\n".join(body)) for h, body in found if not _skips(h.title, skipped)]
 
 
 def _only(headings: list[Heading], title: str) -> Heading | None:

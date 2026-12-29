@@ -117,7 +117,7 @@ def staleness(draft: Path) -> Staleness:
     report.missing_evidence = sorted(cited - recorded_evidence)
     report.orphaned_evidence = sorted(recorded_evidence - cited)
 
-    headings = {section.title for section in sections(text)}
+    headings = {section.title for section in sections(text, latex=citation_gate.is_latex(draft))}
     recorded_sections = set(citekeys_by_section(target))
     report.new_headings = sorted(headings - recorded_sections)
     report.stale_section_rows = sorted(recorded_sections - headings)

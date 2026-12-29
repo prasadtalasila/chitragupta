@@ -80,9 +80,10 @@ def _outline_side(draft: Path, outline: Outline, baseline: Path | None) -> _Side
 
 def _draft_side(draft: Path, text: str, author: Path) -> _Side:
     cited: dict[str, set[str]] = defaultdict(set)
-    for section, keys in attribute_citekeys(text, latex=citation_gate.is_latex(draft))[0]:
+    latex = citation_gate.is_latex(draft)
+    for section, keys in attribute_citekeys(text, latex=latex)[0]:
         cited[section.title].update(keys)
-    order = list(dict.fromkeys(section.title for section in titled(text)[1]))
+    order = list(dict.fromkeys(section.title for section in titled(text, latex=latex)[1]))
     return _Side(order=order, points=_points(author), citekeys=cited)
 
 
@@ -124,14 +125,15 @@ def heading_mismatches(draft: Path) -> list[HeadingMismatch]:
     path = dossier_dir(draft) / OUTLINE_MD
     if not path.is_file():
         return []
-    text = draft.read_text(encoding="utf-8")
+    text, latex = draft.read_text(encoding="utf-8"), citation_gate.is_latex(draft)
     outline = parse_outline(path.read_text(encoding="utf-8"))
-    held = {section.title: section.start for section in reversed(sections(text))}
+    held = {section.title: section.start for section in reversed(sections(text, latex=latex))}
     missing = [heading for heading in outline.sections if heading not in held]
-    if not missing or not titled(text)[1]:
+    if not missing or not titled(text, latex=latex)[1]:
         return []
     baseline, author = _snapshots(draft)
-    before = sections(baseline.read_text(encoding="utf-8")) if baseline else []
+    was = baseline.read_text(encoding="utf-8") if baseline else ""
+    before = sections(was, latex=latex)
     pairs = _paired(
         _outline_side(draft, outline, baseline),
         _draft_side(draft, text, author),

@@ -8,15 +8,9 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft import references_section
+from chitragupta.core.markup import structure
 from chitragupta.core import sentences
 from chitragupta.core.review import _blocks, _claim_span
-
-# The number is optional: real drafts write `## 7. References`.
-REFERENCE_TITLE = re.compile(
-    rf"^[ \t]*{references_section.REFERENCE_TITLE}[ \t]*$",
-    re.IGNORECASE,
-)
 
 # A caption asserts nothing. pandoc's `: caption` line needs its space, which keeps a sentence
 # opening on a colon.
@@ -58,20 +52,22 @@ class Sentence:
     span: _claim_span.ClaimSpan
 
 
-def _is_heading(line: str) -> bool:
-    return bool(_blocks.HEADING.match(line) or _blocks.TEX_HEADING.match(line))
+def _reference_row(text: str, lines: list[str], latex: bool) -> "int | None":
+    """From 0. In either format a LaTeX section of that name opens it too, alone on its line."""
+    headings = structure.read(text, latex=latex)
+    tex = [each.line - 1 for each in headings if each.kind == "tex"]
+    rows = [row for row in tex if structure.is_reference_title(_blocks.text_of([lines[row]]))]
+    if not latex and (found := structure.references(text)):
+        rows.append(found[0])
+    return min(rows, default=None)
 
 
-def _opens_the_reference_list(line: str) -> bool:
-    return _is_heading(line) and bool(REFERENCE_TITLE.match(_blocks.text_of([line])))
-
-
-def _excluded(block: list[str], next_line: str) -> bool:
+def _excluded(block: list[str], next_line: str, latex: bool) -> bool:
     r"""Column names carry no claim, rows do. Markdown's `|---|` follows a header, so `next_line`
     decides it; booktabs' `\toprule` precedes it, inside the header's block.
     """
     first_line = block[0]
-    if _is_heading(first_line):
+    if _blocks.TEX_HEADING.match(first_line) or (not latex and _blocks.HEADING.match(first_line)):
         return True
     if CAPTION.match(first_line) or COMMENT.match(first_line):
         return True
@@ -119,12 +115,12 @@ def _body(text: str, latex: bool) -> list[str]:
         line if COMMENT.match(line) else _substituted(line)[0]
         for line in citation_gate._blank_code(text, latex=latex).splitlines()
     ]
-    # A setext heading is Markdown's alone, and `references_section` finds it as the gate reads it.
-    setext = None if latex else references_section.section_start(text.splitlines(keepends=True))
-    for index, line in enumerate(lines):
-        if _opens_the_reference_list(line) or index == setext:
-            return lines[:index]
-    return lines
+    for each in structure.read(text, latex=latex):
+        if each.last > each.line:
+            # One heading on one line, or its second line reads as a sentence.
+            lines[each.line - 1] = f"\\{each.command}{{{each.title}}}"
+            lines[each.line : each.last] = [""] * (each.last - each.line)
+    return lines[: _reference_row(text, lines, latex)]
 
 
 def claim_blocks(text: str, *, latex: bool = False) -> list[tuple[int, list[str], str]]:
@@ -140,7 +136,7 @@ def claim_blocks(text: str, *, latex: bool = False) -> list[tuple[int, list[str]
             continue
         if len(raw_block) != end - start + 1:
             block = _blocks.text_of(raw_block)
-        if block.strip() and not _excluded(raw_block, after):
+        if block.strip() and not _excluded(raw_block, after, latex):
             found.append((first, raw_block, block))
     return found
 

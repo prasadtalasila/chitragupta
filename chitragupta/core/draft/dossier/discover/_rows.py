@@ -144,7 +144,7 @@ def _paragraph(lines: list[str], line: int, lo: int, hi: int) -> tuple[int, str]
 def _citations(draft: Path, name: str) -> list[Citation]:
     text = draft.read_text(encoding="utf-8")
     lines = text.splitlines()
-    outline = sections(text)
+    outline = sections(text, latex=citation_gate.is_latex(draft))
     found: list[Citation] = []
     seen: set[tuple[str, int]] = set()
     for line, key in citation_gate.extract_citekeys_for(draft, text):

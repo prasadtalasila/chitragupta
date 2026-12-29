@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.carry.dossier_edits import appended, read
 from chitragupta.core.draft.carry.selection import lines_of, newline, relined
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._outline import _HEADING, _Parser
 from chitragupta.core.draft.dossier._sections import sections
@@ -35,8 +36,9 @@ def _entries(text: str) -> dict[str, tuple[int, int]]:
     return found_entries
 
 
-def _titles(text: str) -> list[str]:
-    return list(dict.fromkeys(section.title for section in sections(text)))
+def _titles(text: str, draft: Path) -> list[str]:
+    outline = sections(text, latex=is_latex(draft))
+    return list(dict.fromkeys(section.title for section in outline))
 
 
 def target_edit(text: str, source: Path, target: Path) -> OutlineEdit:
@@ -44,7 +46,7 @@ def target_edit(text: str, source: Path, target: Path) -> OutlineEdit:
     theirs_path = dossier_dir(target) / OUTLINE_MD
     ours = read(dossier_dir(source) / OUTLINE_MD)
     held = _entries(ours)
-    wanted = [title for title in _titles(text) if title in held]
+    wanted = [title for title in _titles(text, source) if title in held]
     if not wanted:
         return edit
     if not theirs_path.is_file():
@@ -68,10 +70,10 @@ def source_edit(text: str, source: Path, new_source: str, carried: list[str]) ->
     """Only an entry the target took leaves the source, so a move never loses one."""
     path = dossier_dir(source) / OUTLINE_MD
     ours = read(path)
-    held, staying = _entries(ours), set(_titles(new_source))
+    held, staying = _entries(ours), set(_titles(new_source, source))
     gone = [
         title
-        for title in _titles(text)
+        for title in _titles(text, source)
         if title in held and title in carried and title not in staying
     ]
     edit = OutlineEdit(entries=gone)

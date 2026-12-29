@@ -1,7 +1,6 @@
 """The facts `dossier status --steps` reads."""
 
 import json
-import re
 import sqlite3
 import time
 from pathlib import Path
@@ -20,9 +19,8 @@ from chitragupta.core.draft.dossier._stage import newest_edited
 from chitragupta.core.draft.dossier._steps_table import TABLES
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.ledger_citable import citability
-from chitragupta.core.draft.references_section import REFERENCE_TITLE, own_heading
-
-_BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
+from chitragupta.core.draft.references_section import own_heading
+from chitragupta.core.markup.structure import is_reference_title
 
 
 def agenda_path(draft: Path) -> Path:
@@ -81,12 +79,8 @@ def read_gate(draft: Path | None) -> tuple[citation_gate.GateFile | None, str | 
     return citation_gate.file_result(draft_relpath(draft), checked), None
 
 
-def _is_bibliography(title: str) -> bool:
-    return _BIBLIOGRAPHY.fullmatch(title.strip()) is not None
-
-
 def references_state(outline) -> tuple[TaskState, str]:
-    found = next((s.title for s in outline if _is_bibliography(s.title)), None)
+    found = next((s.title for s in outline if is_reference_title(s.title)), None)
     if found:
         return "done", f"The draft has a {found.strip()} heading."
     return "pending", "No References heading."
@@ -101,7 +95,7 @@ def sections_state(rows: int, dossier: Path, outline) -> tuple[TaskState, str]:
     stale = sorted(mapped - set(titles))
     if stale:
         return "pending", f"sections.md has a row for no heading: {', '.join(stale)}."
-    unmapped = [t for t in dict.fromkeys(titles) if t not in mapped and not _is_bibliography(t)]
+    unmapped = [t for t in dict.fromkeys(titles) if t not in mapped and not is_reference_title(t)]
     if unmapped:
         return "pending", f"sections.md has no row for {', '.join(unmapped)}."
     return "done", f"sections.md has {rows} {'row' if rows == 1 else 'rows'}."

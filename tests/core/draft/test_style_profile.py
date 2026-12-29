@@ -351,7 +351,7 @@ def test_a_markdown_heading_needs_a_space_after_the_hashes(tmp_path):
         ("paragraph", "#hashtag"),
         ("paragraph", "####### seven"),
         ("heading", "Six deep"),
-        ("paragraph", "#\ttab"),
+        ("heading", "tab"),
     ]
 
 

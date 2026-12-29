@@ -139,7 +139,7 @@ class TestLinearCost:
         draft = tmp_path / "big.md"
         draft.write_text("```python\n" + "\\begin{verbatim}\n" * self.LINES)
         assert style_typeset.findings(draft) == []
-        assert len(lookups) == self.LINES
+        assert len(lookups) == 2 * self.LINES  # the prose, and what is code
         assert len(marks) == self.LINES + 2  # one per line, the empty last included
         assert probes == []  # no closer anywhere, so nothing was searched for
 

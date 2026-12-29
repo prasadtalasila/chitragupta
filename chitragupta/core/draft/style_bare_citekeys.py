@@ -12,7 +12,7 @@ from pathlib import Path
 from chitragupta.core.markup import _latex_cites, _markdown_inert, _pandoc_cites
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import references_section
+from chitragupta.core.markup.structure import blank_span, without_references
 from chitragupta.core.draft import style_elements, style_quotes
 from chitragupta.core.ledger_citable import unparsed_citekeys
 from chitragupta.core.draft.render_output import _paths
@@ -32,11 +32,6 @@ _CODE_SPAN_RE = re.compile(r"(`+)\s*([^`\s]+)\s*\1")
 _TEXTTT_RE = re.compile(r"\\texttt\{([^{}\s]+)\}")
 
 
-def _blank(text: str, start: int, end: int) -> str:
-    """Newlines are kept."""
-    return text[:start] + re.sub(r"[^\n]", " ", text[start:end]) + text[end:]
-
-
 def _ledger_keys() -> "tuple[set[str], dict[str, str]] | None":
     """(every ledger key worth looking for, the unparsed ones' statuses), or None when there is no
     ledger.
@@ -49,16 +44,6 @@ def _ledger_keys() -> "tuple[set[str], dict[str, str]] | None":
     return {key for key in known if _LOOKED_FOR_RE.search(key)}, unparsed
 
 
-def _without_references(text: str) -> str:
-    lines = text.splitlines(keepends=True)
-    start = references_section.section_start(lines)
-    if start is None:
-        return text
-    end = references_section.section_end(lines, start)
-    offset = sum(len(line) for line in lines[:start])
-    return _blank(text, offset, offset + sum(len(line) for line in lines[start:end]))
-
-
 def _without_citations(prose: str, labels: set, source: str, latex: bool) -> str:
     spans = [
         (start, end)
@@ -66,7 +51,7 @@ def _without_citations(prose: str, labels: set, source: str, latex: bool) -> str
     ]
     spans += _latex_cites.command_spans(prose)
     for start, end in spans:
-        prose = _blank(prose, start, end)
+        prose = blank_span(prose, start, end)
     return prose
 
 
@@ -133,7 +118,7 @@ def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
         key = match.group(1).replace("\\_", "_")
         if key in keys:
             hits.append((match.start(), key, "code"))
-        prose = _blank(prose, *match.span())
+        prose = blank_span(prose, *match.span())
     return hits + _prose_hits(prose, keys, latex=True)
 
 
@@ -170,7 +155,7 @@ def findings(draft: Path) -> "list[dict]":
     text = draft.read_text(encoding="utf-8")
     latex = draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES
     if not latex:
-        text = _without_references(text)
+        text = without_references(text)
     hits = sorted(_tex_hits(text, keys) if latex else _markdown_hits(text, keys))
     placed = [(line_of(text, at), key, where) for at, key, where in hits]
     markers = _marker_lines(draft, text) if placed else set()

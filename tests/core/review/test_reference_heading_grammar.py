@@ -51,11 +51,6 @@ def test_all_three_readers_agree(heading, is_bibliography, tmp_path):
     assert typeset_reader(heading, tmp_path) is is_bibliography
 
 
-def test_the_two_composing_readers_use_the_shared_title():
-    assert references_section.REFERENCE_TITLE in _claims.REFERENCE_TITLE.pattern
-    assert references_section.REFERENCE_TITLE in style_typeset._REFERENCES_RE.pattern
-
-
 def test_further_reading_is_the_typeset_check_s_exemption_alone(tmp_path):
     assert typeset_reader("## Further reading", tmp_path)
     assert not section_reader("## Further reading")
@@ -106,5 +101,6 @@ STEP_SAMPLES = [
 @pytest.mark.parametrize("text", STEP_SAMPLES)
 def test_the_vale_ignore_and_the_typeset_check_skip_the_same_lines(text):
     vale = _ignored_lines(_vale_references_pattern(), text)
-    typeset = _ignored_lines(style_typeset._REFERENCES_RE, text)
-    assert vale == typeset
+    kept = style_typeset._without_lists(text, text).splitlines()
+    typeset = {row for row, line in enumerate(text.splitlines()) if line and not kept[row].strip()}
+    assert {row for row in vale if text.splitlines()[row]} == typeset

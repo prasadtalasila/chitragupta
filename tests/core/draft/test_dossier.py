@@ -2296,7 +2296,7 @@ class TestAttributeCitekeys:
 
     def test_latex_mode_keeps_a_citation_between_latex_quotes(self):
         text = (
-            "## 1. Background\n"
+            "\\section{1. Background}\n"
             "\n"
             "The ``digital twin'' approach \\citep{a_one_2024} extends "
             "the ``model'' view.\n"
@@ -3013,9 +3013,14 @@ def test_a_draft_with_no_setext_heading_keeps_its_sections_byte_for_byte(draft, 
     latex = draft.suffix == ".tex"
 
     def printed():
-        outline = [section.__dict__ for section in _sections.sections(text)]
+        outline = [section.__dict__ for section in _sections.sections(text, latex=latex)]
         return repr(outline), _sections.sections_markdown(text, latex=latex)
 
     after = printed()
-    monkeypatch.setattr(_sections, "setext_rows", lambda _text: {})
+    read = _sections.read
+    monkeypatch.setattr(
+        _sections,
+        "read",
+        lambda text, *, latex: [e for e in read(text, latex=latex) if e.kind != "underlined"],
+    )
     assert printed() == after

@@ -9,10 +9,11 @@ import re
 from typing import TypedDict
 
 from chitragupta.core.markup import _latex_cites, _pandoc_cites
+from chitragupta.core.markup.structure import HASH_LINE, TEX_LINE
 
 _BRACKETED = re.compile(r"\[[^\[\]]*@[^\[\]]*\]")
 _NOT_A_SENTENCE_START = re.compile(r"[\w,;]$")
-_HEADING = re.compile(r"\s{0,3}#{1,6}\s|\s*\\(?:part|chapter|(?:sub)*section|paragraph)\*?[\[{]")
+_HEADING = re.compile(rf"{HASH_LINE}|{TEX_LINE}|\s*\\part\*?[\[{{]")
 
 
 class FixEdit(TypedDict):

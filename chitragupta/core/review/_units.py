@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.markup import code_regions
+from chitragupta.core.markup import code_regions, structure
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate
 
@@ -52,8 +52,6 @@ FALLBACK_KIND = "paragraph"
 # No `@` and no `\cite` in the marker, so a reason naming the citekey cannot be read as a citation
 # and inflate the count it explains.
 _MARKER_RE = re.compile(r"(?:<!--|%)\s*single-source:\s*(.*?)\s*(?:-->|$)")
-
-_HEADING_RE = re.compile(r"^\s*(?:#{1,6}\s|\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{)")
 
 
 @dataclass(frozen=True)
@@ -166,12 +164,12 @@ def _longest_run(paragraphs: list[Unit]) -> int:
     return longest
 
 
-def _sections(lines: list[str]) -> list[tuple[int, list[str]]]:
+def _sections(lines: list[str], headings: set[int]) -> list[tuple[int, list[str]]]:
     """Prose before the first heading is its own section, so every line sits in exactly one unit."""
     sections: list[tuple[int, list[str]]] = []
     start, buffer = 1, []
     for index, line in enumerate(lines, 1):
-        if _HEADING_RE.match(line) and buffer:
+        if index in headings and buffer:
             sections.append((start, buffer))
             start, buffer = index, [line]
         elif buffer:
@@ -208,4 +206,8 @@ def units(text: str, kind: str, *, latex: bool = False) -> list[Unit]:
     if kind == "paragraph":
         found = (_paragraph(at, block, latex) for at, block in blocks(lines))
         return [unit for unit in found if unit is not None]
-    return [_section(at, block, latex) for at, block in _sections(lines)]
+    # An underlined heading opens no unit.
+    headings = {
+        each.line for each in structure.read(blanked, latex=latex) if each.kind != "underlined"
+    }
+    return [_section(at, block, latex) for at, block in _sections(lines, headings)]

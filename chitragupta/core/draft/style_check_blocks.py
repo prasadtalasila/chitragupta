@@ -8,17 +8,16 @@ from pathlib import Path
 from chitragupta.core.draft import apparatus, citation_gate, dossier, style_elements
 from chitragupta.core.draft.render_output._check_blocks import has_check_block
 from chitragupta.core.draft.render_output._tables import line_of
-from chitragupta.core.draft.references_section import REFERENCE_TITLE
+from chitragupta.core.markup import structure
 
 RULES = {"section-no-check": "chitragupta.SectionNoCheck"}
 
 REFERENCE = ".claude/skills/textbook-chapter-writer/references/check-yourself.md"
 
-_SECTION = re.compile(r"^##[ \t]+(?P<title>\S.*?)[ \t]*(?:\{[^}]*\})?[ \t]*$", re.MULTILINE)
+_ATTRIBUTES = re.compile(r"[ \t]*(?:\{[^}]*\})?[ \t]*$")
 _APPARATUS = re.compile(
     r"^(?:\d+(?:\.\d+)*[.)]?[ \t]*)?(?:before you start|background|(?:learning )?objectives"
-    r"|(?:chapter )?summary(?:\s+and\b.*)?|exercises(?:\s+and\b.*)?|further reading|glossary"
-    rf"|{REFERENCE_TITLE})$",
+    r"|(?:chapter )?summary(?:\s+and\b.*)?|exercises(?:\s+and\b.*)?|further reading|glossary)$",
     re.IGNORECASE,
 )
 _PARENTHETICAL = re.compile(r"^(?P<name>.+?)\s*\((?P<inside>[^()]+)\)$")
@@ -49,12 +48,13 @@ def _pattern(term: str) -> "re.Pattern[str]":
 def _sections(text: str) -> "list[tuple[str, int, str]]":
     """`(title, heading offset, body)`; deeper headings stay inside the section above them."""
     scannable = citation_gate._blank_code(text, latex=False)
-    headings = list(_SECTION.finditer(scannable))
-    found = []
-    for index, heading in enumerate(headings):
-        end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
-        found.append((heading["title"], heading.start(), scannable[heading.end() : end]))
-    return found
+    headings = [each for each in structure.read(scannable) if each.kind == "hash"]
+    headings = [each for each in headings if each.level == 2 and each.text.strip()]
+    ends = [each.at for each in headings[1:]] + [len(text)]
+    return [
+        (_ATTRIBUTES.sub("", each.text, count=1), each.at, scannable[each.end : end])
+        for each, end in zip(headings, ends)
+    ]
 
 
 def findings(draft: Path) -> "list[dict]":
@@ -67,7 +67,7 @@ def findings(draft: Path) -> "list[dict]":
     seen: set = set()
     found = []
     for title, offset, body in _sections(text):
-        if _APPARATUS.match(title):
+        if _APPARATUS.match(title) or structure.is_reference_title(title):
             continue
         new = [term for term, pattern in terms.items() if term not in seen and pattern.search(body)]
         seen.update(new)

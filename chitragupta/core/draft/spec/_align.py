@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config, overlay, results
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier._sections import sections as _draft_sections
 from chitragupta.core.draft.spec import GENERATED, SpecError, spec_path
 from chitragupta.core.draft.spec._read import read_parsed
@@ -143,10 +144,10 @@ class ChapterAligned(TypedDict):
 ChapterAlignment = ChapterSkipped | ChapterUnwritten | ChapterAligned
 
 
-def authored_sections(text: str) -> list[str]:
+def authored_sections(text: str, *, latex: bool = False) -> list[str]:
     return [
         _ATTRIBUTES.sub("", section.title)
-        for section in _draft_sections(text)
+        for section in _draft_sections(text, latex=latex)
         if section.level == SECTION_LEVEL
     ]
 
@@ -163,7 +164,7 @@ def align_chapter(book: Path, chapter: dict, declared: list[dict]) -> ChapterAli
         return _clean(
             chapter, section_described=True, written=False, draft=draft.as_posix(), findings=1
         )
-    authored = authored_sections(overlay.read(draft))
+    authored = authored_sections(overlay.read(draft), latex=is_latex(draft))
     report = _compare([entry["title"] for entry in declared], authored)
     count = len(report["not_authored"]) + len(report["not_declared"]) + len(report["renamed"])
     return _clean(

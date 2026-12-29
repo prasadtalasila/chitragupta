@@ -5,23 +5,17 @@ A Markdown draft is deliberately silent: the `--fragment` render drops the prefi
 would authorise `agenda-reviser` to edit a heading doing its job.
 """
 
-import re
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate, style_elements
 from chitragupta.core.draft.render_output import _paths
-from chitragupta.core.draft.render_output._chapter_number import (
-    CHAPTER_COMMAND,
-    SELF_NUMBERED_TITLE,
-)
+from chitragupta.core.draft.render_output._chapter_number import SELF_NUMBERED_TITLE
 from chitragupta.core.draft.render_output._tables import line_of
+from chitragupta.core.markup import structure
 
 RULES = {
     "chapter-self-numbered": "chitragupta.ChapterSelfNumbered",
 }
-
-# Both are `_chapter_number`'s, imported so this check and the repair cannot drift apart.
-_CHAPTER_RE = re.compile(rf"{CHAPTER_COMMAND}([^}}]*)\}}")
 
 
 def findings(draft: Path) -> "list[dict]":
@@ -32,8 +26,9 @@ def findings(draft: Path) -> "list[dict]":
     # from the original text.
     scannable = citation_gate._blank_code(text, latex=True)
     found = []
-    for match in _CHAPTER_RE.finditer(scannable):
-        title = text[match.start(1) : match.end(1)]
+    for heading in structure.chapters(scannable, latex=True):
+        # Up to the first brace, which is as much as the report shows.
+        title = text[heading.start : heading.end].split("}")[0]
         if not SELF_NUMBERED_TITLE.match(title):
             continue
         # A title can wrap over lines, which would break the report's one-line shape.
@@ -43,7 +38,7 @@ def findings(draft: Path) -> "list[dict]":
                 RULES,
                 "chapter-self-numbered",
                 quoted,
-                line_of(text, match.start()),
+                line_of(text, heading.at),
                 f"`{quoted}` states its own chapter number or appendix letter. The "
                 "document this fragment is `\\input` into numbers the chapter itself, so it "
                 "is printed twice -- at the chapter opening and in the table "

@@ -267,6 +267,7 @@ class TestImports:
         source = Path(_math_symbols.__file__).read_text(encoding="utf-8")
         allowed = {
             "chitragupta.core.overlay",
+            "chitragupta.core.markup.structure",
             "chitragupta.core.draft.render_output._math",
             "chitragupta.core.draft.render_output._math_findings",
         }

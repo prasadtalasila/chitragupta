@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.draft import dossier
 from chitragupta.core import sentences
+from chitragupta.core.markup.structure import HASH_LINE, TEX_LINE
 from chitragupta.core.corpus import passages
 
 
@@ -74,13 +75,15 @@ def draft_sections(
     text: str,
     word_spans: list[tuple[int, int]],
     citekeys_by_section: dict[str, list[str]],
+    *,
+    latex: bool = False,
 ) -> tuple[list[DraftSection], int]:
     """Also returns how many of the dossier's recorded sections match no heading of the draft
     (#499), which tells a renamed heading apart from a thin one. A section with no recorded citekeys
     is dropped, never scanned against the whole corpus.
     """
     line_starts = _line_starts(text)
-    draft_headings = dossier.sections(text)
+    draft_headings = dossier.sections(text, latex=latex)
     draft_titles = {heading.title for heading in draft_headings}
     # Only a title with real citekeys counts as unmatched; an empty list is legitimately thin.
     unmatched = sum(
@@ -112,10 +115,8 @@ def _line_starts(text: str) -> list[int]:
 # Deliberately not `_blocks._OPENS_BLOCK`, whose callers must keep blockquotes whole as claims.
 _BLOCK_OPENER = re.compile(
     r"^[ \t]*(?:"
-    r"[-*+][ \t]|\d+[.)][ \t]|#{1,6}[ \t]|\||>"
-    r"|\\item\b|\\(?:begin|end)\{"
-    r"|\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{"
-    r")",
+    r"[-*+][ \t]|\d+[.)][ \t]|\||>|\\item\b|\\(?:begin|end)\{"
+    rf")|^{HASH_LINE}|^{TEX_LINE}",
     re.MULTILINE,
 )
 
