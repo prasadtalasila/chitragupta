@@ -20,7 +20,7 @@ _HEADING_TEX = re.compile(
     r"\\(?:part|chapter|(?:sub){0,2}section|(?:sub)?paragraph)\*?" + _OPTION + r"\{"
 )
 _CAPTION_MD = re.compile(
-    r"^[ \t]*(?:Table:|:[ \t])[^\n]*(?:\n(?![ \t\r]*(?:\n|\Z))[^\n]*)*", re.MULTILINE
+    r"^[ \t]*(?:Table:|:[ \t])[^\n]*(?:\n(?![ \t\r]*(?:\n|\Z|<!--))[^\n]*)*", re.MULTILINE
 )
 _IMAGE = re.compile(r"!\[")
 _TABULAR = re.compile(r"\\begin\{(tabular|tabularx|longtable)(\*?)\}(.*?)\\end\{\1\2\}", re.DOTALL)
