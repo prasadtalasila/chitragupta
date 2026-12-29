@@ -22,6 +22,7 @@ BUILDERS = {
     "union": "chitragupta.core.review.citekey_union:build_union",
     "digest": "chitragupta.core.review.verbatim_digest:build_digest",
     "authorship": "chitragupta.core.review.authorship:build_authorship",
+    "reader": "chitragupta.core.review.reader:build_reader",
 }
 
 # The refusal each aid's own command prints and exits on without filing;

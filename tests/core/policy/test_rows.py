@@ -47,33 +47,34 @@ EVERY_TIME = {
     169,
     170,
     171,
+    173,
 }
 SIGN_OFF = {43, 49}
-UNFILED = {61, 81, 84}
+UNFILED = {61, 81, 84, 172}
 
 
 def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_169_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 172) if n not in (8, 9)]
+def test_the_table_holds_171_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 174) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 74, 2: 27, 3: 4, 4: 60, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 74, 2: 28, 3: 4, 4: 61, "X": 4}
 
 
-def test_74_rows_are_on_the_read_list_and_112_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 74
-    assert len(_numbers(lambda row: row.draft)) == 112
+def test_75_rows_are_on_the_read_list_and_113_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 75
+    assert len(_numbers(lambda row: row.draft)) == 113
 
 
 def test_every_read_row_is_also_a_draft_row():
     assert _numbers(lambda row: row.read) <= _numbers(lambda row: row.draft)
 
 
-def test_a_read_row_is_tier_1_or_one_of_the_three_always_filing_aids():
+def test_a_read_row_is_tier_1_or_one_of_the_four_always_filing_aids():
     assert _numbers(lambda row: row.read and row.tier != 1) == UNFILED
     assert _numbers(lambda row: row.unfiled_under_read) == UNFILED
 

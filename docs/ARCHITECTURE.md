@@ -612,7 +612,7 @@ default when it does not.
 
 ## 🔍 Layer 4: the review layer
 
-Twelve aids behind one command, run over a finished draft (or, for `union`,
+Thirteen aids behind one command, run over a finished draft (or, for `union`,
 a book), and seven verbs that file no report: six that only read
 (`activity`, `results`, and the cards' `sources`, `candidates`,
 `uncited-cards` and `verbatim-cards`), and `feedback`, which checks the

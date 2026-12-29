@@ -74,6 +74,7 @@ written at all.
 | `style-dismissed.md` | nothing | nothing | a dismissal names a finding in that draft's own sentence, so a finding dismissed in the source shows again in the target |
 | `style-fixed.md` | nothing | nothing | a fix is a choice you made in that draft, and `draft preferences` counts it there |
 | `feedback.json` | nothing | nothing | an agent's comments on the way to `review feedback`, which deletes it |
+| `reader.json` | nothing | nothing | an agent's findings on the way to `review reader`, which deletes it |
 | `versions/` | a `carry-before-…` snapshot | the same, on a move | |
 | `carries/<id>.json` | the carry record: the snapshot, each file written or created with its digest after the carry, the `rejected.md` rows taken out, and the choices taken | nothing | |
 

@@ -27,7 +27,7 @@ below fetches a paper, writes `bibliography.bib`, or writes the ledger.
 
 ## ▶ 1. `--json` on every review aid
 
-All twelve aids emit JSON. `chitragupta/core/review/__init__.py` owns one
+All thirteen aids emit JSON. `chitragupta/core/review/__init__.py` owns one
 output contract, with the JSON beside the Markdown at
 `content/review/<topic>/<stem>.<aid>.json`. The JSON is a second
 serialisation of the same findings, never a second computation; the
@@ -325,7 +325,7 @@ cover it:
 ## 🚫 What this does not change
 
 - **No new gate.** `chitragupta.draft gate` remains the only one, and
-  `agenda` exits 0 with a full worklist, as the other eleven aids do with
+  `agenda` exits 0 with a full worklist, as the other twelve aids do with
   findings.
 - **No corpus growth.** The loop never fetches, never writes the ledger,
   and never proposes a paper that is not already in it.

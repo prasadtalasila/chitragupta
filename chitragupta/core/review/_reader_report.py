@@ -1,0 +1,235 @@
+"""A filed read-through, held against the draft, the cards and the earlier chapters as they are now.
+`agenda` reads this module, so it imports nothing of `agenda`: the accepted ids are handed to it.
+"""
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+from typing import Literal, NamedTuple, TypedDict, get_args
+
+from chitragupta.core import review
+from chitragupta.core.draft import citation_gate, quotes
+from chitragupta.core.profile import Basis, Card, basis, changed, term_key
+from chitragupta.core.profile.cards import usable
+from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
+from chitragupta.core.review._claim_span import span_at
+from chitragupta.core.review._feedback_checks import LeftOut
+from chitragupta.core.review._handoff import read_draft
+from chitragupta.core.review._reader_checks import (
+    KINDS,
+    GlossaryLine,
+    ReaderFinding,
+    glossary_line,
+    showable,
+)
+from chitragupta.core.review._reader_places import Layout, Span
+from chitragupta.core.review._result_shape import holds
+from chitragupta.core.review._taught import Taught, fingerprints, moved, taught
+from chitragupta.core.text_digest import digest
+from chitragupta.core.wording import one_line
+
+
+class Part(TypedDict):
+    card: str
+    # None for the whole draft.
+    section: str | None
+    # Read as if it stood by itself, with nothing taught by earlier chapters.
+    alone: bool
+    # The draft's fingerprint when it was read.
+    draft: str
+    basis: Basis
+    # Each earlier term's key and the fingerprint of what the chapters said of it.
+    taught: dict[str, str]
+
+
+Why = Literal["card gone", "card unreadable", "draft", "card", "earlier chapters"]
+
+
+# Worked out on every read, never filed.
+class ReaderState(TypedDict):
+    card: str
+    stale: bool
+    why: Why | None
+    # When its oldest part was read.
+    read: str | None
+
+
+class ReaderReport(review.AidEnvelope):
+    view: Literal["report"]
+    parts: list[Part]
+    findings: list[ReaderFinding]
+    glossary: list[GlossaryLine]
+
+
+class Held(NamedTuple):
+    """What a report holds, a damaged row left out."""
+
+    parts: list[Part]
+    findings: list[ReaderFinding]
+    glossary: list[GlossaryLine]
+
+
+_TEXT = (str, type(None))
+_PART = {"card": str, "section": _TEXT, "alone": bool, "draft": str, "basis": dict, "taught": dict}
+_LISTS = ("free", "remind", "explain")
+_FINDING = {"id": str, "kind": str, "card": str, "section": _TEXT, "line": int, "span": dict}
+_FINDING |= {"place": str, "quote": str, "term": _TEXT, "rule": _TEXT, "why": str, "fix": str}
+_LINE = dict.fromkeys(("term", "definition", "unit", "title", "sentence"), str)
+
+
+def _rows(raw: Mapping, name: str, fields: dict) -> list[dict]:
+    rows = raw.get(name)
+    return [row for row in rows if holds(row, fields)] if isinstance(rows, list) else []
+
+
+def _based(part: dict) -> bool:
+    found = part["basis"]
+    return holds(found, {"text": str, **dict.fromkeys(_LISTS, list)}) and all(
+        isinstance(key, str) for name in _LISTS for key in found[name]
+    )
+
+
+def held(raw: Mapping) -> Held:
+    return Held(
+        [part for part in _rows(raw, "parts", _PART) if _based(part)],
+        [found for found in _rows(raw, "findings", _FINDING) if found["kind"] in KINDS],
+        _rows(raw, "glossary", _LINE),
+    )
+
+
+@dataclass(frozen=True)
+class Now:
+    draft: Path
+    text: str
+    citable: set[str]
+
+    @cached_property
+    def layout(self) -> Layout:
+        return Layout(self.text, citation_gate.is_latex(self.draft))
+
+    @cached_property
+    def digest(self) -> str:
+        return digest(self.text)
+
+    @cached_property
+    def earlier(self) -> Taught:
+        return taught(self.draft)
+
+
+def now(draft: Path) -> Now:
+    return Now(draft, read_draft(draft)[1], citation_gate.citable()[0])
+
+
+def _spot(finding: ReaderFinding, layout: Layout) -> Span | None:
+    """Where its quote's place still reads as it did, worked out as when the finding was filed."""
+
+    def far(span: Span) -> int:
+        return abs(layout.text.count("\n", 0, span[0]) + 1 - finding["line"])
+
+    words = one_line(finding["place"])
+    found = [layout.place(*span) for span in quotes.find(layout.text, finding["quote"])]
+    whole = [span for span in found if one_line(layout.text[slice(*span)]) == words]
+    return min(whole, key=far, default=None)
+
+
+def standing(
+    findings: Iterable[ReaderFinding], at: Now
+) -> tuple[list[ReaderFinding], dict[str, None]]:
+    """Each at its place in the draft as it is, and the ids of those whose place is gone. One that
+    names a citekey the ledger no longer holds is in neither.
+    """
+    shown, gone = [], {}
+    for finding in findings:
+        if not showable(finding, at.citable):
+            continue
+        spot = _spot(finding, at.layout)
+        if spot is None:
+            gone[finding["id"]] = None
+            shown.append(finding)
+            continue
+        span = span_at(at.text, *spot)
+        shown.append(ReaderFinding(**{**finding, "line": span["from_line"], "span": span}))
+    return shown, gone
+
+
+Cards = dict[str, Card | Why]
+
+
+def _card(name: str) -> Card | Why:
+    try:
+        return usable(name)[1]
+    except NotFound:
+        return "card gone"
+    except (UsageRefused, OutsideProject, OSError):
+        return "card unreadable"
+
+
+def cards_of(rows: Iterable[Part | ReaderFinding]) -> Cards:
+    return {name: _card(name) for name in dict.fromkeys(row["card"] for row in rows)}
+
+
+def _why(part: Part, card: Card | Why, at: Now) -> Why | None:
+    if not isinstance(card, Card):
+        return card
+    if part["draft"] != at.digest:
+        return "draft"
+    if changed(part["basis"], basis(card)):
+        return "card"
+    # What was read alone took nothing from the earlier chapters.
+    if part["taught"] and moved(part["taught"], fingerprints(at.earlier)):
+        return "earlier chapters"
+    return None
+
+
+def _state(name: str, parts: list[Part], cards: Cards, at: Now, read: Mapping) -> ReaderState:
+    found = {_why(part, cards[name], at) for part in parts}
+    why = next((each for each in get_args(Why) if each in found), None)
+    times = [read[key] for part in parts if (key := (name, part["section"])) in read]
+    return ReaderState(card=name, stale=why is not None, why=why, read=min(times, default=None))
+
+
+def states(
+    parts: list[Part], cards: Cards, at: Now, read: Mapping[tuple[str, str | None], str]
+) -> list[ReaderState]:
+    return [
+        _state(name, [part for part in parts if part["card"] == name], cards, at, read)
+        for name in dict.fromkeys(part["card"] for part in parts)
+    ]
+
+
+def _known(finding: ReaderFinding, card: Card | Why) -> bool:
+    """The whole term, never a part of one. A correction is right or wrong for every reader, so
+    what one of them knows settles none.
+    """
+    if finding["kind"] != "wording" or not finding["term"] or not isinstance(card, Card):
+        return False
+    return term_key(finding["term"]) in {term_key(each.term) for each in card.free}
+
+
+def settled(
+    findings: Iterable[ReaderFinding], cards: Cards, accepted: set[str]
+) -> dict[str, Literal["known", "dismissed"]]:
+    found = {f["id"]: "known" for f in findings if _known(f, cards[f["card"]])}
+    return found | {f["id"]: "dismissed" for f in findings if f["id"] in accepted}
+
+
+def missing(lines: Iterable[GlossaryLine], at: Now) -> list[GlossaryLine]:
+    """Those whose chapter still explains the term and still lacks it in its glossary."""
+    found = []
+    for line in lines:
+        try:
+            found.append(glossary_line(line, at.earlier, at.citable))
+        except LeftOut:
+            continue
+    return found
+
+
+def open_findings(draft: Path, report: Mapping, citable: set[str]) -> list[ReaderFinding]:
+    """Neither gone nor known to its reader. A dismissed one is still among them: the agenda sets
+    those aside itself.
+    """
+    at = Now(Path(draft), read_draft(Path(draft))[1], citable)
+    shown, gone = standing(held(report).findings, at)
+    cards = cards_of(shown)
+    return [f for f in shown if f["id"] not in gone and not _known(f, cards[f["card"]])]

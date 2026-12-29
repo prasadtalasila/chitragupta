@@ -249,7 +249,7 @@ REGISTER = {
     ("_routes/rewrite.py", "chitragupta.core.draft.actions.action_of"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.fingerprint.fingerprint"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.review._rewrite_place.selected_at"): REWRITE,
-    ("_routes/rewrite.py", "chitragupta.core.review.feedback._read"): REWRITE,
+    ("_routes/rewrite.py", "chitragupta.core.review._handoff.read_draft"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.rewrite.asked_now"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.rewrite.reply_of"): REWRITE,
     ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,

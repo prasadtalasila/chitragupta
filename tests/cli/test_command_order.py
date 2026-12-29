@@ -52,6 +52,7 @@ ORDER = {
         "union",
         "digest",
         "authorship",
+        "reader",
         "activity",
         "results",
         "sources",

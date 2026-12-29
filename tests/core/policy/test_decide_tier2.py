@@ -10,7 +10,7 @@ BOUND = "content/drafts/rag/survey.md"
 OTHER = "content/drafts/agents/chapter.md"
 SCOPES = [READ, Scope(BOUND)]
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
-UNFILED = {61, 81, 84}
+UNFILED = {61, 81, 84, 172}
 EVERY_TIME = {30, 51, 52, 53, 80, 122, 132}
 DISCOVER = {7}
 FIGURES = {94, 95}
@@ -45,6 +45,7 @@ LINES = {
     95: f"{PY}.figure look {{f}}/flow.tex --draft {{d}}",
     122: f"{PY}.review authorship {{d}} --write",
     132: f"{PY}.draft book assemble content/drafts/book",
+    172: f"{PY}.review reader {{d}} --card ece-me",
 }
 
 
@@ -61,13 +62,13 @@ def _shape(decision):
 
 def test_every_tier_2_row_has_a_sample_line_and_its_line_selects_it():
     assert set(LINES) == TIER_2
-    assert len(TIER_2) == 27
-    assert len(DRAFT_ROWS | FIGURES | UNFILED) == 19
+    assert len(TIER_2) == 28
+    assert len(DRAFT_ROWS | FIGURES | UNFILED) == 20
 
 
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
 @pytest.mark.parametrize("number", sorted(UNFILED))
-def test_the_three_always_filing_aids_allow_under_every_scope_on_any_draft(layout, scope, number):
+def test_the_four_always_filing_aids_allow_under_every_scope_on_any_draft(layout, scope, number):
     for draft in (BOUND, OTHER):
         assert _shape(_decided(layout, number, draft, scope)) == ("allow", "listed")
 

@@ -1,0 +1,655 @@
+import json
+import os
+import threading
+
+import pytest
+
+from chitragupta.core import _file_lock, config, review
+from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft.dossier._archive import bundle_members
+from chitragupta.core.policy import scope
+from chitragupta.core.profile.cards import build_card_copy, build_card_delete, build_card_knows
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused, WriterBusy
+from chitragupta.core.review import _reader_run, reader
+from chitragupta.core.review.agenda import _accept
+from chitragupta.core.review.reader import build_reader, build_reader_brief
+from tests.conftest import add_citable
+from tests.core.review.reader_kit import (
+    draft,
+    CARD,
+    DRAFT,
+    KEY,
+    correction,
+    hand_over,
+    handoff,
+    made_card,
+    made_draft,
+    quotes_of,
+    read_as,
+    report_json,
+    shown,
+    wording,
+)
+from tests.document_schemas import assert_matches_schema
+from tests.kits.book import write_unit_glossary
+
+SOLD = "A second one here."
+
+
+@pytest.fixture(autouse=True)
+def corpus(ledger_con):
+    add_citable(ledger_con, KEY, title=KEY)
+    made_card()
+
+
+def dismiss(draft, *ids):
+    _accept.write(draft, [{"id": each} for each in ids], "command")
+
+
+def filed(draft):
+    return json.loads(report_json(draft).read_text(encoding="utf-8"))
+
+
+def test_a_hand_over_is_checked_filed_and_deleted(draft):
+    found = read_as(draft, [wording(), correction()])
+    assert [f["kind"] for f in found["findings"]] == ["wording", "correction"]
+    assert [f["card"] for f in found["findings"]] == ["mine", "mine"]
+    assert not handoff(draft).exists()
+    assert filed(draft)["findings"] == found["findings"]
+    assert found["written"]["json"] == str(report_json(draft))
+    assert_matches_schema(json.loads(json.dumps(found)))
+    assert "926 bit/s" in review.report_path(draft, "reader").read_text(encoding="utf-8")
+    assert found["states"][0]["stale"] is False
+
+
+def test_the_draft_is_never_changed(draft):
+    before = draft.read_bytes()
+    read_as(draft, [wording()])
+    assert draft.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("data", "word"),
+    [
+        (b"{", "not JSON"),
+        (b'"\xff"', "not JSON"),
+        (b"[" * 200_000, "not JSON"),
+        (b" " * (reader.MAX_FILE + 1), "too long"),
+        (b"[]", "one object"),
+        (b"{}", "`findings`"),
+        (b'{"findings": {}}', "`findings`"),
+        (b'{"findings": [], "glossary": 3}', "`glossary`"),
+        (b'{"findings": [], "section": 3}', "`section`"),
+        (b'{"findings": [], "line": true}', "`line`"),
+        (b'{"findings": [], "line": "3"}', "`line`"),
+        (b'{"findings": [], "section": "Nowhere"}', "No section"),
+    ],
+)
+def test_a_malformed_hand_over_is_deleted_and_leaves_the_report(draft, data, word):
+    read_as(draft, [wording()])
+    before = report_json(draft).read_bytes()
+    handoff(draft).write_bytes(data)
+    with pytest.raises(UsageRefused, match=word):
+        build_reader(draft, card="mine")
+    assert not handoff(draft).exists()
+    assert report_json(draft).read_bytes() == before
+
+
+def test_a_symlinked_hand_over_is_read_and_only_the_link_goes(draft, tmp_path):
+    real = tmp_path / "mine.json"
+    real.write_text(json.dumps({"findings": [wording()]}), encoding="utf-8")
+    try:
+        os.symlink(real, handoff(draft))
+    except OSError:
+        pytest.skip("no symlinks here")
+    assert len(build_reader(draft, card="mine", formats=("md",))["findings"]) == 1
+    assert real.is_file() and not os.path.lexists(handoff(draft))
+
+
+def test_a_refusal_before_the_hand_over_is_taken_leaves_it(draft):
+    hand_over(draft, [wording()])
+    with pytest.raises(NotFound):
+        build_reader(draft, card="nobody")
+    assert handoff(draft).is_file()
+    draft.write_bytes(b"\xff")
+    with pytest.raises(UsageRefused, match="UTF-8"):
+        build_reader(draft, card="mine")
+    assert handoff(draft).is_file()
+
+
+def test_no_card_takes_no_hand_over(draft):
+    read_as(draft, [wording()])
+    hand_over(draft, [correction()])
+    assert quotes_of(shown(draft)) == ["a message broker"]
+    assert handoff(draft).is_file()
+
+
+def test_one_finding_left_out_leaves_the_others(draft):
+    found = read_as(
+        draft, [wording("nowhere"), "text", wording(why="See [@made_up_2024]."), correction()]
+    )
+    assert quotes_of(found) == ["926 bit/s"]
+    assert [line.split(":")[0] for line in found["dropped"]] == [
+        f"Finding {n} of those given was left out" for n in (1, 2, 3)
+    ]
+
+
+def test_the_first_twenty_wording_findings_are_kept_and_the_rest_said():
+    lines = "\n\n".join(f"Word{n} is new." for n in range(25))
+    draft = made_draft(f"# T\n\n{lines}\n")
+    said = [wording(f"Word{n}", term=f"Word{n}") for n in range(25)]
+    found = read_as(draft, [wording("nowhere"), *said, correction("Word3")])
+    assert quotes_of(found) == [*(f"Word{n}" for n in range(20)), "Word3"]
+    assert found["dropped"][-1] == ("5 more wording findings left out: a read keeps its first 20.")
+
+
+def test_a_repeat_in_one_hand_over_is_left_out(draft):
+    found = read_as(draft, [wording(), wording("cold-path report")])
+    assert quotes_of(found) == ["a message broker"]
+    assert "the same as one before it" in found["dropped"][0]
+
+
+def test_a_repeat_does_not_reopen_a_dismissed_finding(draft):
+    one = read_as(draft, [wording()])["findings"][0]["id"]
+    dismiss(draft, one)
+    found = read_as(draft, [wording("cold-path report"), wording()])
+    assert [f["id"] for f in found["findings"]] == [one]
+    assert found["settled"] == {one: "dismissed"}
+
+
+def test_a_second_card_adds_a_part_and_keeps_the_first(draft):
+    made_card("other")
+    read_as(draft, [wording()])
+    found = read_as(draft, [correction()], card="other")
+    assert [p["card"] for p in found["parts"]] == ["mine", "other"]
+    assert (quotes_of(found, "mine"), quotes_of(found, "other")) == (
+        ["a message broker"],
+        ["926 bit/s"],
+    )
+    again = read_as(draft, [], card="mine")
+    assert [p["card"] for p in again["parts"]] == ["mine", "other"]
+    assert quotes_of(again) == ["926 bit/s"]
+
+
+def test_one_error_is_one_id_under_every_card(draft):
+    made_card("other")
+    first = read_as(draft, [correction("926 bit/s and")])["findings"][0]["id"]
+    found = read_as(draft, [correction("926 bit/s")], card="other")
+    assert [f["id"] for f in found["findings"]] == [first, first]
+    dismiss(draft, first)
+    assert shown(draft)["settled"] == {first: "dismissed"}
+
+
+def test_a_section_read_replaces_only_that_section(draft):
+    read_as(draft, [wording(), wording("cheap", term=None), correction(SOLD)])
+    found = read_as(draft, [correction()], section="Cost")
+    assert sorted(quotes_of(found)) == ["926 bit/s", SOLD]
+    assert [p["section"] for p in found["parts"]] == [None, "Cost"]
+    assert [f["section"] for f in found["findings"]] == [None, "Cost"]
+
+
+def test_a_section_read_takes_in_its_subsections_part_and_no_wider_one(draft):
+    read_as(draft, [wording("cheap", term=None)], section="Money")
+    read_as(draft, [], section="Other")
+    found = read_as(draft, [], section="Cost")
+    assert [p["section"] for p in found["parts"]] == ["Cost", "Other"]
+    assert found["findings"] == []
+    found = read_as(draft, [], section="Money")
+    assert [p["section"] for p in found["parts"]] == ["Cost", "Money", "Other"]
+    assert [p["section"] for p in read_as(draft, [])["parts"]] == [None]
+
+
+def test_a_renamed_section_keeps_its_part_until_a_whole_read(draft):
+    read_as(draft, [], section="Other")
+    draft.write_text(DRAFT.replace("## Other", "## Another"), encoding="utf-8")
+    found = read_as(draft, [], section="Cost")
+    assert [p["section"] for p in found["parts"]] == ["Cost", "Other"]
+
+
+def test_a_sections_gone_findings_go_when_it_is_read_again(draft):
+    read_as(draft, [wording("cheap", term=None), correction(SOLD)])
+    read_as(draft, [correction()], section="Cost")
+    draft.write_text(DRAFT.replace("926", "927").replace("second", "third"), encoding="utf-8")
+    assert len(shown(draft)["gone"]) == 2
+    found = read_as(draft, [], section="Cost")
+    assert [f["quote"] for f in found["findings"]] == [SOLD]
+
+
+def test_no_hand_over_prints_the_filed_report_and_writes_nothing(draft):
+    first = read_as(draft, [wording()])
+    folder = report_json(draft).parent
+    before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.iterdir()}
+    found = build_reader(draft, card="mine")
+    assert found["findings"] == first["findings"]
+    assert (found["written"], found["dropped"]) == ({}, [])
+    assert "none was waiting" in found["notes"][0]
+    assert {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.iterdir()} == before
+    assert build_reader(draft)["notes"] == []
+
+
+def test_no_report_and_no_hand_over_is_not_found(draft):
+    with pytest.raises(NotFound, match="No reader has read"):
+        build_reader(draft, card="mine")
+
+
+def test_a_conversation_that_may_only_read_takes_nothing_in(draft):
+    read_as(draft, [wording()])
+    hand_over(draft, [correction()])
+    found = build_reader(draft, card="mine", write_scope=scope.READ)
+    assert quotes_of(found) == ["a message broker"]
+    assert handoff(draft).is_file()
+    assert "may only read" in found["notes"][0]
+
+
+def test_known_settles_the_whole_term_only(draft):
+    one = read_as(draft, [wording("state machine", term="state machine")])["findings"][0]["id"]
+    build_card_knows("mine", ["state"])
+    assert shown(draft)["settled"] == {}
+    build_card_knows("mine", ["State  Machine"])
+    assert shown(draft)["settled"] == {one: "known"}
+    assert shown(draft)["states"][0]["stale"] is False
+
+
+def test_a_term_the_reader_knows_settles_no_correction(draft):
+    read_as(draft, [correction(term="broker"), wording(term=None)])
+    build_card_knows("mine", ["broker"])
+    assert shown(draft)["settled"] == {}
+
+
+BOOK_SPEC = """# Composable Twins
+
+- solutions: none
+
+## Part I {#part-i}
+
+### What a twin is {#ch-one}
+
+Chapter one.
+
+### What a twin costs {#ch-two}
+
+Chapter two.
+"""
+ONE = "# One\n\nAn event log keeps each change in order.\n"
+
+
+@pytest.fixture
+def chapter(book):
+    first = book / "ch-one.md"
+    first.write_text(ONE, encoding="utf-8")
+    write_unit_glossary(first, "- **REST API** -- an interface over HTTP")
+    return made_draft(name=f"{book.name}/ch-two.md")
+
+
+def redefined(chapter):
+    write_unit_glossary(chapter.with_name("ch-one.md"), "- **REST API** -- something else")
+
+
+CHANGES = {
+    "draft": lambda chapter: chapter.write_text(DRAFT + "\nMore.\n", encoding="utf-8"),
+    "card": lambda _: made_card(text=CARD.replace("An engineer.", "A chemist.")),
+    "earlier chapters": redefined,
+    "card gone": lambda _: build_card_delete("mine"),
+    "card unreadable": lambda _: made_card(text="# Mine\n"),
+}
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_each_change_makes_the_part_stale_and_says_why(chapter, change):
+    state = read_as(chapter, [wording()])["states"]
+    assert state == [{"card": "mine", "stale": False, "why": None, "read": state[0]["read"]}]
+    CHANGES[change](chapter)
+    (state,) = shown(chapter)["states"]
+    assert (state["stale"], state["why"]) == (True, change)
+
+
+def test_a_part_read_alone_takes_nothing_from_the_earlier_chapters(chapter):
+    found = read_as(chapter, [], alone=True)
+    assert (found["parts"][0]["alone"], found["parts"][0]["taught"]) == (True, {})
+    redefined(chapter)
+    assert shown(chapter)["states"][0]["stale"] is False
+    chapter.parent.joinpath("ch-one.md").unlink()
+    assert build_reader(chapter)["notes"] == []
+
+
+def test_a_chapter_without_a_glossary_is_named(chapter):
+    chapter.with_name("ch-one.md").write_text(ONE, encoding="utf-8")
+    dossier_dir(chapter.with_name("ch-one.md")).joinpath("scope.md").unlink(missing_ok=True)
+    found = read_as(chapter, [])
+    assert found["notes"] == ["No glossary to take terms from: What a twin is."]
+
+
+def test_reading_one_section_again_leaves_the_others_stale(draft):
+    read_as(draft, [], section="Cost")
+    read_as(draft, [], section="Other")
+    draft.write_text(DRAFT + "\nMore.\n", encoding="utf-8")
+    assert read_as(draft, [], section="Cost")["states"][0]["why"] == "draft"
+    assert read_as(draft, [], section="Other")["states"][0]["why"] is None
+
+
+def test_a_deleted_card_leaves_a_report_that_says_so(draft):
+    found = read_as(draft, [wording()])
+    build_card_knows("mine", ["broker"])
+    assert shown(draft)["settled"] != {}
+    build_card_delete("mine")
+    after = shown(draft)
+    assert after["states"][0]["why"] == "card gone"
+    assert after["settled"] == {}
+    assert after["findings"] == found["findings"]
+
+
+def _latin(path):
+    path.write_bytes(CARD.replace("calculus", "calc\u00fcl").encode("latin-1"))
+
+
+def _link(path):
+    path.rename(path.with_name("real.txt"))
+    try:
+        path.symlink_to(path.with_name("real.txt"))
+    except OSError:
+        pytest.skip("no symlinks here")
+
+
+def _folder(path):
+    path.unlink()
+    path.mkdir()
+
+
+@pytest.mark.parametrize("spoil", [_latin, _link, _folder])
+def test_a_card_that_cannot_be_read_leaves_a_report_that_says_so(draft, spoil):
+    read_as(draft, [wording()])
+    build_card_knows("mine", ["broker"])
+    spoil(config.READER_CARDS_DIR / "mine.md")
+    after = shown(draft)
+    assert (after["states"][0]["why"], after["settled"]) == ("card unreadable", {})
+    assert quotes_of(after) == ["a message broker"]
+
+
+def test_a_finding_whose_place_is_gone_is_listed_gone(draft):
+    found = read_as(draft, [wording(), correction()])
+    one, other = (f["id"] for f in found["findings"])
+    dismiss(draft, one)
+    draft.write_text(DRAFT.replace("should not", "must not"), encoding="utf-8")
+    after = shown(draft)
+    assert (after["gone"], after["settled"]) == ([one], {})
+    assert other not in after["gone"]
+
+
+def test_a_sentence_that_grew_is_another_place(draft):
+    read_as(draft, [wording("It is cheap", term=None)])
+    draft.write_text(DRAFT.replace("It is cheap.", "Now, It is cheap."), encoding="utf-8")
+    assert len(shown(draft)["gone"]) == 1
+
+
+def test_a_finding_follows_its_sentence(draft):
+    one = read_as(draft, [wording("sensor.read", term=None)])["findings"][0]
+    draft.write_text(DRAFT.replace("## Cost", "New.\n\n## Cost"), encoding="utf-8")
+    (after,) = shown(draft)["findings"]
+    assert (after["line"], after["span"]["from_line"]) == (one["line"] + 2, one["line"] + 2)
+    assert after["id"] == one["id"]
+
+
+def test_a_finding_naming_a_paper_that_left_the_ledger_is_not_shown(draft, ledger_con):
+    read_as(draft, [wording(fix=f"as [@{KEY}] says"), correction()])
+    ledger_con.execute("DELETE FROM items")
+    ledger_con.commit()
+    after = shown(draft)
+    assert (quotes_of(after), after["gone"]) == (["926 bit/s"], [])
+
+
+def test_a_dismissed_finding_survives_a_read_that_misses_it(draft):
+    one, two = (f["id"] for f in read_as(draft, [wording(), correction()])["findings"])
+    dismiss(draft, one)
+    found = read_as(draft, [])
+    assert [f["id"] for f in found["findings"]] == [one]
+    assert found["settled"] == {one: "dismissed"} and two not in found["settled"]
+    draft.write_text(DRAFT.replace("should not", "must not"), encoding="utf-8")
+    assert read_as(draft, [])["findings"] == []
+
+
+def test_an_acceptance_record_nobody_can_read_dismisses_nothing_and_says_so(draft):
+    dismiss(draft, read_as(draft, [wording()])["findings"][0]["id"])
+    _accept.accepted_path(draft).write_text("{", encoding="utf-8")
+    after = shown(draft)
+    assert after["settled"] == {}
+    assert "No finding shows as dismissed" in after["notes"][0]
+
+
+def test_moving_gives_the_findings_and_dismissals_to_the_copy(draft):
+    made_card("other")
+    kept = read_as(draft, [wording("cold-path", term=None)], card="other")["findings"][0]
+    before = read_as(draft, [wording(), correction()])["findings"][:0]
+    before = [f for f in shown(draft)["findings"] if f["card"] == "mine"]
+    dismiss(draft, before[0]["id"], kept["id"])
+    build_card_copy("mine", "copy")
+    found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
+    moved = [f for f in found["findings"] if f["card"] == "copy"]
+    assert [p["card"] for p in found["parts"]] == ["other", "copy"]
+    assert [f["quote"] for f in moved] == ["a message broker", "926 bit/s"]
+    assert moved[0]["id"] != before[0]["id"] and moved[1]["id"] == before[1]["id"]
+    assert found["settled"] == {kept["id"]: "dismissed", moved[0]["id"]: "dismissed"}
+    assert _accept.accepted_ids(_accept.load(draft)) == {kept["id"], moved[0]["id"]}
+    assert [s["why"] for s in found["states"]] == [None, None]
+    assert found["states"][1]["read"] is not None
+    build_card_knows("copy", ["broker"])
+    assert shown(draft)["states"][1]["stale"] is False
+    # The copy's own read hashes to the ids the move gave.
+    assert read_as(draft, [wording()], card="copy")["findings"][-1]["id"] == moved[0]["id"]
+
+
+def test_a_move_that_cannot_file_loses_no_dismissal(draft, monkeypatch):
+    one = read_as(draft, [wording()])["findings"][0]["id"]
+    dismiss(draft, one)
+    build_card_copy("mine", "copy")
+
+    def fails(*_):
+        raise Conflict("no")
+
+    monkeypatch.setattr(review, "file_report", fails)
+    with pytest.raises(Conflict):
+        build_reader(draft, card="mine", move_to="copy")
+    assert shown(draft)["settled"] == {one: "dismissed"}
+
+
+def test_a_move_is_refused_where_it_would_mix_two_reads(draft):
+    made_card("other")
+    read_as(draft, [wording()])
+    before = report_json(draft).read_bytes()
+    for card, to, refusal in (
+        (None, "other", UsageRefused),
+        ("mine", "ece", UsageRefused),
+        ("mine", "nobody", NotFound),
+        ("other", "other", NotFound),
+        ("mine", "mine", Conflict),
+    ):
+        with pytest.raises(refusal):
+            build_reader(draft, card=card, move_to=to)
+    assert report_json(draft).read_bytes() == before
+
+
+def test_a_move_with_no_report_is_not_found(draft):
+    with pytest.raises(NotFound):
+        build_reader(draft, card="ece", move_to="mine")
+
+
+def test_two_writers_keep_both_parts(draft, monkeypatch):
+    made_card("other")
+    hand_over(draft, [wording()])
+    real, inside, errors = review.file_report, threading.Event(), []
+
+    def slow(*args, **kwargs):
+        if threading.current_thread() is first:
+            hand_over(draft, [correction()])
+            inside.set()
+            second.join(0.3)
+            assert second.is_alive()
+        return real(*args, **kwargs)
+
+    def run(card):
+        try:
+            build_reader(draft, card=card, formats=("md",))
+        except BaseException as exc:
+            errors.append(exc)
+
+    monkeypatch.setattr(review, "file_report", slow)
+    first = threading.Thread(target=run, args=("mine",))
+    second = threading.Thread(target=lambda: (inside.wait(10), run("other")))
+    first.start()
+    second.start()
+    first.join(30)
+    second.join(30)
+    assert errors == []
+    after = shown(draft)
+    assert {p["card"] for p in after["parts"]} == {"mine", "other"}
+    assert (quotes_of(after, "mine"), quotes_of(after, "other")) == (
+        ["a message broker"],
+        ["926 bit/s"],
+    )
+
+
+def test_a_report_held_too_long_is_busy_and_costs_the_agent_nothing(draft, monkeypatch):
+    monkeypatch.setattr(reader, "WAIT_SECONDS", 0)
+    hand_over(draft, [wording()])
+    lock = review.report_dir(draft) / "survey.reader.lock"
+    with _file_lock.held(lock), pytest.raises(WriterBusy):
+        build_reader(draft, card="mine")
+    assert handoff(draft).is_file()
+
+
+def test_a_hand_over_another_run_took_first_prints_the_report(draft, monkeypatch):
+    read_as(draft, [wording()])
+    hand_over(draft, [correction()])
+    real = _file_lock.waited
+
+    def taken_first(path, seconds):
+        handoff(draft).unlink()
+        return real(path, seconds)
+
+    monkeypatch.setattr(_file_lock, "waited", taken_first)
+    assert quotes_of(build_reader(draft, card="mine")) == ["a message broker"]
+
+
+def test_the_report_holds_no_date_and_the_run_file_does(draft, monkeypatch):
+    times = iter(["2026-12-01T10:00:00+00:00", "2026-12-02T10:00:00+00:00"])
+    monkeypatch.setattr(reader, "utc_now", lambda: next(times))
+    read_as(draft, [], section="Cost")
+    found = read_as(draft, [wording()], section="Other")
+    assert found["states"][0]["read"] == "2026-12-01T10:00:00+00:00"
+    assert _reader_run.last(draft) == {
+        ("mine", "Cost"): "2026-12-01T10:00:00+00:00",
+        ("mine", "Other"): "2026-12-02T10:00:00+00:00",
+    }
+    for suffix in ("json", "md"):
+        text = review.report_path(draft, "reader", suffix).read_text(encoding="utf-8")
+        assert "2026-12" not in text
+    run = report_json(draft).with_name("survey.reader.run.json")
+    run.write_text('{"read": [1, {"card": 1}, {"card": "mine", "section": 2}]}', encoding="utf-8")
+    assert shown(draft)["states"][0]["read"] is None
+    run.write_text("{}", encoding="utf-8")
+    assert shown(draft)["states"][0]["read"] is None
+
+
+def test_the_brief_holds_the_card_and_what_was_taught(chapter):
+    found = build_reader_brief(chapter, card="mine")
+    assert found["text"].startswith(CARD.rstrip())
+    assert "- REST API (What a twin is): an interface over HTTP" in found["text"]
+    assert str(chapter.with_name("ch-one.md")) in found["text"]
+    assert [row["term"] for row in found["taught"]["terms"]] == ["REST API"]
+    assert "--card mine --brief" in found["command"]
+    assert_matches_schema(json.loads(json.dumps(found)))
+    alone = build_reader_brief(chapter, card="mine", alone=True)
+    assert alone["taught"] == {**found["taught"], "terms": [], "drafts": [], "book": None}
+    assert "REST API" not in alone["text"] and "by itself" in alone["text"]
+    assert not report_json(chapter).exists()
+
+
+def test_the_brief_says_what_it_could_not_take_from(chapter):
+    first = chapter.with_name("ch-one.md")
+    first.write_text(ONE, encoding="utf-8")
+    dossier_dir(first).joinpath("scope.md").unlink(missing_ok=True)
+    found = build_reader_brief(chapter, card="mine")
+    assert "No glossary to take terms from: What a twin is." in found["text"]
+    assert "\nNothing.\n" in found["text"]
+
+
+def test_an_outline_nobody_can_read_teaches_nothing_and_says_so(chapter):
+    outline = config.DRAFTS_DIR / "twins"
+    from chitragupta.core.draft.spec import spec_path
+
+    read_as(chapter, [], glossary=[LINE])
+    spec_path(outline).write_bytes(b"\xff")
+    found = build_reader_brief(chapter, card="mine")
+    assert found["taught"]["book"] is None
+    assert found["notes"] == found["taught"]["notes"] != []
+    assert found["notes"][0] in found["text"]
+    assert found["notes"][0] in shown(chapter)["notes"]
+    after = read_as(chapter, [])
+    assert after["glossary"] == [] and len(filed(chapter)["glossary"]) == 1
+
+
+def test_a_brief_needs_a_card_that_can_be_used(draft):
+    made_card("broken", "# Broken\n")
+    for card, refusal in ((None, UsageRefused), ("broken", UsageRefused), ("nobody", NotFound)):
+        with pytest.raises(refusal):
+            build_reader_brief(draft, card=card)
+
+
+LINE = {
+    "term": "event log",
+    "unit": "ch-one",
+    "sentence": "An event log keeps each change in order.",
+    "definition": "a record of each change, in order",
+}
+
+
+def test_a_glossary_line_goes_once_the_glossary_has_the_term(chapter):
+    made_card("other")
+    found = read_as(chapter, [], glossary=[LINE, {**LINE, "unit": "ch-nine"}])
+    assert [(g["term"], g["title"]) for g in found["glossary"]] == [("event log", "What a twin is")]
+    assert "Glossary line 2 of those given was left out" in found["dropped"][0]
+    # Asked for once, however often it is handed over.
+    again = read_as(chapter, [], card="other", glossary=[{**LINE, "definition": "a history"}])
+    assert [g["definition"] for g in again["glossary"]] == ["a history"]
+    assert "event log" in review.report_path(chapter, "reader").read_text(encoding="utf-8")
+    write_unit_glossary(chapter.with_name("ch-one.md"), "- **event log** -- a history")
+    assert shown(chapter)["glossary"] == []
+
+
+def test_a_glossary_line_needs_the_chapters_the_reader_read(chapter):
+    found = read_as(chapter, [], alone=True, glossary=[LINE] * 51)
+    assert found["glossary"] == []
+    assert found["dropped"][-1] == "1 more glossary line left out: a read takes its first 50."
+
+
+def test_a_report_nobody_can_read_is_not_replaced(draft):
+    read_as(draft, [wording()])
+    report_json(draft).write_text("{", encoding="utf-8")
+    hand_over(draft, [correction()])
+    for card in (None, "mine"):
+        with pytest.raises(UsageRefused, match="cannot be read"):
+            build_reader(draft, card=card)
+    assert report_json(draft).read_text(encoding="utf-8") == "{"
+    assert handoff(draft).is_file()
+
+
+def test_the_report_of_the_stems_other_file_is_not_this_drafts(draft):
+    read_as(draft, [wording()])
+    other = made_draft("\\section{A}\n\nWords here.\n", "dt/survey.tex")
+    with pytest.raises(NotFound):
+        build_reader(other)
+    hand_over(other, [wording("Words")])
+    with pytest.raises(Conflict):
+        build_reader(other, card="mine")
+    assert handoff(other).is_file()
+
+
+def test_neither_a_hand_over_nor_a_lock_is_in_a_snapshot_or_a_backup(draft):
+    read_as(draft, [wording()])
+    hand_over(draft, [wording()])
+    (dossier_dir(draft) / "scope.md").write_text("- aim: x\n", encoding="utf-8")
+    snap = _versions.take(draft, trigger="manual", label="one", with_dossier=True)
+    copies = [path.name for path in snap.path.rglob("*")]
+    names = [name for _, name in bundle_members([], True)]
+    assert "scope.md" in copies and "reader.json" not in copies
+    assert not any(name.endswith(("/reader.json", ".lock")) for name in names)
+    assert "review/dt/survey.reader.json" in names

@@ -27,7 +27,7 @@ class Taught(TypedDict):
     notes: list[str]
 
 
-def _empty(book: str | None = None, notes: list[str] | None = None) -> Taught:
+def nothing_taught(book: str | None = None, notes: list[str] | None = None) -> Taught:
     return {"terms": [], "no_glossary": [], "drafts": [], "book": book, "notes": notes or []}
 
 
@@ -73,12 +73,12 @@ def taught(draft: Path) -> Taught:
     book = Path(draft).parent
     outline = _units(book)
     if outline is None or outline[1]:
-        return _empty(notes=[] if outline is None else outline[1])
+        return nothing_taught(notes=[] if outline is None else outline[1])
     units = outline[0]
     ids = [entry["id"] for entry in units]
     if Path(draft).stem not in ids:
-        return _empty()
-    found = _empty(str(book))
+        return nothing_taught()
+    found = nothing_taught(str(book))
     _read(book, units[: ids.index(Path(draft).stem)], found)
     return found
 

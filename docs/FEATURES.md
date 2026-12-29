@@ -416,7 +416,7 @@ and says when the evidence is thin. A query can be saved with its results and su
 run again, copied, and sent to a section of a draft's outline
 ([CLI.md](CLI.md#-chitragupta-draft-query)).
 
-## 🔍 Review layer: twelve advisory aids
+## 🔍 Review layer: thirteen advisory aids
 
 Run by hand on a finished draft. **None of them gates anything, and none
 may be promoted to a gate**; [SOUL.md](../SOUL.md) has why. Each
@@ -436,6 +436,7 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and one the agenda never reads |
 | `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents. The webapp's Read view can tint each author's text, and a person can declare who wrote a text that nothing recorded |
+| `review reader` | can the reader on a card follow this draft? An agent reads it as that reader; this checks its findings, wording and corrections, and files them |
 
 [REVIEW.md](REVIEW.md) explains each aid and the three limits to know
 before you trust a report.
@@ -538,7 +539,7 @@ carries the evidence for the topic stages, and
   manager. There is no auto-download and no auto-sync.
 - **It does not rewrite a citekey**, ever, whether to sanitise it or
   to deduplicate it.
-- **It does not promote a review aid to a gate.** Twelve advisory aids
+- **It does not promote a review aid to a gate.** Thirteen advisory aids
   and one gate is the design ([SOUL.md](../SOUL.md)).
 - **It does not have a genre for everything.**
   [GENRE.md](GENRE.md#-genres-this-project-does-not-have) lists the ones

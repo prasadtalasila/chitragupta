@@ -33,7 +33,7 @@ SQL_WRITES = ("insert", "update", "delete", "create", "drop", "replace", "alter"
 WRITE_MODES = frozenset("wax+")
 
 SYNC = (1, 2, 3)
-REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85)
+REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85, 172, 173)
 RENDERS = (38, 39, 60, *REPORTS)
 CATEGORIES = frozenset(
     {
@@ -210,14 +210,16 @@ REGISTER = {
     "overlap/_tier_files.py::_atomic_write_bytes": "cache",
     "policy/guard.py::_use_once": "guard",
     "policy/scope.py::_regular_text": "read",
+    "profile/cards.py::build_card_delete": (171,),
+    "profile/cards.py::_put": (169, 170),
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
-    "review/feedback.py::_taken": (136,),
-    "review/_run_record.py::record": (64, 68, 78),
+    "review/_handoff.py::taken": (136, 172),
+    "review/_run_record.py::write": (64, 68, 78, 172, 173),
     "review/_coverage_reject.py::reject": (126,),
     "review/agenda/__init__.py::_drop_renders": (83, 123),
-    "review/agenda/_accept.py::write": (83,),
+    "review/agenda/_accept.py::write": (83, 173),
     "review/agenda/_refresh.py::_restore": (82,),
     "tikz/_probe.py::measure": "temp",
     "_file_lock.py::_open": "journal",
@@ -337,6 +339,7 @@ ATOMIC = {
     "init.py::_settle": "project scaffold",
     "overlap/_tier_files.py::_atomic_write_bytes": "cache",
     "overlap/_tier_files.py::_atomic_write_json": "cache",
+    "profile/cards.py::_put": "reader card",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
 }

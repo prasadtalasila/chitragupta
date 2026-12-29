@@ -161,7 +161,7 @@ chitragupta corpus ledger
 From here, [Quickstart in the webapp](docs/web/QUICKSTART.md) carries on
 in the browser, and [The full first run, step by
 step](docs/CLI.md#-the-full-first-run-step-by-step) in the terminal.
-[docs/CLI.md](docs/CLI.md) has every command, the twelve review aids
+[docs/CLI.md](docs/CLI.md) has every command, the thirteen review aids
 that check a finished draft against its sources included.
 
 ## 🧠 The enrichment layer

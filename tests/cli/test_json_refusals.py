@@ -132,6 +132,7 @@ ARGV = {
     "review union": [DRAFT],
     "review digest": [DRAFT],
     "review authorship": [DRAFT],
+    "review reader": [DRAFT],
     "review activity": [],
     "review results": [DRAFT],
     "review sources": [DRAFT],

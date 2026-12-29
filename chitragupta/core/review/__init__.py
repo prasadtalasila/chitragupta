@@ -33,6 +33,7 @@ AIDS = {
     "union": "Citekey union",
     "digest": "Verbatim digest",
     "authorship": "Authorship",
+    "reader": "Reader read-through",
 }
 
 # Names its sources rather than linking them: report depth under content/review/ varies, so a
@@ -116,7 +117,7 @@ def write_json(draft: Path, aid: str, payload: dict) -> Path:
     findings themselves.
     """
     path = report_path(draft, aid, "json")
-    _require_own_report(draft, aid)
+    require_own_report(draft, aid)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Whole or not at all: a torn sidecar would be read back by `agenda` and every later recheck.
     write_atomically(path, json.dumps(payload, indent=2) + "\n")
@@ -150,7 +151,7 @@ def filed_elsewhere(draft: Path, path: Path) -> str | None:
     return recorded_name(filed)
 
 
-def _require_own_report(draft: Path, aid: str) -> None:
+def require_own_report(draft: Path, aid: str) -> None:
     path = report_path(draft, aid, "json")
     other = filed_elsewhere(draft, path)
     if other is not None:
@@ -188,7 +189,7 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
     `render_output._failures.RENDER_FAILURES` skips that format rather than failing the run.
     """
     md_path = report_path(draft, aid)
-    _require_own_report(draft, aid)
+    require_own_report(draft, aid)
     md_path.parent.mkdir(parents=True, exist_ok=True)
     # Before the .md, so the .tex/.pdf can set every character (#1125); the .json, written
     # separately, keeps the original.

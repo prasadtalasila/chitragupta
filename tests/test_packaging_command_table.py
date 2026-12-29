@@ -94,6 +94,7 @@ REVIEW_FLAT_AIDS = {
     "union",
     "digest",
     "authorship",
+    "reader",
     "results",
     "sources",
     "candidates",

@@ -1,0 +1,102 @@
+"""A read-through as Markdown, and the card with what earlier chapters taught as the reader starts
+from.
+"""
+
+from collections import Counter
+from collections.abc import Mapping
+
+from chitragupta.core import review
+from chitragupta.core.review._reader_checks import ReaderFinding
+from chitragupta.core.review._reader_report import Part, ReaderReport, ReaderState
+from chitragupta.core.review._taught import Taught
+from chitragupta.core.wording import counted, one_line
+
+STALE = {
+    "card gone": "its card is gone",
+    "card unreadable": "its card cannot be used",
+    "draft": "the draft changed since",
+    "card": "the card changed since",
+    "earlier chapters": "what the earlier chapters teach changed since",
+}
+_SETTLED = {"known": "the reader knows the term", "dismissed": "dismissed"}
+
+
+def counts(name: str, shown: Mapping) -> str:
+    """`shown`: a `reader.Shown`."""
+    open_, closed = Counter(), 0
+    for found in shown["findings"]:
+        if found["card"] != name or found["id"] in shown["gone"]:
+            continue
+        if found["id"] in shown["settled"]:
+            closed += 1
+        else:
+            open_[found["kind"]] += 1
+    said = f"{open_['wording']} wording, {counted(open_['correction'], 'correction')}"
+    return f"{said}, {closed} settled" if closed else said
+
+
+def _what(part: Part) -> str:
+    read = "the whole draft" if part["section"] is None else f"the section {part['section']}"
+    return f"{read}, read alone" if part["alone"] else read
+
+
+def _finding(found: ReaderFinding, settled: str | None) -> list[str]:
+    about = f", {one_line(found['term'])}" if found["term"] else ""
+    lines = [f"- **line {found['line']}** (`{found['id']}`{about})"]
+    if settled is not None:
+        return [f"{lines[0]}: {_SETTLED[settled]}"]
+    lines += [f"  > {one_line(found['quote'])}", "", f"  {one_line(found['why'])}", ""]
+    if found["rule"]:
+        lines += [f"  The card: {one_line(found['rule'])}", ""]
+    return [*lines, f"  Instead: {one_line(found['fix'])}", ""]
+
+
+def _list(title: str, found: list[list[str]]) -> list[str]:
+    return [f"### {title}", "", *(line for each in found for line in each), ""] if found else []
+
+
+def _card(state: ReaderState, shown: Mapping) -> list[str]:
+    name = state["card"]
+    parts = "; ".join(_what(part) for part in shown["parts"] if part["card"] == name)
+    lines = [f"## {name}", "", f"Read: {parts}. {counts(name, shown)}.", ""]
+    if state["why"]:
+        lines += [f"Stale: {STALE[state['why']]}.", ""]
+    here = [f for f in shown["findings"] if f["card"] == name and f["id"] not in shown["gone"]]
+    settled = shown["settled"]
+    for title, kind in (("Corrections", "correction"), ("Wording", "wording")):
+        still = [f for f in here if f["kind"] == kind and f["id"] not in settled]
+        lines += _list(title, [_finding(f, None) for f in still])
+    done = [_finding(f, settled[f["id"]]) for f in here if f["id"] in settled]
+    return lines + _list("Settled", done)
+
+
+def render_markdown(report: ReaderReport, shown: Mapping) -> str:
+    lines = review.header(report["draft"], "reader", report["command"])
+    lines += [
+        "A model read this draft as each reader below. A finding is its judgement: check a",
+        "correction before you use it.",
+        "",
+    ]
+    for state in shown["states"]:
+        lines += _card(state, shown)
+    if shown["glossary"]:
+        lines += ["## Glossary lines earlier chapters lack", ""]
+        lines += [
+            f"- **{one_line(line['term'])}**, for {line['title']}: {one_line(line['definition'])}"
+            for line in shown["glossary"]
+        ]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def brief(card: str, earlier: Taught, alone: bool) -> str:
+    lines = [card.rstrip(), "", "# Taught in earlier chapters", ""]
+    lines += [f"- {row['term']} ({row['title']}): {row['definition']}" for row in earlier["terms"]]
+    if alone:
+        lines.append("Nothing: this draft is read as if it stood by itself.")
+    elif not earlier["terms"]:
+        lines.append("Nothing.")
+    if earlier["no_glossary"]:
+        lines += ["", f"No glossary to take terms from: {', '.join(earlier['no_glossary'])}."]
+    if earlier["drafts"]:
+        lines += ["", "The earlier chapters:", *(f"- {path}" for path in earlier["drafts"])]
+    return "\n".join([*lines, *(f"\n{note}" for note in earlier["notes"])]) + "\n"

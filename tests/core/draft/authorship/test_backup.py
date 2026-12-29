@@ -632,7 +632,7 @@ def test_a_journal_another_command_lets_go_of_is_joined(draft, bundle, notes, mo
     path.write_bytes(b"")
     lock = _file_lock.held(path.parent.parent / ".lock")
     lock.__enter__()
-    monkeypatch.setattr(_files.time, "sleep", lambda _: lock.__exit__(None, None, None))
+    monkeypatch.setattr(_file_lock.time, "sleep", lambda _: lock.__exit__(None, None, None))
     monkeypatch.setattr(_file_lock, "_pause", lambda: None)
     _archive.restore(out, force=True)
 

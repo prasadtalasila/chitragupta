@@ -18,7 +18,7 @@ from chitragupta.core.draft.dossier import (
     _archive_version,
     _archive_write,
 )
-from chitragupta.core.draft.dossier_files import FEEDBACK_JSON, DossierError, draft_relpath
+from chitragupta.core.draft.dossier_files import HANDED_OVER, DossierError, draft_relpath
 from chitragupta.core.draft.dossier._archive_checks import checked_archive
 from chitragupta.core.draft.dossier._archive_match import match_target, matches
 from chitragupta.core.draft.dossier._archive_name import free_archive_name
@@ -58,7 +58,9 @@ def _root_members(
     for path in sorted(root.rglob("*")):
         if not path.is_file() or journal_debris(path):
             continue
-        if label == "dossiers" and path.name == FEEDBACK_JSON:
+        if label == "dossiers" and path.name in HANDED_OVER:
+            continue
+        if label == "review" and path.suffix == ".lock":
             continue
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue
@@ -152,14 +154,16 @@ class RestorePlan:
 
 def _restored(checked: list[tarfile.TarInfo]) -> list[tarfile.TarInfo]:
     """But for the token log. An older release's archive may hold files of its own machine, and no
-    backup may bring or replace what `review feedback` is about to delete.
+    backup may bring or replace what a review command is about to delete.
     """
     return [
         member
         for member in checked
         if member.name != _archive_tokens.MEMBER
         and not _archive_authorship.of_this_machine(member.name)
-        and not (member.name.startswith("dossiers/") and member.name.endswith(f"/{FEEDBACK_JSON}"))
+        and not (
+            member.name.startswith("dossiers/") and PurePosixPath(member.name).name in HANDED_OVER
+        )
     ]
 
 

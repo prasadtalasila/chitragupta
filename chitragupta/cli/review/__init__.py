@@ -14,7 +14,7 @@ from chitragupta.cli.help_format import ClickParser
 
 
 # Deliberately not the module docstring (#152).
-DESCRIPTION = "The review layer: twelve read-only aids over a finished draft. No gate."
+DESCRIPTION = "The review layer: thirteen read-only aids over a finished draft. No gate."
 
 
 def build_parser() -> argparse.ArgumentParser:

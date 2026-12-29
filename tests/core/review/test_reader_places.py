@@ -121,7 +121,8 @@ def test_the_place_of_a_quote_in_latex_with_crlf(quote, place):
 @pytest.mark.parametrize("start", ["Table: ", ": "])
 def test_a_captions_place_leaves_out_the_tables_marker_line(start, end):
     caption = f"{start}Where to start{end}when building a first twin."
-    text = f"| a | b |{end}|---|---|{end}| 1 | 2 |{end}{end}{caption}{end}<!-- table: start-here -->{end}{end}More.{end}"
+    table = f"| a | b |{end}|---|---|{end}| 1 | 2 |"
+    text = f"{table}{end}{end}{caption}{end}<!-- table: start-here -->{end}{end}More.{end}"
     assert placed(text, "a first twin", False) == caption
 
 

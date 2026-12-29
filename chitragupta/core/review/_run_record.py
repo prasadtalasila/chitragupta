@@ -1,9 +1,10 @@
-"""How long the last filed run of an aid on a draft took. Kept beside the reports as
-`<stem>.<aid>.run.json`, a name `review files` does not list, since a report itself must stay
-byte-identical across runs.
+"""What a filed run of an aid leaves out of its report, such as how long it took. Kept beside the
+reports as `<stem>.<aid>.run.json`, a name `review files` does not list, since a report itself must
+stay byte-identical across runs.
 """
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.core import review
@@ -14,11 +15,14 @@ def run_path(draft: Path, aid: str) -> Path:
     return report_dir(draft) / f"{Path(draft).stem}.{aid}.run.json"
 
 
-def record(draft: Path, aid: str, seconds: float, **first: str) -> None:
+def write(draft: Path, aid: str, kept: Mapping[str, object]) -> None:
     path = run_path(draft, aid)
     path.parent.mkdir(parents=True, exist_ok=True)
-    kept = {**first, "seconds": round(seconds, 1), "draft": Path(draft).name}
-    path.write_text(json.dumps(kept) + "\n", encoding="utf-8")
+    path.write_text(json.dumps({**kept, "draft": Path(draft).name}) + "\n", encoding="utf-8")
+
+
+def record(draft: Path, aid: str, seconds: float, **first: str) -> None:
+    write(draft, aid, {**first, "seconds": round(seconds, 1)})
 
 
 def read(draft: Path, aid: str) -> dict:

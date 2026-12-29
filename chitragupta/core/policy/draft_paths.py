@@ -25,6 +25,7 @@ FILE_TOOL_DOSSIER = frozenset(
         "style.md",
         "figure-conventions.md",
         "feedback.json",
+        "reader.json",
     }
 )
 # `set-language`, which asks every time, writes `scope.md`, and so do the skills: a file tool asks

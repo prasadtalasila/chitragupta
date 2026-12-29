@@ -260,6 +260,9 @@ ROWS = (
     Row(169, "profile card copy", 4, **_HUMAN),
     Row(170, "profile card knows", 4, **_HUMAN),
     Row(171, "profile card delete", 4, **_HUMAN),
+    Row(172, "review reader", 2, **_UNFILED),
+    # It renames what a person dismissed.
+    Row(173, "review reader", 4, _when(move_to=True), flags=("--move-to",), **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

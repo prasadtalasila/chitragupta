@@ -2,7 +2,6 @@
 
 import contextlib
 import json
-import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -88,16 +87,7 @@ def reading(draft: Path) -> Iterator[None]:
 
 @contextlib.contextmanager
 def lock_waited(held: Path) -> Iterator[None]:
-    until = time.monotonic() + WAIT_SECONDS
-    with contextlib.ExitStack() as stack:
-        while True:
-            try:
-                stack.enter_context(_file_lock.held(held / ".lock"))
-                break
-            except _file_lock.Busy:
-                if time.monotonic() > until:
-                    raise
-                time.sleep(0.05)
+    with _file_lock.waited(held / ".lock", WAIT_SECONDS):
         yield
 
 

@@ -74,6 +74,21 @@ def held(path: Path) -> Iterator[None]:
         os.close(fd)
 
 
+@contextlib.contextmanager
+def waited(path: Path, seconds: float) -> Iterator[None]:
+    until = time.monotonic() + seconds
+    with contextlib.ExitStack() as stack:
+        while True:
+            try:
+                stack.enter_context(held(path))
+                break
+            except Busy:
+                if time.monotonic() > until:
+                    raise
+                time.sleep(0.05)
+        yield
+
+
 def is_held(path: Path) -> bool:
     try:
         fd = _open(path, False)

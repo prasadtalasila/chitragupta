@@ -92,7 +92,7 @@ between them except a draft that has passed the gate.
 The two dashed boxes are stores and reports, not steps.
 `DOSSIER` ([DOSSIER.md](DOSSIER.md)) is written while a draft is
 written and read back to change it, which is why revision does not
-re-run the genre skill. `REVIEW` ([REVIEW.md](REVIEW.md)) is twelve
+re-run the genre skill. `REVIEW` ([REVIEW.md](REVIEW.md)) is thirteen
 advisory aids for a finished draft. Its arrow back to drafting is dotted
 where the gate's is solid, because a review finding is yours to weigh
 and does not block the pipeline.

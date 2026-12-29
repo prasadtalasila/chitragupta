@@ -96,9 +96,9 @@ version of the code that runs: in a checkout, the checkout's own.
 
 ### 🔍 `review` -- read-only aids, no gate
 
-`chitragupta review` takes the twelve aids (`provenance`, `coverage`,
+`chitragupta review` takes the thirteen aids (`provenance`, `coverage`,
 `synthesis`, `figure`, `uncited`, `quotation`, `agenda`, `support`,
-`union`, `digest`, `authorship`, and `verbatim` with its `overlap`,
+`union`, `digest`, `authorship`, `reader`, and `verbatim` with its `overlap`,
 `scan`, `recheck` and `locate`), six commands that read what the aids
 filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
 and `verbatim-cards`), and `feedback`, which checks an agent's comments on
@@ -114,9 +114,9 @@ one section.
 `chitragupta enrich` runs all seven stages, or the ones `--stages`
 names.
 
-That is 5 layers and 48 verbs and aids (6 + 21 + 19 + 1 + 1), plus 4
+That is 5 layers and 49 verbs and aids (6 + 21 + 20 + 1 + 1), plus 4
 package-level commands beside `webapp`, giving
-**119 invocable leaf commands**: 8 + 6 + (9 + 67) + (18 + 4) + 6 + 1. A test
+**120 invocable leaf commands**: 8 + 6 + (9 + 67) + (19 + 4) + 6 + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 

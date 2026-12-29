@@ -1,0 +1,95 @@
+import json
+
+from chitragupta import review as review_main
+from chitragupta.core.profile.cards import build_card_copy
+from chitragupta.core.review import report_path
+from tests.cli._same_dict import assert_same_dict
+from tests.core.review.reader_kit import (
+    draft,
+    DRAFT,
+    correction,
+    hand_over,
+    wording,
+)
+
+
+def ran(*argv, code=0):
+    assert review_main.main(["reader", *map(str, argv)]) == code
+
+
+def test_the_text_gives_the_counts_what_was_left_out_and_the_report(draft, capsys):
+    hand_over(draft, [wording(), correction(), wording("nowhere")])
+    ran(draft, "--card", "mine", "--formats", "md")
+    lines = capsys.readouterr().out.split("\n")
+    assert lines[0] == f"Reader read-through: {draft}"
+    assert lines[1] == "  mine: 1 wording, 1 correction"
+    assert "Finding 3 of those given was left out" in lines[4]
+    assert lines[-2] == f"Report: {report_path(draft, 'reader')}"
+    draft.write_text(DRAFT.replace("926", "927"), encoding="utf-8")
+    ran(draft)
+    out = capsys.readouterr().out
+    assert "mine: 1 wording, 0 corrections; stale: the draft changed since" in out
+    assert "not shown: 1 finding on changed words" in out
+
+
+def test_the_text_stays_short_with_two_hundred_corrections(capsys, draft):
+    long = " ".join(["word"] * 100)
+    draft.write_text("\n\n".join(f"N{n} is {long}." for n in range(200)), encoding="utf-8")
+    found = [correction(f"N{n}", why=long, fix=long) for n in range(200)]
+    hand_over(draft, [*found, *(wording(f"no {n} {long}") for n in range(60))])
+    ran(draft, "--card", "mine", "--formats", "md")
+    out = capsys.readouterr().out
+    assert "0 wording, 200 corrections" in out and "and 40 more" in out
+    assert len(out) < 12_000
+
+
+def test_the_glossary_lines_are_printed_and_cut(draft, capsys):
+    from chitragupta.cli.review.reader import MAX_LINE, render_text
+
+    line = {"term": "log", "title": "One", "definition": "x" * 500, "unit": "a", "sentence": "s"}
+    empty = {"states": [], "findings": [], "gone": [], "settled": {}, "dropped": []}
+    out = render_text({"draft": str(draft), **empty, "glossary": [line]})
+    (shown,) = [each for each in out.split("\n") if "log (One): xxx" in each]
+    assert shown.endswith("...") and len(shown) == MAX_LINE + 5
+
+
+def test_the_text_and_the_json_are_one_dict(draft, capsys):
+    hand_over(draft, [wording()])
+    ran(draft, "--card", "mine", "--formats", "md")
+    capsys.readouterr()
+    assert assert_same_dict("review reader", [str(draft)], capsys)["view"] == "report"
+    argv = [str(draft), "--card", "mine", "--brief"]
+    found = assert_same_dict("review reader", argv, capsys, key="brief")
+    assert (found["view"], found["command"].count("--brief")) == ("brief", 1)
+
+
+def test_the_brief_is_printed_and_files_nothing(draft, capsys):
+    ran(draft, "--card", "mine", "--brief")
+    out = capsys.readouterr().out
+    assert out.startswith("# Mine\n") and "# Taught in earlier chapters" in out
+    ran(draft, "--card", "mine", "--brief", "--alone", "--json")
+    said = json.loads(capsys.readouterr().out)
+    assert (said["card"], said["taught"]["terms"]) == ("mine", [])
+    assert not report_path(draft, "reader").exists()
+
+
+def test_the_findings_move_to_a_copy(draft, capsys):
+    hand_over(draft, [wording()])
+    ran(draft, "--card", "mine", "--formats", "md", "--json")
+    assert json.loads(capsys.readouterr().out)["parts"][0]["card"] == "mine"
+    build_card_copy("mine", "copy")
+    ran(draft, "--card", "mine", "--move-to", "copy", "--formats", "md")
+    assert "  copy: 1 wording, 0 corrections" in capsys.readouterr().out
+
+
+def test_refusals_are_one_line_and_a_code(draft, capsys):
+    ran(draft, code=1)
+    assert "No reader has read" in capsys.readouterr().err
+    ran(draft, "--brief", "--json", code=2)
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["refusal"]["reason"] == "usage"
+    assert "--brief needs --card" in captured.err
+    ran(draft, "--move-to", "copy", code=2)
+    hand_over(draft, [wording()], section=3)
+    ran(draft, "--card", "mine", code=2)
+    assert "`section`" in capsys.readouterr().err

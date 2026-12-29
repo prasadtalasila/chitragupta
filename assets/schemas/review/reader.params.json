@@ -1,0 +1,72 @@
+{
+  "leaf": "review reader",
+  "help": "can the reader on a card follow this draft?",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft"
+    },
+    {
+      "dest": "card",
+      "flag": "--card",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The reader card, as `profile card list` prints it"
+    },
+    {
+      "dest": "alone",
+      "flag": "--alone",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Read a chapter as if it stood by itself, with nothing taught by earlier ones"
+    },
+    {
+      "dest": "brief",
+      "flag": "--brief",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Print the card with the terms earlier chapters taught, and file nothing"
+    },
+    {
+      "dest": "move_to",
+      "flag": "--move-to",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Give this draft's findings for --card, with their dismissals, to a copy of it"
+    },
+    {
+      "dest": "formats",
+      "flag": "--formats",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": "md,tex,pdf",
+      "default_from": null,
+      "help": "Additional formats to render beside the Markdown report (default: md,tex,pdf). The .md is always written -- it is the report; tex and pdf are renders of it: tex needs pandoc, and pdf needs pandoc and LuaLaTeX with the fonts `chitragupta install os-deps` installs."
+    }
+  ]
+}

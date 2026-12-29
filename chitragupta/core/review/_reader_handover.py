@@ -1,0 +1,125 @@
+"""An agent's `reader.json`: what it may hold, and which of its findings and glossary lines stay."""
+
+from collections import Counter
+from typing import NamedTuple
+
+from chitragupta.core.draft.dossier import READER_JSON
+from chitragupta.core.draft.draft_diff._sections import cuts
+from chitragupta.core.profile import Card, basis
+from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.review._feedback_checks import LeftOut
+from chitragupta.core.review._feedback_sections import lines_of
+from chitragupta.core.review._reader_checks import (
+    GlossaryLine,
+    Place,
+    ReaderFinding,
+    checked,
+    glossary_line,
+    same,
+)
+from chitragupta.core.review._reader_report import Now, Part
+from chitragupta.core.review._taught import fingerprints, nothing_taught
+from chitragupta.core.wording import counted
+
+MAX_WORDING = 20
+MAX_CORRECTIONS = 200
+MAX_GLOSSARY = 50
+MAX_FILE = 400_000
+_MOST = {"wording": MAX_WORDING, "correction": MAX_CORRECTIONS}
+
+
+class Asked(NamedTuple):
+    section: str | None
+    line: int | None
+    findings: list
+    glossary: list
+
+
+class Reading(NamedTuple):
+    part: Part
+    # The first and last line read; None for the whole draft.
+    lines: tuple[int, int] | None
+    findings: list[ReaderFinding]
+    glossary: list[GlossaryLine]
+    dropped: list[str]
+
+
+def asked_of(raw: object) -> Asked:
+    if not isinstance(raw, dict):
+        raise UsageRefused(f"{READER_JSON} holds one object.")
+    section, line = raw.get("section"), raw.get("line")
+    if section is not None and not isinstance(section, str):
+        raise UsageRefused("`section` is a heading's title, or null for the whole draft.")
+    if line is not None and (not isinstance(line, int) or isinstance(line, bool)):
+        raise UsageRefused("`line` is the heading's line number.")
+    if not isinstance(raw.get("findings"), list):
+        raise UsageRefused("`findings` is a list, empty when the reader found nothing.")
+    if not isinstance(raw.get("glossary", []), list):
+        raise UsageRefused("`glossary` is a list.")
+    return Asked(section, line, raw["findings"], raw.get("glossary", []))
+
+
+def _finding(said: object, at: Place, kept: list[ReaderFinding]) -> ReaderFinding:
+    found = checked(said, at)
+    # A repeat would get an id of its own, and reopen the one a person dismissed.
+    if any(same(found, each) for each in kept):
+        raise LeftOut("it says the same as one before it.")
+    return found
+
+
+def _findings(entries: list, at: Place) -> tuple[list[ReaderFinding], list[str]]:
+    kept: list[ReaderFinding] = []
+    dropped = []
+    held, over = Counter(), Counter()
+    for number, said in enumerate(entries, 1):
+        kind = said.get("kind") if isinstance(said, dict) else None
+        if isinstance(kind, str) and kind in _MOST and held[kind] >= _MOST[kind]:
+            over[kind] += 1
+            continue
+        try:
+            found = _finding(said, at, kept)
+        except LeftOut as why:
+            dropped.append(f"Finding {number} of those given was left out: {why}")
+        else:
+            kept.append(found)
+            held[found["kind"]] += 1
+    return kept, dropped + [
+        f"{counted(count, f'more {kind} finding')} left out: a read keeps its first {_MOST[kind]}."
+        for kind, count in over.items()
+    ]
+
+
+def _glossary(entries: list, alone: bool, at: Now) -> tuple[list[GlossaryLine], list[str]]:
+    earlier = nothing_taught() if alone else at.earlier
+    kept, dropped = [], []
+    for number, said in enumerate(entries[:MAX_GLOSSARY], 1):
+        try:
+            kept.append(glossary_line(said, earlier, at.citable))
+        except LeftOut as why:
+            dropped.append(f"Glossary line {number} of those given was left out: {why}")
+    over = len(entries) - MAX_GLOSSARY
+    if over > 0:
+        lines = counted(over, "more glossary line")
+        dropped.append(f"{lines} left out: a read takes its first {MAX_GLOSSARY}.")
+    return kept, dropped
+
+
+def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Reading:
+    section, lines = None, None
+    place = Place(at.draft, at.text, name, at.citable)
+    if asked.section is not None:
+        lines = lines_of(at.text, at.draft.suffix, asked.section, asked.line)
+        titles = {cut.line: cut.title for cut in cuts(at.text, at.draft.suffix)}
+        section = titles[lines[0]]
+        place = Place(at.draft, at.text, name, at.citable, section, *lines)
+    findings, dropped = _findings(asked.findings, place)
+    glossary, more = _glossary(asked.glossary, alone, at)
+    part = Part(
+        card=name,
+        section=section,
+        alone=alone,
+        draft=at.digest,
+        basis=basis(card),
+        taught={} if alone else fingerprints(at.earlier),
+    )
+    return Reading(part, lines, findings, glossary, dropped + more)

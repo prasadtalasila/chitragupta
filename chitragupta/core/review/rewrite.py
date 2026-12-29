@@ -30,7 +30,8 @@ from chitragupta.core.review._rewrite_evidence import (
 )
 from chitragupta.core.review._rewrite_place import CannotRewrite, Selected, again, whole
 from chitragupta.core.review._rewrite_reply import bare, says_more, spoken, unclosed
-from chitragupta.core.review.feedback import MAX_TEXT, _read
+from chitragupta.core.review._handoff import read_draft
+from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.wording import one_line
 
 NO_SUPPORT = "NO SUPPORT"
@@ -142,7 +143,7 @@ def _rules(ask: Ask, place: Place, kept: Kept) -> str:
 
 def asked_now(draft: Path, ask: Ask) -> Asking:
     """`ask` about the words where the draft now has them. Raises `CannotRewrite`."""
-    text = _read(draft)[1]
+    text = read_draft(draft)[1]
     ask = ask._replace(selected=again(draft, text, ask.selected))
     place, kept = _place(draft, text, ask)
     span = span_at(text, *quotes.find(text, ask.selected.quote)[0])
@@ -151,7 +152,7 @@ def asked_now(draft: Path, ask: Ask) -> Asking:
 
 
 def prompt_of(draft: Path, ask: Ask) -> str:
-    return _prompt(draft, ask, *_place(draft, _read(draft)[1], ask))
+    return _prompt(draft, ask, *_place(draft, read_draft(draft)[1], ask))
 
 
 def _prompt(draft: Path, ask: Ask, place: Place, kept: Kept) -> str:
@@ -220,7 +221,7 @@ def reply_of(draft: Path, ask: Ask, said: str) -> Rewritten:
     if says_more(ask.selected, reply):
         raise RewriteRefused(_MORE)
     reply = one_line(reply)
-    text = _read(draft)[1]
+    text = read_draft(draft)[1]
     ask = ask._replace(selected=_found_again(draft, text, ask.selected))
     place, kept = _place(draft, text, ask)
     comment = _checked(ask, reply, place)

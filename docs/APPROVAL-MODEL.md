@@ -200,9 +200,9 @@ One check in every command's builder re-reads the scope file. `init`,
 variable is set.
 
 - **Under `read`**, every write mode in the tier table refuses with a
-  typed refusal before it writes. The three always-filing aids (`review
-  provenance`, `review agenda`, `review digest`) print their payload
-  and file nothing.
+  typed refusal before it writes. The four always-filing aids (`review
+  provenance`, `review agenda`, `review digest`, `review reader`) print
+  their payload and file nothing.
 - **Under `draft:<path>`**, only the draft scope's rows may write, and
   only to the bound draft's paths. `core/policy/binding.py` names, per
   row, the arguments that say where it writes. Each must resolve, links
@@ -265,8 +265,8 @@ line gets:
   holds when the line carries the flag, `figure sync`'s write holds
   unless the line carries `--check` and no `--`, and every other
   write row, `draft render`'s among them, holds. The always-filing aids
-  (`review provenance`, `review agenda`, `review digest`) count as
-  writes under every scope but `read`, where they file nothing.
+  (`review provenance`, `review agenda`, `review digest`, `review
+  reader`) count as writes under every scope but `read`, where they file nothing.
   Anything else after it, a redirect to a file, a second pipe or
   another program, leaves the line not plain, as does a trailer on a
   line that asks without it; a line *deny* without its trailer is
@@ -311,8 +311,8 @@ that asks every time keeps its own card. A search query is a word too:
 one spelled exactly `.env`, `.git` or `config.toml` is refused, and
 `"git workflows"` or `environment` is not.
 
-The tier table has 169 rows (123 commands, 46 flag-selected modes) in
-five classes: 74 read, 27 regenerable output, 4 pipeline writers, 60
+The tier table has 171 rows (124 commands, 47 flag-selected modes) in
+five classes: 74 read, 28 regenerable output, 4 pipeline writers, 61
 authored content, 4 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
@@ -459,7 +459,7 @@ Under `draft:<path>`, for the bound draft only, the agent may also run:
   retrieve search --log` and `evidence --log`; `draft references`;
   `figure new` and `figure sync`;
 - the regenerable outputs: `draft evidence`, `draft render`, both
-  `draft diff` modes, the nine aids' `--write`, the three
+  `draft diff` modes, the nine aids' `--write`, the four
   always-filing aids, `review agenda --baseline`, `review digest
   --baseline`, and `figure look` with or without `--draft`.
 
@@ -474,7 +474,7 @@ draft's own paths; in a terminal a path after `--against` must be
 among the named draft's paths, or the line asks.
 
 **These ask every time, under any scope:** `review agenda --accept` and
-`--unaccept`, `review coverage --reject` and `--unreject`,
+`--unaccept`, `review reader --move-to`, `review coverage --reject` and `--unreject`,
 `draft dossier set-language`, `acronyms-suggest --apply`,
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
@@ -504,8 +504,8 @@ shared by every draft there; its mirrors are its directory under
 **A file tool may write less than a command:** the draft; in its
 dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
 `revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md`,
-`figure-conventions.md` and `feedback.json`, which `review feedback`
-deletes; and a `.tex` or `.txt` directly in `figures/`. In the webapp
+`figure-conventions.md`, and `feedback.json` and `reader.json`, which
+`review feedback` and `review reader` delete; and a `.tex` or `.txt` directly in `figures/`. In the webapp
 `scope.md` asks, as `set-language` and `stamp` write it; in the
 terminal a file tool may write it like the others (owner's decision).
 Only commands write `outline.md`

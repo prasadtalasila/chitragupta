@@ -74,7 +74,7 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
 _QUOTE = {"id": str, "citekey": str, "verdict": str, "reason": _TEXT, "index": int, "of": int}
 
 
-def _holds(data: object, fields: dict) -> bool:
+def holds(data: object, fields: dict) -> bool:
     return isinstance(data, dict) and all(
         name in data and isinstance(data[name], kind) for name, kind in fields.items()
     )
@@ -83,12 +83,12 @@ def _holds(data: object, fields: dict) -> bool:
 def rows(aid: str, report: dict) -> list[dict] | None:
     """The report's rows in its own order; None when it lacks what its sentence needs."""
     fields, name, row = _SHAPES[aid]
-    if not _holds(report, {**fields, name: list}):
+    if not holds(report, {**fields, name: list}):
         return None
-    if aid == "quotation" and not all(_holds(each, _QUOTE) for each in report["quotes"]):
+    if aid == "quotation" and not all(holds(each, _QUOTE) for each in report["quotes"]):
         return None
     found = report[name]
-    return found if all(_holds(each, row) for each in found) else None
+    return found if all(holds(each, row) for each in found) else None
 
 
 def needed(aid: str) -> list[str]:

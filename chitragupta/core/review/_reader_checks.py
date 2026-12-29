@@ -94,10 +94,20 @@ def _text(said: Mapping, key: str, *, needed: bool = True) -> str | None:
     return value.strip() or None
 
 
+def _unheld(texts: list[str | None], citable: set[str]) -> str | None:
+    keys = (key for text in texts for key in named(text or ""))
+    return next((key for key in keys if key not in citable), None)
+
+
 def _named(texts: list[str | None], citable: set[str]) -> None:
-    for key in (key for text in texts for key in named(text or "")):
-        if key not in citable:
-            raise LeftOut(f"it names {key}, which is not a parsed paper in the ledger.")
+    key = _unheld(texts, citable)
+    if key is not None:
+        raise LeftOut(f"it names {key}, which is not a parsed paper in the ledger.")
+
+
+def showable(found: ReaderFinding, citable: set[str]) -> bool:
+    """A paper may leave the ledger after the finding was filed."""
+    return _unheld([found[key] for key in ("why", "fix", "term", "rule")], citable) is None
 
 
 def _located(quote: str, at: Place) -> tuple[int, int]:

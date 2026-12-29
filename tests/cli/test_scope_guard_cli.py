@@ -121,7 +121,9 @@ def _argv(registry, row, draft):
     words = [w for w in shlex.split(results.INVOCATIONS[row.verb].command(values)) if w != "--json"]
     layer = words[2].removeprefix("chitragupta").removeprefix(".")
     extra = [
-        f"--{flag}" for flag in ("accept", "unaccept", "reject", "unreject") if flag in row.when
+        f"--{flag.replace('_', '-')}"
+        for flag in ("accept", "unaccept", "reject", "unreject", "move_to")
+        if flag in row.when
     ]
     extra = [*extra, "x"] if extra else []
     return [layer, *words[3:], *extra] if layer else [*words[3:], *extra]

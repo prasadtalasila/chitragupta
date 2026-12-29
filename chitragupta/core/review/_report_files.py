@@ -21,6 +21,7 @@ KINDS = (
     "uncited",
     "verbatim",
     "quotation",
+    "reader",
 )
 
 

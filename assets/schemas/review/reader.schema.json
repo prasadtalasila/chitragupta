@@ -1,0 +1,499 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:review/reader",
+  "title": "ReaderDocument",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ReaderPayload"
+    },
+    {
+      "$ref": "#/$defs/BriefPayload"
+    }
+  ],
+  "$defs": {
+    "Basis": {
+      "title": "Basis",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "free": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remind": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "explain": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "text",
+        "free",
+        "remind",
+        "explain"
+      ],
+      "additionalProperties": false
+    },
+    "BriefPayload": {
+      "title": "BriefPayload",
+      "type": "object",
+      "properties": {
+        "verb": {
+          "const": "review reader",
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "brief",
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "taught": {
+          "$ref": "#/$defs/Taught"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "verb",
+        "command",
+        "version",
+        "view",
+        "card",
+        "text",
+        "taught",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "ClaimSpan": {
+      "title": "ClaimSpan",
+      "type": "object",
+      "properties": {
+        "from_line": {
+          "type": "integer"
+        },
+        "from_col": {
+          "type": "integer"
+        },
+        "to_line": {
+          "type": "integer"
+        },
+        "to_col": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_line",
+        "from_col",
+        "to_line",
+        "to_col"
+      ],
+      "additionalProperties": false
+    },
+    "GlossaryLine": {
+      "title": "GlossaryLine",
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "definition",
+        "unit",
+        "title",
+        "sentence"
+      ],
+      "additionalProperties": false
+    },
+    "Part": {
+      "title": "Part",
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alone": {
+          "type": "boolean"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "basis": {
+          "$ref": "#/$defs/Basis"
+        },
+        "taught": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "card",
+        "section",
+        "alone",
+        "draft",
+        "basis",
+        "taught"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderFinding": {
+      "title": "ReaderFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "wording",
+            "correction"
+          ],
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "type": "integer"
+        },
+        "span": {
+          "$ref": "#/$defs/ClaimSpan"
+        },
+        "place": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "term": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "card",
+        "section",
+        "line",
+        "span",
+        "place",
+        "quote",
+        "term",
+        "rule",
+        "why",
+        "fix"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderPayload": {
+      "title": "ReaderPayload",
+      "type": "object",
+      "properties": {
+        "notice": {
+          "type": "string"
+        },
+        "aid": {
+          "type": "string"
+        },
+        "verb": {
+          "const": "review reader",
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "view": {
+          "const": "report",
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Part"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReaderFinding"
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GlossaryLine"
+          }
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReaderState"
+          }
+        },
+        "settled": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "known",
+              "dismissed"
+            ],
+            "type": "string"
+          }
+        },
+        "gone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dropped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "written": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "notice",
+        "aid",
+        "verb",
+        "draft",
+        "command",
+        "version",
+        "view",
+        "parts",
+        "findings",
+        "glossary",
+        "states",
+        "settled",
+        "gone",
+        "dropped",
+        "written",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "ReaderState": {
+      "title": "ReaderState",
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "why": {
+          "anyOf": [
+            {
+              "enum": [
+                "card gone",
+                "card unreadable",
+                "draft",
+                "card",
+                "earlier chapters"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "read": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "card",
+        "stale",
+        "why",
+        "read"
+      ],
+      "additionalProperties": false
+    },
+    "Taught": {
+      "title": "Taught",
+      "type": "object",
+      "properties": {
+        "terms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaughtTerm"
+          }
+        },
+        "no_glossary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "drafts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "book": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "terms",
+        "no_glossary",
+        "drafts",
+        "book",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "TaughtTerm": {
+      "title": "TaughtTerm",
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string"
+        },
+        "definition": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "definition",
+        "unit",
+        "title"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

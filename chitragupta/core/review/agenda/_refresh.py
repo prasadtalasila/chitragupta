@@ -30,9 +30,12 @@ def _coverage_queries(draft: Path) -> list[str]:
 
 
 def _aid_options(aid: str, queries: list[str]) -> dict | None:
-    """`None` for an aid that must be skipped. Everything files at `md` alone; stale `.tex`/`.pdf`
-    are acceptable as reports are regenerable. `provenance` always files, so takes no `write`.
+    """`None` for an aid that must be skipped: `reader` needs an agent. Everything files at `md`
+    alone; stale `.tex`/`.pdf` are acceptable as reports are regenerable. `provenance` always files,
+    so takes no `write`.
     """
+    if aid == "reader":
+        return None
     if aid == "provenance":
         return {"formats": ("md",)}
     if aid == "coverage":
@@ -120,9 +123,9 @@ def _refresh_one(aid: str, build: Callable, draft: Path, options: dict, errors: 
 def refresh_aids(draft: Path) -> tuple[dict[str, bool | None], dict[str, str]]:
     """Returns `({aid: refreshed}, {aid: error})`. `True` means this call (re)wrote the `.json`;
     `False` is any other outcome, including a refusal, since the old `.json` would otherwise be
-    served as this edit's findings (#837); `None` is `coverage` with no recorded query. "Written" is
-    an `st_mtime_ns` change: a coarse filesystem can read a real refresh as not refreshed, the safe
-    direction.
+    served as this edit's findings (#837); `None` is an aid not run: `reader`, or
+    `coverage` with no recorded query. "Written" is an `st_mtime_ns` change: a coarse filesystem can
+    read a real refresh as not refreshed, the safe direction.
 
     Only `Exception` is caught (#893): `KeyboardInterrupt` stays loud.
     """
