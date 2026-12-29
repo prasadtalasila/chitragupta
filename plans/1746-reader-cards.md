@@ -119,7 +119,7 @@ def test_a_card_reads_whole():
     card, problems = parse(CARD)
     assert problems == [] and card.title == "ECE + ME"
     assert [t.term for t in card.free] == ["calculus", "Bayes' theorem"]
-    assert card.explain[1] == Term("broker", "software", 18)
+    assert card.explain[1] == Term("broker", "software", 16)
 
 @pytest.mark.parametrize(("text", "said"), [
     (CARD.replace("## Reader", "## Readers"), "`Readers` is not a heading of a card"),
