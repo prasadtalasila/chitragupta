@@ -3,7 +3,7 @@
 from chitragupta.core.overlap import skipgram
 from chitragupta.core.review import overlap_source_text
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted_stemmed
-from chitragupta.core.review.verbatim_check._masking import _DraftWord
+from chitragupta.core.review.verbatim_check._context import ScanContext
 from chitragupta.core.review.verbatim_check._merge import _merge_spans
 from chitragupta.core.review.verbatim_check._shared import (
     _aligned_citekeys,
@@ -14,16 +14,7 @@ from chitragupta.core.review.verbatim_check._shared import (
 )
 
 
-def _skipgram_tier_findings(
-    words: list[_DraftWord],
-    word_strs: list[str],
-    paragraph_citekeys: list[set[str]],
-    newlines: list[int],
-    text: str,
-    min_run: int,
-    gap: int,
-    allowlist: list[tuple[str, ...]],
-) -> tuple[list[dict], int]:
+def _skipgram_tier_findings(ctx: ScanContext) -> tuple[list[dict], int]:
     """A posting is a whole `(start, end)` window, so the diagonal comes from each window's start.
     `matched_words` counts only family members a matched window touched. Advisory only.
     """
@@ -31,67 +22,35 @@ def _skipgram_tier_findings(
     n = index.n
 
     groups = {}
-    for gh, start_j, end_j in skipgram.skipgram_postings(word_strs, n):
+    for gh, start_j, end_j in skipgram.skipgram_postings(ctx.word_strs, n):
         for citekey, page, src_pos in skipgram.postings_for_gram(index, gh):
             groups.setdefault((citekey, src_pos - start_j), []).append((start_j, end_j, page))
 
-    citekeys_at_position = _skipgram_citekeys_at_positions(groups)
-    return _skipgram_findings_from_groups(
-        groups,
-        gap,
-        min_run,
-        allowlist,
-        words,
-        word_strs,
-        newlines,
-        text,
-        paragraph_citekeys,
-        citekeys_at_position,
-    )
+    return _skipgram_findings_from_groups(ctx, groups)
 
 
 def _skipgram_findings_from_groups(
-    groups: dict[tuple[str, int], list[tuple[int, int, int]]],
-    gap: int,
-    min_run: int,
-    allowlist: list[tuple[str, ...]],
-    words: list[_DraftWord],
-    word_strs: list[str],
-    newlines: list[int],
-    text: str,
-    paragraph_citekeys: list[set[str]],
-    citekeys_at_position: dict[int, set[str]],
+    ctx: ScanContext, groups: dict[tuple[str, int], list[tuple[int, int, int]]]
 ) -> tuple[list[dict], int]:
     """One finding per id (#180): a repeating source table puts the same window on several
     diagonals, yielding findings identical in every published field.
     """
+    citekeys_at_position = _skipgram_citekeys_at_positions(groups)
     findings = []
     seen_ids = set()
     suppressed = 0
     for (citekey, diagonal), spans in groups.items():
-        for start, end, members in _merge_spans(spans, gap):
+        for merged in _merge_spans(spans, ctx.gap):
+            start, end, _members = merged
             span_words = end - start
-            if span_words < min_run:
+            if span_words < ctx.min_run:
                 continue
-            if allowlist:
-                mask = _mask_allowlisted_stemmed(word_strs[start:end], allowlist)
-                if span_words - sum(mask) < min_run:
+            if ctx.allowlist:
+                mask = _mask_allowlisted_stemmed(ctx.word_strs[start:end], ctx.allowlist)
+                if span_words - sum(mask) < ctx.min_run:
                     suppressed += 1
                     continue
-            finding = _skipgram_finding(
-                start,
-                end,
-                members,
-                span_words,
-                citekey,
-                diagonal,
-                words,
-                word_strs,
-                newlines,
-                text,
-                paragraph_citekeys,
-                citekeys_at_position,
-            )
+            finding = _skipgram_finding(ctx, merged, citekey, diagonal, citekeys_at_position)
             if finding["id"] in seen_ids:
                 continue
             seen_ids.add(finding["id"])
@@ -126,26 +85,20 @@ def _skipgram_matched_positions(
 
 
 def _skipgram_finding(
-    start: int,
-    end: int,
-    members: list[tuple[int, int, int]],
-    span_words: int,
+    ctx: ScanContext,
+    merged: tuple[int, int, list[tuple[int, int, int]]],
     citekey: str,
     diagonal: int,
-    words: list[_DraftWord],
-    word_strs: list[str],
-    newlines: list[int],
-    text: str,
-    paragraph_citekeys: list[set[str]],
     citekeys_at_position: dict[int, set[str]],
 ) -> dict:
-    matched_positions = _skipgram_matched_positions(members, word_strs)
-    run_words = words[start:end]
+    start, end, members = merged
+    matched_positions = _skipgram_matched_positions(members, ctx.word_strs)
+    run_words = ctx.words[start:end]
     char_start, char_end = run_words[0].char, run_words[-1].char_end
-    fragment = " ".join(word_strs[start:end])
+    fragment = " ".join(ctx.word_strs[start:end])
     run_paragraphs = {w.paragraph for w in run_words}
     cites_source = _cites_source(
-        start, end, run_paragraphs, paragraph_citekeys, citekeys_at_position
+        start, end, run_paragraphs, ctx.paragraph_citekeys, citekeys_at_position
     )
     pages = [m[2] for m in members]
     page = min(pages)
@@ -154,15 +107,15 @@ def _skipgram_finding(
         "citekey": citekey,
         "page": page,
         "end_page": max(pages),
-        "span_words": span_words,
+        "span_words": end - start,
         "matched_words": len(matched_positions),
         "start": start,
-        "line": _line_at(newlines, char_start),
+        "line": _line_at(ctx.newlines, char_start),
         "char_start": char_start,
         "char_end": char_end,
-        "draft_text": text[char_start:char_end],
+        "draft_text": ctx.text[char_start:char_end],
         "fragment": fragment,
-        "context": " ".join(word_strs[max(0, start - 6) : min(len(word_strs), end + 6)]),
+        "context": " ".join(ctx.word_strs[max(0, start - 6) : min(len(ctx.word_strs), end + 6)]),
         "cites_source": cites_source,
         "quoted": _run_is_quoted(run_words),
         "tier": "skip-gram",

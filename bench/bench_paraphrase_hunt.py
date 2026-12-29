@@ -173,6 +173,7 @@ def lexical_findings(drafts_dir):
     # The two tier functions live in private submodules and are not
     # re-exported by the package, so `vc._exact_tier_findings` raises
     # AttributeError -- import them from where they actually are.
+    from chitragupta.core.review.verbatim_check._context import ScanContext
     from chitragupta.core.review.verbatim_check._exact import _exact_tier_findings
     from chitragupta.core.review.verbatim_check._skipgram import _skipgram_tier_findings
 
@@ -184,11 +185,12 @@ def lexical_findings(drafts_dir):
         words, paragraph_citekeys = vc._tokenize_draft(text)
         word_strs = [w.text for w in words]
         newlines = vc._newline_offsets(text)
+        context = ScanContext(
+            words, word_strs, paragraph_citekeys, newlines, text, overlap.DEFAULT_N, 1, []
+        )
         found = []
         for finder in (_exact_tier_findings, _skipgram_tier_findings):
-            rows, _suppressed = finder(
-                words, word_strs, paragraph_citekeys, newlines, text, overlap.DEFAULT_N, 1, []
-            )
+            rows, _suppressed = finder(context)
             found += rows
         out[chapter.name] = found
         print(f"  {chapter.name}: {len(found)} lexical finding(s)", flush=True)

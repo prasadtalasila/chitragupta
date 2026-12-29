@@ -72,7 +72,9 @@ def _end(finding: dict) -> int:
 
 
 def _cites_shown(finding: dict, scanned: "Scanned") -> bool:
-    paragraphs = scanned.paragraph_citekeys[finding["paragraph"] - 1 : finding["end_paragraph"]]
+    paragraphs = scanned.context.paragraph_citekeys[
+        finding["paragraph"] - 1 : finding["end_paragraph"]
+    ]
     return any(finding["citekey"] in keys for keys in paragraphs)
 
 
@@ -159,9 +161,9 @@ def cards(
     """In draft order. `scanned` is the scan the findings' positions are in, and `filed` the report
     `agenda --accept` would read.
     """
-    sections = dossier.sections(scanned.text)
+    sections = dossier.sections(scanned.context.text)
     recorded = _accept.accepted_ids(_accept.load(draft))
-    acceptable = _acceptable(filed, sections, scanned.text)
+    acceptable = _acceptable(filed, sections, scanned.context.text)
     latex, passages = citation_gate.is_latex(draft), Passages()
     built = []
     for group in _passages([dict(f) for f in findings if f["severity"] != "quoted"], scanned):
@@ -174,7 +176,7 @@ def cards(
             VerbatimCard(
                 id=shown["id"],
                 line=shown["line"],
-                span=span_at(scanned.text, shown["char_start"], shown["char_end"]),
+                span=span_at(scanned.context.text, shown["char_start"], shown["char_end"]),
                 kind=_kind(shown),
                 state=_state(shown, accepted_ids == ids),
                 cites_source=shown["cites_source"],
@@ -206,7 +208,7 @@ def line_cards(
     line: int,
 ) -> list[VerbatimCard]:
     """Empty when no block holds `line`."""
-    blocks = [(start, end) for start, end, _ in _blocks.spans(scanned.text.splitlines())]
+    blocks = [(start, end) for start, end, _ in _blocks.spans(scanned.context.text.splitlines())]
     held = [(start, end) for start, end in blocks if start <= line <= end]
     return [
         card

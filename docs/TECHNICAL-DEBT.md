@@ -157,21 +157,6 @@ deletes its entry, in the PR that pays it.
   `core/corpus/ledger_view.py` (246). The cost is
   already visible in R14's scattered code.
 
-### Signatures that thread state
-
-- **R22.** **The exact tier's three functions take 11, 11 and 8 parameters:**
-  `verbatim_check/_exact.py`'s `_exact_finding:110`,
-  `_exact_findings_from_groups:66` and `_exact_tier_findings:17`.
-  *Refactor:* a scan-context object built once per scan.
-- **R23.** **The embedding tier's three take 9, 9 and 8:**
-  `verbatim_check/_embed.py`'s `_embed_tier_findings:18`,
-  `_findings_within:54` and `_embed_finding:214`. *Refactor:* the same
-  context object as R22.
-- **R24.** **`verbatim_check/_scan_cmd.py`'s `scan_payload` (8) and
-  `build_verbatim_scan` (10), and `_scan_render.render_scan_markdown`
-  (7),** pass the same findings, limits and command trio from hand to
-  hand. *Refactor:* one scan result value.
-
 ### Private names used as public API
 
 - **R27.** **251 distinct `_`-prefixed names are imported across module
@@ -188,8 +173,8 @@ deletes its entry, in the PR that pays it.
 - **R29.** **`render_output._figures` has two de-facto-public helpers.**
   `_resolve_sibling` and `_figure_refs` are imported by 11 and 7
   modules. *Refactor:* name them as the package's API.
-- **R30.** **`verbatim_check._shared._line_at` and `_masking._DraftWord` are each
-  imported by 5 sibling modules.** *Refactor:* the same promotion,
+- **R30.** **`verbatim_check._shared._line_at` is imported by 5 sibling
+  modules, and `_masking._DraftWord` by 2.** *Refactor:* the same promotion,
   inside the package.
 
 ### Packages that import each other

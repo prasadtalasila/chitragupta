@@ -139,7 +139,7 @@ def quote_edit(
     if finding["quoted"] or finding["paragraph"] != finding["end_paragraph"]:
         return None
     # The paper the card shows, not another paper with the same words.
-    if finding["citekey"] not in scanned.paragraph_citekeys[finding["paragraph"] - 1]:
+    if finding["citekey"] not in scanned.context.paragraph_citekeys[finding["paragraph"] - 1]:
         return None
     match = finding["draft_text"]
     if _REFUSED.search(match) or not _balanced(match):
@@ -148,6 +148,6 @@ def quote_edit(
         return None
     if source is None or not _reads_the_same(match, source, latex):
         return None
-    if not _stands_alone(scanned.text, finding["char_start"], finding["char_end"]):
+    if not _stands_alone(scanned.context.text, finding["char_start"], finding["char_end"]):
         return None
     return QuoteEdit(match=match, text=f"``{match}''" if latex else f'"{match}"')

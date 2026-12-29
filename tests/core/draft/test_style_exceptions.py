@@ -208,8 +208,8 @@ class TestTheMove:
     def test_the_verbatim_scan_reads_the_same_terms(self):
         draft = drafted_as("# One\n\nText.\n")
         _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Rational Rose")
-        assert ("rational", "rose") in _lexical.scan(draft, None, 0).allowlist
+        assert ("rational", "rose") in _lexical.scan(draft, None, 0).context.allowlist
         _terms(config.STYLE_EXCEPTIONS_PATH, "Unified Process")
-        masked = _lexical.scan(draft, None, 0).allowlist
+        masked = _lexical.scan(draft, None, 0).context.allowlist
         assert ("unified", "process") in masked
         assert ("rational", "rose") not in masked
