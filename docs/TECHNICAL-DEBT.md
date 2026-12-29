@@ -153,11 +153,10 @@ deletes its entry, in the PR that pays it.
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
-  `webapp/agent/session.py`, and 88 sit between 200 and 249,** the largest
+  `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py` and
   `core/draft/render_output/_pandoc.py` (249 each),
-  `scripts/generate_unicode_sty.py` (248),
-  `core/draft/dossier/_sections.py` (247) and
+  `scripts/generate_unicode_sty.py` (248) and
   `core/corpus/ledger_view.py` (246). The cost is
   already visible in R14's scattered code.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
@@ -228,6 +227,28 @@ deletes its entry, in the PR that pays it.
   prose from code and comments. *Refactor:* split the block scanner from
   the inline one.
 
+### Packages that import each other
+
+`tests/test_import_cycles.py` holds that no modules import each other in a
+cycle when they load. These two are what it leaves.
+
+- **R33.** **33 imports sit inside a function because at the top of the file
+  they would close a cycle.** 18 are in `core/draft/dossier/`, and 13 of
+  those import `core/draft/authorship/`, which reads that package's
+  snapshots. The rest are in `core/corpus/enrich/_docling_pool.py` (5),
+  `core/overlap_chroma.py` (4), `core/review/agenda/` (2), and one each in
+  `core/config_path.py`, `core/corpus/pdf_text/_worker.py`,
+  `core/draft/spec/_commands.py` and `cli/review/agenda.py`. The cost is that
+  the test cannot see these, so a new one passes. *Refactor:* move
+  the reading of snapshots out of `core/draft/dossier/`, as
+  `core/draft/dossier_files.py` was, then take the others file by file.
+- **R34.** **`dossier/` still imports two packages that import it.**
+  `core/tokens/_mark.py` ends a run through `dossier/_runs.py`, and
+  `dossier/_revision_log.py` cuts sections with `draft_diff/_sections.py`.
+  No module is in a cycle, but neither package can be moved or read alone.
+  *Refactor:* move `_revision_log.py`, which only the webapp calls, out of
+  `dossier/`, and the end of a run to a module above both.
+
 ## 🩹 Tier 3: faults left in place
 
 Each is a small fault seen while something else was being built, checked in
@@ -256,7 +277,7 @@ the code, and left because its fix was not part of that change.
   agent's notes change under it. *Fix:* name the draft of each dossier too.
 - **F4.** **An export can replace a backup made in the same moment.**
   `free_archive_name` looks for a free name, and `export`
-  (`core/draft/dossier/_archive.py:137`) moves the finished file there with
+  (`core/draft/dossier/_archive.py:135`) moves the finished file there with
   `os.replace`, minutes later for a large project. *Fix:* take the name the
   way `keep_upload` does, with an exclusive create.
 - **F5.** **The webapp's Save turns a draft with Windows line ends into one
@@ -275,7 +296,7 @@ the code, and left because its fix was not part of that change.
   in the old list, so the rendered list has an entry no sentence cites.
   *Fix:* one pattern, and count keys outside the list.
 - **F7.** **Of two rows for one section in `sections.md`, only one is read.**
-  `citekeys_by_section` (`core/draft/dossier/_citekeys.py:129`) keeps the
+  `citekeys_by_section` (`core/draft/dossier/_citekeys.py:124`) keeps the
   last of two equal names, and `_brief.py` the first of two that differ in
   capitals. A chapter with a "Summary" in two places loses the papers of one
   of them, and the verbatim scan's embedding tier does not say so. *Fix:* join
@@ -291,7 +312,7 @@ the code, and left because its fix was not part of that change.
   radio buttons are drawn 44 px square (`frontend/src/styles/base.css:81`);
   the other four set their own size. A label of digits only is refused with
   the words `--against`, which the snapshot dialog does not have
-  (`core/draft/dossier/_versions.py:132`). A paper opened again starts at a
+  (`core/draft/dossier/_versions.py:133`). A paper opened again starts at a
   guessed height, some lines off (`frontend/src/paper/PassageFeed.vue:35`).
   After a restore, **Try again** on Home lists the drafts but leaves their
   groups closed (`frontend/src/landing/homeRestore.ts:30`). A coverage report
