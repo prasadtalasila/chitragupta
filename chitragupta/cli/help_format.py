@@ -246,7 +246,7 @@ def dispatcher_parser(
     return parser
 
 
-def verb_main(build_parser, verbs):
+def verb_main(build_parser, verbs) -> Callable[..., int]:
     """The `main` of a layer whose verb modules each have a `run`."""
 
     def main(argv: list[str] | None = None) -> int:
