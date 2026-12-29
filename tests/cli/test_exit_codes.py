@@ -1,4 +1,5 @@
 import ast
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -6,8 +7,8 @@ import pytest
 import chitragupta.cli
 from chitragupta.cli import _run
 from chitragupta.cli.corpus import discover
-from chitragupta.cli.draft import _dossier_reads, _dossier_writes
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.cli.draft._dossier_run import COMMANDS
 from chitragupta.core import verdicts
 from tests.cli._census import leaves
 
@@ -64,15 +65,14 @@ def test_the_shared_runner_exits_with_the_verdict_in_both_modes(monkeypatch, cap
     assert codes == [7, 7]
 
 
-@pytest.mark.parametrize(
-    "group, command",
-    [(_dossier_reads, "status"), (_dossier_reads, "versions"), (_dossier_writes, "apply-renames")],
-)
-def test_a_dossier_command_exits_with_its_verdict_in_both_modes(
-    group, command, monkeypatch, capsys
-):
-    monkeypatch.setitem(group.ARGS, command, lambda _args: {"view": "no_dossier"})
-    monkeypatch.setitem(group.LINES, command, lambda _payload: iter(()))
+@pytest.mark.parametrize("command", ["status", "versions", "apply-renames"])
+def test_a_dossier_command_exits_with_its_verdict_in_both_modes(command, monkeypatch, capsys):
+    planted = replace(
+        COMMANDS[command],
+        call=lambda _args: {"view": "no_dossier"},
+        lines=lambda _payload: iter(()),
+    )
+    monkeypatch.setitem(COMMANDS, command, planted)
     monkeypatch.setitem(verdicts.VERDICTS, f"draft dossier {command}", f"{__name__}:seven")
     codes = [dossier_cli.main([command, "d.md", *mode]) for mode in ([], ["--json"])]
     assert codes == [7, 7]

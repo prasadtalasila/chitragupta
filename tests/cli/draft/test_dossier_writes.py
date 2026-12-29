@@ -1,11 +1,12 @@
 import json
 import shlex
 import tarfile
+from dataclasses import replace
 
 import pytest
 
-from chitragupta.cli.draft import _dossier_reads, _dossier_run, _dossier_writes
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.cli.draft._dossier_run import COMMANDS, RENDERS
 from chitragupta.cli.draft import retrieve as retrieve_cli
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
@@ -15,7 +16,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
-from tests.conftest import prune_fixture, seed_renames
+from tests.conftest import dossier_payload, prune_fixture, seed_renames
 
 
 @pytest.fixture
@@ -23,15 +24,11 @@ def draft(dossier_draft):
     return dossier_draft
 
 
-def _payload(argv):
-    args = dossier_cli.build_parser().parse_args(argv)
-    return args.command, _dossier_writes.ARGS[args.command](args)
-
-
 def _recording(monkeypatch, command):
     built = []
-    build = _dossier_writes.ARGS[command]
-    monkeypatch.setitem(_dossier_writes.ARGS, command, lambda a: built.append(build(a)) or built[0])
+    record = COMMANDS[command]
+    recorded = replace(record, call=lambda a: built.append(record.call(a)) or built[0])
+    monkeypatch.setitem(COMMANDS, command, recorded)
     return built
 
 
@@ -47,20 +44,20 @@ def _archived(draft, tmp_path):
 def _payloads(draft, tmp_path):
     archive = _archived(draft, tmp_path)
     found = [
-        _payload(["list"]),
-        _payload(["restore", str(archive)]),
-        _payload(["restore", str(archive), "--force"]),
-        _payload(["export", "--out", str(tmp_path / "c.tar.gz")]),
-        _payload(["mark-revision", str(draft), "--label", "a 'pass'"]),
-        _payload(["mark-revision", str(draft)]),
-        _payload(["stamp", str(draft)]),
-        _payload(["set-language", str(draft), "en-GB"]),
+        dossier_payload(["list"]),
+        dossier_payload(["restore", str(archive)]),
+        dossier_payload(["restore", str(archive), "--force"]),
+        dossier_payload(["export", "--out", str(tmp_path / "c.tar.gz")]),
+        dossier_payload(["mark-revision", str(draft), "--label", "a 'pass'"]),
+        dossier_payload(["mark-revision", str(draft)]),
+        dossier_payload(["stamp", str(draft)]),
+        dossier_payload(["set-language", str(draft), "en-GB"]),
     ]
     prune_fixture(draft)
     found += [
-        _payload(["prune", str(draft)]),
-        _payload(["prune", str(draft), "--apply"]),
-        _payload(["prune", str(draft)]),
+        dossier_payload(["prune", str(draft)]),
+        dossier_payload(["prune", str(draft), "--apply"]),
+        dossier_payload(["prune", str(draft)]),
     ]
     return found
 
@@ -70,21 +67,17 @@ class TestRendersFromItsPayload:
         for index, (command, payload) in enumerate(_payloads(draft, tmp_path)):
             sealed = tmp_path / f"sealed-{index}"
             sealed.mkdir()
-            assert_renders_from_its_payload(
-                _dossier_writes.RENDERS[command], payload, sealed, monkeypatch
-            )
+            assert_renders_from_its_payload(RENDERS[command], payload, sealed, monkeypatch)
 
     @pytest.mark.parametrize("outline", [[], ["--outline"]])
     def test_init_renders_from_its_payload(self, draft, outline, tmp_path, monkeypatch):
         for command, payload in (
-            _payload(["init", str(draft), "--genre", "survey", *outline]),
-            _payload(["init", str(draft), "--genre", "survey"]),
+            dossier_payload(["init", str(draft), "--genre", "survey", *outline]),
+            dossier_payload(["init", str(draft), "--genre", "survey"]),
         ):
             sealed = tmp_path / f"sealed-{len(payload['created'])}"
             sealed.mkdir()
-            assert_renders_from_its_payload(
-                _dossier_writes.RENDERS[command], payload, sealed, monkeypatch
-            )
+            assert_renders_from_its_payload(RENDERS[command], payload, sealed, monkeypatch)
 
     @pytest.mark.parametrize("same", [True, False])
     def test_apply_renames_renders_from_its_payload(
@@ -94,18 +87,14 @@ class TestRendersFromItsPayload:
         seed_renames(
             ["fine_2020"], [("old_2023", "gone_2023", True), ("other_2020", "fine_2020", same)]
         )
-        command, payload = _payload(["apply-renames", str(renames_draft)])
+        command, payload = dossier_payload(["apply-renames", str(renames_draft)])
         assert payload["refused"] and payload["applied"]
-        assert_renders_from_its_payload(
-            _dossier_writes.RENDERS[command], payload, tmp_path, monkeypatch
-        )
+        assert_renders_from_its_payload(RENDERS[command], payload, tmp_path, monkeypatch)
 
     def test_nothing_to_rename_renders_from_its_payload(self, renames_draft, tmp_path, monkeypatch):
         seed_renames([], [])
-        command, payload = _payload(["apply-renames", str(renames_draft)])
-        assert_renders_from_its_payload(
-            _dossier_writes.RENDERS[command], payload, tmp_path, monkeypatch
-        )
+        command, payload = dossier_payload(["apply-renames", str(renames_draft)])
+        assert_renders_from_its_payload(RENDERS[command], payload, tmp_path, monkeypatch)
 
 
 class TestStdoutIsWhatThePayloadRenders:
@@ -127,7 +116,7 @@ class TestStdoutIsWhatThePayloadRenders:
         built = _recording(monkeypatch, argv[0])
         capsys.readouterr()
         assert dossier_cli.main(argv) == 0
-        assert capsys.readouterr().out == _dossier_writes.RENDERS[argv[0]](built[0])
+        assert capsys.readouterr().out == RENDERS[argv[0]](built[0])
 
     def test_export_and_restore_write_the_rendered_payload(
         self, draft, tmp_path, capsys, monkeypatch
@@ -137,7 +126,7 @@ class TestStdoutIsWhatThePayloadRenders:
             built = _recording(monkeypatch, argv[0])
             capsys.readouterr()
             assert dossier_cli.main(argv) == 0
-            assert capsys.readouterr().out == _dossier_writes.RENDERS[argv[0]](built[0])
+            assert capsys.readouterr().out == RENDERS[argv[0]](built[0])
 
     def test_apply_renames_json_is_the_payload_less_the_draft(self, renames_draft, capsys):
         seed_renames(["new_2023"], [("old_2023", "new_2023", True)])
@@ -234,7 +223,7 @@ class TestRefusals:
         def refused(_args):
             raise NotFound("not init's")
 
-        monkeypatch.setitem(_dossier_writes.ARGS, "init", refused)
+        monkeypatch.setitem(COMMANDS, "init", replace(COMMANDS["init"], call=refused))
         with pytest.raises(NotFound):
             dossier_cli.main(["init", str(draft), "--genre", "survey"])
 
@@ -242,23 +231,9 @@ class TestRefusals:
         def refused(_args):
             raise dossier.DossierError("not list's")
 
-        monkeypatch.setitem(_dossier_writes.ARGS, "list", refused)
+        monkeypatch.setitem(COMMANDS, "list", replace(COMMANDS["list"], call=refused))
         with pytest.raises(dossier.DossierError):
             dossier_cli.main(["list"])
-
-
-def test_every_split_write_builds_and_renders():
-    tables = (_dossier_writes.BUILDS, _dossier_writes.RENDERS, _dossier_writes.ARGS)
-    assert all(set(table) == set(_dossier_writes.LINES) for table in tables)
-    assert set(_dossier_writes.REFUSALS) == set(_dossier_writes.LINES)
-
-
-def test_every_subcommand_runs_through_one_table():
-    commands = set(_dossier_reads.BUILDS) | set(_dossier_writes.BUILDS) | {"pick"}
-    commands |= {"rename-heading", "drop-pick"}
-    assert set(_dossier_run.BUILDS) == set(_dossier_run.RENDERS) == commands
-    assert dossier_cli.BUILDS is _dossier_run.BUILDS
-    assert set(_dossier_reads.BUILDS).isdisjoint(_dossier_writes.BUILDS)
 
 
 class TestExportJson:

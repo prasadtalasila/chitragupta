@@ -1,11 +1,10 @@
 """`dossier pick`'s parser and text."""
 
-import argparse
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator
 from typing import Any
 
-from chitragupta.cli.draft import _dossier_lines
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.cli.draft._dossier_outline_parsers import DRAFT_PATH_HELP, JSON_HELP
 from chitragupta.core.draft.dossier._pick_command import (
     PickAddedDocument,
@@ -13,9 +12,7 @@ from chitragupta.core.draft.dossier._pick_command import (
     build_dossier_pick,
 )
 from chitragupta.core.draft.dossier import DossierError
-from chitragupta.core.refusals import Conflict, NotFound, Refusal, UsageRefused
-
-_ERROR = ("[error] ", "stderr")
+from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
 
 def add_pick_parser(sub) -> None:
@@ -57,19 +54,13 @@ def pick_lines(payload: PickTargetsDocument | PickAddedDocument) -> Iterator[Lin
         yield out(f"No dossier yet: {name}\n")
 
 
-def render_pick(payload: PickTargetsDocument | PickAddedDocument) -> str:
-    return stdout_of(pick_lines(payload))
-
-
-BUILDS = {"pick": build_dossier_pick}  # pylint: disable=invalid-name
-RENDERS = {"pick": render_pick}  # pylint: disable=invalid-name
-LINES: dict[str, Callable[[Any], Iterator[_dossier_lines.Line]]] = {"pick": pick_lines}
-ARGS: dict[str, Callable[[argparse.Namespace], Mapping[str, Any]]] = {
-    "pick": lambda a: build_dossier_pick(
-        a.draft, a.heading, a.citekey, a.passage, a.digest, apply=a.apply
+COMMANDS = {
+    "pick": Command(
+        build_dossier_pick,
+        lambda a: build_dossier_pick(
+            a.draft, a.heading, a.citekey, a.passage, a.digest, apply=a.apply
+        ),
+        pick_lines,
+        {UsageRefused: ERROR, NotFound: ERROR, Conflict: ERROR, DossierError: ERROR},
     ),
-}
-NOT_YET_PRINTED: dict[str, tuple[str, ...]] = {}
-REFUSALS: dict[str, dict[type[Refusal], tuple[str, str]]] = {
-    "pick": {UsageRefused: _ERROR, NotFound: _ERROR, Conflict: _ERROR, DossierError: _ERROR},
 }

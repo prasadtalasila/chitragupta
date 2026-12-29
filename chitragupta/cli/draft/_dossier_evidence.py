@@ -2,9 +2,18 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._acronyms import DossierAcronymsSuggestPayload
-from chitragupta.core.draft.dossier._evidence_check import DossierCheckEvidencePayload
+from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._acronyms import (
+    DossierAcronymsSuggestPayload,
+    build_dossier_acronyms_suggest,
+)
+from chitragupta.core.draft.dossier._evidence_check import (
+    DossierCheckEvidencePayload,
+    build_dossier_check_evidence,
+)
+from chitragupta.core.refusals import NotFound
 
 
 def check_evidence_lines(payload: DossierCheckEvidencePayload) -> Iterator[Line]:
@@ -33,10 +42,6 @@ def check_evidence_lines(payload: DossierCheckEvidencePayload) -> Iterator[Line]
         )
         if payload["score"]:
             yield out(f"    ({finding['score']:.0%} content-word bigram overlap with {which})\n")
-
-
-def render_check_evidence(payload: DossierCheckEvidencePayload) -> str:
-    return stdout_of(check_evidence_lines(payload))
 
 
 _CASE_REMINDER = (
@@ -68,5 +73,17 @@ def acronyms_suggest_lines(payload: DossierAcronymsSuggestPayload) -> Iterator[L
     yield out(_CASE_REMINDER)
 
 
-def render_acronyms_suggest(payload: DossierAcronymsSuggestPayload) -> str:
-    return stdout_of(acronyms_suggest_lines(payload))
+COMMANDS = {
+    "acronyms-suggest": Command(
+        build_dossier_acronyms_suggest,
+        lambda a: build_dossier_acronyms_suggest(a.draft, apply=a.apply),
+        acronyms_suggest_lines,
+        {NotFound: BARE, DossierError: ERROR},
+    ),
+    "check-evidence": Command(
+        build_dossier_check_evidence,
+        lambda a: build_dossier_check_evidence(a.draft, score=a.score),
+        check_evidence_lines,
+        {NotFound: ("", "stdout"), DossierError: ERROR},
+    ),
+}

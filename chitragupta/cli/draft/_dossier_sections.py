@@ -4,10 +4,13 @@ kept evidence for one section.
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, err, out, stdout_of
-from chitragupta.core.draft.dossier._brief import DossierBriefPayload
-from chitragupta.core.draft.dossier._outline import DossierOutlinePayload
-from chitragupta.core.draft.dossier._sections import DossierSectionsPayload
+from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, err, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._brief import DossierBriefPayload, build_dossier_brief
+from chitragupta.core.draft.dossier._outline import DossierOutlinePayload, build_dossier_outline
+from chitragupta.core.draft.dossier._sections import DossierSectionsPayload, build_dossier_sections
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 
 def sections_lines(payload: DossierSectionsPayload) -> Iterator[Line]:
@@ -38,10 +41,6 @@ def _citekeys(payload: DossierSectionsPayload) -> Iterator[Line]:
         yield err(f"Cited before the first heading, so in no section: {keys}\n")
 
 
-def render_sections(payload: DossierSectionsPayload) -> str:
-    return stdout_of(sections_lines(payload))
-
-
 def outline_lines(payload: DossierOutlinePayload) -> Iterator[Line]:
     if payload["problems"]:
         for problem in payload["problems"]:
@@ -58,10 +57,6 @@ def outline_lines(payload: DossierOutlinePayload) -> Iterator[Line]:
                 yield out(f"  query: {query}\n")
     count = len(payload["sections"])
     yield err(f"{count} section(s), 0 problem(s), {payload['outline']}.\n")
-
-
-def render_outline(payload: DossierOutlinePayload) -> str:
-    return stdout_of(outline_lines(payload))
 
 
 def brief_lines(payload: DossierBriefPayload) -> Iterator[Line]:
@@ -97,5 +92,23 @@ def brief_lines(payload: DossierBriefPayload) -> Iterator[Line]:
         )
 
 
-def render_brief(payload: DossierBriefPayload) -> str:
-    return stdout_of(brief_lines(payload))
+COMMANDS = {
+    "sections": Command(
+        build_dossier_sections,
+        lambda a: build_dossier_sections(a.draft, citekeys=a.citekeys, write=a.write),
+        sections_lines,
+        {NotFound: BARE, UsageRefused: BARE, DossierError: ERROR},
+    ),
+    "outline": Command(
+        build_dossier_outline,
+        lambda a: build_dossier_outline(a.draft, check=a.check),
+        outline_lines,
+        {NotFound: BARE, DossierError: ERROR},
+    ),
+    "brief": Command(
+        build_dossier_brief,
+        lambda a: build_dossier_brief(a.draft, a.citekeys, section=a.section, check=a.check),
+        brief_lines,
+        {NotFound: BARE, UsageRefused: BARE, DossierError: ERROR},
+    ),
+}

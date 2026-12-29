@@ -2,8 +2,11 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._skeleton import DossierSkeletonPayload
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._skeleton import DossierSkeletonPayload, build_dossier_skeleton
+from chitragupta.core.refusals import Conflict, NotFound
 
 
 def skeleton_lines(payload: DossierSkeletonPayload) -> Iterator[Line]:
@@ -13,5 +16,11 @@ def skeleton_lines(payload: DossierSkeletonPayload) -> Iterator[Line]:
         yield out(f"  {'#' * section['level']} {section['heading']}\n")
 
 
-def render_skeleton(payload: DossierSkeletonPayload) -> str:
-    return stdout_of(skeleton_lines(payload))
+COMMANDS = {
+    "skeleton": Command(
+        build_dossier_skeleton,
+        lambda a: build_dossier_skeleton(a.draft),
+        skeleton_lines,
+        {NotFound: ERROR, Conflict: ERROR, DossierError: ERROR},
+    ),
+}

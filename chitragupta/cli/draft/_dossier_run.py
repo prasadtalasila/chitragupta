@@ -2,27 +2,48 @@
 
 import argparse
 import json
-from types import ModuleType
 
 from chitragupta.cli.draft import (
+    _dossier_archive,
+    _dossier_citekeys,
+    _dossier_declare_author,
+    _dossier_discover,
+    _dossier_evidence,
     _dossier_lines,
     _dossier_outline_edits,
     _dossier_pick,
-    _dossier_reads,
-    _dossier_writes,
+    _dossier_points,
+    _dossier_scope,
+    _dossier_sections,
+    _dossier_skeleton,
+    _dossier_stage,
+    _dossier_status,
+    _dossier_style,
+    _dossier_upkeep,
+    _dossier_versions,
 )
+from chitragupta.cli.draft._dossier_command import joined
 
-_GROUPS = (_dossier_reads, _dossier_writes, _dossier_pick, _dossier_outline_edits)
-
-BUILDS = {name: build for group in _GROUPS for name, build in group.BUILDS.items()}  # pylint: disable=invalid-name
-RENDERS = {name: render for group in _GROUPS for name, render in group.RENDERS.items()}  # pylint: disable=invalid-name
-
-# Each command catches only the refusals it raises itself.
-CATCH = {command: tuple(table) for group in _GROUPS for command, table in group.REFUSALS.items()}
-
-
-def _group(command: str) -> ModuleType:
-    return next(group for group in _GROUPS if command in group.BUILDS)
+COMMANDS = joined(
+    _dossier_archive.COMMANDS,
+    _dossier_citekeys.COMMANDS,
+    _dossier_declare_author.COMMANDS,
+    _dossier_discover.COMMANDS,
+    _dossier_evidence.COMMANDS,
+    _dossier_outline_edits.COMMANDS,
+    _dossier_pick.COMMANDS,
+    _dossier_points.COMMANDS,
+    _dossier_scope.COMMANDS,
+    _dossier_sections.COMMANDS,
+    _dossier_skeleton.COMMANDS,
+    _dossier_stage.COMMANDS,
+    _dossier_status.COMMANDS,
+    _dossier_style.COMMANDS,
+    _dossier_upkeep.COMMANDS,
+    _dossier_versions.COMMANDS,
+)
+BUILDS = {name: command.build for name, command in COMMANDS.items()}  # pylint: disable=invalid-name
+RENDERS = {name: command.render for name, command in COMMANDS.items()}  # pylint: disable=invalid-name
 
 
 def run(args: argparse.Namespace) -> int:
@@ -31,19 +52,18 @@ def run(args: argparse.Namespace) -> int:
     from chitragupta.core.refusals import Refusal, WriteScopeRefused
     from chitragupta.core.verdicts import exit_code
 
-    command, as_json = args.command, getattr(args, "json", False)
-    group = _group(command)
+    command, as_json = COMMANDS[args.command], getattr(args, "json", False)
     with notices(as_json=as_json):
         try:
-            payload = group.ARGS[command](args)
-        except (*CATCH[command], WriteScopeRefused) as exc:
-            return print_refusal(exc, group.REFUSALS[command], as_json=as_json)
+            payload = command.call(args)
+        except (*command.refusals, WriteScopeRefused) as exc:
+            return print_refusal(exc, command.refusals, as_json=as_json)
         except Refusal as exc:
             if not dispatched(exc, as_json, "draft"):
                 raise
             return print_dispatched(exc)
     if as_json:
-        print(json.dumps(printed(payload, group.NOT_YET_PRINTED.get(command, ())), indent=2))
+        print(json.dumps(printed(payload, command.hidden), indent=2))
     else:
-        _dossier_lines.write(group.LINES[command](payload))
-    return exit_code(f"draft dossier {command}", payload)
+        _dossier_lines.write(command.lines(payload))
+    return exit_code(f"draft dossier {args.command}", payload)

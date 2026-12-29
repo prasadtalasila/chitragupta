@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
-from chitragupta.cli.draft._dossier_status import render_status
+from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _drift
 from tests.cli._same_dict import assert_same_dict
@@ -19,7 +19,7 @@ def draft(renames_draft):
 class TestStatus:
     def test_printed(self, draft):
         seed_renames(["new_2023"], [("old_2023", "new_2023", False)])
-        out = render_status(drift_payload(_drift.drift(dossier.dossier_dir(draft))))
+        out = RENDERS["status"](drift_payload(_drift.drift(dossier.dossier_dir(draft))))
         assert "1 citekey(s) renamed" in out
         assert "old_2023 -> new_2023 (different PDF)" in out
         assert f"chitragupta draft dossier apply-renames {dossier.draft_relpath(draft)}" in out
@@ -30,7 +30,7 @@ class TestPrintedCommand:
         seed_renames(["new_2023"], [("old_2023", "new_2023", True)])
         report = _drift.drift(dossier.dossier_dir(draft))
         report.draft = None
-        assert "chitragupta draft dossier apply-renames <draft>" in render_status(
+        assert "chitragupta draft dossier apply-renames <draft>" in RENDERS["status"](
             drift_payload(report)
         )
 

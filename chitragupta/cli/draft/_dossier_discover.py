@@ -3,8 +3,11 @@ draft citation already carried, and a gap is always reported, never dropped."""
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
-from chitragupta.core.draft.dossier._discover import DossierDiscoverPayload
+from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._discover import DossierDiscoverPayload, build_dossier_discover
+from chitragupta.core.refusals import NotFound, UsageRefused
 
 
 def _ledger(row: dict) -> str:
@@ -136,5 +139,22 @@ def discover_lines(payload: DossierDiscoverPayload) -> Iterator[Line]:
         yield out(f"unparsed: {len(gaps)} gaps\n")
 
 
-def render_discover(payload: DossierDiscoverPayload) -> str:
-    return stdout_of(discover_lines(payload))
+COMMANDS = {
+    "discover": Command(
+        build_dossier_discover,
+        lambda a: build_dossier_discover(
+            a.query,
+            paper=a.paper,
+            title=a.title,
+            draft=a.draft,
+            contested=a.contested,
+            topic=a.topic,
+            topics=a.topics,
+            verdict=a.verdict,
+            group_by=a.group_by,
+            limit=a.limit,
+        ),
+        discover_lines,
+        {NotFound: BARE, UsageRefused: BARE, DossierError: ERROR},
+    ),
+}

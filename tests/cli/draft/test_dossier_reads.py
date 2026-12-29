@@ -1,10 +1,11 @@
 import json
 import shlex
+from dataclasses import replace
 
 import pytest
 
-from chitragupta.cli.draft import _dossier_reads
 from chitragupta.cli.draft import dossier as dossier_cli
+from chitragupta.cli.draft._dossier_run import COMMANDS, RENDERS
 from chitragupta.core import config
 from chitragupta.core import acronyms
 from chitragupta.core.draft import dossier
@@ -18,6 +19,7 @@ from tests.cli.draft.test_retrieve import merged
 from tests.conftest import (
     REWORDED_BLOCK,
     TWO_BLOCKS,
+    dossier_payload,
     fill_dossier,
     seed_ledger_citekeys,
     write_glossary,
@@ -60,11 +62,6 @@ ARGVS = {
 }
 
 
-def _payload(argv):
-    args = dossier_cli.build_parser().parse_args(argv)
-    return args.command, _dossier_reads.ARGS[args.command](args)
-
-
 @pytest.fixture
 def filled(draft, monkeypatch):
     monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
@@ -81,25 +78,19 @@ def _argvs():
 class TestRendersFromItsPayload:
     @pytest.mark.parametrize("argv", _argvs(), ids=" ".join)
     def test_render_text_reads_the_payload_alone(self, filled, argv, tmp_path, monkeypatch):
-        command, payload = _payload([a.format(d=filled) for a in argv])
-        assert_renders_from_its_payload(
-            _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
-        )
+        command, payload = dossier_payload([a.format(d=filled) for a in argv])
+        assert_renders_from_its_payload(RENDERS[command], payload, tmp_path, monkeypatch)
 
     def test_a_snapshot_renders_from_its_payload(self, draft, tmp_path, monkeypatch):
-        command, payload = _payload(["snapshot", str(draft), "--label", "sent"])
-        assert_renders_from_its_payload(
-            _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
-        )
+        command, payload = dossier_payload(["snapshot", str(draft), "--label", "sent"])
+        assert_renders_from_its_payload(RENDERS[command], payload, tmp_path, monkeypatch)
 
     @pytest.mark.parametrize(
         "argv", [["status", "{d}"], ["status", "--all"], ["status", "{d}", "--steps"]], ids=" ".join
     )
     def test_no_dossier_renders_from_its_payload(self, draft, argv, tmp_path, monkeypatch):
-        command, payload = _payload([a.format(d=draft) for a in argv])
-        assert_renders_from_its_payload(
-            _dossier_reads.RENDERS[command], payload, tmp_path, monkeypatch
-        )
+        command, payload = dossier_payload([a.format(d=draft) for a in argv])
+        assert_renders_from_its_payload(RENDERS[command], payload, tmp_path, monkeypatch)
 
     def test_a_drifted_status_renders_from_its_payload(self, filled, tmp_path, monkeypatch):
         seed_ledger_citekeys(["ferko_architecting_2022"])
@@ -110,10 +101,10 @@ class TestRendersFromItsPayload:
             encoding="utf-8",
         )
         for argv in (["status", str(filled)], ["status", "--all"]):
-            command, payload = _payload(argv)
+            command, payload = dossier_payload(argv)
             (tmp_path / argv[-1][-4:]).mkdir()
             assert_renders_from_its_payload(
-                _dossier_reads.RENDERS[command], payload, tmp_path / argv[-1][-4:], monkeypatch
+                RENDERS[command], payload, tmp_path / argv[-1][-4:], monkeypatch
             )
 
 
@@ -121,13 +112,13 @@ class TestStdoutIsWhatThePayloadRenders:
     @pytest.mark.parametrize("argv", [a for a in _argvs() if "--json" not in a], ids=" ".join)
     def test_main_writes_the_rendered_payload(self, filled, argv, capsys):
         argv = [a.format(d=filled) for a in argv]
-        command, payload = _payload(argv)
+        command, payload = dossier_payload(argv)
         capsys.readouterr()
         dossier_cli.main(argv)
-        assert capsys.readouterr().out == _dossier_reads.RENDERS[command](payload)
+        assert capsys.readouterr().out == RENDERS[command](payload)
 
     def test_json_prints_the_payload_less_what_is_not_yet_printed(self, filled, capsys):
-        command, payload = _payload(["status", str(filled), "--json"])
+        command, payload = dossier_payload(["status", str(filled), "--json"])
         capsys.readouterr()
         assert dossier_cli.main(["status", str(filled), "--json"]) == 0
         document = json.loads(capsys.readouterr().out)
@@ -397,14 +388,9 @@ class TestRefusals:
         def refused(_args):
             raise NotFound("not status's")
 
-        monkeypatch.setitem(_dossier_reads.ARGS, "status", refused)
+        monkeypatch.setitem(COMMANDS, "status", replace(COMMANDS["status"], call=refused))
         with pytest.raises(NotFound):
             dossier_cli.main(["status", str(draft)])
-
-
-def test_every_split_read_builds_and_renders():
-    assert set(_dossier_reads.BUILDS) == set(_dossier_reads.RENDERS) == set(_dossier_reads.ARGS)
-    assert dossier_cli.BUILDS.items() >= _dossier_reads.BUILDS.items()
 
 
 class TestStepsText:

@@ -2,12 +2,18 @@
 
 from collections.abc import Iterator
 
-from chitragupta.cli.draft._dossier_lines import Line, out, stdout_of
+from chitragupta.cli.draft._dossier_command import Command, ERROR
+from chitragupta.cli.draft._dossier_lines import Line, out
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.dossier._versions_commands import (
     DossierSnapshotPayload,
     DossierVersionsPayload,
     VersionEntry,
+    build_dossier_snapshot,
+    build_dossier_versions,
 )
+from chitragupta.core.refusals import NotFound
 
 
 def _about(snap: VersionEntry) -> str:
@@ -35,13 +41,21 @@ def versions_lines(payload: DossierVersionsPayload) -> Iterator[Line]:
         yield out(f"{line.rstrip()}\n")
 
 
-def render_versions(payload: DossierVersionsPayload) -> str:
-    return stdout_of(versions_lines(payload))
-
-
 def snapshot_lines(payload: DossierSnapshotPayload) -> Iterator[Line]:
     yield out(f"{payload['said']}\n")
 
 
-def render_snapshot(payload: DossierSnapshotPayload) -> str:
-    return stdout_of(snapshot_lines(payload))
+COMMANDS = {
+    "snapshot": Command(
+        build_dossier_snapshot,
+        lambda a: build_dossier_snapshot(a.draft, a.label, new_revision=a.new_revision),
+        snapshot_lines,
+        {NotFound: ERROR, DossierError: ERROR, VersionError: ERROR},
+    ),
+    "versions": Command(
+        build_dossier_versions,
+        lambda a: build_dossier_versions(a.draft, as_json=a.json),
+        versions_lines,
+        {DossierError: ERROR, VersionError: ERROR},
+    ),
+}

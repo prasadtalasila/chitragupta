@@ -1,4 +1,4 @@
-from chitragupta.cli.draft._dossier_scope import render_init
+from chitragupta.cli.draft._dossier_run import RENDERS
 
 
 def payload(**fields):
@@ -16,7 +16,7 @@ def payload(**fields):
 
 
 def test_a_fresh_style_prints_what_was_learnt_and_the_language_set():
-    text = render_init(
+    text = RENDERS["init"](
         payload(created=["scope.md", "style.md"], style="citekeys (5 papers)", language_set="en-GB")
     )
     assert "  created style.md\n" in text
@@ -26,16 +26,18 @@ def test_a_fresh_style_prints_what_was_learnt_and_the_language_set():
 
 
 def test_an_existing_style_md_is_reported_as_kept():
-    text = render_init(payload(style="citekeys (5 papers)"))
+    text = RENDERS["init"](payload(style="citekeys (5 papers)"))
     assert "  style.md already present, kept\n" in text
     assert "language set" not in text
     assert "already complete" not in text
 
 
 def test_nothing_new_is_a_complete_dossier():
-    assert render_init(payload()).startswith("Dossier already complete")
+    assert RENDERS["init"](payload()).startswith("Dossier already complete")
 
 
 def test_create_mode_says_what_it_created_first():
-    text = render_init(payload(created=["survey.md"], draft_created="content/drafts/x/survey.md"))
+    text = RENDERS["init"](
+        payload(created=["survey.md"], draft_created="content/drafts/x/survey.md")
+    )
     assert text.startswith("Created content/drafts/x/survey.md.\nDossier: ")
