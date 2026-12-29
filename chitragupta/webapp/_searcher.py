@@ -89,11 +89,12 @@ class Searcher:
             child.kill()
 
         timer = _timer(self._timeout, stop)
+        answer = None
         try:
             answer = _asked(child, kwargs)
         finally:
             timer.cancel()
-            self._rest(child)
+            self._rest(child, answered=answer is not None)
         if answer is None:
             raise Conflict(SLOW if slow.is_set() else DIED)
         kind, value = answer
@@ -114,13 +115,16 @@ class Searcher:
             self._busy = True
             return self._child
 
-    def _rest(self, child: subprocess.Popen) -> None:
+    def _rest(self, child: subprocess.Popen, *, answered: bool) -> None:
         with self._lock:
             self._busy = False
-            if child is self._child:
+            if child is not self._child:
+                _closed(child)
+            elif answered:
                 self._resting = _timer(self._idle, self._idled)
             else:
-                _closed(child)
+                # A child whose pipe closed may not have exited yet: `_take` would use it again.
+                self._end()
 
     def _idled(self) -> None:
         with self._lock:
@@ -131,6 +135,7 @@ class Searcher:
         child, self._child = self._child, None
         if self._resting is not None:
             self._resting.cancel()
+            self._resting = None
         if child is None:
             return
         child.kill()

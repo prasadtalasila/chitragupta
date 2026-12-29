@@ -22,6 +22,9 @@ from chitragupta.core.refusals import NotFound
 while (kwargs := read_frame(sys.stdin.buffer)) is not None:
     if kwargs["query"] == "die":
         os._exit(3)
+    if kwargs["query"] == "hang up":
+        os.close(1)
+        time.sleep(60)
     time.sleep(kwargs.get("wait", 0))
     while "gate" in kwargs and not os.path.exists(kwargs["gate"]):
         time.sleep(0.01)
@@ -100,6 +103,10 @@ def waiting(searcher):
 
 def children(searcher):
     return searcher._spawn.children
+
+
+def let_go(searcher, child):
+    return ended(child) and child.stdin.closed and child.stdout.closed and searcher._resting is None
 
 
 def test_two_runs_use_one_child(searcher, core):
@@ -226,6 +233,37 @@ def test_a_child_that_dies_is_said_so_and_replaced(searcher, core):
     assert len(children(made)) == 2
 
 
+def test_a_child_that_hung_up_but_still_runs_is_ended_and_replaced(searcher, core):
+    made = searcher()
+    with pytest.raises(Conflict) as died:
+        ask(made, core, "hang up")
+    assert str(died.value) == DIED
+    assert let_go(made, children(made)[0])
+    assert ask(made, core, "b")[0]["query"] == "b"
+    assert len(children(made)) == 2
+
+
+@pytest.mark.parametrize("stop", ["release", "close"])
+def test_a_child_ended_during_its_run_is_ended_once(searcher, core, stop):
+    made = searcher()
+    kills = []
+
+    async def stopped():
+        running = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "wait": 30}))
+        await eventually(lambda: children(made))
+        (child,) = children(made)
+        kill = child.kill
+        child.kill = lambda: (kills.append(child), kill())
+        getattr(made, stop)()
+        with pytest.raises(Conflict, match="stopped before it answered"):
+            await running
+        return child
+
+    child = asyncio.run(asyncio.wait_for(stopped(), WAIT))
+    assert kills == [child]
+    assert let_go(made, child)
+
+
 def test_a_child_that_died_while_idle_is_replaced_unseen(searcher, core):
     made = searcher()
     ask(made, core, "a")
@@ -243,7 +281,9 @@ def test_a_child_that_takes_too_long_is_stopped_and_replaced(searcher, core):
     with pytest.raises(Conflict) as slow:
         asyncio.run(asyncio.wait_for(hangs(), WAIT))
     assert str(slow.value) == SLOW
-    assert ended(children(made)[0])
+    assert let_go(made, children(made)[0])
+    made._timeout = WAIT
+    assert ask(made, core, "b")[0]["query"] == "b"
 
 
 def test_a_refusal_in_the_child_reaches_the_route_as_itself(searcher, core):
