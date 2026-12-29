@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, draft_relpath
+from chitragupta.core.draft.dossier_files import DossierError, draft_relpath
 from chitragupta.core.printable import printable
 
 

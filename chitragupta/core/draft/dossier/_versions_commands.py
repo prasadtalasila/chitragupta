@@ -9,7 +9,7 @@ from typing import TypedDict
 from chitragupta.core import config, failures, results
 from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft.authorship._store import open_path
-from chitragupta.core.draft.dossier import RETRIEVAL_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import RETRIEVAL_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import append_revision
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
@@ -22,7 +22,7 @@ from chitragupta.core.draft.dossier._versions import (
 )
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.draft.dossier._versions_same import holds
-from chitragupta.core.draft.spec import digest
+from chitragupta.core.text_digest import digest
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import EnvironmentRefused, NotFound

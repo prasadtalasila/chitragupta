@@ -9,7 +9,7 @@ from typing import NamedTuple
 from chitragupta.core import results
 from chitragupta.core._journal_steps import read_held, write_unchanged
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._outline import (
     _BRIEF,

@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import EVIDENCE_MD, SECTIONS_MD, _archive_authorship
+from chitragupta.core.draft.dossier import _archive_authorship
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SECTIONS_MD
 from chitragupta.core.draft.dossier._archive_match import match_target
 
 FIGURES = "figures"

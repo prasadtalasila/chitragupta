@@ -9,7 +9,8 @@ from pathlib import Path, PurePosixPath
 
 from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import _runs
+from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.printable import printable
@@ -38,7 +39,6 @@ def of_this_machine(name: str) -> bool:
 def record_authors(members: list[tuple[Path, str]]) -> None:
     """Unrecorded text would elsewhere be credited to whoever records next."""
     from chitragupta.core.draft import authorship
-    from chitragupta.core.draft.dossier import _runs
 
     for path, name in members:
         if _is_draft(name) and authorship.journal_files(path):

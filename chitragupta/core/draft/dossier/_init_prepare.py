@@ -3,7 +3,7 @@
 import json
 from typing import Any, get_type_hints
 
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._outline_write import NewSection, checked_outline
 from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope
 from chitragupta.core.refusals import UsageRefused

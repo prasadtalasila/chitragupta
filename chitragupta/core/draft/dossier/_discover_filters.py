@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus.discover import _data
-from chitragupta.core.draft.dossier import _corpus_rows, known_citekeys
+from chitragupta.core.draft.dossier_files import _corpus_rows, known_citekeys
 from chitragupta.core.draft.dossier._discover_index import search
 from chitragupta.core.draft.dossier._discover_rows import Collected
 from chitragupta.core.draft.dossier._discover_shapes import Filters, Summary

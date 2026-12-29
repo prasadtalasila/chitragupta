@@ -9,8 +9,8 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
-from chitragupta.core.draft.dossier import recorded_genre
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
+from chitragupta.core.draft.dossier_files import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields

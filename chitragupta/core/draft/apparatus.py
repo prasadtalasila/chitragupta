@@ -7,7 +7,7 @@ what is reported, collected and hidden is the same span.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir, recorded_genre
 from chitragupta.core.markup._prose_lines import _prose_lines
 
 OBJECTIVES = "objectives"
@@ -72,8 +72,8 @@ def is_textbook(draft: Path) -> bool:
     if Path(draft).suffix != ".md":
         return False
     try:
-        return dossier.recorded_genre(dossier.dossier_dir(Path(draft))) == TEXTBOOK
-    except dossier.DossierError:
+        return recorded_genre(dossier_dir(Path(draft))) == TEXTBOOK
+    except DossierError:
         return False
 
 

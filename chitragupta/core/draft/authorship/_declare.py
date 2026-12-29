@@ -35,7 +35,7 @@ from chitragupta.core.draft.authorship._store import (
     settled,
 )
 from chitragupta.core.draft.authorship._upto import upto
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import Snapshot, list_versions, resolve
 from chitragupta.core.draft.spec import digest
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused

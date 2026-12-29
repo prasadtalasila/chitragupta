@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from chitragupta.core._journal_steps import journal_debris
-from chitragupta.core.draft.dossier import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 
 if TYPE_CHECKING:

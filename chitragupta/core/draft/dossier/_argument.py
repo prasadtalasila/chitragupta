@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.draft.dossier import SCOPE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 
 _FIELD = re.compile(r"^-[ \t]+(?P<key>[a-z_.]+):[ \t]*(?P<value>.*?)[ \t]*$")
 _ITEM = re.compile(r"^[ \t]+[-*+][ \t]+(?P<item>.*?)[ \t]*$")

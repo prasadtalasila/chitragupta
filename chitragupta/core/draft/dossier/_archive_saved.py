@@ -10,6 +10,12 @@ from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events, failures
 from chitragupta.core.draft.dossier import (
+    _archive_authorship,
+    _archive_write,
+    _rollback,
+    _versions,
+)
+from chitragupta.core.draft.dossier_files import (
     FIGURE_CONVENTIONS_MD,
     FILES,
     OUTLINE_MD,
@@ -18,8 +24,7 @@ from chitragupta.core.draft.dossier import (
     STYLE_FIXED_MD,
     STYLE_MD,
     DossierError,
-    _archive_authorship,
-    _archive_write,
+    dossier_dir,
 )
 from chitragupta.core.draft.dossier._archive_name import SUFFIX, keep_upload
 from chitragupta.core.draft.dossier._archive_checks import UNREADABLE
@@ -109,16 +114,12 @@ def changed(
 
 
 def _in_the_next_snapshot(draft: Path) -> set[Path]:
-    from chitragupta.core.draft.dossier import _rollback, dossier_dir
-
     folder = dossier_dir(draft)
     taken = folder.is_dir() and any(path.is_file() for path in folder.iterdir())
     return _rollback.live_files(draft) if taken else set()
 
 
 def _in_the_last_snapshot(draft: Path) -> set[Path]:
-    from chitragupta.core.draft.dossier import _rollback, _versions
-
     mine = [each for each in _versions.list_versions(draft) if each.draft_name == draft.name]
     held = _rollback.held_files(mine[-1], draft) if mine else {}
     return {

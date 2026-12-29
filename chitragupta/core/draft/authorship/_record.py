@@ -39,7 +39,7 @@ from chitragupta.core.draft.authorship._store import (
     write_open,
 )
 from chitragupta.core.draft.citation_gate import is_latex
-from chitragupta.core.draft.dossier import DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.spec import digest

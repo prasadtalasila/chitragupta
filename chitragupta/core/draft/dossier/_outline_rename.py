@@ -11,7 +11,7 @@ from pathlib import Path
 from chitragupta.core import results
 from chitragupta.core._journal import Unplaced, Write, run
 from chitragupta.core._journal_steps import read_held, unchanged
-from chitragupta.core.draft.dossier import EVIDENCE_MD, OUTLINE_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline_add import (
     _HEADING,
     _live,

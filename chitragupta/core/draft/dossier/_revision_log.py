@@ -9,7 +9,7 @@ from pathlib import Path
 from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.draft import quotes
 from chitragupta.core.draft.authorship._accepted import Accepted, replays
-from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import REVISIONS_MD, dossier_dir
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import Conflict

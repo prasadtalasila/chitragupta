@@ -3,7 +3,8 @@
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events
-from chitragupta.core.draft.dossier import _archive_authorship, dossier_dir
+from chitragupta.core.draft.dossier import _archive_authorship
+from chitragupta.core.draft.dossier_files import dossier_dir
 from chitragupta.core.draft.dossier._rollback import held_files
 from chitragupta.core.draft.dossier._versions import (
     Snapshot,

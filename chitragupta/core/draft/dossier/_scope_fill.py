@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core.draft.dossier import SCOPE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
 
 _ARROW = " -> "

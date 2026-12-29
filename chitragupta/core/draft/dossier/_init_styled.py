@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from chitragupta.core.draft.dossier import STYLE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import STYLE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure

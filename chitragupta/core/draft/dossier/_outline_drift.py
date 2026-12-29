@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.draft.dossier import OUTLINE_MD
+from chitragupta.core.draft.dossier_files import OUTLINE_MD
 from chitragupta.core.draft.dossier._outline import Outline, parse
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_evidence
 

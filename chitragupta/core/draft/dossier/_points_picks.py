@@ -9,7 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
-from chitragupta.core.draft.dossier import OUTLINE_MD
+from chitragupta.core.draft.dossier_files import OUTLINE_MD
 from chitragupta.core.draft.dossier._outline import Pick, parse as parse_outline, span_digest
 from chitragupta.core.draft.dossier._points import Entry, Parsed
 

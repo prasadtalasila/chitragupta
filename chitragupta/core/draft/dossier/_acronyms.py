@@ -8,7 +8,7 @@ from pathlib import Path
 from chitragupta.core import acronyms
 from chitragupta.core import config, results
 from chitragupta.core.config_path import require_files
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._glossary import glossary_terms
 from chitragupta.core.draft.dossier._upkeep_words import NO_FILE, acronyms_said
 from chitragupta.core.envelope import Envelope

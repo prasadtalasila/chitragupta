@@ -40,7 +40,7 @@ from chitragupta.core.draft.authorship._files import (
 from chitragupta.core.draft.authorship._store import State, caches, opened, settled, step
 from chitragupta.core.draft.authorship._units import EQUATION, FIGURE, Unit, units
 from chitragupta.core.draft.citation_gate import is_latex
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.spec import digest
 
 Span = tuple[int, int]

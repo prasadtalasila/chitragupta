@@ -7,12 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.latex_escape import escape_latex
-from chitragupta.core.draft.dossier import (
-    STEERING_MD,
-    STYLE_MD,
-    DossierError,
-    dossier_dir,
-)
+from chitragupta.core.draft.dossier_files import STEERING_MD, STYLE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.dossier._init_styled import init_styled

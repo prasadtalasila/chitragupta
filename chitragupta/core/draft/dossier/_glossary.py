@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 from chitragupta.core import overlay
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
-from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._draft_fingerprint import _DRAFT_DIGEST_LINE
 from chitragupta.core.draft.render_output._math_symbols import glossary_section
 

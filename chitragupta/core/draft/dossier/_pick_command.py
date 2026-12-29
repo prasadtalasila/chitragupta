@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core import results
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.dossier._picks import (
     PickAdded,
     PickTargets,

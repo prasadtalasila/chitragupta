@@ -9,7 +9,7 @@ from pathlib import Path
 
 from chitragupta.core import results
 from chitragupta.core._journal_steps import read_held, write_unchanged
-from chitragupta.core.draft.dossier import EVIDENCE_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import (
     citekeys_by_section,
     duplicate_evidence_keys,

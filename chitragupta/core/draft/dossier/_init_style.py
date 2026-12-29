@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from chitragupta.core import config, results
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     dossier_dir,
     draft_relpath,
     known_citekeys,

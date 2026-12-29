@@ -13,7 +13,7 @@ from chitragupta.core.draft.references_section import setext_rows
 from chitragupta.core.markup import _pandoc_cites
 from chitragupta.core.markup._prose_lines import _prose_lines
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     SECTIONS_MD,
     _SECTIONS_TEMPLATE,
     DossierError,
