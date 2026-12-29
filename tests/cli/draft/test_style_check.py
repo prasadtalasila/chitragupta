@@ -12,18 +12,19 @@ from chitragupta.core.draft import style_check, style_dismissed
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.test_style_check import fake_run, finding
+from tests.substitutes import vale_run
 
 
 class TestMain:
     def test_it_exits_zero_with_findings(self, survey_draft, monkeypatch, capsys):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): [finding()] * 3}))
+        vale_run(monkeypatch, fake_run({str(survey_draft): [finding()] * 3}))
         assert style.main([str(survey_draft)]) == 0
         assert "not a gate" in capsys.readouterr().out
 
     def test_it_exits_zero_with_no_findings(self, survey_draft, monkeypatch, capsys):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({}))
+        vale_run(monkeypatch, fake_run({}))
         assert style.main([str(survey_draft)]) == 0
         assert "no findings" in capsys.readouterr().out
 
@@ -45,7 +46,7 @@ class TestMain:
         def _raise(*_args, **_kwargs):
             raise OSError("permission denied")
 
-        monkeypatch.setattr(style_check, "_run", _raise)
+        vale_run(monkeypatch, _raise)
         assert style.main([str(survey_draft)]) == 0
         assert "WARNING" in capsys.readouterr().out
 
@@ -53,7 +54,7 @@ class TestMain:
         self, survey_draft, monkeypatch, capsys
     ):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({}))
+        vale_run(monkeypatch, fake_run({}))
 
         def _broken(*_args, **_kwargs):
             raise ValueError("style_exceptions.toml: malformed TOML")
@@ -68,7 +69,7 @@ class TestMain:
         self, survey_draft, monkeypatch, capsys
     ):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): [finding()]}))
+        vale_run(monkeypatch, fake_run({str(survey_draft): [finding()]}))
         assert style.main([str(survey_draft), "--json"]) == 0
         payload = json.loads(capsys.readouterr().out)
         assert "not a gate" in payload["notice"]
@@ -78,7 +79,7 @@ class TestMain:
         self, survey_draft, monkeypatch, capsys
     ):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): [finding()]}))
+        vale_run(monkeypatch, fake_run({str(survey_draft): [finding()]}))
         document = assert_same_dict("draft style", [str(survey_draft)], capsys)
         assert document["drafts"][0]["findings"][0]["match"] == "simply"
 
@@ -185,7 +186,7 @@ class TestRenderText:
     @pytest.mark.parametrize("flags", [[], ["--json"]])
     def test_the_output_is_what_the_payload_renders(self, survey_draft, monkeypatch, capsys, flags):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): [finding()]}))
+        vale_run(monkeypatch, fake_run({str(survey_draft): [finding()]}))
 
         assert style.main([str(survey_draft), *flags]) == 0
         printed = capsys.readouterr().out
@@ -225,7 +226,7 @@ def vale_draft(survey_draft, monkeypatch):
         {**finding(line=3), "Span": [5, 10], "Action": ACTION},
     ]
     monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-    monkeypatch.setattr(style_check, "_run", fake_run({str(survey_draft): found}))
+    vale_run(monkeypatch, fake_run({str(survey_draft): found}))
     return survey_draft
 
 

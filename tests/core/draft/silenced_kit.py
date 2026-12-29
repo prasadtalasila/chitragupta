@@ -5,6 +5,7 @@ import pytest
 
 from chitragupta.core.draft import style_check
 from tests.conftest import with_dossier, write_preferences
+from tests.substitutes import vale_run
 
 VERY = "proselint.Very"
 JUST = "chitragupta.Just"
@@ -42,7 +43,7 @@ def found_by_vale(monkeypatch):
         return subprocess.CompletedProcess(argv, 0, stdout=found, stderr="")
 
     monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-    monkeypatch.setattr(style_check, "_run", _run)
+    vale_run(monkeypatch, _run)
     monkeypatch.setattr(style_check, "PYTHON_CHECKS", ())
     return rules
 

@@ -13,6 +13,7 @@ from chitragupta.core.corpus.pdf_split import _book, _join, _piece
 from chitragupta.core.corpus import passages
 
 from tests.core.corpus.test_pdf_split import FakeConverter, _pdf, _raise
+from tests.substitutes import parse_pool
 
 PAGES = 45
 
@@ -27,8 +28,7 @@ def _pooled(isolated_config, monkeypatch, thread_executor):
     monkeypatch.setattr(config, "PARSER_WORKERS", 4)
     monkeypatch.setattr(config, "DOCLING_IMAGES", False)
     monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-    monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
-    monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+    parse_pool(monkeypatch, thread_executor)
 
 
 def _converting(monkeypatch, behave=None) -> FakeConverter:
@@ -116,7 +116,7 @@ class TestSync:
 
     def test_a_pool_that_dies_mid_book_leaves_it_for_the_next_run(self, ref, monkeypatch):
         _converting(monkeypatch)
-        monkeypatch.setattr(sync_pool, "_executor_for", lambda _workers: _DyingPool(2))
+        parse_pool(monkeypatch, lambda _workers: _DyingPool(2))
         _key, out_path, exc = self._parse(ref)
         assert out_path is None and exc.transient
         assert not (config.PARSED_DIR / "book.txt").exists()
@@ -170,7 +170,7 @@ class TestEnrich:
     def test_a_pool_that_dies_mid_book_starts_it_again(self, doc, monkeypatch):
         _converting(monkeypatch)
         pools = [_DyingPool(2), _DyingPool(-1)]
-        monkeypatch.setattr(_docling_pool, "_executor_for", lambda _workers: pools.pop(0))
+        parse_pool(monkeypatch, lambda _workers: pools.pop(0))
         assert docling_parse.parse_corpus([doc])["book"].startswith("ok:")
 
     def test_one_worker_parses_it_whole(self, doc):
@@ -191,7 +191,7 @@ class TestEnrich:
             def shutdown(self, *_args, **_kwargs):
                 pass
 
-        monkeypatch.setattr(_docling_pool, "_executor_for", lambda _workers: DiesOnABook())
+        parse_pool(monkeypatch, lambda _workers: DiesOnABook())
         status = docling_parse.parse_corpus([doc, paper])
         assert status == {"paper": "ok: whole", "book": "ok: whole"}
 

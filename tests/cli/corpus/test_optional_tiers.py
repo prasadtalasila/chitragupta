@@ -2,17 +2,17 @@ import pytest
 
 from chitragupta.cli.corpus import discover
 from chitragupta.core import config
-from chitragupta.core.corpus.discover import _overview, _resolve
 
 from tests.core.corpus.test_discover import FakeModel, IndifferentReranker, prepare
 from tests.core.corpus.test_optional_tiers import ABSENT, _raising
+from tests.substitutes import discover_models
 
 PHRASE = "simulation twin"
 
 
 def _place(monkeypatch) -> None:
     FakeModel.VECTORS = {PHRASE: [1.0, 0.0]}
-    monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+    discover_models(monkeypatch, embedder=lambda: FakeModel())
 
 
 @pytest.fixture
@@ -26,8 +26,9 @@ class TestTheSemanticRung:
     def test_a_model_that_will_not_load_falls_back_to_vocabulary(
         self, topics, monkeypatch, capsys, failure
     ):
-        monkeypatch.setattr(_resolve, "_load_model", _raising(failure))
-        monkeypatch.setattr(_resolve, "_load_reranker", lambda: IndifferentReranker())
+        discover_models(
+            monkeypatch, embedder=_raising(failure), cross_encoder=lambda: IndifferentReranker()
+        )
         monkeypatch.setattr(config, "RERANK", True)
         assert discover.main([PHRASE]) == 0
         out = capsys.readouterr().out
@@ -42,7 +43,7 @@ class TestTheRerankRung:
         def refuse():
             raise AssertionError("loaded the cross-encoder with [enrich].rerank = false")
 
-        monkeypatch.setattr(_resolve, "_load_reranker", refuse)
+        discover_models(monkeypatch, cross_encoder=refuse)
         monkeypatch.setattr(config, "RERANK", False)
         assert discover.main([PHRASE]) == 0
         assert "rerank" not in capsys.readouterr().out
@@ -52,7 +53,7 @@ class TestTheRerankRung:
         self, topics, monkeypatch, capsys, failure
     ):
         _place(monkeypatch)
-        monkeypatch.setattr(_resolve, "_load_reranker", _raising(failure))
+        discover_models(monkeypatch, cross_encoder=_raising(failure))
         monkeypatch.setattr(config, "RERANK", True)
         assert discover.main([PHRASE]) == 0
         out = capsys.readouterr().out
@@ -60,8 +61,11 @@ class TestTheRerankRung:
         assert "note: reranking unavailable" in out
 
     def test_both_degraded_rungs_are_named(self, topics, monkeypatch, capsys):
-        monkeypatch.setattr(_resolve, "_load_model", _raising(ABSENT["OSError"]))
-        monkeypatch.setattr(_resolve, "_load_reranker", _raising(ABSENT["RuntimeError"]))
+        discover_models(
+            monkeypatch,
+            embedder=_raising(ABSENT["OSError"]),
+            cross_encoder=_raising(ABSENT["RuntimeError"]),
+        )
         monkeypatch.setattr(config, "RERANK", True)
         assert discover.main([PHRASE]) == 0
         out = capsys.readouterr().out
@@ -74,7 +78,7 @@ class TestTheOverviewSnippets:
     def test_a_model_that_will_not_load_writes_the_overview_without_them(
         self, topics, monkeypatch, tmp_path, failure
     ):
-        monkeypatch.setattr(_overview, "_load_model", _raising(failure))
+        discover_models(monkeypatch, embedder=_raising(failure))
         out = tmp_path / "overview.md"
         assert discover.main(["digital twin", "--out", str(out)]) == 0
         text = out.read_text(encoding="utf-8")

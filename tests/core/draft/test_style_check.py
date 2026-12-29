@@ -11,6 +11,7 @@ from chitragupta.core.draft import style_check, style_language, style_report, st
 from chitragupta.core.draft.style_occurrences import group
 from chitragupta.core.refusals import NotFound, UsageRefused
 from tests.conftest import REPO_ROOT
+from tests.substitutes import vale_run
 
 
 @pytest.fixture
@@ -102,22 +103,22 @@ class TestRunVale:
 
     def test_findings_are_flattened_out_of_vales_per_file_payload(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(draft): [finding()]}))
+        vale_run(monkeypatch, fake_run({str(draft): [finding()]}))
         assert style_check.run_vale(draft, "en-GB")[0]["Match"] == "simply"
 
     def test_the_launch_goes_through_the_modules_own_seam(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({str(draft): [finding()]}))
+        vale_run(monkeypatch, fake_run({str(draft): [finding()]}))
         assert style_check.run_vale(draft, None)[0]["Match"] == "simply"
 
     def test_a_clean_run_produces_no_findings(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({}, stdout=""))
+        vale_run(monkeypatch, fake_run({}, stdout=""))
         assert style_check.run_vale(draft, None) == []
 
     def test_unreadable_output_blames_the_config_not_the_draft(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run(None, stdout="not json"))
+        vale_run(monkeypatch, fake_run(None, stdout="not json"))
         with pytest.raises(style_check.MissingBinary, match="could not read"):
             style_check.run_vale(draft, None)
 
@@ -140,7 +141,7 @@ class TestRunVale:
             return subprocess.CompletedProcess(argv, 0, stdout="{}", stderr="")
 
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", _run)
+        vale_run(monkeypatch, _run)
         style_check.run_vale(draft, None)
         ((argv, stdin, encoding),) = calls
         assert "--ext=.tex" in argv and str(draft.resolve()) not in argv
@@ -158,7 +159,7 @@ class TestRunVale:
         def _run(argv, **kwargs):  # pylint: disable=unused-argument
             return subprocess.CompletedProcess(argv, 1, stdout="", stderr="Fatal: bad filter")
 
-        monkeypatch.setattr(style_check, "_run", _run)
+        vale_run(monkeypatch, _run)
         with pytest.raises(style_check.MissingBinary, match="Fatal: bad filter"):
             style_check.run_vale(draft, None)
 
@@ -171,7 +172,7 @@ class TestRunVale:
         def _run(argv, **kwargs):  # pylint: disable=unused-argument
             return subprocess.CompletedProcess(argv, 1, stdout=json.dumps(payload), stderr="")
 
-        monkeypatch.setattr(style_check, "_run", _run)
+        vale_run(monkeypatch, _run)
         assert style_check.run_vale(draft, None)[0]["Match"] == "simply"
 
 
@@ -184,7 +185,7 @@ class TestDialectCountsWithoutVale:
             return subprocess.CompletedProcess(argv, 0, stdout=stdout(argv), stderr="")
 
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", _run)
+        vale_run(monkeypatch, _run)
         return calls
 
     def test_the_text_goes_on_stdin_as_markdown_and_findings_are_counted_per_dialect(
@@ -361,7 +362,7 @@ class TestReport:
 class TestMain:
     def test_check_returns_the_language_it_used(self, draft, monkeypatch):
         monkeypatch.setattr(style_check.programs, "resolve_program", lambda _: "/usr/bin/vale")
-        monkeypatch.setattr(style_check, "_run", fake_run({}))
+        vale_run(monkeypatch, fake_run({}))
         write_scope(draft, "- language: en-IN")
         assert style_check.check(draft)["language"] == "en-IN"
 

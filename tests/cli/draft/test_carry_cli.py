@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from chitragupta.cli.draft import carry as carry_cli
-from chitragupta.core import _journal_steps, config
+from chitragupta.core import config
 from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.dossier._versions import list_versions
@@ -15,6 +15,7 @@ from chitragupta.core.refusals import UsageRefused
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.carry.conftest import FIGURE, elsewhere, extend, sample  # noqa: F401
 from tests.core.draft.conftest import project  # noqa: F401
+from tests.substitutes import disk_full_placing
 
 FOUR = "4. Integrating with everything else"
 
@@ -237,14 +238,7 @@ def test_a_plan_shown_before_midnight_applies_after_it(sample, monkeypatch):
 
 @pytest.mark.parametrize("as_json", [True, False])
 def test_carry_exits_3_and_warns_when_a_file_is_unplaced(sample, capsys, monkeypatch, as_json):
-    real = _journal_steps._place_one
-
-    def failing(entry, guard, overwritten):
-        if entry["path"] == "content/drafts/dt-overview/staleness-chapter.md":
-            raise OSError("disk full")
-        real(entry, guard, overwritten)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    disk_full_placing(monkeypatch, "content/drafts/dt-overview/staleness-chapter.md")
     argv = [str(sample.survey), str(sample.chapter), "--section", FOUR, "--apply"]
     assert carry_cli.main([*argv, "--json"] if as_json else argv) == 3
     captured = capsys.readouterr()
@@ -263,14 +257,7 @@ def test_carry_exits_3_and_warns_when_a_file_is_unplaced(sample, capsys, monkeyp
 
 
 def test_the_unplaced_warning_follows_the_result(sample, monkeypatch):
-    real = _journal_steps._place_one
-
-    def failing(entry, guard, overwritten):
-        if entry["path"] == "content/drafts/dt-overview/staleness-chapter.md":
-            raise OSError("disk full")
-        real(entry, guard, overwritten)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    disk_full_placing(monkeypatch, "content/drafts/dt-overview/staleness-chapter.md")
     both = io.StringIO()
     monkeypatch.setattr(sys, "stdout", both)
     monkeypatch.setattr(sys, "stderr", both)

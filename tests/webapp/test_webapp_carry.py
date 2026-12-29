@@ -3,7 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import _journal_steps, config
+from chitragupta.core import config
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.webapp import _executor
@@ -17,6 +17,7 @@ from tests.document_schemas import mismatch
 from tests.webapp._papers import INTEROP, TITLES
 from tests.webapp.authored import HEADERS, SURVEY, TRUST, UNIT_DRAFT
 from tests.webapp.conftest import PORT, TOKEN
+from tests.substitutes import disk_full_placing
 
 TARGETS = "/api/draft/carry/targets"
 PLAN = "/api/draft/carry/plan"
@@ -393,14 +394,7 @@ def test_webapp_start_names_a_file_it_still_cannot_place(
     sample, app_dir, sessions, monkeypatch, caplog
 ):
     carry = abandoned(sample, monkeypatch, sample.chapter)
-    real = _journal_steps._place_one
-
-    def refused(entry, guard, overwritten):
-        if entry["path"] == CHAPTER:
-            raise OSError("disk full")
-        real(entry, guard, overwritten)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", refused)
+    disk_full_placing(monkeypatch, CHAPTER)
     _started(app_dir, sessions)
     assert (
         f"Carry, Undo or rollback {carry} still has files to place: {CHAPTER} (disk full). The "

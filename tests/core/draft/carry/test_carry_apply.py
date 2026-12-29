@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 
-from chitragupta.core import _journal, _journal_steps, config
+from chitragupta.core import _journal, config
 from chitragupta.core._journal import NotWritten, recover
 from chitragupta.core.draft.carry import CarryRefused, apply
 from chitragupta.core.draft.carry.apply import apply_carry
@@ -14,6 +14,7 @@ from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.carry.conftest import REJECTED_ROW, cited_only_in, extend
+from tests.substitutes import before_placing_a_file, disk_full_placing, journal_writes
 
 TWO = "2. Keeping the twin true"
 FOUR = "4. Integrating with everything else"
@@ -165,14 +166,11 @@ def _move(sample, elsewhere):
 
 
 def _staging(monkeypatch, fails, error):
-    real = _journal._write_file
-
-    def failing(path, data):
+    def failing(path, _data):
         if path.name.startswith(f".{fails.name}.") and path.parent == fails.parent:
             raise error
-        real(path, data)
 
-    monkeypatch.setattr(_journal, "_write_file", failing)
+    journal_writes(monkeypatch, before=failing)
 
 
 def test_a_write_failing_mid_move_writes_nothing_and_leaves_no_record(
@@ -194,9 +192,7 @@ def test_an_interrupt_while_staging_writes_nothing(sample, elsewhere, monkeypatc
     plan = _move(sample, elsewhere)
     before, folders = _content(), _dirs()
     record = sample.dossier(elsewhere) / "carries" / "x.json"
-    monkeypatch.setattr(
-        _journal, "_write_file", _only_in(_journal._write_file, record.parent, KeyboardInterrupt)
-    )
+    journal_writes(monkeypatch, before=_only_in(record.parent, KeyboardInterrupt))
     with pytest.raises(KeyboardInterrupt):
         apply_carry(plan)
     assert _content() == before
@@ -207,32 +203,19 @@ def test_an_interrupt_while_staging_writes_nothing(sample, elsewhere, monkeypatc
     } == set()
 
 
-def _only_in(real, folder, error):
-    def failing(path, data):
+def _only_in(folder, error):
+    def failing(path, _data):
         if path.parent == folder:
             raise error
-        real(path, data)
 
     return failing
-
-
-def _unplaceable(monkeypatch, path):
-    real = _journal_steps._place_one
-
-    def failing(entry, guard, overwritten):
-        if entry["path"] == draft_relpath(path):
-            raise OSError("disk full")
-        real(entry, guard, overwritten)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", failing)
-    return real
 
 
 def test_a_placement_failing_twice_still_carries_and_names_the_unplaced_file(
     sample, elsewhere, monkeypatch
 ):
     plan = _move(sample, elsewhere)
-    real = _unplaceable(monkeypatch, sample.survey)
+    disk_full_placing(monkeypatch, draft_relpath(sample.survey))
     applied = apply_carry(plan)
     assert applied["unplaced"] == [
         {"path": "content/drafts/dt-overview/survey.md", "reason": "disk full"}
@@ -241,7 +224,7 @@ def test_a_placement_failing_twice_still_carries_and_names_the_unplaced_file(
     assert (config.PROJECT_ROOT / applied["record"]).is_file()
     assert elsewhere.read_bytes() == plan.writes[elsewhere]
     assert sample.survey.read_bytes() != plan.writes[sample.survey]
-    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    before_placing_a_file(monkeypatch)
     recover()
     assert sample.survey.read_bytes() == plan.writes[sample.survey]
     assert _left_by_the_journal() == []

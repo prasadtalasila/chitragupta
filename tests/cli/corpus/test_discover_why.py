@@ -8,6 +8,7 @@ from tests.core.corpus.test_discover import (
     write_artefacts,
 )
 from tests.core.corpus.test_discover_why import WHY_GRAPH, WHY_TOPIC_SET
+from tests.substitutes import discover_models
 
 
 class TestWhyCli:
@@ -35,13 +36,11 @@ class TestWhyCli:
         assert "digital twin" in capsys.readouterr().out
 
     def test_a_degradation_note_reaches_the_terminal(self, isolated_config, capsys, monkeypatch):
-        from chitragupta.core.corpus.discover import _resolve
 
         def refuse() -> None:
             raise ImportError("no sentence_transformers")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
-        monkeypatch.setattr(_resolve, "_load_reranker", refuse)
+        discover_models(monkeypatch, embedder=refuse, cross_encoder=refuse)
         write_artefacts(
             isolated_config,
             graph=WHY_GRAPH,

@@ -8,9 +8,9 @@ from chitragupta.core import _journal, _journal_recovery, config, events
 from chitragupta.core._file_lock import held
 from chitragupta.core._journal import Delete, Outcome, Write, journal_dir, recover, run
 from chitragupta.core.refusals import Conflict
+from tests.substitutes import journal_writes
 
 REAL_REPLACE = os.replace
-REAL_WRITE = _journal._write_file
 BOUNDARIES = ["intent", "stage-1", "stage-all", "commit", "place-1", "place-all"]
 
 
@@ -69,12 +69,11 @@ def _crash_at(monkeypatch, boundary):
         monkeypatch.setattr(_journal._Transaction, "stage", lambda self: _crash())
     elif boundary == "stage-1":
 
-        def write(path, data):
-            REAL_WRITE(path, data)
+        def write(path, _data):
             if path.suffix == ".jtmp" and path.parent != journal_dir():
                 _crash()
 
-        monkeypatch.setattr(_journal, "_write_file", write)
+        journal_writes(monkeypatch, after=write)
     elif boundary == "commit":
         _after_replace(monkeypatch, lambda dst: dst.endswith(".committed.json"))
     elif boundary == "place-1":

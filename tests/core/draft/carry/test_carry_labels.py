@@ -26,6 +26,7 @@ from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.authorship.helpers import apart, journal, tree, writing_as
 from tests.old_snapshots import old_agent_run
+from tests.substitutes import before_placing_any
 
 PERSON = "person"
 A, B = Run("codex", "s1", "survey-writer"), Run("codex", "s2", "draft-reviser")
@@ -390,7 +391,7 @@ def test_a_crash_leaves_both_text_and_labels_or_neither(source, target, monkeypa
     with monkeypatch.context() as patched:
         patched.setattr(_journal._Transaction, "roll_back", lambda self: None)
         if boundary == "commit":
-            patched.setattr(_journal, "_placed", _crash)
+            before_placing_any(patched, _crash)
         else:
             patched.setattr(_journal._Transaction, boundary, _crash)
         with pytest.raises(SystemExit):
@@ -407,7 +408,7 @@ def test_a_crash_leaves_both_text_and_labels_or_neither(source, target, monkeypa
 
 def test_nothing_is_recorded_over_a_carry_still_to_be_placed(source, target, monkeypatch):
     with monkeypatch.context() as patched:
-        patched.setattr(_journal, "_placed", _crash)
+        before_placing_any(patched, _crash)
         with pytest.raises(SystemExit):
             _carry(source, target)
     journal = _files.journal_path(target).read_bytes()
@@ -423,7 +424,7 @@ def test_nothing_is_recorded_over_a_carry_still_to_be_placed(source, target, mon
 
 def test_a_carry_finishes_an_older_ones_labels_before_its_own(source, target, monkeypatch):
     with monkeypatch.context() as patched:
-        patched.setattr(_journal, "_placed", _crash)
+        before_placing_any(patched, _crash)
         with pytest.raises(SystemExit):
             _carry(source, target)
     with pytest.raises(Conflict, match="changed since the carry was planned"):

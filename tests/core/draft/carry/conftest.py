@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import _journal_steps, config
+from chitragupta.core import config
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier import draft_relpath
+from tests.substitutes import before_placing_a_file, disk_full_placing
 
 FIGURE = "<!-- figure: figures/sync-loop -->\nThe synchronisation loop of a twin.\n"
 IMAGE = "![Cell layout](figures/cell.png)\n"
@@ -131,18 +132,11 @@ def cited_only_in(survey, heading, key):
 
 
 def abandoned(sample, monkeypatch, failing):
-    real = _journal_steps._place_one
-
-    def refused(entry, guard, overwritten):
-        if entry["path"] == draft_relpath(failing):
-            raise OSError("disk full")
-        real(entry, guard, overwritten)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", refused)
+    disk_full_placing(monkeypatch, draft_relpath(failing))
     applied = apply_carry(
         plan_carry(
             sample.survey, sample.chapter, Request(section="4. Integrating with everything else")
         )
     )
-    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    before_placing_a_file(monkeypatch)
     return applied["carry"]

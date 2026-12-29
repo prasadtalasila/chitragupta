@@ -9,7 +9,6 @@ from chitragupta.core import (
     ledger_paths,
     overlap_index,
     overlap_index_corpus,
-    overlap_index_doc,
     review,
 )
 from chitragupta.core.draft import dossier
@@ -28,6 +27,7 @@ from chitragupta.core.review.agenda._sources import AidSource
 from chitragupta.core.review.verbatim_check import _scan
 from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
 from tests.conftest import accept_agenda_ids, content_draft
+from tests.substitutes import tokenizer_version
 
 SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"
 SAMPLE_DRAFTS = ("survey.md", "staleness-tutorial.md", "staleness-chapter.md", "trust-chapter.tex")
@@ -584,12 +584,9 @@ def test_the_default_floor_is_the_indexes(paper):
 class TestARebuildForATokenizerChange:
     def _an_index_of_the_old_tokenizer(self, paper, monkeypatch):
         paper(OVERVIEW, RUN)
-        current = overlap_index_doc._TOKENIZER_VERSION
-        for version in (2, current):
-            monkeypatch.setattr(overlap_index_doc, "_TOKENIZER_VERSION", version)
-            monkeypatch.setattr(overlap_index_corpus, "_DOC_TOKENIZER_VERSION", version)
-            if version == 2:
-                overlap_index.build_corpus_index()
+        tokenizer_version(monkeypatch, 2)
+        overlap_index.build_corpus_index()
+        tokenizer_version(monkeypatch)
         return written(f"Some say {RUN} [@{OVERVIEW}].\n")
 
     def test_the_cards_say_so_in_their_notes(self, paper, monkeypatch):

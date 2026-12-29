@@ -5,13 +5,13 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus.discover import (
     _data,
-    _overview,
     _resolve,
     build_discover,
     discover_verdict,
 )
 from chitragupta.core.envelope import version
 from chitragupta.core.refusals import NotFound, UsageRefused
+from tests.substitutes import discover_models
 
 
 def write_artefacts(cfg, graph=None, topic_set=None, topics=None):
@@ -132,7 +132,7 @@ NOWHERE = [0.0, 0.0]
 
 def place_nowhere(monkeypatch, phrase: str) -> None:
     FakeModel.VECTORS = {phrase: NOWHERE}
-    monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+    discover_models(monkeypatch, embedder=lambda: FakeModel())
 
 
 class TestResolveLadder:
@@ -186,15 +186,16 @@ class TestResolveLadder:
 
     def test_hybrid_fires_when_lexical_rungs_miss(self, isolated_config, monkeypatch):
         FakeModel.VECTORS = {"cyber replica": [1.0, 0.0]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
-        monkeypatch.setattr(_resolve, "_load_reranker", lambda: IndifferentReranker())
+        discover_models(
+            monkeypatch, embedder=lambda: FakeModel(), cross_encoder=lambda: IndifferentReranker()
+        )
         resolution = _resolve.resolve("cyber replica", GRAPH, TOPIC_SET, {}, min_similarity=0.2)
         assert resolution.via == "hybrid"
         assert resolution.label == "digital twin"
 
     def test_below_the_floor_falls_through_to_search(self, isolated_config, monkeypatch):
         FakeModel.VECTORS = {"unrelated phrase": [0.5, 0.5]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
         resolution = _resolve.resolve("unrelated phrase", GRAPH, TOPIC_SET, {}, min_similarity=0.9)
         assert resolution.label is None
         assert resolution.via == "search"
@@ -203,8 +204,7 @@ class TestResolveLadder:
         def refuse():
             raise ImportError("no sentence_transformers")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
-        monkeypatch.setattr(_resolve, "_load_reranker", refuse)
+        discover_models(monkeypatch, embedder=refuse, cross_encoder=refuse)
         resolution = _resolve.resolve(
             "simulation twin", GRAPH, TOPIC_SET, {"digital twin": ["twin", "simulation"]}
         )
@@ -215,26 +215,47 @@ class TestResolveLadder:
 
 @pytest.mark.real_resolver_loaders
 class TestModelLoading:
-    def test_both_lazy_loaders_construct_the_configured_model(self, monkeypatch):
+    def test_the_ladder_and_the_overview_both_construct_the_configured_model(
+        self, isolated_config, tmp_path, monkeypatch
+    ):
         import sys
         import types
 
-        from chitragupta.core.corpus.discover import _overview
+        class Alike:
+            def encode(self, texts, show_progress_bar=False):
+                return [1.0, 0.0] if isinstance(texts, str) else [[1.0, 0.0] for _ in texts]
 
         seen = []
         fake_st = types.ModuleType("sentence_transformers")
-        fake_st.SentenceTransformer = lambda name: seen.append(name) or "model"
+        fake_st.SentenceTransformer = lambda name: seen.append(name) or Alike()
         monkeypatch.setitem(sys.modules, "sentence_transformers", fake_st)
-        assert _resolve._load_model() == "model"
-        assert _overview._load_model() == "model"
+        monkeypatch.setattr(config, "RERANK", False)
+        prepare(isolated_config)
+        found = _resolve.resolve("cyber replica", GRAPH, TOPIC_SET, {}, min_similarity=0.2)
+        assert (found.label, found.note, seen) == ("digital twin", None, [config.EMBEDDING_MODEL])
+        out = tmp_path / "overview.md"
+        build_discover(["digital twin"], out=str(out))
+        assert "The opening sentence of p1" in out.read_text(encoding="utf-8")
         assert seen == [config.EMBEDDING_MODEL] * 2
 
-    def test_the_reranker_loader_asks_for_the_configured_cross_encoder(self, monkeypatch):
+    def test_the_reranker_loader_asks_for_the_configured_cross_encoder(
+        self, isolated_config, monkeypatch
+    ):
         from chitragupta.core.corpus import reranker
 
+        class PrefersLearning:
+            def predict(self, pairs):
+                return [float("learning" in text) for _phrase, text in pairs]
+
         seen = []
-        monkeypatch.setattr(reranker, "load_reranker", lambda name: seen.append(name) or "scorer")
-        assert _resolve._load_reranker() == "scorer"
+        FakeModel.VECTORS = {"cyber replica": [1.0, 0.0]}
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
+        monkeypatch.setattr(config, "RERANK", True)
+        monkeypatch.setattr(
+            reranker, "load_reranker", lambda name: seen.append(name) or PrefersLearning()
+        )
+        found = _resolve.resolve("cyber replica", GRAPH, TOPIC_SET, {}, min_similarity=0.2)
+        assert found.label == "machine learning"
         assert seen == [config.RERANK_MODEL]
 
 
@@ -348,8 +369,7 @@ def degrade(monkeypatch):
     def refuse():
         raise ImportError("no sentence_transformers")
 
-    monkeypatch.setattr(_resolve, "_load_model", refuse)
-    monkeypatch.setattr(_resolve, "_load_reranker", refuse)
+    discover_models(monkeypatch, embedder=refuse, cross_encoder=refuse)
 
 
 class TestBuild:
@@ -396,7 +416,7 @@ class TestBuild:
         self, isolated_config, emitted, tmp_path, monkeypatch
     ):
         prepare(isolated_config)
-        monkeypatch.setattr(_overview, "_load_model", lambda: None)
+        discover_models(monkeypatch, embedder=lambda: None)
         target = tmp_path / "no-such-dir" / "overview.md"
         payload = build_discover(["digital twin"], out=str(target))
         assert payload["out_error"].startswith(f"Could not write the overview to {target}: ")
@@ -407,7 +427,7 @@ class TestBuild:
         self, isolated_config, emitted, tmp_path, monkeypatch
     ):
         prepare(isolated_config)
-        monkeypatch.setattr(_overview, "_load_model", lambda: None)
+        discover_models(monkeypatch, embedder=lambda: None)
         written = build_discover(["digital twin"], out=str(tmp_path / "overview.md"))
         assert "out_error" not in written
         assert discover_verdict(written) == 0

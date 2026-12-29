@@ -3,9 +3,6 @@ abstractive: it only selects ledger entries, stage-derived links and verbatim se
 citekeys, since a paraphrase could assert a claim no paper made.
 """
 
-from typing import Any
-
-from chitragupta.core import config
 from chitragupta.core import ledger_paths, sentences
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.discover import _data, _resolve
@@ -13,12 +10,6 @@ from chitragupta.core.corpus.discover import _data, _resolve
 # Sentence length band: shorter is fragments and page furniture, longer stops being quotable.
 SNIPPET_COUNT = 5
 _SENTENCE_BOUNDS = (40, 400)
-
-
-def _load_model() -> "Any":
-    from sentence_transformers import SentenceTransformer  # pylint: disable=import-outside-toplevel
-
-    return SentenceTransformer(config.EMBEDDING_MODEL)
 
 
 def _parsed_texts(citekeys: list) -> dict:
@@ -64,7 +55,7 @@ def snippets(members: list, graph: dict, label: str) -> "list | None":
     candidates = _candidate_sentences(_parsed_texts([m["citekey"] for m in members]))
     if not candidates:
         return []
-    model, _note = _resolve.optional_model(_load_model, "snippets")
+    model, _note = _resolve.optional_model(_resolve.load_embedder, "snippets")
     if model is None:
         return None
     vectors = model.encode([sentence for _, sentence in candidates], show_progress_bar=False)

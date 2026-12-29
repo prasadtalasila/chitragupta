@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from chitragupta.core import _journal, _journal_steps, config
+from chitragupta.core import config
 from chitragupta.core._journal import NotWritten, recover
 from chitragupta.core.draft.carry import CarryRefused, undo
 from chitragupta.core.draft.carry.apply import apply_carry
@@ -18,6 +18,7 @@ from chitragupta.core.draft.dossier._rollback import snapshot_files
 from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from tests.core.draft.carry.conftest import cited_only_in, extend
+from tests.substitutes import before_placing_a_file, disk_full_placing, journal_writes
 
 TWO = "2. Keeping the twin true"
 FOUR = "4. Integrating with everything else"
@@ -423,14 +424,12 @@ def test_a_failing_log_write_undoes_nothing(sample, elsewhere, monkeypatch, log)
     if log == "absent":
         (sample.dossier(elsewhere) / "revisions.md").unlink()
     carried = _everything()
-    real = _journal._write_file
 
-    def failing(path, data):
+    def failing(path, _data):
         if path.name.startswith(".revisions.md.") and path.parent == sample.dossier(sample.survey):
             raise OSError("disk full")
-        real(path, data)
 
-    monkeypatch.setattr(_journal, "_write_file", failing)
+    journal_writes(monkeypatch, before=failing)
     with pytest.raises(NotWritten, match="disk full"):
         undo_carry(elsewhere, applied["carry"])
     assert _everything() == carried
@@ -441,21 +440,14 @@ def test_an_undo_placement_failing_twice_names_the_unplaced_file(sample, elsewhe
     cited_only_in(sample.survey, "## 2.", "sample_dt_sync_2023")
     before = _tree()
     applied = _carried(sample.survey, elsewhere, TWO, move=True)
-    real = _journal_steps._place_one
-
-    def failing(entry, guard, overwritten):
-        if entry["path"] == draft_relpath(sample.survey):
-            raise OSError("disk full")
-        real(entry, guard, overwritten)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    disk_full_placing(monkeypatch, draft_relpath(sample.survey))
     undone = undo_carry(elsewhere, applied["carry"])
     assert undone["unplaced"] == [
         {"path": "content/drafts/dt-overview/survey.md", "reason": "disk full"}
     ]
     assert undone["overwritten"] == []
     assert not (config.PROJECT_ROOT / applied["record"]).exists()
-    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    before_placing_a_file(monkeypatch)
     recover()
     assert _tree() == before
     assert _left_by_the_journal() == []
@@ -507,17 +499,14 @@ def test_an_append_to_the_log_after_it_is_read_is_refused(sample, monkeypatch):
 
 
 def _crashing_after_one_placement(monkeypatch):
-    real = _journal_steps._place_one
     placed = []
 
-    def crashing(entry, guard, overwritten):
+    def crashing(entry):
         if placed:
             raise KeyboardInterrupt
         placed.append(entry["path"])
-        real(entry, guard, overwritten)
 
-    monkeypatch.setattr(_journal_steps, "_place_one", crashing)
-    return real
+    before_placing_a_file(monkeypatch, crashing)
 
 
 @pytest.mark.parametrize("next_", ["undo", "carry"])
@@ -528,10 +517,10 @@ def test_a_crash_mid_undo_is_finished_by_the_next_undo_or_carry_on_those_drafts(
     first = _carried(sample.survey, sample.chapter, FOUR)
     after_first = _tree()
     second = _carried(sample.survey, sample.chapter, FIVE)
-    real = _crashing_after_one_placement(monkeypatch)
+    _crashing_after_one_placement(monkeypatch)
     with pytest.raises(KeyboardInterrupt):
         undo_carry(sample.chapter, second["carry"])
-    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    before_placing_a_file(monkeypatch)
     journals = (config.CONTENT_DIR / ".journal").glob("*.json")
     assert [path.name.split(".")[1] for path in journals] == ["committed"]
     if next_ == "undo":
@@ -567,18 +556,11 @@ def test_a_file_undo_deleted_and_a_person_recreated_is_left_by_recovery(
     applied = _carried(sample.survey, elsewhere, TWO)
     figure = elsewhere.parent / "figures" / "sync-loop.tex"
     log = sample.dossier(elsewhere) / "revisions.md"
-    real = _journal_steps._place_one
-
-    def failing(entry, guard, placing):
-        if entry["path"] == draft_relpath(log):
-            raise OSError("disk full")
-        real(entry, guard, placing)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    disk_full_placing(monkeypatch, draft_relpath(log))
     undone = undo_carry(elsewhere, applied["carry"])
     assert undone["unplaced"] == [{"path": draft_relpath(log), "reason": "disk full"}]
     assert not figure.exists()
-    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    before_placing_a_file(monkeypatch)
     figure.write_bytes(b"mine")
     [(_txid, outcome)] = recover()
     assert outcome.unplaced == [
@@ -593,16 +575,9 @@ def _left_half_undone(sample, elsewhere, monkeypatch):
     first = _carried(sample.survey, elsewhere, TWO)
     second = _carried(sample.survey, elsewhere, FOUR)
     log = sample.dossier(elsewhere) / "revisions.md"
-    real = _journal_steps._place_one
-
-    def failing(entry, guard, placing):
-        if entry["path"] == draft_relpath(log):
-            raise OSError("disk full")
-        real(entry, guard, placing)
-
-    monkeypatch.setattr(_journal_steps, "_place_one", failing)
+    disk_full_placing(monkeypatch, draft_relpath(log))
     undo_carry(elsewhere, second["carry"])
-    monkeypatch.setattr(_journal_steps, "_place_one", real)
+    before_placing_a_file(monkeypatch)
     log.write_text("mine\n", encoding="utf-8")
     return first["carry"], draft_relpath(log)
 

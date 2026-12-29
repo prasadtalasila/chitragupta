@@ -4,6 +4,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus.discover import _resolve, _walk
 
 from tests.core.corpus.test_discover import GRAPH, TOPIC_SET, FakeModel
+from tests.substitutes import discover_models
 
 
 class FakeReranker:
@@ -20,12 +21,12 @@ class TestCrossEncoderRescoring:
 
     def test_the_reranker_reorders_the_fused_candidates(self, isolated_config, monkeypatch):
         FakeModel.VECTORS = {"learning about twins": [-1.0, 1.0]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
         FakeReranker.SCORES = {
             "digital twin twin simulation": 9.0,
             "machine learning learning models": 1.0,
         }
-        monkeypatch.setattr(_resolve, "_load_reranker", lambda: FakeReranker())
+        discover_models(monkeypatch, cross_encoder=lambda: FakeReranker())
         resolution = _resolve.resolve(
             "learning about twins",
             GRAPH,
@@ -39,12 +40,12 @@ class TestCrossEncoderRescoring:
 
     def test_without_the_reranker_the_fused_order_stands(self, isolated_config, monkeypatch):
         FakeModel.VECTORS = {"learning models": [-1.0, 1.0]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
 
         def refuse():
             raise ImportError("no cross-encoder")
 
-        monkeypatch.setattr(_resolve, "_load_reranker", refuse)
+        discover_models(monkeypatch, cross_encoder=refuse)
         resolution = _resolve.resolve(
             "learning models",
             GRAPH,
@@ -57,9 +58,9 @@ class TestCrossEncoderRescoring:
 
     def test_the_reranker_never_invents_a_candidate(self, isolated_config, monkeypatch):
         FakeModel.VECTORS = {"twins": [1.0, 0.0]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
         FakeReranker.SCORES = {"not a topic": 99.0}
-        monkeypatch.setattr(_resolve, "_load_reranker", lambda: FakeReranker())
+        discover_models(monkeypatch, cross_encoder=lambda: FakeReranker())
         resolution = _resolve.resolve("twins", GRAPH, TOPIC_SET, {}, min_similarity=0.1)
         assert set(resolution.ranked) <= {"digital twin", "machine learning"}
 

@@ -5,7 +5,6 @@ import subprocess
 import pytest
 
 from chitragupta.core import config, programs
-from chitragupta.core.draft import style_profile
 from chitragupta.core.draft.style_profile import (
     FEATURES,
     REPAIR,
@@ -20,6 +19,7 @@ from chitragupta.core.draft.style_profile import (
 )
 from chitragupta.core.refusals import ToolMissing
 from tests._ledger_items import add_item, plant_sidecar
+from tests.substitutes import vale_run
 
 vale_only = pytest.mark.skipif(shutil.which("vale") is None, reason="vale not installed")
 
@@ -142,7 +142,7 @@ def test_vale_missing_raises_the_profile_error(monkeypatch):
 def test_vale_is_run_once_on_stdin_with_the_profile_filter(monkeypatch):
     calls = []
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(style_profile, "_run", fake_vale([("profile.We", 3)], calls))
+    vale_run(monkeypatch, fake_vale([("profile.We", 3)], calls))
     blocks = [Block("heading", "Results here", 1), Block("paragraph", "We   ran\nit.", 2)]
     found = run_profile_vale(blocks)
     assert found == [{"Check": "profile.We", "Line": 3, "Match": "x", "block": 1}]
@@ -156,7 +156,7 @@ def test_vale_always_runs_under_the_shipped_config(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(config, "VALE_CONFIG_PATH", tmp_path / "house.ini")
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(style_profile, "_run", fake_vale([], calls))
+    vale_run(monkeypatch, fake_vale([], calls))
     run_profile_vale([Block("paragraph", "Text.", 1)])
     argv, _ = calls[0]
     assert f"--config={config.SHIPPED_VALE_CONFIG_PATH}" in argv
@@ -165,9 +165,8 @@ def test_vale_always_runs_under_the_shipped_config(monkeypatch, tmp_path):
 
 def test_vale_failing_without_output_raises(monkeypatch):
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(
-        style_profile,
-        "_run",
+    vale_run(
+        monkeypatch,
         lambda argv, **kw: subprocess.CompletedProcess(argv, 2, stdout="", stderr="boom"),
     )
     with pytest.raises(ProfileValeMissing, match="boom"):
@@ -176,10 +175,8 @@ def test_vale_failing_without_output_raises(monkeypatch):
 
 def test_vale_failing_with_no_stderr_says_so(monkeypatch):
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(
-        style_profile,
-        "_run",
-        lambda argv, **kw: subprocess.CompletedProcess(argv, 2, stdout="", stderr=""),
+    vale_run(
+        monkeypatch, lambda argv, **kw: subprocess.CompletedProcess(argv, 2, stdout="", stderr="")
     )
     with pytest.raises(ProfileValeMissing, match="no stderr output"):
         run_profile_vale([Block("paragraph", "Text.", 1)])
@@ -187,9 +184,8 @@ def test_vale_failing_with_no_stderr_says_so(monkeypatch):
 
 def test_vale_output_that_is_not_json_raises(monkeypatch):
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(
-        style_profile,
-        "_run",
+    vale_run(
+        monkeypatch,
         lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="not json", stderr=""),
     )
     with pytest.raises(ProfileValeMissing, match="could not read"):
@@ -198,17 +194,15 @@ def test_vale_output_that_is_not_json_raises(monkeypatch):
 
 def test_vale_with_empty_stdout_and_exit_zero_is_no_findings(monkeypatch):
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(
-        style_profile,
-        "_run",
-        lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="", stderr=""),
+    vale_run(
+        monkeypatch, lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
     )
     assert not run_profile_vale([Block("paragraph", "Text.", 1)])
 
 
 def patched(monkeypatch, checks):
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
-    monkeypatch.setattr(style_profile, "_run", fake_vale(checks))
+    vale_run(monkeypatch, fake_vale(checks))
 
 
 def test_measure_with_faked_findings(monkeypatch):

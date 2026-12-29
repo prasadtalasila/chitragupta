@@ -3,8 +3,8 @@ environment variable of the same name.
 """
 
 # Every setting is read as `config.NAME`, including those re-exported from config_load,
-# config_enrich and config_path. The getters are config_load's own function objects, so tests
-# patching `config_load._toml` reach them.
+# config_enrich and config_path. The getters are config_load's own function objects, so they
+# answer from what `config_load.load` read.
 
 import importlib
 import math

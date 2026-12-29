@@ -1,10 +1,10 @@
 import json
 
 from chitragupta.cli.corpus import discover
-from chitragupta.core.corpus.discover import _resolve
 
 from tests.core.corpus.test_discover import FakeModel, prepare
 from tests.core.corpus.test_discover_precision import FakeReranker
+from tests.substitutes import discover_models
 
 
 class TestNeighbourhoodInTheView:
@@ -13,9 +13,9 @@ class TestNeighbourhoodInTheView:
     ):
         prepare(isolated_config)
         FakeModel.VECTORS = {"twin learning systems": [0.4, -0.1]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
         FakeReranker.SCORES = {}
-        monkeypatch.setattr(_resolve, "_load_reranker", lambda: FakeReranker())
+        discover_models(monkeypatch, cross_encoder=lambda: FakeReranker())
         assert discover.main(["twin learning systems", "--json"]) == 0
         data = json.loads(capsys.readouterr().out)
         assert data["resolved_via"] == "hybrid"
