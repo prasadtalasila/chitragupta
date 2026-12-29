@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft import spec, unit
-from chitragupta.core.draft.dossier import _glossary
+from chitragupta.core.draft.dossier import DossierError, _glossary
 from chitragupta.core.draft.registry._terms import term_key
 
 
@@ -31,24 +31,31 @@ def _empty(book: str | None = None, notes: list[str] | None = None) -> Taught:
     return {"terms": [], "no_glossary": [], "drafts": [], "book": book, "notes": notes or []}
 
 
-def _units(book: Path) -> "list[dict] | str | None":
+_UNREADABLE = (DossierError, unit.UnitError, OSError, UnicodeDecodeError)
+
+
+def _units(book: Path) -> tuple[list[dict], list[str]] | None:
     try:
         if not spec.spec_path(book).is_file():
             return None
-        return unit.acceptance_units(book)
+        return unit.acceptance_units(book), []
     except spec.SpecError:
         return None
-    except unit.UnitError as exc:
-        return str(exc)
+    except (unit.UnitError, OSError, UnicodeDecodeError) as exc:
+        return [], [f"The outline of {book} cannot be read: {exc}"]
 
 
 def _read(book: Path, earlier: list[dict], found: Taught) -> None:
     for entry in earlier:
-        path = unit.draft_path(book, entry["id"])
-        if not path.is_file():
+        try:
+            path = unit.draft_path(book, entry["id"])
+            if not path.is_file():
+                continue
+            found["drafts"].append(str(path))
+            rows = _glossary.glossary_entries(path)
+        except _UNREADABLE as exc:
+            found["notes"].append(f"{entry['title']} is passed over: {exc}")
             continue
-        found["drafts"].append(str(path))
-        rows = _glossary.glossary_entries(path)
         if not rows:
             found["no_glossary"].append(entry["title"])
         found["terms"] += [
@@ -64,9 +71,10 @@ def _read(book: Path, earlier: list[dict], found: Taught) -> None:
 
 def taught(draft: Path) -> Taught:
     book = Path(draft).parent
-    units = _units(book)
-    if units is None or isinstance(units, str):
-        return _empty(notes=[] if units is None else [units])
+    outline = _units(book)
+    if outline is None or outline[1]:
+        return _empty(notes=[] if outline is None else outline[1])
+    units = outline[0]
     ids = [entry["id"] for entry in units]
     if Path(draft).stem not in ids:
         return _empty()

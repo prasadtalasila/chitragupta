@@ -1,4 +1,6 @@
-from chitragupta.core.draft import spec
+import shutil
+
+from chitragupta.core.draft import dossier, spec, unit
 from chitragupta.core.review._taught import fingerprints, moved, taught
 from tests.kits.book import write_unit_glossary
 
@@ -150,3 +152,58 @@ def test_only_a_lost_or_changed_term_counts_as_moved():
     was = {"rest api": "a", "dose": "b"}
     assert not moved(was, {**was, "cap": "c"})
     assert moved(was, {"dose": "b"}) and moved(was, {**was, "dose": "x"})
+
+
+def test_a_scope_that_is_not_utf8_is_a_note_and_the_others_still_teach(book):
+    full_book(book)
+    scope = dossier.dossier_dir(book / "ch-one.md") / "scope.md"
+    scope.write_bytes(b"## Glossary\n\n- **x** -- \xff\xfe\n")
+    found = taught(book / "ch-three.md")
+    assert [t["unit"] for t in found["terms"]] == ["ch-two", "ch-two"]
+    assert found["drafts"] == [str(book / "ch-one.md"), str(book / "ch-two.md")]
+    assert found["no_glossary"] == []
+    assert len(found["notes"]) == 1 and "What a twin is" in found["notes"][0]
+
+
+def test_a_dossier_that_is_a_symlink_out_is_a_note(book, tmp_path):
+    full_book(book)
+    folder = dossier.dossier_dir(book / "ch-one.md")
+    elsewhere = tmp_path / "elsewhere"
+    shutil.move(str(folder), str(elsewhere))
+    folder.symlink_to(elsewhere, target_is_directory=True)
+    found = taught(book / "ch-three.md")
+    assert {t["unit"] for t in found["terms"]} == {"ch-two"}
+    assert found["drafts"] == [str(book / "ch-one.md"), str(book / "ch-two.md")]
+    assert found["no_glossary"] == []
+    assert len(found["notes"]) == 1 and "What a twin is" in found["notes"][0]
+
+
+def test_a_chapter_file_that_is_a_symlink_out_is_a_note_and_not_a_draft(book, tmp_path):
+    full_book(book)
+    target = tmp_path / "outside.md"
+    target.write_text("# outside\n", encoding="utf-8")
+    (book / "ch-one.md").unlink()
+    (book / "ch-one.md").symlink_to(target)
+    found = taught(book / "ch-three.md")
+    assert {t["unit"] for t in found["terms"]} == {"ch-two"}
+    assert found["drafts"] == [str(book / "ch-two.md")] and found["no_glossary"] == []
+    assert len(found["notes"]) == 1 and "What a twin is" in found["notes"][0]
+
+
+def test_a_spec_that_is_not_utf8_is_a_note(book):
+    full_book(book)
+    spec.spec_path(book).write_bytes(b"# Twins\n\n## Part \xff\xfe\n")
+    found = taught(book / "ch-three.md")
+    assert found["book"] is None and found["terms"] == []
+    assert len(found["notes"]) == 1 and "spec" in found["notes"][0]
+
+
+def test_a_spec_that_cannot_be_read_is_a_note(book, monkeypatch):
+    full_book(book)
+
+    def refuse(*_):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(unit, "acceptance_units", refuse)
+    found = taught(book / "ch-three.md")
+    assert found["book"] is None and "denied" in found["notes"][0]
