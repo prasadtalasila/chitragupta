@@ -176,6 +176,14 @@ async def eventually(check):
             await asyncio.sleep(0.02)
 
 
+async def loop_idle():
+    ready = asyncio.get_running_loop()._ready
+    async with asyncio.timeout(WAIT):
+        await asyncio.sleep(0)
+        while ready:
+            await asyncio.sleep(0)
+
+
 async def expire(agent):
     await eventually(lambda: agent.clock._waiting)
     agent.clock.advance(30)

@@ -14,6 +14,7 @@ from tests.webapp.agent.agent_app import (
     make_agent,
     opened,
     prompt,
+    loop_idle,
     served,
     steps,
     turn_end,
@@ -95,7 +96,7 @@ def test_an_ask_shows_its_card_and_waits_however_far_the_clock_runs(agent):
             await prompt(client, steps({"command": "ls /elsewhere"}))
             asked = await stream.kind("approval")
             agent.clock.advance(10**9)
-            await asyncio.sleep(0.5)
+            await loop_idle()
             waiting = list(agent.sessions.session(TAB).pending)
             await answer(client, asked["request"], "deny")
             rest = await stream.until(turn_end)

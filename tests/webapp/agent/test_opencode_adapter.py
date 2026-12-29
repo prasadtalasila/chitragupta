@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from tests.conftest import drafts_project, jsonl_lines
+from tests.webapp.agent.agent_app import eventually
 
 from chitragupta.core.policy.actions import Command, Layout, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
@@ -411,17 +412,20 @@ def test_a_saved_permission_is_deleted(tmp_path, root, state, monkeypatch, capsy
 def test_a_slow_project_is_starting_until_ready_and_one_past_the_limit_is_refused(
     tmp_path, root, state, monkeypatch
 ):
-    _setup(monkeypatch, slow=1.0)
+    gate = tmp_path / "go"
+    _setup(monkeypatch, held=str(gate))
 
     async def body():
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        await asyncio.sleep(0.5)
+        await eventually(lambda: _sent(state, "get", "/config"))
         noted = adapter.note
+        gate.touch()
         await _until(stream, _ready)
         ready = adapter.note
         await adapter.stop()
+        gate.unlink()
         late = _adapter(tmp_path, root)
         late.ready_timeout = 0.2
         stream = late.messages()
@@ -669,13 +673,13 @@ def test_a_prompt_before_start_starts_the_server_and_an_idle_interrupt_sends_not
 
 
 def test_stopping_while_it_starts_reports_nothing(tmp_path, root, state, monkeypatch):
-    _setup(monkeypatch, slow=5)
+    _setup(monkeypatch, held=str(tmp_path / "never"))
 
     async def body():
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        await asyncio.sleep(0.5)
+        await eventually(lambda: _sent(state, "get", "/config"))
         await adapter.stop()
         return [item async for item in stream]
 
@@ -747,12 +751,12 @@ def test_stopping_during_any_stage_of_the_start_leaves_no_server(
 
 
 def test_killing_while_it_launches_leaves_no_process(tmp_path, root, state, monkeypatch):
-    launched = []
+    launched, release = [], asyncio.Event()
     real_launch = server_.launch
 
     async def launch(*args):
         launched.append(await real_launch(*args))
-        await asyncio.sleep(1.5)
+        await release.wait()
         return launched[-1]
 
     monkeypatch.setattr(server_, "launch", launch)
@@ -761,11 +765,11 @@ def test_killing_while_it_launches_leaves_no_process(tmp_path, root, state, monk
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        while not launched:
-            await asyncio.sleep(0.02)
+        await eventually(lambda: launched)
         adapter.kill()
         process = launched[0].process
-        code = await asyncio.wait_for(process.wait(), 3)
+        code = await asyncio.wait_for(process.wait(), WAIT)
+        release.set()
         await adapter.stop()
         return code, [item async for item in stream]
 

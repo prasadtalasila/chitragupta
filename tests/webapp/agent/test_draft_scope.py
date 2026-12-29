@@ -1,6 +1,6 @@
 import asyncio
 import json
-import time
+import threading
 
 import pytest
 
@@ -18,6 +18,7 @@ from tests.webapp.agent.agent_app import (
     kinds,
     opened,
     prompt,
+    loop_idle,
     served,
     steps,
     turn_end,
@@ -262,11 +263,14 @@ def test_the_selector_lists_the_dossiers_drafts(agent):
 def test_two_tabs_binding_one_draft_at_once_get_one_200_and_one_409(agent, monkeypatch):
     take = draft_binding._rollback.take_bind_snapshot
 
-    def slow(path):
-        time.sleep(0.3)
+    entered, release = threading.Event(), threading.Event()
+
+    def held(path):
+        entered.set()
+        assert release.wait(20)
         return take(path)
 
-    monkeypatch.setattr(draft_binding._rollback, "take_bind_snapshot", slow)
+    monkeypatch.setattr(draft_binding._rollback, "take_bind_snapshot", held)
 
     async def body():
         async with (
@@ -276,7 +280,11 @@ def test_two_tabs_binding_one_draft_at_once_get_one_200_and_one_409(agent, monke
         ):
             await stream.next()
             await other.next()
-            found = await asyncio.gather(choose(client, PASSING), choose(client, PASSING, "tab-2"))
+            asked = asyncio.gather(choose(client, PASSING), choose(client, PASSING, "tab-2"))
+            await eventually(entered.is_set)
+            await loop_idle()
+            release.set()
+            found = await asked
             texts = [
                 agent.sessions.session(tab).scope_file.path.read_text("utf-8")
                 for tab in (TAB, "tab-2")

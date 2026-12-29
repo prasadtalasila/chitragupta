@@ -7,7 +7,15 @@ from chitragupta.webapp.agent._session_kit import Busy, ChoiceFixed, NotListed
 from chitragupta.webapp.agent.adapter import Reported
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
-from tests.webapp.agent.agent_app import TAB, eventually, make_agent, opened, served, turn_end
+from tests.webapp.agent.agent_app import (
+    TAB,
+    eventually,
+    make_agent,
+    opened,
+    loop_idle,
+    served,
+    turn_end,
+)
 from tests.webapp.agent.test_session import Scripted, _layout
 
 A = {"id": "a", "name": "Model A", "resolved": "model-a", "efforts": ["low", "high"]}
@@ -118,7 +126,7 @@ def test_a_choice_waits_for_a_late_list(made):
         session = made(adapter)
         await session.start()
         sending = asyncio.create_task(session.prompt("one", A_HIGH))
-        await asyncio.sleep(0.02)
+        await loop_idle()
         assert adapter.did == []
         adapter.gate.set()
         assert await sending == 1
@@ -321,7 +329,7 @@ def test_a_page_that_attached_during_a_refused_prompt_hears_that_no_turn_runs(ma
         session = made(adapter)
         await session.start()
         sending = asyncio.create_task(session.prompt("one", {"model": "z", "effort": None}))
-        await asyncio.sleep(0.02)
+        await loop_idle()
         subscriber = session.attach()
         adapter.gate.set()
         with pytest.raises(NotListed):
@@ -340,7 +348,7 @@ def test_a_new_conversation_during_the_wait_refuses_the_prompt_as_busy(made):
         session = made(first, second)
         await session.start()
         sending = asyncio.create_task(session.prompt("one", A_HIGH))
-        await asyncio.sleep(0.02)
+        await loop_idle()
         await session.renew()
         with pytest.raises(Busy):
             await sending

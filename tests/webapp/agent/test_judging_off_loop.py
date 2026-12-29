@@ -3,7 +3,7 @@ import threading
 
 from chitragupta.core.policy.scope import Scope
 from chitragupta.webapp.agent import _approvals as approvals_module
-from tests.webapp.agent.agent_app import eventually
+from tests.webapp.agent.agent_app import eventually, loop_idle
 from tests.webapp.agent.test_session import _patch, _request, made  # noqa: F401
 
 DRAFT = "content/drafts/a.md"
@@ -59,7 +59,7 @@ def test_a_conversation_closed_during_judging_refuses_the_call(made, monkeypatch
         adapter.queue.put_nowait(_patch("r1", DRAFT))
         await held.waiting()
         closing = asyncio.create_task(found.close())
-        await asyncio.sleep(0.02)
+        await loop_idle()
         held.release.set()
         await closing
 

@@ -292,11 +292,14 @@ def test_on_started_is_skipped_when_the_server_never_starts(monkeypatch):
         should_exit = True
 
         def run(self, sockets):
-            time.sleep(0.2)
+            pass
 
     monkeypatch.setattr(_server, "make_server", lambda app, on_stopping=(): FakeServer())
+    before = set(threading.enumerate())
     _server.serve("app", "sock", on_started=lambda: seen.append("opened"))
-    time.sleep(0.2)
+    for watcher in set(threading.enumerate()) - before:
+        watcher.join(5)
+        assert not watcher.is_alive()
     assert seen == []
 
 

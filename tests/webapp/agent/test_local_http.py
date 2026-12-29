@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from chitragupta.webapp.agent import _local_http
+from tests.webapp.agent.agent_app import loop_idle
 
 PASSWORD = "s3cret-pass"
 WAIT = 10
@@ -148,7 +149,7 @@ def _stream(server, client=None):
         items = [await asyncio.wait_for(got.get(), WAIT) for _ in range(4)]
         if server.hold:
             events.close()
-            await asyncio.sleep(0.1)
+            await loop_idle()
             return items, ended.done(), events
         await asyncio.wait_for(ended, WAIT)
         events.close()

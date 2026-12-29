@@ -13,6 +13,7 @@ from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _jobs, _jobs_buffer, _jobs_job, _jobs_process
 from chitragupta.webapp._jobs import Job, JobRunner
 from tests.document_schemas import mismatch
+from tests.webapp.agent.agent_app import loop_idle
 from tests.webapp.jobs import kit
 from tests.webapp.jobs.kit import argv, drained, kinds, run, until
 
@@ -238,7 +239,7 @@ def test_a_reader_that_leaves_leaves_the_job_running(project, tmp_path):
         job = await runner.start("corpus sync", argv(tmp_path, [{"wait": str(gate)}]))
         reader = runner.attach(job, 0)
         job.readers.discard(reader)
-        await asyncio.sleep(0.3)
+        await loop_idle()
         state = job.state
         gate.touch()
         await job.ended.wait()

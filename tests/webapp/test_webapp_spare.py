@@ -21,6 +21,7 @@ from chitragupta.webapp import _executor, _jobs, _routes, _spare, _spare_worker
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import review_reads
 from tests.webapp import _spare_builders as builders
+from tests.webapp.agent.agent_app import eventually
 from tests.webapp.jobs import kit
 
 PORT = 8123
@@ -548,7 +549,7 @@ def test_a_core_call_answers_while_a_slow_read_runs(held_app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url=BASE, headers=AUTH) as client:
             slow = asyncio.create_task(client.get(path, params={"draft": "content/drafts/x.md"}))
-            await asyncio.sleep(0.2)
+            await eventually(lambda: app.app.state.spares._running)
             started = time.monotonic()
             quick = await _executor.submit(core, threading.current_thread)
             waited = time.monotonic() - started
@@ -594,10 +595,9 @@ def test_a_client_that_leaves_has_its_slow_read_finished_and_dropped(held_app):
     run = spares.run
 
     def watched(fn, kwargs):
-        try:
-            return run(fn, kwargs)
-        finally:
-            finished.set()
+        answer = run(fn, kwargs)
+        finished.set()
+        return answer
 
     spares.run = watched
 
@@ -605,7 +605,7 @@ def test_a_client_that_leaves_has_its_slow_read_finished_and_dropped(held_app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url=BASE, headers=AUTH) as client:
             left = asyncio.create_task(client.get(path, params={"draft": "content/drafts/x.md"}))
-            await asyncio.sleep(0.2)
+            await eventually(lambda: spares._running)
             left.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await left

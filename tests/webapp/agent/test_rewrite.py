@@ -18,7 +18,7 @@ from chitragupta.webapp.agent.adapter import Background, Echoed, Unprompted
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.conftest import write_preferences
 from tests.document_schemas import mismatch
-from tests.webapp.agent.agent_app import eventually
+from tests.webapp.agent.agent_app import eventually, loop_idle
 from tests.webapp.agent.rewrite_kit import OTHER, REPLY, WORDS, Kit, end, new, ran, said, text
 from tests.webapp.agent.test_session import _patch, _request, made  # noqa: F401
 from tests.webapp.agent.test_session_tokens import _made
@@ -642,7 +642,7 @@ def test_the_end_waits_for_the_check(slow):
         held = await kit.begin()
         await kit.say(text(REPLY), end())
         renewing = asyncio.ensure_future(kit.session.renew())
-        await asyncio.sleep(0.05)
+        await loop_idle()
         assert not renewing.done()
         gate.set()
         await renewing
@@ -724,7 +724,7 @@ def test_a_forgotten_thread_does_not_come_back(slow):
         kit.session.forget([first, "0" * 16])
         await kit.say(text(REPLY), end())
         gate.set()
-        await asyncio.sleep(0.05)
+        await loop_idle()
         assert kit.session.threads([first]) == []
         with pytest.raises(NotFound, match=GONE):
             await kit.session.refine(first, None, None)
