@@ -1,0 +1,235 @@
+"""One finding of a read-through: whether it may be shown, where it is, and the id a re-read keeps.
+A finding naming a citekey the ledger does not hold is never shown, however the key is written; no
+key is repaired or guessed.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, TypedDict
+
+from chitragupta.core.draft import citation_gate, quotes, spec, unit
+from chitragupta.core.draft.dossier import DossierError, _glossary
+from chitragupta.core.draft.registry import _terms
+from chitragupta.core.profile import term_key
+from chitragupta.core.review import _ids
+from chitragupta.core.wording import one_line
+from chitragupta.core.review._claim_span import ClaimSpan, span_at
+from chitragupta.core.review._feedback_checks import LeftOut, named
+from chitragupta.core.review._reader_places import place_of
+from chitragupta.core.review._taught import Taught
+
+Kind = Literal["wording", "correction"]
+KINDS = ("wording", "correction")
+
+
+class ReaderFinding(TypedDict):
+    id: str
+    kind: Kind
+    card: str
+    section: str | None
+    # The place's first line and its span; quote and place are the draft's own words.
+    line: int
+    span: ClaimSpan
+    place: str
+    quote: str
+    term: str | None
+    # The card line a wording finding breaks; a correction breaks none.
+    rule: str | None
+    why: str
+    fix: str
+
+
+class GlossaryLine(TypedDict):
+    term: str
+    definition: str
+    unit: str
+    title: str
+    sentence: str
+
+
+@dataclass(frozen=True)
+class Place:
+    draft: Path
+    text: str
+    card: str
+    citable: set[str]
+    section: str | None = None
+    first: int = 1
+    last: int | None = None
+
+    @property
+    def latex(self) -> bool:
+        return citation_gate.is_latex(self.draft)
+
+
+def finding_id(
+    kind: Kind, card: str, section: str | None, place: str, term: str | None, quote: str
+) -> str:
+    return _ids.finding_id(
+        "reader",
+        f"reader-{kind}",
+        section or "",
+        card if kind == "wording" else "",
+        one_line(place),
+        term_key(term) if term else one_line(quote),
+    )
+
+
+def _text(said: Mapping, key: str, *, needed: bool = True) -> str | None:
+    value = said.get(key)
+    if value is None and not needed:
+        return None
+    if not isinstance(value, str) or (needed and not value.strip()):
+        raise LeftOut(f"its `{key}` is missing, empty or not text; give the {key} as text.")
+    return value.strip() or None
+
+
+def _named(texts: list[str | None], citable: set[str]) -> None:
+    for key in (key for text in texts for key in named(text or "")):
+        if key not in citable:
+            raise LeftOut(f"it names {key}, which is not a parsed paper in the ledger.")
+
+
+def _located(quote: str, at: Place) -> tuple[int, int]:
+    found = quotes.find(at.text, quote)
+    if not found:
+        raise LeftOut("its quote is not in the draft as written.")
+    if len(found) > 1:
+        raise LeftOut(f"its quote is in the draft {len(found)} times; quote more of the sentence.")
+    span = span_at(at.text, *found[0])
+    if span["from_line"] < at.first or (at.last is not None and span["to_line"] > at.last):
+        raise LeftOut("its quote is outside the section.")
+    return found[0]
+
+
+def checked(said: Mapping, at: Place) -> ReaderFinding:
+    """Raises `LeftOut`, saying what to correct, when `said` may not be shown."""
+    if not isinstance(said, Mapping):
+        raise LeftOut("it is not an object holding kind, quote, why and fix.")
+    kind = said.get("kind")
+    if kind not in KINDS:
+        raise LeftOut('its `kind` is missing or unknown; give "wording" or "correction".')
+    quote, why, fix = (_text(said, key) for key in ("quote", "why", "fix"))
+    term = _text(said, "term", needed=False)
+    rule = _text(said, "rule") if kind == "wording" else None
+    _named([why, fix, term, rule], at.citable)
+    start, end = _located(quote, at)
+    first, last = place_of(at.text, start, end, latex=at.latex)
+    span = span_at(at.text, first, last)
+    return ReaderFinding(
+        id=finding_id(kind, at.card, at.section, at.text[first:last], term, at.text[start:end]),
+        kind=kind,
+        card=at.card,
+        section=at.section,
+        line=span["from_line"],
+        span=span,
+        place=at.text[first:last],
+        quote=at.text[start:end],
+        term=term,
+        rule=rule,
+        why=why,
+        fix=fix,
+    )
+
+
+def _overlap(one: ReaderFinding, other: ReaderFinding) -> bool:
+    """By position in the place; by containment when a quote is not found in it."""
+    place = one_line(one["place"])
+    first, second = (one_line(f["quote"]) for f in (one, other))
+    here, there = quotes.find(place, first), quotes.find(place, second)
+    if not (here and there):
+        return first in second or second in first
+    return any(a < d and c < b for a, b in here for c, d in there)
+
+
+def same(a: ReaderFinding, b: ReaderFinding) -> bool:
+    if a["kind"] != b["kind"] or one_line(a["place"]) != one_line(b["place"]):
+        return False
+    if a["kind"] == "wording" and a["card"] != b["card"]:
+        return False
+    if a["term"] and b["term"]:
+        return term_key(a["term"]) == term_key(b["term"])
+    return not a["term"] and not b["term"] and _overlap(a, b)
+
+
+def _handed(new: list[ReaderFinding], earlier: list[ReaderFinding]) -> dict[int, str]:
+    """An earlier finding's own id first, so a finding that did not change keeps it."""
+    handed: dict[int, str] = {}
+    free = list(earlier)
+    for exact in (True, False):
+        for index, found in enumerate(new):
+            ids = (e for e in free if same(found, e) and (e["id"] == found["id"] or not exact))
+            match = None if index in handed else next(ids, None)
+            if match:
+                handed[index] = match["id"]
+                free.remove(match)
+    return handed
+
+
+def _unused(wanted: str, used: set[str]) -> str:
+    candidate, number = wanted, 0
+    while candidate in used:
+        number += 1
+        candidate = _ids.finding_id(wanted, number)
+    used.add(candidate)
+    return candidate
+
+
+def carried(new: list[ReaderFinding], earlier: list[ReaderFinding]) -> list[ReaderFinding]:
+    handed = _handed(new, earlier)
+    used = {e["id"] for e in earlier} | set(handed.values())
+    return [
+        {**found, "id": handed[index] if index in handed else _unused(found["id"], used)}
+        for index, found in enumerate(new)
+    ]
+
+
+def _title(book: str, unit_id: str) -> str:
+    try:
+        titles = {entry["id"]: entry["title"] for entry in unit.acceptance_units(Path(book))}
+    except (unit.UnitError, spec.SpecError, OSError, UnicodeDecodeError) as exc:
+        raise LeftOut(f"the outline of {book} cannot be read: {exc}") from exc
+    return titles.get(unit_id, unit_id)
+
+
+def _chapter(unit_id: str, earlier: Taught) -> Path:
+    paths = {Path(each).stem: Path(each) for each in earlier["drafts"]}
+    if unit_id not in paths:
+        raise LeftOut(f"{unit_id} is not an earlier chapter of this book; give its unit id.")
+    return paths[unit_id]
+
+
+def _lacking(path: Path, term: str, title: str) -> str:
+    try:
+        text = path.read_text(encoding="utf-8")
+        rows = _glossary.glossary_entries(path)
+    except (DossierError, OSError, UnicodeDecodeError) as exc:
+        raise LeftOut(f"{title} cannot be read: {exc}") from exc
+    if _terms.term_key(term) in {_terms.term_key(row.term) for row in rows}:
+        raise LeftOut(f"{title} already has {term} in its glossary.")
+    return text
+
+
+def glossary_line(said: Mapping, earlier: Taught) -> GlossaryLine:
+    """Raises `LeftOut` unless the sentence is in the earlier chapter once and its glossary lacks
+    the term.
+    """
+    if not isinstance(said, Mapping):
+        raise LeftOut("it is not an object holding term, unit, sentence and definition.")
+    term, unit_id, sentence, definition = (
+        _text(said, key) for key in ("term", "unit", "sentence", "definition")
+    )
+    path = _chapter(unit_id, earlier)
+    title = _title(earlier["book"] or "", unit_id)
+    text = _lacking(path, term, title)
+    found = quotes.find(text, sentence)
+    if len(found) != 1:
+        raise LeftOut(f"its sentence is in {title} {len(found)} times; it must be there once.")
+    return GlossaryLine(
+        term=term,
+        definition=one_line(definition),
+        unit=unit_id,
+        title=title,
+        sentence=text[slice(*found[0])],
+    )
