@@ -44,10 +44,10 @@ _WEAK_ENDING_RE = re.compile(
 def _prose(draft: Path, text: str) -> str:
     """Every offset is unchanged."""
     latex = citation_gate.is_latex(draft)
-    prose = citation_gate._blank_code(text, latex=latex)
+    prose = citation_gate._blank_code(text, latex=True) if latex else structure.code_blanked(text)
     for start, end in style_quotes.spans(prose, latex=latex):
         prose = blank_span(prose, start, end)
-    return prose if latex else structure.without_references(prose)
+    return prose if latex else blank_span(prose, *structure.reference_span(text))
 
 
 def _finding(rule: str, match: str, line: int, message: str) -> dict:
@@ -97,18 +97,19 @@ def _citation_as_subject(text: str, prose: str) -> "list[dict]":
     return found
 
 
-def _last_section_start(draft: Path, prose: str) -> int:
-    """Its offset: a `\\section`, or a `##` that is not underlined."""
+def _last_section_start(draft: Path, text: str, prose: str) -> int:
+    """Its offset: a `\\section`, or a `##` that is not underlined, outside what `prose` blanks."""
     if citation_gate.is_latex(draft):
-        starts = [e.at for e in structure.read(prose, latex=True) if e.command == "section"]
+        starts = [e.at for e in structure.read(text, latex=True) if e.command == "section"]
     else:
-        headings = [each for each in structure.read(prose) if each.kind == "hash"]
-        starts = [each.at for each in headings if each.level == 2 and each.text.strip()]
-    return starts[-1] if starts else 0
+        headings = [each for each in structure.read(text) if each.kind == "hash"]
+        headings = [each for each in headings if prose[each.start : each.end].strip()]
+        starts = [each.at for each in headings if each.level == 2]
+    return next((at for at in reversed(starts) if not prose[at].isspace()), 0)
 
 
 def _weak_ending(draft: Path, text: str, prose: str) -> "list[dict]":
-    offset = _last_section_start(draft, prose)
+    offset = _last_section_start(draft, text, prose)
     return [
         _finding(
             "weak-ending",

@@ -5,7 +5,8 @@ scope.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import citation_gate, style_captions, style_elements
+from chitragupta.core.draft import style_captions, style_elements
+from chitragupta.core.markup import structure
 from chitragupta.core.draft.render_output import _paths, _tables
 
 RULES = {
@@ -155,14 +156,15 @@ def findings(draft: Path) -> "list[dict]":
     if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
         return []
     # Blanked in place, so a tutorial's example table is not reported and line numbers stay true.
-    text = citation_gate._blank_code(draft.read_text(encoding="utf-8"))
+    source = draft.read_text(encoding="utf-8")
+    text = structure.code_blanked(source)
     tables = _tables.tables(text)
     found = (
         _uncaptioned(text, tables)
         + style_elements.id_problems(RULES, tables, "table", "tab")
         + style_elements.reference_problems(
             RULES,
-            text,
+            source,
             tables,
             _tables.references(text),
             "table",

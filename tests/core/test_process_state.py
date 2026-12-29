@@ -62,6 +62,7 @@ REGISTER = {
     ("corpus/retrieval/passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("corpus/retrieval/spelling.py", "_MEMO"): MEMO_BY_INDEX,
     ("markup/_shown.py", "markdown_views"): PURE,
+    ("markup/_shown.py", "tex_shown"): PURE,
     ("markup/structure.py", "_read"): PURE,
     ("overlap/doc_index.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,

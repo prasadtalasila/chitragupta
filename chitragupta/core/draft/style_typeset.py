@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.markup import code_regions, structure
-from chitragupta.core.draft import citation_gate, style_elements, style_quotes
+from chitragupta.core.draft import style_elements, style_quotes
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of
 
@@ -125,7 +125,7 @@ def findings(draft: Path) -> "list[dict]":
         )
     # Width runs on the original text; the URL check on a blanked copy, with URL-only spans'
     # backticks spaced out first so they stay visible.
-    prose = citation_gate._blank_code(_URL_ONLY_SPAN_RE.sub(r" \1 ", text))
+    prose = structure.code_blanked(_URL_ONLY_SPAN_RE.sub(r" \1 ", text))
     found = _bare_urls(prose, text) + _wide_code_lines(
         structure.code_bodies(text),
         "A fenced block renders as LaTeX `verbatim`, which wraps only because "

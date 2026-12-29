@@ -91,7 +91,7 @@ def pieces(text: str) -> set[str]:
         for piece, starts in _STARTS:
             if heading.startswith(starts):
                 found.add(piece)
-    code = structure.code_rows(text)
+    code = structure.code_rows("\n".join(lines))
     if any(_BOLD_OBJECTIVES.match(line) for row, line in enumerate(lines, 1) if row not in code):
         found.add(OBJECTIVES)
     if _spans(lines):

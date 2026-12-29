@@ -132,12 +132,31 @@ def test_lines_are_counted_past_a_form_feed():
         ("# A\n\n## References\n\nx\n\n### B\n\n## References\n", (2, 6)),
         ("# A\n\n##References\n\nx\n", (2, 5)),
         ("# A\n\n<!--\n## References\n-->\n\nReferences\n---\n\nx\n", (6, 10)),
-        ("# A\n\n  ## References\n\nx\n", None),
+        ("# A\n\n ## References\n\nx\n\n## B\n", (2, 6)),
+        ("# A\n\n   ##Bibliography {-}\n\nx\n", (2, 5)),
+        ("# A\n\n    ## References\n\nx\n", None),
+        ("# A\n\n```\n  ## References\n```\n", None),
+        ("<!--\n  ## References\n-->\n", None),
+        ("---\na: b\n  ## References\n---\n\nx\n", None),
+        ("- a\n\n  ## References\n", None),
+        ("- a\n  - b\n\n   ## References\n", None),
+        ("- a\n\nx\n\n  ## References\n", (4, 5)),
+        ("1. a\n\n  ## References\n", (2, 3)),
+        ("-     a\n\n  ## References\n", None),
         ("", None),
     ],
 )
 def test_the_reference_list_is_the_first_section_so_titled(text, span):
     assert structure.references(text) == span
+
+
+@pytest.mark.parametrize("line", ["  ## References", "##References"])
+def test_what_only_opens_the_list_is_a_heading_for_nothing_else(line):
+    text = f"# A\n\n{line}\n\nx\n"
+    assert structure.markdown_rows(text) == {0: "A"}
+    assert structure.sections_titled(text.replace("References", "Other"), "Other".__eq__) == (
+        [(2, 5)] if line.startswith("#") else []
+    )
 
 
 def test_without_references_blanks_the_list_and_keeps_every_offset():

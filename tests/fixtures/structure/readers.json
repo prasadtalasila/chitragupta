@@ -1370,8 +1370,18 @@
   "md: 2 leading spaces": {
    "text": "# D\n\n## One\n\nA claim is made.\n\n  ## References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
    "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
     "coverage",
-    "outline"
+    "fragment",
+    "outline",
+    "registry",
+    "section_start",
+    "verbatim"
    ]
   },
   "md: ## References and notes": {

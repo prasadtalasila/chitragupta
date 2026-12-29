@@ -8,7 +8,6 @@ Verses` is untouched), and only level-1 headings are read.
 
 import re
 
-from chitragupta.core.draft import citation_gate
 from chitragupta.core.markup import structure
 
 # Unanchored: shared with `style_headings.py`, so a heading this drops is one that check reports
@@ -24,10 +23,10 @@ def unnumbered(text: str, latex: bool = False) -> str:
     is never rewritten. In LaTeX a backtick is an open quote, so `latex` picks the blanking rules.
     Only a braced title is rewritten: the short one is the author's contents line.
     """
-    scannable = citation_gate._blank_code(text, latex=latex)
-    starts = [each.start for each in structure.chapters(scannable, latex=latex)]
+    scannable = structure.tex_shown(text) if latex else structure.code_blanked(text)
+    starts = [each.start for each in structure.chapters(text, latex=latex)]
     if not latex:
-        titles = (each for each in structure.read(scannable) if each.kind == "hash")
+        titles = (each for each in structure.read(text) if each.kind == "hash")
         starts += [each.start for each in titles if each.level == 1]
     found = (SELF_NUMBERED_TITLE.match(scannable, start) for start in starts)
     cuts = sorted(each.span() for each in found if each)

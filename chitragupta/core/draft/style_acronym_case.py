@@ -41,8 +41,9 @@ def _tolerated(text: str, match: re.Match, expansion: str, headings: list[int]) 
 def _prose(draft: Path) -> str:
     """Offsets are kept."""
     text = draft.read_text(encoding="utf-8")
-    latex = citation_gate.is_latex(draft)
-    return acronyms.before_references(citation_gate._blank_code(text, latex=latex), latex=latex)
+    if citation_gate.is_latex(draft):
+        return citation_gate._blank_code(text, latex=True)
+    return structure.code_blanked(text)[: structure.reference_span(text)[0]]
 
 
 def _heading_lines(text: str, latex: bool) -> list[int]:
@@ -60,10 +61,10 @@ def findings(draft: Path) -> list[dict]:
     """One per distinct (acronym, phrase), at its first line; a quotation keeps its source's
     case.
     """
+    source, latex = draft.read_text(encoding="utf-8"), citation_gate.is_latex(draft)
     text = _prose(draft)
-    latex = citation_gate.is_latex(draft)
     quotes = style_quotes.spans(text, latex=latex)
-    headings = _heading_lines(text, latex)
+    headings = _heading_lines(source, latex)
     found: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for acronym, expansion in acronyms.load_vocabulary().items():

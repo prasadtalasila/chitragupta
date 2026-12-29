@@ -5,7 +5,7 @@ no Check yourself block. A person decides: a section may rightly need no check.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import apparatus, citation_gate, dossier, style_elements
+from chitragupta.core.draft import apparatus, dossier, style_elements
 from chitragupta.core.draft.render_output._check_blocks import has_check_block
 from chitragupta.core.draft.render_output._tables import line_of
 from chitragupta.core.markup import structure
@@ -47,12 +47,16 @@ def _pattern(term: str) -> "re.Pattern[str]":
 
 def _sections(text: str) -> "list[tuple[str, int, str]]":
     """`(title, heading offset, body)`; deeper headings stay inside the section above them."""
-    scannable = citation_gate._blank_code(text, latex=False)
-    headings = [each for each in structure.read(scannable) if each.kind == "hash"]
-    headings = [each for each in headings if each.level == 2 and each.text.strip()]
+    scannable = structure.code_blanked(text)
+    headings = [each for each in structure.read(text) if each.kind == "hash" and each.level == 2]
+    headings = [each for each in headings if scannable[each.start : each.end].strip()]
     ends = [each.at for each in headings[1:]] + [len(text)]
     return [
-        (_ATTRIBUTES.sub("", each.text, count=1), each.at, scannable[each.end : end])
+        (
+            _ATTRIBUTES.sub("", scannable[each.start : each.end], count=1),
+            each.at,
+            scannable[each.end : end],
+        )
         for each, end in zip(headings, ends)
     ]
 

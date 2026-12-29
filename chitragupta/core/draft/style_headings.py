@@ -7,7 +7,7 @@ would authorise `agenda-reviser` to edit a heading doing its job.
 
 from pathlib import Path
 
-from chitragupta.core.draft import citation_gate, style_elements
+from chitragupta.core.draft import style_elements
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._chapter_number import SELF_NUMBERED_TITLE
 from chitragupta.core.draft.render_output._tables import line_of
@@ -22,11 +22,8 @@ def findings(draft: Path) -> "list[dict]":
     if draft.suffix.lower() in _paths._MARKDOWN_SUFFIXES:
         return []
     text = draft.read_text(encoding="utf-8")
-    # A chapter command in `verbatim` is a sample. Offsets are preserved, so the title is read back
-    # from the original text.
-    scannable = citation_gate._blank_code(text, latex=True)
     found = []
-    for heading in structure.chapters(scannable, latex=True):
+    for heading in structure.chapters(text, latex=True):
         # Up to the first brace, which is as much as the report shows.
         title = text[heading.start : heading.end].split("}")[0]
         if not SELF_NUMBERED_TITLE.match(title):

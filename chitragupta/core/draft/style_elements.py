@@ -31,8 +31,9 @@ def section_starts(text: str) -> "list[int]":
     """1-based. Empty for a draft with no headings, which `section_of` treats as one section 0. An
     underlined heading starts none.
     """
+    words = structure.code_blanked(text)
     headings = [each for each in structure.read(text) if each.kind == "hash"]
-    return [each.line for each in headings if each.text.strip()]
+    return [each.line for each in headings if words[each.start : each.end].strip()]
 
 
 def section_of(line: int, starts: "list[int]") -> int:

@@ -19,12 +19,16 @@ def _uses(body: str, terms: "tuple[str, ...]") -> bool:
     return any(re.search(rf"(?<!\w){re.escape(term)}(?!\w)", body, re.IGNORECASE) for term in terms)
 
 
-def _ends(text: str, latex: bool) -> "list[structure.Heading]":
+def _words(heading: structure.Heading, scannable: str) -> str:
+    return scannable[heading.start : heading.end].strip()
+
+
+def _ends(text: str, scannable: str, latex: bool) -> "list[structure.Heading]":
     """What ends a section: a chapter does and is none; a LaTeX `\\paragraph` does not."""
     headings = structure.read(text, latex=latex)
     if latex:
         return [each for each in headings if each.command != "paragraph"]
-    return [each for each in headings if each.kind == "hash" and each.text.strip()]
+    return [each for each in headings if each.kind == "hash" and _words(each, scannable)]
 
 
 def findings(draft: Path) -> "list[dict]":
@@ -33,12 +37,12 @@ def findings(draft: Path) -> "list[dict]":
         return []
     text = draft.read_text(encoding="utf-8")
     latex = citation_gate.is_latex(draft)
-    scannable = citation_gate._blank_code(text, latex=latex)
-    others = _ends(scannable, latex)
+    scannable = structure.tex_shown(text) if latex else structure.code_blanked(text)
+    others = _ends(text, scannable, latex)
     headings = [each for each in others if each.level > 1 and each.closed]
     found = []
     for index, heading in enumerate(headings):
-        title = heading.text.strip()
+        title = _words(heading, scannable)
         if structure.is_reference_title(title):
             continue
         if _GLOSSARY.match(title) and index == len(headings) - 1:

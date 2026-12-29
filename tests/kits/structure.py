@@ -5,7 +5,6 @@ from pathlib import Path
 from chitragupta.core import acronyms
 from chitragupta.core.draft import (
     apparatus,
-    citation_gate,
     dossier,
     draft_title,
     references_section,
@@ -72,13 +71,17 @@ def _matches(findings):
 
 
 def _elements(draft):
-    starts = style_elements.section_starts(citation_gate._blank_code(draft.text))
+    starts = style_elements.section_starts(draft.text)
     return _any(draft.lines[number - 1] for number in starts)
 
 
 def _weak_ending(draft):
     prose = style_argument._prose(draft.path, draft.text)
-    line = prose[style_argument._last_section_start(draft.path, prose) :].split("\n")[0].strip()
+    line = (
+        prose[style_argument._last_section_start(draft.path, draft.text, prose) :]
+        .split("\n")[0]
+        .strip()
+    )
     return TITLE in line and line.startswith(("##", "\\section"))
 
 

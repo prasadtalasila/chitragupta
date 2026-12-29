@@ -529,7 +529,7 @@ purpose:
 | In the draft | Pandoc | Here |
 | --- | --- | --- |
 | `## Title` right under a prose or list line | Text | A heading: the author meant one, and dropping it would join two sections |
-| `##References`, with no space | Text | Opens the reference list, or a second list would be written below it |
+| `##References`, with no space, or `  ## References`, with one to three spaces before it | Text | Opens the reference list, or a second list would be written below it. It is a heading for nothing else, and in a list item it is text |
 | An underlined title | A heading | A heading for the outline, `draft diff` and the reference list only |
 | A heading in a block quote or a list item, or with seven `#`s | A heading | Not one |
 | `\section{Title}` in Markdown | Raw LaTeX, which the PDF prints as a heading | A heading for the outline and the review reports |

@@ -16,7 +16,7 @@ from typing import Literal
 from chitragupta.core.markup import code_regions
 from chitragupta.core.markup._latex_cites import WS
 from chitragupta.core.markup._markdown_lines import _SETEXT_RE
-from chitragupta.core.markup._markdown_openers import FENCE_RE
+from chitragupta.core.markup._markdown_openers import FENCE_RE, ITEM_RE
 from chitragupta.core.markup._shown import markdown_views, tex_shown
 from chitragupta.core.markup.tex_comments import strip_comments
 
@@ -42,7 +42,8 @@ _COMMAND = r"\\(chapter|(?:sub){0,2}section|paragraph)\*?"
 _OPTION = r"\[(?:[^\]{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\]"
 _COMMAND_RE = re.compile(rf"{_COMMAND}(?:{WS}{_OPTION})?{WS}\{{")
 _HASH_RE = re.compile(r"(#{1,6})[ \t]+(.*)")
-_UNSPACED_RE = re.compile(r"#{1,6}([^\s#].*)")
+# What misses being a heading by its spaces alone.
+_NEARLY_RE = re.compile(r"( {0,3})#{1,6}(?!#)[ \t]*(\S.*)")
 # One line asked alone, by a caller that holds no more than the line; parts of a larger pattern.
 HASH_LINE = r"#{1,6}[ \t]"
 TEX_LINE = rf"[ \t]*{_COMMAND.replace('(chapter', '(?:chapter')}[ \t]*(?:{_OPTION}[ \t]*)?\{{"
@@ -95,6 +96,13 @@ class _Rows:
 def blank_span(text: str, start: int, end: int) -> str:
     """Newlines are kept."""
     return text[:start] + re.sub(r"[^\n]", " ", text[start:end]) + text[end:]
+
+
+def code_blanked(text: str) -> str:
+    """A Markdown text with its code blanked, as `citation_gate._blank_code` does it, from the scan
+    `read` shares: a caller that asks both pays once.
+    """
+    return markdown_views(text)[0]
 
 
 def _closing(text: str, at: int, stop: int) -> "int | None":
@@ -230,20 +238,45 @@ def markdown_rows(text: str) -> dict[int, str]:
     """Each Markdown heading's row, from 0, and its words outside code. A heading with none is left
     out, and so is raw LaTeX.
     """
-    plain, _ = markdown_views(text)
+    plain = code_blanked(text)
     words = {each.line - 1: plain[each.start : each.end] for each in read(text) if not each.command}
     return {row: said.strip() for row, said in words.items() if said.strip()}
 
 
+def _in_item(shown: list[str], row: int) -> bool:
+    """Whether an indented line stands in a list item: under a marker, with nothing between them
+    that is indented less than the line but another marker.
+    """
+    indent = len(shown[row]) - len(shown[row].lstrip(" "))
+    for line in reversed(shown[:row]):
+        rest = line.lstrip(" ")
+        margin = len(line) - len(rest)
+        if not rest.strip() or margin >= indent:
+            continue
+        marker = ITEM_RE.match(rest)
+        if marker:
+            gap = len(rest) - marker.end() - len(rest[marker.end() :].lstrip(" "))
+            if margin + marker.end() + (gap if gap <= 4 else 1) <= indent:
+                return True
+        indent = margin
+        if not indent:
+            break
+    return False
+
+
 def sections_titled(text: str, opens: Callable[[str], bool]) -> list[tuple[int, int]]:
     """Rows from 0, `[start, end)`, of each Markdown section whose title `opens` accepts, up to the
-    next heading of any level. `##References`, which pandoc reads as text, counts: not finding it
-    would add a second list below it.
+    next heading of any level. `##References` and one with up to three spaces before it, which
+    pandoc reads as text, open the reference list: not finding it would add a second one below it.
     """
     shown, rows = _Rows(text).cut(markdown_views(text)[1]), markdown_rows(text)
     starts = {row for row, title in rows.items() if opens(title)}
-    unspaced = {row: _UNSPACED_RE.match(line) for row, line in enumerate(shown)}
-    starts |= {row for row, found in unspaced.items() if found and opens(found.group(1))}
+    for row, line in enumerate(shown):
+        near = None if row in rows else _NEARLY_RE.match(line)
+        if near and opens(near.group(2)):
+            indent = len(near.group(1))
+            if not indent or (is_reference_title(near.group(2)) and not _in_item(shown, row)):
+                starts.add(row)
     ends = sorted(rows)
     found = []
     for start in sorted(starts):

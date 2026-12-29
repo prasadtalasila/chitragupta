@@ -27,23 +27,26 @@ def _blanked(text: str, spans: "list[tuple[int, int]]") -> str:
     return "".join(chars)
 
 
+@lru_cache(maxsize=32)
 def tex_shown(text: str) -> str:
     """LaTeX with its comments and its verbatim and comment environments blanked, whichever opens
     first winning, as in TeX: a commented `\\begin{verbatim}` hides nothing. Offsets are kept.
     """
-    spans, at, endless = [], 0, set()
-    while token := _TEX_INERT_RE.search(text, at):
-        at = token.end()
-        if _BEGIN_RE.match(token.group()):
+    spans, endless = [], set()
+    tokens = _TEX_INERT_RE.finditer(text)
+    while token := next(tokens, None):
+        if token.lastgroup == "esc":
+            continue
+        end = token.end()
+        if _BEGIN_RE.match(text, token.start()):
             name = token.group()[len("\\begin{") : -1].rstrip("*")
-            end = None if name in endless else _ENDS[name].search(text, at)
-            if end is None:
+            closed = None if name in endless else _ENDS[name].search(text, end)
+            if closed is None:
                 endless.add(name)
                 continue
-            at = end.end()
-        elif token.group("esc"):
-            continue
-        spans.append((token.start(), at))
+            end = closed.end()
+            tokens = _TEX_INERT_RE.finditer(text, end)
+        spans.append((token.start(), end))
     return _blanked(text, spans)
 
 

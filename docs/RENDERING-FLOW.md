@@ -222,9 +222,10 @@ untitled list at the end.
 `core/markup/structure.py` finds the section by its title (References,
 Bibliography, Works cited), numbered or not, under a `#` heading or an
 underlined one, so `draft references` replaces a hand-titled
-`## Bibliography` too. A heading inside a comment, or with spaces before
-its `#`, opens no list. The section ends at the next heading of either
-kind. The uncited-prose report, the style checks, the acronym
+`## Bibliography` too. One written `##References`, or with up to three
+spaces before it, opens the list as well, though pandoc reads it as
+text; one inside a comment, code or a list item does not. The section
+ends at the next heading of either kind. The uncited-prose report, the style checks, the acronym
 suggestions and the book's registries ask the same function.
 
 `thesis-chapter-writer` skips the step: `draft references` refuses a

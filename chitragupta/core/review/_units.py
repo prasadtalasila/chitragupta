@@ -198,7 +198,7 @@ def units(text: str, kind: str, *, latex: bool = False) -> list[Unit]:
         raise ValueError(f"Unknown unit kind {kind!r}; expected one of {sorted(KINDS)}.")
     # LaTeX pre-blanks verbatim only: Markdown's rules would read a backtick quote as code, and `%`
     # stays for `_declaration`'s markers.
-    blanked = code_regions.blank_latex_verbatim(text) if latex else citation_gate._blank_code(text)
+    blanked = code_regions.blank_latex_verbatim(text) if latex else structure.code_blanked(text)
     lines = blanked.splitlines()
     if kind == "document":
         prose = _prose(lines)
@@ -208,6 +208,6 @@ def units(text: str, kind: str, *, latex: bool = False) -> list[Unit]:
         return [unit for unit in found if unit is not None]
     # An underlined heading opens no unit.
     headings = {
-        each.line for each in structure.read(blanked, latex=latex) if each.kind != "underlined"
+        each.line for each in structure.read(text, latex=latex) if each.kind != "underlined"
     }
     return [_section(at, block, latex) for at, block in _sections(lines, headings)]
