@@ -1,7 +1,7 @@
 """The incremental term-frequency cache `retrieval.search` builds its BM25 index from.
 
 `read_only_index` is the same assembly without the write, for callers that must not change the
-cache. `retrieval.py` imports `_load_index` at its bottom to avoid a circular import.
+cache. The package imports `_load_index` at its bottom to avoid a circular import.
 """
 
 from collections.abc import Iterator
@@ -11,7 +11,7 @@ from contextvars import ContextVar
 from chitragupta.core.corpus import _tokens
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
-from chitragupta.core.draft._json_cache import MemoisedJson
+from chitragupta.core.corpus.retrieval._json_cache import MemoisedJson
 
 # Bump when the rule for what a parsed file's text counts as changes while the file stays
 # byte-identical, which `_fingerprint` cannot see. Tokenizer edits move it automatically. The

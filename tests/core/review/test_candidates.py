@@ -7,7 +7,7 @@ from chitragupta.core import config, review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
-from chitragupta.core.draft.retrieval import SearchResult
+from chitragupta.core.corpus.retrieval import SearchResult
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.review import _coverage_passage, _coverage_run, citation_coverage
 from chitragupta.core.review.candidates import build_candidates

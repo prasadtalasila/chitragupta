@@ -1,4 +1,5 @@
-from chitragupta.core.draft import acronyms, style_acronym_drift
+from chitragupta.core import acronyms
+from chitragupta.core.draft import style_acronym_drift
 from chitragupta.core.draft import dossier
 from tests.conftest import content_draft
 

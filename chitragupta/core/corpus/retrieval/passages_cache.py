@@ -1,12 +1,12 @@
-"""The incremental cache for the passage-level BM25 index. Separate from `retrieval_cache.py`: this
+"""The incremental cache for the passage-level BM25 index. Separate from `cache.py`: this
 one is invalidated by the passage sidecar, that one by the parsed `.txt`.
 """
 
-from chitragupta.core.draft import _reference_cut
+from chitragupta.core.corpus.passages import _reference_cut
 from chitragupta.core.corpus import _tokens, passages
 from chitragupta.core import config
-from chitragupta.core.draft._json_cache import MemoisedJson
-from chitragupta.core.draft.retrieval import _tokenize
+from chitragupta.core.corpus.retrieval._json_cache import MemoisedJson
+from chitragupta.core.corpus.retrieval import _tokenize
 
 # Headings and titles are left out: length normalization lets a short heading matching the query
 # outrank every real paragraph.

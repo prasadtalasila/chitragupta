@@ -8,7 +8,10 @@ once, by the acronym.
 from typing import NamedTuple
 
 from chitragupta.core import events
-from chitragupta.core.draft import retrieval_expansion, retrieval_spelling
+from chitragupta.core.corpus.retrieval import (
+    expansion as retrieval_expansion,
+    spelling as retrieval_spelling,
+)
 
 ACRONYM = "acronym"
 SPELLING = "spelling"

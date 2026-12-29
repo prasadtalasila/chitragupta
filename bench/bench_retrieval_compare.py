@@ -28,7 +28,8 @@ sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
 from chitragupta.core.corpus import passages  # noqa: E402
-from chitragupta.core.draft import retrieval, retrieval_scoring  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
+from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring  # noqa: E402
 
 # #762's field-weight grid, shared by the two scripts that score BM25
 # against a ground truth (bench_retrieval_keyword_selfretrieval.py and
@@ -131,7 +132,7 @@ def arm_table_field(tag):
     both are demonstrably real. Called by every script that runs
     FIELD_WEIGHT_GRID, before its first arm."""
     from chitragupta.core.corpus import ledger
-    from chitragupta.core.draft import retrieval_cache
+    from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 
     index_path = BENCH_DIR / "results" / Path(tag).name / "_table_field_index.json"
     index_path.parent.mkdir(parents=True, exist_ok=True)
@@ -300,7 +301,7 @@ def bm25_row(ground_truth):
         results = retrieval.search(row["query"], k=K_REPORT)
         ranked_by_query[key] = [r.citekey for r in results]
     return {
-        "row": "BM25 (chitragupta/core/draft/retrieval.py)",
+        "row": "BM25 (chitragupta/core/corpus/retrieval/)",
         **score_rows(ranked_by_query, ground_truth),
     }
 

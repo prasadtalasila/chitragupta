@@ -15,7 +15,7 @@ from chitragupta.core.draft.query._passages import (
     Shown,
     by_paper,
 )
-from chitragupta.core.draft.retrieval_passages_cache import passage_stats
+from chitragupta.core.corpus.retrieval.passages_cache import passage_stats
 from chitragupta.core.refusals import NotFound, ToolMissing
 
 SHARED_RUNS = 5

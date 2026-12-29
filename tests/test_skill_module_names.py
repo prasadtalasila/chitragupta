@@ -97,7 +97,7 @@ def test_the_scan_reads_every_root_and_knows_the_moved_modules():
 def test_a_planted_module_name_is_found_and_the_allowed_forms_are_not():
     internal = internal_names()
     planted = (
-        "via chitragupta.retrieval.search(), chitragupta.core.draft.retrieval, "
+        "via chitragupta.retrieval.search(), chitragupta.core.corpus.retrieval, "
         "chitragupta.ledger_refusals.EXIT_UNREADABLE and chitragupta.review.figure_layout"
     )
     assert named_modules(planted, internal) == [

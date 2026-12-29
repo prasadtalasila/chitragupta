@@ -75,13 +75,13 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(BENCH_DIR))
 
-from chitragupta.core.draft import (  # noqa: E402
-    _abstract,
-    retrieval,
-    retrieval_cache,
-    retrieval_passages,
-    retrieval_passages_cache,
-    retrieval_scoring,
+from chitragupta.core.corpus.passages import _abstract  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
+from chitragupta.core.corpus.retrieval import (  # noqa: E402
+    cache as retrieval_cache,
+    passages as retrieval_passages,
+    passages_cache as retrieval_passages_cache,
+    scoring as retrieval_scoring,
 )
 from chitragupta.core.corpus import passages  # noqa: E402
 from chitragupta.core.corpus import ledger  # noqa: E402

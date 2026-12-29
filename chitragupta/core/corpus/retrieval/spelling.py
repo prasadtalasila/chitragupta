@@ -12,7 +12,7 @@ import string
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval_cache
+from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 from chitragupta.core.ledger_citable import citable_items
 
 MIN_LENGTH = 5

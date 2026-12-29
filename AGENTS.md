@@ -394,7 +394,7 @@ enrichment layer is optional and nothing above it needs it.
 
 ## 🔎 Retrieval
 
-`chitragupta/core/draft/retrieval.py` (BM25 over a cached term-frequency index,
+`chitragupta/core/corpus/retrieval/` (BM25 over a cached term-frequency index,
 stdlib-only, no venv or model download needed) is what the genre skills use by
 default. `chitragupta/core/corpus/enrich/embed_index.py`
 (sentence-transformers + Chroma) is a working upgrade path with a matching

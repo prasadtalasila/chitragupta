@@ -13,7 +13,7 @@ from chitragupta.core.draft.query._papers import QueryPaper, passages_of
 from chitragupta.core.draft.query._passages import Mode, ref_of
 from chitragupta.core.draft.query._store import QuerySummary, SavedQuery
 from chitragupta.core.draft.query._summary import DEFAULT_WORDS, check_summary, refuse_length
-from chitragupta.core.draft.retrieval import query_terms
+from chitragupta.core.corpus.retrieval import query_terms
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused

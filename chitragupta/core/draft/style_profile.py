@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core import config, ledger_paths, programs, sentences
-from chitragupta.core.draft import _reference_cut, citation_gate, style_latex, style_profile_scan
+from chitragupta.core.corpus.passages import _reference_cut
+from chitragupta.core.draft import citation_gate, style_latex, style_profile_scan
 from chitragupta.core.corpus import passages
 from chitragupta.core.draft.style_language import PROFILE_FILTER
 from chitragupta.core.refusals import ToolMissing

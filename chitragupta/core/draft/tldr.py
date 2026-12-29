@@ -8,7 +8,7 @@ every read, never stored.
 import json
 from pathlib import Path
 
-from chitragupta.core.draft import _abstract
+from chitragupta.core.corpus.passages import _abstract
 from chitragupta.core import config, results
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger

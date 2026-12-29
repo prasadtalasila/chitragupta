@@ -8,12 +8,12 @@ document. Unlike BM25F, length is not weighted: that would move `avgdl` at any w
 import math
 import sqlite3
 
-from chitragupta.core.draft import _abstract
+from chitragupta.core.corpus.passages import _abstract
 from chitragupta.core.corpus import passages
 from chitragupta.core import config
 
 # `config.RETRIEVAL_FIELD_WEIGHTS` cannot import this (this module imports `config`), so
-# tests/core/draft/test_retrieval_scoring.py pins the two equal; a mismatch would KeyError in
+# tests/core/corpus/test_retrieval_scoring.py pins the two equal; a mismatch would KeyError in
 # `field_deltas`.
 FIELDS = ("title", "abstract")
 
@@ -32,7 +32,7 @@ def field_texts(item: sqlite3.Row) -> dict[str, str]:
 
 
 def field_freqs(item: sqlite3.Row, tokenize) -> dict[str, dict[str, int]]:
-    """`tokenize` is passed in because `retrieval.py` imports this module."""
+    """`tokenize` is passed in because the package imports this module."""
     counts: dict[str, dict[str, int]] = {}
     for name, text in field_texts(item).items():
         freqs: dict[str, int] = {}

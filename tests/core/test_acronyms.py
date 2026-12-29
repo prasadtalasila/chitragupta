@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.draft import acronyms
+from chitragupta.core import acronyms
 from chitragupta.core import config, results
 from tests.conftest import reported
 

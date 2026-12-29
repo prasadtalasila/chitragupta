@@ -1,6 +1,8 @@
 import pytest
 
-from chitragupta.core.draft import acronyms, retrieval, retrieval_expansion
+from chitragupta.core import acronyms
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import expansion as retrieval_expansion
 from chitragupta.core import config
 
 from tests.conftest import reported

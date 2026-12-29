@@ -13,12 +13,12 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from chitragupta.core.ledger_citable import citable_items
-from chitragupta.core.draft import (
-    _reference_cut,
-    retrieval_cache,
-    retrieval_added,
-    retrieval_scoring,
-    retrieval_tables,
+from chitragupta.core.corpus.passages import _reference_cut
+from chitragupta.core.corpus.retrieval import (
+    cache as retrieval_cache,
+    added as retrieval_added,
+    scoring as retrieval_scoring,
+    tables as retrieval_tables,
 )
 from chitragupta.core.corpus import _tokens
 from chitragupta.core import collection_filter, ledger_paths

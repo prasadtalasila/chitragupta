@@ -2,10 +2,11 @@ import pytest
 
 from chitragupta.core import config, refusals
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, retrieval_spelling, retrieve
+from chitragupta.core.draft import dossier, retrieve
+from chitragupta.core.corpus.retrieval import spelling as retrieval_spelling
 
 from tests.conftest import add_citable, reported
-from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
+from tests.core.corpus.test_retrieval_passages import FILLER, paragraph, seeded
 from tests.ledger_faults import damage_past_the_header
 
 

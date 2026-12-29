@@ -5,7 +5,7 @@ whatever `k`, so capping each round and the merge at `k` loses no candidate.
 
 from typing import NamedTuple
 
-from chitragupta.core.draft.retrieval import SearchResult, _query_terms, rank
+from chitragupta.core.corpus.retrieval import SearchResult, _query_terms, rank
 
 # So a long section cannot swamp the sub-theme's own terms. Not measured.
 Y_PREV_MAX_CHARS = 1500

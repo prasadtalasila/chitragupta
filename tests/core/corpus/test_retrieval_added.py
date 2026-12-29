@@ -1,8 +1,10 @@
 import pytest
 
-from chitragupta.core.draft import acronyms, retrieval, retrieval_spelling
+from chitragupta.core import acronyms
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import spelling as retrieval_spelling
 from chitragupta.core import config
-from chitragupta.core.draft.retrieval_added import ACRONYM, SPELLING, Added, announce, describe
+from chitragupta.core.corpus.retrieval.added import ACRONYM, SPELLING, Added, announce, describe
 
 from tests.conftest import reported
 

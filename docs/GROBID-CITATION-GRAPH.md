@@ -68,7 +68,7 @@ Two layers touch PDFs, and neither produces bibliographic structure:
 - The corpus layer (`chitragupta/core/corpus/pdf_text/`, via
   `python -m chitragupta.corpus sync`) extracts plain text per citekey to
   `content/parsed/<citekey>.txt`, which BM25 retrieval in
-  `chitragupta/core/draft/retrieval.py` reads. It dispatches through
+  `chitragupta/core/corpus/retrieval/` reads. It dispatches through
   `_EXTRACTORS` to `pdftotext` (default) or `docling`. One file in, one text
   file out.
 - The enrichment layer (`chitragupta/core/corpus/enrich/docling_parse.py`, via
@@ -255,7 +255,7 @@ Output is an edge list of `citekey -> [citekeys it cites, restricted to
 this corpus]`.
 
 Nothing else in the pipeline can fill this gap. BM25 in
-`chitragupta/core/draft/retrieval.py` and the embedding index in
+`chitragupta/core/corpus/retrieval/` and the embedding index in
 `chitragupta/core/corpus/enrich/embed_index.py` both rank on body-text similarity.
 Neither can answer "what does this corpus treat as foundational" or
 "cluster these papers by citation structure rather than by topic model",

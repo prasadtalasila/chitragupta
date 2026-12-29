@@ -5,7 +5,7 @@ request, writing them.
 import tomllib
 from pathlib import Path
 
-from chitragupta.core.draft import acronyms
+from chitragupta.core import acronyms
 from chitragupta.core import config, results
 from chitragupta.core.config_path import require_files
 from chitragupta.core.draft.dossier import DossierError

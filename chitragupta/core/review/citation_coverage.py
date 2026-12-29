@@ -10,11 +10,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.draft.retrieval_added import SPELLING, describe
+from chitragupta.core.corpus.retrieval.added import SPELLING, describe
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._retrieval import recorded_queries
 from chitragupta.core.refusals import NotFound, UsageRefused

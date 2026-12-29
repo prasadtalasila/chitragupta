@@ -4,7 +4,8 @@ import shlex
 import pytest
 
 from chitragupta.core import config, envelope, events, verdicts
-from chitragupta.core.draft import acronyms, dossier
+from chitragupta.core import acronyms
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
     _acronyms,
     _brief,

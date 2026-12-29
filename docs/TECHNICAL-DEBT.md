@@ -115,8 +115,8 @@ deletes its entry, in the PR that pays it.
   documents this by pointing at `check_version_bump`. *Refactor:* one
   `scripts/_proc.py`.
 - **R13.** **Four functions called `sidecar_path`.** Two are citekey-keyed
-  paths, `core/corpus/passages/_sidecar.py:11` and `core/draft/tldr.py:25`, the second
-  re-implementing the first's naming "the same way". The other two,
+  paths, `core/corpus/passages/_sidecar.py:11` and `core/draft/tldr.py:25`,
+  the second re-implementing the first's naming "the same way". The other two,
   `core/draft/evidence_appendix.py:104` and
   `core/draft/render_output/_index_terms.py:10`, are different things
   under the same name.
@@ -266,7 +266,7 @@ the code, and left because its fix was not part of that change.
   the file had.
 - **F6.** **The start of a reference list is decided in several places, which
   disagree.**
-  `_REFERENCES_HEADING` (`core/draft/acronyms.py:93`) knows only a bare
+  `_REFERENCES_HEADING` (`core/acronyms.py:93`) knows only a bare
   `References`; `core/draft/references_section.py` also reads `Bibliography`,
   `References {-}` and `{.unnumbered}`. Under those, a venue's abbreviation is
   suggested as the draft's own acronym, and `style_acronym_case.py` and
@@ -402,7 +402,7 @@ worse.
 | Very long comments; `scripts/install_full_pipeline.sh` roughly half prose | Debt, paid down deliberately. [The comment rules](CODE-STANDARDS.md#-the-comment-rules-record-only-what-binds) keep only constraints that still bind; the rest is trimmed when a change touches it or in a dedicated PR, never as a drive-by |
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:89`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
-| Two JSON caches that look alike, `core/draft/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
+| Two JSON caches that look alike, `core/corpus/retrieval/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
 | Writers that make their own temp file instead of calling `_atomic_write.write_atomically`: those under `webapp/` that set a file's mode to 0600, and the journal's | They need more than `write_atomically` gives |
 | 57 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |

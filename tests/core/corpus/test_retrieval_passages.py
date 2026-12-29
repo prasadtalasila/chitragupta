@@ -5,7 +5,11 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus import passages
-from chitragupta.core.draft import retrieval, retrieval_passages, retrieval_passages_cache
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import (
+    passages as retrieval_passages,
+    passages_cache as retrieval_passages_cache,
+)
 
 from tests.conftest import make_reference
 

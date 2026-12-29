@@ -6,9 +6,12 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.corpus import _tokens, passages
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core import overlap_index
-from chitragupta.core.draft import retrieval_cache, retrieval_passages_cache
+from chitragupta.core.corpus.retrieval import (
+    cache as retrieval_cache,
+    passages_cache as retrieval_passages_cache,
+)
 
 from tests.conftest import run_python
 from tests.conftest import REPO_ROOT
@@ -119,9 +122,9 @@ class TestTheVocabularyDigest:
 
 _PROBE = (
     "import json\n"
-    "from chitragupta.core.draft import retrieval_cache, retrieval_passages_cache\n"
-    "print(json.dumps([retrieval_cache._INDEX_SCHEMA_VERSION,"
-    " retrieval_passages_cache._INDEX_SCHEMA_VERSION]))\n"
+    "from chitragupta.core.corpus.retrieval import cache, passages_cache\n"
+    "print(json.dumps([cache._INDEX_SCHEMA_VERSION,"
+    " passages_cache._INDEX_SCHEMA_VERSION]))\n"
 )
 
 

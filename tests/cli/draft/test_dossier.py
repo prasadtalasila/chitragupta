@@ -9,7 +9,8 @@ from chitragupta.cli.draft._dossier_archive import render_export, render_restore
 from chitragupta.cli.draft._dossier_declare_author import render_declare_author
 from chitragupta.cli.draft._dossier_status import render_status
 from chitragupta.core import config
-from chitragupta.core.draft import acronyms, dossier
+from chitragupta.core import acronyms
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _files, person_step
 from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
 from chitragupta.core.terminal_profile import quoted

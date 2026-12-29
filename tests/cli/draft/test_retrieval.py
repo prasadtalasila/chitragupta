@@ -3,7 +3,7 @@ import pytest
 from chitragupta.cli.draft import retrieve
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import acronyms
+from chitragupta.core import acronyms
 
 from tests.conftest import add_citable, make_reference, parsed_file, retrieval_cost
 
@@ -338,7 +338,7 @@ class TestCli:
         assert "b2024" in out
 
     def test_y_prev_truncation_is_reported(self, ledger_con, tmp_path, capsys):
-        from chitragupta.core.draft import retrieval_iterative
+        from chitragupta.core.corpus.retrieval import iterative as retrieval_iterative
 
         self._seed(ledger_con, tmp_path)
         long_prose = "digital twin " * 300

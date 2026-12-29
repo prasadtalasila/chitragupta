@@ -3,7 +3,7 @@
 `acronyms.toml` is the floor every draft starts from -- acronyms common
 enough across this project's readership that expanding them would insult
 the reader (`PDF`, `CPU`, `URL`, `API`, `HTML`). Read by
-`chitragupta/core/draft/acronyms.py::load_vocabulary()` at a genre skill's step 0, the same
+`chitragupta/core/acronyms.py::load_vocabulary()` at a genre skill's step 0, the same
 place the dialect is settled (`docs/WRITING-STANDARDS.md` §8).
 
 ## Provenance

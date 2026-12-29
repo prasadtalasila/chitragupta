@@ -8,7 +8,7 @@ from chitragupta.core import config, events
 from chitragupta.core.corpus.discover import _overview, _resolve, build_discover
 from chitragupta.core.corpus.discover._views import show
 from chitragupta.core.refusals import Conflict
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 
 from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
@@ -87,7 +87,7 @@ class TestTopicView:
         assert [m["citekey"] for m in data["members"]] == ["p1", "p2"]
 
     def test_search_fallback_is_labelled_and_annotated(self, isolated_config, capsys, monkeypatch):
-        from chitragupta.core.draft import retrieval
+        from chitragupta.core.corpus import retrieval
 
         prepare(isolated_config)
 
@@ -111,7 +111,7 @@ class TestTopicView:
     def test_a_phrase_nothing_answers_exits_one_with_near_misses(
         self, isolated_config, capsys, monkeypatch
     ):
-        from chitragupta.core.draft import retrieval
+        from chitragupta.core.corpus import retrieval
 
         prepare(isolated_config)
 
@@ -126,7 +126,7 @@ class TestTopicView:
     def test_an_unanswerable_phrase_under_json_prints_its_refusal_document(
         self, isolated_config, capsys, monkeypatch
     ):
-        from chitragupta.core.draft import retrieval
+        from chitragupta.core.corpus import retrieval
 
         prepare(isolated_config)
 
@@ -168,7 +168,7 @@ class TestRenderEdgeCases:
     def test_a_search_hit_outside_every_topic_gets_no_topics_line(
         self, isolated_config, capsys, monkeypatch
     ):
-        from chitragupta.core.draft import retrieval
+        from chitragupta.core.corpus import retrieval
 
         prepare(isolated_config)
 
@@ -187,7 +187,7 @@ class TestRenderEdgeCases:
         assert "topics:" not in capsys.readouterr().out.split("stray2018")[-1]
 
     def test_search_without_a_note_carries_none(self, isolated_config, capsys, monkeypatch):
-        from chitragupta.core.draft import retrieval
+        from chitragupta.core.corpus import retrieval
 
         prepare(isolated_config)
         FakeModel.VECTORS = {"far away phrase": [0.5, 0.5]}
@@ -374,7 +374,8 @@ class TestCorpusWiring:
 class TestSearchAnnouncesSpelling:
     @pytest.fixture
     def fallback(self, isolated_config, monkeypatch):
-        from chitragupta.core.draft import retrieval, retrieval_spelling
+        from chitragupta.core.corpus import retrieval
+        from chitragupta.core.corpus.retrieval import spelling as retrieval_spelling
 
         prepare(isolated_config)
 
@@ -405,7 +406,7 @@ class TestSearchAnnouncesSpelling:
         assert "[note]" not in capsys.readouterr().err
 
     def test_an_acronym_expansion_is_not_announced_here(self, fallback, capsys, monkeypatch):
-        from chitragupta.core.draft import acronyms
+        from chitragupta.core import acronyms
 
         monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {"DT": "digital twin"})
         monkeypatch.setattr(config, "ACRONYM_EXPANSION", True)

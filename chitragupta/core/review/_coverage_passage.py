@@ -5,7 +5,7 @@
 import re
 from typing import TypedDict
 
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
 from chitragupta.core.refusals import NotFound
 

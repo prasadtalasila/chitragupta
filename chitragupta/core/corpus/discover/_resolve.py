@@ -10,7 +10,7 @@ from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core.corpus import reranker
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core.corpus.discover import _data
 
 # The standard RRF constant: each ranking contributes 1/(k + rank).

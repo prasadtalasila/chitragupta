@@ -10,7 +10,7 @@ from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import events
 from chitragupta.core.corpus.ledger import NoLedger
 from chitragupta.core.draft.figure_refs import FigureRefs
-from chitragupta.core.draft.retrieval_iterative import Y_PREV_MAX_CHARS
+from chitragupta.core.corpus.retrieval.iterative import Y_PREV_MAX_CHARS
 from chitragupta.core.draft.retrieve import (
     EVIDENCE_CHARS,
     EVIDENCE_WINDOWS,

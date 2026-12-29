@@ -56,10 +56,10 @@ REGISTER = {
     ("corpus/reranker.py", "load_reranker"): NOT_A_READ,
     ("draft/query/_changed.py", "_READ"): MEMO_BY_STAMP,
     ("draft/render_output/_unicode.py", "font_header_path"): CONSTANT,
-    ("draft/retrieval_cache.py", "_CACHE"): MEMO_BY_STAMP,
-    ("draft/retrieval_cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,
-    ("draft/retrieval_passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
-    ("draft/retrieval_spelling.py", "_MEMO"): MEMO_BY_INDEX,
+    ("corpus/retrieval/cache.py", "_CACHE"): MEMO_BY_STAMP,
+    ("corpus/retrieval/cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,
+    ("corpus/retrieval/passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
+    ("corpus/retrieval/spelling.py", "_MEMO"): MEMO_BY_INDEX,
     ("overlap_index_doc.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
@@ -169,7 +169,7 @@ def test_every_register_entry_is_still_process_state():
 def test_the_census_finds_a_planted_memo_of_each_kind():
     source = """
 import functools
-from chitragupta.core.draft._json_cache import MemoisedJson
+from chitragupta.core.corpus.retrieval._json_cache import MemoisedJson
 
 _SEEN = {}
 _KEYS: set = set()

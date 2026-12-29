@@ -3,7 +3,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
 from tests.conftest import make_reference
-from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
+from tests.core.corpus.test_retrieval_passages import FILLER, paragraph, seeded
 
 
 class TestTheCli:

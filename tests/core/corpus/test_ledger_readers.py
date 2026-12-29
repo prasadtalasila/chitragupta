@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core import overlap_index_ledger
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier

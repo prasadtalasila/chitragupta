@@ -1,6 +1,6 @@
 import json
 
-from chitragupta.core.draft._json_cache import MemoisedJson
+from chitragupta.core.corpus.retrieval._json_cache import MemoisedJson
 
 
 def a_cache(tmp_path, version=1, name="index.json"):

@@ -32,7 +32,7 @@ from chitragupta.core.draft.dossier._renames import cited as mentioned_in
 from chitragupta.core.draft.dossier._renames import RenamedEntry, renamed_in
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_collection
 
-from chitragupta.core.draft import retrieval_cache
+from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 from chitragupta.core.draft.dossier._drift_corpus import Corpus
 
 

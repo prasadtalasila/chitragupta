@@ -10,7 +10,7 @@ from chitragupta.cli.corpus import ledger as ledger_cli
 from chitragupta.cli.draft import gate, references, render, retrieve
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 
 from tests.conftest import content_draft
 from tests.ledger_faults import damage_past_the_header

@@ -62,7 +62,7 @@ sys.path.insert(0, str(REPO))
 
 from chitragupta.core.corpus import bib_collections, ledger  # noqa: E402
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core.draft import retrieval  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
 from chitragupta.core.draft.dossier._retrieval import _retrieval_rows  # noqa: E402
 
 CITEKEY_RE = re.compile(r"\[@([a-zA-Z0-9_:-]+)\]")

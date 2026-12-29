@@ -1,5 +1,6 @@
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval, retrieval_iterative
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import iterative as retrieval_iterative
 
 from tests.conftest import add_citable, make_reference, parsed_file
 
@@ -118,7 +119,7 @@ class TestSearchIterative:
 class TestYPrevIsNeverCorrected:
     def test_round_two_corrects_the_query_and_not_the_prose(self, ledger_con, monkeypatch):
         from chitragupta.core import config
-        from chitragupta.core.draft import retrieval_scoring
+        from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring
 
         for citekey in ("a2024", "b2024"):
             parsed = parsed_file(citekey)

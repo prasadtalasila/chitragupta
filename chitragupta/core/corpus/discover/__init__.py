@@ -6,8 +6,9 @@ artefact is missing.
 from collections.abc import Sequence
 from types import SimpleNamespace
 
-from chitragupta.core.draft import retrieval, retrieval_added
-from chitragupta.core.draft.retrieval_added import SPELLING
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import added as retrieval_added
+from chitragupta.core.corpus.retrieval.added import SPELLING
 from chitragupta.core.corpus.discover import (
     _around,
     _data,

@@ -6,7 +6,8 @@ import pytest
 from chitragupta.cli.draft import _dossier_reads
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
-from chitragupta.core.draft import acronyms, dossier
+from chitragupta.core import acronyms
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _upkeep, _versions
 from chitragupta.core.draft.dossier._scope_fill import fill_scope
 from chitragupta.core.refusals import NotFound

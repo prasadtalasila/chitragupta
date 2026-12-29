@@ -16,8 +16,11 @@ from chitragupta.core import collection_filter
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus import passages
-from chitragupta.core.draft import retrieval_passages_cache, retrieval_scoring
-from chitragupta.core.draft.retrieval import query_terms
+from chitragupta.core.corpus.retrieval import (
+    passages_cache as retrieval_passages_cache,
+    scoring as retrieval_scoring,
+)
+from chitragupta.core.corpus.retrieval import query_terms
 
 
 @dataclass

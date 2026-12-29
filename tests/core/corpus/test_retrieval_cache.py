@@ -4,7 +4,8 @@ import time
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval, retrieval_cache
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 
 from tests.conftest import add_citable
 

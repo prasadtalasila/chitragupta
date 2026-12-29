@@ -2,8 +2,12 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval, retrieval_cache, retrieval_spelling
-from chitragupta.core.draft.retrieval_spelling import correct, one_slip_variants
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import (
+    cache as retrieval_cache,
+    spelling as retrieval_spelling,
+)
+from chitragupta.core.corpus.retrieval.spelling import correct, one_slip_variants
 
 from tests.conftest import add_citable
 

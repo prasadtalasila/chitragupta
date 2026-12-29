@@ -6,11 +6,11 @@ The BM25 passage index numbers by the corpus parse alone, so it cannot name a pa
 from collections.abc import Callable
 from typing import Literal, NamedTuple, TypedDict
 
-from chitragupta.core.draft import retrieval_scoring
+from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring
 from chitragupta.core.draft.dossier._picks import CHANGED
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
 from chitragupta.core.corpus.passages import structural_passages
-from chitragupta.core.draft.retrieval_passages_cache import passage_stats
+from chitragupta.core.corpus.retrieval.passages_cache import passage_stats
 from chitragupta.core.draft.retrieve import evidence
 from chitragupta.core.refusals import Conflict, NotFound
 

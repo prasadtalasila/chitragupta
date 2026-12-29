@@ -4,16 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft import (
-    acronyms,
-    retrieval,
-    retrieval_cache,
-    retrieval_passages,
-    retrieval_scoring,
-    retrieval_spelling,
-    retrieval_tables,
-    retrieve,
+from chitragupta.core import acronyms
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import (
+    cache as retrieval_cache,
+    passages as retrieval_passages,
+    scoring as retrieval_scoring,
+    spelling as retrieval_spelling,
+    tables as retrieval_tables,
 )
+from chitragupta.core.draft import retrieve
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 
@@ -97,7 +97,7 @@ class TestSnippet:
 
     def test_is_the_same_snippet_whatever_the_hash_seed(self):
         program = (
-            "from chitragupta.core.draft import retrieval;"
+            "from chitragupta.core.corpus import retrieval;"
             "text = 'ABSTRACT twin ' + 'x '*400 + ' MIDDLE greenhouse ' "
             "+ 'y '*400 + ' END actuator ';"
             "terms = set(retrieval._tokenize('twin greenhouse actuator'));"
@@ -822,7 +822,7 @@ class TestDocsQuoteTheActualDefaults:
             assert f"weight_{field} = {weight}" in retr
 
     def test_y_prev_bound_is_pinned_in_cli_md(self):
-        from chitragupta.core.draft import retrieval_iterative
+        from chitragupta.core.corpus.retrieval import iterative as retrieval_iterative
 
         cli = (config.shipped("docs", "CLI.md")).read_text(encoding="utf-8")
         y_prev_row = next(line for line in cli.splitlines() if line.startswith("| `--y-prev"))

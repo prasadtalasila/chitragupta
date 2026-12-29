@@ -53,8 +53,8 @@ reads as `unknown` too.
 
 ## 🔍 The abstract fallback
 
-`chitragupta/core/draft/_abstract.py` finds the authors' own abstract in
-the citekey's passage sidecar and returns it verbatim. Nothing is
+`chitragupta/core/corpus/passages/_abstract.py` finds the authors' own abstract
+in the citekey's passage sidecar and returns it verbatim. Nothing is
 summarised or rewritten, so nothing can be hallucinated. It resolves an
 abstract for **318 of this project's 498 parsed documents (63.9%)**; the
 other 180 report `none` or `unknown`.

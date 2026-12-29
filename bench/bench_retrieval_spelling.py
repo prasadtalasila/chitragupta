@@ -53,7 +53,11 @@ sys.path.insert(0, str(REPO))
 from chitragupta.core import config  # noqa: E402
 from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.draft import dossier  # noqa: E402
-from chitragupta.core.draft import retrieval, retrieval_cache, retrieval_spelling  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
+from chitragupta.core.corpus.retrieval import (  # noqa: E402
+    cache as retrieval_cache,
+    spelling as retrieval_spelling,
+)
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows  # noqa: E402
 from chitragupta.core.ledger_citable import PARSED  # noqa: E402
 from bench_retrieval_compare import recall_at_k, with_field_weights  # noqa: E402

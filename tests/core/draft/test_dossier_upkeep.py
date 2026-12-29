@@ -3,7 +3,8 @@ import re
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft import acronyms, dossier
+from chitragupta.core import acronyms
+from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _upkeep
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
 from chitragupta.core.draft.dossier._prune import build_dossier_prune

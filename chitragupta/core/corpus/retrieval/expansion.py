@@ -8,12 +8,12 @@ acronym-file edit. Off is structural: `expand` returns `[]` before loading anyth
 
 from typing import Callable
 
-from chitragupta.core.draft import acronyms
+from chitragupta.core import acronyms
 from chitragupta.core import config
 
 
 def expand(terms: list[str], tokenize: Callable[[str], list[str]]) -> list[tuple[str, str]]:
-    """`(acronym, added term)` pairs, in query order. `tokenize` is passed in because `retrieval.py`
+    """`(acronym, added term)` pairs, in query order. `tokenize` is passed in because the package
     imports this module, and so an expansion is tokenized exactly as the index was. A term already
     typed, or shared by two expansions, is added once.
     """

@@ -1,4 +1,4 @@
-from chitragupta.core.draft import _abstract
+from chitragupta.core.corpus.passages import _abstract
 from chitragupta.core.corpus import passages
 from chitragupta.core import config
 from tests.conftest import plant_sidecar

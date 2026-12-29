@@ -1,6 +1,6 @@
 """Passage-unit BM25 against document-unit BM25, on both existing arms (#769).
 
-`chitragupta/core/draft/retrieval_passages.py` ranks the corpus layer's
+`chitragupta/core/corpus/retrieval/passages.py` ranks the corpus layer's
 reading-ordered paragraphs instead of whole documents. This scores that
 change against the two ground truths every other retrieval row here is
 scored on -- `bench_retrieval_keyword_selfretrieval.py`'s 256 keyword
@@ -55,8 +55,9 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core.draft import retrieval, retrieval_passages  # noqa: E402
-from chitragupta.core.draft import retrieval_passages_cache  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
+from chitragupta.core.corpus.retrieval import passages as retrieval_passages  # noqa: E402
+from chitragupta.core.corpus.retrieval import passages_cache as retrieval_passages_cache  # noqa: E402
 from bench_retrieval_compare import (  # noqa: E402
     K_REPORT,
     collapse_to_citekeys,

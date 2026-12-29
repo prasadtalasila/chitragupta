@@ -161,7 +161,7 @@ flowchart TB
   end
 
   BIB --> SYNC --> LEDGER --> PARSED
-  PARSED -.->|"chitragupta.core.draft.retrieval.search()"| SKILL
+  PARSED -.->|"chitragupta.core.corpus.retrieval.search()"| SKILL
   SKILL --> GATE
   GATE -->|"exit 1 -- rewrite the claim"| SKILL
   GATE -->|"exit 0"| REFS --> RENDER --> DRAFT

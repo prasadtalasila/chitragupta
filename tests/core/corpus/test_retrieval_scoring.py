@@ -2,7 +2,9 @@ import math
 
 import pytest
 
-from chitragupta.core.draft import _abstract, retrieval, retrieval_scoring
+from chitragupta.core.corpus.passages import _abstract
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring
 from chitragupta.core.corpus import passages
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger

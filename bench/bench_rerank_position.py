@@ -54,7 +54,7 @@ sys.path.insert(0, str(BENCH_DIR))
 
 from chitragupta.core import config  # noqa: E402
 from chitragupta.core.corpus import ledger  # noqa: E402
-from chitragupta.core.draft import retrieval  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
 from bench_retrieval_compare import RERANK_MODEL, ndcg_at_k, collapse_to_citekeys  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
 
