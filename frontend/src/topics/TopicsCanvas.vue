@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import cytoscape, { type Core, type ElementDefinition, type EventObject, type LayoutOptions } from "cytoscape";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import type { ElementDefinition, EventObject, LayoutOptions } from "cytoscape";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 
 import type { DiscoverPath } from "@/api/generated/corpus/discover";
 import { Button } from "@/components/ui/button";
 import { focusShown } from "@/corpus/shown";
-import { findPointerAfresh } from "@/graph/pointer";
-import { reducedMotion } from "@/lib/motion";
+import { useGraph } from "@/graph/useGraph";
 import { useClearOfPopup } from "@/panes/popup";
-import { useThemeStore } from "@/stores/theme";
 import { useTopicsStore } from "@/stores/topics";
 
 import { circlesOf, type Link, linksDrawn, type Near } from "./circles";
@@ -19,17 +17,24 @@ import { useShownTopic } from "./useShownTopic";
 
 const FIT_MAX = 1.25;
 const STEP = 1.25;
-const GLIDE = 300;
 const RING = 20;
 
 const topics = useTopicsStore();
-const theme = useThemeStore();
 const { marked, press, letGo, escaped, onArrival } = useShownTopic();
 const host = useTemplateRef<HTMLElement>("host");
-let cy: Core | null = null;
+const { core, boxesOf, empty, glide } = useGraph({
+  host,
+  focused: host,
+  style: (on) => styleOf(paletteOf(on)),
+  options: { minZoom: 0.1, maxZoom: 4 },
+  pressable: "node, edge",
+  press: pressed,
+  letGo,
+  point: pointed,
+  leave: left,
+});
 // Whether the view is still the one fitted here, so that a pane of another size is fitted again.
 let fitted = true;
-let arrived = 0;
 const text = ref(TEXT);
 
 const graph = computed(() => topics.whole.value!);
@@ -80,47 +85,26 @@ const shown = computed(() => {
 
 const clear = useClearOfPopup(
   host,
-  () => {
-    const found = cy!.getElementById(String(shown.value));
-    return found.empty() ? [] : [found.renderedBoundingBox(), found.renderedBoundingBox({ includeLabels: false })];
-  },
-  (by) => cy!.panBy(by),
+  () => boxesOf(String(shown.value)),
+  (by) => core()!.panBy(by),
 );
 
 function fit(): void {
   // A pane behind a tab has no size, and is fitted when it gets one.
-  if (cy!.width() === 0 || cy!.elements().empty()) return;
-  cy!.fit(undefined, 24);
+  if (core()!.width() === 0 || core()!.elements().empty()) return;
+  core()!.fit(undefined, 24);
   // A small graph fitted to a wide pane would draw its labels at poster size.
-  if (cy!.zoom() > FIT_MAX) {
-    cy!.zoom(FIT_MAX);
-    cy!.center();
+  if (core()!.zoom() > FIT_MAX) {
+    core()!.zoom(FIT_MAX);
+    core()!.center();
   }
   fitted = true;
-  text.value = topics.settings.grouped ? TEXT : textAt(cy!.zoom());
+  text.value = topics.settings.grouped ? TEXT : textAt(core()!.zoom());
 }
 
 function zoomBy(by: number): void {
-  cy!.zoom({ level: cy!.zoom() * by, renderedPosition: { x: cy!.width() / 2, y: cy!.height() / 2 } });
+  core()!.zoom({ level: core()!.zoom() * by, renderedPosition: { x: core()!.width() / 2, y: core()!.height() / 2 } });
   fitted = false;
-}
-
-function glide(before: ReadonlyMap<string, { x: number; y: number }>): void {
-  const ends = new Map(cy!.nodes().map((node) => [node.id(), { ...node.position() }]));
-  cy!.nodes().forEach((node) => {
-    const [was, now] = [before.get(node.id()), ends.get(node.id())!];
-    if (!was || (was.x === now.x && was.y === now.y)) return;
-    node.position({ ...was });
-    node.animate({ position: { ...now } }, { duration: GLIDE });
-  });
-  // On a slow machine the glide may not be over, and the pane may have changed its size on the way.
-  arrived = window.setTimeout(() => {
-    cy!.nodes().stop(true);
-    for (const [id, end] of ends) cy!.getElementById(id).position(end);
-    if (!fitted) return;
-    fit();
-    clear();
-  }, GLIDE);
 }
 
 // Wide enough for the groups' boxes, which are longer than they are high.
@@ -130,18 +114,23 @@ function ringPlace(index: number, count: number): { x: number; y: number } {
 }
 
 function draw(): void {
-  window.clearTimeout(arrived);
-  cy!.elements().stop(true, true);
-  const before = new Map(cy!.nodes().map((node) => [node.id(), { ...node.position() }]));
-  cy!.elements().remove();
-  cy!.add(elements.value);
+  // A pane behind a tab cannot fit it now, and is to do so when it shows again.
+  fitted = true;
+  const before = empty();
+  core()!.add(elements.value);
   if (topics.settings.grouped) {
-    cy!.nodes().positions((_, index) => ringPlace(index, cy!.nodes().length));
+    core()!.nodes().positions((_, index) => ringPlace(index, core()!.nodes().length));
     // Closed groups, being few, are read best where their links cross the middle.
-    if (cy!.nodes(".group").length < cy!.nodes().length || cy!.nodes().length > RING) cy!.layout({ name: "cose", animate: false, randomize: false, nodeDimensionsIncludeLabels: true, nodeRepulsion: () => 60_000, idealEdgeLength: () => 90 } as LayoutOptions).run();
+    if (core()!.nodes(".group").length < core()!.nodes().length || core()!.nodes().length > RING) core()!.layout({ name: "cose", animate: false, randomize: false, nodeDimensionsIncludeLabels: true, nodeRepulsion: () => 60_000, idealEdgeLength: () => 90 } as LayoutOptions).run();
   }
   fit();
-  if (!topics.settings.grouped && !reducedMotion()) glide(before);
+  if (topics.settings.grouped) return;
+  glide(before, () => {
+    // The pane may have changed its size on the way.
+    if (!fitted) return;
+    fit();
+    clear();
+  });
 }
 
 // A change of marks or names alone restyles in place, so a click never moves the graph.
@@ -151,9 +140,9 @@ function redraw(next: ElementDefinition[], before: ElementDefinition[]): void {
     clear();
     return;
   }
-  cy!.batch(() => {
+  core()!.batch(() => {
     for (const { group, data, classes } of next) {
-      const element = cy!.getElementById(String(data.id));
+      const element = core()!.getElementById(String(data.id));
       if (group === "nodes") element.data({ label: data.label, text: data.text });
       element.classes(String(classes));
     }
@@ -162,13 +151,10 @@ function redraw(next: ElementDefinition[], before: ElementDefinition[]): void {
 
 function left(): void {
   host.value!.removeAttribute("title");
-  cy!.nodes(".pointed").removeClass("pointed");
+  core()!.nodes(".pointed").removeClass("pointed");
 }
 
-function tapped(event: EventObject): void {
-  // cytoscape cancels the mouse press that would bring the focus here, where closing the details gives it back.
-  host.value!.focus({ preventScroll: true });
-  left();
+function pressed(event: EventObject): void {
   const { kind, name, group, a, b } = event.target.data();
   if (kind === "topic") press(name);
   else if (kind === "link") topics.chooseLink(a, b);
@@ -186,15 +172,9 @@ function pointed(event: EventObject): void {
 }
 
 function listen(): void {
-  cy!.on("tap", "node, edge", tapped);
-  cy!.on("tap", (event) => {
-    if (event.target === cy) letGo();
-  });
-  cy!.on("mouseover", "node", pointed);
-  cy!.on("mouseout", "node", left);
-  cy!.on("viewport", () => (topics.viewport = { of: structureOf(elements.value), zoom: cy!.zoom(), pan: { ...cy!.pan() } }));
-  cy!.on("dragpan scrollzoom pinchzoom", () => (fitted = false));
-  cy!.on("resize", () => {
+  core()!.on("viewport", () => (topics.viewport = { of: structureOf(elements.value), zoom: core()!.zoom(), pan: { ...core()!.pan() } }));
+  core()!.on("dragpan scrollzoom pinchzoom", () => (fitted = false));
+  core()!.on("resize", () => {
     if (!fitted) return;
     fit();
     clear();
@@ -202,11 +182,10 @@ function listen(): void {
 }
 
 onMounted(() => {
-  cy = cytoscape({ container: host.value, style: styleOf(paletteOf(host.value!)), minZoom: 0.1, maxZoom: 4, autoungrabify: true });
   const before = topics.viewport;
   draw();
   if (before?.of === structureOf(elements.value)) {
-    cy.viewport({ zoom: before.zoom, pan: before.pan });
+    core()!.viewport({ zoom: before.zoom, pan: before.pan });
     fitted = false;
   }
   listen();
@@ -224,18 +203,6 @@ onArrival(async () => {
 
 watch(elements, redraw);
 watch(shown, clear, { flush: "post" });
-watch(
-  () => theme.dark,
-  () => cy!.style(styleOf(paletteOf(host.value!))),
-);
-
-onBeforeUnmount(() => {
-  // cytoscape tells of a resize 100 ms late, which may be after this.
-  window.clearTimeout(arrived);
-  cy!.removeAllListeners();
-  cy!.destroy();
-  cy = null;
-});
 </script>
 
 <template>
@@ -247,6 +214,6 @@ onBeforeUnmount(() => {
       <Button variant="outline" size="icon-sm" aria-label="Zoom out" title="Zoom out" @click="zoomBy(1 / STEP)">−</Button>
       <Button variant="outline" size="sm" @click="fit">Fit</Button>
     </div>
-    <div ref="host" data-topic-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="min-h-64 w-full flex-1" @keydown.esc="escaped" @pointerenter.capture="findPointerAfresh(cy)" @pointerdown.capture="findPointerAfresh(cy)" />
+    <div ref="host" data-topic-canvas data-view-focus role="img" tabindex="0" :aria-label="label" class="min-h-64 w-full flex-1" @keydown.esc="escaped" />
   </div>
 </template>

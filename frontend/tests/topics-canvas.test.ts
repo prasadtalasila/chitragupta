@@ -52,6 +52,11 @@ describe("the topic graph", () => {
     expect(document.querySelector("#__________cytoscape_stylesheet")?.hasAttribute("hidden")).toBe(true);
   });
 
+  it("is moved and zoomed by hand, between a tenth and four times, and its topics are not", async () => {
+    await graph();
+    expect([last().userPanningEnabled(), last().userZoomingEnabled(), last().minZoom(), last().maxZoom(), last().autoungrabify()]).toEqual([true, true, 0.1, 4, true]);
+  });
+
   it("shows the names at first; the button takes them away and back without moving a topic", async () => {
     const { router } = await graph();
     const before = placesOf();
@@ -164,6 +169,29 @@ describe("the topic graph", () => {
     pane.width = 900;
     last().emit("resize");
     expect([last().zoom(), last().pan()]).toEqual([zoom, pan]);
+  });
+
+  it("is fitted when its pane shows again if other topics came behind a tab, and left as it was moved if none did", async () => {
+    const { topics } = await graph();
+    const tab = (width: number) => {
+      pane.width = width;
+      last().emit("resize");
+    };
+    last().panBy({ x: 5000, y: 0 });
+    last().emit("dragpan");
+    const moved = { ...last().pan() };
+    tab(0);
+    topics.select(ANOMALY);
+    await settled();
+    topics.select(null);
+    await settled();
+    tab(900);
+    expect([last().pan(), outside()]).toEqual([moved, 5]);
+    tab(0);
+    topics.togglePin(STANDARDS);
+    await settled();
+    tab(900);
+    expect([element(`t:${STANDARDS}`).hasClass("chosen"), outside()]).toEqual([true, 0]);
   });
 
   it("repaints from the tokens when the theme changes, and lets cytoscape go on leaving the view", async () => {

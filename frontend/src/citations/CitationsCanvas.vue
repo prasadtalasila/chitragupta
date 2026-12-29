@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import cytoscape, { type Core, type EventObject } from "cytoscape";
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useTemplateRef, watch } from "vue";
 
 import type { CitationsNetwork } from "@/api/generated/corpus/citations";
@@ -7,19 +6,16 @@ import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { focusShown } from "@/corpus/shown";
 import { readTokens } from "@/graph/tokens";
-import { findPointerAfresh } from "@/graph/pointer";
-import { reducedMotion } from "@/lib/motion";
+import { useGraph } from "@/graph/useGraph";
 import { type Box, useClearOfPopup } from "@/panes/popup";
 import { useCitationsStore } from "@/stores/citations";
 import { useLayoutStore } from "@/stores/layout";
-import { useThemeStore } from "@/stores/theme";
 
 import { COUNTS, type Layout, layoutOf, MOST_PANES } from "./axes";
 import AxisCounts from "./AxisCounts.vue";
 import AxisYears from "./AxisYears.vue";
 import CitationTip from "./CitationTip.vue";
 import { elementsFor, nodeId, placeable } from "./elements";
-import { glide } from "./glide";
 import { columnFor, namesFor } from "./names";
 import { styleOf, TOKENS } from "./palette";
 import { useShownCitation } from "./useShownCitation";
@@ -34,7 +30,6 @@ const EDGE = 4;
 const props = defineProps<{ network: CitationsNetwork }>();
 const citations = useCitationsStore();
 const screen = useLayoutStore();
-const theme = useThemeStore();
 const { press, letGo, escaped, onArrival } = useShownCitation();
 const scroller = useTemplateRef<HTMLElement>("scroller");
 const host = useTemplateRef<HTMLElement>("host");
@@ -42,7 +37,17 @@ const pane = reactive({ width: 0, height: 0 });
 // Beyond the last paper, so that one at the edge can be scrolled out from under the popup; gone when it closes.
 const room = reactive({ right: 0, bottom: 0 });
 const pointed = ref<string | null>(null);
-let cy: Core | null = null;
+const { core, boxesOf, empty, glide } = useGraph({
+  host,
+  focused: scroller,
+  style: (on) => styleOf(readTokens(on, TOKENS)),
+  options: { userZoomingEnabled: false, userPanningEnabled: false, boxSelectionEnabled: false },
+  pressable: "node",
+  press: (event) => press(event.target.data("paper")),
+  letGo,
+  point: (event) => (pointed.value = event.target.data("paper")),
+  leave: () => (pointed.value = null),
+});
 
 const chosen = computed(() => props.network.around!.chosen);
 const dated = computed(() => placeable(props.network).dated);
@@ -53,7 +58,6 @@ const placed = shallowRef<Layout | null>(null);
 let drawnFor = "";
 // What came while the pane was behind a tab, where nothing can be scrolled: the paper to bring into view, if any.
 let waiting: { show?: string } | null = null;
-let arrived = 0;
 
 const label = computed(
   () => `The citation graph: ${dated.value.length} papers by year and by citations, and ${props.network.edges.length} links, each from the cited paper to the paper citing it. The Table lists the papers. Click a paper for its details.`,
@@ -71,16 +75,16 @@ function measure(): void {
   if (clientWidth === 0) return;
   Object.assign(pane, { width: clientWidth, height: Math.max(clientHeight - YEARS, 0) });
   // A browser gives back the scroll of a pane that shows again without telling of it.
-  void nextTick(() => (waiting && cy ? draw(undefined) : follow()));
+  void nextTick(() => (waiting && core() ? draw(undefined) : follow()));
 }
 
 const behind = () => scroller.value!.clientWidth === 0;
 
 function follow(): void {
   // The browser may tell of a scroll after the graph is gone.
-  if (!cy || behind()) return;
+  if (!core() || behind()) return;
   const { scrollLeft, scrollTop } = scroller.value!;
-  cy.pan({ x: -scrollLeft, y: -scrollTop });
+  core()!.pan({ x: -scrollLeft, y: -scrollTop });
   citations.scrolled = { around: JSON.stringify(chosen.value), left: scrollLeft, top: scrollTop };
 }
 
@@ -112,10 +116,7 @@ const beside = ({ x1, y1, x2, y2 }: Box) => ({ x1: x1 - COUNTS - EDGE, y1: y1 - 
 
 const clear = useClearOfPopup(
   host,
-  () => {
-    const node = cy!.getElementById(nodeId(citations.settings.sel ?? ""));
-    return node.empty() ? [] : [node.renderedBoundingBox(), node.renderedBoundingBox({ includeLabels: false })].map(beside);
-  },
+  () => boxesOf(nodeId(citations.settings.sel ?? "")).map(beside),
   (by) => {
     const [left, top] = [scroller.value!.scrollLeft + away(-by.x), scroller.value!.scrollTop + away(-by.y)];
     room.right = Math.max(room.right, left + pane.width - layout.value.width);
@@ -125,7 +126,7 @@ const clear = useClearOfPopup(
 );
 
 function mark(): void {
-  cy!.batch(() => cy!.nodes().forEach((node) => void node.toggleClass("selected", node.data("paper") === citations.settings.sel)));
+  core()!.batch(() => core()!.nodes().forEach((node) => void node.toggleClass("selected", node.data("paper") === citations.settings.sel)));
 }
 
 function draw(added: string | undefined): void {
@@ -139,13 +140,9 @@ function draw(added: string | undefined): void {
   const names = citations.settings.names ? namesFor(props.network.papers, chosen.value, after) : new Map();
   const anchor = before && nearest(before, after);
   const from = anchor && before.at[anchor]!;
-  cy!.resize();
-  window.clearTimeout(arrived);
-  cy!.elements().stop(true);
-  cy!.batch(() => {
-    cy!.elements().remove();
-    cy!.add(elementsFor(props.network, after, names));
-  });
+  core()!.resize();
+  const were = empty();
+  core()!.add(elementsFor(props.network, after, names));
   placed.value = after;
   const size = JSON.stringify(pane);
   const resized = drawnFor !== size;
@@ -158,7 +155,8 @@ function draw(added: string | undefined): void {
   else if (from) scrollTo(scroller.value!.scrollLeft + after.at[anchor]!.x - from.x, scroller.value!.scrollTop + after.at[anchor]!.y - from.y);
   else if (citations.scrolled?.around === JSON.stringify(chosen.value)) scrollTo(citations.scrolled.left, citations.scrolled.top);
   else show(chosen.value[0]!);
-  if (before && !resized && !reducedMotion()) arrived = glide(cy!, before, after);
+  // The links come back when the papers have arrived: their corners are of the places they end in.
+  if (before && !resized && glide(were, () => core()!.edges().removeClass("waiting"))) core()!.edges().addClass("waiting");
   if (resized) clear();
 }
 
@@ -170,36 +168,10 @@ const fitted = computed(() => citations.settings.fit);
 const tallest = computed(() => !fitted.value && layout.value.height >= pane.height * MOST_PANES);
 const shortest = computed(() => !fitted.value && layout.value.height <= pane.height);
 
-function tapped(event: EventObject): void {
-  // cytoscape cancels the mouse press that would bring the focus here, and Esc needs it.
-  scroller.value!.focus({ preventScroll: true });
-  pointed.value = null;
-  press(event.target.data("paper"));
-}
-
-function listen(): void {
-  cy!.on("tap", "node", tapped);
-  cy!.on("tap", (event) => {
-    if (event.target === cy) letGo();
-  });
-  cy!.on("mouseover", "node", (event) => (pointed.value = event.target.data("paper")));
-  cy!.on("mouseout", "node", () => (pointed.value = null));
-}
-
-const painted = () => styleOf(readTokens(host.value!, TOKENS));
 const observer = new ResizeObserver(measure);
 
 onMounted(() => {
   measure();
-  cy = cytoscape({
-    container: host.value,
-    style: painted(),
-    userZoomingEnabled: false,
-    userPanningEnabled: false,
-    boxSelectionEnabled: false,
-    autoungrabify: true,
-  });
-  listen();
   observer.observe(scroller.value!);
 });
 
@@ -231,19 +203,8 @@ watch(
   },
   { flush: "post" },
 );
-watch(
-  () => theme.dark,
-  () => cy!.style(painted()),
-);
 
-onBeforeUnmount(() => {
-  observer.disconnect();
-  window.clearTimeout(arrived);
-  // cytoscape tells of a resize 100 ms late, which may be after this.
-  cy!.removeAllListeners();
-  cy!.destroy();
-  cy = null;
-});
+onBeforeUnmount(() => observer.disconnect());
 </script>
 
 <template>
@@ -276,7 +237,7 @@ onBeforeUnmount(() => {
         </svg>
         <!-- cytoscape's own class sets another position on its container. -->
         <div class="sticky top-0 left-0 col-start-1 row-start-1 self-start justify-self-start">
-          <div ref="host" data-citation-canvas @pointerenter.capture="findPointerAfresh(cy)" @pointerdown.capture="findPointerAfresh(cy)" :style="{ width: `${pane.width}px`, height: `${pane.height}px` }" />
+          <div ref="host" data-citation-canvas :style="{ width: `${pane.width}px`, height: `${pane.height}px` }" />
         </div>
         <AxisCounts :layout="layout" :width="COUNTS" />
         <AxisYears :layout="layout" :left="COUNTS" />

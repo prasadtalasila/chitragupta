@@ -93,6 +93,26 @@ describe("what a change of the topic graph moves", () => {
     expect(fitted).toHaveBeenCalledTimes(2);
   });
 
+  it("glides on from where the topics are when the graph changes again on the way, and does nothing more once it is left", async () => {
+    vi.unstubAllGlobals();
+    prepare();
+    still(false);
+    const { topics } = await graph();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    topics.togglePin(ANOMALY);
+    await settled();
+    const id = `t:${STANDARDS}`;
+    const seen = { x: placesOf()[id]!.x + 7, y: placesOf()[id]!.y + 3 };
+    last().getElementById(id).position({ ...seen });
+    topics.togglePin(ANOMALY);
+    await settled();
+    expect([placesOf()[id], last().getElementById(id).animated()]).toEqual([seen, true]);
+    const gone = last();
+    unmountAll();
+    expect(gone.destroyed()).toBe(true);
+    expect(() => vi.advanceTimersByTime(300)).not.toThrow();
+  });
+
   it("goes there at once where the reader asked for less motion", async () => {
     const { topics } = await graph();
     topics.togglePin(ANOMALY);

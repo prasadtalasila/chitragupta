@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CitationsNetwork } from "@/api/generated/corpus/citations";
-import { defaults } from "@/citations/query";
 import { useThemeStore } from "@/stores/theme";
 
-import { drawn, graphAt, last, made, pane, paper, places, prepareGraph, resizePane, scroller } from "./citations-canvas-fixture";
-import { ANOMALY, citationsAt, DATA, details, goTo, HOLM, OVERVIEW, REVIEWS, serve, settled } from "./citations-fixture";
+import { drawn, graphAt, last, made, pane, paper, prepareGraph, resizePane, scroller } from "./citations-canvas-fixture";
+import { ANOMALY, citationsAt, DATA, details, goTo, HOLM, OVERVIEW, serve, settled } from "./citations-fixture";
 import { press } from "./citations-toolbar-fixture";
 import { unmountAll } from "./helpers";
 
@@ -220,57 +219,5 @@ describe("the view of the citation graph", () => {
     paper(HOLM).emit("tap");
     await settled();
     expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Holm 2017");
-  });
-});
-
-describe("what a change of the citation graph moves", () => {
-  async function moving(motion: boolean) {
-    vi.unstubAllGlobals();
-    prepareGraph(motion);
-    const mounted = await graphAt();
-    const before = places();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    mounted.citations.setFilter("work_type", ["review"]);
-    await settled();
-    return { ...mounted, before };
-  }
-
-  it("glides to its new place, the links back when it has arrived", async () => {
-    const { before, citations } = await moving(true);
-    expect(places()[OVERVIEW]).toEqual(before[OVERVIEW]);
-    expect(paper(OVERVIEW).animated()).toBe(true);
-    expect(last().edges(".waiting")).toHaveLength(1);
-    vi.advanceTimersByTime(300);
-    expect(last().edges(".waiting")).toHaveLength(0);
-    citations.adopt({ ...defaults(), around: [OVERVIEW], filters: [REVIEWS], find: " " });
-    await settled();
-    expect(last().edges(".waiting")).toHaveLength(0);
-  });
-
-  it("puts what is new at its place at once, and moves nothing for the same papers read again", async () => {
-    const { citations } = await moving(true);
-    vi.advanceTimersByTime(300);
-    citations.clearFilters();
-    await settled();
-    expect([paper(HOLM).animated(), paper(OVERVIEW).animated()]).toEqual([false, true]);
-    vi.advanceTimersByTime(300);
-    citations.graph.retry();
-    await settled();
-    expect(last().edges(".waiting")).toHaveLength(0);
-  });
-
-  it("goes there at once where the reader asked for less motion", async () => {
-    const { before } = await moving(false);
-    expect(places()[OVERVIEW]).not.toEqual(before[OVERVIEW]);
-    expect(paper(OVERVIEW).animated()).toBe(false);
-    expect(last().edges(".waiting")).toHaveLength(0);
-  });
-
-  it("goes there at once when only the pane changed its size", async () => {
-    vi.unstubAllGlobals();
-    prepareGraph(true);
-    await graphAt();
-    await resizePane({ height: 326 });
-    expect(last().nodes().toArray().some((node) => node.animated())).toBe(false);
   });
 });
