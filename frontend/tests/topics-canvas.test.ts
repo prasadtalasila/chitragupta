@@ -52,6 +52,11 @@ describe("the topic graph", () => {
     expect(document.querySelector("#__________cytoscape_stylesheet")?.hasAttribute("hidden")).toBe(true);
   });
 
+  it("is moved and zoomed by hand, between a tenth and four times, and its topics are not", async () => {
+    await graph();
+    expect([last().userPanningEnabled(), last().userZoomingEnabled(), last().minZoom(), last().maxZoom(), last().autoungrabify()]).toEqual([true, true, 0.1, 4, true]);
+  });
+
   it("shows the names at first; the button takes them away and back without moving a topic", async () => {
     const { router } = await graph();
     const before = placesOf();

@@ -48,7 +48,7 @@ describe("the citation graph", () => {
     expect(scroller().getAttribute("aria-label")).toContain(`${one.papers.length} papers by year and by citations, and ${one.edges.length} links, each from the cited paper to the paper citing it`);
     expect(document.querySelector("#__________cytoscape_stylesheet")?.hasAttribute("hidden")).toBe(true);
     expect(last().zoom()).toBe(1);
-    expect([last().userZoomingEnabled(), last().userPanningEnabled(), last().autoungrabify()]).toEqual([false, false, true]);
+    expect([last().userZoomingEnabled(), last().userPanningEnabled(), last().boxSelectionEnabled(), last().autoungrabify()]).toEqual([false, false, false, true]);
   });
 
   it("keeps the years at the bottom of what scrolls and the counts at its left, in elements of their own", async () => {

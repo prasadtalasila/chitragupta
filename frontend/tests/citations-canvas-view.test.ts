@@ -259,6 +259,26 @@ describe("what a change of the citation graph moves", () => {
     expect(last().edges(".waiting")).toHaveLength(0);
   });
 
+  it("glides on from where the papers are when the graph changes again on the way", async () => {
+    const { citations } = await moving(true);
+    const seen = { x: places()[OVERVIEW]!.x + 7, y: places()[OVERVIEW]!.y + 3 };
+    paper(OVERVIEW).position({ ...seen });
+    citations.clearFilters();
+    await settled();
+    expect([places()[OVERVIEW], paper(OVERVIEW).animated()]).toEqual([seen, true]);
+    vi.advanceTimersByTime(300);
+    expect(places()[OVERVIEW]).not.toEqual(seen);
+    expect(last().edges(".waiting")).toHaveLength(0);
+  });
+
+  it("does nothing more once the graph is left on the way", async () => {
+    await moving(true);
+    const gone = last();
+    unmountAll();
+    expect(gone.destroyed()).toBe(true);
+    expect(() => vi.advanceTimersByTime(300)).not.toThrow();
+  });
+
   it("goes there at once where the reader asked for less motion", async () => {
     const { before } = await moving(false);
     expect(places()[OVERVIEW]).not.toEqual(before[OVERVIEW]);
