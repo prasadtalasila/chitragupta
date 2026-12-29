@@ -121,3 +121,14 @@ def figure_shown(draft, results):
     from chitragupta.core.review import figure_layout
 
     return {**figure_layout.payload(draft, results, "cmd"), **figure_layout.extras(results)}
+
+
+@pytest.fixture
+def sidecar(ledger_con):
+    def write(citekey, records):
+        add_citable(ledger_con, citekey)
+        path = config.DOCLING_DIR / f"{citekey}.passages.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(records), encoding="utf-8")
+
+    return write

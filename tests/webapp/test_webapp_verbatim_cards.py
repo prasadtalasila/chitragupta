@@ -14,7 +14,7 @@ from chitragupta.webapp._routes import _writes, review_reads, review_writes
 from tests.conftest import add_parsed_item
 from tests.webapp import _spare_builders as builders
 from tests.webapp.authored import confirmed
-from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
+from tests.webapp.conftest import AUTH, in_flight, PORT, posting_client, TOKEN
 
 CARDS = "/api/review/verbatim-cards"
 REFILE = "/api/review/verbatim/refile"
@@ -120,17 +120,12 @@ async def _scanning(client, draft=SURVEY):
     return (await client.get(CARDS, params={"draft": draft})).json()["scan_running"]
 
 
-async def _in_flight(app, path):
-    while not any(key.startswith(path + "{") for key in app.state.writing):
-        await asyncio.sleep(0.02)
-
-
 def test_scan_running_while_a_full_run_is_in_flight(held_app, gates):
     async def run():
         async with posting_client(held_app) as client:
             before = await _scanning(client)
             full = asyncio.create_task(client.post(SCAN_WRITE, json={"draft": SURVEY}))
-            await _in_flight(held_app.app, SCAN_WRITE)
+            await in_flight(held_app.app, SCAN_WRITE)
             during = await _scanning(client), await _scanning(client, OTHER)
             (gates / "verbatim").write_text("go", encoding="utf-8")
             await full
@@ -152,10 +147,10 @@ def test_a_refile_and_a_full_run_of_one_draft_never_run_together(
     async def run():
         async with posting_client(held_app) as client:
             held = asyncio.create_task(client.post(first, json={"draft": SURVEY}))
-            await _in_flight(held_app.app, first)
+            await in_flight(held_app.app, first)
             refused = await client.post(second, json={"draft": spelled})
             apart = asyncio.create_task(client.post(second, json={"draft": OTHER}))
-            await _in_flight(held_app.app, second)
+            await in_flight(held_app.app, second)
             (gates / "verbatim").write_text("go", encoding="utf-8")
             return refused, await held, await apart
 

@@ -383,3 +383,16 @@ def read_under_a_held_write_lock(read, hold=WRITE_LOCK_HOLD):
     if "error" in outcome:
         raise outcome["error"]
     return outcome["result"], outcome["waited"]
+
+
+def track_connections(monkeypatch):
+    opened = []
+    real = ledger.read_connection
+
+    def tracked():
+        con = real()
+        opened.append(con)
+        return con
+
+    monkeypatch.setattr(ledger, "read_connection", tracked)
+    return opened

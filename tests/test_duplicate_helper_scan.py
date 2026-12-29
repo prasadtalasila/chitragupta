@@ -10,15 +10,6 @@ SHORTEST_NESTED = 3
 
 STAND_ALONE = ("webapp/agent/fake_claude.py", "webapp/agent/fake_codex.py")
 SHARED_WITH_ONE = {"webapp/agent/fake_opencode.py::Handler.body"}
-WAITING = {
-    "cli/review/test_verbatim.py::TestEveryRenderedSurfaceCarriesTheLocators._finding",
-    "cli/review/test_verbatim.py::TestScanJsonSibling._planted",
-    "core/corpus/test_enrich_topic_labels.py::TestTheConnectionIsClosedWhenItIsOwned."
-    "test_a_connection_opened_here_is_closed_here.tracked",
-    "core/review/test_overlap_embed.py::TestAlignDraft.source",
-    "core/review/test_overlap_embed.py::TestAlignDraft.source.write",
-    "webapp/conftest.py::in_flight",
-}
 
 
 def _body_key(node, shortest) -> "str | None":
@@ -69,7 +60,7 @@ def _test_sources():
 
 def _is_allowed(group):
     apart = all(name.startswith(STAND_ALONE) for name in group)
-    return apart or not (SHARED_WITH_ONE | WAITING).isdisjoint(group)
+    return apart or not SHARED_WITH_ONE.isdisjoint(group)
 
 
 def test_the_scan_reaches_tests_in_subdirectories():
@@ -86,7 +77,7 @@ def test_no_helper_body_is_written_twice():
 
 def test_every_exception_is_still_a_copy():
     copied = {name for group in duplicates(_test_sources()) for name in group}
-    assert SHARED_WITH_ONE | WAITING <= copied
+    assert SHARED_WITH_ONE <= copied
 
 
 def test_the_detector_sees_a_pre_867_copy():

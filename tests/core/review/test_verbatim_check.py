@@ -916,15 +916,9 @@ class TestParagraphLocator:
 
 
 class TestEveryRenderedSurfaceCarriesTheLocators:
-    def _finding(self, **overrides):
-        base = _rendered_finding("exact")
-        base.update({"line": 35, "paragraph": 9, "end_paragraph": 9, "page": 7, "end_page": 7})
-        base.update(overrides)
-        return base
-
     def test_the_markdown_report(self):
         rendered = vc.render_scan_markdown(
-            Path("content/drafts/t/survey.md"), vc.ScanResult([self._finding()], 8), "cmd"
+            Path("content/drafts/t/survey.md"), vc.ScanResult([_located_finding()], 8), "cmd"
         )
         assert "p.7" in rendered
         assert "At draft line 35, paragraph 9." in rendered
@@ -963,6 +957,13 @@ def _rendered_finding(tier, **overrides) -> dict:
     }
     finding.update(overrides)
     return finding
+
+
+def _located_finding(**overrides):
+    base = _rendered_finding("exact")
+    base.update({"line": 35, "paragraph": 9, "end_paragraph": 9, "page": 7, "end_page": 7})
+    base.update(overrides)
+    return base
 
 
 class TestWordsNote:
