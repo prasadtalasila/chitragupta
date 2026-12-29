@@ -7,6 +7,7 @@ _FORMATS_ONLY = "agenda authorship digest figure provenance quotation support un
 DISPLAY: dict[str, frozenset[str]] = {
     verb: frozenset(names.split())
     for verb, names in {
+        "config set": "yes",
         "corpus citations": "filters find missing influential fields paper sort desc"
         " around direction min_cited_by min_cites limit",
         "corpus discover": "paper why groups compare hops clusters inflation path family k origins"

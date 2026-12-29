@@ -5,7 +5,7 @@ done.
 
 from chitragupta.core.progname import prog_for
 from chitragupta.cli.figure import check, listing, look, new, sync
-from chitragupta.cli.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser, verb_main
 
 VERBS = {"list": listing, "sync": sync, "new": new, "look": look, "check": check}
 
@@ -24,9 +24,4 @@ def build_parser() -> ClickParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    from chitragupta.cli._run import notices
-
-    with notices():
-        return VERBS[args.verb].run(args)
+main = verb_main(build_parser, VERBS)

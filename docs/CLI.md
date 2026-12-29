@@ -501,7 +501,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-149 of the 163 commands and modes have a route in the webapp; 14 do not,
+149 of the 167 commands and modes have a route in the webapp; 18 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -675,6 +675,10 @@ Book screen).
 | `figure list` | nothing | `GET /api/figure/list` |
 | `draft dossier upkeep` | nothing | `GET /api/draft/dossier/upkeep` |
 | `corpus pdf` | nothing | `GET /api/corpus/pdf` |
+| `config list` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
+| `config get` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
+| `config set` | -- | CLI only: configuration is changed only by setup mode or a terminal |
+| `config wizard` | -- | CLI only: configuration is changed only by setup mode or a terminal |
 
 ## ⌨ Every command and flag
 
@@ -710,6 +714,25 @@ target already holds a name that would shadow the installed package.
 | `[DIR]` | `.` | Where to write the project |
 | `--force` | off | Overwrite existing files, named one by one |
 | `--dry-run` | off | Print the tree that would be written; write nothing |
+
+### ⚙ `chitragupta config`
+
+**Webapp twin:** [Set up a project in the browser](web/SETUP.md).
+
+Reads and changes `config.toml`. These commands load no configuration, so
+they run when the file is missing or holds a bad value.
+
+| Command | What it does |
+| --- | --- |
+| `config list` | Every setting, its value and its default; `--json` |
+| `config get KEY` | One setting and what it does; `--json` |
+| `config set KEY VALUE [KEY VALUE ...]` | Checks every pair, shows the changes, asks, and saves all or none; `--yes` skips the question and is needed without a terminal |
+| `config wizard` | Asks the five common settings; Enter keeps a value |
+
+`KEY` is `table.key`, such as `parser.backend`. A save keeps only the values
+that differ from the default, so comments and unknown keys are dropped. All
+four refuse when `CONFIG_PATH` is set; `set` and `wizard` also refuse while the
+webapp is running. A coding agent may run `list` and `get` only.
 
 ### 🩺 `chitragupta doctor`
 
@@ -758,6 +781,8 @@ install or, in a checkout, a build ([PACKAGING.md](PACKAGING.md#-what-carries-th
 | `--port PORT` | a free port the OS picks | Serve on this port (1-65535) |
 | `--no-browser` | off | Print the URL; do not open a browser |
 | `--agent claude\|codex\|opencode` | the one harness the project is set up for | The agent harness the webapp runs. A project `chitragupta init` made is set up for all three, so it needs this flag. Codex needs 0.173.0 or later, OpenCode 1.19.6 or later with ripgrep; a harness that is missing or too old exits 2 |
+| `--setup` | off | Serve only the [setup page](web/SETUP.md), which edits `config.toml`: no agent and no other route. It stops after a save |
+| `--reconfigure` | off | With `--setup`, change a project that was saved this way before, or that has a ledger |
 | `--json` | off | Print the paths of the project's private runtime folder and its files, and whether a server is `running` there, on which `port` and `url` (never with the token), and exit without serving. Takes none of the other flags |
 
 ### 🔄 `chitragupta corpus sync`

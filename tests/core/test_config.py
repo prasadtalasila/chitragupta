@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import config, config_author, config_enrich, config_load
+from chitragupta.core import project_root
 from tests.conftest import run_python
 from tests.substitutes import toml_settings
 
@@ -864,13 +865,13 @@ class TestDiscoverProjectRoot:
         checkout = tmp_path / "checkout"
         (checkout / "chitragupta").mkdir(parents=True)
         (checkout / config.PROJECT_MARKER).write_text("", encoding="utf-8")
-        monkeypatch.setattr(config, "PACKAGE_ROOT", checkout / "chitragupta")
+        monkeypatch.setattr(project_root, "PACKAGE_ROOT", checkout / "chitragupta")
         unrelated = tmp_path / "unrelated"
         unrelated.mkdir()
         assert config.discover_project_root(cwd=unrelated, environ={}) == checkout
 
     def test_no_project_anywhere_is_none_rather_than_a_guess(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(config, "PACKAGE_ROOT", tmp_path / "pkg" / "src")
+        monkeypatch.setattr(project_root, "PACKAGE_ROOT", tmp_path / "pkg" / "src")
         bare = tmp_path / "bare"
         bare.mkdir()
         assert config.discover_project_root(cwd=bare, environ={}) is None

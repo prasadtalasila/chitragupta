@@ -32,3 +32,7 @@
 "draft dossier stage" = "no tour writes a skeleton yet; tests run it"
 "draft dossier rename-heading" = "no tour renames a heading yet; tests run it"
 "draft dossier drop-pick" = "a person's edit to outline.md, and no tour makes one yet; tests run it"
+"config list" = "it reads or rewrites config.toml, which no tour changes; tests run it"
+"config get" = "it reads or rewrites config.toml, which no tour changes; tests run it"
+"config set" = "it reads or rewrites config.toml, which no tour changes; tests run it"
+"config wizard" = "it reads or rewrites config.toml, which no tour changes; tests run it"

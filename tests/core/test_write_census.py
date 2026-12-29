@@ -199,6 +199,7 @@ REGISTER = {
     "figure/_new.py::_copy": (93,),
     "figure/_new.py::new_figure": (93,),
     "init.py::_copy": (87,),
+    "settings/child.py::run": (168, 169),
     "init.py::_write_one": (87,),
     "init.py::_write_empty_dir": (87,),
     "init.py::_settle": (87,),
@@ -311,6 +312,7 @@ UNGUARDED = {
     ),
 }
 ATOMIC = {
+    "settings/save.py::save": "config",
     "corpus/enrich/doc_vectors.py::_save_embed_cache": "cache",
     "corpus/enrich/topic_converge.py::run_topic_converge": "corpus",
     "corpus/enrich/topic_graph.py::run_topic_graph": "corpus",

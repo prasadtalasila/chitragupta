@@ -93,6 +93,15 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         "Docling -> embeddings/Chroma -> BERTopic -> topic graph: seven stages, whole corpus",
         {},
     ),
+    "config": (
+        "read and change config.toml -- list, get, set, wizard",
+        {
+            "list": "every setting, its value and its default",
+            "get": "one setting's value and what it does",
+            "set": "change settings; all are saved, or none",
+            "wizard": "answer the common settings one by one",
+        },
+    ),
     "init": (
         "scaffold a project directory -- config.toml, .claude/, "
         "papers/, content/ and the prose docs",

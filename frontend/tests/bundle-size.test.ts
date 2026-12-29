@@ -113,3 +113,13 @@ describe("check", () => {
     expect(() => check(dir)).toThrow("npm run build");
   });
 });
+
+describe("the setup page", () => {
+  it("is measured apart from the webapp's own initial load", () => {
+    const manifest = {
+      "index.html": { file: "main.js", isEntry: true },
+      "setup.html": { file: "setup.js", isEntry: true },
+    };
+    expect(initialFiles(manifest)).toEqual(["main.js"]);
+  });
+});

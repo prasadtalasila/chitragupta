@@ -92,6 +92,7 @@ names its twin in its first line, and this table lists both.
 | Summaries and figures | [TLDR.md](TLDR.md), [FIGURE-DRAWER.md](FIGURE-DRAWER.md), [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | [web/FIGURES-AND-TLDR.md](web/FIGURES-AND-TLDR.md) |
 | Review a draft | [REVIEW.md](REVIEW.md), [AGENDA.md](AGENDA.md), [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md), [PLAGIARISM.md](PLAGIARISM.md) | [web/REVIEW.md](web/REVIEW.md) |
 | Snapshot, compare, back up and move | [REVIEWER-COPY.md](REVIEWER-COPY.md), [MIGRATION.md](MIGRATION.md) | [web/BACKUP.md](web/BACKUP.md) |
+| Change the project's settings | [CLI.md](CLI.md#-chitragupta-config) | [web/SETUP.md](web/SETUP.md) |
 | Explore the topic graph and the citations | [EXPLORE-CLI.md](EXPLORE-CLI.md) | [web/EXPLORE.md](web/EXPLORE.md) |
 
 ## 🤝 Working on it

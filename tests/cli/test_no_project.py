@@ -26,6 +26,8 @@ SHIMS = {
     "sync": [],
 }
 INIT = "chitragupta init"
+# What a command's parser demands before it can look for a project.
+REQUIRED = {("config", "get"): ["parser.ocr"], ("config", "set"): ["parser.ocr", "true"]}
 
 
 def _env(**extra):
@@ -69,7 +71,7 @@ def _checkout(empty, *argv):
 
 @pytest.mark.parametrize("path", LEAVES, ids=LEAF_IDS)
 def test_a_checkout_without_a_config_refuses_every_command_in_one_message(path, empty):
-    result = _checkout(empty, "chitragupta", *path)
+    result = _checkout(empty, "chitragupta", *path, *REQUIRED.get(tuple(path), []))
     assert result.returncode == _expected(path), result.stderr
     assert "Traceback" not in result.stderr
     assert "cp config.toml.example config.toml" in result.stderr

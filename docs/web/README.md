@@ -42,6 +42,7 @@ library](IMPORT-LIBRARY.md)).
 | TL;DR summaries and figures | [TL;DR and figures](FIGURES-AND-TLDR.md) |
 | Run the checks | [Review a draft](REVIEW.md) |
 | Snapshot, compare, back up and restore | [Back up a draft](BACKUP.md) |
+| Change the project's settings | [Set up a project](SETUP.md) |
 | Explore the topic graph and the citations | [Explore the graph](EXPLORE.md) |
 
 ## ▶ Start the webapp

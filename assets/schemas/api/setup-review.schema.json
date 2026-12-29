@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/setup-review",
+  "title": "SetupReview",
+  "type": "object",
+  "properties": {
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ChangeRow"
+      }
+    },
+    "errors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "saved": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "changes",
+    "errors",
+    "warnings",
+    "saved"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ChangeRow": {
+      "title": "ChangeRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "old": {
+          "type": "string"
+        },
+        "new": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "old",
+        "new"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

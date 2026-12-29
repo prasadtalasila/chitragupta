@@ -3,7 +3,6 @@
 import asyncio
 import importlib.util
 import os
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -14,14 +13,14 @@ from chitragupta.core.refusals import Refusal, WriteScopeRefused
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.webapp import _launch
 from chitragupta.webapp.agent import harness
-from chitragupta.core.progname import prog_for_command
 
 if TYPE_CHECKING:
     from chitragupta.webapp.agent.codex_home import Home
     from chitragupta.webapp.agent.scope_files import ScopeDirectory, ScopeFile
     from chitragupta.webapp.agent.sessions import Sessions
 
-EXIT_REFUSED = 2
+EXIT_REFUSED = _launch.EXIT_REFUSED
+_refuse = _launch.refuse
 REQUIRED_MODULES = ("fastapi", "uvicorn")
 INSTALL_HINT = "pip install --force-reinstall chitragupta-cli"
 
@@ -35,11 +34,6 @@ class Agent:
 
 def missing_extra() -> list[str]:
     return [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
-
-
-def _refuse(message: str, code: int = EXIT_REFUSED) -> int:
-    print(f"{prog_for_command('webapp')}: {message}", file=sys.stderr)
-    return code
 
 
 def serve(*, port: int, open_browser: bool, agent: str | None = None) -> int:
