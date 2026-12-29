@@ -52,7 +52,22 @@ CATEGORIES = frozenset(
 )
 
 REGISTER = {
-    "_atomic_write.py::write_atomically": (*SYNC, 91, 94, 95, 115, 116, 117, 132, 150, 151, 152),
+    "_atomic_write.py::write_atomically": (
+        *SYNC,
+        52,
+        53,
+        86,
+        91,
+        94,
+        95,
+        115,
+        116,
+        117,
+        132,
+        150,
+        151,
+        152,
+    ),
     "corpus/discover/__init__.py::_topic_view": (7,),
     "corpus/enrich/_docling_cache.py::_save_cache": (86,),
     "corpus/enrich/_docling_crops.py::_clear_artifacts_dir": (86,),
@@ -298,10 +313,12 @@ UNGUARDED = {
     ),
 }
 ATOMIC = {
+    "corpus/enrich/doc_vectors.py::_save_embed_cache": "cache",
     "corpus/enrich/topic_converge.py::run_topic_converge": "corpus",
     "corpus/enrich/topic_graph.py::run_topic_graph": "corpus",
     "corpus/enrich/topic_model.py::run_topic_model": "corpus",
     "corpus/pdf_text/_backends.py::_write_parsed": "corpus",
+    "draft/_json_cache.py::MemoisedJson.save": "cache",
     "draft/_passage_sidecar.py::write_sidecar": "cache",
     "draft/_preference_store.py::_write": "style store",
     "draft/actions.py::_write": "style store",
@@ -315,10 +332,13 @@ ATOMIC = {
     "draft/dossier/_archive_authorship.py::_keep": "authorship",
     "draft/dossier/_stage_command.py::_to_skeleton": "unguarded",
     "draft/query/_store.py::_write": "query store",
+    "draft/registry/_pages.py::write": "registry page",
     "draft/spec/_edit.py::keep_signed_text": "sign-off copy",
     "figure/_look.py::_build": "figure look",
     "figure/_look_draft.py::_page": "figure look",
     "init.py::_settle": "project scaffold",
+    "overlap_index_doc.py::_atomic_write_bytes": "cache",
+    "overlap_index_doc.py::_atomic_write_json": "cache",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
 }

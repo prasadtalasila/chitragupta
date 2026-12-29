@@ -5,11 +5,10 @@ gets a row per meaning, so the clash shows on the page. No timestamp, so rebuild
 units are byte-identical.
 """
 
-import os
 import re
-import tempfile
 from pathlib import Path
 
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.registry import _symbols
 from chitragupta.core.draft.registry._terms import term_key
 from chitragupta.core.draft.render_output._math import _GREEK_NAMES
@@ -202,13 +201,5 @@ def write_or_remove(path: Path, text: "str | None") -> None:
 
 
 def write(path: Path, text: str) -> None:
-    """Via a same-directory temp file, so a failure never leaves a half-written page."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8") as out:
-            out.write(text)
-        os.replace(temporary, path)
-    except BaseException:
-        os.unlink(temporary)
-        raise
+    write_atomically(path, text)
