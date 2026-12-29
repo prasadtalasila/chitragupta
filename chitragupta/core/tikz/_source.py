@@ -5,14 +5,14 @@ installed.
 import re
 
 from chitragupta.core._tex_comments import strip_comments
-from chitragupta.core.review.figure_layout._scan import (
+from chitragupta.core.tikz._scan import (
     NESTING,
     blank_groups,
     declaration,
     path_bodies,
     path_spans,
 )
-from chitragupta.core.review.figure_layout._tips import house_styles, style_definitions, tips
+from chitragupta.core.tikz._tips import house_styles, style_definitions, tips
 
 # docs/TIKZ-STYLE.md's conciseness rule; the report quotes it back.
 MAX_NODE_WORDS = 15
@@ -49,8 +49,8 @@ def node_keywords(text: str) -> list[int]:
         if end < covered:
             continue
         declared = declaration(text, end)
-        if declared is not None:
-            covered = declared[2]
+        if declared.label is not None:
+            covered = declared.end
         found.append(end)
     return found
 
@@ -61,8 +61,8 @@ def _declared(source: str) -> list[tuple[str, str]]:
     found = []
     for end in node_keywords(text):
         declared = declaration(text, end)
-        if declared is not None:
-            found.append((declared[0], declared[1]))
+        if declared.label is not None:
+            found.append((declared.name, declared.label))
     return found
 
 

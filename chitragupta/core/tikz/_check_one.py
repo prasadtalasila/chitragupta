@@ -3,11 +3,11 @@
 import re
 from pathlib import Path
 
-from chitragupta.core.review.figure_layout._drawn import Drawn
-from chitragupta.core.review.figure_layout._geometry import Box
-from chitragupta.core.review.figure_layout._probe import FigureCompileError, measure, node_names
-from chitragupta.core.review.figure_layout._result import FigureResult
-from chitragupta.core.review.figure_layout._source import (
+from chitragupta.core.tikz._drawn import Drawn
+from chitragupta.core.tikz._geometry import Box
+from chitragupta.core.tikz._probe import FigureCompileError, measure, node_names
+from chitragupta.core.tikz._result import FigureResult
+from chitragupta.core.tikz._source import (
     edge_list,
     loads_library_by_hand,
     overlong_nodes,
@@ -42,7 +42,7 @@ def check_figure(path: Path, skipped: str, *, boxed: bool = False) -> FigureResu
             result.drawn = measured.drawn
             result.panels = measured.panels
             if measured.drawn:
-                result.declared = _expand_loops(result.declared, result.boxes, measured.drawn)
+                result.declared = expand_loops(result.declared, result.boxes, measured.drawn)
     return result
 
 
@@ -50,7 +50,7 @@ def check_figure(path: Path, skipped: str, *, boxed: bool = False) -> FigureResu
 _MACRO_RE = re.compile(r"\\[a-zA-Z@]+|\\.")
 
 
-def _expand_loops(declared: list[str], boxes: dict[str, Box], drawn: Drawn) -> list[str]:
+def expand_loops(declared: list[str], boxes: dict[str, Box], drawn: Drawn) -> list[str]:
     r"""`declared` with each macro-spelled name (`s\i` from a `\foreach`) replaced by the drawn
     nodes it names, whose boxes join `boxes`. A node named apart that fits the pattern is counted
     too. A name with no literal part (`(\i)`) would match every node, so it stays unmeasured.

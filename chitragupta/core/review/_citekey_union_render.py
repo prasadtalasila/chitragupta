@@ -3,9 +3,8 @@ lost" for a book whose units are all unaccepted would be a clean bill of health 
 opened.
 """
 
-import hashlib
-
 from chitragupta.core import review
+from chitragupta.core.review import _ids
 
 
 def _unchecked_lines(result, bullet: str) -> list[str]:
@@ -117,7 +116,7 @@ def render_markdown(result, command: str) -> str:
 
 def finding_id(citekey: str, status: str) -> str:
     """Stable across runs and position-free."""
-    return hashlib.sha256(f"{citekey}\x00{status}".encode()).hexdigest()[:12]
+    return _ids.finding_id(citekey, status)
 
 
 def _findings(result) -> list[dict]:

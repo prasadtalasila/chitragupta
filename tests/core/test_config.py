@@ -1057,3 +1057,36 @@ def test_a_malformed_config_toml_is_one_refusal_naming_the_file(tmp_path):
         config_load.load(path)
     assert str(refused.value).startswith(f"{path} is not valid TOML: ")
     assert "s3cret" not in str(refused.value)
+
+
+READ_ONLY = {
+    "PACKAGE_ROOT",
+    "CONFIG_PATH",
+    "CSL_STYLE_PATH",
+    "SHIPPED_VALE_CONFIG_PATH",
+    "VALE_CONFIG_PATH",
+    "ACRONYMS_DEFAULT_PATH",
+    "STYLE_CONFLICTS_PATH",
+}
+
+
+class TestTheSandboxMovesEveryPath:
+    def test_every_path_is_in_the_sandbox_or_read_only(self, isolated_config, tmp_path):
+        outside = {
+            name
+            for name, value in vars(isolated_config).items()
+            if isinstance(value, Path) and not value.is_relative_to(tmp_path)
+        }
+        assert outside == READ_ONLY
+
+    def test_each_keeps_its_own_place_under_content(self, isolated_config):
+        places = isolated_config.content_paths()
+        assert places["CONTENT_DIR"] == Path(".")
+        assert places["ACTIONS_PATH"] == Path("style", "actions.json")
+        assert places["OLD_ACTIONS_PATH"] == Path("actions.json")
+        assert "BIB_FILE_PATH" not in places and "LOGS_DIR" not in places
+
+    def test_a_new_constant_needs_no_registration(self, isolated_config, monkeypatch):
+        added = isolated_config.CONTENT_DIR / "added.json"
+        monkeypatch.setattr(config, "ADDED_PATH", added, raising=False)
+        assert config.content_paths()["ADDED_PATH"] == Path("added.json")

@@ -60,17 +60,17 @@ REGISTER = {
     ("draft/retrieval_cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,
     ("draft/retrieval_passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("draft/retrieval_spelling.py", "_MEMO"): MEMO_BY_INDEX,
-    ("envelope.py", "version"): CONSTANT,
     ("overlap_index_doc.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
     ("results.py", "_OUTSIDE"): "outside a builder call only; every route call is inside one",
     ("results.py", "REGISTRY"): REGISTRY,
-    ("review/figure_layout/_tips.py", "house_styles"): CONSTANT,
+    ("tikz/_tips.py", "house_styles"): CONSTANT,
     ("review/overlap_source_text.py", "_PAGES"): MEMO_BY_FINGERPRINT,
     ("tex_engine.py", "_RUNNING"): (
         "live children only: a run adds and removes its own under a lock, for stop_running"
     ),
+    ("version.py", "version"): CONSTANT,
 }
 
 

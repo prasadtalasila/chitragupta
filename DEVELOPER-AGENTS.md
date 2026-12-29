@@ -577,7 +577,7 @@ Before saying so, run, in this repo:
   that failed or did not run fails it instead of skipping it. A pull
   request's Windows run also leaves out the `windows_redundant` tests
   (`tests/windows_redundant.py`: the feature-parity suites, the wheel
-  build, and the webapp, policy and review test files that do not name
+  build, and the webapp, policy, review and TikZ test files that do not name
   Windows); Ubuntu runs the same tests, and a push to `main` runs them
   on Windows too. Name Windows in a file there whose tests can differ on
   it. To run one

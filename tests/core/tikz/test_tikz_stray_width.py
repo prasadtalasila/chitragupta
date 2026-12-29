@@ -1,8 +1,6 @@
-from pathlib import Path
-
 import pytest
 
-from chitragupta.core.review.figure_layout import BBOX_NAME, _probe
+from chitragupta.core.tikz import BBOX_NAME, _probe
 from tests.conftest import needs_tikz
 from tests.conftest import REPO_ROOT
 

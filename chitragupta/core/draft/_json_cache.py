@@ -3,10 +3,10 @@ caches.
 """
 
 import json
-import os
-import uuid
 from collections.abc import Callable
 from pathlib import Path
+
+from chitragupta.core._atomic_write import write_atomically
 
 
 class MemoisedJson:
@@ -58,9 +58,6 @@ class MemoisedJson:
         path = self._path()
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"version": self._version, "items": items}
-        # A unique temp name, then os.replace: parallel subagents may write at once.
-        tmp_path = path.with_name(f"{path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex}")
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(payload, f)
-        os.replace(tmp_path, path)
+        # Parallel subagents may write at once.
+        write_atomically(path, json.dumps(payload))
         self._memo = (self.stamp(), items)

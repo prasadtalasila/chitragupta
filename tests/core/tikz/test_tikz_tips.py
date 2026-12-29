@@ -1,4 +1,4 @@
-from chitragupta.core.review.figure_layout._tips import house_styles, style_definitions, tips
+from chitragupta.core.tikz._tips import house_styles, style_definitions, tips
 
 HOUSE = (
     r"\tikzset{cgedge/.style={draw=cgFlowLine, -{Latex[length=2.6mm, width=2.1mm]},"

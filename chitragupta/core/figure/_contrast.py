@@ -20,8 +20,8 @@ from chitragupta.core.figure._colour import (
 from chitragupta.core.figure._connector_check import panels, unconnectable
 from chitragupta.core.figure._connectors import LABEL_PREFIX, connectors, shown_as
 from chitragupta.core.figure._rules import Finding
-from chitragupta.core.review.figure_layout import Box, Drawn, DrawnNode, FigureResult, contains
-from chitragupta.core.review.figure_layout._paint import Paint
+from chitragupta.core.tikz import Box, Drawn, DrawnNode, FigureResult, area, contains
+from chitragupta.core.tikz._paint import Paint
 
 CONTRAST = ("k1-stroke", "k2-text")
 
@@ -107,7 +107,7 @@ def _ground(
     ]
     if not holders:
         return WHITE, "white"
-    holder = min(holders, key=lambda node: _area(node.box))
+    holder = min(holders, key=lambda node: area(node.box))
     shown = shown_as(holder.name, holder)
     return holder.fill.colour, f"{shown}'s fill {_shown(holder.fill, names)}"
 
@@ -156,7 +156,3 @@ def _measured(what: str, shown: str, ground: tuple[RGB, str], ratio: float, need
 def _name(colour: RGB, names: dict[str, str]) -> str:
     code = hex_code(colour)
     return names.get(code) or code
-
-
-def _area(box: Box) -> float:
-    return (box[2] - box[0]) * (box[3] - box[1])

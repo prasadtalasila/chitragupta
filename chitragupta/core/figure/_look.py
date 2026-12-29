@@ -24,7 +24,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.render_output import _target_dir
 from chitragupta.core.draft.render_output._paths import _output_dir
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
-from chitragupta.core.review.figure_layout._probe import _compile_error_detail
+from chitragupta.core.tikz._probe import compile_error_detail
 
 DPI = 300
 BORDER_PT = 10.0
@@ -179,7 +179,7 @@ def _build(figure: Path, source: str, key: str, out_dir: Path | None, on: Page) 
             result = _engine(work, "lualatex", *tex_engine.engine_opts(), *opts)
             match = _LOOK_RE.search(result.stdout)
             if result.returncode != 0 or match is None:
-                return _failed(figure, _compile_error_detail(result.stdout), out_dir)
+                return _failed(figure, compile_error_detail(result.stdout), out_dir)
             raster = _engine(
                 work, "pdftoppm", "-r", str(DPI), "-png", "-singlefile", "look.pdf", "look"
             )

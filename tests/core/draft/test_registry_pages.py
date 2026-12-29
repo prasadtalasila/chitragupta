@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from chitragupta.core.draft import registry
@@ -259,7 +261,7 @@ def test_a_refused_page_leaves_no_temporary_file(book, tmp_path, monkeypatch):
     def failing_replace(src, dst):
         raise OSError("disk full")
 
-    monkeypatch.setattr(_pages.os, "replace", failing_replace)
+    monkeypatch.setattr(os, "replace", failing_replace)
     with pytest.raises(OSError):
         _pages.write(tmp_path / "rendered" / "glossary.tex", "text")
     assert list((tmp_path / "rendered").iterdir()) == []

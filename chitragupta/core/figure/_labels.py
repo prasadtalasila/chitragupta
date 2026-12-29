@@ -9,13 +9,13 @@ from dataclasses import dataclass
 
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE
-from chitragupta.core.review.figure_layout._scan import (
+from chitragupta.core.tikz._scan import (
     blank_groups,
     braced,
     declaration,
     path_spans,
 )
-from chitragupta.core.review.figure_layout._source import node_keywords
+from chitragupta.core.tikz._source import node_keywords
 
 _LOOP_VAR_RE = re.compile(r"(?:\\foreach\s*|/\s*)(\\[a-zA-Z]+)(?=[\s/]|in\b)")
 
@@ -46,12 +46,10 @@ def nodes(text: str) -> list[Node]:
     found = []
     for end in node_keywords(text):
         declared = declaration(text, end)
-        if declared is None:
-            continue
-        name, label, _ = declared
+        name, label = declared.name, declared.label
         # A macro parameter, or a loop variable whose every pass sets a different label: the source
         # text is none of them.
-        if "#" in label or loop.search(label):
+        if label is None or "#" in label or loop.search(label):
             continue
         span = next((s for s in paths if s[0] < end < s[1]), None)
         child = text[: end - 4].rstrip().endswith("{")

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core import tikz
 from chitragupta.core.review import figure_layout
 from tests.conftest import needs_tikz
 from tests.conftest import REPO_ROOT
@@ -61,10 +62,10 @@ class TestEverySourceProperty:
         assert "\\usetikzlibrary{" in example
 
     def test_it_names_the_nodes_it_draws(self, example):
-        assert figure_layout.node_names(example)
+        assert tikz.node_names(example)
 
     def test_no_node_text_past_the_conciseness_line(self, example):
-        assert figure_layout.overlong_nodes(example) == []
+        assert tikz.overlong_nodes(example) == []
 
     def test_every_panel_is_lettered_consecutively_from_a(self, example):
         letters = [match.group("letter") for match in _LABEL_RE.finditer(example)]
@@ -81,16 +82,16 @@ class TestEverySourceProperty:
 @needs_tikz
 class TestEveryGeometryProperty:
     def test_it_compiles_and_measures_every_name_it_declares(self, example, example_figure):
-        boxes = figure_layout.node_boxes(example_figure)
-        measured = set(boxes) - {figure_layout.BBOX_NAME}
+        boxes = tikz.node_boxes(example_figure)
+        measured = set(boxes) - {tikz.BBOX_NAME}
 
-        assert measured == set(figure_layout.node_names(example))
+        assert measured == set(tikz.node_names(example))
 
     def test_no_two_panels_collide(self, example_figure):
-        assert figure_layout.overlaps(figure_layout.node_boxes(example_figure)) == []
+        assert tikz.overlaps(tikz.node_boxes(example_figure)) == []
 
     def test_nothing_protrudes(self, example_figure):
-        assert figure_layout.protrudes(figure_layout.node_boxes(example_figure)) is False
+        assert tikz.protrudes(tikz.node_boxes(example_figure)) is False
 
 
 @pytest.mark.slow
@@ -103,5 +104,5 @@ class TestThroughTheDocumentedCommand:
         assert results[0].skipped == ""
         assert results[0].failed is None
         assert results[0].overlong == []
-        assert figure_layout.overlaps(results[0].boxes) == []
-        assert figure_layout.protrudes(results[0].boxes) is False
+        assert tikz.overlaps(results[0].boxes) == []
+        assert tikz.protrudes(results[0].boxes) is False

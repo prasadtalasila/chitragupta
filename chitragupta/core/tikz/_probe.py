@@ -17,9 +17,9 @@ from chitragupta.core import config
 from chitragupta.core._tex_comments import blank_comments
 from chitragupta.core import pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
-from chitragupta.core.review.figure_layout._drawn import Drawn, parse_drawn
-from chitragupta.core.review.figure_layout._geometry import BBOX_NAME, Box
-from chitragupta.core.review.figure_layout._source import named_nodes
+from chitragupta.core.tikz._drawn import Drawn, parse_drawn
+from chitragupta.core.tikz._geometry import BBOX_NAME, Box
+from chitragupta.core.tikz._source import named_nodes
 
 _CGBOX_RE = re.compile(
     r"^CGBOX (?P<name>.+?) "
@@ -227,13 +227,13 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
                 "a loop in the figure's TeX is the usual cause"
             ) from exc
         if result.returncode != 0:
-            raise FigureCompileError(_compile_error_detail(result.stdout))
+            raise FigureCompileError(compile_error_detail(result.stdout))
         log = result.stdout
         drawn = parse_drawn(log) if boxed else None
         return Measurement(parse_boxes(log), parse_input_width(log), drawn, parse_panels(log))
 
 
-def _compile_error_detail(log: str) -> str:
+def compile_error_detail(log: str) -> str:
     for line in log.splitlines():
         if line.startswith("!"):
             return line.strip()

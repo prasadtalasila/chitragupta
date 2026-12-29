@@ -78,9 +78,7 @@ subsections.
 ## 🔧 Tier 2: refactoring opportunities
 
 Measured on 2026-12-27 at 9.55.0 over `chitragupta/` and `scripts/` (not
-`tests/` or `bench/`, for the reasons in [What is not debt](#-what-is-not-debt);
-R15 is the one exception, since it duplicates config rather than test
-setup).
+`tests/` or `bench/`, for the reasons in [What is not debt](#-what-is-not-debt)).
 Each item is copies or sizes counted by an AST walk, not a judgement of
 style. Each one also costs something already: a fix that lands in one
 copy and not the other, or an edit that must split code before it can
@@ -89,38 +87,13 @@ deletes its entry, in the PR that pays it.
 
 ### Logic that exists in more than one place
 
-- **R1.** **Six temp-file-then-`os.replace` writers.** `_atomic_write.write_atomically`
-  is the shared one, which 24 modules import.
-  The others are `core/draft/_json_cache.py:65`,
-  `core/overlap_index_doc.py:180` and `:189` (`_atomic_write_json`,
-  `_atomic_write_bytes`), `core/corpus/enrich/doc_vectors.py:43`
-  and `core/draft/registry/_pages.py:211`. They differ in cleanup on failure, and
-  `doc_vectors.py` uses a fixed `.json.tmp` name, so two concurrent
-  writers share one temp file. *Refactor:* route the other five through
-  `write_atomically`. (The `_json_cache`/`_docling_cache` pair is a
-  decision, under What is not debt. The writers under `webapp/` that set a
-  file's mode to 0600, and the journal's, need more than
-  `write_atomically` gives.)
 - **R2.** **`core/overlap_index_doc.py` and `core/overlap_skipgram.py`
   share two function bodies, identical down to the AST:**
   `fingerprint_document`
-  (`:261`/`:169`) and `_save_doc_cache` (`:231`/`:140`). A third pair,
+  (`:253`/`:169`) and `_save_doc_cache` (`:223`/`:140`). A third pair,
   `postings_for_gram` (`core/overlap_index_query.py:22`/`core/overlap_skipgram.py:246`),
   is identical too.
   *Refactor:* one implementation, parameterised by the fingerprint type.
-- **R3.** **`_area(box)` is defined four times:** `core/figure/_advisory.py:204`,
-  `core/figure/_connectors.py:156`, `core/figure/_contrast.py:161` and
-  `core/review/figure_layout/_geometry.py:98`, in two identical pairs.
-  *Refactor:* one function in `_geometry`, where `contains` and
-  `intersects` already live.
-- **R4.** **The finding-id convention is implemented seven times:**
-  `finding_id` in `citation_coverage.py`, `synthesis.py`,
-  `_citation_provenance_render.py`,
-  `_claim_support_render.py`, `_citekey_union_render.py`,
-  `_quotation_render.py` and `verbatim_check/_shared.py`. An eighth, in
-  `uncited_prose.py`, already calls `agenda/_identity.py`'s `item_id`. In all,
-  `hexdigest()[:12]` appears in 12 modules. The agenda's dedup and
-  `--accept` rely on every copy agreeing. *Refactor:* one `review._ids.finding_id(*parts)`.
 - **R5.** **Each aid renders its report its own way.** `render_markdown` is
   defined in 11 modules, `_finding_lines` in 6,
   `_summary` in 4 and `_how_to_read` in 3, all under `chitragupta/core/review/`.
@@ -136,19 +109,6 @@ deletes its entry, in the PR that pays it.
 - **R9.** **The same `drifted` property is defined twice,** on
   `core/draft/dossier/_drift.py:103` and `core/draft/dossier/_status.py:78`.
   *Refactor:* a shared mixin, or a function both call.
-- **R10.** **Two TikZ node-declaration scanners.**
-  `core/review/figure_layout/_scan.py::declaration` (12 branches) and
-  `core/figure/_focal.py::declaration` (12 branches) walk the same grammar:
-  nested options, the first parenthesised group not introduced by `at`, and
-  the label brace. They return different tuples. A spelling one learns, the
-  other misses, which has already caused one fault. *Refactor:* one scanner
-  returning `(options, name, label, end)`.
-- **R11.** **Three ways to read the version.** `core/version.py:9` and
-  `core/install.py:95` ask the installed metadata, while
-  `core/envelope.py`'s `version()` reads this checkout's `pyproject.toml`
-  first. Under an editable install of another checkout, `--version` and
-  the report headers name different versions.
-  *Refactor:* one reader, in `core/version.py`.
 - **R12.** **Two subprocess wrappers in `scripts/`:**
   `check_version_bump.py:176` (`_git`) and `merge_pr.py:187` (`_gh`).
   Each re-derives "decode UTF-8, not the locale", and `merge_pr`
@@ -169,13 +129,6 @@ deletes its entry, in the PR that pays it.
   `core/corpus/enrich/stages.py` (60 code lines), so nothing still forces it.
   *Refactor:* a `StageResult` constructor, with every stage's shaping in
   `stages.py`.
-- **R15.** **`tests/conftest.py`'s `isolated_config` restates config's paths
-  by hand:** 33 entries, `CONTENT_DIR` and 32 of the 33 paths under it in
-  `core/config.py`. The one it misses, `ACRONYMS_PATH`, points at the real
-  `content/` in every test that does not set it. A path added
-  to config and missed there leaves a test writing to the real
-  `content/`. *Refactor:* have config expose its derived-path table,
-  and build both from it.
 
 ### Size at or near the limit
 
@@ -206,8 +159,7 @@ deletes its entry, in the PR that pays it.
   `scripts/generate_unicode_sty.py` (248),
   `core/draft/dossier/_sections.py` (247), `core/corpus/ledger_view.py`
   and `core/draft/citation_gate.py` (246 each). The cost is
-  already visible: R14's scattered code, and `tests/conftest.py`'s table,
-  which exists to dodge C1.
+  already visible in R14's scattered code.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
   path:** 230 code lines, `render` at 25 statements and 14 parameters, and 47
   private names imported from its own siblings. *Refactor:* a
@@ -451,6 +403,7 @@ worse.
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:89`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
 | Two JSON caches that look alike, `core/draft/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
+| Writers that make their own temp file instead of calling `_atomic_write.write_atomically`: those under `webapp/` that set a file's mode to 0600, and the journal's | They need more than `write_atomically` gives |
 | 57 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |
 | C2 permits a registered module to grow | [Deliberate](CODE-STANDARDS.md#-what-a-ratchet-is-and-the-debt-register). Pinning each to today's size fails on every ordinary edit and gets the rule turned off |
@@ -474,8 +427,3 @@ Ordered by what breaks if it is left, not by size.
    added must be binary, like the others.
 3. **The C1/C2 register.** Each entry is taken in its own pull request,
    largest first; the register says which.
-4. **From Tier 2, the copies that already disagree or can collide:**
-   R1 (`doc_vectors.py`'s fixed temp
-   name), R11 (the version readers) and R4 (the finding ids the
-   agenda deduplicates on). Then R10, whose next TikZ spelling would
-   otherwise be taught to one scanner only.

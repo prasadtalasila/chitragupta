@@ -5,7 +5,12 @@ import pytest
 
 ALWAYS = ("tests/feature-parity/", "tests/test_wheel_contents.py")
 # Ubuntu runs the same tests. A file that names Windows stays: it may check what only Windows does.
-UNLESS_IT_NAMES_WINDOWS = ("tests/webapp/", "tests/core/policy/", "tests/core/review/")
+UNLESS_IT_NAMES_WINDOWS = (
+    "tests/webapp/",
+    "tests/core/policy/",
+    "tests/core/review/",
+    "tests/core/tikz/",
+)
 _NAMES_WINDOWS = re.compile(r"windows|win32|os\.name|sys\.platform", re.IGNORECASE)
 
 

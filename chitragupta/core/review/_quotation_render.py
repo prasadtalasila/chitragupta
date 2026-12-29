@@ -3,10 +3,10 @@ counts still print, and the universe lines say whether there was anything to che
 since "all clean" and "nothing checked" differ.
 """
 
-import hashlib
 from pathlib import Path
 
 from chitragupta.core import review
+from chitragupta.core.review import _ids
 
 _NOT_A_VERDICT = (
     "A span reported absent is evidence for a human judgement, never proof "
@@ -175,7 +175,8 @@ def finding_id(citekey: str, quote: str) -> str:
     """Keyed on (citekey, quote): any quote edit, a typo fix included, is a new unchecked assertion,
     and keying on the citekey alone would let a repaired quote read as resolved.
     """
-    return hashlib.sha256(f"{citekey}\n{quote}".encode()).hexdigest()[:12]
+    # Joined by a newline, as every filed quotation id was.
+    return _ids.finding_id(f"{citekey}\n{quote}")
 
 
 def quotation_payload(report, command: str, found: list[dict]) -> dict:

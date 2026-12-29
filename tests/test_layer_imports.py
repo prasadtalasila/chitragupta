@@ -50,3 +50,29 @@ def test_discover_does_not_import_the_drafting_layers_references():
         "discover is a corpus-layer command; format entries through "
         f"chitragupta.core.reference_entries, not chitragupta.core.draft.references: {offenders}"
     )
+
+
+def _imports_under(package: str, forbidden: str) -> list[str]:
+    return sorted(
+        f"{path.relative_to(REPO_ROOT)}: {name}"
+        for path in _modules(PACKAGE / "core" / package)
+        for name in _imported_modules(path)
+        if name == forbidden or name.startswith(f"{forbidden}.")
+    )
+
+
+def test_figure_does_not_import_the_review_layer():
+    offenders = _imports_under("figure", "chitragupta.core.review")
+    assert not offenders, (
+        "drawing a figure does not depend on reviewing one; what both need belongs in "
+        f"chitragupta/core/tikz/: {offenders}"
+    )
+
+
+def test_tikz_imports_neither_figure_nor_review():
+    offenders = _imports_under("tikz", "chitragupta.core.figure") + _imports_under(
+        "tikz", "chitragupta.core.review"
+    )
+    assert not offenders, (
+        f"core/tikz serves core/figure and core/review, so it imports neither: {offenders}"
+    )

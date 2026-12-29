@@ -277,6 +277,17 @@ if WEBAPP_MIN_PASSAGE_CHARS < 0:
     )
 
 
+def content_paths() -> dict[str, Path]:
+    """Each path constant under `CONTENT_DIR`, by name, as its place there. The tests' sandbox moves
+    every one of these, so a new constant needs no line of its own there.
+    """
+    return {
+        name: value.relative_to(CONTENT_DIR)
+        for name, value in globals().items()
+        if isinstance(value, Path) and value.is_relative_to(CONTENT_DIR)
+    }
+
+
 # Reloaded with this module, or a re-import would return values from the first load.
 if "chitragupta.core.config_enrich" in sys.modules:
     importlib.reload(sys.modules["chitragupta.core.config_enrich"])

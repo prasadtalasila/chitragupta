@@ -4,6 +4,7 @@ agree.
 """
 
 import re
+from typing import NamedTuple
 
 _PATH_RE = re.compile(r"\\(?:draw|path)\b")
 NESTING = {"[": 1, "{": 1, "]": -1, "}": -1}
@@ -25,33 +26,56 @@ def braced(text: str, start: int) -> tuple[str, int]:
     return text[start + 1 :], len(text)
 
 
-def declaration(text: str, start: int) -> tuple[str, str, int] | None:
-    """`(name, label, end of label)`, or `None` where its label never opens. The first parenthesised
-    group not introduced by `at` is the name, before or after the position (`(b) at (0,-2)`, `at
-    (0,-2) (b)`), and a calc `($...$)` is read to its close.
+class Declaration(NamedTuple):
+    """`label` is `None` where none opens, as with a missing label or `node contents=`. `opens` is
+    the offset of the label's `{`, or of the `;` or text end met instead; `end` is past the label.
     """
-    name, depth, after_at, i = "", 0, False, start
-    while i < len(text):
-        char = text[i]
-        if depth:
-            depth += {"[": 1, "]": -1}.get(char, 0)
-        elif char == "[":
-            depth = 1
-        elif char == "(":
+
+    options: str
+    name: str
+    label: str | None
+    opens: int
+    end: int
+
+
+def declaration(text: str, start: int) -> Declaration:
+    """What follows a `node` or `pic` keyword. The first parenthesised group not introduced by `at`
+    is the name, before or after the position (`(b) at (0,-2)`, `at (0,-2) (b)`), and a calc
+    `($...$)` is read to its close.
+    """
+    options, name, after_at, i = [], "", False, start
+    while i < len(text) and text[i] not in "{;":
+        if text[i] == "[":
+            group, i = _bracketed(text, i)
+            options.append(group)
+            continue
+        if text[i] == "(":
             calc = text[i + 1 : i + 2] == "$"
-            end = text.find("$)", i) + 1 if calc else text.find(")", i)
-            if end <= 0:
-                return None
-            name = name or ("" if after_at else text[i + 1 : end].strip())
-            after_at, i = False, end
+            close = text.find("$)", i) + 1 if calc else text.find(")", i)
+            if close <= 0:
+                i = len(text)
+                break
+            name = name or ("" if after_at else text[i + 1 : close].strip())
+            after_at, i = False, close
         elif _AT_RE.match(text, i) and not text[i - 1 : i].isalnum():
             after_at = True
-        elif char == "{":
-            return name, *braced(text, i)
-        elif char == ";":
-            return None
         i += 1
-    return None
+    label, end = braced(text, i) if text.startswith("{", i) else (None, i)
+    return Declaration(",".join(options), name, label, i, end)
+
+
+def _bracketed(text: str, start: int) -> tuple[str, int]:
+    """As `braced`, for an option group: braces hide a `]`, and an escaped bracket is text."""
+    depth, i = 0, start
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        depth += NESTING.get(text[i], 0)
+        i += 1
+        if not depth:
+            return text[start + 1 : i - 1], i
+    return text[start + 1 :], len(text)
 
 
 def path_spans(text: str) -> list[tuple[int, int]]:
