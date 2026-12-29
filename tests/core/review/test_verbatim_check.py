@@ -2526,22 +2526,18 @@ class TestNamesHeavy:
         text = "established by the National Institute of Standards and Technology in"
         assert names_heavy(text) is True
 
-    def test_lowercase_prose_is_not(self):
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param(
+                "the model is updated from sensor data at each step", id="lowercase prose is not"
+            ),
+            pytest.param("Data. Models", id="sentence initial words do not count"),
+            pytest.param("", id="empty is not"),
+            pytest.param("of the National", id="one content word is not"),
+        ],
+    )
+    def test_what_is_not_names_heavy(self, text):
         from chitragupta.core.review.verbatim_check._names import names_heavy
 
-        assert names_heavy("the model is updated from sensor data at each step") is False
-
-    def test_sentence_initial_words_do_not_count(self):
-        from chitragupta.core.review.verbatim_check._names import names_heavy
-
-        assert names_heavy("Data. Models") is False
-
-    def test_empty_is_not(self):
-        from chitragupta.core.review.verbatim_check._names import names_heavy
-
-        assert names_heavy("") is False
-
-    def test_one_content_word_is_not(self):
-        from chitragupta.core.review.verbatim_check._names import names_heavy
-
-        assert names_heavy("of the National") is False
+        assert names_heavy(text) is False

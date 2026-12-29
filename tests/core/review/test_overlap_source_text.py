@@ -39,10 +39,43 @@ class TestTheTokenisationMatchesTheIndexs:
 
 
 class TestRecoveringAPassage:
-    def test_it_returns_the_documents_own_text_not_a_normalised_form(self, ledger_con, tmp_path):
-        _parsed(ledger_con, tmp_path, "src_2024", "Alpha beta, the machine's DT gamma delta.")
-
-        assert overlap_source_text.source_span("src_2024", 2, 6) == "the machine's DT"
+    @pytest.mark.parametrize(
+        "text, start, end, expected",
+        [
+            pytest.param(
+                "Alpha beta, the machine's DT gamma delta.",
+                2,
+                6,
+                "the machine's DT",
+                id="it returns the documents own text not a normalised form",
+            ),
+            pytest.param("Alpha Beta Gamma.", 1, 2, "Beta", id="a single token range works"),
+            pytest.param(
+                "one two three\ffour five six",
+                3,
+                5,
+                "four five",
+                id="positions are global across pages not reset per page",
+            ),
+            pytest.param(
+                "one two three\ffour five six",
+                1,
+                5,
+                "two three four five",
+                id="a range straddling a page break returns both sides",
+            ),
+            pytest.param(
+                "one two three",
+                1,
+                99,
+                "two three",
+                id="a range running past the end returns the prefix that exists",
+            ),
+        ],
+    )
+    def test_a_range_comes_back_as_written(self, ledger_con, tmp_path, text, start, end, expected):
+        _parsed(ledger_con, tmp_path, "src_2024", text)
+        assert overlap_source_text.source_span("src_2024", start, end) == expected
 
     @pytest.mark.parametrize(
         ("text", "start", "end", "expected"),
@@ -58,24 +91,6 @@ class TestRecoveringAPassage:
     ):
         _parsed(ledger_con, tmp_path, "src_2024", text)
         assert overlap_source_text.source_span("src_2024", start, end) == expected
-
-    def test_a_single_token_range_works(self, ledger_con, tmp_path):
-        _parsed(ledger_con, tmp_path, "src_2024", "Alpha Beta Gamma.")
-        assert overlap_source_text.source_span("src_2024", 1, 2) == "Beta"
-
-    def test_positions_are_global_across_pages_not_reset_per_page(self, ledger_con, tmp_path):
-        _parsed(ledger_con, tmp_path, "src_2024", "one two three\ffour five six")
-        assert overlap_source_text.source_span("src_2024", 3, 5) == "four five"
-
-    def test_a_range_straddling_a_page_break_returns_both_sides(self, ledger_con, tmp_path):
-        _parsed(ledger_con, tmp_path, "src_2024", "one two three\ffour five six")
-        assert overlap_source_text.source_span("src_2024", 1, 5) == "two three four five"
-
-    def test_a_range_running_past_the_end_returns_the_prefix_that_exists(
-        self, ledger_con, tmp_path
-    ):
-        _parsed(ledger_con, tmp_path, "src_2024", "one two three")
-        assert overlap_source_text.source_span("src_2024", 1, 99) == "two three"
 
 
 class TestWhenThereIsNothingToReturn:

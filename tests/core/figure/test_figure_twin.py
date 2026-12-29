@@ -24,39 +24,55 @@ def _rules(findings) -> list[str]:
 
 
 class TestPlain:
-    def test_a_line_break_splits_the_label_and_a_spacing_is_dropped(self):
-        assert _twin.plain(r"\textbf{Plan}\\[2pt]the gloss") == ["Plan", "the gloss"]
-
-    def test_a_newline_in_the_source_is_a_space_not_a_line(self):
-        assert _twin.plain("the one\n   blocking check") == ["the one blocking check"]
+    @pytest.mark.parametrize(
+        "label, lines",
+        [
+            pytest.param(
+                r"\textbf{Plan}\\[2pt]the gloss",
+                ["Plan", "the gloss"],
+                id="a line break splits the label and a spacing is dropped",
+            ),
+            pytest.param(
+                "the one\n   blocking check",
+                ["the one blocking check"],
+                id="a newline in the source is a space not a line",
+            ),
+            pytest.param(
+                r"innovation\\$z - C\hat{x}$",
+                ["innovation"],
+                id="maths straight after a line break is dropped",
+            ),
+            pytest.param("$x$", [], id="a label of maths alone is empty"),
+            pytest.param(
+                r"A~B\,C \& D\_e 50\%",
+                ["A B C & D_e 50%"],
+                id="spaces and escaped characters read as printed",
+            ),
+            pytest.param(
+                r"\textcolor{cgMuteText}{quiet}", ["quiet"], id="a colour argument is not text"
+            ),
+            pytest.param(
+                r"\cglab{Plan}{a gloss}",
+                ["Plan", "a gloss"],
+                id="a two tier label is a name over a gloss",
+            ),
+            pytest.param(
+                r"\textcolor[HTML]{FF0000}{red} \rotatebox{90}{up}",
+                ["red up"],
+                id="an optional argument or an angle is not text",
+            ),
+            pytest.param(
+                r"Caf\'e na\"ive", ["Cafe naive"], id="an accent is dropped from its letter"
+            ),
+            pytest.param(r"\x", [], id="a loop variable alone is empty"),
+        ],
+    )
+    def test_a_label_is_read_as_printed(self, label, lines):
+        assert _twin.plain(label) == lines
 
     def test_maths_is_dropped(self):
         assert _twin.plain(r"$x_1$ state") == ["state"]
         assert _twin.plain(r"estimate \(\hat{x}\)") == ["estimate"]
-
-    def test_maths_straight_after_a_line_break_is_dropped(self):
-        assert _twin.plain(r"innovation\\$z - C\hat{x}$") == ["innovation"]
-
-    def test_a_label_of_maths_alone_is_empty(self):
-        assert _twin.plain("$x$") == []
-
-    def test_spaces_and_escaped_characters_read_as_printed(self):
-        assert _twin.plain(r"A~B\,C \& D\_e 50\%") == ["A B C & D_e 50%"]
-
-    def test_a_colour_argument_is_not_text(self):
-        assert _twin.plain(r"\textcolor{cgMuteText}{quiet}") == ["quiet"]
-
-    def test_a_two_tier_label_is_a_name_over_a_gloss(self):
-        assert _twin.plain(r"\cglab{Plan}{a gloss}") == ["Plan", "a gloss"]
-
-    def test_an_optional_argument_or_an_angle_is_not_text(self):
-        assert _twin.plain(r"\textcolor[HTML]{FF0000}{red} \rotatebox{90}{up}") == ["red up"]
-
-    def test_an_accent_is_dropped_from_its_letter(self):
-        assert _twin.plain(r"Caf\'e na\"ive") == ["Cafe naive"]
-
-    def test_a_loop_variable_alone_is_empty(self):
-        assert _twin.plain(r"\x") == []
 
 
 class TestWords:

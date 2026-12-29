@@ -1,3 +1,5 @@
+import pytest
+
 from chitragupta.core.figure._wording import words, wording_rules
 
 
@@ -115,34 +117,53 @@ class TestW3Gloss:
 
 
 class TestW2Tag:
-    def test_a_short_lower_case_tag_passes(self):
-        assert _advisory("\\draw[cgedge] (a) -- node[cgtag] {sends raw reading} (b);") == []
-
-    def test_a_long_capitalised_tag_is_reported(self):
-        assert _advisory("\\draw (a) -| node {Sends The Raw Reading} (b);") == [
-            (
-                "w2-tag",
-                'tag "Sends The Raw Reading"',
-                "4 words, over 3; capitalised; a tag is lower-case",
-            )
-        ]
+    @pytest.mark.parametrize(
+        "source, findings",
+        [
+            pytest.param(
+                "\\draw[cgedge] (a) -- node[cgtag] {sends raw reading} (b);",
+                [],
+                id="a short lower case tag passes",
+            ),
+            pytest.param(
+                "\\draw (a) -| node {Sends The Raw Reading} (b);",
+                [
+                    (
+                        "w2-tag",
+                        'tag "Sends The Raw Reading"',
+                        "4 words, over 3; capitalised; a tag is lower-case",
+                    )
+                ],
+                id="a long capitalised tag is reported",
+            ),
+            pytest.param("\\draw (a) to node {via HTTP} (b);", [], id="an acronym in a tag passes"),
+            pytest.param(
+                "\\node[cgnote] at (1,1) {A Long Note Beside The Line};",
+                [],
+                id="a note by its own node is not a tag",
+            ),
+            pytest.param(
+                "\\draw (0,0) node {Origin Point Here Now};",
+                [],
+                id="a label on a path that joins nothing is not a tag",
+            ),
+            pytest.param(
+                "\\draw[node distance=6mm] (a) -- (b) {Not A Label At All};",
+                [],
+                id="node distance is not a node",
+            ),
+        ],
+    )
+    def test_a_tag_is_short_and_lower_case(self, source, findings):
+        assert _advisory(source) == findings
 
     def test_a_unit_or_a_symbol_is_not_a_capitalised_word(self):
         assert _advisory("\\draw (a) -- node {12 V} (b);") == []
         assert _advisory("\\draw (a) -- node {A+ and B-} (b);") == []
         assert _advisory(_named("x position")) == []
 
-    def test_an_acronym_in_a_tag_passes(self):
-        assert _advisory("\\draw (a) to node {via HTTP} (b);") == []
-
     def test_an_edge_operation_tag_is_read(self):
         assert [f[0] for f in _advisory("\\path (a) edge node {Go} (b);")] == ["w2-tag"]
-
-    def test_a_note_by_its_own_node_is_not_a_tag(self):
-        assert _advisory("\\node[cgnote] at (1,1) {A Long Note Beside The Line};") == []
-
-    def test_a_label_on_a_path_that_joins_nothing_is_not_a_tag(self):
-        assert _advisory("\\draw (0,0) node {Origin Point Here Now};") == []
 
     def test_to_in_a_label_or_a_coordinate_does_not_make_a_join(self):
         assert _advisory("\\draw (0,0) node[right] {Add To Cart Now Please};") == []
@@ -151,9 +172,6 @@ class TestW2Tag:
 
     def test_a_join_outside_any_group_still_counts(self):
         assert [f[0] for f in _advisory("\\draw (a) to[bend left] node {Go} (b);")] == ["w2-tag"]
-
-    def test_node_distance_is_not_a_node(self):
-        assert _advisory("\\draw[node distance=6mm] (a) -- (b) {Not A Label At All};") == []
 
 
 class TestW4Pictograph:
