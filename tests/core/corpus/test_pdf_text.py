@@ -1111,13 +1111,15 @@ class TestParseVisibleDevices:
         assert pdf_text._parse_visible_devices(4) == (1, [2])
 
 
-class TestCudaOomRecovery:
-    @pytest.fixture(autouse=True)
-    def _reset(self):
-        pdf_text._reset_worker_device()
-        yield
-        pdf_text._reset_worker_device()
+@pytest.fixture
+def fresh_worker_device():
+    pdf_text._reset_worker_device()
+    yield
+    pdf_text._reset_worker_device()
 
+
+@pytest.mark.usefixtures("fresh_worker_device")
+class TestCudaOomRecovery:
     def test_recognises_the_driver_level_message(self):
         assert pdf_text.is_cuda_oom(RuntimeError("CUDA error: out of memory")) is True
 
@@ -1418,13 +1420,8 @@ class TestProcessPoolContext:
         assert complaint == "  NOTE why"
 
 
+@pytest.mark.usefixtures("fresh_worker_device")
 class TestWorkerDevice:
-    @pytest.fixture(autouse=True)
-    def _reset(self):
-        pdf_text._reset_worker_device()
-        yield
-        pdf_text._reset_worker_device()
-
     def test_workers_are_assigned_round_robin(self):
         counter, lock = _FakeCounter(), _FakeLock()
         seen = []

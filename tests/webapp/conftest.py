@@ -35,6 +35,11 @@ def posting_client(app):
     return httpx.AsyncClient(transport=transport, base_url=base, headers={**AUTH, "Origin": base})
 
 
+async def in_flight(app, path):
+    while not any(key.startswith(path + "{") for key in app.state.writing):
+        await asyncio.sleep(0.02)
+
+
 def make_app_dir(directory):
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "index.html").write_text(INDEX, encoding="utf-8")

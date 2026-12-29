@@ -7,7 +7,7 @@ from chitragupta.core import results
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import review_writes
 from tests.webapp import _spare_builders as builders
-from tests.webapp.conftest import PORT, TOKEN, posting_client
+from tests.webapp.conftest import in_flight, PORT, posting_client, TOKEN
 
 SOURCES = "/api/review/sources"
 RECHECK = "/api/review/provenance/recheck"
@@ -48,17 +48,12 @@ async def _running(client, draft=SURVEY):
     return found["recheck_running"], found["support_running"]
 
 
-async def _in_flight(app, path):
-    while not any(key.startswith(path + "{") for key in app.state.writing):
-        await asyncio.sleep(0.02)
-
-
 def _held(held_app, gates, path, body, gate):
     async def run():
         async with posting_client(held_app) as client:
             before = await _running(client)
             write = asyncio.create_task(client.post(path, json=body))
-            await _in_flight(held_app.app, path)
+            await in_flight(held_app.app, path)
             during = await _running(client), await _running(client, OTHER)
             (gates / gate).write_text("go", encoding="utf-8")
             await write

@@ -34,7 +34,7 @@ from chitragupta.core.review.agenda import (
 from tests.conftest import content_draft
 from tests.conftest import REPO_ROOT
 from tests.conftest import pandoc_available
-from tests.kits.review import agenda_item_dict as _item_dict, patch_aid_builder
+from tests.kits.review import agenda_draft, agenda_item_dict as _item_dict, patch_aid_builder
 
 AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
 
@@ -1803,18 +1803,8 @@ class TestObjectiveClassCount:
 
 
 class TestBuildAgendaAndCli:
-    def _draft_with_no_dossier(self, isolated_config, monkeypatch):
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def test_build_agenda_with_every_source_absent_is_empty(self, isolated_config, monkeypatch):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         built = agenda.collect_agenda(draft)
         assert built.items == []
         assert built.sources.drift.available is False
@@ -1822,7 +1812,7 @@ class TestBuildAgendaAndCli:
     def test_a_real_support_json_produces_a_claim_support_item_end_to_end(
         self, isolated_config, monkeypatch
     ):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         review.write_json(
             draft,
             "support",
@@ -1854,7 +1844,7 @@ class TestBuildAgendaAndCli:
     def test_an_edit_between_the_aid_run_and_the_reviser_refuses_the_item(
         self, isolated_config, monkeypatch
     ):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         draft.write_text("# Survey\n\n## Intro\n\nWidely regarded as the standard.\n")
         review.write_json(
             draft,
@@ -1903,7 +1893,7 @@ class TestBuildAgendaAndCli:
         assert draft.read_text(encoding="utf-8") == revised
 
     def test_a_present_aid_json_produces_a_worklist_item(self, isolated_config, monkeypatch):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         review.write_json(
             draft,
             "uncited",
@@ -2241,16 +2231,6 @@ class TestRefreshRefusals:
 
 @pytest.mark.usefixtures("ledger_con")
 class TestBuilders:
-    def _draft(self, isolated_config, monkeypatch) -> Path:
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def _baseline(self, tmp_path, items=()) -> Path:
         path = tmp_path / "baseline.agenda.json"
         path.write_text(json.dumps({"aid": "agenda", "items": list(items)}), encoding="utf-8")
@@ -2259,7 +2239,7 @@ class TestBuilders:
     def test_the_worklist_is_the_filed_report_and_what_it_wrote(
         self, isolated_config, monkeypatch, emitted
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         payload = agenda.build_agenda(draft, formats=["md"])
         filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
         assert {
@@ -2281,7 +2261,7 @@ class TestBuilders:
     def test_accepted_ids_leave_as_report_notices_before_the_report(
         self, isolated_config, monkeypatch, emitted
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         review.write_json(
             draft,
             "uncited",
@@ -2295,7 +2275,7 @@ class TestBuilders:
         assert emitted[-1]["kind"] == review.REPORT_READY
 
     def test_the_command_always_records_json(self, isolated_config, monkeypatch):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         assert agenda.build_agenda(draft, formats=["md"])["command"].endswith(" --json")
 
     def test_a_missing_draft_is_refused_first(self, isolated_config, tmp_path):
@@ -2303,13 +2283,13 @@ class TestBuilders:
             agenda.build_agenda_recheck(config.DRAFTS_DIR / "nope.md", tmp_path / "nope.json")
 
     def test_a_bad_baseline_is_a_usage_refusal(self, isolated_config, monkeypatch, tmp_path):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         with pytest.raises(UsageRefused) as caught:
             agenda.build_agenda_recheck(draft, tmp_path / "nope.json")
         assert caught.value.exit_code == 2
 
     def test_the_recheck_needs_a_ledger(self, isolated_config, monkeypatch, tmp_path):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         monkeypatch.setattr(config, "LEDGER_PATH", config.LEDGER_PATH.with_name("absent.sqlite"))
         with pytest.raises(NoLedger):
             agenda.build_agenda_recheck(draft, self._baseline(tmp_path))
@@ -2317,7 +2297,7 @@ class TestBuilders:
     def test_the_recheck_is_the_comparison_and_what_it_wrote(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs, emitted
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         payload = agenda.build_agenda_recheck(
             draft, self._baseline(tmp_path, [_item_dict("gone")]), formats=["md"]
         )
@@ -2341,7 +2321,7 @@ class TestBuilders:
     def test_prose_is_not_resolved_when_vale_ran_only_for_the_baseline(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         found = {"rule": "Vale.Spelling", "match": "prose", "line": 3, "message": "Spelling"}
         self._styled(monkeypatch, [found], None)
         filed = agenda.build_agenda(draft, formats=["md"])
@@ -2357,7 +2337,7 @@ class TestBuilders:
     def test_verbatim_runs_are_not_resolved_when_the_scan_had_no_parsed_text(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         run = _item_dict("v", cls="verbatim-run")
         blind = {"tier": "exact", "reason": "no parsed text on disk", "partial": False}
         aid_stubs["verbatim"].payload = {"tiers_not_run": [blind], "findings": []}
@@ -2370,7 +2350,7 @@ class TestBuilders:
     def test_a_baseline_of_another_draft_is_refused_before_any_refresh(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         other = {"aid": "agenda", "draft": "content/drafts/t/other.md", "items": []}
         baseline = tmp_path / "other.agenda.json"
         baseline.write_text(json.dumps(other), encoding="utf-8")
@@ -2386,7 +2366,7 @@ class TestBuilders:
     def test_a_baseline_of_this_draft_filed_elsewhere_is_accepted(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs, recorded
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = tmp_path / "moved.agenda.json"
         baseline.write_text(
             json.dumps({"aid": "agenda", "draft": recorded, "items": []}), encoding="utf-8"
@@ -2396,7 +2376,7 @@ class TestBuilders:
     def test_a_report_filed_without_view_still_reads_as_a_baseline(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         found = {"findings": [{"id": "u1", "line": 3, "sentence": "Some prose here."}]}
         review.write_json(draft, "uncited", found)
         aid_stubs["uncited"].payload = found
@@ -3154,11 +3134,6 @@ class TestAcceptedAgendaEndToEnd:
         )
         os.utime(path, (1_000_000, 1_000_000))
         return draft
-
-    def _only_id(self, draft: Path) -> str:
-        built = agenda.collect_agenda(draft)
-        assert [item.cls for item in built.items] == ["uncited-claim"]
-        return built.items[0].id
 
     def test_no_record_at_all_renders_no_accepted_section(self, isolated_config, monkeypatch):
         draft = self._draft(isolated_config, monkeypatch)

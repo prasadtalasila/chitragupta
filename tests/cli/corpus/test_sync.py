@@ -1096,14 +1096,8 @@ class TestWorkerCount:
         assert "using 2" in caplog.text
 
 
+@pytest.mark.usefixtures("four_docling_workers")
 class TestParallelParsing:
-    @pytest.fixture(autouse=True)
-    def _four_workers(self, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
     def test_every_document_is_parsed_and_recorded(self, many_corpus, monkeypatch, capsys):
         monkeypatch.setattr(pdf_text, "extract_one", fake_extract_one_factory())
         rc = sync.run()
@@ -1244,14 +1238,8 @@ class TestPoolPrestart:
         assert order == ["prestart", "read_library"]
 
 
+@pytest.mark.usefixtures("four_docling_workers")
 class TestInterrupt:
-    @pytest.fixture(autouse=True)
-    def _pool(self, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
     def test_pending_work_is_cancelled_not_drained(
         self, many_corpus, monkeypatch, thread_executor, capsys
     ):
@@ -1288,14 +1276,8 @@ class TestInterrupt:
         assert "interrupted" in caplog.text.lower()
 
 
+@pytest.mark.usefixtures("four_docling_workers")
 class TestProgressReporting:
-    @pytest.fixture(autouse=True)
-    def _pool(self, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
     def test_each_completion_is_reported_as_it_lands(self, many_corpus, monkeypatch, caplog):
         caplog.set_level(logging.INFO)
         monkeypatch.setattr(pdf_text, "extract_one", fake_extract_one_factory())
@@ -1314,14 +1296,8 @@ class TestProgressReporting:
         assert printed == [f"doc_{i}_2024" for i in range(6)]
 
 
+@pytest.mark.usefixtures("four_docling_workers")
 class TestStallWatchdog:
-    @pytest.fixture(autouse=True)
-    def _pool(self, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
     def test_a_stalled_pool_is_abandoned_and_its_documents_reported(
         self, many_corpus, monkeypatch, capsys, caplog
     ):
@@ -1828,14 +1804,8 @@ class TestTimeoutReporting:
         assert "6 document(s) hit the 30.0s [parser].document_timeout" in out
 
 
+@pytest.mark.usefixtures("four_docling_workers")
 class TestStallWarning:
-    @pytest.fixture(autouse=True)
-    def _pool(self, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
     def test_it_warns_at_half_time_before_killing(self, many_corpus, monkeypatch, caplog):
         import threading
 

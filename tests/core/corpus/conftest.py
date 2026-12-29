@@ -6,6 +6,7 @@ from tests.kits.corpus import (
     collection_corpus,
     enrich_corpus_of_three,
     fake_pdfium,
+    four_docling_workers,
     hot_ledger,
     malformed_acronyms,
     recorded_enrich_stages,

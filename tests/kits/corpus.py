@@ -6,6 +6,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from tests._ledger_items import parsed_file
 from tests.conftest import add_citable, make_reference, synced
+from tests.substitutes import parse_pool
 
 
 @pytest.fixture
@@ -335,3 +336,13 @@ def fake_pdfium(monkeypatch):
     module.__spec__ = importlib.machinery.ModuleSpec("pypdfium2", loader=None)
     monkeypatch.setitem(sys.modules, "pypdfium2", module)
     return log
+
+
+@pytest.fixture
+def four_docling_workers(monkeypatch, thread_executor):
+    from chitragupta.core.corpus import pdf_text
+
+    monkeypatch.setattr(config, "PARSER", "docling")
+    monkeypatch.setattr(config, "PARSER_WORKERS", 4)
+    monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
+    parse_pool(monkeypatch, thread_executor)

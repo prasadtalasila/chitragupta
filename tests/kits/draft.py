@@ -418,3 +418,10 @@ def vale_json(paths: list) -> dict:
         check=True,
     )
     return json.loads(result.stdout or "{}")
+
+
+@pytest.fixture
+def said():
+    found = []
+    with events.sink(lambda event: found.append(event["text"])):
+        yield found

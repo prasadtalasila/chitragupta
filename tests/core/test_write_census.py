@@ -390,17 +390,19 @@ def _writes(call):
     return func.attr == "open" and bool(WRITE_MODES & set(str(_mode(call))))
 
 
-class _Sites(ast.NodeVisitor):
-    def __init__(self):
-        self.scope = []
-        self.found = set()
-
+class _Scoped(ast.NodeVisitor):
     def _nested(self, node):
         self.scope.append(node.name)
         self.generic_visit(node)
         self.scope.pop()
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _nested
+
+
+class _Sites(_Scoped):
+    def __init__(self):
+        self.scope = []
+        self.found = set()
 
     def visit_Call(self, node):
         if _writes(node):
@@ -493,18 +495,11 @@ def test_a_write_at_module_level_and_in_a_method_is_named_by_its_scope():
     assert _sites_in("new.py", source) == {"new.py::<module>", "new.py::A.m"}
 
 
-class _Uses(ast.NodeVisitor):
+class _Uses(_Scoped):
     def __init__(self):
         self.scope = []
         self.calls = {}
         self.named = {}
-
-    def _nested(self, node):
-        self.scope.append(node.name)
-        self.generic_visit(node)
-        self.scope.pop()
-
-    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _nested
 
     def _site(self):
         return ".".join(self.scope) or "<module>"

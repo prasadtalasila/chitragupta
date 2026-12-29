@@ -3,7 +3,7 @@ import importlib
 import pytest
 
 from chitragupta.core import config, events
-from tests.conftest import add_citable
+from tests.conftest import add_citable, content_draft
 
 
 def agenda_item_dict(id_, cls="prose", unattended=True, summary="a finding") -> dict:
@@ -78,3 +78,16 @@ def spelling_corrected(ledger_con, monkeypatch):
     add_citable(ledger_con, "a2024", title="Structural Health Monitoring")
     add_citable(ledger_con, "b2024", title="Structural Models")
     monkeypatch.setattr(config, "SPELLING_CORRECTION", True)
+
+
+def agenda_draft(cfg, monkeypatch):
+    from chitragupta.core.review import agenda
+
+    draft = content_draft(cfg, "drafts/t/survey.md")
+    draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
+    monkeypatch.setattr(
+        agenda._sources.style_check,
+        "check",
+        lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
+    )
+    return draft
