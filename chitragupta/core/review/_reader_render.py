@@ -8,8 +8,9 @@ from collections.abc import Mapping
 from chitragupta.core import review
 from chitragupta.core.review._reader_checks import ReaderFinding
 from chitragupta.core.review._reader_report import Part, ReaderReport, ReaderState
+from chitragupta.core.review._report_parts import inert
 from chitragupta.core.review._taught import Taught
-from chitragupta.core.wording import counted, one_line
+from chitragupta.core.wording import counted
 
 STALE = {
     "card gone": "its card is gone",
@@ -36,19 +37,19 @@ def counts(name: str, shown: Mapping) -> str:
 
 
 def _what(part: Part) -> str:
-    read = "the whole draft" if part["section"] is None else f"the section {part['section']}"
+    read = "the whole draft" if part["section"] is None else f"the section {inert(part['section'])}"
     return f"{read}, read alone" if part["alone"] else read
 
 
 def _finding(found: ReaderFinding, settled: str | None) -> list[str]:
-    about = f", {one_line(found['term'])}" if found["term"] else ""
-    lines = [f"- **line {found['line']}** (`{found['id']}`{about})"]
+    about = f", {inert(found['term'])}" if found["term"] else ""
+    lines = [f"- **line {found['line']}** ({inert(found['id'])}{about})"]
     if settled is not None:
         return [f"{lines[0]}: {_SETTLED[settled]}"]
-    lines += [f"  > {one_line(found['quote'])}", "", f"  {one_line(found['why'])}", ""]
+    lines += [f"  > {inert(found['quote'])}", "", f"  {inert(found['why'])}", ""]
     if found["rule"]:
-        lines += [f"  The card: {one_line(found['rule'])}", ""]
-    return [*lines, f"  Instead: {one_line(found['fix'])}", ""]
+        lines += [f"  The card: {inert(found['rule'])}", ""]
+    return [*lines, f"  Instead: {inert(found['fix'])}", ""]
 
 
 def _list(title: str, found: list[list[str]]) -> list[str]:
@@ -82,7 +83,7 @@ def render_markdown(report: ReaderReport, shown: Mapping) -> str:
     if shown["glossary"]:
         lines += ["## Glossary lines earlier chapters lack", ""]
         lines += [
-            f"- **{one_line(line['term'])}**, for {line['title']}: {one_line(line['definition'])}"
+            f"- **{inert(line['term'])}**, for {inert(line['title'])}: {inert(line['definition'])}"
             for line in shown["glossary"]
         ]
     return "\n".join(lines).rstrip() + "\n"

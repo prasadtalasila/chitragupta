@@ -11,7 +11,7 @@ from typing import Literal, NamedTuple, TypedDict, get_args
 from chitragupta.core import review
 from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.profile import Basis, Card, basis, changed, term_key
-from chitragupta.core.profile.cards import usable
+from chitragupta.core.profile.cards import NAME, usable
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 from chitragupta.core.review._claim_span import span_at
 from chitragupta.core.review._feedback_checks import LeftOut
@@ -80,7 +80,9 @@ _LINE = dict.fromkeys(("term", "definition", "unit", "title", "sentence"), str)
 
 def _rows(raw: Mapping, name: str, fields: dict) -> list[dict]:
     rows = raw.get(name)
-    return [row for row in rows if holds(row, fields)] if isinstance(rows, list) else []
+    found = [row for row in rows if holds(row, fields)] if isinstance(rows, list) else []
+    # A card's name is printed as it is, and a report may come from elsewhere.
+    return [row for row in found if "card" not in fields or NAME.fullmatch(row["card"])]
 
 
 def _based(part: dict) -> bool:
