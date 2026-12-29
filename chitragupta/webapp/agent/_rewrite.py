@@ -12,7 +12,7 @@ from chitragupta.core.policy.actions import Decision
 from chitragupta.core.policy.cards import MESSAGES
 from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.core.review.feedback import FeedbackPlace
-from chitragupta.core.review.rewrite import NOT_SHOWN, RewriteRefused, Rewritten
+from chitragupta.core.review.feedback.rewrite import NOT_SHOWN, RewriteRefused, Rewritten
 from chitragupta.webapp.agent._rewrite_rounds import (
     NewRewrite,
     Round,

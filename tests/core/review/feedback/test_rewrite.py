@@ -4,12 +4,11 @@ import re
 import pytest
 
 from chitragupta.core.draft.style._preference_store import Unreadable
-from chitragupta.core.review import rewrite
-from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
-from chitragupta.core.review._rewrite_place import CannotRewrite, Selected
-from chitragupta.core.review._rewrite_reply import unclosed
-from chitragupta.core.review.feedback import MAX_TEXT
-from chitragupta.core.review.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
+from chitragupta.core.review.feedback import MAX_TEXT, rewrite
+from chitragupta.core.review.feedback._rewrite_evidence import MAX_EVIDENCE
+from chitragupta.core.review.feedback.rewrite_place import CannotRewrite, Selected
+from chitragupta.core.review.feedback._rewrite_reply import unclosed
+from chitragupta.core.review.feedback.rewrite import RewriteRefused, asked_now, prompt_of, reply_of
 from tests.conftest import add_citable, write_preferences
 from tests.core.review.rewrite_kit import (
     DRAFT,

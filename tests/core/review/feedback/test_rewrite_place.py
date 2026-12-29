@@ -6,10 +6,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _rewrite_place as rp
-from chitragupta.core.review import rewrite
+from chitragupta.core.review.feedback import MAX_TEXT, rewrite, rewrite_place as rp
 from chitragupta.core.review._claim_span import span_at
-from chitragupta.core.review.feedback import MAX_TEXT
 
 SYNC = "sample_dt_sync_2023"
 WRAPPED = f"Threshold push matched\nthat volume by 71 percent [@{SYNC}]."
@@ -357,7 +355,7 @@ def test_again_finds_a_sentence_only_rewrapped_since():
 
 
 CASES = json.loads(
-    (Path(__file__).parents[2] / "fixtures" / "rewrite_place_cases.json").read_text(
+    (Path(__file__).parents[3] / "fixtures" / "rewrite_place_cases.json").read_text(
         encoding="utf-8"
     )
 )["cases"]

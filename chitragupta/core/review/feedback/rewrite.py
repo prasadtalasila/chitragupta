@@ -14,7 +14,7 @@ from chitragupta.core.draft._fenced import fenced
 from chitragupta.core.draft.dossier import SCOPE_MD, STEERING_MD, dossier_dir, glossary_terms
 from chitragupta.core.draft.dossier._scope_read import section_text, uncommented
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
-from chitragupta.core.review._feedback_checks import (
+from chitragupta.core.review.feedback._checks import (
     CitesAnother,
     FeedbackComment,
     LeftOut,
@@ -22,15 +22,15 @@ from chitragupta.core.review._feedback_checks import (
     Said,
     checked,
 )
-from chitragupta.core.review._rewrite_evidence import (
+from chitragupta.core.review.feedback._rewrite_evidence import (
     Kept,
     Support,
     kept_for,
     kept_keys,
     support_of,
 )
-from chitragupta.core.review._rewrite_place import CannotRewrite, Selected, again, whole
-from chitragupta.core.review._rewrite_reply import bare, says_more, spoken, unclosed
+from chitragupta.core.review.feedback.rewrite_place import CannotRewrite, Selected, again, whole
+from chitragupta.core.review.feedback._rewrite_reply import bare, says_more, spoken, unclosed
 from chitragupta.core.review.feedback import MAX_TEXT, _read
 from chitragupta.core.wording import one_line
 

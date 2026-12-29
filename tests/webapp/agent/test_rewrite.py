@@ -10,7 +10,7 @@ from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.authorship import run_now
 from chitragupta.core.policy.actions import Tool, WriteFile
 from chitragupta.core.refusals import NotFound
-from chitragupta.core.review._rewrite_place import CannotRewrite
+from chitragupta.core.review.feedback.rewrite_place import CannotRewrite
 from chitragupta.webapp.agent import _rewrite, _rewrite_rounds
 from chitragupta.webapp.agent._rewrite import BESIDE, GONE
 from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver, RewriteRuns, Starting

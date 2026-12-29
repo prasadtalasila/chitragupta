@@ -10,7 +10,7 @@ from chitragupta.core.draft.dossier.archive import bundle_members
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import feedback
-from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
+from chitragupta.core.review.feedback._rewrite_evidence import MAX_EVIDENCE
 from tests.conftest import add_citable
 
 SYNC, SURVEY = "sample_dt_sync_2023", "sample_dt_overview_2024"

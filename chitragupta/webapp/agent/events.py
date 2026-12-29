@@ -10,7 +10,7 @@ from chitragupta.core.draft.query._passages import Mode, PassageRef
 from chitragupta.core.draft.query._summary import SummaryCheck
 from chitragupta.core.policy.cards import Answer, Reason
 from chitragupta.core.review.feedback import FeedbackComment, FeedbackPlace, FeedbackRun
-from chitragupta.core.review.rewrite import Rewritten
+from chitragupta.core.review.feedback.rewrite import Rewritten
 
 Harness = Literal["claude", "codex", "opencode"]
 

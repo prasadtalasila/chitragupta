@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review._feedback_sections import lines_of
+from chitragupta.core.review.feedback._sections import lines_of
 
 MD = """# Title
 

@@ -19,11 +19,11 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
-from chitragupta.core.review import _feedback_checks
+from chitragupta.core.review.feedback import _checks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
-from chitragupta.core.review._feedback_checks import FeedbackComment, Said
-from chitragupta.core.review._feedback_sections import lines_of
-from chitragupta.core.review._rewrite_evidence import kept_keys
+from chitragupta.core.review.feedback._checks import FeedbackComment, Said
+from chitragupta.core.review.feedback._sections import lines_of
+from chitragupta.core.review.feedback._rewrite_evidence import kept_keys
 
 MAX_COMMENTS = 20
 MAX_TEXT = 2000
@@ -79,7 +79,7 @@ class Checked(NamedTuple):
 def _said(raw: object, number: int) -> Said:
     if not isinstance(raw, dict):
         raise UsageRefused(f"Comment {number} is not an object.")
-    if raw.get("kind") not in _feedback_checks.KINDS:
+    if raw.get("kind") not in _checks.KINDS:
         raise UsageRefused(f"Comment {number}'s `kind` is question, note or rewrite.")
     for name in ("quote", "text"):
         value = raw.get(name)
@@ -119,15 +119,15 @@ def _read(draft: Path) -> tuple[bytes, str]:
 def check(draft: Path, asked: Asked, ground: bool = False) -> Checked:
     data, text = _read(draft)
     first, last = lines_of(text, draft.suffix, asked.section, asked.line)
-    place = _feedback_checks.Place(draft, text, first, last, citation_gate.citable()[0])
+    place = _checks.Place(draft, text, first, last, citation_gate.citable()[0])
     if ground:
         place = replace(place, also=kept_keys(draft))
     kept: dict[str, FeedbackComment] = {}
     dropped = []
     for number, said in enumerate(asked.comments, 1):
         try:
-            comment = _feedback_checks.checked(said, place)
-        except _feedback_checks.LeftOut as why:
+            comment = _checks.checked(said, place)
+        except _checks.LeftOut as why:
             dropped.append(f"Comment {number} of those given was left out: {why}")
         else:
             kept.setdefault(comment["id"], comment)

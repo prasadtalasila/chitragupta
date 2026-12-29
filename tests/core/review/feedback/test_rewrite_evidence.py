@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.review._rewrite_evidence import (
+from chitragupta.core.review.feedback._rewrite_evidence import (
     MAX_EVIDENCE,
     Kept,
     _cites,

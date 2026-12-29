@@ -61,7 +61,7 @@ describe("the threads the page holds", () => {
 
   it("knows no support by the core's own sentence", () => {
     expect(NO_SUPPORT).toBe(NONE);
-    expect(readFileSync(path.resolve(__dirname, "../../chitragupta/core/review/rewrite.py"), "utf8")).toContain(`_UNSUPPORTED = "${NONE}"`);
+    expect(readFileSync(path.resolve(__dirname, "../../chitragupta/core/review/feedback/rewrite.py"), "utf8")).toContain(`_UNSUPPORTED = "${NONE}"`);
   });
 
   it("adds nothing for a state it was told already, and fills or adds a round for one it missed", () => {

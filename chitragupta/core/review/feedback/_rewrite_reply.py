@@ -4,9 +4,9 @@ closing mark the sentence does not need are taken off, and an answer with more i
 
 import re
 
-from chitragupta.core.review import _rewrite_cites
-from chitragupta.core.review._feedback_checks import without_citations
-from chitragupta.core.review._rewrite_place import Selected
+from chitragupta.core.review.feedback import _rewrite_cites
+from chitragupta.core.review.feedback._checks import without_citations
+from chitragupta.core.review.feedback.rewrite_place import Selected
 
 _FENCED = re.compile(r"(`{3,}|~{3,})[^\n]*\n(?:(?!\1).*\n)*?\1[`~]*")
 _MARKED = re.compile(r'"[^"]*"|“[^“”]*”')

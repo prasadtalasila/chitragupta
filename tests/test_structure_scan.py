@@ -69,10 +69,10 @@ EXCEPTIONS = {
     "review/_units.py": MARKER,
     "review/citation_coverage/_place.py": "a title's lines, left out of the section above it",
     "review/verbatim_digest/_runs.py": MARKER,
-    "review/_feedback_checks.py": ANSWER,
-    "review/_rewrite_reply.py": ANSWER,
+    "review/feedback/_checks.py": ANSWER,
+    "review/feedback/_rewrite_reply.py": ANSWER,
     "review/_verbatim_quote.py": ANSWER,
-    "review/rewrite.py": "an evidence note's title",
+    "review/feedback/rewrite.py": "an evidence note's title",
 }
 
 

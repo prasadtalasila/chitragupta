@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from chitragupta.core.review import rewrite
+from chitragupta.core.review.feedback import rewrite
 from chitragupta.webapp.agent import _rewrite
 from tests.webapp.agent.agent_app import TAB, bash, eventually, kinds, opened, served, steps
 from tests.webapp.agent.bound_app import NEW_TEXT, PASSING, bound_agent, choose, edit

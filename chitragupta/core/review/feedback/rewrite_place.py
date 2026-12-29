@@ -14,8 +14,8 @@ from chitragupta.core.draft.style.edits import citation_spans, line_start
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _blocks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
-from chitragupta.core.review._feedback_checks import Place
-from chitragupta.core.review._feedback_sections import lines_of
+from chitragupta.core.review.feedback._checks import Place
+from chitragupta.core.review.feedback._sections import lines_of
 from chitragupta.core.review.feedback import MAX_TEXT
 
 _MARKER = re.compile(r"\s*(?:(?:[-*+]|\d+[.)])\s+|\\item\b\s*)?")

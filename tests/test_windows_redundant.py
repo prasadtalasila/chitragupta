@@ -27,7 +27,7 @@ def test_the_parity_suites_and_the_wheel_test_are_redundant_whatever_they_name(n
     [
         "tests/webapp/test_webapp_writes.py",
         "tests/core/policy/test_guard.py",
-        "tests/core/review/test_rewrite.py",
+        "tests/core/review/feedback/test_rewrite.py",
         "tests/core/tikz/test_tikz_scan.py",
     ],
 )
