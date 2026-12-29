@@ -10,7 +10,7 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive_version import one_name, version_of
+from chitragupta.core.draft.dossier.archive._version import one_name, version_of
 from chitragupta.core.draft.dossier._versions import label_slug
 
 SUFFIX = ".tar.gz"

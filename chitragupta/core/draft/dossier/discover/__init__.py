@@ -8,8 +8,10 @@ from contextlib import closing
 
 from chitragupta.core import events, results
 from chitragupta.core.draft.dossier_files import known_citekeys
-from chitragupta.core.draft.dossier._discover_filters import (
+from chitragupta.core.draft.dossier.discover._filters import (
     ALL,
+    GROUPS,
+    VERDICTS,
     Ask,
     ask_of,
     choose,
@@ -19,11 +21,11 @@ from chitragupta.core.draft.dossier._discover_filters import (
     summary,
     view_of,
 )
-from chitragupta.core.draft.dossier._discover_index import open_index
-from chitragupta.core.draft.dossier._discover_rows import Gap, collect, titles
-from chitragupta.core.draft.dossier._discover_shapes import Filters, GapRow, Row, Summary
-from chitragupta.core.draft.dossier._discover_topics import paper_topics, topic_rows, topics_rows
-from chitragupta.core.draft.dossier._discover_views import (
+from chitragupta.core.draft.dossier.discover._index import open_index
+from chitragupta.core.draft.dossier.discover._rows import Gap, collect, titles
+from chitragupta.core.draft.dossier.discover._shapes import Filters, GapRow, Row, Summary
+from chitragupta.core.draft.dossier.discover._topics import paper_topics, topic_rows, topics_rows
+from chitragupta.core.draft.dossier.discover._views import (
     chosen_pairs,
     contested_keys,
     contested_rows,

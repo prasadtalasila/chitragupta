@@ -41,7 +41,7 @@ from chitragupta.core.draft.dossier_files import (
     require_own_dossier,
 )
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
-from chitragupta.core.draft.dossier._archive import export, restore
+from chitragupta.core.draft.dossier.archive import export, restore
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._glossary import glossary_terms
 from chitragupta.core.draft.dossier._create import init

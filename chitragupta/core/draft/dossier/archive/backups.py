@@ -11,14 +11,10 @@ from typing import TypedDict
 
 from chitragupta.core import config, results
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir, draft_name
-from chitragupta.core.draft.dossier._archive_checks import (
-    UNREADABLE,
-    file_names,
-    why_unreadable,
-)
-from chitragupta.core.draft.dossier._archive_name import names_a_backup
-from chitragupta.core.draft.dossier._archive_saved import dossiers_in, drafts_in, listed
-from chitragupta.core.draft.dossier._archive_version import VERSION_HEADER
+from chitragupta.core.draft.dossier.archive._checks import UNREADABLE, file_names, why_unreadable
+from chitragupta.core.draft.dossier.archive.name import names_a_backup
+from chitragupta.core.draft.dossier.archive._saved import dossiers_in, drafts_in, listed
+from chitragupta.core.draft.dossier.archive._version import VERSION_HEADER
 from chitragupta.core.draft.dossier._versions import SNAPSHOT_JSON, VERSIONS_DIR
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional

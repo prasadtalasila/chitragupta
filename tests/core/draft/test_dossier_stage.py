@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _stage, _stage_command
-from chitragupta.core.draft.dossier._archive import export, restore
+from chitragupta.core.draft.dossier.archive import export, restore
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._retrieval import mark_revision

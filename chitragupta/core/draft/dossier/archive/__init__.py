@@ -9,20 +9,22 @@ from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events, results
 from chitragupta.core.journal import journal_debris, refuse_in_flight
-from chitragupta.core.draft.dossier import (
-    _archive_authorship,
-    _archive_notes,
-    _archive_saved,
-    _archive_times,
-    _archive_tokens,
-    _archive_version,
-    _archive_write,
+from chitragupta.core.draft.dossier.archive import (
+    _authorship,
+    _notes,
+    _saved,
+    _times,
+    _tokens,
+    _version,
+    _write,
 )
 from chitragupta.core.draft.dossier_files import FEEDBACK_JSON, DossierError, draft_relpath
-from chitragupta.core.draft.dossier._archive_checks import checked_archive
-from chitragupta.core.draft.dossier._archive_match import match_target, matches
-from chitragupta.core.draft.dossier._archive_name import free_archive_name
-from chitragupta.core.draft.dossier._archive_targets import refuse_blocked
+from chitragupta.core.draft.dossier.archive._authorship import a_draft
+from chitragupta.core.draft.dossier.archive._checks import checked_archive
+from chitragupta.core.draft.dossier.archive._match import match_target, matches
+from chitragupta.core.draft.dossier.archive._saved import will_save
+from chitragupta.core.draft.dossier.archive.name import free_archive_name
+from chitragupta.core.draft.dossier.archive._targets import refuse_blocked
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -63,11 +65,11 @@ def _root_members(
         if label == "review" and not with_rendered and path.suffix.lower() not in (".md", ".json"):
             continue
         relative = PurePosixPath(path.relative_to(root).as_posix())
-        if _archive_authorship.of_this_machine(f"{label}/{relative}"):
+        if _authorship.of_this_machine(f"{label}/{relative}"):
             continue
         if matches(match_target(label, relative), names):
             members[path] = f"{label}/{relative.as_posix()}"
-            if label == "drafts" and names and _archive_authorship.a_draft(relative):
+            if label == "drafts" and names and _authorship.a_draft(relative):
                 for figure in _figures_of(path):
                     members[figure] = f"{label}/{figure.relative_to(root).as_posix()}"
     return sorted(members.items(), key=lambda member: member[1])
@@ -87,10 +89,10 @@ def _version_bundle(
 ) -> tuple[list[tuple[Path, str]], dict[str, bytes], dict[str, str]]:
     if with_rendered:
         raise UsageRefused("--at does not go with --with-rendered: a version holds no renders.")
-    name = _archive_version.one_name(names)
-    snap, members = _archive_version.version_members(name, at)
-    authors = _archive_version.version_authors(name, snap)
-    return members, authors, {_archive_version.VERSION_HEADER: snap.ref}
+    name = _version.one_name(names)
+    snap, members = _version.version_members(name, at)
+    authors = _version.version_authors(name, snap)
+    return members, authors, {_version.VERSION_HEADER: snap.ref}
 
 
 def export(
@@ -103,18 +105,14 @@ def export(
     header: dict[str, str] = {}
     authors: dict[str, bytes] = {}
     if at is None:
-        _archive_authorship.record_authors(bundle_members(names, False))
+        _authorship.record_authors(bundle_members(names, False))
         members = bundle_members(names, with_rendered)
     else:
         members, authors, header = _version_bundle(names, with_rendered, at)
     if not members:
         raise DossierError(
             "Nothing to export"
-            + (
-                f" matching {_archive_saved.listed(names)}"
-                if names
-                else f" under {config.CONTENT_DIR}"
-            )
+            + (f" matching {_saved.listed(names)}" if names else f" under {config.CONTENT_DIR}")
             + "."
         )
     # `restore` refuses a link member, so an archive holding one could never come back.
@@ -126,14 +124,14 @@ def export(
                 "Replace it with the file it points to, then export again."
             )
     out.parent.mkdir(parents=True, exist_ok=True)
-    with _archive_write.held_for(out) as held:
-        with _archive_write.packed(held, members, header) as archive:
+    with _write.held_for(out) as held:
+        with _write.packed(held, members, header) as archive:
             for name, lines in authors.items():
-                _archive_tokens.add_bytes(archive, name, lines)
+                _tokens.add_bytes(archive, name, lines)
             named = [name for _, name in members]
-            carried = at is None and _archive_tokens.add_member(archive, named)
+            carried = at is None and _tokens.add_member(archive, named)
         os.replace(held, out)
-    _archive_notes.note_names(named)
+    _notes.note_names(named)
     return out, len(members) + len(authors) + bool(carried)
 
 
@@ -147,7 +145,7 @@ class RestorePlan:
     # The files saved first, by their names in a backup, and the backup file that then holds them.
     save: list[str] = field(default_factory=list)
     saved: str | None = None
-    tokens: _archive_tokens.TokenPlan = field(default_factory=_archive_tokens.TokenPlan)
+    tokens: _tokens.TokenPlan = field(default_factory=_tokens.TokenPlan)
 
 
 def _restored(checked: list[tarfile.TarInfo]) -> list[tarfile.TarInfo]:
@@ -157,8 +155,8 @@ def _restored(checked: list[tarfile.TarInfo]) -> list[tarfile.TarInfo]:
     return [
         member
         for member in checked
-        if member.name != _archive_tokens.MEMBER
-        and not _archive_authorship.of_this_machine(member.name)
+        if member.name != _tokens.MEMBER
+        and not _authorship.of_this_machine(member.name)
         and not (member.name.startswith("dossiers/") and member.name.endswith(f"/{FEEDBACK_JSON}"))
     ]
 
@@ -173,30 +171,28 @@ def restore_targets(archive: Path) -> list[Path]:
 
 def restore(archive: Path, force: bool = False, snapshots: bool = False) -> RestorePlan:
     """A dry run unless `force`: restoring overwrites the working copy. `snapshots`: see
-    `_archive_saved.to_save`.
+    `_saved.to_save`.
     """
     plan = RestorePlan(archive=archive)
     with checked_archive(archive) as (tar, checked):
-        log = next((member for member in checked if member.name == _archive_tokens.MEMBER), None)
+        log = next((member for member in checked if member.name == _tokens.MEMBER), None)
         members = _restored(checked)
-        plan.tokens = _archive_tokens.plan(tar, log)
+        plan.tokens = _tokens.plan(tar, log)
         refuse_blocked(members)
         for member in members:
             if not member.isfile():
                 continue
             target = config.CONTENT_DIR / member.name
-            held = plan.joined if _archive_authorship.is_journal(member.name) else plan.overwrite
+            held = plan.joined if _authorship.is_journal(member.name) else plan.overwrite
             (held if target.exists() else plan.new).append(target)
-        differing = _archive_saved.changed(tar, members, plan.overwrite)
-        plan.save = _archive_saved.to_save(
-            differing, plan.overwrite, snapshots=snapshots, taken=force
-        )
+        differing = _saved.changed(tar, members, plan.overwrite)
+        plan.save = _saved.to_save(differing, plan.overwrite, snapshots=snapshots, taken=force)
         if force:
             refuse_in_flight("The restore", plan.new + plan.overwrite + plan.joined)
-            plan.saved = _archive_saved.save(plan.save) if plan.save else None
-            kept = _archive_times.renew(members, set(differing))
-            with _archive_saved.told_if_stopped(plan.saved, snapshots):
-                _archive_authorship.unpack(tar, members, plan.joined, kept)
+            plan.saved = _saved.save(plan.save) if plan.save else None
+            kept = _times.renew(members, set(differing))
+            with _saved.told_if_stopped(plan.saved, snapshots):
+                _authorship.unpack(tar, members, plan.joined, kept)
                 if plan.tokens.add:
                     _log.append_rows(plan.tokens.add)
             plan.performed = True
@@ -233,7 +229,7 @@ def build_dossier_export(
         archive=str(written),
         count=count,
         size=written.stat().st_size,
-        tokens_lines=_archive_tokens.lines_in(written),
+        tokens_lines=_tokens.lines_in(written),
     )
 
 
@@ -261,7 +257,7 @@ def build_dossier_restore(
     path = Path(archive)
     plan = restore(path, force, snapshots)
     if plan.save and not force:
-        events.note(_archive_saved.will_save(plan.save))
+        events.note(_saved.will_save(plan.save))
     return DossierRestorePayload(
         archive=str(path),
         content_dir=draft_relpath(config.CONTENT_DIR),

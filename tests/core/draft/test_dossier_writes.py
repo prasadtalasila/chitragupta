@@ -8,8 +8,6 @@ from chitragupta.core import config, envelope, verdicts
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
     DossierError,
-    _archive,
-    _archive_saved,
     _init_style,
     _draft_fingerprint,
     _language,
@@ -18,6 +16,8 @@ from chitragupta.core.draft.dossier import (
     _retrieval,
     _versions,
 )
+from chitragupta.core.draft.dossier import archive
+from chitragupta.core.draft.dossier.archive import _saved
 from chitragupta.core.refusals import NotFound, Refusal
 from tests.kits.draft import prune_fixture, seed_ledger_citekeys, seed_renames
 
@@ -276,7 +276,7 @@ class TestBuildDossierExport:
     def test_it_returns_the_archive_its_count_and_size(self, draft, tmp_path):
         dossier.init(draft, "survey")
         out = tmp_path / "b.tar.gz"
-        payload = _archive.build_dossier_export([], out=str(out))
+        payload = archive.build_dossier_export([], out=str(out))
         assert payload == {
             "verb": "draft dossier export",
             "command": shlex.join(
@@ -294,21 +294,21 @@ class TestBuildDossierExport:
     def test_the_default_name_carries_the_names_and_the_date(self, draft, tmp_path, monkeypatch):
         dossier.init(draft, "survey")
         monkeypatch.chdir(tmp_path)
-        payload = _archive.build_dossier_export(["dt-for-engineers/survey"])
+        payload = archive.build_dossier_export(["dt-for-engineers/survey"])
         assert payload["archive"].startswith("drafts-dt-for-engineers-survey-")
         assert (tmp_path / payload["archive"]).is_file()
 
     def test_nothing_to_export_is_a_refusal(self, isolated_config, tmp_path):
         with pytest.raises(DossierError, match="Nothing to export"):
-            _archive.build_dossier_export([], out=str(tmp_path / "b.tar.gz"))
+            archive.build_dossier_export([], out=str(tmp_path / "b.tar.gz"))
 
 
 class TestBuildDossierRestore:
     def test_a_dry_run_lists_new_and_overwritten_files(self, draft, tmp_path):
         out = tmp_path / "b.tar.gz"
-        _archive.export([], out)
+        archive.export([], out)
         draft.write_text("mine", encoding="utf-8")
-        payload = _archive.build_dossier_restore(str(out))
+        payload = archive.build_dossier_restore(str(out))
         command = f"python -m chitragupta.draft dossier restore {shlex.quote(str(out))} --json"
         assert payload == {
             **envelope.envelope("draft dossier restore", command),
@@ -321,25 +321,25 @@ class TestBuildDossierRestore:
             "joined": [],
             "tokens_add": 0,
             "tokens_present": 0,
-            "notes": [_archive_saved.will_save(["drafts/dt-for-engineers/survey.md"])],
+            "notes": [_saved.will_save(["drafts/dt-for-engineers/survey.md"])],
         }
 
     def test_force_restores(self, draft, tmp_path):
         out = tmp_path / "b.tar.gz"
-        _archive.export([], out)
+        archive.export([], out)
         draft.unlink()
-        payload = _archive.build_dossier_restore(str(out), force=True)
+        payload = archive.build_dossier_restore(str(out), force=True)
         assert payload["performed"] is True and payload["new"] == [dossier.draft_relpath(draft)]
         assert draft.is_file()
 
     def test_a_missing_archive_is_not_found(self, isolated_config):
         with pytest.raises(NotFound, match="No such archive: nope.tar.gz"):
-            _archive.build_dossier_restore("nope.tar.gz")
+            archive.build_dossier_restore("nope.tar.gz")
 
     def test_a_file_that_is_not_a_tarball_is_a_dossier_refusal(self, isolated_config, tmp_path):
         junk = tmp_path / "junk.tar.gz"
         junk.write_bytes(b"this is not a gzip stream")
         with pytest.raises(DossierError) as caught:
-            _archive.build_dossier_restore(str(junk))
+            archive.build_dossier_restore(str(junk))
         assert isinstance(caught.value.__cause__, tarfile.TarError)
         assert str(caught.value).endswith(str(caught.value.__cause__))

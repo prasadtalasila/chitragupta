@@ -6,7 +6,7 @@ import tarfile
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
-from chitragupta.core.draft.dossier._archive_name import upload_holder
+from chitragupta.core.draft.dossier.archive.name import upload_holder
 
 
 @contextlib.contextmanager

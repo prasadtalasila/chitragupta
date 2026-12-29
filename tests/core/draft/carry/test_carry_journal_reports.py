@@ -7,7 +7,7 @@ from chitragupta.core.journal import journal_dir
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.carry.listing import carry_records
 from chitragupta.core.draft.carry.undo import undo_carry
-from chitragupta.core.draft.dossier import _archive
+from chitragupta.core.draft.dossier import archive
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._rollback import (
     build_dossier_rollback,
@@ -160,14 +160,14 @@ def _disk_full(_entry):
 def test_a_restore_while_a_carry_is_unfinished_is_refused_and_writes_nothing(
     sample, monkeypatch, tmp_path
 ):
-    bundle, _ = _archive.export([], tmp_path / "bundle.tar.gz")
+    bundle, _ = archive.export([], tmp_path / "bundle.tar.gz")
     carry = abandoned(sample, monkeypatch, sample.chapter)
     before = _content()
     with pytest.raises(Conflict) as raised:
-        _archive.restore(bundle, force=True)
+        archive.restore(bundle, force=True)
     assert str(raised.value) == _in_flight_refusal("The restore", carry)
     assert _content() == before
-    assert not _archive.restore(bundle).performed
+    assert not archive.restore(bundle).performed
 
 
 def test_a_rollback_of_a_draft_no_unfinished_carry_names_goes_ahead(sample, monkeypatch):

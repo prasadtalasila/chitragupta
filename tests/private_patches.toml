@@ -29,14 +29,14 @@
 "tests/core/draft/authorship/test_record.py" = 2
 "tests/core/draft/book_kit.py" = 2
 "tests/core/draft/carry/test_carry_apply.py" = 1
+"tests/core/draft/dossier/archive/test_dossier_archive_names.py" = 7
+"tests/core/draft/dossier/archive/test_dossier_backup_limits.py" = 1
+"tests/core/draft/dossier/archive/test_dossier_backup_upload.py" = 1
 "tests/core/draft/test_actions.py" = 2
 "tests/core/draft/test_book_pdf.py" = 1
 "tests/core/draft/test_book_run.py" = 11
 "tests/core/draft/test_book_split.py" = 2
 "tests/core/draft/test_dossier.py" = 1
-"tests/core/draft/test_dossier_archive_names.py" = 7
-"tests/core/draft/test_dossier_backup_limits.py" = 1
-"tests/core/draft/test_dossier_backup_upload.py" = 1
 "tests/core/draft/test_dossier_init_create.py" = 2
 "tests/core/draft/test_dossier_outline_rename.py" = 1
 "tests/core/draft/test_dossier_rollback_journal.py" = 2

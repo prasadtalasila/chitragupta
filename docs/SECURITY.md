@@ -167,7 +167,7 @@ bring back half a carry.
 `chitragupta.core.draft.dossier` exports and restores draft records as `tar.gz`
 bundles. Restore is a dry run unless the operator supplies `--force`.
 
-Before extraction, `chitragupta/core/draft/dossier/_archive_checks.py` refuses
+Before extraction, `chitragupta/core/draft/dossier/archive/_checks.py` refuses
 the entire archive if a member is not a regular file or directory, is absolute,
 contains `..`, or is outside the allowlisted top-level roots: `drafts/`,
 `dossiers/`, `rendered/`, and `review/`. Extraction also uses Python's
@@ -1161,7 +1161,7 @@ record keeps words that were written and deleted before it, and its
 extraction. It refuses links, device nodes, traversal paths, and members
 outside `drafts/`, `dossiers/`, `rendered/`, and `review/`.
 
-`_archive_bounds.py` also limits what is read: the number of files, the
+`archive/_bounds.py` also limits what is read: the number of files, the
 length and depth of names, the memory all names take, and the bytes and
 lines of headers. There are two sets of limits. `restore` takes up to
 1,000,000 files, since a person's own backup must always come back, and has

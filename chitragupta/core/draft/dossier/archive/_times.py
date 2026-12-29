@@ -9,9 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import _archive_authorship
+from chitragupta.core.draft.dossier.archive import _authorship
 from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SECTIONS_MD
-from chitragupta.core.draft.dossier._archive_match import match_target
+from chitragupta.core.draft.dossier.archive._match import match_target
 
 FIGURES = "figures"
 _STEP = 1e-6  # Seconds: keeps the order of the backup's reports.
@@ -19,7 +19,7 @@ _STEP = 1e-6  # Seconds: keeps the order of the backup's reports.
 
 def _left_here(member: tarfile.TarInfo, draft: PurePosixPath) -> bool:
     """Reports or renders of a draft that is gone: they may be of another text."""
-    if not _archive_authorship.a_draft(draft) or (config.CONTENT_DIR / member.name).exists():
+    if not _authorship.a_draft(draft) or (config.CONTENT_DIR / member.name).exists():
         return False
     pattern = f"{glob.escape(draft.stem)}.*"
     folders = (Path(root, draft.parent) for root in (config.REVIEW_DIR, config.RENDERED_DIR))
@@ -37,7 +37,7 @@ def _source_key(root: str, path: PurePosixPath) -> Key | None:
         return None
     if path.parent.name == FIGURES:
         return "figures", path.parent
-    return ("text", path.with_suffix("")) if _archive_authorship.a_draft(path) else None
+    return ("text", path.with_suffix("")) if _authorship.a_draft(path) else None
 
 
 def _made_from(root: str, path: PurePosixPath) -> tuple[Key, ...]:
