@@ -13,6 +13,8 @@
       "dossier-explorer": "deny",
       "draft-reviser": "deny",
       "figure-drawer": "deny",
+      "reader-card-writer": "deny",
+      "reader-read-through": "deny",
       "review-digest": "deny",
       "section-feedback": "deny",
       "skeleton-expander": "deny",

@@ -103,7 +103,7 @@ needs it. [ARCHITECTURE.md](ARCHITECTURE.md) explains the split.
 flowchart TB
   L1["<b>Layer 1 · Corpus</b> — deterministic, safe unattended<br/><small>sync · ledger · topics · discover · citations</small>"]:::flow
   L3["<b>Layer 3 · Enrichment</b> — optional, extends the corpus<br/><small>docling · embeddings · topic model · seed topics · topic graph</small>"]:::absent
-  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>16 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
+  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>18 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
   GATE{{"<b>chitragupta draft gate</b><br/><small>this layer's only exit</small>"}}:::key
   OUT["rendered document"]:::alt
   L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>12 aids, each exits 0 whatever it finds</small>"]:::flow
@@ -181,7 +181,7 @@ are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
 
-### 🤖 Sixteen skills
+### 🤖 Eighteen skills
 
 Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 
@@ -203,6 +203,8 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
 | `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
 | `section-feedback` | nothing: it comments on one section's sentences, or suggests new words for one passage | an author who wants critique, or a rewrite to look at, before revising |
+| `reader-card-writer` | a reader card: who a draft is written for, and which terms that reader knows | an author who wants a draft read as someone in particular ([CLI.md](CLI.md#-chitragupta-profile-card)) |
+| `reader-read-through` | a review report: what the reader on a card cannot follow, and what looks wrong. A separate agent reads | the same author, before giving the draft to that reader |
 
 Never re-run a genre skill to change a draft that exists; it is the most
 expensive mistake here

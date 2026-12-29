@@ -228,10 +228,14 @@ enrichment layer is optional and nothing above it needs it.
   want an opinion on one section, or new words for one passage to look at
   before any change, `section-feedback` writes them through
   `python -m chitragupta.review feedback` and edits nothing; a rewrite
-  you like goes to `draft-reviser`. When you want to settle the points of
-  a survey or a chapter before any prose exists, `skeleton-writer` writes
-  them and stops, and `skeleton-expander` writes the draft from what you
-  left, in your order and without the points you cut. Never
+  you like goes to `draft-reviser`. When you ask whether one kind of reader
+  could follow a draft, `reader-read-through` has a separate agent, never
+  the conversation that was asked, read it as the reader on a card and
+  file what it found; `reader-card-writer` writes the card. When you want
+  to settle the points of a survey or a chapter before any prose exists,
+  `skeleton-writer` writes them and stops, and `skeleton-expander` writes
+  the draft from what you left, in your order and without the points you
+  cut. Never
   re-run a genre skill to change an existing draft; see docs/DRAFT-ITERATION.md.
   A **verbatim digest** (`review-digest`) is private study text, a
   survey whose body is the sources' own words, a citation closing every

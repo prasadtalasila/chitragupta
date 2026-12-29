@@ -6,7 +6,7 @@ from tests.conftest import REPO_ROOT
 ROOTS = (".claude", ".agents", ".opencode", ".codex")
 SKIPPED = (".claude/worktrees/",)
 ENTRY_POINTS = frozenset(
-    {"corpus", "draft", "review", "enrich", "figure", "sync", "doctor", "init"}
+    {"corpus", "draft", "review", "enrich", "figure", "profile", "sync", "doctor", "init"}
 )
 EXEMPT = {
     "chitragupta.core.corpus.enrich.embed_index": (

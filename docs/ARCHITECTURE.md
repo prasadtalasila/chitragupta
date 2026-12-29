@@ -565,15 +565,17 @@ outside the corpus keeps its OpenAlex ID and never gets a citekey.
 
 ## ✍ Layer 2: the drafting layer
 
-Sixteen user-facing skills in `.claude/skills/`: six write a new draft
-in one go, `skeleton-writer` and `skeleton-expander` write one as points
+Eighteen user-facing skills in `.claude/skills/`: six write a new draft in
+one go, `skeleton-writer` and `skeleton-expander` write one as points
 first and prose after, three revise an existing one, `book-assembler`
-composes a book from accepted units, `figure-drawer` draws the figures
-the others ask for, `ai-images` makes a picture from a prompt,
-`dossier-explorer` answers read-only questions from the dossiers, and
+composes a book from accepted units, `figure-drawer` draws the figures the
+others ask for, `ai-images` makes a picture from a prompt,
+`dossier-explorer` answers read-only questions from the dossiers,
 `section-feedback` comments on one section of a draft or suggests new
-words for one passage; the last three draft nothing and run none of the
-chain below. [GENRE.md](GENRE.md) says what each produces.
+words for one passage, `reader-card-writer` writes a reader card, and
+`reader-read-through` has a separate agent read a draft as the reader on
+one; the last five draft nothing and run none of the chain below.
+[GENRE.md](GENRE.md) says what each produces.
 
 `skeleton-writer` stops at the points. Of the chain below it runs only
 the gate, through `dossier stage`.

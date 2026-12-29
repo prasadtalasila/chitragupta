@@ -2213,7 +2213,8 @@ The card my-ece-me has no problems.
 `knows`, `copy` and `delete` are a person's to run: an agent is asked
 first, every time. A write goes to a real file inside `content/` and never
 through a symlink. A card with problems can still be listed, shown and
-mended, but nothing uses it until `check` passes.
+mended, but nothing uses it until `check` passes. The `reader-card-writer`
+skill writes one from your description.
 
 ### 🔀 `chitragupta draft diff`
 
@@ -2754,7 +2755,8 @@ stay where they are.
 
 What an agent found reading a draft as the reader on a card. The command
 starts no model and never changes the draft: it checks what the agent
-hands over, files it, and shows how the filed report stands now.
+hands over, files it, and shows how the filed report stands now. The
+`reader-read-through` skill has a separate agent do the reading.
 
 | Flag | Default | What it does |
 | --- | --- | --- |

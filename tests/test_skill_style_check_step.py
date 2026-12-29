@@ -18,6 +18,8 @@ _HELPERS = {
     "ai-images",
     "dossier-explorer",
     "book-assembler",
+    "reader-card-writer",
+    "reader-read-through",
     "section-feedback",
     "skeleton-writer",
 }

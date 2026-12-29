@@ -222,9 +222,11 @@ chapters, and hands over two kinds of finding: `wording` the reader
 cannot follow, and a `correction` to a wrong number, count or statement.
 The command checks that each quote is in the draft once and names no
 paper the ledger lacks, and files them beside what other cards' readers
-found. Every finding is a model's judgement. On each run it says which
-parts were read before the draft, the card or an earlier chapter changed
-([CLI.md](CLI.md#-chitragupta-review-reader)).
+found. The `reader-read-through` skill starts a separate agent for the
+reading, which knows nothing of the conversation that asked, and
+`reader-card-writer` writes a card. Every finding is a model's judgement.
+On each run it says which parts were read before the draft, the card or an
+earlier chapter changed ([CLI.md](CLI.md#-chitragupta-review-reader)).
 
 **`review digest`: how much of a verbatim digest is not the sources'
 own words?** A digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) is

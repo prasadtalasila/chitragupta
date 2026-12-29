@@ -172,3 +172,14 @@ PostToolUse-gate reason'''
 opencode = '''
 `edit`, never `write`, for the same
 gate-plugin reason'''
+
+[reader_subagent]
+claude = '''
+Start one `general-purpose` subagent, not a fork, so that it
+sees nothing of this conversation.'''
+codex = '''
+Spawn one subagent with no forked turns or context, so that it
+sees nothing of this conversation.'''
+opencode = '''
+Start one `general` subagent with `task`, not a
+resumed one, so that it sees nothing of this conversation.'''

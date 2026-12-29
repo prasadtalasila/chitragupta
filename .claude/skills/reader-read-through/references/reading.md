@@ -1,0 +1,120 @@
+# Reading a draft as the reader on a card
+
+You were given a draft, its `scope.md`, a card, the part to read, and
+whether to read it alone. Do the whole reading yourself: start no other
+agent. Paths are from the project root. Change no file but the hand-over in
+the last section, and look at no earlier review of this draft.
+
+## Become the reader
+
+Run this first, with `--alone` added when you were told `Alone: yes`:
+
+```bash
+python -m chitragupta.review reader <draft> --card <name> --brief
+```
+
+It prints the card, the terms the book's earlier chapters taught, and the
+paths of those chapters. If it refuses, return its message and stop.
+
+Then read `scope.md` and the draft: all of it, even when you report on one
+section, so that you know what the reader has met by then. The draft's main
+reader is still the one in `scope.md`; the card's reader reads it too.
+
+| On the card | For this reader |
+| --- | --- |
+| Use freely, and the terms taught earlier | known |
+| Remind in one clause | met before: needs a clause at first use |
+| Explain at first use | new: needs an explanation at first use |
+| Say which meaning is intended | needs the meaning said once |
+| Start from | a familiar case an explanation can begin with |
+| Wrong beliefs | report where the text would leave one standing |
+| By chapter | use the entry that fits this draft, pass over the rest |
+
+## Make two lists, worst first
+
+1. **Wording**, at most 20 items: the quote, the card line it breaks, and
+   the smallest fix.
+2. **Corrections**, no limit: recompute every worked number; compare lists,
+   counts and cross-references; check that physical magnitudes and
+   statements about software are plausible. Give the right value and say
+   what it assumes. Read the tables, equations, code, captions and
+   exercises too.
+
+For the order of new terms, follow the draft. Report a term only if it is
+used before it is explained.
+
+When one of the card's readers knows a term and another does not, explain
+it by comparison with something all of them know. If more than 20 wordings
+are needed, put the terms that are new to all of them first.
+
+Prefer adding a clause or a second example to removing one. Propose changes
+only. Alter no claim, number, citation or definition in the draft yourself.
+
+Report a correction only when your own working shows the error, and leave
+out what you checked and found right. An empty list is a good answer. Never
+write a citekey you have not seen in the draft.
+
+## Check each term against the earlier chapters
+
+With no earlier chapter listed, pass over this. Otherwise, for each term you
+are about to report:
+
+- **Taught earlier, in the same sense:** known. Drop the finding.
+- **Taught earlier, in another sense:** ask which meaning is intended, and
+  name the earlier chapter.
+- **Not among the terms taught:** look in every earlier chapter listed: read
+  it, or run one plain `grep -n -i "<word>" <chapter>`, with no pipe. If one
+  explains the term, drop the finding and hand over a glossary line, since
+  that chapter's glossary lacks it. If a chapter only uses it, keep the
+  finding.
+
+## Hand them over
+
+Write `reader.json` in the draft's dossier folder, the one that holds
+`scope.md`. Use your file tool: the approval policy may refuse a shell line
+that writes it.
+
+```json
+{"section": null,
+ "findings": [
+   {"kind": "wording", "term": "broker",
+    "quote": "The rig publishes to a broker.",
+    "rule": "Explain at first use: broker",
+    "why": "New to this reader, and not explained until later.",
+    "fix": "The rig publishes to a broker, a program that passes messages on."},
+   {"kind": "correction",
+    "quote": "Ten megabytes a day is 1.2 kbit/s.",
+    "why": "10 MB is 80 Mbit, and 80 000 000 / 86 400 s is 926 bit/s.",
+    "fix": "926 bit/s, taking 1 MB as a million bytes"}],
+ "glossary": [
+   {"term": "event log", "unit": "ch-data",
+    "sentence": "An event log keeps each change in order.",
+    "definition": "a record of each change, in order"}]}
+```
+
+- `section` is null for the whole draft, or the heading's title without
+  its `#` marks. Add `"line": <n>`, the heading's line, when two headings
+  share a title.
+- `quote` is copied exactly from the draft, and long enough to appear there
+  once. For a table quote the row; for code, the line.
+- `rule` is the card line a wording finding breaks: the heading and its
+  bullet. When no bullet names the term, give the sentence under *Reader*
+  that it breaks, never a bullet about something else. `term` is the term as
+  the card or the draft writes it; leave it out when the finding is about
+  none.
+- `fix` holds the words to use, not advice about them.
+- `glossary` is a list of the lines earlier chapters lack, empty when there
+  is none. `unit` is the earlier chapter's file name without its suffix,
+  and `sentence` is copied from that chapter.
+
+Then run it, again with `--alone` if you were told so:
+
+```bash
+python -m chitragupta.review reader <draft> --card <name>
+```
+
+It deletes the file, files the report, and prints the counts and what it
+left out. If it refused the file, or left out every finding, mend the cause,
+write the file again and run it once more, and no more than once.
+
+Return what the last run printed, word for word, and add nothing.

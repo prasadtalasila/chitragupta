@@ -14,7 +14,9 @@ they hand it, and the revisers (`draft-reviser`, `corpus-reviser`,
 `skeleton-expander` write a survey or a chapter in two halves
 ([below](#-the-two-skeleton-skills)). `section-feedback`
 comments on one section, or suggests new words for one passage, and never
-edits the draft. A genre skill is never re-run to change its own output.
+edits the draft. `reader-card-writer` writes a reader card, and
+`reader-read-through` has a separate agent read a draft as the reader on
+one. A genre skill is never re-run to change its own output.
 
 ## 🗂 Four layers
 
