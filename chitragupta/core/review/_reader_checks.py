@@ -5,6 +5,7 @@ key is repaired or guessed.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -16,7 +17,7 @@ from chitragupta.core.review import _ids
 from chitragupta.core.wording import one_line
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review._feedback_checks import LeftOut, named
-from chitragupta.core.review._reader_places import place_of
+from chitragupta.core.review._reader_places import Layout
 from chitragupta.core.review._taught import Taught
 
 Kind = Literal["wording", "correction"]
@@ -62,6 +63,10 @@ class Place:
     def latex(self) -> bool:
         return citation_gate.is_latex(self.draft)
 
+    @cached_property
+    def layout(self) -> Layout:
+        return Layout(self.text, self.latex)
+
 
 def finding_id(
     kind: Kind, card: str, section: str | None, place: str, term: str | None, quote: str
@@ -82,6 +87,10 @@ def _text(said: Mapping, key: str, *, needed: bool = True) -> str | None:
         return None
     if not isinstance(value, str) or (needed and not value.strip()):
         raise LeftOut(f"its `{key}` is missing, empty or not text; give the {key} as text.")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise LeftOut(f"its `{key}` holds a character that cannot be written; resend it.") from exc
     return value.strip() or None
 
 
@@ -112,10 +121,10 @@ def checked(said: Mapping, at: Place) -> ReaderFinding:
         raise LeftOut('its `kind` is missing or unknown; give "wording" or "correction".')
     quote, why, fix = (_text(said, key) for key in ("quote", "why", "fix"))
     term = _text(said, "term", needed=False)
-    rule = _text(said, "rule") if kind == "wording" else None
+    rule = _text(said, "rule", needed=False) if kind == "wording" else None
     _named([why, fix, term, rule], at.citable)
     start, end = _located(quote, at)
-    first, last = place_of(at.text, start, end, latex=at.latex)
+    first, last = at.layout.place(start, end)
     span = span_at(at.text, first, last)
     return ReaderFinding(
         id=finding_id(kind, at.card, at.section, at.text[first:last], term, at.text[start:end]),
@@ -148,22 +157,29 @@ def same(a: ReaderFinding, b: ReaderFinding) -> bool:
         return False
     if a["kind"] == "wording" and a["card"] != b["card"]:
         return False
-    if a["term"] and b["term"]:
+    if a["term"] and b["term"] and a["kind"] == "wording":
         return term_key(a["term"]) == term_key(b["term"])
-    return not a["term"] and not b["term"] and _overlap(a, b)
+    return (a["kind"] == "correction" or not (a["term"] or b["term"])) and _overlap(a, b)
+
+
+def _nearness(a: ReaderFinding, b: ReaderFinding) -> int:
+    """0 for one quote, 1 for quotes that overlap, 2 for the same term alone."""
+    if one_line(a["quote"]) == one_line(b["quote"]):
+        return 0
+    return 1 if _overlap(a, b) else 2
 
 
 def _handed(new: list[ReaderFinding], earlier: list[ReaderFinding]) -> dict[int, str]:
-    """An earlier finding's own id first, so a finding that did not change keeps it."""
+    """The nearest match first, so a finding that did not change keeps its id."""
     handed: dict[int, str] = {}
     free = list(earlier)
-    for exact in (True, False):
+    for nearness in (0, 1, 2):
         for index, found in enumerate(new):
-            ids = (e for e in free if same(found, e) and (e["id"] == found["id"] or not exact))
-            match = None if index in handed else next(ids, None)
+            near = (e for e in free if same(found, e) and _nearness(found, e) == nearness)
+            match = None if index in handed else next(near, None)
             if match:
                 handed[index] = match["id"]
-                free.remove(match)
+                free = [e for e in free if e["id"] != match["id"]]
     return handed
 
 
@@ -211,7 +227,7 @@ def _lacking(path: Path, term: str, title: str) -> str:
     return text
 
 
-def glossary_line(said: Mapping, earlier: Taught) -> GlossaryLine:
+def glossary_line(said: Mapping, earlier: Taught, citable: set[str]) -> GlossaryLine:
     """Raises `LeftOut` unless the sentence is in the earlier chapter once and its glossary lacks
     the term.
     """
@@ -220,6 +236,7 @@ def glossary_line(said: Mapping, earlier: Taught) -> GlossaryLine:
     term, unit_id, sentence, definition = (
         _text(said, key) for key in ("term", "unit", "sentence", "definition")
     )
+    _named([term, definition], citable)
     path = _chapter(unit_id, earlier)
     title = _title(earlier["book"] or "", unit_id)
     text = _lacking(path, term, title)

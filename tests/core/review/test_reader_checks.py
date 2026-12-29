@@ -141,8 +141,7 @@ def test_a_wording_finding_may_have_no_term_and_a_correction_has_no_rule():
         (said(why=None), "why"),
         (said(fix=["x"]), "fix"),
         (said(term=5), "term"),
-        (said(rule=""), "rule"),
-        ({k: v for k, v in said().items() if k != "rule"}, "rule"),
+        (said(rule=5), "rule"),
     ],
 )
 def test_a_badly_formed_entry_is_left_out_with_what_to_correct(entry, word):
@@ -266,11 +265,11 @@ def test_two_new_findings_never_end_with_one_id():
 
 
 def test_a_finding_that_did_not_change_keeps_its_id_before_a_looser_one_takes_it():
-    exact = finding(term="broker", quote="a message broker")
-    other = finding(term="broker", quote="message", why="x")
-    old_a, old_b = finding(term="broker", quote="message"), exact
-    got = carried([other, exact], [old_b, old_a])
-    assert got[1]["id"] == old_b["id"] and got[0]["id"] == old_a["id"]
+    exact = finding(term=None, quote="a message broker")
+    looser = finding(term=None, quote="message broker", why="x")
+    old_exact, old_looser = exact, finding(term=None, quote="a message")
+    got = carried([looser, exact], [old_exact, old_looser])
+    assert got[1]["id"] == old_exact["id"] and got[0]["id"] == old_looser["id"]
 
 
 def test_an_unmatched_finding_keeps_its_own_id_and_an_empty_earlier_changes_nothing():
@@ -305,7 +304,7 @@ def line(**more):
 
 def test_a_glossary_line_needs_its_sentence_once_and_the_term_missing(book):
     earlier = chapters(book, "- **dose** -- an amount")
-    found = glossary_line(line(), earlier)
+    found = glossary_line(line(), earlier, {KEY})
     assert found == {
         "term": "broker",
         "definition": "a program that relays",
@@ -315,19 +314,19 @@ def test_a_glossary_line_needs_its_sentence_once_and_the_term_missing(book):
     }
     (book / "ch-one.md").write_text("# one\n\nA relay. A relay.\n", encoding="utf-8")
     with pytest.raises(LeftOut, match="0 times"):
-        glossary_line(line(), earlier)
+        glossary_line(line(), earlier, {KEY})
     with pytest.raises(LeftOut, match="2 times"):
-        glossary_line(line(sentence="A relay."), earlier)
+        glossary_line(line(sentence="A relay."), earlier, {KEY})
 
 
 def test_a_glossary_line_for_a_term_the_glossary_has_is_left_out(book):
     earlier = chapters(book, "- **Broker (MB)** -- a relay")
     with pytest.raises(LeftOut, match="already has broker"):
-        glossary_line(line(), earlier)
+        glossary_line(line(), earlier, {KEY})
 
 
 def test_a_glossary_line_for_a_chapter_with_no_glossary_names_it(book):
-    assert glossary_line(line(unit="ch-two"), chapters(book))["title"] == "What a twin costs"
+    assert glossary_line(line(unit="ch-two"), chapters(book), {KEY})["title"] == "What a twin costs"
 
 
 @pytest.mark.parametrize(
@@ -344,15 +343,95 @@ def test_a_glossary_line_for_a_chapter_with_no_glossary_names_it(book):
 )
 def test_a_bad_glossary_line_is_left_out(book, entry, word):
     with pytest.raises(LeftOut, match=word):
-        glossary_line(entry, chapters(book))
+        glossary_line(entry, chapters(book), {KEY})
 
 
 def test_a_chapter_that_cannot_be_read_or_an_outline_that_cannot_is_left_out(book):
     earlier = chapters(book)
     (book / "ch-one.md").write_bytes(b"\xff\xfe\x00bad")
     with pytest.raises(LeftOut, match="cannot be read"):
-        glossary_line(line(), earlier)
+        glossary_line(line(), earlier, {KEY})
     (book / "ch-one.md").write_text("# one\n\nA broker is a relay.\n", encoding="utf-8")
     spec.spec_path(book).write_text("# x\n\n#### Twice {#a}\n#### Twice {#a}\n", encoding="utf-8")
     with pytest.raises(LeftOut, match="outline"):
-        glossary_line(line(), earlier)
+        glossary_line(line(), earlier, {KEY})
+
+
+def test_a_wording_finding_with_no_rule_is_kept_without_one():
+    no_rule = {k: v for k, v in said().items() if k != "rule"}
+    assert checked(no_rule, at())["rule"] is None
+    assert checked(said(rule=None), at())["rule"] is None
+    assert checked(said(rule=" "), at())["rule"] is None
+
+
+@pytest.mark.parametrize("field", ["term", "why", "fix", "quote", "rule"])
+def test_text_that_cannot_be_written_is_left_out(field):
+    with pytest.raises(LeftOut, match=f"`{field}` holds a character"):
+        checked(said(**{field: "bad \ud800 text"}), at())
+
+
+def test_a_glossary_line_naming_a_citekey_not_in_the_ledger_is_left_out(book):
+    earlier = chapters(book)
+    for field in ("term", "definition"):
+        with pytest.raises(LeftOut, match="names smith_unknown_2020, which is not a parsed"):
+            glossary_line(line(**{field: "x [@smith_unknown_2020]"}), earlier, {KEY})
+    assert glossary_line(line(definition=f"x [@{KEY}]"), earlier, {KEY})["unit"] == "ch-one"
+
+
+ROW = "| 10 MB a day | 926 bit/s and 12 s |"
+
+
+def rate(quote, **more):
+    return finding(kind="correction", place=ROW, term="rate", quote=quote, **more)
+
+
+def test_another_error_in_the_row_never_takes_a_dismissed_ones_id():
+    a, b = rate("926 bit/s"), rate("12 s")
+    assert not same(a, b)
+    old_a, old_b = carried([a, b], [])
+    assert old_a["id"] != old_b["id"]
+    assert carried([b], [old_a, old_b])[0]["id"] == old_b["id"]
+    assert carried([a], [old_a, old_b])[0]["id"] == old_a["id"]
+    assert carried([b], [old_a])[0]["id"] != old_a["id"]
+
+
+def test_the_order_of_the_new_findings_does_not_swap_their_ids():
+    a, b = rate("926 bit/s"), rate("12 s")
+    old_a, old_b = carried([a, b], [])
+    swapped = carried([b, a], [old_a, old_b])
+    assert [f["id"] for f in swapped] == [old_b["id"], old_a["id"]]
+
+
+def test_a_correction_with_a_term_still_needs_overlapping_quotes():
+    assert not same(rate("926 bit/s"), rate("12 s"))
+    assert same(rate("926 bit/s"), rate("926 bit/s and"))
+
+
+def test_the_nearest_earlier_finding_is_matched_first():
+    far = finding(term=None, quote="a message broker")
+    near = finding(term=None, quote="message broker")
+    assert far["id"] != near["id"]
+    exact = finding(term=None, quote="message broker", why="exact")
+    assert carried([exact], [far, near])[0]["id"] == near["id"]
+    overlapping = finding(term=None, quote="broker", why="new")
+    assert carried([overlapping], [far, near])[0]["id"] == far["id"]
+
+
+def test_the_same_term_alone_is_matched_after_a_nearer_quote():
+    one = finding(term="broker", quote="a message broker")
+    other = finding(term="broker", quote="the report")
+    assert one["id"] == other["id"]
+    new = finding(term="Broker", quote="the report", why="again")
+    assert carried([new], [one])[0]["id"] == one["id"]
+
+
+def test_one_correction_found_under_two_cards_hands_its_id_once():
+    on_novice = finding(kind="correction", term=None, quote="926 bit/s", card="novice", place=ROW)
+    on_expert = {**on_novice, "card": "expert", "why": "again"}
+    assert on_novice["id"] == on_expert["id"]
+    new = [
+        {**on_novice, "why": "n1"},
+        {**on_novice, "why": "n2"},
+    ]
+    ids = [f["id"] for f in carried(new, [on_novice, on_expert])]
+    assert len(set(ids)) == 2 and ids[0] == on_novice["id"]

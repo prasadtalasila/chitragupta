@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import quotes
-from chitragupta.core.review._reader_places import place_of
+from chitragupta.core.review._reader_places import Layout, place_of
 
 MD = """# Twin basics
 
@@ -151,3 +151,114 @@ def test_a_quote_in_a_comment_is_its_line():
 def test_a_quote_starting_on_a_list_marker_has_the_sentence_after_it():
     text = "- A listed item. And more.\n"
     assert placed(text, "- A listed", False) == "A listed item."
+
+
+@pytest.mark.parametrize(
+    ("text", "quote", "latex", "place"),
+    [
+        ("Words.\n\n- \n\nMore.\n", "-", False, "-"),
+        ("Words.\n\n1. \n\nMore.\n", "1.", False, "1."),
+        ("\\begin{itemize}\n\\item\n\\end{itemize}\n", "\\item", True, "\\item"),
+        ("Say here.\n\n- \n", "here. -", False, "Say here.\n\n-"),
+    ],
+)
+def test_a_quote_touching_an_empty_list_item_is_placed(text, quote, latex, place):
+    assert placed(text, quote, latex) == place
+
+
+@pytest.mark.parametrize(
+    "head", ["\\begin{tabular}{ll\n", "\\begin{tabular}[t\n", "\\begin{tabular}{ll}[t\n"]
+)
+def test_a_mistyped_column_spec_places_the_quote_without_failing(head):
+    text = head + "x & y \\\\\nz & w \\\\\n\\end{tabular}\n"
+    assert placed(text, "z &", True)
+    assert placed("Prose here.\n\n" + text, "Prose", True) == "Prose here."
+
+
+def test_a_wrapped_table_caption_is_one_place():
+    text = "Before.\n\nTable: first line of\ncaption second.\n\nAfter it.\n"
+    assert placed(text, "second", False) == "Table: first line of\ncaption second."
+
+
+def test_an_image_whose_alt_text_has_a_citation_and_a_line_break_is_one_place():
+    text = "Before.\n\n![A twin [@sample_dt_sync_2023]\nand its plant](figures/a.png)\n\nAfter.\n"
+    assert placed(text, "its plant", False) == (
+        "![A twin [@sample_dt_sync_2023]\nand its plant](figures/a.png)"
+    )
+
+
+@pytest.mark.parametrize(
+    "caption",
+    [
+        "\\caption [Short]{The long caption words.}",
+        "\\captionof{table}{The long caption words.}",
+        "\\caption*{The long caption words.}",
+        "\\subcaption{The long caption words.}",
+    ],
+)
+def test_latex_captions_with_options_are_one_place(caption):
+    text = f"Before it.\n\n{caption}\n\nAfter it.\n"
+    assert placed(text, "long caption", True) == caption
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "\\section[Short]{The long title words}",
+        "\\chapter[S]{The long title words}",
+        "\\subparagraph{The long title words}",
+        "\\part{The long title words}",
+        "\\subsection*{The long title words}",
+        "\\section{The long\ntitle words}",
+    ],
+)
+def test_latex_headings_are_one_place(heading):
+    text = f"{heading}\n\nAfter it.\n"
+    assert placed(text, "title words", True) == heading
+
+
+@pytest.mark.parametrize(
+    ("row", "quote"),
+    [
+        ("a & \\makecell{p\\\\q} & b \\\\", "q}"),
+        ("a & \\multicolumn{2}{c}{x \\\\ y} \\\\", "y}"),
+        ("a & b \\\\*[1pt]", "a &"),
+    ],
+)
+def test_a_row_end_inside_braces_does_not_split_the_row(row, quote):
+    text = f"\\begin{{tabular}}{{ll}}\n{row}\nc & d \\\\\n\\end{{tabular}}\n"
+    assert placed(text, quote, True) == row
+
+
+def test_a_row_after_option_and_star_starts_clean_and_headers_are_not_rows():
+    text = (
+        "\\begin{longtable}{ll}\nh1 & h2 \\\\\n\\endfirsthead\nh1 & h2 \\\\\n\\endhead\n"
+        "a & b \\\\*[1pt]\n\\addlinespace[2pt]\nc & d \\\\\n\\end{longtable}\n"
+    )
+    assert placed(text, "c &", True) == "c & d \\\\"
+    assert placed(text, "a &", True) == "a & b \\\\*[1pt]"
+
+
+def test_an_unclosed_caption_in_verbatim_takes_in_nothing_after_it():
+    text = "\\begin{verbatim}\n\\caption{never closed\n\\end{verbatim}\n\nProse after it. More.\n"
+    assert placed(text, "Prose after", True) == "Prose after it."
+    assert placed(text, "never closed", True) == "\\caption{never closed"
+
+
+def test_an_unclosed_caption_ends_at_its_paragraph():
+    text = "\\caption{never closed\n\nProse after it. More.\n"
+    assert placed(text, "Prose after", True) == "Prose after it."
+
+
+def test_a_layout_is_worked_out_once_for_many_quotes():
+    layout = Layout(MD, False)
+    first = layout.place(*quotes.only(MD, "926 bit/s"))
+    assert first == layout.place(*quotes.only(MD, "926 bit/s"))
+    assert layout.fixed is layout.fixed and layout.blocks is layout.blocks
+
+
+def test_square_brackets_that_are_not_an_image_are_prose():
+    assert (
+        placed("A note. ![not an image] here. Then more.\n", "here", False)
+        == "A note. ![not an image] here."
+    )
