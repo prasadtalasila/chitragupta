@@ -9,7 +9,6 @@ import pytest
 from chitragupta.core import config, events
 from chitragupta.core import (
     overlap_index,
-    overlap_index_corpus,
     overlap_index_doc,
     overlap_skipgram,
 )
@@ -21,6 +20,7 @@ from tests.conftest import (
     make_reference,
     read_under_a_held_write_lock,
 )
+from tests.substitutes import before_fingerprinting, tokenizer_version
 
 
 class TestGramHashes:
@@ -86,7 +86,7 @@ class TestFingerprintDocument:
         def _boom(*a, **kw):
             raise AssertionError("should not rebuild when the cache key is unchanged")
 
-        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", _boom)
+        before_fingerprinting(monkeypatch, _boom)
         second = overlap_index.fingerprint_document("smith_2024", "hash1", str(parsed), n=4)
         assert second.postings == first.postings
 
@@ -262,7 +262,7 @@ class TestBuildCorpusIndex:
         def _boom(*a, **kw):
             raise AssertionError("must not re-fingerprint an unchanged corpus")
 
-        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", _boom)
+        before_fingerprinting(monkeypatch, _boom)
         second = overlap_index.build_corpus_index(n=4)
         assert second.citekeys == ["smith_2024"]
 
@@ -278,13 +278,7 @@ class TestBuildCorpusIndex:
         os.utime(parsed_a, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
 
         calls = []
-        real = overlap_index_doc._build_fingerprint
-
-        def _spy(citekey, *a, **kw):
-            calls.append(citekey)
-            return real(citekey, *a, **kw)
-
-        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", _spy)
+        before_fingerprinting(monkeypatch, lambda citekey, *_: calls.append(citekey))
         overlap_index.build_corpus_index(n=4)
         assert calls == ["aaa_2024"]
 
@@ -482,12 +476,9 @@ class TestARebuildForATokenizerChange:
         self, ledger_con, tmp_path, monkeypatch
     ):
         add_parsed_item(ledger_con, tmp_path, "smith_2024", "Привет мир alpha beta gamma delta")
-        current = overlap_index_doc._TOKENIZER_VERSION
-        for version in (2, current):
-            monkeypatch.setattr(overlap_index_doc, "_TOKENIZER_VERSION", version)
-            monkeypatch.setattr(overlap_index_corpus, "_DOC_TOKENIZER_VERSION", version)
-            if version == 2:
-                overlap_index.build_corpus_index(n=4)
+        tokenizer_version(monkeypatch, 2)
+        overlap_index.build_corpus_index(n=4)
+        tokenizer_version(monkeypatch)
         seen = []
         with events.sink(seen.append):
             index = overlap_index.build_corpus_index(n=4)
@@ -510,27 +501,20 @@ class TestARebuildForATokenizerChange:
     ):
         for citekey in ("aaa_2024", "bbb_2024", "ccc_2024"):
             add_parsed_item(ledger_con, tmp_path, citekey, f"{citekey} alpha beta gamma delta")
-        real = overlap_index_doc._build_fingerprint
         built = []
 
-        def interrupted_at_the_third(citekey, *args, **kwargs):
+        def interrupted_at_the_third(citekey, *_args):
             if len(built) == 2:
                 raise KeyboardInterrupt
             built.append(citekey)
-            return real(citekey, *args, **kwargs)
 
-        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", interrupted_at_the_third)
+        before_fingerprinting(monkeypatch, interrupted_at_the_third)
         with pytest.raises(KeyboardInterrupt):
             overlap_index.build_corpus_index(n=4)
         assert built == ["aaa_2024", "bbb_2024"]
 
         resumed = []
-
-        def spy(citekey, *args, **kwargs):
-            resumed.append(citekey)
-            return real(citekey, *args, **kwargs)
-
-        monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", spy)
+        before_fingerprinting(monkeypatch, lambda citekey, *_: resumed.append(citekey))
         index = overlap_index.build_corpus_index(n=4)
         assert resumed == ["ccc_2024"]
         assert index.citekeys == ["aaa_2024", "bbb_2024", "ccc_2024"]

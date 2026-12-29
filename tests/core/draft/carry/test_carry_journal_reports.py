@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from chitragupta.core import _journal_steps, config
+from chitragupta.core import config
 from chitragupta.core._journal import journal_dir
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.carry.listing import carry_records
@@ -23,6 +23,7 @@ from chitragupta.core.draft.dossier._versions import list_versions
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.carry.conftest import abandoned
 from tests.document_schemas import assert_matches_schema
+from tests.substitutes import before_placing_a_file
 
 FOUR = "4. Integrating with everything else"
 
@@ -137,7 +138,7 @@ def test_a_rollback_finishes_an_unfinished_carry_on_its_draft_then_rolls_back(sa
 
 def test_a_rollback_is_refused_while_an_unfinished_carry_cannot_be_finished(sample, monkeypatch):
     carry = abandoned(sample, monkeypatch, sample.chapter)
-    monkeypatch.setattr(_journal_steps, "_place_one", _disk_full)
+    before_placing_a_file(monkeypatch, _disk_full)
     version = list_versions(sample.chapter)[-1].path.name
     count = len(list_versions(sample.chapter))
     before = _content()
@@ -152,7 +153,7 @@ def test_a_rollback_is_refused_while_an_unfinished_carry_cannot_be_finished(samp
     assert build_dossier_rollback(str(sample.chapter), version)["performed"] is False
 
 
-def _disk_full(entry, guard, placing):
+def _disk_full(_entry):
     raise OSError("disk full")
 
 

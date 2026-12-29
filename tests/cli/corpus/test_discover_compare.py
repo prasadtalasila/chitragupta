@@ -2,10 +2,10 @@ import json
 
 from chitragupta.cli.corpus import discover
 from chitragupta.core import config
-from chitragupta.core.corpus.discover import _resolve
 
 from tests.core.corpus.test_discover import place_nowhere
 from tests.core.corpus.test_discover_compare import prepare_three
+from tests.substitutes import discover_models
 
 
 class TestCompareCli:
@@ -64,8 +64,7 @@ class TestAModelThatWillNotLoadIsAskedOnce:
 
             return load
 
-        monkeypatch.setattr(_resolve, "_load_model", offline("model"))
-        monkeypatch.setattr(_resolve, "_load_reranker", offline("reranker"))
+        discover_models(monkeypatch, embedder=offline("model"), cross_encoder=offline("reranker"))
         phrases = ["twin replica", "learning systems", "formal proofs"]
         assert discover.main(["--compare", *phrases]) == 0
         assert attempts == {"model": 1, "reranker": 1}
@@ -80,8 +79,7 @@ class TestAModelThatWillNotLoadIsAskedOnce:
         def offline():
             raise OSError("offline")
 
-        monkeypatch.setattr(_resolve, "_load_model", offline)
-        monkeypatch.setattr(_resolve, "_load_reranker", offline)
+        discover_models(monkeypatch, embedder=offline, cross_encoder=offline)
         assert discover.main(["--compare", "twin replica", "quantum blockchain"]) == 1
         out = capsys.readouterr().out
         assert out.count("semantic resolution unavailable") == 1

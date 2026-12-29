@@ -5,7 +5,7 @@ import pytest
 from chitragupta.cli._run import notices
 from chitragupta.cli.corpus import discover
 from chitragupta.core import config, events
-from chitragupta.core.corpus.discover import _overview, _resolve, build_discover
+from chitragupta.core.corpus.discover import build_discover
 from chitragupta.core.corpus.discover._views import show
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.corpus import retrieval
@@ -27,6 +27,7 @@ from tests.core.corpus.test_discover import (
 from tests.core.corpus.test_discover_clusters import graph as cluster_graph
 from tests.core.corpus.test_discover_clusters import topic_set as cluster_topic_set
 from tests.core.corpus.test_discover_groups import grouped_graph
+from tests.substitutes import discover_models
 
 
 class TestDataLoading:
@@ -94,7 +95,7 @@ class TestTopicView:
         def refuse():
             raise ImportError("no sentence_transformers")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         monkeypatch.setattr(
             retrieval,
             "search",
@@ -118,7 +119,7 @@ class TestTopicView:
         def refuse():
             raise ImportError("no")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         monkeypatch.setattr(retrieval, "search", lambda query, k=5: [])
         assert discover.main(["zzz qqq"]) == 1
         assert "digital twin" in capsys.readouterr().err
@@ -133,7 +134,7 @@ class TestTopicView:
         def refuse():
             raise ImportError("no")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         monkeypatch.setattr(retrieval, "search", lambda query, k=5: [])
         assert discover.main(["zzz qqq", "--json"]) == 1
         streams = capsys.readouterr()
@@ -175,7 +176,7 @@ class TestRenderEdgeCases:
         def refuse():
             raise ImportError("no")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         monkeypatch.setattr(
             retrieval,
             "search",
@@ -191,7 +192,7 @@ class TestRenderEdgeCases:
 
         prepare(isolated_config)
         FakeModel.VECTORS = {"far away phrase": [0.5, 0.5]}
-        monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+        discover_models(monkeypatch, embedder=lambda: FakeModel())
         monkeypatch.setattr(
             retrieval,
             "search",
@@ -241,7 +242,6 @@ class TestOverviewFile:
     def test_out_writes_markdown_with_verbatim_snippets(
         self, isolated_config, tmp_path, monkeypatch
     ):
-        from chitragupta.core.corpus.discover import _overview
 
         prepare(isolated_config)
         FakeModel.VECTORS = {}
@@ -249,7 +249,7 @@ class TestOverviewFile:
         def fake_model():
             raise ImportError("snippets should degrade, not fail")
 
-        monkeypatch.setattr(_overview, "_load_model", fake_model)
+        discover_models(monkeypatch, embedder=fake_model)
         out = tmp_path / "overview.md"
         assert discover.main(["digital twin", "--out", str(out)]) == 0
         text = out.read_text(encoding="utf-8")
@@ -259,7 +259,6 @@ class TestOverviewFile:
         assert "snippet" in text.lower()  # the degradation note names what is absent
 
     def test_snippets_quote_member_sentences_verbatim(self, isolated_config, tmp_path, monkeypatch):
-        from chitragupta.core.corpus.discover import _overview
 
         prepare(isolated_config)
 
@@ -270,7 +269,7 @@ class TestOverviewFile:
                     for t in (texts if isinstance(texts, list) else [texts])
                 ]
 
-        monkeypatch.setattr(_overview, "_load_model", lambda: SnippetModel())
+        discover_models(monkeypatch, embedder=lambda: SnippetModel())
         out = tmp_path / "overview.md"
         assert discover.main(["digital twin", "--out", str(out)]) == 0
         text = out.read_text(encoding="utf-8")
@@ -280,7 +279,6 @@ class TestOverviewFile:
     def test_a_citation_abbreviation_does_not_cut_a_snippet(
         self, isolated_config, tmp_path, monkeypatch
     ):
-        from chitragupta.core.corpus.discover import _overview
 
         prepare(isolated_config)
         first = "Smith et al. (2020) found X in every twin they measured."
@@ -293,7 +291,7 @@ class TestOverviewFile:
             def encode(self, texts, show_progress_bar=False):
                 return [[1.0, 0.0] for _ in texts]
 
-        monkeypatch.setattr(_overview, "_load_model", lambda: SnippetModel())
+        discover_models(monkeypatch, embedder=lambda: SnippetModel())
         out = tmp_path / "overview.md"
         assert discover.main(["digital twin", "--out", str(out)]) == 0
         quoted = [
@@ -316,14 +314,13 @@ class TestOverviewFile:
     def test_an_unwritable_out_path_exits_one_naming_it(
         self, isolated_config, tmp_path, capsys, monkeypatch
     ):
-        from chitragupta.core.corpus.discover import _overview
 
         prepare(isolated_config)
 
         def refuse():
             raise ImportError("no")
 
-        monkeypatch.setattr(_overview, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         target = tmp_path / "no-such-dir" / "overview.md"
         assert discover.main(["digital twin", "--out", str(target)]) == 1
         streams = capsys.readouterr()
@@ -333,14 +330,13 @@ class TestOverviewFile:
     def test_an_unwritable_out_path_leaves_json_stdout_parseable(
         self, isolated_config, tmp_path, capsys, monkeypatch
     ):
-        from chitragupta.core.corpus.discover import _overview
 
         prepare(isolated_config)
 
         def refuse():
             raise ImportError("no")
 
-        monkeypatch.setattr(_overview, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         target = tmp_path / "no-such-dir" / "overview.md"
         assert discover.main(["digital twin", "--json", "--out", str(target)]) == 1
         streams = capsys.readouterr()
@@ -382,7 +378,7 @@ class TestSearchAnnouncesSpelling:
         def refuse():
             raise ImportError("no sentence_transformers")
 
-        monkeypatch.setattr(_resolve, "_load_model", refuse)
+        discover_models(monkeypatch, embedder=refuse)
         monkeypatch.setattr(
             retrieval,
             "search",
@@ -516,7 +512,7 @@ class TestTheJsonFields:
         self, isolated_config, capsys, monkeypatch, tmp_path
     ):
         prepare(isolated_config)
-        monkeypatch.setattr(_overview, "_load_model", lambda: None)
+        discover_models(monkeypatch, embedder=lambda: None)
         target = tmp_path / "no-such-dir" / "overview.md"
         assert discover.main(["digital twin", "--json", "--out", str(target)]) == 1
         streams = capsys.readouterr()

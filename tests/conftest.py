@@ -20,6 +20,7 @@ from tests import content_guard, timeouts
 from tests._ledger_items import add_item as add_item
 from tests._ledger_items import parsed_file
 from tests._ledger_items import plant_sidecar as plant_sidecar
+from tests.substitutes import discover_models
 
 pytest_plugins = [
     "tests.document_schemas",
@@ -171,13 +172,11 @@ def _no_real_resolver_models(request, monkeypatch):
 
     def refuse():
         pytest.fail(
-            "reached the real resolver model: monkeypatch _resolve._load_model "
-            "and _resolve._load_reranker with a fake",
+            "reached a real discover model: give it a fake with tests.substitutes.discover_models",
             pytrace=False,
         )
 
-    monkeypatch.setattr("chitragupta.core.corpus.discover._resolve._load_model", refuse)
-    monkeypatch.setattr("chitragupta.core.corpus.discover._resolve._load_reranker", refuse)
+    discover_models(monkeypatch, embedder=refuse, cross_encoder=refuse)
 
 
 @pytest.fixture

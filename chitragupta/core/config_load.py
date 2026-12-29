@@ -1,7 +1,7 @@
 """How a setting is read: the TOML load and the typed getters.
 
 Imports nothing from `chitragupta`, so it cannot join an import cycle. The getters read `_toml` from
-this module's globals, which tests patch.
+this module's globals.
 """
 
 import math

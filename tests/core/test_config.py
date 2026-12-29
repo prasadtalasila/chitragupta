@@ -6,70 +6,71 @@ import pytest
 
 from chitragupta.core import config, config_author, config_enrich, config_load
 from tests.conftest import run_python
+from tests.substitutes import toml_settings
 
 
 class TestGetHelpers:
     def test_env_var_wins_over_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"section": {"key": "from-toml"}})
+        toml_settings(monkeypatch, {"section": {"key": "from-toml"}})
         monkeypatch.setenv("MY_VAR", "from-env")
         assert config._get("MY_VAR", "section", "key", default="fallback") == "from-env"
 
     def test_falls_back_to_toml_path(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"section": {"key": "from-toml"}})
+        toml_settings(monkeypatch, {"section": {"key": "from-toml"}})
         monkeypatch.delenv("MY_VAR", raising=False)
         assert config._get("MY_VAR", "section", "key", default="fallback") == "from-toml"
 
     def test_default_when_toml_path_missing(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"section": {}})
+        toml_settings(monkeypatch, {"section": {}})
         monkeypatch.delenv("MY_VAR", raising=False)
         assert config._get("MY_VAR", "section", "key", default="fallback") == "fallback"
 
     def test_default_when_toml_path_not_a_dict(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"section": "not-a-dict"})
+        toml_settings(monkeypatch, {"section": "not-a-dict"})
         monkeypatch.delenv("MY_VAR", raising=False)
         assert config._get("MY_VAR", "section", "key", default="fallback") == "fallback"
 
     def test_raises_when_leaf_is_not_a_string(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"section": {"key": 123}})
+        toml_settings(monkeypatch, {"section": {"key": 123}})
         monkeypatch.delenv("MY_VAR", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a string"):
             config._get("MY_VAR", "section", "key", default="fallback")
 
     def test_float_env_var_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": 3.0}})
+        toml_settings(monkeypatch, {"enrich": {"timeout": 3.0}})
         monkeypatch.setenv("MY_TIMEOUT", "9.5")
         assert config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.0) == 9.5
 
     def test_float_falls_back_to_toml_number(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": 3}})
+        toml_settings(monkeypatch, {"enrich": {"timeout": 3}})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
         assert config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.0) == 3.0
 
     def test_float_default_when_missing(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {}})
+        toml_settings(monkeypatch, {"enrich": {}})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
         assert config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5) == 1.5
 
     def test_float_default_when_not_a_dict(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": "nope"})
+        toml_settings(monkeypatch, {"enrich": "nope"})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
         assert config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5) == 1.5
 
     def test_float_raises_when_bool_in_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": True}})
+        toml_settings(monkeypatch, {"enrich": {"timeout": True}})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
 
     def test_float_raises_when_string_in_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": "3.0"}})
+        toml_settings(monkeypatch, {"enrich": {"timeout": "3.0"}})
         monkeypatch.delenv("MY_TIMEOUT", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
 
     @pytest.mark.parametrize("raw", ["nan", "NaN", " -nan "])
     def test_a_nan_float_from_the_environment_is_refused_naming_it(self, monkeypatch, raw):
-        monkeypatch.setattr(config_load, "_toml", {})
+        toml_settings(monkeypatch, {})
         monkeypatch.setenv("PROVENANCE_WEAK_SCORE", raw)
         with pytest.raises(config_load.ConfigValueError) as excinfo:
             config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
@@ -78,7 +79,7 @@ class TestGetHelpers:
         assert "[provenance].weak_score" in message and "\n" not in message
 
     def test_a_nan_float_in_config_toml_is_refused_naming_it(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"provenance": {"weak_score": float("nan")}})
+        toml_settings(monkeypatch, {"provenance": {"weak_score": float("nan")}})
         monkeypatch.delenv("PROVENANCE_WEAK_SCORE", raising=False)
         with pytest.raises(config_load.ConfigValueError) as excinfo:
             config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
@@ -88,20 +89,20 @@ class TestGetHelpers:
 
     @pytest.mark.parametrize("raw", ["inf", "-inf", "-0.5", "1e9"])
     def test_an_infinite_or_negative_float_still_loads(self, monkeypatch, raw):
-        monkeypatch.setattr(config_load, "_toml", {})
+        toml_settings(monkeypatch, {})
         monkeypatch.setenv("PROVENANCE_WEAK_SCORE", raw)
         value = config._get_float("PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2)
         assert value == float(raw)
 
     def test_an_infinite_float_in_config_toml_still_loads(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"provenance": {"weak_score": float("inf")}})
+        toml_settings(monkeypatch, {"provenance": {"weak_score": float("inf")}})
         monkeypatch.delenv("PROVENANCE_WEAK_SCORE", raising=False)
         assert config._get_float(
             "PROVENANCE_WEAK_SCORE", "provenance", "weak_score", default=0.2
         ) == float("inf")
 
     def test_float_raises_named_error_on_unparseable_env_var(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"timeout": 3.0}})
+        toml_settings(monkeypatch, {"enrich": {"timeout": 3.0}})
         monkeypatch.setenv("MY_TIMEOUT", "not-a-number")
         with pytest.raises(config_load.ConfigValueError, match="MY_TIMEOUT.*must be a number"):
             config._get_float("MY_TIMEOUT", "enrich", "timeout", default=1.5)
@@ -124,7 +125,7 @@ class TestGetHelpers:
         ],
     )
     def test_bool_env_var_parses_words_not_truthiness(self, monkeypatch, raw, expected):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"flag": not expected}})
+        toml_settings(monkeypatch, {"enrich": {"flag": not expected}})
         monkeypatch.setenv("MY_FLAG", raw)
         assert config._get_bool("MY_FLAG", "enrich", "flag", default=not expected) is expected
 
@@ -136,7 +137,7 @@ class TestGetHelpers:
 
     @pytest.mark.parametrize("value", [True, False])
     def test_bool_env_and_toml_agree_on_every_value_toml_can_spell(self, monkeypatch, value):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"flag": value}})
+        toml_settings(monkeypatch, {"enrich": {"flag": value}})
         monkeypatch.delenv("MY_FLAG", raising=False)
         from_toml = config._get_bool("MY_FLAG", "enrich", "flag", default=not value)
         monkeypatch.setenv("MY_FLAG", str(value).lower())
@@ -165,75 +166,75 @@ class TestGetHelpers:
             getter("MY_SETTING", "enrich", "setting", **kwargs)
 
     def test_bool_falls_back_to_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"flag": False}})
+        toml_settings(monkeypatch, {"enrich": {"flag": False}})
         monkeypatch.delenv("MY_FLAG", raising=False)
         assert config._get_bool("MY_FLAG", "enrich", "flag", default=True) is False
 
     def test_bool_default_when_missing(self, monkeypatch):
         monkeypatch.delenv("MY_FLAG", raising=False)
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {}})
+        toml_settings(monkeypatch, {"enrich": {}})
         assert config._get_bool("MY_FLAG", "enrich", "flag", default=True) is True
-        monkeypatch.setattr(config_load, "_toml", {"enrich": "nope"})
+        toml_settings(monkeypatch, {"enrich": "nope"})
         assert config._get_bool("MY_FLAG", "enrich", "flag", default=True) is True
 
     def test_bool_raises_when_toml_leaf_is_not_a_bool(self, monkeypatch):
         monkeypatch.delenv("MY_FLAG", raising=False)
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"flag": "yes"}})
+        toml_settings(monkeypatch, {"enrich": {"flag": "yes"}})
         with pytest.raises(config_load.ConfigValueError, match="must be true or false"):
             config._get_bool("MY_FLAG", "enrich", "flag", default=False)
 
     def test_int_env_var_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3}})
+        toml_settings(monkeypatch, {"enrich": {"count": 3}})
         monkeypatch.setenv("MY_COUNT", "9")
         assert config._get_int("MY_COUNT", "enrich", "count", default=1) == 9
 
     def test_int_falls_back_to_toml_number(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3}})
+        toml_settings(monkeypatch, {"enrich": {"count": 3}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         assert config._get_int("MY_COUNT", "enrich", "count", default=1) == 3
 
     def test_int_default_when_missing(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {}})
+        toml_settings(monkeypatch, {"enrich": {}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         assert config._get_int("MY_COUNT", "enrich", "count", default=5) == 5
 
     def test_int_accepts_a_whole_valued_float(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3.0}})
+        toml_settings(monkeypatch, {"enrich": {"count": 3.0}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         assert config._get_int("MY_COUNT", "enrich", "count", default=1) == 3
 
     def test_int_accepts_a_quoted_whole_number_in_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": "3"}})
+        toml_settings(monkeypatch, {"enrich": {"count": "3"}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         assert config._get_int("MY_COUNT", "enrich", "count", default=1) == 3
 
     def test_int_raises_on_fractional_toml_value(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3.9}})
+        toml_settings(monkeypatch, {"enrich": {"count": 3.9}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     def test_int_raises_on_fractional_env_var(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": 3}})
+        toml_settings(monkeypatch, {"enrich": {"count": 3}})
         monkeypatch.setenv("MY_COUNT", "3.5")
         with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     def test_int_raises_on_bool_in_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": True}})
+        toml_settings(monkeypatch, {"enrich": {"count": True}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     @pytest.mark.parametrize("raw", ["3.0", "1e3"])
     def test_int_raises_on_a_float_shaped_string(self, monkeypatch, raw):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": raw}})
+        toml_settings(monkeypatch, {"enrich": {"count": raw}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
 
     def test_int_raises_on_non_numeric_string(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"count": "many"}})
+        toml_settings(monkeypatch, {"enrich": {"count": "many"}})
         monkeypatch.delenv("MY_COUNT", raising=False)
         with pytest.raises(config_load.ConfigValueError, match="must be a whole number"):
             config._get_int("MY_COUNT", "enrich", "count", default=1)
@@ -275,17 +276,17 @@ class TestRealConfigToml:
 class TestGetWorkers:
     @pytest.fixture(autouse=True)
     def _toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {}})
+        toml_settings(monkeypatch, {"parser": {}})
 
     def test_missing_key_uses_default(self):
         assert config._get_workers("W", "parser", "workers", default=1) == 1
 
     def test_int_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"workers": 8}})
+        toml_settings(monkeypatch, {"parser": {"workers": 8}})
         assert config._get_workers("W", "parser", "workers", default=1) == 8
 
     def test_auto_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"workers": "auto"}})
+        toml_settings(monkeypatch, {"parser": {"workers": "auto"}})
         assert config._get_workers("W", "parser", "workers", default=1) == "auto"
 
     @pytest.mark.parametrize("raw", ["auto", "AUTO", " Auto "])
@@ -294,7 +295,7 @@ class TestGetWorkers:
         assert config._get_workers("W", "parser", "workers", default=1) == "auto"
 
     def test_env_override_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"workers": 8}})
+        toml_settings(monkeypatch, {"parser": {"workers": 8}})
         monkeypatch.setenv("W", "3")
         assert config._get_workers("W", "parser", "workers", default=1) == 3
 
@@ -310,7 +311,7 @@ class TestGetWorkers:
             config._get_workers("W", "parser", "workers", default=1)
 
     def test_bool_is_rejected(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"workers": True}})
+        toml_settings(monkeypatch, {"parser": {"workers": True}})
         with pytest.raises(config_load.ConfigValueError, match="positive integer"):
             config._get_workers("W", "parser", "workers", default=1)
 
@@ -318,17 +319,17 @@ class TestGetWorkers:
 class TestGetPositiveInt:
     @pytest.fixture(autouse=True)
     def _toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {}})
+        toml_settings(monkeypatch, {"enrich": {}})
 
     def test_missing_key_uses_default(self):
         assert config._get_positive_int("N", "enrich", "embed_top_k", default=5) == 5
 
     def test_int_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"embed_top_k": 9}})
+        toml_settings(monkeypatch, {"enrich": {"embed_top_k": 9}})
         assert config._get_positive_int("N", "enrich", "embed_top_k", default=5) == 9
 
     def test_env_override_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"embed_top_k": 9}})
+        toml_settings(monkeypatch, {"enrich": {"embed_top_k": 9}})
         monkeypatch.setenv("N", "2")
         assert config._get_positive_int("N", "enrich", "embed_top_k", default=5) == 2
 
@@ -344,12 +345,12 @@ class TestGetPositiveInt:
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
     def test_bool_is_rejected(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"embed_top_k": True}})
+        toml_settings(monkeypatch, {"enrich": {"embed_top_k": True}})
         with pytest.raises(config_load.ConfigValueError, match="whole number >= 1"):
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
     def test_a_float_is_rejected_rather_than_truncated(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"embed_top_k": 2.7}})
+        toml_settings(monkeypatch, {"enrich": {"embed_top_k": 2.7}})
         with pytest.raises(config_load.ConfigValueError, match="whole number >= 1"):
             config._get_positive_int("N", "enrich", "embed_top_k", default=5)
 
@@ -357,7 +358,7 @@ class TestGetPositiveInt:
 class TestGetStartMethod:
     @pytest.fixture(autouse=True)
     def _toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {}})
+        toml_settings(monkeypatch, {"parser": {}})
 
     def test_missing_key_uses_default(self):
         assert (
@@ -368,7 +369,7 @@ class TestGetStartMethod:
         )
 
     def test_value_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"start_method": "spawn"}})
+        toml_settings(monkeypatch, {"parser": {"start_method": "spawn"}})
         assert (
             config._get_choice(
                 "M", "parser", "start_method", default="auto", choices=config.PARSER_START_METHODS
@@ -387,7 +388,7 @@ class TestGetStartMethod:
         )
 
     def test_env_override_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"start_method": "spawn"}})
+        toml_settings(monkeypatch, {"parser": {"start_method": "spawn"}})
         monkeypatch.setenv("M", "forkserver")
         assert (
             config._get_choice(
@@ -414,7 +415,7 @@ class TestGetStartMethod:
 class TestGetLogLevel:
     @pytest.fixture(autouse=True)
     def _toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"logging": {}})
+        toml_settings(monkeypatch, {"logging": {}})
 
     def test_missing_key_uses_default(self):
         assert (
@@ -423,7 +424,7 @@ class TestGetLogLevel:
         )
 
     def test_value_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"logging": {"level": "DEBUG"}})
+        toml_settings(monkeypatch, {"logging": {"level": "DEBUG"}})
         assert (
             config._get_choice("M", "logging", "level", default="INFO", choices=config.LOG_LEVELS)
             == "DEBUG"
@@ -438,7 +439,7 @@ class TestGetLogLevel:
         )
 
     def test_env_override_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"logging": {"level": "DEBUG"}})
+        toml_settings(monkeypatch, {"logging": {"level": "DEBUG"}})
         monkeypatch.setenv("M", "ERROR")
         assert (
             config._get_choice("M", "logging", "level", default="INFO", choices=config.LOG_LEVELS)
@@ -709,27 +710,27 @@ class TestModuleReloadWithEnvOverrides:
 class TestGetOptionalPositiveInt:
     @pytest.fixture(autouse=True)
     def _toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {}})
+        toml_settings(monkeypatch, {"enrich": {}})
 
     def test_missing_key_is_uncapped(self):
         assert config_load._get_optional_positive_int("K", "enrich", "k") is None
 
     def test_number_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": 32}})
+        toml_settings(monkeypatch, {"enrich": {"k": 32}})
         assert config_load._get_optional_positive_int("K", "enrich", "k") == 32
 
     @pytest.mark.parametrize("raw", ["", "off", "none", "false", "OFF", " off "])
     def test_off_words_work_from_either_source(self, monkeypatch, raw):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": raw}})
+        toml_settings(monkeypatch, {"enrich": {"k": raw}})
         assert config_load._get_optional_positive_int("K", "enrich", "k") is None
 
     def test_env_override_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": 32}})
+        toml_settings(monkeypatch, {"enrich": {"k": 32}})
         monkeypatch.setenv("K", "8")
         assert config_load._get_optional_positive_int("K", "enrich", "k") == 8
 
     def test_a_quoted_integer_is_accepted(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": "16"}})
+        toml_settings(monkeypatch, {"enrich": {"k": "16"}})
         assert config_load._get_optional_positive_int("K", "enrich", "k") == 16
 
     @pytest.mark.parametrize("raw", ["0", "-5"])
@@ -744,12 +745,12 @@ class TestGetOptionalPositiveInt:
             config_load._get_optional_positive_int("K", "enrich", "k")
 
     def test_bool_in_toml_is_rejected(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": True}})
+        toml_settings(monkeypatch, {"enrich": {"k": True}})
         with pytest.raises(config_load.ConfigValueError, match=">= 1"):
             config_load._get_optional_positive_int("K", "enrich", "k")
 
     def test_a_float_is_rejected(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"enrich": {"k": 8.5}})
+        toml_settings(monkeypatch, {"enrich": {"k": 8.5}})
         with pytest.raises(config_load.ConfigValueError, match=">= 1"):
             config_load._get_optional_positive_int("K", "enrich", "k")
 
@@ -757,23 +758,23 @@ class TestGetOptionalPositiveInt:
 class TestGetOptionalFloat:
     @pytest.fixture(autouse=True)
     def _toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {}})
+        toml_settings(monkeypatch, {"parser": {}})
 
     def test_missing_key_is_off(self):
         assert config._get_optional_float("T", "parser", "t") is None
 
     def test_number_from_toml(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"t": 600}})
+        toml_settings(monkeypatch, {"parser": {"t": 600}})
         assert config._get_optional_float("T", "parser", "t") == 600.0
 
     @pytest.mark.parametrize("raw", ["", "off", "none", "false", "OFF"])
     def test_env_can_switch_it_off(self, monkeypatch, raw):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"t": 600}})
+        toml_settings(monkeypatch, {"parser": {"t": 600}})
         monkeypatch.setenv("T", raw)
         assert config._get_optional_float("T", "parser", "t") is None
 
     def test_env_override_wins(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"t": 600}})
+        toml_settings(monkeypatch, {"parser": {"t": 600}})
         monkeypatch.setenv("T", "90")
         assert config._get_optional_float("T", "parser", "t") == 90.0
 
@@ -789,13 +790,13 @@ class TestGetOptionalFloat:
             config._get_optional_float("T", "parser", "t")
 
     def test_bool_in_toml_is_rejected(self, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"t": True}})
+        toml_settings(monkeypatch, {"parser": {"t": True}})
         with pytest.raises(config_load.ConfigValueError, match="positive number"):
             config._get_optional_float("T", "parser", "t")
 
     @pytest.mark.parametrize("raw", ["off", "none", "OFF", " off "])
     def test_off_words_work_from_the_toml_too_not_just_the_env(self, monkeypatch, raw):
-        monkeypatch.setattr(config_load, "_toml", {"parser": {"t": raw}})
+        toml_settings(monkeypatch, {"parser": {"t": raw}})
         assert config._get_optional_float("T", "parser", "t", default=1800.0) is None
 
     def test_default_applies_when_absent(self):
@@ -925,7 +926,7 @@ class TestHelpRequested:
             config_load.load(tmp_path / "none.toml")
 
     def test_load_with_the_flag_empties_the_settings(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(config_load, "_toml", {"a": 1})
+        toml_settings(monkeypatch, {"a": 1})
         config_load.load(tmp_path / "none.toml", missing_ok=True)
         assert config_load._toml == {}
 
@@ -979,7 +980,7 @@ class TestNoProjectError:
 class TestAuthorId:
     @staticmethod
     def _read(monkeypatch, toml):
-        monkeypatch.setattr(config_load, "_toml", toml)
+        toml_settings(monkeypatch, toml)
         monkeypatch.delenv("AUTHOR_ID", raising=False)
         return config_author.get_author_id("AUTHOR_ID", "author", "id", default="person")
 
@@ -1043,7 +1044,7 @@ def test_a_table_or_array_where_a_value_belongs_is_named_not_printed(
     monkeypatch, getter, kwargs, node, shown
 ):
     monkeypatch.delenv("MY_SETTING", raising=False)
-    monkeypatch.setattr(config_load, "_toml", {"enrich": {"setting": node}})
+    toml_settings(monkeypatch, {"enrich": {"setting": node}})
     with pytest.raises(config_load.ConfigValueError) as refused:
         getter("MY_SETTING", "enrich", "setting", **kwargs)
     assert "s3cret" not in str(refused.value)

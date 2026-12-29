@@ -6,7 +6,6 @@ import pytest
 
 from chitragupta.core.results import printed
 from chitragupta.core.corpus.discover import NOT_YET_PRINTED, DiscoverPayload, build_discover
-from chitragupta.core.corpus.discover import _overview, _resolve
 
 from tests.cli._typed import keys_declared, keys_seen, mismatches, untyped_regions
 from tests.cli.corpus.test_discover import VIEWS, a_view, one_hit
@@ -16,6 +15,7 @@ from tests.core.corpus.test_discover import write_artefacts
 from tests.core.corpus.test_discover_brokerage import analysed_graph
 from tests.core.corpus.test_discover_compare import prepare_three
 from tests.core.corpus.test_discover_precision import FakeReranker
+from tests.substitutes import discover_models
 
 MEMBERS = {
     get_type_hints(member)["view"].__args__[0]: member for member in get_args(DiscoverPayload)
@@ -31,9 +31,9 @@ def with_brokerage(cfg, monkeypatch, tmp_path):
 def with_neighbourhood(cfg, monkeypatch, tmp_path):
     prepare(cfg)
     monkeypatch.setattr(FakeModel, "VECTORS", {"twin learning systems": [0.4, -0.1]})
-    monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+    discover_models(monkeypatch, embedder=lambda: FakeModel())
     monkeypatch.setattr(FakeReranker, "SCORES", {})
-    monkeypatch.setattr(_resolve, "_load_reranker", lambda: FakeReranker())
+    discover_models(monkeypatch, cross_encoder=lambda: FakeReranker())
     return build_discover(["twin learning systems"])
 
 
@@ -45,14 +45,14 @@ def with_a_note(cfg, monkeypatch, tmp_path):
 
 def with_an_out_error(cfg, monkeypatch, tmp_path):
     prepare(cfg)
-    monkeypatch.setattr(_overview, "_load_model", lambda: None)
+    discover_models(monkeypatch, embedder=lambda: None)
     return build_discover(["digital twin"], out=str(tmp_path / "no-such-dir" / "overview.md"))
 
 
 def search_without_a_note(cfg, monkeypatch, tmp_path):
     prepare(cfg)
     monkeypatch.setattr(FakeModel, "VECTORS", {"far away phrase": [0.5, 0.5]})
-    monkeypatch.setattr(_resolve, "_load_model", lambda: FakeModel())
+    discover_models(monkeypatch, embedder=lambda: FakeModel())
     one_hit(monkeypatch)
     return build_discover(["far away phrase"])
 

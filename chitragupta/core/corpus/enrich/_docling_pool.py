@@ -141,7 +141,7 @@ def _warn(message: str) -> None:
 
 
 def _executor_for(workers: int) -> ProcessPoolExecutor:
-    """Kept as the seam the docling-parse tests monkeypatch."""
+    """Not shared with `sync_pool`: enrich prints a pool warning, sync only logs it."""
     return pdf_text.docling_process_pool(workers, _warn)
 
 

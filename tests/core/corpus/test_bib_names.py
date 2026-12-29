@@ -4,6 +4,11 @@ from chitragupta.core.corpus import bib_names, bib_reader
 from chitragupta.core import references_ieee
 
 
+def _printed(authors):
+    entry = references_ieee.format_entry("k", "T", "", {"author": authors})
+    return entry.removesuffix(", *T*.")
+
+
 class TestSplitName:
     def test_comma_form_is_family_then_given(self):
         assert bib_names.split_name("Doe, Jane") == ("Jane", "Doe")
@@ -37,25 +42,21 @@ class TestBothCallersUseTheSharedGrammar:
     @pytest.mark.parametrize("name", _NAMES)
     def test_references_initializes_exactly_what_the_helper_split(self, name):
         first, last = bib_names.split_name(name)
-        assert (
-            references_ieee._format_name(name)
-            == f"{references_ieee._initials(first)} {last}".strip()
-        )
+        initials = " ".join(f"{part[0]}." for part in first.split())
+        assert _printed(name) == f"{initials} {last}".strip()
 
     @pytest.mark.parametrize("name", _NAMES)
     def test_both_modules_agree_on_the_family_name(self, name):
-        assert bib_reader._parse_authors(name)[0][1] in references_ieee._format_name(name)
+        assert bib_reader._parse_authors(name)[0][1] in _printed(name)
 
     def test_extending_the_grammar_reaches_both_callers(self, monkeypatch):
         monkeypatch.setattr(bib_names, "split_name", lambda name: ("GIVEN", "FAMILY"))
         assert bib_reader._parse_authors("Doe, Jane") == [("GIVEN", "FAMILY")]
-        assert references_ieee._format_name("Doe, Jane") == "G. FAMILY"
+        assert _printed("Doe, Jane") == "G. FAMILY"
 
     def test_a_corporate_author_does_not_reach_the_shared_grammar(self, monkeypatch):
         monkeypatch.setattr(bib_names, "split_name", lambda name: ("GIVEN", "FAMILY"))
-        assert references_ieee._format_name("{IEEE Standards Association}") == (
-            "IEEE Standards Association"
-        )
+        assert _printed("{IEEE Standards Association}") == "IEEE Standards Association"
 
 
 class TestSplitAuthors:
@@ -146,14 +147,12 @@ class TestBothCallersSplitTheFieldAlike:
         assert len(bib_reader._parse_authors("{Barnes and Noble} and Doe, Jane")) == 2
 
     def test_references_keeps_a_braced_name_whole(self):
-        assert references_ieee._format_authors("{Barnes and Noble} and Doe, Jane") == (
-            "Barnes and Noble and J. Doe"
-        )
+        assert _printed("{Barnes and Noble} and Doe, Jane") == "Barnes and Noble and J. Doe"
 
     def test_references_reads_and_others_as_et_al(self):
-        assert references_ieee._format_authors("Doe, Jane and others") == "J. Doe et al."
+        assert _printed("Doe, Jane and others") == "J. Doe et al."
 
     def test_extending_the_split_reaches_both_callers(self, monkeypatch):
         monkeypatch.setattr(bib_names, "split_authors", lambda field: (["Doe, Jane"], False))
         assert bib_reader._parse_authors("anything") == [("Jane", "Doe")]
-        assert references_ieee._format_authors("anything") == "J. Doe"
+        assert _printed("anything") == "J. Doe"

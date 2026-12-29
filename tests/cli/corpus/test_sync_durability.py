@@ -7,9 +7,10 @@ import pytest
 from chitragupta.core import config
 from chitragupta.cli.corpus import sync
 from chitragupta.core import overlap_chroma
-from chitragupta.core.corpus import ledger, pdf_text, sync_pool, sync_residue
+from chitragupta.core.corpus import ledger, pdf_text, sync_residue
 from chitragupta.core.corpus.enrich import embed_text
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
+from tests.substitutes import parse_pool
 
 BIB = "".join(
     f"""
@@ -46,7 +47,7 @@ def path(request, monkeypatch, thread_executor):
         monkeypatch.setattr(config, "PARSER", "pdftotext")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
     else:
         monkeypatch.setattr(config, "PARSER_WORKERS", 1)
     return request.param
@@ -192,7 +193,7 @@ class TestOneBadDocumentFailsOnlyItself:
     ):
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
         def extract_one(job):
             _pdf, citekey, _threads = job

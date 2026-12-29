@@ -24,6 +24,7 @@ from chitragupta.core.corpus.enrich import (
 )
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from tests.conftest import progressed, reported
+from tests.substitutes import parse_pool
 
 
 FAKE_IMAGE_NAME = "picture_{i:06d}.png"
@@ -690,9 +691,8 @@ class TestReusingTheCorpusLayersParse:
             future.set_result((doc.citekey, "ok: parsed", {doc.citekey: [1, 2]}))
             return future
 
-        monkeypatch.setattr(
-            _docling_pool,
-            "_executor_for",
+        parse_pool(
+            monkeypatch,
             lambda workers: types.SimpleNamespace(submit=fake_submit, shutdown=lambda **kw: None),
         )
         monkeypatch.setattr(pdf_text, "resolve_workers", lambda n, docling: (4, None))
@@ -1154,7 +1154,7 @@ class TestParseCorpusParallel:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def _docs(self, tmp_path, n=5):
         docs = []
@@ -1228,11 +1228,7 @@ class TestParseCorpusParallel:
                 submitted.append(job[0].citekey)
                 return super().submit(fn, job)
 
-        monkeypatch.setattr(
-            _docling_pool,
-            "_executor_for",
-            lambda workers: thread_executor.track(Recording(workers)),
-        )
+        parse_pool(monkeypatch, lambda workers: thread_executor.track(Recording(workers)))
         docling_parse.parse_corpus(self._docs(tmp_path))
         assert submitted == ["d4", "d3", "d2", "d1", "d0"]
 
@@ -1268,7 +1264,7 @@ class TestParseCorpusParallelBrokenPool:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def _docs(self, tmp_path, n=4):
         docs = []
@@ -1311,7 +1307,7 @@ class TestParseCorpusParallelBrokenPool:
             def shutdown(self, *args, **kwargs):
                 pass
 
-        monkeypatch.setattr(_docling_pool, "_executor_for", lambda workers: DeadExecutor())
+        parse_pool(monkeypatch, lambda workers: DeadExecutor())
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
         assert all(status[f"d{i}"].startswith("error:") for i in range(4))
@@ -1336,7 +1332,7 @@ class TestParseCorpusParallelBrokenPool:
             def shutdown(self, *args, **kwargs):
                 self.real_executor.shutdown(*args, **kwargs)
 
-        monkeypatch.setattr(_docling_pool, "_executor_for", lambda workers: PartiallyDeadExecutor())
+        parse_pool(monkeypatch, lambda workers: PartiallyDeadExecutor())
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
         assert status["d3"].startswith("ok:")
@@ -1355,11 +1351,7 @@ class TestAStalledPoolIsGivenUpOn:
         monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", 0.3)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
         pools = []
-        monkeypatch.setattr(
-            _docling_pool,
-            "_executor_for",
-            lambda workers: pools.append(workers) or thread_executor(workers),
-        )
+        parse_pool(monkeypatch, lambda workers: pools.append(workers) or thread_executor(workers))
         blocked = threading.Event()
         monkeypatch.setattr(_docling_pool, "parse_one", lambda job: blocked.wait(30))
         docs = []
@@ -1480,7 +1472,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
     def test_documents_the_dead_pool_never_reached_are_parsed_on_a_rebuild(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
-        monkeypatch.setattr(_docling_pool, "_executor_for", self._dying_pool(deaths=1))
+        parse_pool(monkeypatch, self._dying_pool(deaths=1))
 
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
@@ -1490,7 +1482,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
     def test_a_document_that_kills_every_pool_still_costs_only_itself(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
-        monkeypatch.setattr(_docling_pool, "_executor_for", self._dying_pool(deaths=99))
+        parse_pool(monkeypatch, self._dying_pool(deaths=99))
 
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
@@ -1501,9 +1493,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
         builds = []
-        monkeypatch.setattr(
-            _docling_pool, "_executor_for", self._dying_pool(deaths=99, builds=builds)
-        )
+        parse_pool(monkeypatch, self._dying_pool(deaths=99, builds=builds))
 
         docling_parse.parse_corpus(self._docs(tmp_path))
 
@@ -1528,7 +1518,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
             builds.append(workers)
             return DeadPool()
 
-        monkeypatch.setattr(_docling_pool, "_executor_for", factory)
+        parse_pool(monkeypatch, factory)
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
         assert builds == [4, 2]
@@ -1538,9 +1528,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
         builds = []
-        monkeypatch.setattr(
-            _docling_pool, "_executor_for", self._dying_pool(deaths=0, builds=builds)
-        )
+        parse_pool(monkeypatch, self._dying_pool(deaths=0, builds=builds))
 
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
@@ -1552,7 +1540,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
     ):
         from chitragupta.core.corpus.enrich import stages
 
-        monkeypatch.setattr(_docling_pool, "_executor_for", self._dying_pool(deaths=99))
+        parse_pool(monkeypatch, self._dying_pool(deaths=99))
 
         result = stages.stage_docling(self._docs(tmp_path), None)
 
@@ -1564,7 +1552,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
     ):
         from chitragupta.core.corpus.enrich import stages
 
-        monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
         (tmp_path / "explode.pdf").write_bytes(b"%PDF explode")
         docs = self._docs(tmp_path)
         docs.append(CorpusDoc(citekey="bad", title="t", pdf_path=str(tmp_path / "explode.pdf")))
@@ -1579,9 +1567,7 @@ class TestABrokenPoolIsRebuiltRatherThanAbandoned:
     ):
         builds = []
         monkeypatch.setattr(_docling_pool, "_MAX_POOL_REBUILDS", 0)
-        monkeypatch.setattr(
-            _docling_pool, "_executor_for", self._dying_pool(deaths=99, builds=builds)
-        )
+        parse_pool(monkeypatch, self._dying_pool(deaths=99, builds=builds))
 
         status = docling_parse.parse_corpus(self._docs(tmp_path))
 
@@ -1722,7 +1708,7 @@ class TestParseCorpusParallelEdges:
     @pytest.fixture(autouse=True)
     def _pool(self, isolated_config, monkeypatch, thread_executor):
         monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def test_already_cached_docs_are_still_reported_in_a_parallel_run(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
@@ -1834,7 +1820,7 @@ class TestParseCorpusInterrupt:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def _docs(self, tmp_path, n=6):
         docs = []
@@ -2001,7 +1987,7 @@ class TestUrlOnlyEntryIsSkippedNotAnError:
     ):
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(_docling_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
         status = docling_parse.parse_corpus(self._docs(tmp_path, 3))
 

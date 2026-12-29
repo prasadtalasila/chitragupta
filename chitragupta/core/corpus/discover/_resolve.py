@@ -67,7 +67,7 @@ def _freqs(text: str) -> dict:
     return freqs
 
 
-def _load_model() -> "Any":
+def load_embedder() -> "Any":
     from sentence_transformers import SentenceTransformer  # pylint: disable=import-outside-toplevel
 
     return SentenceTransformer(config.EMBEDDING_MODEL)
@@ -162,7 +162,7 @@ def resolve(
 
     vocab = topic_vocabulary(topic_set, terms)
     lexical = bm25_ranking(phrase, vocab)
-    model, note = optional_model(_load_model, "semantic resolution")
+    model, note = optional_model(load_embedder, "semantic resolution")
     semantic = semantic_ranking(phrase, graph, model) if model is not None else []
     if note:
         note += "; matched on topic vocabulary alone"

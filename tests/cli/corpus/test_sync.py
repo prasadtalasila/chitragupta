@@ -8,7 +8,6 @@ from chitragupta.core.corpus import (
     ledger,
     ledger_upsert,
     pdf_text,
-    sync_pool,
     sync_residue,
 )
 from chitragupta.core.corpus import sync as core_sync
@@ -18,6 +17,7 @@ from chitragupta.core import runlock
 from chitragupta.core.corpus import passages
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.conftest import fake_extract_text_factory, plant_sidecar, run_python, sync_payload
+from tests.substitutes import parse_pool
 
 REAL_IS_AVAILABLE = pdf_text.is_available
 
@@ -1078,7 +1078,7 @@ class TestWorkerCount:
         def refuse(workers):
             raise AssertionError(f"built a pool of {workers} for a serial run")
 
-        monkeypatch.setattr(sync_pool, "_executor_for", refuse)
+        parse_pool(monkeypatch, refuse)
         assert sync.run() == 0
 
     def test_oversized_request_is_clamped_and_warned(
@@ -1088,7 +1088,7 @@ class TestWorkerCount:
         monkeypatch.setattr(config, "PARSER_WORKERS", 64)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 8)
         monkeypatch.setattr(pdf_text, "extract_one", fake_extract_one_factory())
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
         sync.run()
         assert "[parser].workers=64" in caplog.text
@@ -1101,7 +1101,7 @@ class TestParallelParsing:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def test_every_document_is_parsed_and_recorded(self, many_corpus, monkeypatch, capsys):
         monkeypatch.setattr(pdf_text, "extract_one", fake_extract_one_factory())
@@ -1131,9 +1131,7 @@ class TestParallelParsing:
     def test_largest_pdf_is_submitted_first(self, many_corpus, monkeypatch, thread_executor):
         submitted = []
         monkeypatch.setattr(pdf_text, "extract_one", fake_extract_one_factory())
-        monkeypatch.setattr(
-            sync_pool, "_executor_for", _recording_executor(submitted, thread_executor)
-        )
+        parse_pool(monkeypatch, _recording_executor(submitted, thread_executor))
         sync.run()
         assert submitted == [f"doc_{i}_2024" for i in reversed(range(6))]
 
@@ -1202,7 +1200,7 @@ class TestParallelParsing:
             def shutdown(self, *args, **kwargs):
                 pass
 
-        monkeypatch.setattr(sync_pool, "_executor_for", lambda workers: DeadExecutor())
+        parse_pool(monkeypatch, lambda workers: DeadExecutor())
         rc = sync.run()
         captured = capsys.readouterr()
 
@@ -1251,7 +1249,7 @@ class TestInterrupt:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def test_pending_work_is_cancelled_not_drained(
         self, many_corpus, monkeypatch, thread_executor, capsys
@@ -1269,7 +1267,7 @@ class TestInterrupt:
             inner.shutdown = shutdown
             return inner
 
-        monkeypatch.setattr(sync_pool, "_executor_for", recording_executor)
+        parse_pool(monkeypatch, recording_executor)
         monkeypatch.setattr(
             pdf_text, "extract_one", lambda job: (_ for _ in ()).throw(KeyboardInterrupt)
         )
@@ -1295,7 +1293,7 @@ class TestProgressReporting:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def test_each_completion_is_reported_as_it_lands(self, many_corpus, monkeypatch, caplog):
         caplog.set_level(logging.INFO)
@@ -1321,7 +1319,7 @@ class TestStallWatchdog:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def test_a_stalled_pool_is_abandoned_and_its_documents_reported(
         self, many_corpus, monkeypatch, capsys, caplog
@@ -1416,7 +1414,7 @@ class TestStallWatchdog:
 
         blocked = threading.Event()
         monkeypatch.setattr(config, "PARSER_STALL_TIMEOUT", 0.3)
-        monkeypatch.setattr(sync_pool, "_executor_for", factory)
+        parse_pool(monkeypatch, factory)
         monkeypatch.setattr(pdf_text, "extract_one", lambda job: blocked.wait(30))
         try:
             sync.run()
@@ -1442,7 +1440,7 @@ class TestStallWatchdog:
             executors.append(thread_executor(workers))
             return executors[-1]
 
-        monkeypatch.setattr(sync_pool, "_executor_for", factory)
+        parse_pool(monkeypatch, factory)
 
         def fake(job):
             started.append(job[1])
@@ -1589,7 +1587,7 @@ class TestFailureReporting:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
         monkeypatch.setattr(
             pdf_text,
             "extract_one",
@@ -1622,7 +1620,7 @@ class TestFailureReporting:
         monkeypatch.setattr(passages, "write_sidecar", write_sidecar)
         monkeypatch.setattr(config, "PARSER_WORKERS", workers)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
         assert sync.run() == 1
         out = capsys.readouterr().out
@@ -1815,7 +1813,7 @@ class TestTimeoutReporting:
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(config, "PARSER_DOCUMENT_TIMEOUT", 30.0)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
         def timing_out_extract_one(job):
             _pdf_path, citekey, _threads = job
@@ -1835,7 +1833,7 @@ class TestStallWarning:
         monkeypatch.setattr(config, "PARSER", "docling")
         monkeypatch.setattr(config, "PARSER_WORKERS", 4)
         monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        monkeypatch.setattr(sync_pool, "_executor_for", thread_executor)
+        parse_pool(monkeypatch, thread_executor)
 
     def test_it_warns_at_half_time_before_killing(self, many_corpus, monkeypatch, caplog):
         import threading

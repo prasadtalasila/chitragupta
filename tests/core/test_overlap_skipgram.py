@@ -5,6 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import overlap_skipgram
 from tests.conftest import add_parsed_item
+from tests.substitutes import before_fingerprinting
 
 
 class TestStemFilter:
@@ -185,7 +186,7 @@ class TestFingerprintDocument:
         def _boom(*a, **kw):
             raise AssertionError("should not rebuild when the cache key is unchanged")
 
-        monkeypatch.setattr(overlap_skipgram, "_build_fingerprint", _boom)
+        before_fingerprinting(monkeypatch, _boom)
         second = overlap_skipgram.fingerprint_document("smith_2024", "hash1", str(parsed), n=5)
         assert second.postings == first.postings
 
@@ -303,7 +304,7 @@ class TestBuildCorpusIndex:
         def _boom(*a, **kw):
             raise AssertionError("must not re-fingerprint an unchanged corpus")
 
-        monkeypatch.setattr(overlap_skipgram, "_build_fingerprint", _boom)
+        before_fingerprinting(monkeypatch, _boom)
         second = overlap_skipgram.build_corpus_index(n=5)
         assert second.citekeys == ["smith_2024"]
 

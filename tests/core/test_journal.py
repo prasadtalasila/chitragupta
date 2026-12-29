@@ -23,9 +23,9 @@ from chitragupta.core._journal import (
 )
 from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.refusals import Conflict, Refusal
+from tests.substitutes import before_journal_sync, journal_writes
 
 REAL_REPLACE = os.replace
-REAL_WRITE = _journal._write_file
 
 
 def _steps(folder):
@@ -109,14 +109,13 @@ def test_an_oserror_while_staging_deletes_temps_and_raises_not_written(journal_f
     before = _live()
     staged = []
 
-    def write(path, data):
+    def write(path, _data):
         if path.suffix == ".jtmp" and path.parent != journal_dir():
             staged.append(path)
             if len(staged) == 3:
                 raise OSError("disk full")
-        REAL_WRITE(path, data)
 
-    monkeypatch.setattr(_journal, "_write_file", write)
+    journal_writes(monkeypatch, before=write)
     with pytest.raises(NotWritten, match="disk full") as raised:
         _carry(journal_files)
     assert str(raised.value) == (
@@ -370,14 +369,12 @@ def test_a_failing_fsync_after_the_commit_places_nothing_and_recovery_places_it(
     journal_files, monkeypatch
 ):
     before = _live()
-    real_sync = _journal._sync_folder
 
     def sync(folder):
         if folder == journal_dir() and (journal_dir() / "tx.committed.json").exists():
             raise OSError("fsync failed")
-        real_sync(folder)
 
-    monkeypatch.setattr(_journal, "_sync_folder", sync)
+    before_journal_sync(monkeypatch, sync)
     outcome = _carry(journal_files)
     assert outcome.overwritten == []
     assert [item["path"] for item in outcome.unplaced] == [
@@ -389,7 +386,7 @@ def test_a_failing_fsync_after_the_commit_places_nothing_and_recovery_places_it(
     assert all("fsync failed" in item["reason"] for item in outcome.unplaced)
     assert (journal_dir() / "tx.committed.json").exists()
     assert {k: v for k, v in _live().items() if not k.endswith(".jtmp")} == before
-    monkeypatch.setattr(_journal, "_sync_folder", real_sync)
+    before_journal_sync(monkeypatch)
     recover()
     assert _live() == _placed()
     _clean()
@@ -421,14 +418,12 @@ def test_made_folders_and_a_new_journal_folder_are_synced_before_the_commit(
     journal_files, monkeypatch
 ):
     synced = []
-    real_sync = _journal._sync_folder
 
     def sync(folder):
         if not (journal_dir() / "tx.committed.json").exists():
             synced.append(folder)
-        real_sync(folder)
 
-    monkeypatch.setattr(_journal, "_sync_folder", sync)
+    before_journal_sync(monkeypatch, sync)
     _carry(journal_files)
     for folder in (
         config.CONTENT_DIR,
@@ -442,7 +437,7 @@ def test_made_folders_and_a_new_journal_folder_are_synced_before_the_commit(
 def test_an_existing_journal_folder_does_not_sync_the_content_folder(journal_files, monkeypatch):
     journal_dir().mkdir()
     synced = []
-    monkeypatch.setattr(_journal, "_sync_folder", synced.append)
+    before_journal_sync(monkeypatch, synced.append)
     _carry(journal_files)
     assert config.CONTENT_DIR not in synced
 

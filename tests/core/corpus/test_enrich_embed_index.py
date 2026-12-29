@@ -1011,6 +1011,7 @@ class TestSearchReranks:
         assert _rerank.rerank("query", []) == []
 
 
+@pytest.mark.real_resolver_loaders
 class TestLoadReranker:
     @pytest.fixture(autouse=True)
     def clear_cache(self):

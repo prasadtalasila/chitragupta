@@ -15,12 +15,6 @@ SNIPPET_COUNT = 5
 _SENTENCE_BOUNDS = (40, 400)
 
 
-def _load_model() -> "Any":
-    from sentence_transformers import SentenceTransformer  # pylint: disable=import-outside-toplevel
-
-    return SentenceTransformer(config.EMBEDDING_MODEL)
-
-
 def _parsed_texts(citekeys: list) -> dict:
     # sqlite rejects an empty "IN ()" as a syntax error.
     if not citekeys:
@@ -64,7 +58,7 @@ def snippets(members: list, graph: dict, label: str) -> "list | None":
     candidates = _candidate_sentences(_parsed_texts([m["citekey"] for m in members]))
     if not candidates:
         return []
-    model, _note = _resolve.optional_model(_load_model, "snippets")
+    model, _note = _resolve.optional_model(_resolve.load_embedder, "snippets")
     if model is None:
         return None
     vectors = model.encode([sentence for _, sentence in candidates], show_progress_bar=False)
