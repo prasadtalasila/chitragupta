@@ -10,16 +10,10 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import (
-    _sources_cards,
-    _verbatim_run,
-    overlap_embed,
-    verbatim_cards,
-    verbatim_check,
-)
+from chitragupta.core.review import _sources_cards, _verbatim_run, verbatim_cards, verbatim_check
+from chitragupta.core.review.verbatim_check import _embed_match, _scan
 from chitragupta.core.review.agenda._items_findings import verbatim_run_items
 from chitragupta.core.review.agenda._sources import AidSource
-from chitragupta.core.review.verbatim_check import _scan
 from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
 from tests.conftest import content_draft
 from tests.kits.review import accept_agenda_ids
@@ -479,7 +473,7 @@ def test_the_read_never_loads_the_embedder(paper, monkeypatch):
     def loaded(*_args, **_kwargs):
         raise AssertionError("the embedding tier was opened")
 
-    monkeypatch.setattr(overlap_embed, "open_scope", loaded)
+    monkeypatch.setattr(_embed_match, "open_scope", loaded)
     paper(OVERVIEW, RUN)
     text = f"Some say {RUN}.\n\nThen {RESTATED}.\n"
     draft = written(text)

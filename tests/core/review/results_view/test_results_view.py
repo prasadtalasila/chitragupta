@@ -12,7 +12,8 @@ from chitragupta.core.draft import unit
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.refusals import Refusal, UsageRefused
 from chitragupta.core.results import INVOCATIONS
-from chitragupta.core.review import _aids, entailment, overlap_embed
+from chitragupta.core.review import _aids, entailment
+from chitragupta.core.review.verbatim_check import _embed_match
 from chitragupta.core.review.results_view import _shape, build_results, CHECKS, SLOW
 from chitragupta.core.review.results_view._phrases import REASONS
 from tests.conftest import add_item, plant_sidecar
@@ -568,7 +569,7 @@ class TestVerbatim:
         )
 
     def test_a_reworded_passage_is_counted_apart_with_its_bound(self):
-        assert overlap_embed.SECTION_LIMIT == 1
+        assert _embed_match.SECTION_LIMIT == 1
         body = f"It says {RUN} here.\n"
         assert said(self._restated(body, 1), "verbatim") == (
             "1 run of 8 or more words is shared with a paper. "

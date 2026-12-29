@@ -9,7 +9,7 @@ import pytest
 from chitragupta.core import chroma_paging, install
 from chitragupta.core.overlap import chroma
 from chitragupta.core import config
-from chitragupta.core.review import overlap_embed, overlap_segments
+from chitragupta.core.review.verbatim_check import _embed_match, _segments
 from tests.conftest import run_python
 from tests.kits.corpus import track_connections
 
@@ -468,13 +468,13 @@ class TestOpenScope:
     def test_a_draft_outside_content_drafts_has_no_dossier(self, isolated_config, tmp_path):
         stray = tmp_path / "elsewhere.md"
         stray.write_text("# T\n\nprose\n", encoding="utf-8")
-        scope, reason = overlap_embed.open_scope(stray)
+        scope, reason = _embed_match.open_scope(stray)
         assert scope is None
         assert "no dossier" in reason
 
     def test_a_dossier_recording_no_citekeys_is_unavailable(self, isolated_config):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[])
-        scope, reason = overlap_embed.open_scope(draft)
+        scope, reason = _embed_match.open_scope(draft)
         assert scope is None
         assert "records no citekeys" in reason
         assert "whole corpus" in reason
@@ -482,7 +482,7 @@ class TestOpenScope:
     def test_a_missing_enrichment_layer_says_how_to_install_it(self, isolated_config, monkeypatch):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
         monkeypatch.setattr(chroma, "optional_stack", lambda: None)
-        scope, reason = overlap_embed.open_scope(draft)
+        scope, reason = _embed_match.open_scope(draft)
         assert scope is None
         assert install.enrich_remedy() in reason
 
@@ -490,7 +490,7 @@ class TestOpenScope:
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
         monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
         monkeypatch.setattr(chroma, "built_collection", lambda module: None)
-        scope, reason = overlap_embed.open_scope(draft)
+        scope, reason = _embed_match.open_scope(draft)
         assert scope is None
         assert "python -m chitragupta.enrich" in reason
 
@@ -499,7 +499,7 @@ class TestOpenScope:
         collection = FakeCollection()
         monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
         monkeypatch.setattr(chroma, "built_collection", lambda module: collection)
-        scope, reason = overlap_embed.open_scope(draft)
+        scope, reason = _embed_match.open_scope(draft)
         assert reason is None
         assert scope.citekeys_by_section == {"T": ["smith_2024"]}
         assert scope.collection is collection
@@ -513,7 +513,7 @@ class TestOpenScope:
         monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
         assert not config.LEDGER_PATH.exists()
 
-        scope, reason = overlap_embed.open_scope(draft)
+        scope, reason = _embed_match.open_scope(draft)
 
         assert scope is None
         assert "corpus sync" in reason
@@ -525,7 +525,7 @@ class TestOpenScope:
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
         monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
         monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
-        scope, _reason = overlap_embed.open_scope(draft)
+        scope, _reason = _embed_match.open_scope(draft)
         try:
             with pytest.raises(sqlite3.OperationalError, match="readonly"):
                 scope.connection.execute("DELETE FROM items")
@@ -539,7 +539,7 @@ class TestOpenScope:
         monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
         monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
         opened = track_connections(monkeypatch)
-        assert overlap_embed.unavailable_reason(draft) is None
+        assert _embed_match.unavailable_reason(draft) is None
         assert len(opened) == 1
         with pytest.raises(sqlite3.ProgrammingError):
             opened[0].execute("SELECT 1")
@@ -549,7 +549,7 @@ class TestOpenScope:
     ):
         stray = tmp_path / "elsewhere.md"
         stray.write_text("# T\n\nprose\n", encoding="utf-8")
-        assert overlap_embed.unavailable_reason(stray) == (overlap_embed.open_scope(stray)[1])
+        assert _embed_match.unavailable_reason(stray) == (_embed_match.open_scope(stray)[1])
 
     def test_the_dossier_check_comes_before_anything_imports_torch(
         self, isolated_config, tmp_path, monkeypatch
@@ -558,19 +558,16 @@ class TestOpenScope:
         monkeypatch.setattr(chroma, "optional_stack", lambda: called.append(True))
         stray = tmp_path / "elsewhere.md"
         stray.write_text("# T\n\nprose\n", encoding="utf-8")
-        overlap_embed.open_scope(stray)
+        _embed_match.open_scope(stray)
         assert called == []
 
 
 class TestAlignDraft:
     def section(self, title="T", citekeys=("smith_2024",), texts=("a claim",)):
-        return overlap_segments.DraftSection(
+        return _segments.DraftSection(
             title,
             list(citekeys),
-            [
-                overlap_segments.DraftSentence(text, i * 5, i * 5 + 5)
-                for i, text in enumerate(texts)
-            ],
+            [_segments.DraftSentence(text, i * 5, i * 5 + 5) for i, text in enumerate(texts)],
         )
 
     def test_an_aligned_pair_carries_the_sources_page_and_the_drafts_words(
@@ -578,8 +575,8 @@ class TestAlignDraft:
     ):
         sidecar("smith_2024", [{"text": "the source claim.", "label": "text", "page": 7}])
         embedder = FakeEmbedder({("a claim", "the source claim."): 0.9})
-        scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, embedder)
-        [found] = overlap_embed.align_draft(scope, [self.section()])
+        scope = _embed_match.Scope({}, FakeCollection(), ledger_con, embedder)
+        [found] = _embed_match.align_draft(scope, [self.section()])
         assert found.citekey == "smith_2024"
         assert (found.page, found.end_page) == (7, 7)
         assert (found.word_start, found.word_end) == (0, 5)
@@ -595,8 +592,8 @@ class TestAlignDraft:
 
         def fetches(sections):
             collection = ChunkCollection(chunks)
-            scope = overlap_embed.Scope({}, collection, ledger_con, FakeEmbedder())
-            overlap_embed.align_draft(scope, sections)
+            scope = _embed_match.Scope({}, collection, ledger_con, FakeEmbedder())
+            _embed_match.align_draft(scope, sections)
             return len(collection.gets)
 
         one = fetches([self.section("One", keys)])
@@ -606,28 +603,28 @@ class TestAlignDraft:
 
     def test_an_unrelated_pair_produces_nothing(self, isolated_config, ledger_con, sidecar):
         sidecar("smith_2024", [{"text": "something else.", "label": "text", "page": 1}])
-        scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, FakeEmbedder())
-        assert overlap_embed.align_draft(scope, [self.section()]) == []
+        scope = _embed_match.Scope({}, FakeCollection(), ledger_con, FakeEmbedder())
+        assert _embed_match.align_draft(scope, [self.section()]) == []
 
     def test_a_near_verbatim_pair_is_aligned_here_and_deduplicated_upstream(
         self, isolated_config, ledger_con, sidecar
     ):
         sidecar("smith_2024", [{"text": "a claim", "label": "text", "page": 1}])
         embedder = FakeEmbedder({("a claim", "a claim"): 0.99})
-        scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, embedder)
-        assert len(overlap_embed.align_draft(scope, [self.section()])) == 1
+        scope = _embed_match.Scope({}, FakeCollection(), ledger_con, embedder)
+        assert len(_embed_match.align_draft(scope, [self.section()])) == 1
 
     def test_a_source_with_no_usable_passages_is_skipped(self, isolated_config, ledger_con):
-        scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, FakeEmbedder())
-        assert overlap_embed.align_draft(scope, [self.section()]) == []
+        scope = _embed_match.Scope({}, FakeCollection(), ledger_con, FakeEmbedder())
+        assert _embed_match.align_draft(scope, [self.section()]) == []
 
     def test_each_source_is_encoded_once_for_the_whole_draft(
         self, isolated_config, ledger_con, sidecar
     ):
         sidecar("smith_2024", [{"text": "the source claim.", "label": "text", "page": 1}])
         embedder = FakeEmbedder()
-        scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, embedder)
-        overlap_embed.align_draft(
+        scope = _embed_match.Scope({}, FakeCollection(), ledger_con, embedder)
+        _embed_match.align_draft(
             scope,
             [
                 self.section(title="one"),
@@ -640,7 +637,7 @@ class TestAlignDraft:
 
 class TestReport:
     def alignment(self, section="A", citekey="k_2024", score=1.0, start=0, end=10):
-        return overlap_embed.SectionAlignment(
+        return _embed_match.SectionAlignment(
             section=section,
             citekey=citekey,
             page=1,
@@ -653,7 +650,7 @@ class TestReport:
         )
 
     def test_the_same_span_matching_several_sources_reports_once(self):
-        found = overlap_embed.report(
+        found = _embed_match.report(
             [
                 self.alignment(citekey="a_2024", score=0.9),
                 self.alignment(citekey="b_2024", score=0.8),
@@ -663,7 +660,7 @@ class TestReport:
         assert [a.citekey for a in found] == ["a_2024"]
 
     def test_it_keeps_at_most_one_alignment_per_section(self):
-        found = overlap_embed.report(
+        found = _embed_match.report(
             [
                 self.alignment(section="A", score=0.9, start=0, end=10),
                 self.alignment(section="A", score=0.8, start=20, end=30),
@@ -673,7 +670,7 @@ class TestReport:
         assert [(a.section, a.score) for a in found] == [("A", 0.9), ("B", 0.1)]
 
     def test_a_weak_alignment_in_its_own_section_still_reports(self):
-        found = overlap_embed.report(
+        found = _embed_match.report(
             [
                 self.alignment(section=f"S{i}", score=1.0 - i / 100, start=i * 20, end=i * 20 + 10)
                 for i in range(30)
@@ -682,7 +679,7 @@ class TestReport:
         assert len(found) == 30
 
     def test_a_later_span_overlapping_a_kept_one_is_dropped_across_sections(self):
-        found = overlap_embed.report(
+        found = _embed_match.report(
             [
                 self.alignment(section="A", score=0.9, start=0, end=10),
                 self.alignment(section="B", score=0.5, start=5, end=15),
@@ -692,4 +689,4 @@ class TestReport:
         assert [(a.section, a.word_start) for a in found] == [("A", 0), ("B", 30)]
 
     def test_nothing_in_gives_nothing_out(self):
-        assert overlap_embed.report([]) == []
+        assert _embed_match.report([]) == []

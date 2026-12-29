@@ -9,7 +9,7 @@ from chitragupta.core import install
 from chitragupta.core.overlap import chroma
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.review import overlap_segments
+from chitragupta.core.review.verbatim_check import _segments
 
 
 @dataclass
@@ -21,12 +21,12 @@ class Scope:
     connection: Any
     embedder: chroma.Embedder = field(default_factory=chroma.Embedder)
     source_vectors: dict[str, Any] = field(default_factory=dict)
-    sentences: dict[str, list[overlap_segments.SourceSentence]] = field(default_factory=dict)
+    sentences: dict[str, list[_segments.SourceSentence]] = field(default_factory=dict)
 
-    def sentences_of(self, citekey: str) -> list[overlap_segments.SourceSentence]:
+    def sentences_of(self, citekey: str) -> list[_segments.SourceSentence]:
         """Empty for a source this tier cannot compare with."""
         if citekey not in self.sentences:
-            self.sentences[citekey] = overlap_segments.source_sentences(self.connection, citekey)
+            self.sentences[citekey] = _segments.source_sentences(self.connection, citekey)
         return self.sentences[citekey]
 
     # Every caller of `open_scope` owns what it opened (#516).

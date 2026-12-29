@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.corpus import ledger
 from chitragupta.core import overlap
 from chitragupta.core.overlap import doc_index
-from chitragupta.core.review import overlap_source_text
+from chitragupta.core.review.verbatim_check import _source_text
 from tests.conftest import parsed_text
 from tests.conftest import make_reference
 
@@ -75,7 +75,7 @@ class TestRecoveringAPassage:
     )
     def test_a_range_comes_back_as_written(self, ledger_con, tmp_path, text, start, end, expected):
         _parsed(ledger_con, tmp_path, "src_2024", text)
-        assert overlap_source_text.source_span("src_2024", start, end) == expected
+        assert _source_text.source_span("src_2024", start, end) == expected
 
     @pytest.mark.parametrize(
         ("text", "start", "end", "expected"),
@@ -90,29 +90,29 @@ class TestRecoveringAPassage:
         self, ledger_con, tmp_path, text, start, end, expected
     ):
         _parsed(ledger_con, tmp_path, "src_2024", text)
-        assert overlap_source_text.source_span("src_2024", start, end) == expected
+        assert _source_text.source_span("src_2024", start, end) == expected
 
 
 class TestWhenThereIsNothingToReturn:
     def test_an_unknown_citekey_is_none(self, ledger_con, tmp_path):
         _parsed(ledger_con, tmp_path, "src_2024", "one two three")
-        assert overlap_source_text.source_span("absent_2024", 0, 2) is None
+        assert _source_text.source_span("absent_2024", 0, 2) is None
 
     def test_no_ledger_at_all_is_none(self, isolated_config):
-        assert overlap_source_text.source_span("src_2024", 0, 2) is None
+        assert _source_text.source_span("src_2024", 0, 2) is None
 
     def test_a_range_entirely_past_the_document_is_none(self, ledger_con, tmp_path):
         _parsed(ledger_con, tmp_path, "src_2024", "one two three")
-        assert overlap_source_text.source_span("src_2024", 50, 60) is None
+        assert _source_text.source_span("src_2024", 50, 60) is None
 
     def test_an_empty_or_inverted_range_is_none(self, ledger_con, tmp_path):
         _parsed(ledger_con, tmp_path, "src_2024", "one two three")
-        assert overlap_source_text.source_span("src_2024", 2, 2) is None
-        assert overlap_source_text.source_span("src_2024", 3, 1) is None
+        assert _source_text.source_span("src_2024", 2, 2) is None
+        assert _source_text.source_span("src_2024", 3, 1) is None
 
     def test_a_document_with_no_words_is_none(self, ledger_con, tmp_path):
         _parsed(ledger_con, tmp_path, "src_2024", "--- !!! ...")
-        assert overlap_source_text.source_span("src_2024", 0, 3) is None
+        assert _source_text.source_span("src_2024", 0, 3) is None
 
 
 class TestTheCache:
@@ -121,7 +121,7 @@ class TestTheCache:
         reads = self._counted_reads(monkeypatch)
 
         for _ in range(5):
-            assert overlap_source_text.source_span("src_2024", 0, 2) == "one two"
+            assert _source_text.source_span("src_2024", 0, 2) == "one two"
 
         assert len(reads) == 1
 
@@ -129,18 +129,18 @@ class TestTheCache:
         self, ledger_con, tmp_path, monkeypatch
     ):
         _parsed(ledger_con, tmp_path, "src_2024", "one two three")
-        assert overlap_source_text.source_span("src_2024", 0, 2) == "one two"
+        assert _source_text.source_span("src_2024", 0, 2) == "one two"
 
         _parsed(ledger_con, tmp_path, "src_2024", "ALPHA BETA GAMMA")
 
-        assert overlap_source_text.source_span("src_2024", 0, 2) == "ALPHA BETA"
+        assert _source_text.source_span("src_2024", 0, 2) == "ALPHA BETA"
 
     def test_an_unchanged_source_is_still_only_parsed_once(self, ledger_con, tmp_path, monkeypatch):
         _parsed(ledger_con, tmp_path, "src_2024", "one two three four")
-        assert overlap_source_text.source_span("src_2024", 0, 2) == "one two"
+        assert _source_text.source_span("src_2024", 0, 2) == "one two"
         reads = self._counted_reads(monkeypatch)
 
-        assert overlap_source_text.source_span("src_2024", 2, 4) == "three four"
+        assert _source_text.source_span("src_2024", 2, 4) == "three four"
 
         assert reads == []
 
@@ -163,7 +163,7 @@ class TestAgainstTheRealTokenStream:
         _parsed(ledger_con, tmp_path, "src_2024", text)
         tokens = overlap._norm(text)
 
-        recovered = overlap_source_text.source_span("src_2024", 4, 9)
+        recovered = _source_text.source_span("src_2024", 4, 9)
 
         assert overlap._norm(recovered) == tokens[4:9]
         assert recovered == "the DT validates the request"

@@ -2,14 +2,14 @@ import re
 
 
 from chitragupta.core import config
-from chitragupta.core.review import overlap_segments
+from chitragupta.core.review.verbatim_check import _segments
 from chitragupta.core.review import verbatim_check as vc
 from tests.conftest import make_reference
 
 
 def segments(text, mapping):
     words, _ = vc._tokenize_draft(text)
-    found, _unmatched = overlap_segments.draft_sections(
+    found, _unmatched = _segments.draft_sections(
         text, [(w.char, w.char_end) for w in words], mapping
     )
     return found
@@ -75,7 +75,7 @@ class TestDraftSections:
         [section] = segments(text, {"Title": ["k_2024"]})
         assert len(section.sentences) > 1
         widths = {s.word_end - s.word_start for s in section.sentences}
-        assert widths == {overlap_segments.WINDOW_WORDS}
+        assert widths == {_segments.WINDOW_WORDS}
 
     def test_the_windows_cover_the_whole_sentence_including_its_tail(self):
         body = " ".join(f"word{i}" for i in range(45))
@@ -102,7 +102,7 @@ class TestDraftSections:
 class TestUnmatchedSections:
     def _unmatched(self, text, mapping):
         words, _ = vc._tokenize_draft(text)
-        _found, unmatched = overlap_segments.draft_sections(
+        _found, unmatched = _segments.draft_sections(
             text, [(w.char, w.char_end) for w in words], mapping
         )
         return unmatched
@@ -131,19 +131,19 @@ class TestUnmatchedSections:
 
 class TestMatchedWords:
     def test_it_counts_distinct_words_not_the_sum_of_overlapping_windows(self):
-        section = overlap_segments.DraftSection(
+        section = _segments.DraftSection(
             "T",
             ["k_2024"],
             [
-                overlap_segments.DraftSentence("a", 0, 20),
-                overlap_segments.DraftSentence("b", 10, 30),
+                _segments.DraftSentence("a", 0, 20),
+                _segments.DraftSentence("b", 10, 30),
             ],
         )
-        assert overlap_segments.matched_words(section, (0, 1)) == 30
+        assert _segments.matched_words(section, (0, 1)) == 30
 
     def test_no_matched_segments_is_zero(self):
-        section = overlap_segments.DraftSection("T", ["k_2024"], [])
-        assert overlap_segments.matched_words(section, ()) == 0
+        section = _segments.DraftSection("T", ["k_2024"], [])
+        assert _segments.matched_words(section, ()) == 0
 
 
 class TestSourceSentences:
@@ -154,7 +154,7 @@ class TestSourceSentences:
                 {"text": "First claim here. Second claim here.", "label": "text", "page": 4},
             ],
         )
-        found = overlap_segments.source_sentences(ledger_con, "smith_2024")
+        found = _segments.source_sentences(ledger_con, "smith_2024")
         assert [s.text for s in found] == ["First claim here.", "Second claim here."]
         assert {s.page for s in found} == {4}
 
@@ -166,7 +166,7 @@ class TestSourceSentences:
                 {"text": "Paged claim.", "label": "text", "page": 2},
             ],
         )
-        found = overlap_segments.source_sentences(ledger_con, "smith_2024")
+        found = _segments.source_sentences(ledger_con, "smith_2024")
         assert [s.text for s in found] == ["Paged claim."]
 
     def test_a_source_with_no_sidecar_yields_nothing_rather_than_page_text(
@@ -182,76 +182,70 @@ class TestSourceSentences:
             "UPDATE items SET status = 'parsed', parsed_path = ? WHERE citekey = ?",
             (str(parsed), "smith_2024"),
         )
-        assert overlap_segments.source_sentences(ledger_con, "smith_2024") == []
+        assert _segments.source_sentences(ledger_con, "smith_2024") == []
 
     def test_a_long_source_sentence_is_windowed_too(self, ledger_con, sidecar):
         body = " ".join(f"word{i}" for i in range(50))
         sidecar("smith_2024", [{"text": f"{body}.", "label": "text", "page": 1}])
-        found = overlap_segments.source_sentences(ledger_con, "smith_2024")
+        found = _segments.source_sentences(ledger_con, "smith_2024")
         assert len(found) > 1
-        assert all(len(s.text.split()) == overlap_segments.WINDOW_WORDS for s in found)
+        assert all(len(s.text.split()) == _segments.WINDOW_WORDS for s in found)
 
     def test_a_source_sentence_gets_a_tail_window_when_the_stride_does_not_divide_it(
         self, ledger_con, sidecar
     ):
         body = " ".join(f"word{i}" for i in range(45))
         sidecar("smith_2024", [{"text": f"{body}.", "label": "text", "page": 1}])
-        found = overlap_segments.source_sentences(ledger_con, "smith_2024")
+        found = _segments.source_sentences(ledger_con, "smith_2024")
         assert found[-1].text.endswith("word44.")
 
     def test_overlapping_windows_join_without_repeating(self, ledger_con, sidecar):
-        words = " ".join(f"w{i}" for i in range(overlap_segments.WINDOW_WORDS * 2))
+        words = " ".join(f"w{i}" for i in range(_segments.WINDOW_WORDS * 2))
         sidecar("sample_dt_overview_2024", [{"text": f"{words}.", "label": "text", "page": 1}])
-        windows = overlap_segments.source_sentences(ledger_con, "sample_dt_overview_2024")
+        windows = _segments.source_sentences(ledger_con, "sample_dt_overview_2024")
         assert len(windows) > 1
-        assert overlap_segments.joined(windows) == f"{words}."
+        assert _segments.joined(windows) == f"{words}."
 
     def test_two_equal_sentences_are_both_kept(self):
         two = [
-            overlap_segments.SourceSentence("Yes.", 1, 0, 0),
-            overlap_segments.SourceSentence("Yes.", 1, 1, 0),
+            _segments.SourceSentence("Yes.", 1, 0, 0),
+            _segments.SourceSentence("Yes.", 1, 1, 0),
         ]
-        assert overlap_segments.joined(two) == "Yes. Yes."
+        assert _segments.joined(two) == "Yes. Yes."
 
     def test_a_citekey_that_is_not_in_the_ledger_yields_nothing(self, ledger_con):
-        assert overlap_segments.source_sentences(ledger_con, "ghost_2024") == []
+        assert _segments.source_sentences(ledger_con, "ghost_2024") == []
 
 
 class TestTheWordIndexIsNotRebuiltPerSentence:
     def test_word_range_reads_the_spans_directly(self):
         spans = [(0, 3), (5, 9), (11, 14), (20, 25)]
-        assert overlap_segments._word_range(spans, 0, 20) == (0, 3)
-        assert overlap_segments._word_range(spans, 5, 11) == (1, 2)
+        assert _segments._word_range(spans, 0, 20) == (0, 3)
+        assert _segments._word_range(spans, 5, 11) == (1, 2)
 
     def test_an_offset_between_two_words_lands_on_the_later_one(self):
         spans = [(0, 3), (10, 13)]
-        assert overlap_segments._word_range(spans, 4, 14) == (1, 2)
+        assert _segments._word_range(spans, 4, 14) == (1, 2)
 
     def test_a_range_covering_nothing_is_empty(self):
         spans = [(0, 3), (10, 13)]
-        assert overlap_segments._word_range(spans, 20, 30) == (2, 2)
+        assert _segments._word_range(spans, 20, 30) == (2, 2)
 
 
 class TestAHeadingOnTheFinalLine:
     def test_a_final_heading_without_a_trailing_newline_does_not_raise(self):
         text = "# Title\n\nSome prose about twins.\n\n## Final heading"
-        found, unmatched = overlap_segments.draft_sections(
-            text, [(0, 4)], {"Final heading": ["a_2024"]}
-        )
+        found, unmatched = _segments.draft_sections(text, [(0, 4)], {"Final heading": ["a_2024"]})
         assert found == []
         assert unmatched == 0
 
     def test_a_final_heading_with_a_trailing_newline_is_unchanged(self):
         text = "# Title\n\nSome prose about twins.\n\n## Final heading\n"
-        found, _unmatched = overlap_segments.draft_sections(
-            text, [(0, 4)], {"Final heading": ["a_2024"]}
-        )
+        found, _unmatched = _segments.draft_sections(text, [(0, 4)], {"Final heading": ["a_2024"]})
         assert found == []
 
     def test_a_final_heading_that_does_have_a_body_is_still_scanned(self):
         text = "# Title\n\n## Final heading\n\nReal prose under the final heading."
         spans = [(m.start(), m.end()) for m in re.finditer(r"[A-Za-z]+", text)]
-        found, _unmatched = overlap_segments.draft_sections(
-            text, spans, {"Final heading": ["a_2024"]}
-        )
+        found, _unmatched = _segments.draft_sections(text, spans, {"Final heading": ["a_2024"]})
         assert [section.title for section in found] == ["Final heading"]

@@ -1,5 +1,5 @@
 """Smith-Waterman local alignment over a sentence-similarity matrix: the I/O-free, stdlib-only half
-of the embedding tier. `overlap_embed.py` decides what to compare.
+of the embedding tier. `_embed_match.py` decides what to compare.
 """
 
 from dataclasses import dataclass

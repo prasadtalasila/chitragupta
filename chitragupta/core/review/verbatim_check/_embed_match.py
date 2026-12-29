@@ -10,10 +10,14 @@ look identical.
 
 from dataclasses import dataclass
 
-from chitragupta.core.review import overlap_align, overlap_segments
+from chitragupta.core.review.verbatim_check import _embed_align, _segments
 from chitragupta.core.overlap import chroma
 
-from chitragupta.core.review.overlap_embed_scope import Scope, open_scope, unavailable_reason
+from chitragupta.core.review.verbatim_check._embed_scope import (
+    Scope,
+    open_scope,
+    unavailable_reason,
+)
 
 __all__ = [
     "SECTION_LIMIT",
@@ -48,15 +52,13 @@ class SectionAlignment:
     source_text: str
 
 
-def align_draft(
-    scope: Scope, sections: list[overlap_segments.DraftSection]
-) -> list[SectionAlignment]:
+def align_draft(scope: Scope, sections: list[_segments.DraftSection]) -> list[SectionAlignment]:
     """Strongest first. Returned unnarrowed, because `_cites_source` needs every citekey that
     matched before `report` drops any.
     """
     # No lexical-overlap ceiling: `scan_findings` drops alignments a real exact/skip-gram finding
     # overlaps instead, and a ceiling would discard strong alignments.
-    sources: dict[str, tuple[list[overlap_segments.SourceSentence], object]] = {}
+    sources: dict[str, tuple[list[_segments.SourceSentence], object]] = {}
     found = []
     for section in sections:
         # Before the shortlist's cap, or a source with nothing to compare takes a readable one's
@@ -80,9 +82,7 @@ def align_draft(
     return found
 
 
-def _encoded_source(
-    scope: Scope, citekey: str
-) -> tuple[list[overlap_segments.SourceSentence], object]:
+def _encoded_source(scope: Scope, citekey: str) -> tuple[list[_segments.SourceSentence], object]:
     segments = scope.sentences_of(citekey)
     return segments, scope.embedder.encode([s.text for s in segments])
 
@@ -108,20 +108,20 @@ def report(alignments: list[SectionAlignment]) -> list[SectionAlignment]:
 
 def _align_section(
     scope: Scope,
-    section: overlap_segments.DraftSection,
+    section: _segments.DraftSection,
     draft_vectors,
     citekey: str,
-    encoded: tuple[list[overlap_segments.SourceSentence], object],
+    encoded: tuple[list[_segments.SourceSentence], object],
 ) -> list[SectionAlignment]:
     source, source_vectors = encoded
     cosines = scope.embedder.similarity(draft_vectors, source_vectors)
-    scores = [[value - overlap_align.TAU for value in row] for row in cosines]
+    scores = [[value - _embed_align.TAU for value in row] for row in cosines]
     found = []
-    for alignment in overlap_align.align(scores):
+    for alignment in _embed_align.align(scores):
         draft_span = section.sentences[alignment.draft_start : alignment.draft_end]
         source_span = source[alignment.source_start : alignment.source_end]
-        source_text = overlap_segments.joined(source_span)
-        matched = overlap_segments.matched_words(section, alignment.matched)
+        source_text = _segments.joined(source_span)
+        matched = _segments.matched_words(section, alignment.matched)
         found.append(
             SectionAlignment(
                 section=section.title,
