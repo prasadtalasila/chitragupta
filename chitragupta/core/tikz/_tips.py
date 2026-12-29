@@ -9,6 +9,7 @@ import re
 from chitragupta.core import config
 from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.tikz._scan import NESTING, braced
+from chitragupta.core.wording import one_line
 
 # Closed, so a style called `Flow-Edge` is not read as a tip at each end.
 _TIP_NAMES = (
@@ -45,7 +46,7 @@ def style_definitions(text: str) -> dict[str, str]:
     """The caller has stripped comments. A later definition wins."""
     styles = {}
     for match in _STYLE_RE.finditer(text):
-        styles[_name(match.group(1))], _ = braced(text, match.end())
+        styles[one_line(match.group(1))], _ = braced(text, match.end())
     return styles
 
 
@@ -97,8 +98,8 @@ def _key(token: str) -> tuple[str, str | None]:
     for i, char in enumerate(token):
         depth += NESTING.get(char, 0)
         if char == "=" and not depth:
-            return _name(token[:i]), token[i + 1 :]
-    return _name(token), None
+            return one_line(token[:i]), token[i + 1 :]
+    return one_line(token), None
 
 
 def _blank(token: str) -> str:
@@ -122,7 +123,3 @@ def _unwrap(value: str) -> str:
         if end == len(value):
             return inner
     return value
-
-
-def _name(text: str) -> str:
-    return " ".join(text.split())

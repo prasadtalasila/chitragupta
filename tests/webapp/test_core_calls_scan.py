@@ -58,6 +58,7 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
     ("_routes/picks.py", "chitragupta.core.results.printed"): PURE,
+    ("_jobs_job.py", "chitragupta.core.clock.utc_now"): PURE,
     ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.fingerprint.fingerprint"): AUTHORED,
@@ -120,7 +121,7 @@ REGISTER = {
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.decided_by"): AUTHORED,
     (
         "_routes/declare_authored.py",
-        "chitragupta.core.draft.dossier._declare_author.counted",
+        "chitragupta.core.wording.counted",
     ): PURE,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.recorded_genre"): AUTHORED,
@@ -176,6 +177,7 @@ REGISTER = {
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.style_fixed.record_saved"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,
     (
         "_routes/draft_text.py",
@@ -216,7 +218,7 @@ REGISTER = {
     ): RENDER_FILES,
     (
         "_routes/render_files.py",
-        "chitragupta.core.draft.evidence_appendix.sidecar_path",
+        "chitragupta.core.draft.evidence_appendix.appendix_path",
     ): RENDER_FILES,
     (
         "_routes/picks.py",
@@ -282,6 +284,8 @@ REGISTER = {
     ("agent/_approval.py", "chitragupta.core.security_log.call"): PURE,
     ("agent/_approvals.py", "chitragupta.core.security_log.write"): RUNTIME,
     ("agent/_claude_messages.py", "chitragupta.core.policy.claude_calls.action"): POLICY,
+    ("agent/_claude_messages.py", "chitragupta.core.policy.claude_calls.as_text"): PURE,
+    ("agent/_codex_values.py", "chitragupta.core.policy.claude_calls.as_text"): PURE,
     ("agent/_codex_start.py", "chitragupta.core.version.version"): PURE,
     ("agent/_opencode_hook.py", "chitragupta.core.policy.opencode_calls.actions"): HOOK,
     ("agent/_opencode_items.py", "chitragupta.core.policy.opencode_calls.actions"): POLICY,

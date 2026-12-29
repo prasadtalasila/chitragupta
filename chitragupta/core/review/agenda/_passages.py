@@ -3,7 +3,8 @@ locator, so they cannot disagree. Nothing here imports an aid module, so an agen
 reports on disk alone.
 """
 
-from chitragupta.core.review.passage_diff import annotate, one_line
+from chitragupta.core.review.passage_diff import annotate
+from chitragupta.core.wording import one_line
 
 
 def _passage_lines(agenda, item) -> list[str]:

@@ -4,12 +4,10 @@ the rest report and go on. Writes no prose and edits no chapter.
 
 import contextlib
 import os
-import signal
-import threading
 from collections.abc import Iterator
 from pathlib import Path
 
-from chitragupta.core import _file_lock, config, events, results
+from chitragupta.core import _file_lock, config, events, results, sigterm
 from chitragupta.core.draft.book import (
     _compose,
     _formats,
@@ -123,22 +121,6 @@ def _one_run(folder: Path) -> Iterator[None]:
         ) from exc
 
 
-def _stop_on_sigterm(signum: int, frame: object) -> None:
-    raise KeyboardInterrupt
-
-
-@contextlib.contextmanager
-def _terminating() -> Iterator[None]:
-    if threading.current_thread() is not threading.main_thread():
-        yield
-        return
-    before = signal.signal(signal.SIGTERM, _stop_on_sigterm)
-    try:
-        yield
-    finally:
-        signal.signal(signal.SIGTERM, before)
-
-
 @results.command(ASSEMBLE, events=AssembleEvent)
 def build_book_assemble(
     book: str,
@@ -167,7 +149,7 @@ def build_book_assemble(
         previous=previous,
     )
     folder.mkdir(parents=True, exist_ok=True)
-    with _one_run(folder), _terminating(), events.sink(_forwarding(on_event)):
+    with _one_run(folder), sigterm.interrupts(), events.sink(_forwarding(on_event)):
         try:
             stopped = _steps(ctx)
             if ctx.chapters:

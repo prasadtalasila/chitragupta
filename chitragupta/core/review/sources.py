@@ -13,7 +13,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.mtime import iso_at
-from chitragupta.core.review import _filed_reports, _sources_cards, _support_run
+from chitragupta.core.review import _filed_reports, _run_record, _sources_cards
 from chitragupta.core.review._cited_sentences import CitedSentence, cited_sentences
 from chitragupta.core.review._citing import Citing, by_line, citing
 from chitragupta.core.review._filed_reports import ReportState
@@ -104,7 +104,7 @@ def build_sources(draft: Path, *, envelope: Envelope) -> SourcesPayload:
         support_report=support,
         changed_since_support=changed,
         support_modified=_support_modified(draft, support),
-        support_seconds=_support_run.last_seconds(draft),
+        support_seconds=_run_record.last_seconds(draft, "support"),
         support_formats=review.filed_formats(draft, "support"),
         fingerprint=fingerprint([draft], {draft: data}),
         recheck_running=False,

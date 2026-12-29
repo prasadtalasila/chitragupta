@@ -4,6 +4,7 @@ import argparse
 import sys
 from functools import partial
 
+from chitragupta.cli.draft._written import written_line
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.tldr import (
     NOT_YET_PRINTED,
@@ -64,7 +65,7 @@ def _build(args: argparse.Namespace, summary: str | None) -> TldrWritePayload | 
 
 
 def render_write(payload: TldrWritePayload) -> str:
-    return f"wrote {payload['path']}\n"
+    return written_line(payload)
 
 
 def render_show(payload: TldrShowPayload) -> str:

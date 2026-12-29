@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
+from tests.kits.functions import body_of, functions, statements_in
+
 TESTS = Path(__file__).resolve().parent
-FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 SHORTEST = 2
 SHORTEST_NESTED = 3
 
@@ -13,30 +14,16 @@ SHARED_WITH_ONE = {"webapp/agent/fake_opencode.py::Handler.body"}
 
 
 def _body_key(node, shortest) -> "str | None":
-    body = node.body
-    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
-        body = body[1:]
-    statements = sum(isinstance(n, ast.stmt) for part in body for n in ast.walk(part))
-    if statements < shortest:
+    body = body_of(node)
+    if statements_in(body) < shortest:
         return None
     return ast.dump(ast.Module(body=body, type_ignores=[]))
-
-
-def _functions(node, scope=(), nested=False):
-    for child in ast.iter_child_nodes(node):
-        if isinstance(child, FUNCTIONS):
-            yield ".".join((*scope, child.name)), child, nested
-            yield from _functions(child, (*scope, child.name), nested=True)
-        elif isinstance(child, ast.ClassDef):
-            yield from _functions(child, (*scope, child.name), nested)
-        else:
-            yield from _functions(child, scope, nested)
 
 
 def duplicates(sources: "dict[str, str]") -> "list[list[str]]":
     seen: "dict[str, list[tuple[str, bool]]]" = {}
     for module, source in sources.items():
-        for name, node, nested in _functions(ast.parse(source)):
+        for name, node, nested in functions(ast.parse(source)):
             in_class_test = "." in name and node.name.startswith("test_")
             if not in_class_test and (key := _body_key(node, SHORTEST)):
                 long_enough = not nested or _body_key(node, SHORTEST_NESTED)

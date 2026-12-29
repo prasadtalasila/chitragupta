@@ -4,7 +4,6 @@ nothing here may ever pass `--dangerously-skip-permissions` or `--allowedTools`.
 """
 
 import asyncio
-import contextlib
 import itertools
 import json
 import os
@@ -43,8 +42,6 @@ LINE_LIMIT = 1 << 26
 # `can_use_tool` names no working directory and `decide` judges from the root, so a `cd` must
 # not outlast its own Bash call.
 ROOT_KEPT = {"CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1"}
-
-_END = object()
 
 
 def hook_command(python: str = sys.executable) -> str:
@@ -161,9 +158,8 @@ class ClaudeAdapter:
             self._reader.asked(text)
             await self._write(message)
 
-    async def messages(self) -> AsyncIterator[Item]:
-        while (item := await self._queue.get()) is not _END:
-            yield item
+    def messages(self) -> AsyncIterator[Item]:
+        return _pipes.drain(self._queue)
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
         if self._reader.pending.pop(request.request, None) is not None:
@@ -179,19 +175,16 @@ class ClaudeAdapter:
         if self._process is not None:
             await self._end(self._process)
             await self._finished()
-        self._queue.put_nowait(_END)
+        self._queue.put_nowait(_pipes.END)
 
     def kill(self) -> None:
-        if self._process is not None:
-            with contextlib.suppress(ProcessLookupError):
-                self._process.kill()
+        _pipes.kill(self._process)
 
     def _alive(self) -> bool:
-        return self._process is not None and self._process.returncode is None
+        return _pipes.alive(self._process)
 
     async def _finished(self) -> None:
-        if self._pumping is not None:
-            await self._pumping
+        await _pipes.finished(self._pumping)
 
     async def _write(self, message: dict) -> bool:
         return await _pipes.write(self._process, message)

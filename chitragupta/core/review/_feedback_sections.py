@@ -2,10 +2,7 @@
 
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.refusals import UsageRefused
-
-
-def _folded(title: str) -> str:
-    return " ".join(title.split())
+from chitragupta.core.wording import one_line
 
 
 def lines_of(text: str, suffix: str, title: str | None, line: int | None) -> tuple[int, int]:
@@ -13,7 +10,7 @@ def lines_of(text: str, suffix: str, title: str | None, line: int | None) -> tup
     found, last = cuts(text, suffix), len(text.split("\n"))
     if title is None:
         return 1, found[0].line - 1 if found else last
-    named = [cut for cut in found if _folded(cut.title) == _folded(title)]
+    named = [cut for cut in found if one_line(cut.title) == one_line(title)]
     if not named:
         titles = ", ".join(cut.title for cut in found)
         there = f"Its sections are: {titles}." if found else "The draft has no sections."

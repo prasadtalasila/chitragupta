@@ -62,6 +62,10 @@ def mapping(value: object) -> Mapping:
     return value if isinstance(value, Mapping) else {}
 
 
+def text_or_empty(value: object) -> str:
+    return value if isinstance(value, str) else ""
+
+
 def event(kind: str, agent: str | None, **fields: object) -> dict:
     return {"kind": kind, "seq": 0, "agent": agent, **fields}
 

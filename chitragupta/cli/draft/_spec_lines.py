@@ -18,17 +18,14 @@ from chitragupta.core.draft.spec._status_types import (
     SpecPipelinePayload,
     SpecStatusPayload,
 )
-
-
-def _plural(count: int, word: str) -> str:
-    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+from chitragupta.core.wording import counted
 
 
 def breakdown(counts: Mapping[str, int]) -> str:
     """Not "N unit(s)": `unit status` counts only draftable units, so one word read as two
     counts.
     """
-    return ", ".join(_plural(count, kind) for kind, count in counts.items())
+    return ", ".join(counted(count, kind) for kind, count in counts.items())
 
 
 def wrote_spec(written: Mapping[str, Any]) -> Iterator[Line]:

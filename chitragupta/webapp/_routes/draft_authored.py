@@ -26,7 +26,7 @@ from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
-from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files, said
 from chitragupta.webapp._routes._reads import Many, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_said import language_said, references_said, snapshot_said
@@ -98,10 +98,6 @@ def drafted(**extra: Any) -> Arguments:
 
 def watched(arguments: dict[str, Any]) -> list[Path]:
     return dossier_files(arguments["draft"])
-
-
-def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
-    return lambda arguments: Confirmation(title, text.format(**arguments))
 
 
 def drafted_version(body: Versioned) -> dict[str, Any]:

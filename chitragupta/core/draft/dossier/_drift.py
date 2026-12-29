@@ -84,6 +84,10 @@ class Reconsider:
     reason: str
 
 
+def corpus_moved(recorded: tuple[int, str] | None, current: tuple[int, str] | None) -> bool:
+    return bool(recorded and current and recorded[1] != current[1])
+
+
 @dataclass
 class Drift:
     dossier: Path
@@ -101,7 +105,7 @@ class Drift:
 
     @property
     def drifted(self) -> bool:
-        return bool(self.recorded and self.current and self.recorded[1] != self.current[1])
+        return corpus_moved(self.recorded, self.current)
 
     @property
     def clean(self) -> bool:

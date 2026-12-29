@@ -16,6 +16,7 @@ from chitragupta.core.corpus.enrich import (
     topic_model,
     topic_seeding,
 )
+from chitragupta.core.corpus.enrich._outcome import ran
 
 logger = logging.getLogger("chitragupta.enrich")
 
@@ -41,10 +42,7 @@ def stage_embed(docs, args) -> dict:
 
 def stage_bertopic(docs, args) -> dict:
     result = topic_model.run_topic_model(docs)
-    return {
-        "status": "ok",
-        "detail": {"n_docs": result["n_docs"], "assignments": result["assignments"]},
-    }
+    return ran(n_docs=result["n_docs"], assignments=result["assignments"])
 
 
 # Before seed-topics, whose seed list its phrases are unioned into.

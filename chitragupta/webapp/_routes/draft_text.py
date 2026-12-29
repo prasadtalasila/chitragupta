@@ -4,7 +4,6 @@ the bytes on disk are not the ones this server last saved; and it is gated, a fa
 wrote it is recorded after the answer, in the spare lane, since that diffs.
 """
 
-import hashlib
 import logging
 from pathlib import Path
 from typing import Annotated, Literal, NotRequired, TypedDict
@@ -27,6 +26,7 @@ from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.style_fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
+from chitragupta.core.text_digest import file_digest
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import (
@@ -125,10 +125,6 @@ def _accepted(body: SaveBody) -> list[authorship.Accepted]:
     ]
 
 
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _read(draft: str) -> DraftText:
     path = Path(draft)
     if not path.is_file():
@@ -181,7 +177,7 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
     # Before the snapshot: a refused save leaves none behind.
     refuse_in_flight("The save", _written(path, body))
     label = None
-    if path.is_file() and saved.get(draft) != _digest(path) and dossier_files(draft)[1:]:
+    if path.is_file() and saved.get(draft) != file_digest(path) and dossier_files(draft)[1:]:
         label = take_webapp_snapshot(path, "edit", records=False).label
     before, after = path.read_bytes() if path.is_file() else b"", body.text.encode("utf-8")
     accepted = _accepted(body)
@@ -189,7 +185,7 @@ def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> Dra
         write_atomically(path, after)
     _log_accepted(path, before, after, accepted)
     _record_fixes(path, before, after, body.fixed)
-    saved[draft] = _digest(path)
+    saved[draft] = file_digest(path)
     return DraftSaved(
         draft=body.draft,
         expect=fingerprint([path]),

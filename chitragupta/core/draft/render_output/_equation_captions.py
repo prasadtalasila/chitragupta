@@ -9,8 +9,8 @@ import itertools
 import re
 from typing import NamedTuple
 
+from chitragupta.core.draft.render_output._caption_marks import line_of, marks, reused, undeclared
 from chitragupta.core.draft.render_output._markers import live, sub_live
-from chitragupta.core.draft.render_output._tables import line_of
 
 # A deliberate third copy of `_tables._LATEX_BOUND` (see that module).
 _LATEX_BOUND = {"tex", "latex", "pdf"}
@@ -56,7 +56,7 @@ def equations(text: str, latex: "bool | None" = None) -> "list[Equation]":
 
 def references(text: str) -> "list[tuple[str, int]]":
     """(id, 1-based line)."""
-    return [(m.group("id"), line_of(text, m.start())) for m in _REF_RE.finditer(text)]
+    return marks(_REF_RE, text)
 
 
 def _substitute_ascii(text: str, latex: bool) -> str:
@@ -126,13 +126,4 @@ def warnings(text: str, latex: bool = False) -> "list[str]":
         for marker in live(_MARKER_RE, text, latex)
         if marker.start() not in declared_starts
     ]
-    found += [
-        f"`{eq_id}` is declared by more than one equation"
-        for eq_id in sorted(set(ids))
-        if ids.count(eq_id) > 1
-    ]
-    found += [
-        f"`{ref}` is referred to but no equation declares it"
-        for ref in sorted({m.group("id") for m in live(_REF_RE, text, latex)} - set(ids))
-    ]
-    return found
+    return found + reused(ids, "equation") + undeclared(_REF_RE, text, latex, ids, "equation")

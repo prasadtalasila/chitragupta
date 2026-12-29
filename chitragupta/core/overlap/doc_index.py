@@ -1,19 +1,15 @@
-"""Per-document n-gram fingerprinting and its on-disk cache, with no ledger or corpus awareness.
+"""Per-document n-gram fingerprinting, with no ledger or corpus awareness.
 Tier 2 and `core/draft/dossier/_evidence_check.py` import private helpers from here.
 """
 
 import functools
 import hashlib
-import json
 import re
 import unicodedata
-from dataclasses import dataclass
 from itertools import accumulate
 from pathlib import Path
 
-from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.citekey_safety import citekey_path
+from chitragupta.core.overlap._tier_files import DocFingerprint, Tier, _fingerprint_key, fingerprint
 
 DEFAULT_N = 8
 
@@ -155,81 +151,6 @@ def _pages_from_parsed_text(parsed_path: str) -> list[str]:
     return re.sub(r"[\x00-\x08\x0e-\x1f]", " ", raw).split("\f")
 
 
-def _fingerprint_key(pdf_hash: str, parsed_path: str) -> list:
-    try:
-        st = Path(parsed_path).stat()
-    except OSError:
-        return [pdf_hash, None, None]
-    return [pdf_hash, st.st_size, st.st_mtime_ns]
-
-
-@dataclass
-class DocFingerprint:
-    citekey: str
-    key: list
-    n: int
-    # In position (and so page) order.
-    postings: list[tuple[int, int, int]]
-
-
-def _doc_cache_path(citekey: str) -> Path:
-    return citekey_path(config.OVERLAP_DIR / "docs", citekey, ".fpr")
-
-
-def _atomic_write_json(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_atomically(path, json.dumps(payload))
-
-
-def _atomic_write_bytes(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_atomically(path, data)
-
-
-def _parse_cached_postings(
-    data: object, key: list, n: int, tokenizer_version: int
-) -> "list[tuple[int, int, int]] | None":
-    """Shared with tier 2; `tokenizer_version` is passed in so each tier's invalidation stays
-    independent. `None` for any cache miss.
-    """
-    if not isinstance(data, dict):
-        return None
-    if data.get("tokenizer_version") != tokenizer_version or data.get("n") != n:
-        return None
-    if data.get("key") != key:
-        return None
-    postings = data.get("postings")
-    if not isinstance(postings, list):
-        return None
-    try:
-        return [(int(h), int(p), int(pos)) for h, p, pos in postings]
-    except (TypeError, ValueError):
-        return None
-
-
-def _load_doc_cache(citekey: str, key: list, n: int) -> "DocFingerprint | None":
-    """`None` for any cache miss, never raising."""
-    try:
-        with open(_doc_cache_path(citekey), encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return None
-    parsed_postings = _parse_cached_postings(data, key, n, _TOKENIZER_VERSION)
-    if parsed_postings is None:
-        return None
-    return DocFingerprint(citekey=citekey, key=key, n=n, postings=parsed_postings)
-
-
-def _save_doc_cache(fp: DocFingerprint) -> None:
-    payload = {
-        "tokenizer_version": _TOKENIZER_VERSION,
-        "n": fp.n,
-        "key": fp.key,
-        "postings": [list(p) for p in fp.postings],
-    }
-    _atomic_write_json(_doc_cache_path(fp.citekey), payload)
-
-
 def _build_fingerprint(citekey: str, pdf_hash: str, parsed_path: str, n: int) -> DocFingerprint:
     """One word stream, not page by page, so a gram straddling a page break exists. `position` is
     global; `page` is that of the gram's first word.
@@ -250,16 +171,20 @@ def _build_fingerprint(citekey: str, pdf_hash: str, parsed_path: str, n: int) ->
     )
 
 
+TIER = Tier(
+    doc_suffix=".fpr",
+    index_stem="index",
+    tokenizer_version=_TOKENIZER_VERSION,
+    header_version=1,
+    build=_build_fingerprint,
+    announces_rebuild=True,
+)
+
+
 def fingerprint_document(
     citekey: str, pdf_hash: str, parsed_path: str, n: int = DEFAULT_N
 ) -> DocFingerprint:
-    key = _fingerprint_key(pdf_hash, parsed_path)
-    cached = _load_doc_cache(citekey, key, n)
-    if cached is not None:
-        return cached
-    fp = _build_fingerprint(citekey, pdf_hash, parsed_path, n)
-    _save_doc_cache(fp)
-    return fp
+    return fingerprint(TIER, citekey, pdf_hash, parsed_path, n)
 
 
 def grams_for_citekey(

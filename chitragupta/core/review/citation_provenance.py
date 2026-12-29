@@ -10,7 +10,7 @@ from typing import NotRequired, TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta.core import config, events, results, review
+from chitragupta.core import config, results, review
 from chitragupta.core.envelope import Envelope, envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.policy import guard
@@ -221,14 +221,7 @@ def _refiled(draft_path: Path, report: Report) -> dict[str, Path]:
     """A render that fails is removed by `review.write`, and its note kept in the `.json`."""
     formats = review.filed_formats(draft_path, "provenance")
     notes: list[str] = []
-    outer = events.current()
-
-    def collect(event: events.Event) -> None:
-        if event.get("kind") == "notice" and event.get("channel") == "note":
-            notes.append(str(event["text"]))
-        outer(event)
-
-    with events.sink(collect):
+    with results.collecting_sink(notes):
         written = write_report(draft_path, formats, report)
     command = INVOCATION.command({"draft": draft_path, "formats": formats})
     payload = review.placed(

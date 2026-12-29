@@ -48,13 +48,6 @@ def _split(
     return [piece for piece in pieces if piece["text"]]
 
 
-def one_line(text: str) -> str:
-    """A newline would end the one-line Markdown blockquote both callers render into. Render-time
-    only: the stored `source_text` keeps its real whitespace.
-    """
-    return " ".join(text.split())
-
-
 def marked(draft_text: str, source_text: str) -> tuple[list[Marked], list[Marked]]:
     """Adjacent opcodes of one kind are joined into one run. One-sided words are marked on their
     side, differing words on both.

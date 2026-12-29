@@ -10,27 +10,13 @@ Caches are separate files with their own version constants, so a stemmer change 
 
 from __future__ import annotations
 
-import json
 import unicodedata
-from array import array
-from bisect import bisect_left, bisect_right
-from dataclasses import dataclass
+from bisect import bisect_right
 from itertools import accumulate
-from pathlib import Path
 
-from chitragupta.core import config
-from chitragupta.core.citekey_safety import citekey_path
-from chitragupta.core.overlap import (
-    _atomic_write_bytes,
-    _atomic_write_json,
-    _fingerprint_key,
-    _merge_corpus_index,
-    _pages_from_parsed_text,
-    _norm,
-    _parse_cached_postings,
-    _parse_corpus_index_binary,
-    gram_hashes,
-)
+from chitragupta.core.overlap import _pages_from_parsed_text, _norm, gram_hashes
+from chitragupta.core.overlap._corpus_index import CorpusIndex, merged_index
+from chitragupta.core.overlap._tier_files import DocFingerprint, Tier, _fingerprint_key, fingerprint
 from chitragupta.core.overlap.porter_stemmer import stem
 
 # Counted in content words: 5 stems span about tier 1's 8 raw words.
@@ -38,7 +24,6 @@ DEFAULT_N = 5
 
 # Bump when the stemmer, stopwords, family split or `_norm` change; it is the whole cache migration.
 _TOKENIZER_VERSION = f"4-unicode-{unicodedata.unidata_version}"
-_HEADER_VERSION = 1
 
 # A window counts only if fewer than this share of its stems are bare numbers: numeric tables match
 # by chance. A window rule, not a token rule: `WORD` splits "48.2" in two, and dropping numbers
@@ -112,44 +97,7 @@ def skipgram_postings(words: list[str], n: int) -> list[tuple[int, int, int]]:
     return postings
 
 
-@dataclass
-class DocSkipgramFingerprint:
-    citekey: str
-    key: list
-    n: int
-    # `position` is the original index of the first stemmed word.
-    postings: list[tuple[int, int, int]]
-
-
-def _doc_cache_path(citekey: str) -> Path:
-    return citekey_path(config.OVERLAP_DIR / "docs", citekey, ".skipgram.fpr")
-
-
-def _load_doc_cache(citekey: str, key: list, n: int) -> "DocSkipgramFingerprint | None":
-    try:
-        with open(_doc_cache_path(citekey), encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return None
-    parsed = _parse_cached_postings(data, key, n, _TOKENIZER_VERSION)
-    if parsed is None:
-        return None
-    return DocSkipgramFingerprint(citekey=citekey, key=key, n=n, postings=parsed)
-
-
-def _save_doc_cache(fp: DocSkipgramFingerprint) -> None:
-    payload = {
-        "tokenizer_version": _TOKENIZER_VERSION,
-        "n": fp.n,
-        "key": fp.key,
-        "postings": [list(p) for p in fp.postings],
-    }
-    _atomic_write_json(_doc_cache_path(fp.citekey), payload)
-
-
-def _build_fingerprint(
-    citekey: str, pdf_hash: str, parsed_path: str, n: int
-) -> DocSkipgramFingerprint:
+def _build_fingerprint(citekey: str, pdf_hash: str, parsed_path: str, n: int) -> DocFingerprint:
     page_words = [_norm(page_text) for page_text in _pages_from_parsed_text(parsed_path)]
     boundaries = list(accumulate(len(words) for words in page_words))
     words = [w for page in page_words for w in page]
@@ -161,92 +109,25 @@ def _build_fingerprint(
         # monotonic.
         page_idx = bisect_right(boundaries, position)
         postings.append((gh, min(page_idx, max(num_pages - 1, 0)) + 1, position))
-    return DocSkipgramFingerprint(
+    return DocFingerprint(
         citekey=citekey, key=_fingerprint_key(pdf_hash, parsed_path), n=n, postings=postings
     )
 
 
+TIER = Tier(
+    doc_suffix=".skipgram.fpr",
+    index_stem="skipgram_index",
+    tokenizer_version=_TOKENIZER_VERSION,
+    header_version=1,
+    build=_build_fingerprint,
+)
+
+
 def fingerprint_document(
     citekey: str, pdf_hash: str, parsed_path: str, n: int = DEFAULT_N
-) -> DocSkipgramFingerprint:
-    key = _fingerprint_key(pdf_hash, parsed_path)
-    cached = _load_doc_cache(citekey, key, n)
-    if cached is not None:
-        return cached
-    fp = _build_fingerprint(citekey, pdf_hash, parsed_path, n)
-    _save_doc_cache(fp)
-    return fp
+) -> DocFingerprint:
+    return fingerprint(TIER, citekey, pdf_hash, parsed_path, n)
 
 
-@dataclass
-class CorpusSkipgramIndex:
-    n: int
-    citekeys: list[str]
-    grams: "array[int]"
-    citekey_ids: "array[int]"
-    pages: "array[int]"
-    positions: "array[int]"
-
-
-def _index_header_path() -> Path:
-    return config.OVERLAP_DIR / "skipgram_index.json"
-
-
-def _index_bin_path() -> Path:
-    return config.OVERLAP_DIR / "skipgram_index.bin"
-
-
-def _load_corpus_index(n: int, corpus_key: str) -> "CorpusSkipgramIndex | None":
-    try:
-        with open(_index_header_path(), encoding="utf-8") as f:
-            header = json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return None
-    parsed = _parse_corpus_index_binary(
-        header, corpus_key, n, _TOKENIZER_VERSION, _HEADER_VERSION, _index_bin_path()
-    )
-    if parsed is None:
-        return None
-    citekeys, grams, citekey_ids, pages, positions = parsed
-    return CorpusSkipgramIndex(
-        n=n,
-        citekeys=citekeys,
-        grams=grams,
-        citekey_ids=citekey_ids,
-        pages=pages,
-        positions=positions,
-    )
-
-
-def _save_corpus_index(index: CorpusSkipgramIndex, corpus_key: str) -> None:
-    raw = (
-        index.grams.tobytes()
-        + index.citekey_ids.tobytes()
-        + index.pages.tobytes()
-        + index.positions.tobytes()
-    )
-    _atomic_write_bytes(_index_bin_path(), raw)
-    header = {
-        "version": _HEADER_VERSION,
-        "tokenizer_version": _TOKENIZER_VERSION,
-        "n": index.n,
-        "key": corpus_key,
-        "citekeys": index.citekeys,
-        "count": len(index.grams),
-    }
-    _atomic_write_json(_index_header_path(), header)
-
-
-def build_corpus_index(n: int = DEFAULT_N) -> CorpusSkipgramIndex:
-    return _merge_corpus_index(
-        n, _load_corpus_index, fingerprint_document, CorpusSkipgramIndex, _save_corpus_index
-    )
-
-
-def postings_for_gram(index: CorpusSkipgramIndex, gram_hash: int) -> list[tuple[str, int, int]]:
-    lo = bisect_left(index.grams, gram_hash)
-    hi = bisect_right(index.grams, gram_hash, lo=lo)
-    return [
-        (index.citekeys[index.citekey_ids[i]], index.pages[i], index.positions[i])
-        for i in range(lo, hi)
-    ]
+def build_corpus_index(n: int = DEFAULT_N) -> CorpusIndex:
+    return merged_index(TIER, n)

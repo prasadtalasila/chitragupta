@@ -3,8 +3,9 @@
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.review._result_phrases import joined, number
+from chitragupta.core.review._result_phrases import joined
 from chitragupta.core.review.figure_layout import figures_in
+from chitragupta.core.wording import counted
 
 _NO_VERDICT = "That is not a verdict on the figures."
 
@@ -25,5 +26,7 @@ def figure(report: dict, rows: list[dict]) -> str:
         left = "Its layout was not measured." if count == 1 else "Their layout was not measured."
     else:
         left = f"The layout of {unmeasured} was not measured." if unmeasured else ""
-    found = number(len(rows), "finding") if rows else "no finding"
-    return joined(f"{number(count, 'figure')} checked: {found}.", left, "" if rows else _NO_VERDICT)
+    found = counted(len(rows), "finding") if rows else "no finding"
+    return joined(
+        f"{counted(count, 'figure')} checked: {found}.", left, "" if rows else _NO_VERDICT
+    )

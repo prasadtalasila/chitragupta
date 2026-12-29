@@ -2,7 +2,6 @@
 `figures/`.
 """
 
-from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any, Literal
 
@@ -24,7 +23,7 @@ from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.agenda._accept import accepted_path
 from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.webapp._paths import DRAFTS, confined
-from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files, said
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Some, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
@@ -130,10 +129,6 @@ def _figures_dir(value: str) -> str:
     return found
 
 
-def _said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
-    return lambda arguments: Confirmation(title, text.format(**arguments))
-
-
 def _agenda(body: AgendaAccept) -> dict[str, Any]:
     draft = Path(confined(body.draft, "draft", DRAFTS))
     return {"draft": draft, "accept": list(body.accept), "formats": list(review.FORMATS)}
@@ -195,7 +190,7 @@ ROUTES = (
         Summary,
         build_tldr_write,
         lambda b: {"citekey": b.citekey, "summary": b.summary},
-        _said(
+        said(
             "Write the summary?",
             "This records your summary of {citekey}, replacing any summary it had.",
         ),
@@ -283,7 +278,7 @@ ROUTES = (
             "name": b.name,
             "layout": b.layout,
         },
-        _said(
+        said(
             "Draw a new figure?",
             "This writes `{name}` from the {layout} scaffold in `{figures_dir}`.",
         ),

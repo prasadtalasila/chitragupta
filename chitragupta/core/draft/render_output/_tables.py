@@ -9,6 +9,7 @@ counted here. Not pandoc-crossref's `@tbl:id`: the gate would read it as a fabri
 import re
 from typing import NamedTuple
 
+from chitragupta.core.draft.render_output._caption_marks import line_of, marks, reused, undeclared
 from chitragupta.core.draft.render_output._markers import live, sub_live
 
 
@@ -40,10 +41,6 @@ class Table(NamedTuple):
     line: int
 
 
-def line_of(text: str, offset: int) -> int:
-    return text.count("\n", 0, offset) + 1
-
-
 def tables(text: str, latex: "bool | None" = None) -> "list[Table]":
     """In document order, which is LaTeX's counting order, so md/docx and pdf numbers agree.
     `latex` is `_markers.live`'s: `None` for text whose code is already blanked.
@@ -56,7 +53,7 @@ def tables(text: str, latex: "bool | None" = None) -> "list[Table]":
 
 def references(text: str) -> "list[tuple[str, int]]":
     """(id, 1-based line)."""
-    return [(m.group("id"), line_of(text, m.start())) for m in _REF_RE.finditer(text)]
+    return marks(_REF_RE, text)
 
 
 def _caption_for(table: Table, output_format: str) -> str:
@@ -108,13 +105,4 @@ def warnings(text: str, latex: bool = False) -> "list[str]":
         for marker in live(_MARKER_RE, text, latex)
         if marker.end() not in captioned
     ]
-    found += [
-        f"`{table_id}` is declared by more than one table"
-        for table_id in sorted(set(ids))
-        if ids.count(table_id) > 1
-    ]
-    found += [
-        f"`{ref}` is referred to but no table declares it"
-        for ref in sorted({m.group("id") for m in live(_REF_RE, text, latex)} - set(ids))
-    ]
-    return found
+    return found + reused(ids, "table") + undeclared(_REF_RE, text, latex, ids, "table")

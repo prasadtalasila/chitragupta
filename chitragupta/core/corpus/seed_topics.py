@@ -12,6 +12,7 @@ from chitragupta.core import config, results
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option
 from chitragupta.core.refusals import EnvironmentRefused
+from chitragupta.core.wording import one_line
 
 TOPICS_KEY = "topics"
 
@@ -20,10 +21,6 @@ class SeedTopicsError(EnvironmentRefused, RuntimeError):
     """Raised, not skipped: falling back to "no seeds" would produce a finished-looking topic model
     ignoring every phrase the author asked for. A missing file is not an error.
     """
-
-
-def _clean(raw: str) -> str:
-    return " ".join(raw.split())
 
 
 def load(path: "Path | None" = None) -> tuple[str, ...]:
@@ -53,7 +50,7 @@ def load(path: "Path | None" = None) -> tuple[str, ...]:
             raise SeedTopicsError(
                 f"{seed_path}: '{TOPICS_KEY}[{index}]' must be a string, got {type(entry).__name__}"
             )
-        phrase = _clean(entry)
+        phrase = one_line(entry)
         if not phrase:
             raise SeedTopicsError(
                 f"{seed_path}: '{TOPICS_KEY}[{index}]' is empty, which cannot match anything"
@@ -112,7 +109,7 @@ def build_topics(*, topic: "str | None" = None) -> TopicsPayload:
     recorded = data.get("topics", [])
     shown = recorded
     if topic is not None:
-        wanted = _clean(topic).casefold()
+        wanted = one_line(topic).casefold()
         shown = [t for t in recorded if t["phrase"].casefold() == wanted]
     return {
         "seed_topics": str(config.SEED_TOPICS_PATH),

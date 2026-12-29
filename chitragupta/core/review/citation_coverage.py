@@ -21,7 +21,7 @@ from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import (
     _citation_coverage_render,
     _coverage_reject,
-    _coverage_run,
+    _run_record,
     _ids,
     candidates,
 )
@@ -268,5 +268,5 @@ def build_coverage(
         notes=notes,
     )
     if write:
-        _coverage_run.record(draft_path, time.monotonic() - started)
+        _run_record.record(draft_path, "coverage", time.monotonic() - started)
     return CoveragePayload(**report, written=written)

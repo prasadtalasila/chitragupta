@@ -109,6 +109,20 @@ def _completeness_paragraph(not_run: list[dict]) -> list[str]:
     return lexical + _restatement_paragraph(rest, complete=not lexical)
 
 
+def _incomplete(why: list[str], not_run: list[dict]) -> list[str]:
+    """`why` finishes the sentence the first line opens."""
+    return [
+        "**A clean run is not a clean bill of health**, and this run was",
+        *why,
+        "",
+        *(f"- {line}" for line in _not_run_lines(not_run)),
+        "",
+        "So this report is silently incomplete rather than wrong. See",
+        "docs/PLAGIARISM.md.",
+        "",
+    ]
+
+
 def _restatement_paragraph(not_run: list[dict], complete: bool) -> list[str]:
     """ "Ran and found nothing", "never ran" and "ran on part" (#499) are different states of
     knowledge, only one a clean bill: a scan must say what it cannot see.
@@ -118,40 +132,24 @@ def _restatement_paragraph(not_run: list[dict], complete: bool) -> list[str]:
     if not absent and any(entry.get("earlier") for entry in not_run):
         return _earlier_paragraph(not_run)
     if absent:
-        return (
+        return _incomplete(
             [
-                "**A clean run is not a clean bill of health**, and this run was",
                 "not complete. Two deterministic tiers checked this draft -- exact",
                 "runs, and skip-gram matches tolerant of a substituted word -- and",
                 "a genuine restatement, reworded well past a word swap, is",
                 "invisible to both by construction. The tier that can see one did",
                 "not run here:",
-                "",
-            ]
-            + [f"- {line}" for line in _not_run_lines(absent)]
-            + [
-                "",
-                "So this report is silently incomplete rather than wrong. See",
-                "docs/PLAGIARISM.md.",
-                "",
-            ]
+            ],
+            absent,
         )
     if partial:
-        return (
+        return _incomplete(
             [
-                "**A clean run is not a clean bill of health**, and this run was",
                 "not complete. The embedding tier -- the only one that can see a",
                 "genuine restatement -- ran and the findings below are real, but it",
                 "did not run against everything this draft cites:",
-                "",
-            ]
-            + [f"- {line}" for line in _not_run_lines(partial)]
-            + [
-                "",
-                "So this report is silently incomplete rather than wrong. See",
-                "docs/PLAGIARISM.md.",
-                "",
-            ]
+            ],
+            partial,
         )
     if not complete:
         return []
@@ -168,20 +166,12 @@ def _restatement_paragraph(not_run: list[dict], complete: bool) -> list[str]:
 
 
 def _earlier_paragraph(not_run: list[dict]) -> list[str]:
-    return (
+    return _incomplete(
         [
-            "**A clean run is not a clean bill of health**, and this run was",
             "not complete. The embedding tier -- the only one that can see a",
             "genuine restatement -- did not run on this text. Any embedding",
             "findings below are from an earlier run and are kept only where",
             "their words are unchanged:",
-            "",
-        ]
-        + [f"- {line}" for line in _not_run_lines(not_run)]
-        + [
-            "",
-            "So this report is silently incomplete rather than wrong. See",
-            "docs/PLAGIARISM.md.",
-            "",
-        ]
+        ],
+        not_run,
     )

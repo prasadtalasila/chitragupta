@@ -6,6 +6,7 @@ from typing import TypedDict
 
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
+from chitragupta.core.wording import one_line
 
 _ARROW = " -> "
 _BREAKS_SCOPE = re.compile(r"^[ \t]{0,3}#{1,6}\s|<!--|-->", re.MULTILINE)
@@ -31,10 +32,6 @@ _FIELDS = {
 }
 
 
-def _line(text: str) -> str:
-    return " ".join(text.split())
-
-
 def _set_field(text: str, key: str, value: str) -> str:
     return text.replace(f"- {key}:\n", f"- {key}: {value}\n", 1)
 
@@ -55,7 +52,7 @@ def _fill_section(text: str, heading: str, body: str) -> str:
 def _objection_lines(scope: NewScope) -> list[str]:
     lines = []
     for objection, section in scope.get("objections", []):
-        text, place = _line(objection), _line(section)
+        text, place = one_line(objection), one_line(section)
         if not text:
             raise DossierError("An objection needs some text.")
         if _ARROW in f" {text} ":
@@ -83,9 +80,9 @@ def fill_scope(draft: Path, scope: NewScope) -> None:
     target = dossier_dir(draft) / SCOPE_MD
     text = target.read_text(encoding="utf-8")
     for name, key in _FIELDS.items():
-        if _line(scope.get(name, "")):
-            text = _set_field(text, key, _line(scope[name]))
-    terms = [_line(term) for term in scope.get("key_terms", []) if _line(term)]
+        if one_line(scope.get(name, "")):
+            text = _set_field(text, key, one_line(scope[name]))
+    terms = [one_line(term) for term in scope.get("key_terms", []) if one_line(term)]
     if terms:
         text = _set_list(text, "key_terms", terms)
     if objections:

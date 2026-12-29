@@ -10,6 +10,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import (
     _corpus_rows,
     all_dossiers,
+    dossier_name,
     find_draft,
     known_citekeys,
 )
@@ -73,13 +74,6 @@ class Collected:
 def titles() -> dict[str, str]:
     rows = _corpus_rows()
     return {} if rows is None else {r["citekey"]: r["title"] for r in rows if r["title"]}
-
-
-def _name(dossier: Path) -> str:
-    try:
-        return dossier.resolve().relative_to(config.DOSSIERS_DIR.resolve()).as_posix()
-    except ValueError:
-        return dossier.name
 
 
 def _project_path(draft: Path | None) -> str | None:
@@ -173,7 +167,7 @@ def collect(dossiers: list[Path] | None = None) -> Collected:
     names: list[str] = []
     paths: dict[str, str | None] = {}
     for dossier in targets:
-        name = _name(dossier)
+        name = dossier_name(dossier)
         names.append(name)
         found, missing = _judgements(dossier, name, known)
         judgements += found

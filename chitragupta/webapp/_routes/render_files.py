@@ -15,9 +15,9 @@ from chitragupta.core.draft.dossier import dossier_dir, draft_relpath, recorded_
 from chitragupta.core.draft.rendered_markdown import with_math
 from chitragupta.core.failures import explained
 from chitragupta.core.refusals import NotFound
-from chitragupta.webapp import _executor
-from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
+from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined
 from chitragupta.core.mtime import iso_at
+from chitragupta.webapp._routes._draft_reads import answered
 
 NOT_QUOTED = "Nothing is quoted yet from the papers this draft cites."
 OUT_OF_DATE = (
@@ -94,7 +94,7 @@ def _file(path: Path, fmt: str, draft_ns: int) -> RenderedFile:
 
 # Every other format is made from the Markdown, so one older than it is of an earlier text.
 def _evidence_file(draft: Path, folder: Path, fmt: str, source_ns: int) -> RenderedFile:
-    markdown, path = (evidence_appendix.sidecar_path(draft, folder, each) for each in ("md", fmt))
+    markdown, path = (evidence_appendix.appendix_path(draft, folder, each) for each in ("md", fmt))
     if not (markdown.is_file() and path.is_file()):
         return _absent(fmt)
     if path.stat().st_mtime_ns < markdown.stat().st_mtime_ns:
@@ -155,19 +155,13 @@ def _markdown(draft: str) -> RenderedMarkdown:
 async def rendered_files(
     request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 ) -> JSONResponse:
-    refusal = refused(request, ("draft",), draft=draft)
-    if refusal:
-        return refusal
-    return JSONResponse(await _executor.call(request, _files, draft))
+    return await answered(request, _files, draft)
 
 
 async def rendered_markdown(
     request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 ) -> JSONResponse:
-    refusal = refused(request, ("draft",), draft=draft)
-    if refusal:
-        return refusal
-    return JSONResponse(await _executor.call(request, _markdown, draft))
+    return await answered(request, _markdown, draft)
 
 
 def add(app: FastAPI) -> None:

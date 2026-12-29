@@ -31,6 +31,7 @@ from chitragupta.core.review._rewrite_evidence import (
 from chitragupta.core.review._rewrite_place import CannotRewrite, Selected, again, whole
 from chitragupta.core.review._rewrite_reply import bare, says_more, spoken, unclosed
 from chitragupta.core.review.feedback import MAX_TEXT, _read
+from chitragupta.core.wording import one_line
 
 NO_SUPPORT = "NO SUPPORT"
 
@@ -109,17 +110,13 @@ def _place(draft: Path, text: str, ask: Ask) -> tuple[Place, Kept]:
     return replace(place, also=frozenset(kept.blocks)), kept
 
 
-def _line(text: str) -> str:
-    return " ".join(text.split())
-
-
 def _file(draft: Path, name: str) -> str:
     path = dossier_dir(draft) / name
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
 def _edges(held: Selected) -> Iterator[str]:
-    sides = {_BEFORE: _line(held.lead), _AFTER: _line(held.trail)}
+    sides = {_BEFORE: one_line(held.lead), _AFTER: one_line(held.trail)}
     kept = [f"{label}\n{fenced(text)}" for label, text in sides.items() if text]
     if kept:
         yield _AROUND
@@ -130,7 +127,7 @@ def _followed(ask: Ask) -> Iterator[str]:
     if ask.latest is not None:
         yield f"Your last answer for these words:\n{fenced(ask.latest)}"
     if ask.refine is not None:
-        yield f"Now do this as well: {_line(ask.refine)}"
+        yield f"Now do this as well: {one_line(ask.refine)}"
     elif ask.latest is not None:
         yield "Answer with a different wording from this one."
 
@@ -169,7 +166,7 @@ def _prompt(draft: Path, ask: Ask, place: Place, kept: Kept) -> str:
         "The paragraph the words are in, from the draft:": ask.selected.paragraph,
         "The selected words, to be replaced:": ask.selected.words,
     }
-    parts = [f"Rewrite words a person selected in a draft: {_line(ask.instruction)}"]
+    parts = [f"Rewrite words a person selected in a draft: {one_line(ask.instruction)}"]
     parts += [f"{label}\n{fenced(text)}" for label, text in quoted.items() if text]
     parts += _edges(ask.selected)
     parts += _followed(ask)
@@ -222,7 +219,7 @@ def reply_of(draft: Path, ask: Ask, said: str) -> Rewritten:
         raise RewriteRefused(_UNSUPPORTED)
     if says_more(ask.selected, reply):
         raise RewriteRefused(_MORE)
-    reply = _line(reply)
+    reply = one_line(reply)
     text = _read(draft)[1]
     ask = ask._replace(selected=_found_again(draft, text, ask.selected))
     place, kept = _place(draft, text, ask)

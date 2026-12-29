@@ -6,9 +6,8 @@ from chitragupta.core import config, review
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.core.review import (
     _coverage_reject,
-    _coverage_run,
     _filed_reports,
-    _support_run,
+    _run_record,
     _verbatim_run,
 )
 from chitragupta.core.review._report_files import report_files
@@ -119,8 +118,14 @@ class TestFilingOverTheOtherDraftsReport:
 
 RUNS = {
     "verbatim": (_verbatim_run.record, lambda draft: _verbatim_run.last(draft)[1]),
-    "coverage": (_coverage_run.record, _coverage_run.last_seconds),
-    "support": (_support_run.record, _support_run.last_seconds),
+    "coverage": (
+        lambda draft, seconds: _run_record.record(draft, "coverage", seconds),
+        lambda draft: _run_record.last_seconds(draft, "coverage"),
+    ),
+    "support": (
+        lambda draft, seconds: _run_record.record(draft, "support", seconds),
+        lambda draft: _run_record.last_seconds(draft, "support"),
+    ),
 }
 
 
@@ -136,9 +141,7 @@ class TestRunRecords:
     def test_a_run_recorded_before_it_named_its_draft_is_read(self, twins, aid):
         record, last = RUNS[aid]
         record(twins[0], 12.0)
-        path = {"verbatim": _verbatim_run, "coverage": _coverage_run, "support": _support_run}[
-            aid
-        ].run_path(twins[1])
+        path = _run_record.run_path(twins[1], aid)
         kept = json.loads(path.read_text(encoding="utf-8"))
         del kept["draft"]
         path.write_text(json.dumps(kept), encoding="utf-8")
@@ -148,8 +151,7 @@ class TestRunRecords:
     def test_a_run_record_that_is_not_an_object_is_absent(self, twins, aid):
         record, last = RUNS[aid]
         record(twins[0], 12.0)
-        module = {"verbatim": _verbatim_run, "coverage": _coverage_run, "support": _support_run}
-        module[aid].run_path(twins[0]).write_text("[12]", encoding="utf-8")
+        _run_record.run_path(twins[0], aid).write_text("[12]", encoding="utf-8")
         assert last(twins[0]) is None
 
 

@@ -8,7 +8,7 @@ unit.
 
 from pathlib import Path
 
-from chitragupta.core.draft.registry._terms import _grouped, term_key, units_counted
+from chitragupta.core.draft.registry._terms import grouped, term_key, units_counted
 from chitragupta.core.draft.render_output import _math, _math_symbols
 from chitragupta.core.draft.render_output._math_shapes import rule_for
 
@@ -119,12 +119,12 @@ def resolved(built: dict) -> "list[dict]":
 
 def _clashes(built: dict) -> "list[tuple[str, str]]":
     found = []
-    for symbol, rows in _grouped(resolved(built), lambda row: row["symbol"]).items():
-        meanings = _grouped(rows, lambda row: row["key"])
+    for symbol, rows in grouped(resolved(built), lambda row: row["symbol"]).items():
+        meanings = grouped(rows, lambda row: row["key"])
         if len(meanings) > 1:
             listed = "; ".join(f"{r[0]['label']} ({units_counted(r)})" for r in meanings.values())
             found.append(("notation", f"`{symbol}` names different things: {listed}"))
-        typesets = _grouped(rows, lambda row: row["typeset"])
+        typesets = grouped(rows, lambda row: row["typeset"])
         if len(typesets) > 1:
             listed = "; ".join(f"{t} ({units_counted(r)})" for t, r in typesets.items())
             found.append(("notation", f"`{symbol}` is typeset differently: {listed}"))

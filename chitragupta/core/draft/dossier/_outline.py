@@ -2,7 +2,6 @@
 by a genre skill. Reads and validates only; it never applies to a book unit.
 """
 
-import hashlib
 import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -14,6 +13,7 @@ from chitragupta.core.draft.dossier_files import OUTLINE_MD, _resolve_dossier, d
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound
+from chitragupta.core.text_digest import digest
 
 # Level 2 or deeper: matching `#` would give a leading title a bogus empty section.
 _HEADING = re.compile(r"^(#{2,6})\s+(.*)$")
@@ -214,7 +214,7 @@ class DossierOutlinePayload(Envelope, results.Noted):
 
 def span_digest(span: str) -> str:
     """What `dossier drop-pick` names a pick by, with its citekey."""
-    return hashlib.sha256(span.encode("utf-8")).hexdigest()[:12]
+    return digest(span)
 
 
 def _entry(section: OutlineSection) -> OutlineSectionEntry:
