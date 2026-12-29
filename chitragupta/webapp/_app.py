@@ -5,14 +5,17 @@ off because they would sit outside /api/ and so outside the token.
 
 import functools
 from collections.abc import Callable
+from typing import Any
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from chitragupta.core import config
 from chitragupta.core.failures import explained
+from chitragupta.core.printable import printable
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
 from chitragupta.core.version import version
@@ -60,6 +63,25 @@ async def refused(_request: Request, exc: Refusal) -> JSONResponse:
     return JSONResponse(RouteRefusal(refusal=body), status_code=exc.http_status)
 
 
+def _encodable(value: Any) -> Any:
+    if isinstance(value, str):
+        return printable(value)
+    if isinstance(value, dict):
+        return {printable(str(key)): _encodable(each) for key, each in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_encodable(each) for each in value]
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    return printable(str(value))
+
+
+async def invalid(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's own 422 body, with every string made sendable: a lone surrogate in what a client
+    sent would otherwise fail the encoding of the answer that names it.
+    """
+    return JSONResponse({"detail": _encodable(exc.errors())}, status_code=422)
+
+
 async def unusable(request: Request, exc: Exception) -> JSONResponse:
     known = explained(exc)
     if known is None:
@@ -92,6 +114,7 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     # A sync or enrich needs the GPU the models sit on.
     app.state.jobs.before = lambda lane: app.state.searcher.release() if lane == "sync" else None
     app.add_exception_handler(Refusal, refused)
+    app.add_exception_handler(RequestValidationError, invalid)
     app.add_exception_handler(OSError, unusable)
     app.add_exception_handler(UnicodeDecodeError, unusable)
     app.mount("/", StaticFiles(directory=static_dir, html=True))

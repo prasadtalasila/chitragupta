@@ -1,3 +1,4 @@
+import time
 import json
 
 import pytest
@@ -9,7 +10,7 @@ from chitragupta.core.profile.cards import (
     build_card_show,
     held,
 )
-from chitragupta.core.profile import parse
+from chitragupta.core.profile import MAX_PROBLEMS, parse
 from chitragupta.webapp._routes import profile_cards
 from tests.core.review.reader_kit import made_card
 from tests.kits.cards import CARD
@@ -240,3 +241,42 @@ def test_the_ranges_let_a_section_change_and_the_text_come_back_whole(mine, clie
 def test_the_problems_of_a_good_card_are_empty(mine, client):
     found = _post(client, "problems", {"text": CARD}).json()
     assert found["problems"] == [] and found["card"]["title"] == "Mine"
+
+
+def test_a_text_of_one_term_repeated_is_answered_quickly_and_briefly(project, client):
+    text = ("# T\n\n## Reader\nx\n\n## Use freely\n" + "- a\n" * 25_000)[:100_000]
+    started = time.perf_counter()
+    answer = _post(client, "problems", {"text": text})
+    assert time.perf_counter() - started < 3
+    assert answer.status_code == 200
+    assert len(answer.content) < 100_000
+    found = answer.json()
+    assert len(found["problems"]) == MAX_PROBLEMS
+    assert len(found["card"]["free"]) == profile_cards.MAX_SHOWN
+
+
+BLOCKED = [
+    ("copy", {"name": "nope", "new_name": "yours"}, "no card named"),
+    ("copy", {"name": "mine", "new_name": "ece"}, "already the name of a card"),
+    ("knows", {"name": "ece", "terms": ["x"]}, "copy it first"),
+    ("knows", {"name": "nope", "terms": ["x"]}, "no card named"),
+    ("delete", {"name": "ece"}, "copy it first"),
+    ("delete", {"name": "nope"}, "no card named"),
+]
+OPEN = [
+    ("copy", {"name": "mine", "new_name": "yours"}),
+    ("copy", {"name": "ece", "new_name": "yours"}),
+    ("knows", {"name": "mine", "terms": ["x"]}),
+    ("delete", {"name": "mine"}),
+]
+
+
+@pytest.mark.parametrize("path, body, why", BLOCKED)
+def test_a_write_that_must_fail_is_blocked_at_its_confirmation(mine, client, path, body, why):
+    said = confirm(client, f"{BASE}/{path}", body).json()
+    assert said["blocked"] is True and why in said["text"]
+
+
+@pytest.mark.parametrize("path, body", OPEN)
+def test_a_write_that_can_go_ahead_is_not_blocked(mine, client, path, body):
+    assert confirm(client, f"{BASE}/{path}", body).json()["blocked"] is False

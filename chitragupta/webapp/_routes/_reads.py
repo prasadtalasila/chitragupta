@@ -9,10 +9,18 @@ from typing import Annotated, Any, get_origin
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+)
 
 from chitragupta.core.policy.scope import READ
 from chitragupta.core import results
+from chitragupta.core.profile.cards import named
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
@@ -24,6 +32,8 @@ Text = Annotated[str, StringConstraints(min_length=1, max_length=MAX_PATH)]
 Many = Annotated[tuple[Text, ...], Field(max_length=MAX_ITEMS)]
 Some = Annotated[tuple[Text, ...], Field(min_length=1, max_length=MAX_ITEMS)]
 Count = Annotated[int, Field(ge=1, le=MAX_COUNT)]
+# Checked before any file is read or named; a refusal that does not echo a hostile name.
+CardName = Annotated[str, AfterValidator(named)]
 
 
 class Query(BaseModel):

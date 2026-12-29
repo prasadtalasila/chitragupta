@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+from collections import Counter
 from typing import NamedTuple, TypedDict
 
 HEADINGS = (
@@ -13,6 +14,7 @@ HEADINGS = (
     "Wrong beliefs",
     "By chapter",
 )
+MAX_PROBLEMS = 200
 _LISTS = HEADINGS[1:4]
 _BULLETS = HEADINGS[4:7]
 _TITLE = re.compile(r"# (\S.*)")
@@ -123,13 +125,24 @@ def _repeats(lists: list[tuple[Term, ...]]) -> list[Problem]:
     for heading, terms in zip(_LISTS, lists, strict=True):
         for term in terms:
             seen.setdefault(term_key(term.term), []).append((heading, term))
-    return [
-        Problem(term.line, f"`{term.term}` is also under {other}")
-        for found in seen.values()
-        if len(found) > 1
-        for _, term in found
-        for other in sorted({heading for heading, then in found if then is not term})
-    ]
+    problems = []
+    for found in seen.values():
+        if len(found) > 1:
+            counts = Counter(heading for heading, _ in found)
+            for heading, term in found:
+                others = sorted(
+                    other for other, count in counts.items() if count - (other == heading) > 0
+                )
+                problems += [Problem(term.line, f"`{term.term}` is also under {o}") for o in others]
+    return problems
+
+
+def _listed(problems: list[Problem]) -> list[Problem]:
+    if len(problems) <= MAX_PROBLEMS:
+        return problems
+    last = problems[MAX_PROBLEMS - 1][0]
+    more = len(problems) - MAX_PROBLEMS + 1
+    return [*problems[: MAX_PROBLEMS - 1], Problem(last, f"{more} more problems are not listed")]
 
 
 def parse(text: str) -> tuple[Card, list[Problem]]:
@@ -151,7 +164,7 @@ def parse(text: str) -> tuple[Card, list[Problem]]:
         problems.append(Problem(1, f"the card needs a term under one of {', '.join(_LISTS)}"))
     problems += _repeats(lists)
     card = Card(title, reader, free, remind, explain, *said, _text(bodies.get("By chapter", [])))
-    return card, sorted(problems)
+    return card, _listed(sorted(problems))
 
 
 def sections(text: str) -> list[Section]:

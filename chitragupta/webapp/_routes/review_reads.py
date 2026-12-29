@@ -37,6 +37,7 @@ from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from chitragupta.core.review.verbatim_digest import build_digest
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import (
+    CardName,
     MAX_COUNT,
     Count,
     Draft,
@@ -49,7 +50,6 @@ from chitragupta.webapp._routes._reads import (
     given,
 )
 from chitragupta.webapp._routes._writes import in_flight
-from chitragupta.webapp._routes.profile_cards import CardName
 
 Genre = Literal[tuple(sorted(_units.UNCITED_PROSE))]  # type: ignore[valid-type]
 Gap = Annotated[int, Field(ge=0, le=MAX_COUNT)]

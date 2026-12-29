@@ -1,6 +1,9 @@
+import time
+
 import pytest
 
 from chitragupta.core.profile import (
+    MAX_PROBLEMS,
     HEADINGS,
     Section,
     Term,
@@ -218,3 +221,20 @@ def test_the_ranges_rebuild_the_text_whatever_it_holds():
     pieces = [lines[: found[0].line - 1]]
     pieces += [lines[each.line - 1 : each.end] for each in found]
     assert "\n".join(line for piece in pieces for line in piece) == text
+
+
+def test_a_term_repeated_thousands_of_times_is_read_in_linear_time_and_listed_briefly():
+    text = "# T\n\n## Reader\nx\n\n## Use freely\n" + "- a\n" * 25_000
+    started = time.perf_counter()
+    problems = parse(text)[1]
+    assert time.perf_counter() - started < 2
+    assert len(problems) == MAX_PROBLEMS
+    assert problems[-1].text == f"{25_000 - MAX_PROBLEMS + 1} more problems are not listed"
+    assert all("is also under" in each.text for each in problems[:-1])
+
+
+def test_a_normal_cards_problems_are_all_listed():
+    text = "# T\n" + "".join(f"## {n}\n" for n in range(30)) + "- x\n"
+    problems = parse(text)[1]
+    assert len(problems) == 32
+    assert not any("not listed" in each.text for each in problems)

@@ -4,7 +4,9 @@ import json
 import pytest
 from _parity_cases_authored import CASES, FRESH
 from _parity_project import SURVEY, SYNC, VALE, run_cli
-from _parity_run import BASE, cli, compare
+from _parity_run import BASE, cli, compare, run
+from _parity_cases import Case
+from _parity_cases_read import READER
 from test_parity_write import _changes, _digest, _restore, files
 
 from chitragupta.core.draft import dossier
@@ -153,7 +155,14 @@ def _read(root):
     _own_card(root)
     done = run_cli(root, "profile", "card", "copy", "mine", "copy")
     assert done.returncode == 0, done.stderr
-    said = {"kind": "wording", "quote": "digital shadow", "term": None, "why": "New here."}
+    said = {
+        "kind": "wording",
+        "quote": "a digital shadow",
+        "term": None,
+        "why": "New here.",
+        "fix": "a one-way copy",
+        "rule": "Explain at first use.",
+    }
     handoff = dossier.dossier_dir(root / SURVEY) / READER_JSON
     handoff.write_text(json.dumps({"section": None, "findings": [said]}), encoding="utf-8")
     done = run_cli(root, "review", "reader", SURVEY, "--card", "mine", "--formats", "md")
@@ -258,3 +267,16 @@ def test_two_snapshots_that_differ_only_in_when_they_were_taken_compare_equal(tm
     assert _digest(first) == _digest(second)
     second.write_text(json.dumps({"label": "y", "taken_at": "t"}), encoding="utf-8")
     assert _digest(first) != _digest(second)
+
+
+def test_a_filed_reader_report_is_read_as_the_cli_prints_it(client, recorder, project):
+    _read(project)
+    case = Case(
+        row=176,
+        method="GET",
+        path=READER,
+        request={"draft": SURVEY},
+        argv=("review", "reader", SURVEY),
+    )
+    document = run(client, recorder, case)
+    assert [found["card"] for found in document["findings"]] == ["mine"]

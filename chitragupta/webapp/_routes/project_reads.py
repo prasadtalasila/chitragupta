@@ -14,8 +14,16 @@ from chitragupta.core.figure._list import build_figure_list
 from chitragupta.core.page import PAGES
 from chitragupta.core.profile.cards import build_card_check, build_card_list, build_card_show
 from chitragupta.webapp._paths import confined
-from chitragupta.webapp._routes._reads import Draft, Many, Query, ReadRoute, Text, draft, given
-from chitragupta.webapp._routes.profile_cards import CardName
+from chitragupta.webapp._routes._reads import (
+    CardName,
+    Draft,
+    Many,
+    Query,
+    ReadRoute,
+    Text,
+    draft,
+    given,
+)
 
 MAX_WIDTH = 10_000.0
 

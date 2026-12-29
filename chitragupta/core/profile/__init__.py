@@ -2,6 +2,7 @@
 
 from chitragupta.core.profile._card import (
     HEADINGS,
+    MAX_PROBLEMS,
     Basis,
     Card,
     Problem,
@@ -17,6 +18,7 @@ from chitragupta.core.profile._card import (
 
 __all__ = [
     "HEADINGS",
+    "MAX_PROBLEMS",
     "Basis",
     "Card",
     "Problem",
