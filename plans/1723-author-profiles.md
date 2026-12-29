@@ -43,8 +43,9 @@ webapp.
   exercises; no figure or table; inline mathematics; en-GB; the same four
   sources, and no others (`barbie_toward_2024`,
   `noauthor_foundational_nodate-1`, `thelen_comprehensive_2022-1`,
-  `kapteyn_probabilistic_2021`). It names no profile, no book and no example
-  system.
+  `kapteyn_probabilistic_2021`). It names no profile and no book. Both
+  chapters use the same system, an oven holding a metal casting, so that the
+  owner compares the telling and not the example.
 - [ ] **Step 2: Write `card.md`** with this text:
 
 ```text
@@ -85,7 +86,7 @@ An opinion or a verdict on the field. Leave the marked gap instead.
 ```
 
 - [ ] **Step 3: Check the brief for leaks.** Run
-  `grep -n -i -E 'profile|repair|lee|seshia|oven' narrative-trial/brief.md`.
+  `grep -n -i -E 'profile|repair|lee|seshia' narrative-trial/brief.md`.
   Expected: no output.
 
 ### Task 2: Two chapters, by two writers
