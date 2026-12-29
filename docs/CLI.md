@@ -715,6 +715,25 @@ target already holds a name that would shadow the installed package.
 | `--force` | off | Overwrite existing files, named one by one |
 | `--dry-run` | off | Print the tree that would be written; write nothing |
 
+### ⚙ `chitragupta config`
+
+**Webapp twin:** [Set up a project in the browser](web/SETUP.md).
+
+Reads and changes `config.toml`. These commands load no configuration, so
+they run when the file is missing or holds a bad value.
+
+| Command | What it does |
+| --- | --- |
+| `config list` | Every setting, its value and its default; `--json` |
+| `config get KEY` | One setting and what it does; `--json` |
+| `config set KEY VALUE [KEY VALUE ...]` | Checks every pair, shows the changes, asks, and saves all or none; `--yes` skips the question and is needed without a terminal |
+| `config wizard` | Asks the five common settings; Enter keeps a value |
+
+`KEY` is `table.key`, such as `parser.backend`. A save keeps only the values
+that differ from the default, so comments and unknown keys are dropped. All
+four refuse when `CONFIG_PATH` is set; `set` and `wizard` also refuse while the
+webapp is running. A coding agent may run `list` and `get` only.
+
 ### 🩺 `chitragupta doctor`
 
 Probes and reports: OS binaries, the optional `pdflatex` and `ripgrep`,
@@ -762,6 +781,8 @@ install or, in a checkout, a build ([PACKAGING.md](PACKAGING.md#-what-carries-th
 | `--port PORT` | a free port the OS picks | Serve on this port (1-65535) |
 | `--no-browser` | off | Print the URL; do not open a browser |
 | `--agent claude\|codex\|opencode` | the one harness the project is set up for | The agent harness the webapp runs. A project `chitragupta init` made is set up for all three, so it needs this flag. Codex needs 0.173.0 or later, OpenCode 1.19.6 or later with ripgrep; a harness that is missing or too old exits 2 |
+| `--setup` | off | Serve only the [setup page](web/SETUP.md), which edits `config.toml`: no agent and no other route. It stops after a save |
+| `--reconfigure` | off | With `--setup`, change a project that was saved this way before, or that has a ledger |
 | `--json` | off | Print the paths of the project's private runtime folder and its files, and whether a server is `running` there, on which `port` and `url` (never with the token), and exit without serving. Takes none of the other flags |
 
 ### 🔄 `chitragupta corpus sync`

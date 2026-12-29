@@ -371,6 +371,13 @@ the model and package source before enabling that layer. See
 
 ### Local webapp
 
+`webapp --setup` is a second, smaller server: the same loopback binding,
+checks and token, three routes that read and write `config.toml`, and no
+agent. The normal webapp has no route that edits configuration, and an agent
+may not run `webapp`, `config set` or `config wizard`. A save is refused when
+the config loader would refuse the file, or when `content.dir` would widen the
+folder commands work inside.
+
 `chitragupta webapp`, in the base install, serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
 runs the project's coding agent, one Claude Code process, one

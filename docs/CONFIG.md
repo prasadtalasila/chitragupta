@@ -17,7 +17,7 @@ cp config.toml.example config.toml
 
 A command that finds no `config.toml` refuses and names the fix, rather
 than run on settings its owner never chose. Only `--help`, `init`,
-`install` and `doctor` work without one.
+`install`, `doctor`, `config` and `webapp --setup` work without one.
 
 - The file is read **once, at import**, into module-level constants.
   An edit takes effect on the next run; restart the webapp for one.
@@ -38,6 +38,11 @@ than run on settings its owner never chose. Only `--help`, `init`,
   resolve from the installation; [PACKAGING.md](PACKAGING.md) says why.
 - **Every key is optional.** An absent key takes the default below.
   `config.toml.example` is the template, with longer commentary.
+
+**To edit it without a text editor**, use
+[`chitragupta webapp --setup`](web/SETUP.md) or
+[`chitragupta config`](CLI.md#-chitragupta-config). Both rewrite the file, so
+comments are lost; `config.toml.example` keeps the commented copy.
 
 ## 📝 A minimal config.toml
 
